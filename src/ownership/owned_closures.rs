@@ -1,5 +1,5 @@
-use super::bound_closure_kinds::BoundClosureKinds;
 use super::moved_captures::MovedCaptures;
+use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
 use crate::core::BindingId;
 use crate::types::{
@@ -10,7 +10,7 @@ use crate::types::{
 pub(super) struct OwnedClosures<'a, 'k, 'p> {
     captures: MovedCaptures<'a>,
     pipelines: Pipelines<'a>,
-    bound: &'k mut BoundClosureKinds<'p>,
+    bound: &'k mut OwnedBindings<'p>,
 }
 
 impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
@@ -18,9 +18,9 @@ impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
         function: &TypedLambda,
         captures: MovedCaptures<'a>,
         program: &'p TypedProgram,
-    ) -> BoundClosureKinds<'p> {
+    ) -> OwnedBindings<'p> {
         let facts = &program.ownership;
-        let mut bound = BoundClosureKinds::new(&facts.generic_results);
+        let mut bound = OwnedBindings::new(&facts.generic_results);
         OwnedFunctions::except(&facts.stored_function_parameters)
             .passed_to(function)
             .for_each(|parameter| bound.record_owned(parameter));
@@ -34,7 +34,7 @@ impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
     pub(super) fn new(
         captures: MovedCaptures<'a>,
         types: &'a TypeDeclarations,
-        bound: &'k mut BoundClosureKinds<'p>,
+        bound: &'k mut OwnedBindings<'p>,
     ) -> Self {
         Self {
             captures,

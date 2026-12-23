@@ -88,6 +88,7 @@ mod needs_ownership_problems;
 mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
+mod owned_bindings;
 mod owned_closures;
 mod owned_functions;
 mod owned_parameters;

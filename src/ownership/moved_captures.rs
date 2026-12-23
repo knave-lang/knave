@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use super::bound_closure_kinds::BoundClosureKinds;
 use super::captured_extent::CapturedExtent;
 use super::captured_reads::{CapturedRead, CapturedReads};
 use super::held_types::HeldTypes;
 use super::matched_place::MatchedPlace;
 use super::moved_capture::MovedCapture;
 use super::moved_values::FieldPath;
+use super::owned_bindings::OwnedBindings;
 use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
 
 #[derive(Clone, Copy)]
@@ -42,7 +42,7 @@ impl<'a> MovedCaptures<'a> {
     pub(super) fn when_made<'l>(
         &self,
         closure: &'l TypedLambda,
-        bound: &BoundClosureKinds,
+        bound: &OwnedBindings,
     ) -> Vec<MovedCapture<'l>> {
         if self.is_move(closure) {
             self.when_moved_into(closure, bound)
@@ -61,7 +61,7 @@ impl<'a> MovedCaptures<'a> {
     fn when_moved_into<'l>(
         &self,
         closure: &'l TypedLambda,
-        bound: &BoundClosureKinds,
+        bound: &OwnedBindings,
     ) -> Vec<MovedCapture<'l>> {
         CapturedReads::of(closure)
             .into_iter()
@@ -99,7 +99,7 @@ impl<'a> MovedCaptures<'a> {
         }
     }
 
-    fn moves(&self, captured: &CapturedRead, part: &Type, bound: &BoundClosureKinds) -> bool {
+    fn moves(&self, captured: &CapturedRead, part: &Type, bound: &OwnedBindings) -> bool {
         match part {
             Type::Function(..) => bound.is_owned(captured.place.root),
             _ => !Self::is_refused_in_a_returned_closure(part) && !self.copy.is_copy(part),

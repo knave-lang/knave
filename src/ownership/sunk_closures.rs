@@ -1,6 +1,5 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::bound_closure_kinds::BoundClosureKinds;
 use super::closure_sinking::ClosureSinking;
 use super::helper_closure::HelperClosure;
 use super::helper_closures::HelperClosures;
@@ -8,6 +7,7 @@ use super::helper_kinds::HelperKinds;
 use super::lambda_address::LambdaAddress;
 use super::lambda_nesting::LambdaNesting;
 use super::moved_captures::MovedCaptures;
+use super::owned_bindings::OwnedBindings;
 use super::owned_closures::OwnedClosures;
 use super::reachable_changes::ReachableChanges;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
@@ -83,7 +83,7 @@ struct HostSearch<'p, 'k> {
     closures: Vec<&'p TypedLambda>,
     helpers: Vec<HelperClosure<'p>>,
     captures: MovedCaptures<'k>,
-    bound: BoundClosureKinds<'k>,
+    bound: OwnedBindings<'k>,
     changes: ReachableChanges<'p>,
     kinds: &'k HelperKinds<'k>,
 }

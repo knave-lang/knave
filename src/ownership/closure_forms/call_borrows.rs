@@ -10,18 +10,20 @@ use super::passage::Passage;
 use super::signature_lenders::SignatureLenders;
 use super::signature_reach::SignatureReach;
 use super::stored_argument::StoredArgument;
+use super::written_signatures::WrittenSignatures;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
     DefinitionTable, ParameterRole, PassedCall, PositionTie, ResultRegions, Type, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct CallBorrows<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     ties: ResultTies<'p>,
+    signatures: WrittenSignatures<'p>,
     lenders: SignatureLenders<'p>,
     layers: BorrowLayers<'p>,
 }
@@ -32,13 +34,14 @@ impl<'p> CallBorrows<'p> {
             program,
             definitions,
             ties: ResultTies::new(program),
+            signatures: WrittenSignatures::new(program, definitions),
             lenders: SignatureLenders::new(program, definitions),
             layers: BorrowLayers::new(program),
         }
     }
 
     pub(super) fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
-        match self.signature_type(call.callee) {
+        match self.signatures.of(call.callee) {
             _ if self.user_rust().implements(call.callee) => LendingArguments::unknown(),
             Some(Type::Function(_, parameters, result)) => {
                 self.held_by_declared_result(call, (parameters, result), depth)
@@ -68,7 +71,11 @@ impl<'p> CallBorrows<'p> {
         if self.user_rust().implements(callee) {
             return Passage::Possible;
         }
-        let passage = match self.declared_type(callee).and_then(Type::parameters) {
+        let passage = match self
+            .signatures
+            .of_definition(callee)
+            .and_then(Type::parameters)
+        {
             Some(parameters) => (stored.target_among(parameters)).map(|target| {
                 SignatureReach::new((parameters, target), &callee.ty, self.layers)
                     .passage(stored.position(), BorrowDepth::OUTERMOST)
@@ -118,7 +125,7 @@ impl<'p> CallBorrows<'p> {
         if let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &call.callee.kind {
             return template.takes_a_function(position);
         }
-        let ty = (self.declared_type(call.callee)).unwrap_or(&call.callee.ty);
+        let ty = (self.signatures.of_definition(call.callee)).unwrap_or(&call.callee.ty);
         ty.parameters()
             .and_then(|parameters| parameters.get(position))
             .is_some_and(|parameter| matches!(parameter, Type::Function(..)))
@@ -129,25 +136,6 @@ impl<'p> CallBorrows<'p> {
         let parameters = definition.scheme.body.parameters()?;
         let inputs = parameters.get(passed.callback)?.parameters()?;
         Some((parameters, inputs.get(passed.input)?))
-    }
-
-    fn declared_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
-        self.definition(callee)
-            .map(|definition| &definition.scheme.body)
-    }
-
-    fn signature_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
-        match &callee.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let structs = self.program.declarations.types().structs();
-                structs.behind(&owner.ty)?.definition.field(&label.name)
-            }
-            TypedExprKind::Call(maker, _) => match self.declared_type(maker)? {
-                Type::Function(_, _, made) => Some(made),
-                _ => None,
-            },
-            _ => self.declared_type(callee),
-        }
     }
 
     fn definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {

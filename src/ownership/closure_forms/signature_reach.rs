@@ -145,8 +145,13 @@ impl<'t> SignatureReach<'t> {
 
     fn takes_the_borrow_of(&self, parameter: &Type) -> bool {
         self.is_lent
-            && self
+            && (self
                 .layers
                 .hold_one_borrow(parameter, BorrowDepth::OUTERMOST)
+                || Self::ties_its_borrows_to_one_lifetime(parameter))
+    }
+
+    fn ties_its_borrows_to_one_lifetime(parameter: &Type) -> bool {
+        !TypeLifetimes::of(parameter).names_written()
     }
 }

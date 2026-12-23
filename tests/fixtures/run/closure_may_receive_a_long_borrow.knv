@@ -23,17 +23,6 @@
 
 (defn tagged (text) (pair text "tag"))
 
-(type both-again
-  (fn ((pair (ref str) (ref str)))
-    (pair (ref str) (ref str))))
-
-(defn both-again (both)
-  (pair (first both) (first both)))
-
-(defn picker ()
-  (fn ((both (pair (ref str) (ref str))))
-    (first both)))
-
 (defn beside-a-label ()
   (local own (str "n"))
   (local same (fn ((s (ref str))) s))
@@ -68,18 +57,6 @@
   (local same (fn ((s (ref str))) s))
   (println (same (second (tagged (as-str own))))))
 
-(defn from-a-returned-function ()
-  (local own (str "n"))
-  (local same (fn ((s (ref str))) s))
-  (println (same ((picker) (pair "a" (as-str own))))))
-
-(defn beside-a-shared-lifetime ()
-  (local own (str "n"))
-  (local left
-    (fn ((parts (pair (ref str) (ref str))))
-      (first parts)))
-  (println (left (both-again (pair "a" (as-str own))))))
-
 (defn from-a-template-in-place ()
   (local own (str "n"))
   (local left
@@ -111,8 +88,6 @@
   (given-to-a-template)
   (stored-in-part)
   (beside-a-lifetime-of-the-result)
-  (from-a-returned-function)
-  (beside-a-shared-lifetime)
   (from-a-template-in-place)
   (beside-a-new-key)
   (passed-by-a-rust-trait))

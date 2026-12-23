@@ -30,6 +30,7 @@ mod stored_argument;
 mod tie_search;
 mod value_lenders;
 mod verdict_search;
+mod written_signatures;
 
 use rustc_hash::FxHashSet;
 

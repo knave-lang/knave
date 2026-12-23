@@ -25,6 +25,7 @@ use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::matches_call::MatchesCall;
+use super::nested_function::NestedFunction;
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
 use super::pattern_parts::PatternParts;
@@ -35,12 +36,15 @@ use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
+use super::result_parameters::ResultParameters;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
+use super::tied_let::TiedLet;
+use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
@@ -57,11 +61,11 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
-    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace, PassedCall,
+    SchemeBindings, SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder,
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload,
+    ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -113,6 +117,38 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
         format!("{mutability}{name}{annotation}")
+    }
+}
+
+impl TiedLetWriter for ExpressionEmitter<'_> {
+    fn helper_name(&mut self, binder: &TypedBinder) -> String {
+        let closure = self.program.bindings.get(binder.binding).name();
+        self.locals.temporary(&TiedSignature::helper_name(closure))
+    }
+
+    fn untyped_closure(&mut self, lambda: &TypedLambda) -> Code {
+        self.closure_code(lambda, None, Self::bind_untyped_parameter)
+    }
+
+    fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
+        let name = self.bind_name(binder);
+        let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
+        let self_names = std::mem::replace(&mut self.self_names, SelfNames::Redeclared);
+        let enclosing_lifetime = self.enclosing_lifetime.take();
+        self.locals.enter();
+        let parameters = (lambda.params.iter())
+            .map(|param| self.bind_untyped_parameter(param))
+            .collect();
+        let body = self.function_body(&lambda.body);
+        self.locals.leave();
+        self.tail_loop = tail_loop;
+        self.self_names = self_names;
+        self.enclosing_lifetime = enclosing_lifetime;
+        NestedFunction {
+            name,
+            parameters,
+            body,
+        }
     }
 }
 
@@ -216,7 +252,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn bind_closure_parameter(
         &mut self,
         param: &TypedBinder,
-        lending: &FxHashSet<BindingId>,
+        result_parameters: &ResultParameters,
     ) -> String {
         let enclosing = self.enclosing_lifetime.as_deref();
         let borrowed =
@@ -224,7 +260,7 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(ty) = borrowed {
             return format!("{}: {ty}", self.bind_untyped_parameter(param));
         }
-        if lending.contains(&param.binding) {
+        if result_parameters.contains(param.binding) {
             let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
             return self.bind_parameter_in(param, position, &scope);
         }
@@ -1240,75 +1276,14 @@ impl<'a> ExpressionEmitter<'a> {
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
-        if let Some(signature) = self.tied_signature(binder, value) {
-            return self.tied_closure(binder, value, &signature);
+        let signatures = TiedSignatureBuilder::new(self.program, self.types, self.types());
+        if !binder.annotated
+            && let Some(signature) = signatures.of(value, &self.local_closures)
+        {
+            return TiedLet::new(binder, value, signature).code(self);
         }
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
-    }
-
-    fn tied_signature(&self, binder: &TypedBinder, value: &TypedExpr) -> Option<TiedSignature> {
-        if binder.annotated {
-            return None;
-        }
-        TiedSignatureBuilder::new(self.program, self.types, self.types())
-            .of(value, &self.local_closures)
-    }
-
-    fn tied_closure(
-        &mut self,
-        binder: &TypedBinder,
-        value: &TypedExpr,
-        signature: &TiedSignature,
-    ) -> Code {
-        let TypedExprKind::Fn(lambda) = &value.kind else {
-            unreachable!("only a function literal has a tied signature")
-        };
-        if signature.has_opaque_result() {
-            return self
-                .local_function(binder, lambda, signature)
-                .spanned(value.span);
-        }
-        let name = self.program.bindings.get(binder.binding).name();
-        let helper = self.locals.temporary(&TiedSignature::helper_name(name));
-        let item = Fragment::Text(signature.helper(&helper));
-        let closure = self
-            .closure_code(lambda, None, Self::bind_untyped_parameter)
-            .spanned(value.span);
-        let call = vec![
-            Code::atom(signature.call_head(&helper)),
-            closure,
-            Code::atom(")"),
-        ];
-        let value = PrecededCode::new(
-            vec![item, Fragment::Newline],
-            Code::joined(call, Precedence::Atom),
-        );
-        Code::block(value.bind(&self.local_binding(binder)))
-    }
-
-    fn local_function(
-        &mut self,
-        binder: &TypedBinder,
-        lambda: &TypedLambda,
-        signature: &TiedSignature,
-    ) -> Code {
-        let name = self.bind_name(binder);
-        let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let self_names = std::mem::replace(&mut self.self_names, SelfNames::Redeclared);
-        let enclosing_lifetime = self.enclosing_lifetime.take();
-        self.locals.enter();
-        let params: Vec<String> = (lambda.params.iter())
-            .map(|param| self.bind_untyped_parameter(param))
-            .collect();
-        let body = self.function_body(&lambda.body);
-        self.locals.leave();
-        self.tail_loop = tail_loop;
-        self.self_names = self_names;
-        self.enclosing_lifetime = enclosing_lifetime;
-        let mut function = vec![Fragment::Text(signature.function_header(&name, &params))];
-        function.extend(Fragment::braced(body));
-        Code::block(function)
     }
 
     fn preceded<T: EmittedValue>(
@@ -1336,7 +1311,7 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Fn(lambda) = &value.kind else {
             return self.expr(value);
         };
-        let result_parameters = self.result_parameters_of(lambda, &value.ty);
+        let result_parameters = ResultParameters::of(self.program, lambda, &value.ty);
         if !self.local_closures.borrows_arguments_of(binder.binding) && result_parameters.is_empty()
         {
             return self.expr(value);
@@ -1345,15 +1320,6 @@ impl<'a> ExpressionEmitter<'a> {
             emitter.bind_closure_parameter(param, &result_parameters)
         })
         .spanned(value.span)
-    }
-
-    fn result_parameters_of(&self, lambda: &TypedLambda, ty: &Type) -> FxHashSet<BindingId> {
-        let regions = &self.program.ownership.regions;
-        if RecordedClosures::new(self.program).includes(ty) {
-            regions.of(ParameterRole::FlowsToResult, lambda)
-        } else {
-            regions.lending(lambda)
-        }
     }
 
     fn literal(&self, literal: &Literal, ty: &Type, context: TypeContext) -> Code {

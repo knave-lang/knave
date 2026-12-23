@@ -108,7 +108,6 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
     }
 
     fn held(&mut self, value: &'e TypedExpr, sought: SoughtBorrow) -> Judgement {
-        let lenders = ValueLenders::new(self.borrows, sought);
         match &value.kind {
             TypedExprKind::Borrow(_, place) => self.borrowed(place, sought),
             TypedExprKind::Deref(reference) => self.value(reference, sought.beneath(1)).into(),
@@ -118,13 +117,21 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
                         let inside = ValueLenders::new(self.borrows, sought.inside_one_layer());
                         self.borrow_of(value, inside.stored(owner, stored), sought)
                     }
-                    None => self.lending(lenders.owner(owner, &value.ty)).judgement,
+                    None => {
+                        let lenders = ValueLenders::new(self.borrows, sought);
+                        self.lending(lenders.owner(owner, &value.ty)).judgement
+                    }
                 }
             }
-            _ => match lenders.call(value) {
-                Some(call) => self.call(call, sought),
-                None => self.among_values(lenders.of(value), sought),
-            },
+            _ => self.held_by_lenders(value, sought),
+        }
+    }
+
+    fn held_by_lenders(&mut self, value: &'e TypedExpr, sought: SoughtBorrow) -> Judgement {
+        let lenders = ValueLenders::new(self.borrows, sought);
+        match lenders.call(value) {
+            Some(call) => self.call(call, sought),
+            None => self.among_values(lenders.of(value), sought),
         }
     }
 

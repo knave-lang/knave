@@ -37,6 +37,16 @@ impl Store {
     }
 }
 
+pub trait KeepingTypes {
+    fn keep_a_borrow(&self, ty: &Type) -> bool;
+}
+
+impl KeepingTypes for TypedProgram {
+    fn keep_a_borrow(&self, ty: &Type) -> bool {
+        self.type_holds_borrow(ty)
+    }
+}
+
 pub struct StoredArguments<'t> {
     parameters: &'t [Type],
 }
@@ -64,22 +74,22 @@ impl<'t> StoredArguments<'t> {
             .collect()
     }
 
-    pub fn stores(&self, program: &TypedProgram) -> Vec<Store> {
+    pub fn stores(&self, keeping: &dyn KeepingTypes) -> Vec<Store> {
         self.parameters
             .iter()
             .enumerate()
-            .flat_map(|(target, parameter)| self.stores_into(program, target, parameter))
+            .flat_map(|(target, parameter)| self.stores_into(keeping, target, parameter))
             .collect()
     }
 
-    pub fn stores_of_items(&self, program: &TypedProgram) -> Vec<Store> {
-        let mut stores = self.stores(program);
+    pub fn stores_of_items(&self, keeping: &dyn KeepingTypes) -> Vec<Store> {
+        let mut stores = self.stores(keeping);
         for (target, parameter) in self.parameters.iter().enumerate() {
             if let Type::Mut(_, referent) = parameter
                 && let Type::Named(_, items) = referent.as_ref()
             {
                 let borrowing: Vec<&Type> = (items.iter())
-                    .filter(|item| program.type_holds_borrow(item))
+                    .filter(|item| keeping.keep_a_borrow(item))
                     .collect();
                 stores.extend(self.item_stores_into(target, &borrowing));
             }
@@ -100,11 +110,16 @@ impl<'t> StoredArguments<'t> {
             .collect()
     }
 
-    fn stores_into(&self, program: &TypedProgram, target: usize, parameter: &Type) -> Vec<Store> {
+    fn stores_into(
+        &self,
+        keeping: &dyn KeepingTypes,
+        target: usize,
+        parameter: &Type,
+    ) -> Vec<Store> {
         let Type::Mut(_, referent) = parameter else {
             return Vec::new();
         };
-        if !program.type_holds_borrow(referent) {
+        if !keeping.keep_a_borrow(referent) {
             return Vec::new();
         }
         self.parameters

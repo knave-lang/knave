@@ -1,0 +1,50 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defstruct (box a)
+  :in a
+  :name string)
+
+(defn in-a-vector (c)
+  (local kept
+    (let (other (str "Zed"))
+      (vec (fn () (len (larger (:make c) other))))))
+  (println (len kept)))
+
+(defn in-a-map (c)
+  (local kept
+    (let (other (str "Zed"))
+      (hash-map "a"
+        (fn () (len (larger (:make c) other))))))
+  (println (len kept)))
+
+(defn in-an-option (c)
+  (local kept
+    (let (other (str "Zed"))
+      (some (fn () (len (larger (:make c) other))))))
+  (println (some? kept)))
+
+(defn in-a-pair (c)
+  (local kept
+    (let (other (str "Zed"))
+      (pair "a"
+        (fn () (len (larger (:make c) other))))))
+  (println (first kept)))
+
+(defn in-a-struct (c)
+  (local kept
+    (let (other (str "Zed"))
+      (->box :in (fn () (len (larger (:make c) other)))
+             :name (str "Ariya"))))
+  (println (:name kept)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (in-a-vector c)
+  (in-a-map c)
+  (in-an-option c)
+  (in-a-pair c)
+  (in-a-struct c))

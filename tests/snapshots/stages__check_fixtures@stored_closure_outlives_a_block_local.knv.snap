@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/stored_closure_outlives_a_block_local.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_outlives_a_block_local.knv:11:37
+   |
+ 9 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+10 |     (push! kept
+11 |       (fn () (len (larger (:make c) other)))))
+   |                                     ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_outlives_a_block_local.knv:18:49
+   |
+16 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+17 |     (extend! kept
+18 |              (vec (fn () (len (larger (:make c) other))))))
+   |                                                 ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_outlives_a_block_local.knv:25:47
+   |
+23 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+24 |     (set! kept
+25 |           (some (fn () (len (larger (:make c) other))))))
+   |                                               ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_outlives_a_block_local.knv:33:43
+   |
+30 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+...
+33 |             (fn () (len (larger (:make c) other))))))
+   |                                           ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_outlives_a_block_local.knv:42:52
+   |
+40 |       (let (other (str "Zed"))
+   |             ----- this owns the value
+41 |         (recur (- left 1)
+42 |                (some (fn () (len (larger (:make c) other))))))
+   |                                                    ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation

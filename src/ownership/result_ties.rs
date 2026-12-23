@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
-use super::regions::{Store, StoredArguments};
+use super::regions::{KeepingTypes, Store, StoredArguments};
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::{BindingId, TemplatePlaceholders};
@@ -39,7 +39,7 @@ impl CallTies for ResultTies<'_> {
     fn stores(&self, callee: &TypedExpr) -> Vec<Store> {
         match self.called_function(callee) {
             Some((_, lambda)) => self.stores_of_function(lambda),
-            None => StoredArguments::of(&callee.ty).stores_of_items(self.program),
+            None => StoredArguments::of(&callee.ty).stores_of_items(self),
         }
     }
 
@@ -58,6 +58,12 @@ impl CallTies for ResultTies<'_> {
     }
 }
 
+impl KeepingTypes for ResultTies<'_> {
+    fn keep_a_borrow(&self, ty: &Type) -> bool {
+        self.program.type_holds_borrow(ty) || self.may_keep_a_closure(ty)
+    }
+}
+
 impl<'p> ResultTies<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
@@ -66,6 +72,10 @@ impl<'p> ResultTies<'p> {
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
         }
+    }
+
+    pub fn may_keep_a_closure(&self, ty: &Type) -> bool {
+        self.pipelines.may_hold_a_closure(ty)
     }
 
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {

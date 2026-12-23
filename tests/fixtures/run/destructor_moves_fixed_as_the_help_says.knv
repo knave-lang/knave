@@ -21,6 +21,15 @@
   :failure failure
   :id int)
 
+(defstruct bag
+  :counts (hash-map string int)
+  :ranks (sorted-map string int)
+  :id int)
+
+(defstruct shelf
+  :bag bag
+  :id int)
+
 (defenum slot
   (full string)
   empty)
@@ -42,6 +51,9 @@
 (impl destructor attempt
   (drop (self) (println "attempt")))
 
+(impl destructor bag
+  (drop (self) (println "bag")))
+
 (impl destructor outcome
   (drop (self) (println "outcome")))
 
@@ -55,6 +67,11 @@
   (->line :start (->point :label (str "o") :x 1)
           :items (vec 1 2)
           :id 1))
+
+(defn make-bag ()
+  (->bag :counts (hash-map (str "a") 1)
+         :ranks (sorted-map (str "a") 1)
+         :id 1))
 
 (defn text-of (from)
   (match (ref from)
@@ -84,6 +101,25 @@
      (empty 0))))
 
 (defn main ()
+  (let (kept (make-bag))
+    (set! (at (:counts kept) (str "a")) 2)
+    (set! (at (:ranks kept) (str "a")) 3)
+    (println (unwrap-or (get (:counts kept) "a")
+                        (ref 0))
+             " "
+             (unwrap-or (get (:ranks kept) "a")
+                        (ref 0)))
+    (set! (:counts kept)
+          (hash-map (str "a") 2 (str "b") 3))
+    (set! (:ranks kept)
+          (sorted-map (str "a") 3 (str "b") 4))
+    (println (len (:counts kept))
+             " "
+             (len (:ranks kept))))
+  (let (old (->shelf :bag (make-bag) :id 1))
+    (set! (:counts (:bag old))
+          (hash-map (str "a") 1 (str "b") 3))
+    (println (len (:counts (:bag old)))))
   (println (count-of (outcome/failed (->failure :cause (str "c") :count 3))))
   (println (text-of (slot/full (str "a"))))
   (println (text-size (str "ab")))

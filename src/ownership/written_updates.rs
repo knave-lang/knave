@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::destructor_move_problems::{TakenFields, UpdateFix};
+use super::destructor_move_problems::{MapField, TakenFields, UpdateFix};
 use super::update_moves::{UpdateMove, UpdateMoves};
 use crate::core::BindingArena;
 use crate::source::Span;
@@ -79,6 +79,10 @@ impl<'p> WrittenUpdate<'p> {
             }
         }
         taken
+    }
+
+    pub fn map(&self) -> Option<&MapField> {
+        self.moves.iter().find_map(|moved| moved.map.as_ref())
     }
 
     pub fn reported_span(&self) -> Span {

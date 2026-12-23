@@ -119,6 +119,7 @@ impl<'p> DestructorMoves<'p> {
             taken: &update.taken(&self.rules.program.bindings),
             span: update.reported_span(),
             fix: update.fix(),
+            map: update.map(),
             copy_bounds: &self.copy_bounds(&types),
         };
         Some(DestructorMove {

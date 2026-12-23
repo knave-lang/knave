@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::destructor_move_problems::UpdateFix;
+use super::destructor_move_problems::{MapField, UpdateFix};
 use super::destructor_rules::DestructorRules;
 use super::field_owners::FieldOwners;
 use super::update_bases::UpdateBases;
@@ -19,6 +19,7 @@ pub struct UpdateMove<'p> {
     pub base: &'p TypedExpr,
     pub span: Span,
     pub fix: UpdateFix,
+    pub map: Option<MapField>,
 }
 
 struct StructUpdate<'p> {
@@ -42,7 +43,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
                     base,
                     fields,
                 }),
-            TypedExprKind::Assoc(base, ..) => self.updated_field(expr, base, vec![base.ty.clone()]),
+            TypedExprKind::Assoc(base, ..) => self.updated_collection(expr, base),
             _ => None,
         }
     }
@@ -65,6 +66,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
         }
         Some(UpdateMove {
             fix: self.carried_fix(update, &names, &types),
+            map: None,
             names,
             owner: update.owner,
             types,
@@ -110,6 +112,30 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
             base,
             span: base.span,
             fix,
+            map: None,
+        })
+    }
+
+    fn updated_collection(&self, expr: &TypedExpr, base: &'p TypedExpr) -> Option<UpdateMove<'p>> {
+        let moved = self.updated_field(expr, base, vec![base.ty.clone()])?;
+        Some(UpdateMove {
+            map: self.map_field(expr, base),
+            ..moved
+        })
+    }
+
+    fn map_field(&self, update: &TypedExpr, base: &TypedExpr) -> Option<MapField> {
+        let Type::Named(map, _) = &base.ty else {
+            return None;
+        };
+        let program = self.rules.program;
+        (program.declarations.types().rust_types()).map_kind(*map)?;
+        let place = base.field_place()?;
+        let read = (self.written_place(update, base))
+            .unwrap_or_else(|| place.written_on(MapField::BOUND_VALUE));
+        Some(MapField {
+            read,
+            constructor: program.bindings.get(*map).name().into(),
         })
     }
 

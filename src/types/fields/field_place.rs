@@ -34,6 +34,10 @@ impl<'a> FieldPlace<'a> {
         self.written_from(bindings.get(self.root).name().to_string())
     }
 
+    pub fn written_on(&self, root: &str) -> String {
+        self.written_from(root.to_string())
+    }
+
     pub fn written_borrowed(&self, bindings: &BindingArena) -> String {
         self.written_from(Self::borrowed_root(bindings.get(self.root).name()))
     }

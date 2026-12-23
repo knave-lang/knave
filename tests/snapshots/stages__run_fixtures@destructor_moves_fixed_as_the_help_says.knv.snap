@@ -3,6 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/destructor_moves_fixed_as_the_help_says.knv
 ---
+2 3
+2 2
+bag
+2
+bag
 3
 outcome
 a

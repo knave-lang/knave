@@ -27,6 +27,7 @@ pub struct UpdatedValue<'n> {
     pub taken: &'n [TakenFields<'n>],
     pub span: Span,
     pub fix: &'n UpdateFix,
+    pub map: Option<&'n MapField>,
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
@@ -43,6 +44,15 @@ impl TakenFields<'_> {
             }
         }
     }
+}
+
+pub struct MapField {
+    pub read: String,
+    pub constructor: Rc<str>,
+}
+
+impl MapField {
+    pub const BOUND_VALUE: &'static str = "old";
 }
 
 pub enum UpdateFix {
@@ -100,6 +110,7 @@ impl DestructorMoveProblems {
             ),
         )
         .with_help(Self::update_help(updated.fix));
+        let diagnostic = Self::with_map_help(diagnostic, updated.map);
         Self::with_copy_help(diagnostic, updated.copy_bounds)
     }
 
@@ -125,6 +136,15 @@ impl DestructorMoveProblems {
                 )
             }
         }
+    }
+
+    fn with_map_help(diagnostic: Diagnostic, map: Option<&MapField>) -> Diagnostic {
+        let Some(MapField { read, constructor }) = map else {
+            return diagnostic;
+        };
+        diagnostic.with_help(format!(
+            "`set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! {read} ({constructor} ...))`"
+        ))
     }
 
     fn fields(names: &[Rc<str>]) -> String {

@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::display::TypeDisplay;
+use super::function_uses::UseKind;
 use super::literal_default::LiteralDefault;
 use super::literal_kind::LiteralKind;
 use super::open_program::OpenProgram;
@@ -18,7 +19,6 @@ use super::signature_suggestions::SuggestedScheme;
 use super::signature_suggestions::SuggestedSignature;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
-use super::use_kind::UseKind;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Help};
 

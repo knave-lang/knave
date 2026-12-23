@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::function_uses::UseKind;
+use super::function_uses::UseResolution;
+use super::function_uses::UseSite;
 use super::function_uses::{FunctionUses, SitedUse};
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
-use super::use_kind::UseKind;
-use super::use_resolution::UseResolution;
-use super::use_site::UseSite;
 use super::written_signatures::WrittenSignatures;
 use crate::core::BindingId;
 use crate::expand::Program;

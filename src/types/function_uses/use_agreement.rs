@@ -3,17 +3,17 @@ use std::collections::hash_map::Entry;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_uses::FunctionUses;
-use super::ty::{GenericId, Type};
 use crate::core::BindingId;
+use crate::types::ty::{GenericId, Type};
 
 #[derive(Default)]
-pub(super) struct UseAgreement {
+pub(in crate::types) struct UseAgreement {
     agreed: FxHashMap<GenericId, Type>,
     disputed: FxHashSet<GenericId>,
 }
 
 impl UseAgreement {
-    pub(super) fn of(group: &[(BindingId, &FunctionUses)]) -> FxHashMap<GenericId, Type> {
+    pub(in crate::types) fn of(group: &[(BindingId, &FunctionUses)]) -> FxHashMap<GenericId, Type> {
         if group.iter().any(|(_, entry)| entry.target().is_written()) {
             return FxHashMap::default();
         }
@@ -78,7 +78,7 @@ mod tests {
     use super::UseAgreement;
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::function_uses::FunctionUses;
-    use crate::types::function_uses_fixture::FunctionUsesFixture;
+    use crate::types::function_uses::FunctionUsesFixture;
     use crate::types::{GenericId, Type};
 
     struct AgreementFixture;

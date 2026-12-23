@@ -1,9 +1,9 @@
 use super::shown_program::ShownProgram;
 use crate::types::function_uses::FunctionUses;
+use crate::types::function_uses::UseKind;
 use crate::types::pasted_type::PastedType;
 use crate::types::ty::{GenericId, Type};
 use crate::types::type_paster::TypePaster;
-use crate::types::use_kind::UseKind;
 
 pub(in crate::types) struct LiteralUses<'a> {
     entry: &'a FunctionUses,
@@ -80,7 +80,7 @@ mod tests {
     use super::LiteralUses;
     use crate::core::PrimitiveType;
     use crate::types::display::TypeDisplay;
-    use crate::types::function_uses_fixture::FunctionUsesFixture;
+    use crate::types::function_uses::FunctionUsesFixture;
     use crate::types::signature_suggestions::LazyLiteralFlow;
     use crate::types::signature_suggestions::RefusedSignatures;
     use crate::types::signature_suggestions::ShownProgram;

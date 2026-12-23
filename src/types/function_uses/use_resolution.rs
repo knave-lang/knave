@@ -4,27 +4,27 @@ use rustc_hash::FxHashMap;
 
 use super::caller_types::CallerTypes;
 use super::function_uses::FunctionUses;
-use super::graph::DefinitionGraph;
-use super::ty::{GenericId, Type};
 use super::use_agreement::UseAgreement;
 use crate::core::BindingId;
+use crate::types::graph::DefinitionGraph;
+use crate::types::ty::{GenericId, Type};
 
 type Substitutions = FxHashMap<BindingId, FxHashMap<GenericId, Type>>;
 
-pub(super) struct UseResolution {
+pub(in crate::types) struct UseResolution {
     entries: BTreeMap<BindingId, FunctionUses>,
     callers: CallerTypes,
 }
 
 impl UseResolution {
-    pub(super) fn new(entries: BTreeMap<BindingId, FunctionUses>) -> Self {
+    pub(in crate::types) fn new(entries: BTreeMap<BindingId, FunctionUses>) -> Self {
         Self {
             entries,
             callers: CallerTypes::default(),
         }
     }
 
-    pub(super) fn resolve(
+    pub(in crate::types) fn resolve(
         mut self,
         graph: &DefinitionGraph,
     ) -> (BTreeMap<BindingId, FunctionUses>, Substitutions) {

@@ -1,20 +1,20 @@
-use super::instantiation_target::InstantiationTarget;
-use super::ty::{GenericId, Type};
 use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use super::use_types::UseTypes;
 use crate::core::BindingId;
+use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::ty::{GenericId, Type};
 
 pub type SitedUse = (BindingId, Option<Type>);
 
-pub(super) struct FunctionUses {
+pub(in crate::types) struct FunctionUses {
     target: InstantiationTarget,
     sites: Vec<UseSite>,
     uses: Vec<UseTypes>,
 }
 
 impl FunctionUses {
-    pub(super) fn new(target: InstantiationTarget, sites: Vec<UseSite>) -> Self {
+    pub(in crate::types) fn new(target: InstantiationTarget, sites: Vec<UseSite>) -> Self {
         Self {
             target,
             sites,
@@ -22,15 +22,15 @@ impl FunctionUses {
         }
     }
 
-    pub(super) fn target(&self) -> &InstantiationTarget {
+    pub(in crate::types) fn target(&self) -> &InstantiationTarget {
         &self.target
     }
 
-    pub(super) fn is_unused(&self) -> bool {
+    pub(in crate::types) fn is_unused(&self) -> bool {
         self.sites.is_empty()
     }
 
-    pub(super) fn resolve(
+    pub(in crate::types) fn resolve(
         &mut self,
         types_at: impl Fn(&UseSite, &InstantiationTarget) -> UseTypes,
     ) {
@@ -39,20 +39,23 @@ impl FunctionUses {
             .collect();
     }
 
-    pub(super) fn uses_of(&self, generic: GenericId) -> impl Iterator<Item = (UseKind, &UseTypes)> {
+    pub(in crate::types) fn uses_of(
+        &self,
+        generic: GenericId,
+    ) -> impl Iterator<Item = (UseKind, &UseTypes)> {
         self.sited(generic)
             .zip(&self.uses)
             .map(|(site, used)| (site.kind, used))
     }
 
-    pub(super) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
+    pub(in crate::types) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
         self.sited(generic)
             .zip(&self.uses)
             .map(|(site, used)| (site.enclosing, used.given_to(generic).cloned()))
             .collect()
     }
 
-    pub(super) fn passed_types(&self, generic: GenericId) -> Vec<SitedUse> {
+    pub(in crate::types) fn passed_types(&self, generic: GenericId) -> Vec<SitedUse> {
         let passed = |site: &UseSite| {
             let types = self.target.types_given(&site.actual);
             (site.enclosing, types.given_to(generic).cloned())
@@ -69,7 +72,7 @@ impl FunctionUses {
 #[cfg(test)]
 mod tests {
     use crate::core::PrimitiveType;
-    use crate::types::function_uses_fixture::FunctionUsesFixture;
+    use crate::types::function_uses::FunctionUsesFixture;
     use crate::types::{GenericId, Type};
 
     #[test]

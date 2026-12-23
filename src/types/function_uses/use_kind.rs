@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum UseKind {
+pub(in crate::types) enum UseKind {
     Call,
     Value,
 }

@@ -1,0 +1,26 @@
+(type elided-query
+  (where ('a)
+    (fn ((ref (hash-map (pair (ref 'a str) i64) i64))
+         (ref str))
+      i64)))
+
+(defn elided-query (seats name)
+  (match (get seats (pair name (the i64 1)))
+    ((some seat) (deref seat))
+    (none 0)))
+
+(type written-query
+  (where ('a 'b)
+    (fn ((ref (hash-map (pair (ref 'a str) i64) i64))
+         (ref 'b str))
+      i64)))
+
+(defn written-query (seats name)
+  (match (get seats (pair name (the i64 1)))
+    ((some seat) (deref seat))
+    (none 0)))
+
+(defn main ()
+  (let (seats (hash-map (pair "ada" (the i64 1)) 7))
+    (println (elided-query (ref seats) "ada"))
+    (println (written-query (ref seats) "bob"))))

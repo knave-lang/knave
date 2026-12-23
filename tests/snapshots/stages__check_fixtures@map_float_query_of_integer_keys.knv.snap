@@ -1,0 +1,57 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_float_query_of_integer_keys.knv
+---
+error[L0404]: `int` does not implement `(borrow float)`
+ --> check/map_float_query_of_integer_keys.knv:5:21
+  |
+5 |     (prn (get names 1.0))
+  |                     ^^^ this needs `(borrow float)`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `int` does not implement `(borrow float)`
+ --> check/map_float_query_of_integer_keys.knv:6:21
+  |
+6 |     (prn (get names (the f64 1.0)))
+  |                     ^^^^^^^^^^^^^ this needs `(borrow float)`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `int` does not implement `(borrow (box float))`
+ --> check/map_float_query_of_integer_keys.knv:7:21
+  |
+7 |     (prn (get names (box 1.0)))
+  |                     ^^^^^^^^^ this needs `(borrow (box float))`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(box int)` does not implement `(borrow float)`
+ --> check/map_float_query_of_integer_keys.knv:8:21
+  |
+8 |     (prn (get boxes 1.0))
+  |                     ^^^ this needs `(borrow float)`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair int int)` does not implement `(borrow (pair int float))`
+ --> check/map_float_query_of_integer_keys.knv:9:21
+  |
+9 |     (prn (get pairs (pair 1 2.0))))
+  |                     ^^^^^^^^^^^^ this needs `(borrow (pair int float))`
+  |
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `int` does not implement `(borrow float)`
+  --> check/map_float_query_of_integer_keys.knv:11:20
+   |
+11 |   (set! (at totals 1.0) "y"))
+   |                    ^^^ this needs `(borrow float)`
+   |
+   = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+   = note: run `knave doc L0404` for an explanation

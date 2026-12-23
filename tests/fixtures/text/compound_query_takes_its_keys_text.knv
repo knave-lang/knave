@@ -7,6 +7,6 @@
               30
               (pair (as-str (str "d")) 4)
               40))
-  (prn (get owned-keys (pair "a" 1))
+  (prn (get owned-keys (pair (str "a") 1))
        (get view-keys (pair "b" 2))
        (get mixed-keys (pair "c" 3))))

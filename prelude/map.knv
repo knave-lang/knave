@@ -4,7 +4,7 @@
 (use prelude/macros defmacro defrule document module)
 (use prelude/definers deftrait)
 (use prelude/syntax let)
-(use prelude/types hash-map option slice sorted-map vec)
+(use prelude/types box hash-map option slice sorted-map vec)
 (use prelude/pair pair)
 (use prelude/number eq hash ord)
 
@@ -20,7 +20,9 @@
 (deftrait borrow
   (rust "std::borrow::Borrow")
   (with string str)
-  (with (ref str) str))
+  (with (ref str) str)
+  (where (a) (with (vec a) (slice a)))
+  (where (a) (with (box a) a)))
 
 (def map-inserts
   (fn (index count)

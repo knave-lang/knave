@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::ty::{Bound, Type};
 use crate::core::BindingId;
@@ -21,6 +21,7 @@ pub(super) struct ImplBoundUse {
 pub struct StructuralUses {
     by_definition: FxHashMap<BindingId, BTreeSet<StructuralUse>>,
     impl_uses: Vec<ImplBoundUse>,
+    reported_path_clashes: FxHashSet<StructuralUse>,
 }
 
 impl StructuralUses {
@@ -42,6 +43,10 @@ impl StructuralUses {
 
     pub(super) fn impl_uses(&self) -> &[ImplBoundUse] {
         &self.impl_uses
+    }
+
+    pub(super) fn first_report_of(&mut self, clash: StructuralUse) -> bool {
+        self.reported_path_clashes.insert(clash)
     }
 
     pub(super) fn record(&mut self, definitions: &[BindingId], used: StructuralUse) {

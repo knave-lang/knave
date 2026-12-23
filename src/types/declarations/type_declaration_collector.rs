@@ -429,7 +429,7 @@ mod tests {
             definition.fields[0].1,
             Type::Generic(definition.params[0].id)
         );
-        assert!(fixture.checker.diagnostics.is_empty());
+        assert!(fixture.checker.reports.diagnostics.is_empty());
     }
 
     #[test]
@@ -445,7 +445,7 @@ mod tests {
             .collect_struct(&binders, &fields)
             .expect("the struct collects");
         fixture.enter_struct(counter, collected);
-        assert_eq!(fixture.checker.diagnostics.len(), 1);
+        assert_eq!(fixture.checker.reports.diagnostics.len(), 1);
     }
 
     #[test]
@@ -484,7 +484,7 @@ mod tests {
         let definition = types.enums.get(shape).expect("the enum is entered");
         assert_eq!(definition.lifetimes, vec![lifetime]);
         assert!(types.rust_types.get(shape).is_none());
-        assert!(fixture.checker.diagnostics.is_empty());
+        assert!(fixture.checker.reports.diagnostics.is_empty());
     }
 
     #[test]
@@ -541,7 +541,7 @@ mod tests {
             })
             .expect("the enum collects");
         fixture.enter_enum(shape, collected);
-        assert_eq!(fixture.checker.diagnostics.len(), 1);
+        assert_eq!(fixture.checker.reports.diagnostics.len(), 1);
         let definition = fixture.checker.declarations.types().enums.get(shape);
         let definition = definition.expect("the enum is entered");
         let crate::types::enums::VariantPayload::Positional(payload) =

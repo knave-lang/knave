@@ -2,12 +2,12 @@ use rustc_hash::FxHashMap;
 
 use super::functions::{FunctionInfo, FunctionTable};
 use super::problems::{ChangeSite, OwnershipProblems};
-use super::tail_calls::TailCalls;
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    CopyRules, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct PlaceArguments<'a> {

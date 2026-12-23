@@ -55,7 +55,7 @@ impl TraitTable {
         })
     }
 
-    pub fn projections(&self) -> &ProjectionTable {
+    pub fn projections(&self) -> &Rc<ProjectionTable> {
         &self.projections
     }
 
@@ -251,7 +251,7 @@ impl<'t> TraitRows<'t> {
         self.table.projections.normalize_deep(target)
     }
 
-    fn candidate_rows<'a>(
+    pub fn candidate_rows<'a>(
         &'a self,
         target: &'a Type,
     ) -> impl Iterator<Item = &'t Implementor> + 'a {

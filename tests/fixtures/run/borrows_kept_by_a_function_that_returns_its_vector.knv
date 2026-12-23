@@ -1,0 +1,9 @@
+(defn joined (items more)
+  (extend! items more)
+  items)
+
+(defn main ()
+  (local years (vec 2020 2021))
+  (local lent-years (joined (vec) years))
+  (println (deref (deref (at lent-years 0))))
+  (prn (joined (vec true) (vec false))))

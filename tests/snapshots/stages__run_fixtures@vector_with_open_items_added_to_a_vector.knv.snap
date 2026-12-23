@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/vector_with_open_items_added_to_a_vector.knv
+---
+(vec (some 1) none none)
+(vec (some 1) none)
+(vec none (some 1))
+(vec (pair none 1.5) (pair (some true) 2.0))
+(vec 2020)

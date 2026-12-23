@@ -1,0 +1,100 @@
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tick
+  :count i64)
+
+(defstruct tock
+  :count string)
+
+(deftrait pairs
+  (rust "crate::Pairs")
+  (where ((other shape))
+    (with (ref tick) other)))
+
+(def paired
+  (rust "paired({0}, {1})"
+    (where ((a (has :count (option b))
+               (pairs (option b)))
+            b)
+      (fn (a (option b)) i64))
+    ((ref tick) "first({0}, {1})")))
+
+(deftrait twins
+  (rust "crate::Twins")
+  (with (ref tick) (pair i64 str))
+
+  (with (ref tick) (pair bool str)))
+
+(def twinned
+  (rust "twinned({0}, {1})"
+    (where ((a (has :count (option b))
+               (twins (pair b b)))
+            b)
+      (fn (a (option b)) i64))
+    ((ref tick) "first({0}, {1})")))
+
+(deftrait joins
+  (rust "crate::Joins")
+  (where ((left display) right)
+    (with (ref tick) (pair left right))))
+
+(def joined
+  (rust "joined({0}, {1})"
+    (where ((a (has :count (option b))
+               (joins (pair (vec (fn () b)) b)))
+            b)
+      (fn (a (option b)) i64))
+    ((ref tick) "first({0}, {1})")))
+
+(deftrait lone
+  (rust "crate::Lone")
+  (with i64 (option i64)))
+
+(def rowless
+  (rust "rowless({0})"
+    (where ((a (has :count (option b))
+               (lone (option b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(deftrait single
+  (rust "crate::Single")
+  (with (ref tick) (pair i64 str)))
+
+(def contradicted
+  (rust "contradicted({0})"
+    (where ((a (has :count (option b))
+               (single (pair b b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(deftrait covers
+  (rust "crate::Covers")
+  (where ((inner shape) part)
+    (with (ref inner) (option part))))
+
+(def uncovered
+  (rust "uncovered({0})"
+    (where ((a (has :count (option b))
+               (covers (option b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
+
+(def settled
+  (rust "settled({0})"
+    (where ((a (has :count (option b))
+               (settles b)
+               (twins (pair b b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(defn main () (println "unreachable"))

@@ -39,15 +39,15 @@ impl<'a> CounterComparison<'a> {
         let notes = self.gate.notes();
         if notes.is_empty() {
             return format!(
-                "No program's {} rose more than {}%.\n",
+                "No program's {} rose more than {}.\n",
                 GatedCounters::listed(),
-                GrowthPolicy::COUNTERS.tolerance_percent()
+                GrowthPolicy::COUNTERS.tolerance()
             );
         }
         let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
         format!(
-            "These counters rose more than {}%:\n\n{list}",
-            GrowthPolicy::COUNTERS.tolerance_percent()
+            "These counters rose more than {}:\n\n{list}",
+            GrowthPolicy::COUNTERS.tolerance()
         )
     }
 

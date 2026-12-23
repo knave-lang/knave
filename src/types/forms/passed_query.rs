@@ -1,5 +1,6 @@
+use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 
 pub(super) struct PassedQuery<'c> {
     argument: &'c TypedArgument,
@@ -9,13 +10,9 @@ impl<'c> PassedQuery<'c> {
     const POSITION: usize = 1;
 
     pub(super) fn of(call: &'c TypedExpr) -> Self {
-        let arguments = match &call.kind {
-            TypedExprKind::Call(_, arguments) => arguments,
-            TypedExprKind::Assign(assignment) => &assignment.arguments,
-            _ => unreachable!("a map access types as a call or an assignment"),
-        };
+        let passed = PassedCall::of(call).expect("a map access types as a call or an assignment");
         Self {
-            argument: &arguments[Self::POSITION],
+            argument: &passed.arguments[Self::POSITION],
         }
     }
 

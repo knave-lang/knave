@@ -51,11 +51,12 @@ use crate::ownership::StructUpdateOrder;
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
-    ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
+    LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings,
+    SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
+    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion,
+    WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -459,7 +460,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
-        if Self::passes_through_reference(self.program, kind, value) {
+        if self.places().passes_as_is(kind, value) {
             return self.expr_in(value, TypeContext::Known);
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
@@ -468,22 +469,6 @@ impl<'a> ExpressionEmitter<'a> {
             ReferenceKind::Mutable => "&mut ",
         };
         Self::prefixed(prefix, place)
-    }
-
-    fn passes_through_reference(
-        program: &TypedProgram,
-        kind: ReferenceKind,
-        value: &TypedExpr,
-    ) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &value.kind else {
-            return false;
-        };
-        program.ownership.parameter_modes.borrows(*binding)
-            && matches!(
-                (kind, &value.ty),
-                (ReferenceKind::Shared, Type::Ref(_, _))
-                    | (ReferenceKind::Mutable, Type::Mut(_, _))
-            )
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {
@@ -531,6 +516,7 @@ impl<'a> ExpressionEmitter<'a> {
             template: Rc::from(place),
             type_expr: template.type_expr.clone(),
             clauses: Vec::new(),
+            origin: template.origin,
         })
     }
 
@@ -563,7 +549,7 @@ impl<'a> ExpressionEmitter<'a> {
             inner.push(Fragment::Text(",".to_string()));
             self.locals.leave();
         }
-        Self::add_fallback(&mut inner, matched.unguarded_exhaustive);
+        Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
         fragments.push(Fragment::Indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
@@ -1828,7 +1814,8 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn declared_field_depth(&self, owner: &TypedExpr, field: &str) -> Option<usize> {
         Some(
-            self.declared_field_type(&owner.ty, field)?
+            self.places()
+                .declared_field(&owner.ty, field)?
                 .reference_depth(),
         )
     }
@@ -1862,7 +1849,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         match &argument.value.kind {
             TypedExprKind::Borrow(ReferenceKind::Shared, place)
-                if !Self::passes_through_reference(self.program, ReferenceKind::Shared, place) =>
+                if !self.places().passes_as_is(ReferenceKind::Shared, place) =>
             {
                 Some(self.borrowed_operand(place, context))
             }
@@ -2159,10 +2146,7 @@ impl<'a> ExpressionEmitter<'a> {
         let scope = TryScope::of(lambda, ty, &self.types());
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
-        let inferred = lambda
-            .params
-            .iter()
-            .any(|param| self.is_boxed_object_reference(&param.ty));
+        let inferred = ClosureAnnotations::new(self.program).are_left_out(lambda);
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -2186,11 +2170,6 @@ impl<'a> ExpressionEmitter<'a> {
             .unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
-    }
-
-    fn is_boxed_object_reference(&self, ty: &Type) -> bool {
-        let declared = self.program.declarations.types();
-        matches!(ty, Type::Ref(_, inner) | Type::Mut(_, inner) if declared.boxed_object(inner).is_some())
     }
 
     fn closure_body(&mut self, lambda: &TypedLambda, annotated: bool) -> Code {
@@ -2487,11 +2466,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn field_access(&mut self, value: &TypedExpr, label: &FieldLabel, result: &Type) -> Code {
-        let borrows_field = result.is_reference()
-            && !FieldGetter::reads_generic_owner(&value.ty)
-            && !self
-                .declared_field_type(&value.ty, &label.name)
-                .is_some_and(|declared| declared.is_reference());
+        let borrows_field = self.places().lends_field(&value.ty, &label.name, result);
         let access = self.field_place(value, label);
         if borrows_field {
             Code::joined_outside_delimiters(vec![Code::atom("&"), access], Precedence::Prefix)
@@ -2501,7 +2476,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn field_place(&mut self, value: &TypedExpr, label: &FieldLabel) -> Code {
-        if FieldGetter::reads_generic_owner(&value.ty) {
+        if LentPlaces::reads_through_getter(&value.ty) {
             let receiver = FieldGetter::receiver_of(value);
             let receiver =
                 WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
@@ -2527,18 +2502,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn declared_field_type(&self, owner: &Type, field: &str) -> Option<Type> {
-        let mut owner = owner;
-        while let Type::Ref(_, inner) | Type::Mut(_, inner) = owner {
-            owner = inner;
-        }
-        let Type::Named(binding, arguments) = owner else {
-            return None;
-        };
-        if Some(*binding) == self.types.rust_types().pair_binding() {
-            return arguments.get(field.parse::<usize>().ok()?).cloned();
-        }
-        let definition = self.types.structs().get(*binding)?;
-        definition.instantiated_field(field, arguments)
+    fn places(&self) -> LentPlaces<'a> {
+        LentPlaces::new(self.program)
     }
 }

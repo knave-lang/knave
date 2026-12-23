@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recursive_struct_shows_through_a_generic_impl.knv
+---
+(->node :label "1" :children (vec (->node :label "2" :children (vec))))

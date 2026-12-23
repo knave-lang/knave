@@ -73,7 +73,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::CarriedSchemes;
-    use crate::core::{RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
     use crate::types::ty::{Scheme, Type};
 
@@ -85,6 +85,7 @@ mod tests {
                 template: Rc::from("{0}"),
                 type_expr: TypeExpr::new(TypeExprKind::Hole, Span::new(SourceId::new(0), 0..0)),
                 clauses: Vec::new(),
+                origin: TextOrigin::Written,
             })
         }
 

@@ -1,0 +1,12 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(impl show (tag a)
+  (write-form (self out)
+    (if (= (:depth self) 0)
+      (write-form "end" out)
+      (write-form (pr-str (vec (->tag (:value self) 0)))
+                  out))))
+
+(defn main () (prn (->tag 1 2)))

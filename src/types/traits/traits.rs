@@ -231,6 +231,17 @@ impl<'t> TraitRows<'t> {
         self.fitting(bound, &normalized).collect()
     }
 
+    pub fn required_traits(&self) -> impl Iterator<Item = BindingId> {
+        let rows = self
+            .rust_trait
+            .and_then(|rust_trait| rust_trait.rows().get());
+        rows.into_iter()
+            .flat_map(|rows| rows.implementors().iter())
+            .flat_map(|row| &row.scheme.params)
+            .flat_map(|param| &param.bounds)
+            .map(|bound| bound.binding)
+    }
+
     pub fn fits_subject(&self, target: &Type) -> bool {
         let normalized = self.normalized(target);
         self.candidate_rows(&normalized).any(|row| {

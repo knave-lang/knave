@@ -1,0 +1,18 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn show-it (value) (shown value))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (let (mapped (map (iter (vec (->tag (:value t) 1)))
+                      show-it))
+      (str "end"))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

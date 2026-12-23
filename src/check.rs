@@ -7,9 +7,10 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
-    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
-    SingleInstantiations, Type, TypeChecker, TypedProgram, UndecidedGenerics,
+    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
+    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
+    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    UndecidedGenerics,
 };
 
 pub struct ProgramChecker;
@@ -20,6 +21,7 @@ impl ProgramChecker {
         CheckRuns::<Gate>::new(program)
             .typed()
             .and_then(MainResult::check)
+            .and_then(EndlessInstantiationCheck::check)
     }
 
     pub fn form_results(

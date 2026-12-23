@@ -106,7 +106,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::InlineTemplates;
-    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::source::{SourceId, Span};
     use crate::types::SyntheticTemplate;
     use crate::types::template_ties::TemplateTies;
@@ -120,6 +120,7 @@ mod tests {
                 template: Rc::from(text),
                 type_expr: TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0)),
                 clauses: Vec::new(),
+                origin: TextOrigin::Written,
             })
         }
 

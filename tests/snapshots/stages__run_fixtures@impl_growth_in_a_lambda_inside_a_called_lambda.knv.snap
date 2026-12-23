@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_in_a_lambda_inside_a_called_lambda.knv
+---
+1
+end

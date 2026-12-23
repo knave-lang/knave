@@ -1,0 +1,10 @@
+(def first-of
+  (rust "{0}[0]"
+    (where ((item copy))
+      (fn ((ref (slice item))) item))))
+
+(defn main ()
+  (let (name (str "Leaf")
+        makes (vec (as-str name))
+        size (fn (make) (len (make))))
+    (println (size (fn () (first-of makes))))))

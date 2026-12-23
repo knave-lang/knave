@@ -6,8 +6,10 @@ use super::labeled_spans::LabeledSpans;
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
+use crate::ownership::result_ties::ResultTies;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
@@ -19,7 +21,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::of(program),
+            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
         }
     }
 

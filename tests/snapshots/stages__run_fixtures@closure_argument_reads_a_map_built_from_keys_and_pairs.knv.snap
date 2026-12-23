@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_reads_a_map_built_from_keys_and_pairs.knv
+---
+6

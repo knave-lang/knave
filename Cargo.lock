@@ -382,6 +382,7 @@ name = "knave-expand"
 version = "0.23.1"
 dependencies = [
  "annotate-snippets",
+ "memchr",
  "postcard",
  "rustc-hash",
  "serde",

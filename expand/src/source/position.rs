@@ -49,7 +49,7 @@ pub struct LineStarts {
 
 impl LineStarts {
     pub fn of(text: &str) -> Self {
-        let mut starts = Vec::with_capacity(text.matches('\n').count() + 1);
+        let mut starts = Vec::with_capacity(Self::newlines_in(text).count() + 1);
         starts.extend(Self::starts_in(text).map(Self::stored));
         Self { starts }
     }
@@ -62,9 +62,16 @@ impl LineStarts {
         TextPosition::new(lines_started, offset - line_start + 1)
     }
 
+    pub fn offsets(&self) -> &[u32] {
+        &self.starts
+    }
+
     fn starts_in(text: &str) -> impl Iterator<Item = usize> + '_ {
-        let following_newlines = text.match_indices('\n').map(|(offset, _)| offset + 1);
-        std::iter::once(0).chain(following_newlines)
+        std::iter::once(0).chain(Self::newlines_in(text).map(|offset| offset + 1))
+    }
+
+    fn newlines_in(text: &str) -> memchr::Memchr<'_> {
+        memchr::memchr_iter(b'\n', text.as_bytes())
     }
 
     fn stored(offset: usize) -> u32 {

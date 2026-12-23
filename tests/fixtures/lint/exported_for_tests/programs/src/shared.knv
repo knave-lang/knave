@@ -1,0 +1,7 @@
+(use registry call-if-loaded)
+(use steps alpha)
+
+(export shared)
+
+(defn shared (n)
+  (call-if-loaded "extra" (alpha n) n))

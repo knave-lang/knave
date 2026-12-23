@@ -233,7 +233,7 @@
   ((number) (< number 0)))
 
 (def convert
-  (rust "crate::rt::convert::<{to}, _>({0})"
+  (rust "crate::rt::convert::<{to}, _>({0}, {name to})"
     (where ((from integer) (to integer))
       (fn (from) to))))
 

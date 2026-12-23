@@ -1,0 +1,11 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn main ()
+  (let (cars (vec (->car "Leaf" 2019))
+        make (ref (:make (at cars 0)))
+        size (fn (make) (len (make))))
+    (push! cars (->car "Ariya" 2022))
+    (println make)
+    (println (size (fn () (ref (:make (at cars 0))))))))

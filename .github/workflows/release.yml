@@ -47,6 +47,10 @@ jobs:
             echo "::error::CI on $COMMIT is $status with conclusion $conclusion, not success"
             exit 1
           fi
+      - name: Require a passing macOS run on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/macos/require-passing-run.sh
       - name: Find the commits since the latest version on crates.io
         id: since
         run: |

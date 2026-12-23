@@ -1,0 +1,55 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct garage
+  :car car
+  :size int)
+
+(defstruct pair-of-makes
+  :old str
+  :new str
+  :year int)
+
+(defstruct tag
+  :text (option str)
+  :year int)
+
+(defn length-beside-a-local (make)
+  (let (name (str "Micra"))
+    (len (make (as-str name)))))
+
+(defn year-of-a-parameter (car)
+  (println (:make car))
+  (let (show (fn (make) (:year (make))))
+    (show (fn () (assoc car :make "Zoe")))))
+
+(defn main ()
+  (let (name (str "Leaf")
+        car (->car (as-str name) 2019)
+        shared (ref car)
+        cars (vec (->car (as-str name) 2020))
+        garage (->garage (->car (as-str name) 2021) 2)
+        makes (->pair-of-makes (as-str name) (as-str name) 2022)
+        tag (->tag (some (as-str name)) 2023)
+        updated (assoc car :make "Ariya")
+        size (fn (make) (len (make)))
+        year (fn (make) (:year (make))))
+    (println (size (fn () (:make (assoc car :make "Zoe")))))
+    (println (year (fn () (assoc car :make "Zoe"))))
+    (println (size (fn ()
+                     (let (inside (assoc car :make "Micra"))
+                       (:make inside)))))
+    (println (size (fn () (:make updated))))
+    (println (size (fn ()
+                     (:make (assoc (deref shared) :make "Zoe")))))
+    (println (size (fn ()
+                     (:make (assoc (clone (at cars 0)) :make "Zoe")))))
+    (println (size (fn ()
+                     (:make (:car (assoc garage :car (->car "Zoe" 2024)))))))
+    (println (size (fn ()
+                     (:old (assoc makes :old "Zoe" :new "Leaf")))))
+    (println (size (fn ()
+                     (unwrap (:text (assoc tag :text (some "Zoe")))))))
+    (println (length-beside-a-local (fn (_) (:make (assoc car :make "Zoe")))))
+    (println (year-of-a-parameter (->car "Leaf" 2025)))))

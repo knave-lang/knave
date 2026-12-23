@@ -1,0 +1,10 @@
+(use price main-tested total trimmed)
+
+(export main test-lowers-a-price)
+
+(defn main () (println (total 99 3)))
+
+(defn test-lowers-a-price (cents) (trimmed cents))
+
+(deftest lowers-a-price
+  (assert (= (main-tested 4) 3)))

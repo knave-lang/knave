@@ -1,0 +1,16 @@
+(defstruct (kept a)
+  :value (ref a))
+
+(defstruct (box a)
+  :content a)
+
+(defn text-returned ()
+  (let (name (str "Leaf")
+        makes (vec (as-str name))
+        boxed (->box (->kept (ref makes)))
+        shared (ref boxed)
+        outer (->kept (ref shared)))
+    (deref (at (:value (:content (:value outer)))
+               0))))
+
+(defn main () (println (text-returned)))

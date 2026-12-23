@@ -1,0 +1,3 @@
+(defn main ()
+  (let (parsed (the (result int string) (ok 9223372036854775807)))
+    (println (+ (unwrap-ok parsed) 1))))

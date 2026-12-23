@@ -25,9 +25,10 @@ impl<'w> ClosureResults<'w> {
             _ => (self
                 .rules
                 .ties()
-                .closures_traced_through(closure)
-                .into_iter())
-            .map(|local| self.returned_by_local(local))
+                .kept_by_the_result_of(closure)
+                .traced_closures()
+                .iter())
+            .map(|local| self.returned_by_local(*local))
             .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
         }
     }

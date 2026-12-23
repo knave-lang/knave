@@ -6,6 +6,7 @@ use super::labeled_spans::LabeledSpans;
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::result_ties::ResultTies;
@@ -20,7 +21,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program)),
+            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
         }
     }
 

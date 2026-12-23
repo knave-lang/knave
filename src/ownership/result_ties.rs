@@ -1,74 +1,37 @@
-use std::cell::{OnceCell, RefCell};
+use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
+use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies,
-    Type, TypeLifetimes, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedProgram, TypedStructExpr,
+    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
+    pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
-    structs_built_with_one_lifetime: OnceCell<FxHashSet<BindingId>>,
 }
 
 impl CallTies for ResultTies<'_> {
-    fn of(&self, callee: &TypedExpr, _arguments: &[TypedArgument]) -> Option<TemplateTies> {
-        match self.called_function(callee) {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        match self.called_function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
                 .template_borrows
-                .read_template(callee, None, |_, ties| ties.cloned()),
+                .read_template(call.callee, None, |_, ties| ties.cloned()),
         }
     }
 
-    fn closures_traced_through(&self, _callee: &TypedExpr) -> Vec<BindingId> {
-        Vec::new()
-    }
-
-    fn opaque_result_captures(
-        &self,
-        callee: &TypedExpr,
-        can_keep_a_closure: &dyn Fn(&Type) -> bool,
-    ) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee, can_keep_a_closure)
-        else {
-            return Vec::new();
-        };
-        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
-        let captures_every_lifetime = pipelines.has_an_impl_parameter(parameters);
-        parameters
-            .iter()
-            .enumerate()
-            .filter(|(_, parameter)| {
-                can_keep_a_closure(parameter)
-                    || matches!(parameter, Type::Generic(_))
-                    || (captures_every_lifetime && parameter.is_reference())
-            })
-            .map(|(position, _)| position)
-            .collect()
-    }
-
-    fn is_built_with_one_lifetime(&self, structure: BindingId) -> bool {
-        self.structs_built_with_one_lifetime
-            .get_or_init(|| self.structs_with_a_named_signature())
-            .contains(&structure)
-    }
-
-    fn part_keeps_every_borrow(&self, _part: &Type, _whole: &Type) -> bool {
-        true
-    }
-
-    fn layers_coerced_away(&self, _read: &TypedExpr) -> usize {
-        0
+    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
+        KeptByResult::Arguments(self.opaque_result_captures(callee))
     }
 }
 
@@ -77,8 +40,8 @@ impl<'p> ResultTies<'p> {
         Self {
             program,
             definitions: DefinitionTable::of(program),
+            pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
-            structs_built_with_one_lifetime: OnceCell::new(),
         }
     }
 
@@ -88,36 +51,31 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
-    fn structs_with_a_named_signature(&self) -> FxHashSet<BindingId> {
-        (self.program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                let lambda = definition.value.lambda_value()?;
-                let built = Self::struct_built_by(lambda)?;
-                SignatureTies::of(self.program, definition, lambda)
-                    .are_named()
-                    .then_some(built)
+    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
+        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
+            return Vec::new();
+        };
+        let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
+        parameters
+            .iter()
+            .enumerate()
+            .filter(|(_, parameter)| {
+                self.pipelines.may_hold_a_closure(parameter)
+                    || matches!(parameter, Type::Generic(_))
+                    || (captures_every_lifetime && parameter.is_reference())
             })
+            .map(|(position, _)| position)
             .collect()
     }
 
-    fn struct_built_by(lambda: &TypedLambda) -> Option<BindingId> {
-        match lambda.body.tail()?.kind {
-            TypedExprKind::Struct(TypedStructExpr::New(structure, _)) => Some(structure),
-            _ => None,
-        }
-    }
-
-    fn parameters_beside_an_opaque_result(
-        &self,
-        callee: &TypedExpr,
-        can_keep_a_closure: &dyn Fn(&Type) -> bool,
-    ) -> Option<&'p [Type]> {
+    fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {
         let definition = self.definitions.called_definition(callee)?;
         let Type::Function(_, parameters, result) = &definition.value.ty else {
             return None;
         };
-        can_keep_a_closure(result).then_some(parameters.as_slice())
+        self.pipelines
+            .may_hold_a_closure(result)
+            .then_some(parameters.as_slice())
     }
 
     fn called_function(

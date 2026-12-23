@@ -1,27 +1,36 @@
+use super::borrow_holding_types::BorrowHoldingTypes;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{BorrowingTypes, CopyRules, Pipelines, Type, TypedProgram};
+use crate::types::{CopyRules, Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
+    kept: Box<dyn KeptBorrows + 'p>,
+    one_lifetime: OneLifetimeStructs<'p>,
     copy: CopyRules<'p>,
-    pipelines: Pipelines<'p>,
     moved: TypeMemo,
-    borrowing: TypeMemo,
+    borrow_holding: BorrowHoldingTypes<'p>,
 }
 
 impl<'p> LoanRules<'p> {
-    pub fn new(program: &'p TypedProgram, ties: impl CallTies + 'p) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        ties: impl CallTies + 'p,
+        kept: impl KeptBorrows + 'p,
+    ) -> Self {
         Self {
             program,
             ties: Box::new(ties),
+            kept: Box::new(kept),
+            one_lifetime: OneLifetimeStructs::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
-            pipelines: Pipelines::new(program.declarations.types().rust_types()),
             moved: TypeMemo::default(),
-            borrowing: TypeMemo::default(),
+            borrow_holding: BorrowHoldingTypes::new(program),
         }
     }
 
@@ -33,22 +42,19 @@ impl<'p> LoanRules<'p> {
         self.ties.as_ref()
     }
 
+    pub fn kept_borrows(&self) -> &(dyn KeptBorrows + 'p) {
+        self.kept.as_ref()
+    }
+
     pub fn update_bases(&self) -> UpdateBases<'_> {
         UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
     }
 
     pub fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program, self.ties.as_ref())
+        StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
     }
 
-    pub fn holds_a_borrow(&self, ty: &Type) -> bool {
-        self.can_keep_a_closure(ty)
-            || self
-                .borrowing
-                .answer(ty, |ty| BorrowingTypes::of(self.program).keeps_borrow(ty))
-    }
-
-    pub fn can_keep_a_closure(&self, ty: &Type) -> bool {
-        self.pipelines.may_hold_a_closure(ty)
+    pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
+        &self.borrow_holding
     }
 }

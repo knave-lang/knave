@@ -4,6 +4,7 @@ use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
 use crate::ownership::OwnershipChecker;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;
 use crate::source::SourceMap;
 use crate::types::{TypedLambda, TypedProgram, TypedSource};
@@ -38,7 +39,11 @@ impl LoanSource {
     }
 
     pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
-        let rules = LoanRules::new(&self.program, ResultTies::new(&self.program));
+        let rules = LoanRules::new(
+            &self.program,
+            ResultTies::new(&self.program),
+            EveryBorrowKept,
+        );
         let names = LoanNames::new(&self.program.bindings, &self.sources);
         read(&BodyWalk::new(&rules).walk(self.main()), &names)
     }

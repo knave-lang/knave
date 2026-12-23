@@ -247,8 +247,8 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self.rules.holds_a_borrow(&expr.ty) {
-            walked.beneath(self.rules.ties().layers_coerced_away(expr))
+        if self.rules.borrow_holding_types().include(&expr.ty) {
+            walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)
         }

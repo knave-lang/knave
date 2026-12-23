@@ -203,6 +203,7 @@ impl Passing for Holds {
 mod tests {
     use super::{PassedArgument, Passing};
     use crate::core::BindingId;
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
@@ -267,6 +268,7 @@ mod tests {
             let rules = LoanRules::new(
                 self.source.program(),
                 ResultTies::new(self.source.program()),
+                EveryBorrowKept,
             );
             let passing = <dyn Passing>::of(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
@@ -285,6 +287,7 @@ mod tests {
             let rules = LoanRules::new(
                 self.source.program(),
                 ResultTies::new(self.source.program()),
+                EveryBorrowKept,
             );
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();

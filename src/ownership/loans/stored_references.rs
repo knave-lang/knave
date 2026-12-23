@@ -5,21 +5,28 @@ use super::holdings::Holdings;
 use super::lent_owner::LentOwner;
 use super::shared_layers::SharedLayers;
 use super::stored_parts::StoredParts;
-use crate::ownership::call_ties::CallTies;
+use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub struct StoredReferences<'r> {
     parts: StoredParts<'r>,
     shared: SharedLayers<'r>,
-    ties: &'r dyn CallTies,
+    kept: &'r dyn KeptBorrows,
+    one_lifetime: &'r OneLifetimeStructs<'r>,
 }
 
 impl<'r> StoredReferences<'r> {
-    pub fn new(program: &'r TypedProgram, ties: &'r dyn CallTies) -> Self {
+    pub fn new(
+        program: &'r TypedProgram,
+        kept: &'r dyn KeptBorrows,
+        one_lifetime: &'r OneLifetimeStructs<'r>,
+    ) -> Self {
         Self {
             parts: StoredParts::new(program.declarations.types().structs()),
             shared: SharedLayers::new(program),
-            ties,
+            kept,
+            one_lifetime,
         }
     }
 
@@ -63,7 +70,7 @@ impl<'r> StoredReferences<'r> {
         whole: &Type,
         held: &'h Holdings,
     ) -> Cow<'h, Holdings> {
-        if self.ties.part_keeps_every_borrow(part, whole) {
+        if self.kept.part_keeps_every_borrow(part, whole) {
             Cow::Borrowed(held)
         } else {
             Cow::Owned(Holdings::default())
@@ -110,7 +117,7 @@ impl<'r> StoredReferences<'r> {
 
     fn share_one_lifetime_in(&self, owner: &Type) -> bool {
         (self.parts.struct_behind(owner))
-            .is_some_and(|structure| self.ties.is_built_with_one_lifetime(structure))
+            .is_some_and(|structure| self.one_lifetime.include(structure))
     }
 
     fn layers_of(&self, value: &TypedExpr) -> CrossedLayers {
@@ -129,7 +136,7 @@ impl<'r> StoredReferences<'r> {
     }
 
     fn keeps_every_borrow_of(&self, owner: &TypedExpr, read: &TypedExpr) -> bool {
-        self.ties.part_keeps_every_borrow(
+        self.kept.part_keeps_every_borrow(
             self.part_read_by(read),
             StoredParts::behind_references(&owner.ty),
         )

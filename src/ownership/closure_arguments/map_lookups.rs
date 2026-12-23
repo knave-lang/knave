@@ -1,5 +1,6 @@
+use super::called_template::CalledTemplate;
 use super::let_values::LetValues;
-use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::types::{
     PassedCall, SyntheticTemplate, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
 };
@@ -14,22 +15,10 @@ impl<'p> MapLookups<'p> {
         Self { lets }
     }
 
-    pub fn lend_from_the_collection(callee: &TypedExpr) -> bool {
-        Self::template(callee)
-            .is_some_and(|template| SyntheticTemplate::named(&template.template).is_some())
-    }
-
     pub fn take_every_borrow(&self, callee: &TypedExpr, map: &TypedArgument) -> bool {
-        Self::template(callee)
+        CalledTemplate::of(callee)
             .is_some_and(|template| *template.template == *SyntheticTemplate::LOOK_UP.text())
             && self.has_literal_keys(&map.value)
-    }
-
-    fn template(callee: &TypedExpr) -> Option<&RustTemplate> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
-            _ => None,
-        }
     }
 
     fn has_literal_keys(&self, map: &TypedExpr) -> bool {
@@ -43,7 +32,7 @@ impl<'p> MapLookups<'p> {
     }
 
     fn is_built_from_literal_keys(&self, built: PassedCall<'_>) -> bool {
-        let signature = Self::template(built.callee).map(|template| &template.type_expr);
+        let signature = CalledTemplate::of(built.callee).map(|template| &template.type_expr);
         let Some(keys) = signature.and_then(Self::key_positions) else {
             return false;
         };

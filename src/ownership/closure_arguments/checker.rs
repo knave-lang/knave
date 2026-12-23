@@ -8,6 +8,7 @@ use super::lasting_parameters::LastingParameters;
 use super::let_values::LetValues;
 use super::origin_search::OriginSearch;
 use super::problems::ClosureArgumentProblems;
+use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -49,8 +50,12 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(self.program, self.definitions, items, &lets);
-        let rules = LoanRules::new(self.program, ties);
+        let ties = CertainTies::new(self.program, items, &lets);
+        let rules = LoanRules::new(
+            self.program,
+            ties,
+            SurelyKeptBorrows::new(self.program, self.definitions),
+        );
         let results = ClosureResults::new(&rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
         self.user_definitions()

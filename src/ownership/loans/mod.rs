@@ -5,6 +5,7 @@ mod argument_values;
 mod body_builder;
 mod body_facts;
 mod body_walk;
+mod borrow_holding_types;
 mod borrow_origin;
 mod call_site;
 mod call_walk;

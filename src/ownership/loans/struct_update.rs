@@ -32,15 +32,16 @@ impl<'w> StructUpdate<'w> {
         let unlisted = (rules.update_bases()).unlisted_fields(self.update, self.fields);
         let mut kept = (unlisted.iter())
             .map(|(_, field)| field)
-            .filter(|field| rules.holds_a_borrow(field));
+            .filter(|field| rules.borrow_holding_types().include(field));
         if self.replaces_a_borrow(rules) {
-            kept.any(|field| (rules.ties()).part_keeps_every_borrow(field, &self.update.ty))
+            kept.any(|field| (rules.kept_borrows()).part_keeps_every_borrow(field, &self.update.ty))
         } else {
             kept.next().is_some()
         }
     }
 
     fn replaces_a_borrow(&self, rules: &LoanRules<'_>) -> bool {
-        self.written().any(|value| rules.holds_a_borrow(&value.ty))
+        self.written()
+            .any(|value| rules.borrow_holding_types().include(&value.ty))
     }
 }

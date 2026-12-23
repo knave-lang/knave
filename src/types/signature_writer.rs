@@ -83,18 +83,25 @@ impl<'s> SignatureWriter<'s> {
                 self.type_exprs(parameters),
                 Box::new(self.type_expr(result)),
             ),
-            Type::Ref(_, inner) => self.reference(ReferenceKind::Shared, inner),
-            Type::Mut(_, inner) => self.reference(ReferenceKind::Mutable, inner),
+            Type::Ref(_, inner) | Type::Mut(_, inner) => TypeExprKind::Reference(
+                Self::reference_kind(ty),
+                None,
+                Box::new(self.type_expr(inner)),
+            ),
             Type::TraitObject(binding) => TypeExprKind::Trait(*binding),
+        }
+    }
+
+    fn reference_kind(reference: &Type) -> ReferenceKind {
+        if matches!(reference, Type::Mut(..)) {
+            ReferenceKind::Mutable
+        } else {
+            ReferenceKind::Shared
         }
     }
 
     fn type_exprs(&self, types: &[Type]) -> Vec<TypeExpr> {
         types.iter().map(|ty| self.type_expr(ty)).collect()
-    }
-
-    fn reference(&self, kind: ReferenceKind, inner: &Type) -> TypeExprKind {
-        TypeExprKind::Reference(kind, None, Box::new(self.type_expr(inner)))
     }
 }
 

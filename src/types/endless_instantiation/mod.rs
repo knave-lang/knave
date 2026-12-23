@@ -1,5 +1,6 @@
 mod aggregate_types;
 mod body_needs;
+mod called_definitions;
 mod called_templates;
 mod code_walk;
 mod compiled_bodies;
@@ -44,6 +45,7 @@ mod valueless_types;
 
 use aggregate_types::AggregateTypes;
 use body_needs::BodyNeeds;
+use called_definitions::CalledDefinitions;
 use called_templates::CalledTemplates;
 use code_walk::CodeWalk;
 use compiled_bodies::CompiledBodies;

@@ -1,6 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::{CalledTemplates, CompiledCode, Implementations, RunParameters, ValuelessTypes};
+use super::{
+    CalledDefinitions, CalledTemplates, CompiledCode, Implementations, RunParameters,
+    ValuelessTypes,
+};
 use crate::core::BindingId;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
@@ -18,9 +21,8 @@ enum Reach {
 
 pub(super) struct CodeWalk<'w, 'p> {
     valueless: ValuelessTypes<'p>,
-    implementations: &'p Implementations<'p>,
+    definitions: CalledDefinitions<'w, 'p>,
     templates: CalledTemplates<'p>,
-    bodies: &'w mut dyn RunParameters<'p>,
     held: FxHashMap<BindingId, &'p TypedExpr>,
     run: FxHashSet<*const TypedLambda>,
     code: CompiledCode,
@@ -35,9 +37,8 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     ) -> Self {
         Self {
             valueless: ValuelessTypes::new(program),
-            implementations,
+            definitions: CalledDefinitions::new(implementations, bodies),
             templates: CalledTemplates::new(program, implementations),
-            bodies,
             held: FxHashMap::default(),
             run: FxHashSet::default(),
             code: CompiledCode::default(),
@@ -221,17 +222,9 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             }
             _ => match self.templates.run_arguments(callee) {
                 Some(arguments) => arguments.runs_at_once(position),
-                None => self.definition_runs(callee, position),
+                None => self.definitions.surely_run(callee, position),
             },
         }
-    }
-
-    fn definition_runs(&mut self, callee: &TypedExpr, position: usize) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
-            return false;
-        };
-        let definition = self.implementations.definition(*binding);
-        definition.is_some_and(|definition| self.bodies.surely_runs(definition, position))
     }
 
     fn record_use(&mut self, used: &TypedExpr) {

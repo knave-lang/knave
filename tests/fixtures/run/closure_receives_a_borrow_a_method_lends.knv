@@ -1,0 +1,91 @@
+(deftrait lends
+  (own-text
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (own-or-given
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (last-given
+    (fn ((ref self) (ref str) (ref str))
+      (ref str)))
+
+  (before-self
+    (fn ((ref str) (ref str) (ref self))
+      (ref str)))
+
+  (by-value
+    (fn (self (ref str)) (ref str))))
+
+(defstruct tool
+  :name string)
+
+(impl lends tool
+  (own-text (self text)
+    (as-str (:name self)))
+
+  (own-or-given (self text)
+    (if (> (len text) 5)
+      (as-str (:name self))
+      text))
+
+  (last-given (self first-text last-text) last-text)
+
+  (before-self (first-text last-text self) last-text)
+
+  (by-value (self text) text))
+
+(defn eat ((s string)) (println s))
+
+(defn receives-a-field-of-self ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-text tool "ada"))))
+
+(defn receives-self-or-the-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-or-given tool "ada"))))
+
+(defn receives-the-last-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (last-given tool "x" (as-str own)))))
+
+(defn receives-an-argument-before-self ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (before-self "x" (as-str own) tool))))
+
+(defn receives-the-only-argument ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (by-value (->tool (str "saw"))
+                           (as-str own)))))
+
+(defn receives-a-bound-result ()
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (local kept (own-or-given tool "bob"))
+  (println (same kept)))
+
+(defn keeps-a-long-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (same (last-given tool (as-str own) "ada")))
+  (eat own)
+  (println kept))
+
+(defn main ()
+  (receives-a-field-of-self)
+  (receives-self-or-the-argument)
+  (receives-the-last-argument)
+  (receives-an-argument-before-self)
+  (receives-the-only-argument)
+  (receives-a-bound-result)
+  (keeps-a-long-argument))

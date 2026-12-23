@@ -7,13 +7,12 @@ use super::instantiated_reach::InstantiatedReach;
 use super::kept_parts::KeptParts;
 use super::lending_arguments::LendingArguments;
 use super::passage::Passage;
+use super::signature_lenders::SignatureLenders;
 use super::signature_reach::SignatureReach;
 use super::stored_argument::StoredArgument;
-use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
-use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
 use crate::types::{
     DefinitionTable, ParameterRole, PassedCall, PositionTie, ResultRegions, Type, TypedDefinition,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
@@ -23,6 +22,7 @@ pub(super) struct CallBorrows<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     ties: ResultTies<'p>,
+    lenders: SignatureLenders<'p>,
     layers: BorrowLayers<'p>,
 }
 
@@ -32,6 +32,7 @@ impl<'p> CallBorrows<'p> {
             program,
             definitions,
             ties: ResultTies::new(program),
+            lenders: SignatureLenders::new(program, definitions),
             layers: BorrowLayers::new(program),
         }
     }
@@ -90,26 +91,26 @@ impl<'p> CallBorrows<'p> {
         (parameters, result): (&'p [Type], &'p Type),
         depth: BorrowDepth,
     ) -> LendingArguments {
-        let ties = self.ties.of(call);
-        let lending: Vec<usize> = (0..call.arguments.len())
-            .filter(|position| {
-                (ties.as_ref()).is_none_or(|ties| ties.tie_at(*position) == Some(PositionTie::Lent))
-            })
-            .collect();
-        let holds_its_own = self.layers.hold_a_borrow(result, depth);
         let reach = SignatureReach::new((parameters, result), &call.callee.ty, self.layers);
         let through_generics = LendingArguments::of(reach.through_generics(depth));
-        if !holds_its_own {
+        if !self.layers.hold_a_borrow(result, depth) {
             return through_generics;
         }
-        let lent = through_generics.and((lending.iter()).map(|position| match &ties {
-            Some(_) => reach.lent(*position),
-            None => reach.possibly_lent(*position),
-        }));
-        if reach.has_an_untied_borrow(&lending) {
+        let lenders = self.lenders_of_result(call, (parameters, result));
+        let lent = through_generics.and(lenders.iter().map(|position| reach.lent(*position)));
+        if reach.has_an_untied_borrow(&lenders) {
             lent.and_maybe_a_long_one()
         } else {
             lent
+        }
+    }
+
+    fn lenders_of_result(&self, call: PassedCall, signature: (&[Type], &Type)) -> Vec<usize> {
+        match self.ties.of(call) {
+            Some(ties) => (0..call.arguments.len())
+                .filter(|position| ties.tie_at(*position) == Some(PositionTie::Lent))
+                .collect(),
+            None => self.lenders.of(call.callee, signature),
         }
     }
 
@@ -210,31 +211,15 @@ impl<'p> CallBorrows<'p> {
 
     fn sharing_the_lifetime_of(&self, passed: CallbackInput) -> Option<Vec<BorrowingArgument>> {
         let callee = passed.call.callee;
-        let TypedExprKind::Leaf(TypedLeaf::Global(name)) = callee.kind else {
-            return None;
-        };
-        let methods = self.program.declarations.traits().methods();
-        if methods.trait_defining(name).is_some() {
-            return self.sharing_in_method(name, passed);
+        if let Some(lifetimes) = self.lenders.method_lifetimes(callee) {
+            return (!lifetimes.elided().contains(&passed.callback)).then(|| {
+                self.sharing_with(passed, |position| lifetimes.takes_shared_lifetime(position))
+            });
         }
         match &self.definition(callee)?.value.kind {
             TypedExprKind::Fn(function) => self.sharing_in_function(function, passed),
             _ => None,
         }
-    }
-
-    fn sharing_in_method(
-        &self,
-        method: BindingId,
-        passed: CallbackInput,
-    ) -> Option<Vec<BorrowingArgument>> {
-        let elisions = TraitMethodElisions::new(self.program);
-        let lifetimes =
-            MethodElisions::new(self.program, self.definitions, &elisions).lifetimes(method);
-        if lifetimes.elided().contains(&passed.callback) {
-            return None;
-        }
-        Some(self.sharing_with(passed, |position| lifetimes.takes_shared_lifetime(position)))
     }
 
     fn sharing_in_function(

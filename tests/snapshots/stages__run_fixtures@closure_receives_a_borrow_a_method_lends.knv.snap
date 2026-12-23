@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_borrow_a_method_lends.knv
+---
+nail
+ada
+own
+own
+own
+bob
+own
+ada

@@ -27,6 +27,7 @@ mod form_fixtures;
 mod function_value_wrapping;
 mod if_operands;
 mod inline_rust;
+mod integer_literal_keys;
 mod iterated_argument;
 #[cfg(test)]
 mod iteration_fixture;

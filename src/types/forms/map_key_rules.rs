@@ -1,6 +1,7 @@
+use super::integer_literal_keys::IntegerLiteralKeys;
 use super::{
-    DeferredKeyBorrows, MissingTraitReports, OpenUnknowns, PlainTypeDisplays, ReferentCollections,
-    TraitSatisfaction, TypeUnification, UnknownResolution, Unknowns,
+    DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, PlainTypeDisplays,
+    ReferentCollections, TraitSatisfaction, TypeUnification, UnknownResolution, Unknowns,
 };
 use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
@@ -25,6 +26,7 @@ where
         + TraitSatisfaction
         + MissingTraitReports
         + OpenUnknowns
+        + LiteralKinds
         + TypeUnification
         + Unknowns
         + DeferredKeyBorrows,
@@ -156,7 +158,8 @@ where
     }
 
     fn unifies(&mut self, lent: &Type, query: &Type, span: Span) -> bool {
-        self.context.unify(lent, query, span).is_ok()
+        !IntegerLiteralKeys::new(&*self.context).meet_a_float(lent, query)
+            && self.context.unify(lent, query, span).is_ok()
     }
 
     fn borrow_of(&self, query: &Type) -> Bound {

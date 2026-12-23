@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/collected_items_hold_no_local_of_their_callback.knv
+---
+main
+  4:34 borrow `words`: no live loan
+  7:20 borrow `items`: no live loan
+  8:11 change `words`: no live loan
+  9:25 borrow `items`: no live loan
+  9:14 borrow `count`: no live loan
+closure at 5:31
+  6:67 borrow `own`: no live loan

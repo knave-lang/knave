@@ -20,9 +20,7 @@ impl FollowedCalls {
     }
 
     fn may_store_or_call_back(expr: &TypedExpr) -> bool {
-        matches!(expr.kind, TypedExprKind::Assign(_))
-            || PassedCall::of(expr)
-                .is_some_and(|call| call.arguments.iter().any(Self::changes_or_calls))
+        PassedCall::of(expr).is_some_and(|call| call.arguments.iter().any(Self::changes_or_calls))
     }
 
     fn changes_or_calls(argument: &TypedArgument) -> bool {

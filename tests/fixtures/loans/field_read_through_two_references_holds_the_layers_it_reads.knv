@@ -1,0 +1,23 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defn read-twice-shared ()
+  (let (car (->car (str "Leaf") 2019)
+        shown (ref car)
+        twice (ref shown)
+        make (:make twice)
+        again (ref shown))
+    (println make (:year again))))
+
+(defn read-behind-a-mut ()
+  (let (car (->car (str "Leaf") 2019)
+        lent (mut car)
+        twice (ref lent)
+        make (:make twice)
+        again (ref lent))
+    (println make (:year again))))
+
+(defn main ()
+  (read-twice-shared)
+  (read-behind-a-mut))

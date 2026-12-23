@@ -68,3 +68,59 @@ impl CapturedReads {
             .fold(Holdings::default(), Holdings::merged)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::CapturedReads;
+    use crate::core::ReferenceKind;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::body_builder::BodyBuilder;
+    use crate::ownership::loans::captured_place::CapturedPlace;
+    use crate::ownership::loans::lending::Lending;
+    use crate::ownership::loans::loan_depth::LoanDepth;
+    use crate::ownership::loans::loan_kind::LoanKind;
+    use crate::ownership::loans::loan_place::LoanPlace;
+    use crate::ownership::loans::loan_shapes::LoanShapes;
+    use crate::ownership::loans::point_id::PointId;
+
+    struct PlaceFixture {
+        source: LambdaSource,
+    }
+
+    impl PlaceFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    "(defn main ()\n  (local n 1)\n  (local first n)\n  (local second n)\n  (println first second))",
+                ),
+            }
+        }
+
+        fn read_by(&self, name: &str) -> CapturedReads {
+            let read = self.source.bound(name);
+            CapturedReads::of_place(CapturedPlace {
+                lending: Lending::new(
+                    LoanPlace::of(read).expect("a local is a place"),
+                    <dyn LoanKind>::of(ReferenceKind::Shared),
+                    read.span,
+                ),
+                depth: LoanDepth::TOP,
+            })
+        }
+
+        fn loans_held_by(&self, reads: &CapturedReads) -> usize {
+            let shapes = LoanShapes::new(self.source.program());
+            let mut builder = BodyBuilder::from(&shapes);
+            reads.held_at(PointId::ENTRY, &mut builder).loans().count()
+        }
+    }
+
+    #[test]
+    fn a_place_that_two_branches_return_from_one_read_is_one_loan() {
+        let fixture = PlaceFixture::new();
+        let once = fixture.read_by("first").merged(fixture.read_by("first"));
+        assert_eq!(fixture.loans_held_by(&once), 1);
+        let twice = fixture.read_by("first").merged(fixture.read_by("second"));
+        assert_eq!(fixture.loans_held_by(&twice), 2);
+    }
+}

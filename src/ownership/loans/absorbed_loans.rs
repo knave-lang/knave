@@ -126,3 +126,29 @@ impl<'p> AbsorbedLoans<'p> {
         shapes.iter().try_for_each(|shape| self.absorb(ty, shape))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::AbsorbedLoans;
+    use crate::core::BindingId;
+    use crate::ownership::loans::declared_parts::DeclaredParts;
+    use crate::ownership::loans::loan_shape::{LoanShape, ReferenceLoan};
+    use crate::types::{GenericId, Lifetime, Type, TypedSource};
+
+    #[test]
+    fn each_part_of_a_rust_type_absorbs_only_its_own_loans() {
+        let program = TypedSource::expand("(defn main () (println 1))").typed();
+        let (first, second) = (GenericId::new(1), GenericId::new(2));
+        let undeclared = BindingId::from_index(u32::MAX);
+        let ty = Type::Named(
+            undeclared,
+            vec![Type::Generic(first), Type::Generic(second)],
+        );
+        let lent = LoanShape::reference(ReferenceLoan::Lent, LoanShape::Free);
+        let shape = LoanShape::contained(vec![lent.clone(), LoanShape::Free]);
+        let absorbed = AbsorbedLoans::eliding(Lifetime::Elided, DeclaredParts::new(&program))
+            .of(&ty, &shape)
+            .expect("the shape fits the type");
+        assert_eq!(absorbed.generics(), [(first, lent)]);
+    }
+}

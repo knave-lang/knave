@@ -1,0 +1,8 @@
+(defn hold (value) (fn () value))
+
+(defn main ()
+  (let (own (str "a")
+        view (hold (as-str own))
+        number (hold 1))
+    (set! own (str "b"))
+    (println (view) (number))))

@@ -50,16 +50,7 @@ impl ReadFrom<'_> {
             LoanShape::Declared(declared) if declared.owner == self.part.owner => {
                 Some(shapes.of_part(self.part, declared))
             }
-            LoanShape::Free | LoanShape::Declared(_) => None,
-            LoanShape::Contained(parts) => self.read_out_of_each(parts, shapes),
+            LoanShape::Free | LoanShape::Declared(_) | LoanShape::Contained(_) => None,
         }
-    }
-
-    fn read_out_of_each(&self, parts: &[LoanShape], shapes: &LoanShapes<'_>) -> Option<LoanShape> {
-        let read: Vec<LoanShape> = parts
-            .iter()
-            .filter_map(|part| self.read_out_of(part, shapes))
-            .collect();
-        (!read.is_empty()).then(|| LoanShape::contained(read))
     }
 }

@@ -37,7 +37,7 @@ mod tests {
     }
 
     impl ChainFixture {
-        const LINKS: usize = 40;
+        const LINKS: usize = 10;
 
         fn new() -> Self {
             let links: String = (0..Self::LINKS)

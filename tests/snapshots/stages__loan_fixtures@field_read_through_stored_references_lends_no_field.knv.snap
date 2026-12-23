@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/field_read_through_stored_references_lends_no_field.knv
+---
+main
+  18:20 borrow `car`: no live loan
+  21:16 borrow `shown.make`: `car` lent at 18:20, held by `shown`
+  22:16 borrow `spot.parked.make`: `car` lent at 18:20, held by `shown`
+  25:26 borrow `shown`: `car` lent at 18:20, held by `spot`
+  26:25 borrow `spot`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`
+  27:11 change `holder.count`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`; `spot` lent at 26:25, held by `spot-again`
+  29:14 borrow `tag.label`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`; `spot` lent at 26:25, held by `spot-again`
+  30:14 borrow `shown-again.make`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`; `spot` lent at 26:25, held by `spot-again`
+  28:28 borrow `year`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`; `spot` lent at 26:25, held by `spot-again`; `spot-again.level` lent at 31:14, passed to the call
+  31:14 borrow `spot-again.level`: `car` lent at 18:20, held by `direct`; `shown` lent at 25:26, held by `shown-again`; `spot` lent at 26:25, held by `spot-again`; `year` lent at 28:28, passed to the call

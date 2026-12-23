@@ -6,6 +6,7 @@ use super::sorted_set::SortedSet;
 pub struct CaptureSets {
     all: SortedSet<LoanId>,
     result_captures: SortedSet<LoanId>,
+    computing: SortedSet<LoanId>,
 }
 
 impl CaptureSets {
@@ -13,16 +14,22 @@ impl CaptureSets {
         Self {
             all,
             result_captures,
+            computing: SortedSet::default(),
         }
     }
 
+    pub fn only_compute(&mut self, loans: impl IntoIterator<Item = LoanId>) {
+        self.computing.extend(loans);
+    }
+
     pub fn is_empty(&self) -> bool {
-        self.all.is_empty()
+        self.all.is_empty() && self.computing.is_empty()
     }
 
     pub fn keeps(&self, kept: KeptCaptures, loan: LoanId) -> bool {
         match kept {
             KeptCaptures::All => true,
+            KeptCaptures::Items => !self.computing.contains(&loan),
             KeptCaptures::ResultCaptures => {
                 !self.all.contains(&loan) || self.result_captures.contains(&loan)
             }
@@ -32,10 +39,11 @@ impl CaptureSets {
 
     pub fn narrowed(&self, kept: KeptCaptures) -> Self {
         match kept {
-            KeptCaptures::All => self.clone(),
-            KeptCaptures::ResultCaptures => {
-                Self::new(self.result_captures.clone(), self.result_captures.clone())
-            }
+            KeptCaptures::All | KeptCaptures::Items => self.clone(),
+            KeptCaptures::ResultCaptures => Self {
+                all: self.result_captures.clone(),
+                ..self.clone()
+            },
             KeptCaptures::Nothing => Self::default(),
         }
     }
@@ -46,6 +54,7 @@ impl CaptureSets {
         }
         self.all.extend(other.all.iter());
         self.result_captures.extend(other.result_captures.iter());
+        self.computing.extend(other.computing.iter());
     }
 }
 

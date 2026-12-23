@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use super::body_record::BodyRecord;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::keeper::Keeper;
 use super::kept_loan::{KeptBorrow, KeptLoan};
 use super::lent_temporary_value::LentTemporaryValue;
@@ -53,7 +52,7 @@ impl<'f> OutlivingLoans<'f> {
         (self.record.outlived.stored.iter())
             .filter(|stored| !self.binds(stored.target))
             .flat_map(|stored| {
-                let reached = self.values_reached_from(&stored.held);
+                let reached = self.record.regions.reached_from(&stored.held);
                 (lambda.params.iter())
                     .filter(move |parameter| parameter.ty.is_reference())
                     .filter(move |parameter| reached.contains(&parameter.binding))
@@ -66,18 +65,6 @@ impl<'f> OutlivingLoans<'f> {
                     })
             })
             .collect()
-    }
-
-    fn values_reached_from(&self, held: &Holdings) -> BTreeSet<BindingId> {
-        let mut reached = BTreeSet::new();
-        let mut pending: Vec<BindingId> = held.values().map(|value| value.binding()).collect();
-        while let Some(value) = pending.pop() {
-            if reached.insert(value) {
-                let sources = self.record.regions.sources(value);
-                pending.extend(sources.map(|source| source.binding()));
-            }
-        }
-        reached
     }
 
     fn dropped_while_kept(&self) -> Vec<KeptLoan<'f>> {

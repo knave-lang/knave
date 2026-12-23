@@ -4,6 +4,8 @@ use super::call_site::CallSite;
 use super::drop_scope::ScopeStart;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
+use super::item_sources::ItemSources;
+use super::kept_captures::KeptCaptures;
 use super::lent_temporaries::LentTemporaries;
 use super::loan_place::LoanPlace;
 use super::overwrite::Overwrite;
@@ -12,7 +14,7 @@ use super::point_id::PointId;
 use super::result_spans::ResultSpans;
 use super::stored_holdings::StoredHoldings;
 use super::walked::Walked;
-use crate::types::TypedExpr;
+use crate::types::{Type, TypedExpr};
 
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -38,6 +40,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.lend_temporaries(&mut passed, called.end);
         self.store(&passed);
         self.overwrite(&passed, called.end);
+        self.set_computing_closures_apart(&mut passed, called.end);
         Walked::holding(called.end, self.site.result_holdings(called.held, passed))
     }
 
@@ -99,6 +102,17 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         }
     }
 
+    fn set_computing_closures_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
+        for (passed, argument) in passed.iter_mut().zip(self.site.arguments()) {
+            let sources = ItemSources::of_an_iterator_from(self.site.callee(), self.walk)
+                .and_then(|sources| sources.of_closure(&argument.value));
+            if let Some(sources) = sources {
+                let lender = self.walk.builder().lender(point);
+                *passed = PassedHoldings::kept(lender.only_computing(passed.all(), &sources));
+            }
+        }
+    }
+
     fn store(&mut self, passed: &[PassedHoldings]) {
         if passed.iter().all(PassedHoldings::holds_nothing) {
             return;
@@ -106,6 +120,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let ties = self.walk.rules().ties();
         for store in ties.stores(self.site.callee()) {
             let target = &self.site.arguments()[store.target].value;
+            let value = &self.site.arguments()[store.value].value;
+            let kept = self.kept_by_a_store(&target.ty, &value.ty);
             if let Some(place) = LoanPlace::of(target) {
                 self.walk
                     .builder()
@@ -114,10 +130,19 @@ impl<'c, 'w> CallWalk<'c, 'w> {
                     .stored
                     .push(StoredHoldings {
                         target: place.root(),
-                        held: passed[store.value].all(),
-                        written_at: self.site.arguments()[store.value].value.span,
+                        held: passed[store.value].all().narrowed(kept),
+                        written_at: value.span,
                     });
             }
+        }
+    }
+
+    fn kept_by_a_store(&self, target: &Type, value: &Type) -> KeptCaptures {
+        let holding = self.walk.rules().borrow_holding_types();
+        if holding.is_iterator(value) && !target.contains(value) {
+            KeptCaptures::Items
+        } else {
+            KeptCaptures::All
         }
     }
 

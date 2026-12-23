@@ -30,6 +30,10 @@ impl<'p> BorrowHoldingTypes<'p> {
         BorrowingTypes::of(self.program).keeps_borrow(ty) || self.layers.exist_in(ty)
     }
 
+    pub fn is_iterator(&self, ty: &Type) -> bool {
+        self.pipelines.is_pipeline(ty)
+    }
+
     pub fn can_keep_a_closure(&self, ty: &Type) -> bool {
         self.pipelines.may_hold_a_closure(ty)
     }

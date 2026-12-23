@@ -1,0 +1,22 @@
+(defn main ()
+  (local numbers (vec 1 2 3))
+  (local kept (vec))
+  (let (limit 1)
+    (extend! kept
+             (filter (iter numbers)
+               (fn (number) (> number limit)))))
+  (println (len kept))
+  (local names (vec (str "a") (str "bb")))
+  (local longer (vec))
+  (let (limit 1)
+    (local found
+      (filter (iter names)
+        (fn (name) (> (len name) limit))))
+    (extend! longer found))
+  (println (len longer))
+  (local labeled (vec))
+  (let (label 7)
+    (extend! labeled
+             (map (iter names)
+               (fn (name) (pair name label)))))
+  (println (len labeled)))

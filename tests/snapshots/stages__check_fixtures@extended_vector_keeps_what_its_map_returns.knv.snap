@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/extended_vector_keeps_what_its_map_returns.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+ --> check/extended_vector_keeps_what_its_map_returns.knv:8:35
+  |
+4 |   (let (other (str "b"))
+  |         ----- this owns the value
+...
+8 |                  (if (< name (ref other))
+  |                                   ^^^^^ this value is dropped while `kept` still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so `kept` owns its values
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `lazy` keeps a borrow of a local value
+  --> check/extended_vector_keeps_what_its_map_returns.knv:16:45
+   |
+13 |   (let (limit 1)
+   |         ----- this owns the value
+...
+16 |              (fn (number) (> (deref number) limit)))))
+   |                                             ^^^^^ this value is dropped while `lazy` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `lazy` owns its values
+   = note: run `knave doc L0520` for an explanation

@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn newer (cars limit)
+  (local found (vec))
+  (extend! found
+           (filter (iter cars)
+             (fn (c) (> (:year c) limit))))
+  found)
+
+(defn main ()
+  (local cars
+    (vec (->car :make (str "Leaf") :year 2020)
+         (->car :make (str "Bolt") :year 2021)))
+  (println (len (newer cars 2020))))

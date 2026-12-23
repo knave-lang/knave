@@ -5,6 +5,7 @@ use crate::core::BindingId;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HeldRole {
     Value,
+    Computing,
     CallResult,
 }
 
@@ -16,6 +17,20 @@ impl HeldRole {
             placement: LayerPlacement::UNMOVED,
             kept_captures: KeptCaptures::All,
         }
+    }
+
+    pub fn only_computing(value: HeldValue) -> HeldValue {
+        match value.role {
+            Self::Value => HeldValue {
+                role: Self::Computing,
+                ..value
+            },
+            Self::Computing | Self::CallResult => value,
+        }
+    }
+
+    pub fn is_kept(self, kept: KeptCaptures) -> bool {
+        kept != KeptCaptures::Items || self != Self::Computing
     }
 }
 

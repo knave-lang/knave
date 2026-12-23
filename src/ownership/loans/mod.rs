@@ -27,6 +27,7 @@ mod held_value;
 mod holders_by_loan;
 mod holdings;
 mod indexed_points;
+mod item_sources;
 mod keeper;
 mod kept_captures;
 mod kept_loan;

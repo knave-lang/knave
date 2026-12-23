@@ -1,13 +1,16 @@
 use std::iter;
 
+use rustc_hash::FxHashSet;
+
 use super::capture_sets::CaptureSets;
-use super::held_value::HeldValue;
+use super::held_value::{HeldRole, HeldValue};
 use super::kept_captures::KeptCaptures;
 use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
 use super::sorted_set::SortedSet;
+use crate::core::BindingId;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
@@ -19,6 +22,12 @@ pub struct Holdings {
 pub struct CaptureLoans {
     pub result_captures: Holdings,
     pub others: Holdings,
+}
+
+pub struct ComputingClosure<'c> {
+    pub held: Holdings,
+    pub computing_loans: Vec<LoanId>,
+    pub item_sources: &'c FxHashSet<BindingId>,
 }
 
 pub struct OutermostLayer<'h>(pub &'h Holdings);
@@ -36,7 +45,10 @@ impl Holdings {
         Self {
             loans: Self::loans_kept(loans, &captures, kept),
             captures: captures.narrowed(kept),
-            values: values.iter().map(|value| value.narrowed(kept)).collect(),
+            values: (values.iter())
+                .filter(|value| value.role().is_kept(kept))
+                .map(|value| value.narrowed(kept))
+                .collect(),
         }
     }
 
@@ -119,6 +131,23 @@ impl From<CaptureLoans> for Holdings {
             captures: CaptureSets::new(all, result_captures),
             ..held
         }
+    }
+}
+
+impl From<ComputingClosure<'_>> for Holdings {
+    fn from(closure: ComputingClosure<'_>) -> Self {
+        let mut held = closure.held;
+        held.captures.only_compute(closure.computing_loans);
+        held.values = (held.values.iter())
+            .map(|value| {
+                if closure.item_sources.contains(&value.binding()) {
+                    value
+                } else {
+                    HeldRole::only_computing(value)
+                }
+            })
+            .collect();
+        held
     }
 }
 

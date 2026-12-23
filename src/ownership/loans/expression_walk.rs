@@ -1,4 +1,5 @@
 use super::body_builder::BodyBuilder;
+use super::body_facts::BodyFacts;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::point_id::PointId;
@@ -12,6 +13,7 @@ pub trait ExpressionWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
+    fn facts_apart(&self, lambda: &'w TypedLambda) -> BodyFacts<'_>;
     fn name_closure(&mut self, lambda: &'w TypedLambda);
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {

@@ -1,17 +1,14 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum KeptCaptures {
     All,
+    Items,
     ResultCaptures,
     Nothing,
 }
 
 impl KeptCaptures {
     pub fn narrowed(self, to: Self) -> Self {
-        match (self, to) {
-            (Self::Nothing, _) | (_, Self::Nothing) => Self::Nothing,
-            (Self::ResultCaptures, _) | (_, Self::ResultCaptures) => Self::ResultCaptures,
-            (Self::All, Self::All) => Self::All,
-        }
+        self.max(to)
     }
 }
 

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/extended_vector_outlives_what_its_filter_captures.knv
+---
+2
+1
+2

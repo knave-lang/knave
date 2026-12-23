@@ -1,0 +1,9 @@
+(defn main ()
+  (local names (vec (str "a")))
+  (local kept (vec))
+  (local limit 0)
+  (extend! kept
+           (filter (iter names)
+             (fn (name) (> (len name) limit))))
+  (set! limit 5)
+  (println (len kept) limit))

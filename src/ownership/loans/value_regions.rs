@@ -46,6 +46,22 @@ impl ValueRegions {
         self.layered(held).map(|(_, loan)| loan).collect()
     }
 
+    pub fn reached_from(&self, held: &Holdings) -> BTreeSet<BindingId> {
+        let mut reached = BTreeSet::new();
+        let mut pending: Vec<HeldValue> = held.values().collect();
+        while let Some(value) = pending.pop() {
+            if reached.insert(value.binding()) {
+                let kept = value.kept_captures();
+                pending.extend(
+                    (self.sources(value.binding()))
+                        .filter(|source| source.role().is_kept(kept))
+                        .map(|source| source.narrowed(kept)),
+                );
+            }
+        }
+        reached
+    }
+
     pub fn layered<'h>(
         &'h self,
         held: &'h Holdings,
@@ -63,7 +79,7 @@ impl ValueRegions {
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         Some(value.binding())
-            .filter(|_| value.role() == HeldRole::Value)
+            .filter(|_| value.role() != HeldRole::CallResult)
             .into_iter()
             .flat_map(|binding| self.layers_of(binding))
             .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
@@ -72,7 +88,7 @@ impl ValueRegions {
 
     fn grow(&mut self) -> bool {
         let regions: &Self = self;
-        let additions: Vec<(BindingId, LoanDepth, LoanId)> = regions
+        let additions: Vec<(BindingId, HeldValue, LoanDepth, LoanId)> = regions
             .sources
             .iter()
             .flat_map(|(binding, sources)| {
@@ -82,7 +98,10 @@ impl ValueRegions {
             })
             .collect();
         let grew = !additions.is_empty();
-        for (binding, depth, loan) in additions {
+        for (binding, source, depth, loan) in additions {
+            if source.role() == HeldRole::Computing {
+                self.captures.only_compute([loan]);
+            }
             self.loans.entry(binding).or_default().insert(depth, loan);
         }
         grew
@@ -92,10 +111,10 @@ impl ValueRegions {
         &self,
         binding: BindingId,
         source: HeldValue,
-    ) -> impl Iterator<Item = (BindingId, LoanDepth, LoanId)> + '_ {
+    ) -> impl Iterator<Item = (BindingId, HeldValue, LoanDepth, LoanId)> + '_ {
         self.placed(source)
             .filter(move |(depth, loan)| !self.holds(binding, *depth, *loan))
-            .map(move |(depth, loan)| (binding, depth, loan))
+            .map(move |(depth, loan)| (binding, source, depth, loan))
     }
 
     fn holds(&self, binding: BindingId, depth: LoanDepth, loan: LoanId) -> bool {

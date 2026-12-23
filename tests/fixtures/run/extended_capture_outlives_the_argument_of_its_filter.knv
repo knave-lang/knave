@@ -1,0 +1,10 @@
+(defn main ()
+  (local names (vec (str "a")))
+  (local kept (vec))
+  (local add
+    (fn ((least (ref string)))
+      (extend! kept
+               (filter (iter names)
+                 (fn (name) (>= (deref name) least))))))
+  (add (ref (str "a")))
+  (println (len kept)))

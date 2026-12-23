@@ -1,5 +1,7 @@
 use std::cmp::Reverse;
 
+use rustc_hash::FxHashSet;
+
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -31,6 +33,14 @@ impl<'b> ValueOrigins<'b> {
             .into_iter()
             .filter_map(|loan| self.place(loan))
             .collect()
+    }
+
+    pub fn returned_roots(&self) -> FxHashSet<BindingId> {
+        let mut roots: FxHashSet<BindingId> = (self.regions.reached_from(self.returned))
+            .into_iter()
+            .collect();
+        roots.extend(self.returned_places().iter().map(LentPlace::root));
+        roots
     }
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {

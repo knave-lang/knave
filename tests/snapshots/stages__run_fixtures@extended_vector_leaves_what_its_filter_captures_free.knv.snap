@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/extended_vector_leaves_what_its_filter_captures_free.knv
+---
+15

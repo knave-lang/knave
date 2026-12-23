@@ -206,6 +206,10 @@ impl<'w> BodyWalk<'w> {
 }
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
+    fn facts_apart(&self, lambda: &'w TypedLambda) -> BodyFacts<'_> {
+        BodyWalk::new(self.rules).walk(lambda)
+    }
+
     fn name_closure(&mut self, lambda: &'w TypedLambda) {
         for closure in &mut self.body.closures {
             closure.name_if(lambda);

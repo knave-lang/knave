@@ -38,7 +38,7 @@ impl<'r> BorrowReach<'r> {
 
     pub(super) fn of_parameter(&self, closure: &TypedLambda, parameter: BindingId) -> Self {
         let reach = Self {
-            source: TracedSource::parameter_of(closure, parameter),
+            source: TracedSource::parameter(parameter),
             holders: FxHashSet::default(),
             ..*self
         };

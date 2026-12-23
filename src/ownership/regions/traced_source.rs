@@ -13,37 +13,45 @@ enum FunctionReach {
 }
 
 #[derive(Clone)]
+enum SourceBindings {
+    CapturesBeside(Rc<FxHashSet<BindingId>>),
+    Parameter(BindingId),
+}
+
+#[derive(Clone)]
 pub(super) struct TracedSource {
-    other_locals: Rc<FxHashSet<BindingId>>,
+    bindings: SourceBindings,
     functions: FunctionReach,
 }
 
 impl TracedSource {
     pub(super) fn captures_of(closure: &TypedLambda) -> Self {
+        let own_locals = LocalDefinitions::default().of(closure);
         Self {
-            other_locals: LocalDefinitions::default().of(closure),
+            bindings: SourceBindings::CapturesBeside(own_locals),
             functions: FunctionReach::ThroughItsResult,
         }
     }
 
-    pub(super) fn parameter_of(closure: &TypedLambda, parameter: BindingId) -> Self {
-        let mut other_locals = FxHashSet::clone(&LocalDefinitions::default().of(closure));
-        other_locals.remove(&parameter);
+    pub(super) fn parameter(parameter: BindingId) -> Self {
         Self {
-            other_locals: Rc::new(other_locals),
+            bindings: SourceBindings::Parameter(parameter),
             functions: FunctionReach::ThroughItsCaptures,
         }
     }
 
     pub(super) fn through_function_results(&self) -> Self {
         Self {
-            other_locals: Rc::clone(&self.other_locals),
+            bindings: self.bindings.clone(),
             functions: FunctionReach::ThroughItsResult,
         }
     }
 
     pub(super) fn includes(&self, binding: BindingId) -> bool {
-        !self.other_locals.contains(&binding)
+        match &self.bindings {
+            SourceBindings::CapturesBeside(own_locals) => !own_locals.contains(&binding),
+            SourceBindings::Parameter(parameter) => *parameter == binding,
+        }
     }
 
     pub(super) fn reaches_through_function_captures(&self) -> bool {

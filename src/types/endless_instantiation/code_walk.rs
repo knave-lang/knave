@@ -164,15 +164,20 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     }
 
     fn run(&mut self, function: &'p TypedExpr) {
-        if self.reach != Reach::Compiled {
-            return;
+        if self.reach == Reach::Compiled {
+            self.run_in_compiled_code(function);
         }
+    }
+
+    fn run_in_compiled_code(&mut self, function: &'p TypedExpr) {
         match &function.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.run_local(*local),
             TypedExprKind::Leaf(_) => self.record_use(function),
             TypedExprKind::Fn(lambda) => self.run_lambda(lambda),
             TypedExprKind::Borrow(_, inner) | TypedExprKind::Deref(inner) => self.run(inner),
-            TypedExprKind::Control(control) => self.run_results(control),
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter()).for_each(|result| self.run(result));
+            }
             TypedExprKind::Call(callee, _) => self.run_lazy(callee, function),
             _ => {}
         }
@@ -189,27 +194,6 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
         let is_first_run = self.run.insert(lambda);
         if is_first_run {
             self.enter_block(&lambda.body);
-        }
-    }
-
-    fn run_results(&mut self, control: &'p TypedControl) {
-        match control {
-            TypedControl::Block(block) => self.run_last(block),
-            TypedControl::If(_, then, otherwise) => {
-                self.run(then);
-                self.run(otherwise);
-            }
-            TypedControl::Match(matched) => {
-                for arm in &matched.arms {
-                    self.run_last(&arm.body);
-                }
-            }
-        }
-    }
-
-    fn run_last(&mut self, block: &'p TypedBlock) {
-        if let Some(TypedBodyItem::Expr(last)) = block.items.last() {
-            self.run(last);
         }
     }
 

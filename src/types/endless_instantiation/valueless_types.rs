@@ -91,6 +91,7 @@ mod tests {
         fn is_valueless(field: &str) -> bool {
             let typed = TypedProgramFixture::new(&format!(
                 r#"(deftype never (rust "std::convert::Infallible"))
+                   (deftype unknown (rust "std::process::ExitCode"))
                    (defenum void)
                    (defenum (choice a) (chosen a) (skipped))
                    (defenum (chain a) (link a (chain a)) (end))
@@ -121,6 +122,8 @@ mod tests {
             "(cell (cell infallible))",
             "(pair int void)",
             "(fn (int) never)",
+            "unknown",
+            "(box void)",
             "(result never void)",
         ] {
             assert!(FieldFixture::is_valueless(field), "{field}");

@@ -92,6 +92,8 @@ mod tests {
                 "(trait growing (depth (fn ((ref self)) int)))
                  (defstruct (tag a) :value a)
                  (defn depth-boxed ((item (box growing))) (depth item))
+                 (defn depth-of (item) (depth item))
+                 (defn call-with (value f) (f value))
                  (impl growing (tag a) (depth (t) {depth}))
                  (defn main () (println (depth (->tag 1))))"
             ))
@@ -149,6 +151,23 @@ mod tests {
         assert!(CheckFixture::reports_a_depth_of(made));
         let dropped = format!("(let (kept (fn () {made})) 0)");
         assert!(!CheckFixture::reports_a_depth_of(&dropped));
+    }
+
+    #[test]
+    fn growth_through_a_named_function_that_is_called_is_shown() {
+        let called = "(call-with (->tag (vec (clone (:value t)))) depth-of)";
+        assert!(CheckFixture::reports_a_depth_of(called));
+    }
+
+    #[test]
+    fn growth_in_a_constant_that_main_reads_is_reported() {
+        assert!(CheckFixture::reports(
+            "(trait growing (depth (fn ((ref self)) int)))
+             (defstruct (tag a) :value a)
+             (impl growing (tag a) (depth (t) (depth (->tag (vec (clone (:value t)))))))
+             (def start (depth (->tag 1)))
+             (defn main () (println start))"
+        ));
     }
 
     #[test]

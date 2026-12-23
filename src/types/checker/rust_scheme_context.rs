@@ -40,3 +40,21 @@ impl RustSchemeContext for TypeChecker {
         self.schemes.schemes.settle(binding, scheme);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::types::{PositionTie, TypedSource};
+
+    #[test]
+    fn a_prelude_template_ties_what_its_iterator_captures() {
+        let program = TypedSource::expand("(defn main () (println (count (range 1 3))))").typed();
+        let range = program
+            .template_borrows
+            .registered()
+            .find(|(binding, _)| program.bindings.get(**binding).name() == "range")
+            .and_then(|(_, template)| template.ties())
+            .expect("the program registers `range`");
+        assert_eq!(range.tie_at(0), Some(PositionTie::Lent));
+        assert_eq!(range.tie_at(1), Some(PositionTie::Lent));
+    }
+}

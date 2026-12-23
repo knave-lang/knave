@@ -17,11 +17,7 @@ impl ChangingFunctionNames {
         let impl_methods = Self::impl_methods(program);
         let default_methods = Self::default_methods(program);
         let mut warnings = Diagnostics::default();
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        for definition in ProgramDefinitions::new(program).judged() {
             if impl_methods.contains(&definition.binding)
                 || default_methods.contains(&definition.binding)
             {

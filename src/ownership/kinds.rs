@@ -23,9 +23,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedStructExpr,
+    Borrow, ClosureKind, CopyRules, FieldCopies, FieldPlace, JudgedDefinitions, PassedCall,
+    Pipelines, TemplateBorrows, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
+    TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -210,7 +211,7 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
+    pub fn run(mut self, modules: &mut [TypedModule], copies: &FieldCopies) -> KindReport {
         self.build_alias_origins(modules);
         self.build_pass_edges(modules);
         self.build_cycle_peers();
@@ -223,7 +224,7 @@ impl<'a> ClosureKinds<'a> {
                 break;
             }
         }
-        let diagnostics = self.check_calls(modules);
+        let diagnostics = self.check_calls(copies, modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
         self.patch_types(modules);
         KindReport {
@@ -1288,11 +1289,10 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn check_calls(&self, modules: &[TypedModule]) -> Vec<Diagnostic> {
+    fn check_calls(&self, copies: &FieldCopies, modules: &[TypedModule]) -> Vec<Diagnostic> {
         let mut diagnostics = Vec::new();
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            self.check_expression(&definition.value, &mut diagnostics);
-        }
+        let judged = JudgedDefinitions::new(copies).of(modules);
+        judged.for_each(|judged| self.check_expression(&judged.value, &mut diagnostics));
         diagnostics
     }
 

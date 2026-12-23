@@ -170,7 +170,7 @@ use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
-    TypedExprKind, TypedProgram,
+    ProgramDefinitions, TypedDefinition, TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -330,7 +330,7 @@ impl OwnershipChecker {
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
-        let report = kinds.run(&mut modules);
+        let report = kinds.run(&mut modules, &program.ownership.field_copies);
         program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
         program.ownership.stored_lenders = StoredLending::of(program);
@@ -347,31 +347,26 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        let move_report = |definition: &TypedDefinition| match &definition.value.kind {
+            TypedExprKind::Fn(lambda) => MoveChecker::new(program, &stored_definitions, results)
+                .owning_functions(owned_functions.passed_to(lambda))
+                .check(definition.binding, lambda),
+            _ if stored_definitions.contains(definition.binding) => {
+                MoveChecker::new(program, &stored_definitions, results)
+                    .check_value(&definition.value)
+            }
+            _ => MoveReport::default(),
+        };
+        for reader in ProgramDefinitions::new(program).replaced() {
+            inferred_copies.extend(move_report(reader).inferred_copies);
+        }
+        for definition in ProgramDefinitions::new(program).judged() {
             returned_borrows
                 .check_definition(definition)
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let report = match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => {
-                    MoveChecker::new(program, &stored_definitions, results)
-                        .owning_functions(owned_functions.passed_to(lambda))
-                        .check(definition.binding, lambda)
-                }
-                _ if stored_definitions.contains(definition.binding) => {
-                    MoveChecker::new(program, &stored_definitions, results)
-                        .check_value(&definition.value)
-                }
-                _ => MoveReport::default(),
-            };
+            let report = move_report(definition);
             inferred_copies.extend(report.inferred_copies);
-            if program.ownership.field_copies.replaces(definition.binding) {
-                continue;
-            }
             (report.problems.into_iter())
                 .map(|problem| causes.explained(problem, &definition.value))
                 .for_each(|diagnostic| diagnostics.push(diagnostic));

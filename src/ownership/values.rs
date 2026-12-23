@@ -70,10 +70,12 @@ impl<'a> FunctionValueModes<'a> {
             adjustments,
             diagnostics: Vec::new(),
         };
+        let copies = &program.ownership.field_copies;
         for definition in program
             .modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
+            .filter(|definition| !copies.replaces(definition.binding))
         {
             values.definition(definition);
         }

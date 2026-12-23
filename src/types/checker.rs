@@ -20,6 +20,7 @@ use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
+use super::clause_lowering::ClauseLowering;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
@@ -101,7 +102,6 @@ use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
 use super::string_views::StringViews;
 use super::structural::StructuralTraitPass;
-use super::template_clauses::ClauseTarget;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
@@ -122,10 +122,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
-use crate::core::{
-    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustClause, RustTemplate,
-    TypeExprKind,
-};
+use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 
@@ -505,6 +502,10 @@ impl TypeChecker {
         TypeDeclarationCollector::new(lowering, facts.bindings, facts.declarations.types())
     }
 
+    fn clause_lowering(&mut self) -> ClauseLowering<'_> {
+        ClauseLowering::new(self.written_types())
+    }
+
     fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
         TraitDeclarationCollector::new(self.written_types())
     }
@@ -691,12 +692,7 @@ impl TypeChecker {
     }
 
     fn collect_clauses(&mut self, binding: BindingId, template: &RustTemplate, scheme: &Scheme) {
-        let lowered = template
-            .clauses
-            .iter()
-            .map(|clause| self.lowered_clause(clause))
-            .collect::<Result<Vec<_>, Diagnostic>>();
-        match lowered {
+        match self.clause_lowering().lower(template) {
             Ok(clauses) => {
                 let problems = self.clause_check().problems(scheme, template, &clauses);
                 self.diagnostics.extend(problems);
@@ -704,18 +700,6 @@ impl TypeChecker {
             }
             Err(diagnostic) => self.diagnostics.push(diagnostic),
         }
-    }
-
-    fn lowered_clause(
-        &mut self,
-        clause: &RustClause,
-    ) -> Result<(ClauseTarget, Rc<str>), Diagnostic> {
-        let written = &clause.target;
-        let target = match written.kind() {
-            TypeExprKind::Trait(binding) => ClauseTarget::Trait(Bound::plain(*binding)),
-            _ => ClauseTarget::Type(self.written_types().lower_without_generics(written)?),
-        };
-        Ok((target, Rc::clone(&clause.template)))
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {

@@ -32,6 +32,7 @@ mod checking_facts;
 mod chooser_bounds;
 mod clause_check;
 mod clause_choice;
+mod clause_lowering;
 mod closure_facts;
 mod collected_facts;
 mod collection;

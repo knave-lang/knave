@@ -72,7 +72,7 @@ impl<'p> Linter<'p> {
         for linted in modules {
             let target = table
                 .target(&linted)
-                .map_err(|failure| rules.failure(failure))?;
+                .map_err(|failure| RuleFailure::of(failure, self.sources))?;
             for definition in linted.into_definitions() {
                 self.check_definition(rules, &mut host, definition)?;
             }
@@ -90,8 +90,8 @@ impl<'p> Linter<'p> {
     ) -> Result<DefinitionReach, RuleFailure> {
         DefinitionReach::of(self.program, &self.linted, &mut |binding, span| {
             self.is_kept(host, binding, span)
+                .map_err(|failure| rules.failure(failure, self.sources))
         })
-        .map_err(|failure| rules.failure(failure))
     }
 
     fn is_kept(
@@ -123,7 +123,7 @@ impl<'p> Linter<'p> {
         let table = definition
             .table
             .into_value(span)
-            .map_err(|deep| rules.failure(deep.at(span)))?;
+            .map_err(|deep| RuleFailure::of(deep.at(span), self.sources))?;
         let target = RuleTarget::for_definition(table, definition.name, span);
         self.check_target(rules, host, target)
     }
@@ -136,7 +136,7 @@ impl<'p> Linter<'p> {
     ) -> Result<(), RuleFailure> {
         let skipped = self
             .skipped_rules(rules, host, &target)
-            .map_err(|failure| rules.failure(failure))?;
+            .map_err(|failure| rules.failure(failure, self.sources))?;
         if !skipped.is_empty() {
             let warning = LintProblems::rule_skipped(&skipped, target.name(), target.span());
             host.report_warning(warning);
@@ -187,7 +187,7 @@ mod tests {
         fn is_helper_kept(step_limit: u64) -> Result<bool, Diagnostic> {
             let source = ExpandedSource::expand("(defn helper () 1)\n(defn main () (println 1))");
             let program = source.program();
-            let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+            let mut rules = RuleProgram::of_built_prelude();
             let names = rules.read_back(&program.bindings).into_names();
             let linter = Linter::new(program, source.sources()).with_step_limit(step_limit);
             let mut host = RuleHost::new(&rules, linter.facts(&names));
@@ -245,7 +245,7 @@ mod tests {
         }
 
         fn prelude_warnings(programs: &[ExpandedSource]) -> String {
-            let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+            let mut rules = RuleProgram::of_built_prelude();
             let rendered: BTreeSet<String> = programs
                 .iter()
                 .flat_map(|source| Self::rendered_prelude_warnings(source, &mut rules))
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn only_the_prelude_is_linted_over_the_prelude() {
         let source = ExpandedSource::expand("(defn main ())");
-        let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let mut rules = RuleProgram::of_built_prelude();
         let warnings =
             LinterFixture::lint_prelude(&source, &mut rules, LinterFixture::TINY_STEP_LIMIT);
         let spans: Vec<_> = warnings

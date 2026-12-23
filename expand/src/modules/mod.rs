@@ -42,7 +42,7 @@ pub use module_scopes::ModuleScopes;
 pub use module_source::ModuleSource;
 pub use module_status::ModuleStatus;
 pub use prelude_records::{BuiltPreludeRecords, PreludeRecords};
-pub use prelude_source_files::PreludeSourceFiles;
+pub use prelude_source_files::{EmbeddedSourceList, PreludeSourceFiles};
 pub use program_libraries::ProgramLibraries;
 pub use project_folder::ProjectFolder;
 pub use real_path::RealPath;

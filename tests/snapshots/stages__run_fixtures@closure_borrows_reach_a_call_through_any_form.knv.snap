@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_borrows_reach_a_call_through_any_form.knv
+---
+Leaf
+Leaf
+2019
+block
+other
+1
+other
+other
+other

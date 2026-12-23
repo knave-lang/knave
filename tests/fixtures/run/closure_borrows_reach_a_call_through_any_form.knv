@@ -1,0 +1,42 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct garage
+  :best car)
+
+(defn show-make ((lent (ref car)))
+  (local same (fn ((s (ref string))) s))
+  (println (same (ref (:make lent)))))
+
+(defn print-later ()
+  (fn ((later (ref string)))
+    (local same (fn ((s (ref string))) s))
+    (println (same later))))
+
+(defn main ()
+  (local own
+    (->garage (->car (str "Leaf") 2019)))
+  (local other (str "other"))
+  (local of-a-field
+    (fn ((s (ref string))) s))
+  (println (of-a-field (ref (:make (:best own)))))
+  (show-make (ref (:best own)))
+  (local year 2019)
+  (local lent (ref year))
+  (local through-a-dereference
+    (fn ((n (ref i64))) n))
+  (println (through-a-dereference (ref (deref lent))))
+  (local of-a-block
+    (fn ((s (ref string))) s))
+  (println (of-a-block (do (println "block") (ref other))))
+  (local of-a-match
+    (fn ((s (ref string))) s))
+  (println (of-a-match (match (some 1)
+                         ((some n) (println n) (ref other))
+                         (none (ref other)))))
+  (local of-a-loop
+    (fn ((s (ref string))) s))
+  (println (of-a-loop (loop (i 0)
+                        (if (< i 2) (recur (+ i 1)) (ref other)))))
+  ((print-later) (ref other)))

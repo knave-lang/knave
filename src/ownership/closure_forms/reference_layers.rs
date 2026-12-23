@@ -35,7 +35,7 @@ impl<'p> ReferenceLayers<'p> {
         match structs.behind(owner) {
             Some(found) => (found.definition)
                 .instantiated_field(field, found.arguments)
-                .is_some_and(|stored| stored.is_reference() || stored == *read),
+                .is_some_and(|stored| stored == *read),
             None => matches!(owner.innermost_referent(), Type::Named(_, parts)
                 if parts.contains(read)),
         }

@@ -4,11 +4,13 @@ use super::holdings::Holdings;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::stored_references::StoredReferences;
 use crate::types::TypedArgument;
 
 pub struct ArgumentValues<'w> {
     arguments: &'w [TypedArgument],
     passings: Vec<&'static dyn Passing>,
+    stored: StoredReferences<'w>,
 }
 
 pub struct EvaluatedArguments {
@@ -17,10 +19,15 @@ pub struct EvaluatedArguments {
 }
 
 impl<'w> ArgumentValues<'w> {
-    pub fn new(arguments: &'w [TypedArgument], passings: Vec<&'static dyn Passing>) -> Self {
+    pub fn new(
+        arguments: &'w [TypedArgument],
+        passings: Vec<&'static dyn Passing>,
+        stored: StoredReferences<'w>,
+    ) -> Self {
         Self {
             arguments,
             passings,
+            stored,
         }
     }
 
@@ -48,7 +55,8 @@ impl<'w> ArgumentValues<'w> {
             .zip(&self.passings)
             .zip(held)
             .map(|((argument, passing), held)| {
-                let passed = passing.pass(PassedArgument::new(argument, held), lender);
+                let passed =
+                    passing.pass(PassedArgument::new(argument, held, &self.stored), lender);
                 lender.receive(&passed.all(), argument.value.span);
                 passed
             })

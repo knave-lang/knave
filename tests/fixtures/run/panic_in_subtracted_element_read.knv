@@ -1,0 +1,4 @@
+(defn main ()
+  (let (sizes (vec 1 2))
+    (set! (at sizes 5) (- 3 (at sizes 5)))
+    (println (len sizes))))

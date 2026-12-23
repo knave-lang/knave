@@ -1,0 +1,6 @@
+(def next
+  (rust "({0} + 1)" (fn (int) int)))
+
+(defn main ()
+  (let (big 9223372036854775807)
+    (println (* 2 (next big)))))

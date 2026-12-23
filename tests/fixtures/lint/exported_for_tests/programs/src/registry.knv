@@ -1,0 +1,15 @@
+(export call-if-loaded)
+
+(use code empty? first program-modules rest symbol-name
+          value-eq)
+
+(def holds-module?
+  (fn (modules name)
+    (if (empty? modules)
+      false
+      (if (value-eq (symbol-name (first modules)) name)
+        true
+        (recur (rest modules) name)))))
+
+(defmacro call-if-loaded (path then else)
+  (if (holds-module? (program-modules) path) then else))

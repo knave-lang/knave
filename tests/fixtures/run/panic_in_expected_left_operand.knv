@@ -1,0 +1,4 @@
+(defn main ()
+  (let (share (the (result int string)
+                   (err (str "three parts"))))
+    (println (+ (expect-ok share "attempt to divide by 3") 1))))

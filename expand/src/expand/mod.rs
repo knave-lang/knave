@@ -125,6 +125,7 @@ mod trait_methods;
 mod try_check;
 mod type_expr;
 mod type_note;
+mod type_parameter_problems;
 mod type_parameters;
 mod type_placeholder_problems;
 
@@ -203,7 +204,7 @@ pub struct ExpansionWork {
 }
 
 impl Program {
-    pub(super) const WRITTEN_ENTRY_FUNCTION: &str = "main";
+    pub const WRITTEN_ENTRY_FUNCTION: &str = "main";
 
     pub fn project_modules(&self) -> impl Iterator<Item = &CoreModule> {
         self.modules.iter().filter(|module| {

@@ -8,6 +8,7 @@ use super::loaded_programs::LoadedPrograms;
 use super::located_project::LocatedProject;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
+use super::project_roles::ProjectRoles;
 use super::source_files::SourceFiles;
 use super::task_catalog::TaskCatalog;
 use super::task_runners::TaskRunners;
@@ -33,6 +34,7 @@ impl<'t> ProjectPrograms<'t> {
     }
 
     pub fn with_project(mut self, project: LocatedProject) -> Self {
+        self.loaded.keep_roles(ProjectRoles::of(&project));
         self.load_entry_and_library_root(&project);
         let project = self.load_tests(project);
         let project = self.load_tasks(project);

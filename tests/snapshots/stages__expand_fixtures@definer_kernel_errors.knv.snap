@@ -1,9 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/definer_kernel_errors.knv
 ---
-error[L0222]: a `deftype` template cannot name `item`
+error[L0222]: a `deftype` template cannot name `{item}`
  --> expand/definer_kernel_errors.knv:3:36
   |
 3 | (deftype (doubled-item item) (rust "Pair<{item}>"))
@@ -12,7 +12,7 @@ error[L0222]: a `deftype` template cannot name `item`
   = help: write the placeholder as `{0}`
   = note: run `knave doc L0222` for an explanation
 
-error[L0222]: a `deftype` template cannot name `!item`
+error[L0222]: a `deftype` template cannot name `{!item}`
  --> expand/definer_kernel_errors.knv:5:39
   |
 5 | (deftype (binder-template item) (rust "Pair<{!item}>"))

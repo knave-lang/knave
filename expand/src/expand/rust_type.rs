@@ -252,17 +252,13 @@ impl Expander<'_> {
                 template_form.span(),
             ));
         }
-        if let Some(name) = template.binder_names().first().copied() {
+        let named = template.pieces().iter().find(|piece| {
+            piece.type_parameter().is_some() || matches!(piece, Piece::BinderPlaceholder { .. })
+        });
+        if let Some(named) = named {
             return Err(ExpandProblems::type_placeholder_in_type_template(
                 shape.written_name(),
-                &format!("!{name}"),
-                template_form.span(),
-            ));
-        }
-        if let Some(name) = template.type_placeholders().next() {
-            return Err(ExpandProblems::type_placeholder_in_type_template(
-                shape.written_name(),
-                name,
+                &named.written(),
                 template_form.span(),
             ));
         }

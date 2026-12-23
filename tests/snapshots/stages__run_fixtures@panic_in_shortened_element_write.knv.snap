@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_shortened_element_write.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_shortened_element_write.knv:10:5:
+index out of bounds: the len is 1 but the index is 1
+exit code: 101

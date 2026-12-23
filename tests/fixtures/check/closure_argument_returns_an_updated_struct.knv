@@ -1,0 +1,47 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct pair-of-makes
+  :old str
+  :new str
+  :year int)
+
+(defn kept-field ()
+  (let (name (str "Leaf")
+        car (->car (as-str name) 2019)
+        show (fn (make) (:year (make))))
+    (println (show (fn () (assoc car :year 2020))))))
+
+(defn one-field-of-two ()
+  (let (name (str "Leaf")
+        makes (->pair-of-makes (as-str name) (as-str name) 2019)
+        size (fn (make) (len (make))))
+    (println (size (fn () (:old (assoc makes :new "Zoe")))))))
+
+(defn new-field ()
+  (let (name (str "Leaf")
+        car (->car "Zoe" 2019)
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (:make (assoc car :make (as-str name))))))))
+
+(struct (dated-makes 'a 'b)
+        (old (ref 'a str))
+        (new (ref 'b str))
+        (year int))
+
+(defn borrows-of-two-lifetimes ()
+  (let (name (str "Leaf")
+        makes (new dated-makes
+                (old (as-str name))
+                (new "Zoe")
+                (year 2019))
+        show (fn (dated) (:year (dated))))
+    (println (show (fn () (assoc makes :year 2020))))))
+
+(defn main ()
+  (kept-field)
+  (one-field-of-two)
+  (new-field)
+  (borrows-of-two-lifetimes))

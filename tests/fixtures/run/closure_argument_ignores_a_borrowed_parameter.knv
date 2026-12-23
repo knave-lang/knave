@@ -1,0 +1,89 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn pick (preferred other) preferred)
+
+(defn pick-text (preferred other) preferred)
+
+(type pick-annotated
+  (fn ((ref str) (ref str)) (ref str)))
+
+(defn pick-annotated (preferred other) preferred)
+
+(defn swap (other preferred) preferred)
+
+(defn car-of (make other) (->car make 2019))
+
+(defn show (build)
+  (let (greeting (str "Hello"))
+    (println (len (build (as-str greeting))))))
+
+(defn annotated ((name (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick-text "Leaf" name))))))
+
+(defn unannotated (name)
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick-text "Leaf" name))))))
+
+(defn view-of-owned-text ((name (ref string)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick-text "Leaf" (as-str name)))))))
+
+(defn through-a-local ((name (ref str)))
+  (let (kept name
+        size (fn (build) (len (build))))
+    (println (size (fn () (pick-text "Leaf" kept))))))
+
+(defn bound-outside ((name (ref str)))
+  (let (kept (pick-text "Leaf" name)
+        size (fn (build) (len (build))))
+    (println (size (fn () kept)))))
+
+(defn collection ((years (ref (vec int))))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick "Leaf" years))))))
+
+(defn number ((year (ref int)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick "Leaf" year))))))
+
+(defn element (years)
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick "Leaf" (at years 0)))))))
+
+(defn annotated-callee ((name (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (pick-annotated "Leaf" name))))))
+
+(defn first-argument ((name (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (swap name "Leaf"))))))
+
+(defn field-of-a-built-struct ((name (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (size (fn () (:make (car-of "Leaf" name)))))))
+
+(defn callee-used-at-another-type ((name (ref str)))
+  (let (size (fn (build) (len (build))))
+    (println (pick 3 4)
+             (size (fn () (pick "Leaf" name))))))
+
+(defn function-that-lends-its-local ((name (ref str)))
+  (show (fn (_) (pick-text "Leaf" name))))
+
+(defn main ()
+  (annotated "Ariya")
+  (unannotated "Ariya")
+  (view-of-owned-text (ref (str "Ariya")))
+  (through-a-local "Ariya")
+  (bound-outside "Ariya")
+  (collection (ref (vec 2019)))
+  (number (ref 2019))
+  (element (vec 2019))
+  (annotated-callee "Ariya")
+  (first-argument "Ariya")
+  (field-of-a-built-struct "Ariya")
+  (callee-used-at-another-type "Ariya")
+  (function-that-lends-its-local "Ariya"))

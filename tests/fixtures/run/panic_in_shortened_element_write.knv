@@ -1,0 +1,13 @@
+(def pop-one!
+  (rust "{{ {0}.pop(); 3 }}"
+    (fn ((mut (vec int))) int)))
+
+(defn one () 1)
+
+(defn main ()
+  (let (counts (vec 1 2)
+        index (one))
+    (set! (at counts index)
+          (+ (at counts index)
+             (pop-one! (mut counts))))
+    (println (len counts))))

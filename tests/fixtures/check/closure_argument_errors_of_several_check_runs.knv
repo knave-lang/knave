@@ -1,0 +1,31 @@
+(defn concrete-result ()
+  (let (name (str "Leaf")
+        size (fn (make) (len (make))))
+    (size (fn () (as-str name)))))
+
+(defn each (visit) (visit "Leaf"))
+
+(defn open-result ()
+  (let (name (str "Leaf")
+        show (fn (make) (println (len (make)))))
+    (each (fn (_) (show (fn () (as-str name)))))))
+
+(defn each-borrow (visit)
+  (visit "Leaf")
+  (visit "Ariya"))
+
+(defn open-result-beside-a-parameter ()
+  (let (show (fn (make) (println (len (make)))))
+    (each-borrow (fn (name) (show (fn () name))))))
+
+(defn zero () 0)
+
+(defn later-mismatch ()
+  (println (+ (zero) 1))
+  (println (+ (zero) (the i32 4))))
+
+(defn main ()
+  (println (concrete-result))
+  (open-result)
+  (open-result-beside-a-parameter)
+  (later-mismatch))

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_tried_call.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_tried_call.knv:9:17:
+called `Option::unwrap()` on a `None` value
+exit code: 101

@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_of_a_stored_reference_lends_its_owner.knv
+---
+error[L0518]: `cars` changes while `make` still borrows it
+  --> check/borrow_of_a_stored_reference_lends_its_owner.knv:9:12
+   |
+ 7 |         make (ref (:make (at cars 0)))
+   |                              ---- `make` borrows `cars` here
+ 8 |         size (fn (make) (len (make))))
+ 9 |     (push! cars (->car "Ariya" 2022))
+   |            ^^^^ `cars` changes here
+10 |     (println make)
+   |              ---- `make` is used here, after the change
+   |
+   = help: finish using `make` before changing `cars`, or copy what you need out of `cars` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/borrow_of_a_stored_reference_lends_its_owner.knv:11:20
+   |
+ 6 |   (let (cars (vec (->car "Leaf" 2019))
+   |         ---- this local is dropped when the function returns
+ 7 |         make (ref (:make (at cars 0)))
+ 8 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+...
+11 |     (println (size (fn () (ref (:make (at cars 0))))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

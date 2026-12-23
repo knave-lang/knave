@@ -1,0 +1,42 @@
+(defstruct car
+  :make str
+  :year int)
+
+(struct (sides 'a 'b)
+        (left (ref 'a str))
+        (right (ref 'b str)))
+
+(enum (ends 'a 'b)
+  (both (ref 'a str) (ref 'b str)))
+
+(def part-of
+  (rust "{0}.0"
+    (where ((a copy) b)
+      (fn ((ref (pair a b))) a))))
+
+(type with-first
+  (where (a b)
+    (fn ((fn (a) unit) (pair a b)) unit)))
+
+(defn with-first (visit parts)
+  (visit (first parts)))
+
+(defn main ()
+  (let (name (str "Ariya")
+        beside-a-local (pair "one" (as-str name))
+        beside-a-car (pair "three" (->car (as-str name) 2022))
+        nested (pair (as-str name) (pair "sixsix" 1))
+        sides (new sides
+                (left "four")
+                (right (as-str name)))
+        ends (ends/both "eleven" (as-str name))
+        size (fn (make) (len (make)))
+        show (fn (make) (println (len (make)))))
+    (println (size (fn () (first beside-a-car))))
+    (println (size (fn () (first (second nested)))))
+    (println (size (fn () (field sides left))))
+    (match ends
+      ((both left right) (println right (size (fn () left)))))
+    (println (size (fn () (part-of (ref beside-a-local)))))
+    (with-first (fn (text) (show (fn () text)))
+                beside-a-local)))

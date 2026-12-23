@@ -1,0 +1,45 @@
+(defstruct car
+  :make str
+  :year int)
+
+(def part
+  (rust "{0}.0"
+    (where (a b) (fn ((pair a b)) a))))
+
+(defn size-beside-a-local (make)
+  (let (name (str "Micra"))
+    (len (make (as-str name)))))
+
+(defn main ()
+  (let (name (str "Ariya")
+        leaf (->car "Leaf" 2019)
+        first-text (pair "one" 1)
+        second-text (pair 2 "three")
+        both (pair "seven" "eleven")
+        beside-a-local (pair "sixsix" (as-str name))
+        optional (pair (some "four") (as-str name))
+        nested (pair (ref leaf) 1)
+        pairs (vec (pair "one" (as-str name)))
+        makes (hash-map (as-str name) "Nissan")
+        size (fn (make) (len (make)))
+        show (fn (make) (println (len (make)))))
+    (println (size (fn () (first first-text))))
+    (println (size (fn () (second second-text))))
+    (println (size (fn () (second both))))
+    (println (size-beside-a-local (fn (_) (first first-text))))
+    (println (size-beside-a-local (fn (_) (second second-text))))
+    (for-each (vec (pair "one" 1))
+      (fn (entry)
+        (show (fn () (first entry)))))
+    (println (size (fn () (part beside-a-local))))
+    (println (size (fn () (first beside-a-local))))
+    (println (size (fn ()
+                     (unwrap (clone (first optional))))))
+    (println (size (fn ()
+                     (unwrap (clone (deref (ref (first optional))))))))
+    (println (size (fn () (:make (first nested)))))
+    (println (size (fn () (first (at pairs 0)))))
+    (println (size (fn ()
+                     (deref (unwrap (get makes "Ariya"))))))
+    (match beside-a-local
+      ((pair text other) (println other (size (fn () text)))))))

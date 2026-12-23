@@ -57,12 +57,13 @@ impl SharedTarget {
         self.records().save(&record)
     }
 
-    pub fn remove_unused_output(&self) {
+    pub fn remove_unused_output(&self, profile: &str, target_name: &str) {
         let profiles = ProfileDirectory::under(&self.root);
         let Some(_locks) = ProfileDirectory::lock_all(&profiles) else {
             return;
         };
-        OutputSweep::new(&profiles, self.records(), self.maximum_bytes).run();
+        OutputSweep::new(&profiles, self.records(), self.maximum_bytes)
+            .run_before_building(&OutputName::program(profile, target_name));
     }
 
     fn records(&self) -> ProgramRecords {

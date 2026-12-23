@@ -78,7 +78,7 @@ impl<'w> CargoCompiler<'w> {
         target: &CargoTarget<'_>,
         entry: Span,
     ) -> Result<(), BuildError> {
-        self.remove_unused_output();
+        self.remove_unused_output(target);
         let _lock = self.lock_crate(&target.directory)?;
         let record = self.start_record(target)?;
         self.write_crate(emitted, target)
@@ -95,9 +95,12 @@ impl<'w> CargoCompiler<'w> {
         }
     }
 
-    fn remove_unused_output(&self) {
+    fn remove_unused_output(&self, target: &CargoTarget<'_>) {
         if let Some(shared) = &self.shared_target {
-            shared.remove_unused_output();
+            shared.remove_unused_output(
+                self.plan.cargo_profile_directory(),
+                target.manifest.target_name(),
+            );
         }
     }
 

@@ -16,6 +16,7 @@ impl SharedTargetFixture {
     const PROFILE: &str = "debug";
     const FIRST: &str = "app-11111111";
     const SECOND: &str = "app-22222222";
+    const OTHER: &str = "app-99999999";
     const FIRST_UNIT: &str = "aaaaaaaaaaaaaaaa";
     const SECOND_UNIT: &str = "bbbbbbbbbbbbbbbb";
     const DEPENDENCY: &str = "deps/libserde-cccccccccccccccc.rlib";
@@ -103,11 +104,15 @@ impl SharedTargetFixture {
     }
 
     fn sweep_to(&self, maximum_bytes: u64) {
+        self.sweep_before_building(Self::OTHER, maximum_bytes);
+    }
+
+    fn sweep_before_building(&self, target_name: &str, maximum_bytes: u64) {
         SharedTarget {
             root: self.target(),
             maximum_bytes,
         }
-        .remove_unused_output();
+        .remove_unused_output(Self::PROFILE, target_name);
     }
 
     fn holds_program(&self, target_name: &str, unit: &str) -> bool {
@@ -366,4 +371,25 @@ fn a_record_that_a_stopped_command_left_unfinished_keeps_nothing() {
     .expect("the record is writable");
     fixture.sweep();
     assert!(!fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}
+
+#[test]
+fn past_the_limit_the_program_that_is_built_next_stays_and_a_newer_one_goes() {
+    let fixture = SharedTargetFixture::new("built_next");
+    fixture.build_both();
+    fixture.sweep_before_building(
+        SharedTargetFixture::FIRST,
+        SharedTargetFixture::ONE_PROGRAM_BYTES,
+    );
+    assert!(fixture.holds_first());
+    assert!(!fixture.holds_second());
+}
+
+#[test]
+fn a_program_that_passes_the_limit_alone_stays_while_it_is_built_next() {
+    let fixture = SharedTargetFixture::new("built_next_alone");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep_before_building(SharedTargetFixture::FIRST, 0);
+    assert!(fixture.holds_first());
+    assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
 }

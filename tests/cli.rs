@@ -420,6 +420,7 @@ impl Sandbox {
     const CARGO_TARGET_VARIABLE: &str = "CARGO_TARGET_DIR";
     const CARGO_BUILD_TARGET_VARIABLE: &str = "CARGO_BUILD_TARGET_DIR";
     const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";
+    const COMPILER_WRAPPER_VARIABLE: &str = "RUSTC_WRAPPER";
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
     const OLD_OUTPUT: [&str; 4] = [
         "app-00000000",
@@ -983,6 +984,73 @@ exit 101
             .current_dir(self.directory.join(copy))
             .env_remove(Self::INCREMENTAL_VARIABLE);
         Outcome::of(&mut command)
+    }
+
+    fn build_in_a_copy_of_the_crates(&self, copy: &str) -> Outcome {
+        self.build_in_a_copy_of_the_crates_with(copy, &["build"], &[])
+    }
+
+    fn build_in_a_copy_of_the_crates_with(
+        &self,
+        copy: &str,
+        arguments: &[&str],
+        environment: &[(&str, &Path)],
+    ) -> Outcome {
+        let directory = self.directory.join(copy);
+        if !directory.exists() {
+            Self::copy_tree(&Path::new(Self::FIXTURES).join("crates"), &directory);
+        }
+        let mut command = self.command(Path::new(Self::COMPILER), arguments);
+        command
+            .current_dir(directory.join("app"))
+            .env_remove(Self::INCREMENTAL_VARIABLE)
+            .env_remove(Self::COMPILER_WRAPPER_VARIABLE)
+            .envs(environment.iter().copied());
+        Outcome::of(&mut command)
+    }
+
+    fn delete_directory(&self, name: &str) {
+        fs::remove_dir_all(self.directory.join(name)).expect("the sandbox removes directories");
+    }
+
+    fn shared_names(&self, directory: &str) -> Vec<String> {
+        fs::read_dir(self.shared_target().join(directory))
+            .into_iter()
+            .flatten()
+            .map(|entry| entry.expect("the sandbox lists its entries").file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn built_crate_files(&self) -> Vec<(PathBuf, std::time::SystemTime)> {
+        let crates = self.shared_target().join("debug/deps");
+        self.shared_names("debug/deps")
+            .into_iter()
+            .filter(|name| name.starts_with("libanswer-"))
+            .map(|name| {
+                let path = crates.join(name);
+                let written = fs::metadata(&path).and_then(|metadata| metadata.modified());
+                (path, written.expect("the sandbox reads times"))
+            })
+            .collect()
+    }
+
+    fn grow_the_program_of_newest_build(&self, bytes: u64) {
+        let program = self
+            .programs_in_the_shared_target()
+            .into_iter()
+            .map(|file| self.shared_target().join("debug/deps").join(file))
+            .max_by_key(|path| {
+                fs::metadata(path)
+                    .and_then(|metadata| metadata.modified())
+                    .expect("the sandbox reads times")
+            })
+            .expect("the shared target holds a program");
+        let sparse =
+            fs::File::create(program.with_extension("grown")).expect("the sandbox accepts files");
+        sparse
+            .set_len(bytes)
+            .expect("the sandbox accepts sparse files");
     }
 
     fn programs_in_the_shared_target(&self) -> Vec<String> {
@@ -12389,13 +12457,47 @@ fn projects_in_deleted_directories_leave_one_program_in_the_shared_target() {
     let sandbox = Sandbox::admitted("crate_deleted_projects").with_fixture_tree("crates");
     for copy in ["first-copy", "second-copy", "third-copy"] {
         sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
-        fs::remove_dir_all(sandbox.directory.join(copy)).expect("the sandbox removes directories");
+        sandbox.delete_directory(copy);
     }
     let programs = sandbox.programs_in_the_shared_target();
     assert_eq!(programs.len(), 1, "{programs:?}");
     assert_eq!(sandbox.built_libraries_of("answer"), 1);
     let incremental = fs::read_dir(sandbox.shared_target().join("debug/incremental"));
     assert_eq!(incremental.map_or(0, Iterator::count), 0);
+}
+
+#[test]
+fn an_unchanged_build_keeps_the_crates_of_a_program_that_passes_the_limit_alone() {
+    let sandbox = Sandbox::admitted("crate_alone_past_limit");
+    let build = || {
+        sandbox
+            .build_in_a_copy_of_the_crates("only-copy")
+            .assert_exit_code(0);
+    };
+    build();
+    sandbox.grow_the_program_of_newest_build(11_000_000_000);
+    let built = sandbox.built_crate_files();
+    build();
+    assert_eq!(sandbox.built_crate_files(), built);
+}
+
+#[test]
+fn an_unchanged_build_of_the_older_of_two_programs_past_the_limit_keeps_its_crates() {
+    let sandbox = Sandbox::admitted("crate_older_past_limit");
+    let build = |copy| {
+        sandbox
+            .build_in_a_copy_of_the_crates(copy)
+            .assert_exit_code(0);
+        sandbox.grow_the_program_of_newest_build(6_000_000_000);
+    };
+    build("older-copy");
+    let built = sandbox.built_crate_files();
+    build("newer-copy");
+    sandbox
+        .build_in_a_copy_of_the_crates("older-copy")
+        .assert_exit_code(0);
+    let left = sandbox.built_crate_files();
+    assert!(built.iter().all(|file| left.contains(file)), "{left:?}");
 }
 
 #[test]
@@ -12533,8 +12635,7 @@ fn crate_builds_at_once_succeed_while_each_removes_old_output() {
             scope.spawn(move || {
                 sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
                 sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
-                fs::remove_dir_all(sandbox.directory.join(copy))
-                    .expect("the sandbox removes directories");
+                sandbox.delete_directory(copy);
             });
         }
     });

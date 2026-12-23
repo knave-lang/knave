@@ -31,16 +31,30 @@ impl OutputSweep {
         }
     }
 
-    pub fn run(mut self) {
-        let (live, abandoned): (Vec<_>, Vec<_>) = self
+    pub fn run_before_building(mut self, program: &str) {
+        let (next, others): (Vec<_>, Vec<_>) = self
             .records
             .newest_first()
+            .into_iter()
+            .partition(|record| record.program() == program);
+        for record in &next {
+            self.keep(self.used_keys(record));
+        }
+        self.settle_all(others);
+        self.remove_unkept();
+    }
+
+    fn settle_all(&mut self, records: Vec<ProgramRecord>) {
+        let (live, abandoned): (Vec<_>, Vec<_>) = records
             .into_iter()
             .partition(|record| record.directory().is_dir());
         live.iter().for_each(|record| self.settle_live(record));
         abandoned
             .iter()
             .for_each(|record| self.settle_abandoned(record));
+    }
+
+    fn remove_unkept(&self) {
         self.inventory
             .groups()
             .filter(|(key, _)| !self.kept.contains(*key))
@@ -51,8 +65,7 @@ impl OutputSweep {
     }
 
     fn settle_live(&mut self, record: &ProgramRecord) {
-        let mut keys = self.inventory.dependency_keys(record);
-        keys.extend(self.inventory.program_keys(record));
+        let keys = self.used_keys(record);
         if self.fits(&keys) || record.is_building() {
             self.keep(keys);
         } else {
@@ -71,6 +84,12 @@ impl OutputSweep {
         } else {
             self.keep(dependencies);
         }
+    }
+
+    fn used_keys(&self, record: &ProgramRecord) -> BTreeSet<String> {
+        let mut keys = self.inventory.dependency_keys(record);
+        keys.extend(self.inventory.program_keys(record));
+        keys
     }
 
     fn fits(&self, keys: &BTreeSet<String>) -> bool {

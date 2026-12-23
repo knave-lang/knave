@@ -72,6 +72,12 @@ impl<'p> AbsorbedLoans<'p> {
             {
                 self.absorb_declared(arguments, declared)
             }
+            _ => self.absorb_container(ty, shape),
+        }
+    }
+
+    fn absorb_container(&mut self, ty: &Type, shape: &LoanShape) -> Option<()> {
+        match (ty, shape) {
             (Type::Named(named, arguments), _) if self.parts.type_parameters(*named).is_none() => {
                 self.absorb_contents(arguments, shape)
             }

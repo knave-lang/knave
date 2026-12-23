@@ -89,3 +89,56 @@ impl LoanShape {
         parts.iter().map(Self::nesting).max().unwrap_or_default()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{DeclaredShape, LoanShape, ReferenceLoan};
+    use crate::core::BindingId;
+    use crate::ownership::loans::lent_lifetimes::LentLifetimes;
+
+    struct ShapeFixture;
+
+    impl ShapeFixture {
+        fn lent() -> LoanShape {
+            LoanShape::reference(ReferenceLoan::Lent, LoanShape::Free)
+        }
+
+        fn declared(lent: LentLifetimes) -> LoanShape {
+            LoanShape::declared(DeclaredShape {
+                owner: BindingId::from_index(1),
+                lent,
+                arguments: vec![LoanShape::reference(ReferenceLoan::Free, Self::lent())],
+            })
+        }
+    }
+
+    #[test]
+    fn a_free_shape_has_a_free_referent() {
+        assert_eq!(LoanShape::Free.shifted(-1), Some(LoanShape::Free));
+    }
+
+    #[test]
+    fn the_referent_of_a_container_reads_through_each_part() {
+        let behind = LoanShape::reference(ReferenceLoan::Free, ShapeFixture::lent());
+        let parts = LoanShape::contained(vec![behind, LoanShape::Free]);
+        assert_eq!(
+            parts.shifted(-1),
+            Some(LoanShape::contained(vec![
+                ShapeFixture::lent(),
+                LoanShape::Free
+            ]))
+        );
+    }
+
+    #[test]
+    fn a_declared_type_has_a_referent_only_when_it_lends_no_lifetime_of_its_own() {
+        assert_eq!(
+            ShapeFixture::declared(LentLifetimes::None).shifted(-1),
+            Some(LoanShape::contained(vec![ShapeFixture::lent()]))
+        );
+        assert_eq!(
+            ShapeFixture::declared(LentLifetimes::Every).shifted(-1),
+            None
+        );
+    }
+}

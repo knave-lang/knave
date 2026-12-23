@@ -3,10 +3,11 @@ use super::layer_change::LayerChange;
 use super::lent_lifetimes::LentLifetimes;
 use super::lent_positions::LentPositions;
 use super::loan_layer::LoanLayer;
+use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
 use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
-use crate::types::{Lifetime, Type};
+use crate::types::{GenericId, Lifetime, Type};
 
 #[derive(Clone, Copy)]
 pub struct ReturnedFrom<'w> {
@@ -31,10 +32,22 @@ pub enum ResultHolder {
     Items,
 }
 
+impl ResultHolder {
+    fn keeps_an_unnamed_lifetime(self) -> bool {
+        self != Self::Items
+    }
+
+    fn keeps_an_unnamed_generic(self) -> bool {
+        self == Self::Iterator
+    }
+}
+
 impl LayerChange for ReturnedFrom<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        self.returned(layer, shapes)
-            .unwrap_or_else(|| self.unnamed(LoanLayer::from(layer.depths())))
+        self.returned(layer, shapes).unwrap_or_else(|| {
+            let unnamed = self.unnamed(LoanLayer::from(layer.depths()));
+            unnamed.into_iter().collect()
+        })
     }
 }
 
@@ -42,35 +55,55 @@ impl ReturnedFrom<'_> {
     fn returned(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Option<Vec<LoanLayer>> {
         let outliving = OutlivingLifetimes::eliding(Lifetime::Elided, shapes.parts())
             .within(self.parameters.iter().chain([self.result]));
-        let mut returned = Vec::new();
-        for shape in LocatedShapes::new(shapes).of(layer, self.argument)? {
-            let absorbed = AbsorbedLoans::eliding(Lifetime::Elided, shapes.parts())
-                .of(self.parameter, &shape)?;
-            for lifetime in absorbed.lifetimes_kept_by(&outliving) {
-                let lent =
-                    LentPositions::of_lifetimes(LentLifetimes::Only(lifetime), Lifetime::Elided);
-                match shapes.layer_of(shapes.of_type(self.result, &lent)) {
-                    Some(named) => returned.push(named),
-                    None if self.holder == ResultHolder::Items => {}
-                    None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
-                }
-            }
-            for (generic, shape) in absorbed.generics() {
-                let lent = LentPositions::of_generic(*generic, shape.clone());
-                match shapes.layer_of(shapes.of_type(self.result, &lent)) {
-                    Some(named) => returned.push(named),
-                    None if self.holder != ResultHolder::Iterator => {}
-                    None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
-                }
-            }
-        }
-        Some(returned)
+        let absorbed: Vec<AbsorbedLoans<'_>> = LocatedShapes::new(shapes)
+            .of(layer, self.argument)?
+            .iter()
+            .map(|shape| {
+                AbsorbedLoans::eliding(Lifetime::Elided, shapes.parts()).of(self.parameter, shape)
+            })
+            .collect::<Option<_>>()?;
+        let unnamed = self.unnamed(LoanLayer::from(layer.depths()));
+        let returned = absorbed.iter().flat_map(|absorbed| {
+            let lifetimes = self
+                .named_by_lifetimes(absorbed.lifetimes_kept_by(&outliving), shapes)
+                .map(|named| named.or(unnamed.filter(|_| self.holder.keeps_an_unnamed_lifetime())));
+            let generics = self
+                .named_by_generics(absorbed.generics(), shapes)
+                .map(|named| named.or(unnamed.filter(|_| self.holder.keeps_an_unnamed_generic())));
+            lifetimes.chain(generics).flatten()
+        });
+        Some(returned.collect())
     }
 
-    fn unnamed(&self, layer: LoanLayer) -> Vec<LoanLayer> {
+    fn named_by_lifetimes(
+        &self,
+        lifetimes: Vec<Lifetime>,
+        shapes: &LoanShapes<'_>,
+    ) -> impl Iterator<Item = Option<LoanLayer>> {
+        lifetimes.into_iter().map(|lifetime| {
+            let lent = LentLifetimes::Only(lifetime);
+            self.named(&LentPositions::of_lifetimes(lent, Lifetime::Elided), shapes)
+        })
+    }
+
+    fn named_by_generics(
+        &self,
+        generics: &[(GenericId, LoanShape)],
+        shapes: &LoanShapes<'_>,
+    ) -> impl Iterator<Item = Option<LoanLayer>> {
+        generics.iter().map(|(generic, shape)| {
+            self.named(&LentPositions::of_generic(*generic, shape.clone()), shapes)
+        })
+    }
+
+    fn named(&self, lent: &LentPositions, shapes: &LoanShapes<'_>) -> Option<LoanLayer> {
+        shapes.layer_of(shapes.of_type(self.result, lent))
+    }
+
+    fn unnamed(&self, layer: LoanLayer) -> Option<LoanLayer> {
         match self.unnamed {
-            UnnamedLoans::Kept => vec![layer],
-            UnnamedLoans::KeptBeneath => layer.shifted(-1).into_iter().collect(),
+            UnnamedLoans::Kept => Some(layer),
+            UnnamedLoans::KeptBeneath => layer.shifted(-1),
         }
     }
 }

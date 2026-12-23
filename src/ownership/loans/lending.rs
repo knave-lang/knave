@@ -57,3 +57,49 @@ impl Lending {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Lending;
+    use crate::core::ReferenceKind;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::loan_kind::LoanKind;
+    use crate::ownership::loans::loan_place::LoanPlace;
+    use crate::types::TypedExpr;
+
+    struct LendingFixture {
+        source: LambdaSource,
+    }
+
+    impl LendingFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    "(defn main ()\n  (local v (vec 1))\n  (local a (len v))\n  (local w (ref v))\n  (local x (ref a))\n  (println (len w) x))",
+                ),
+            }
+        }
+
+        fn borrowed(&self, name: &str) -> &TypedExpr {
+            self.source.bound(name).children()[0]
+        }
+
+        fn lending(&self, place: &str, span: &str, kind: ReferenceKind) -> Lending {
+            Lending::new(
+                LoanPlace::of(self.borrowed(place)).expect("a local is a place"),
+                <dyn LoanKind>::of(kind),
+                self.borrowed(span).span,
+            )
+        }
+    }
+
+    #[test]
+    fn two_lendings_are_equal_only_with_the_same_place_span_and_kind() {
+        let fixture = LendingFixture::new();
+        let lending = fixture.lending("w", "w", ReferenceKind::Shared);
+        assert!(lending == fixture.lending("w", "w", ReferenceKind::Shared));
+        assert!(lending != fixture.lending("x", "w", ReferenceKind::Shared));
+        assert!(lending != fixture.lending("w", "x", ReferenceKind::Shared));
+        assert!(lending != fixture.lending("w", "w", ReferenceKind::Mutable));
+    }
+}

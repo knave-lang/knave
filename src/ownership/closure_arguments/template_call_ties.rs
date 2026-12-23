@@ -26,17 +26,18 @@ impl<'p> TemplateCallTies<'p> {
             return ties;
         };
         let whole = ties.keeping(|position, tie| {
-            self.borrows
-                .all_fit_in(result, Self::tied_type(&parameters[position], tie))
+            self.result_keeps_every_borrow(result, &parameters[position], tie)
                 || (self.lookups).take_every_borrow(call.callee, &call.arguments[position])
         });
         Self::with_borrow_of_the_collection(call.callee, &ties, whole)
     }
 
-    fn tied_type(parameter: &Type, tie: PositionTie) -> &Type {
+    fn result_keeps_every_borrow(&self, result: &Type, parameter: &Type, tie: PositionTie) -> bool {
         match (parameter, tie) {
-            (Type::Ref(_, inner) | Type::Mut(_, inner), PositionTie::HeldBeneath) => inner,
-            _ => parameter,
+            (Type::Ref(_, referent) | Type::Mut(_, referent), PositionTie::HeldBeneath) => {
+                self.borrows.all_behind_fit_in(result, referent)
+            }
+            _ => self.borrows.all_fit_in(result, parameter),
         }
     }
 

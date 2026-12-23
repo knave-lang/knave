@@ -376,6 +376,7 @@ pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::Declarations;
+pub use declarations::DeclaredTypes;
 pub use declarations::TraitDeclarations;
 pub use declarations::TypeDeclarations;
 pub use definition_entry::DefinitionEntry;

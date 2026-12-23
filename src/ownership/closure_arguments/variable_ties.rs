@@ -1,9 +1,11 @@
 use rustc_hash::FxHashSet;
 
+use super::held_borrows::HeldBorrows;
 use crate::types::{GenericId, TemplateTies, Type, TypedProgram};
 
 pub struct VariableTies<'p> {
     program: &'p TypedProgram,
+    borrows: HeldBorrows<'p>,
     returned: FxHashSet<GenericId>,
 }
 
@@ -16,6 +18,7 @@ impl<'p> VariableTies<'p> {
         };
         let ties = Self {
             program,
+            borrows: HeldBorrows::new(program),
             returned: Self::variables_in(result),
         };
         TemplateTies::holding(parameters, ties.tied_positions(parameters, passed))
@@ -32,27 +35,23 @@ impl<'p> VariableTies<'p> {
 
     fn tied_positions(&self, parameters: &[Type], passed: &[Type]) -> Vec<usize> {
         (parameters.iter().zip(passed).enumerate())
-            .filter(|(_, (parameter, passed))| {
-                self.ties_every_borrow(parameter.referent(), Self::beneath(parameter, passed))
-            })
+            .filter(|(_, (parameter, passed))| self.ties_every_borrow(parameter, passed))
             .map(|(position, _)| position)
             .collect()
     }
 
-    fn beneath<'t>(parameter: &Type, passed: &'t Type) -> &'t Type {
-        if parameter.is_reference() {
-            passed.referent()
-        } else {
-            passed
+    fn ties_every_borrow(&self, parameter: &Type, passed: &Type) -> bool {
+        match parameter {
+            Type::Ref(_, parameter) | Type::Mut(_, parameter) => {
+                let passed = passed.referent();
+                self.borrows.exist_behind(passed) && self.returns_every_borrow(parameter, passed)
+            }
+            _ => self.borrows.exist_in(passed) && self.returns_every_borrow(parameter, passed),
         }
     }
 
-    fn ties_every_borrow(&self, parameter: &Type, passed: &Type) -> bool {
-        self.program.type_holds_borrow(passed) && self.returns_every_borrow(parameter, passed)
-    }
-
     fn returns_every_borrow(&self, parameter: &Type, passed: &Type) -> bool {
-        if !self.program.type_holds_borrow(passed) {
+        if !self.borrows.exist_in(passed) {
             return true;
         }
         match (parameter, passed) {

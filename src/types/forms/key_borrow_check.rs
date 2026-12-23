@@ -10,6 +10,8 @@ use crate::source::Span;
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::ty::{Bound, Type};
 
+type CandidateKind<Check> = fn(&mut Check, &KeyBorrow) -> Vec<KeyMatch>;
+
 pub(in crate::types) struct KeyBorrowCheck<'c, C> {
     context: &'c mut C,
 }
@@ -27,6 +29,12 @@ where
         + DeferredKeyBorrows
         + ProgramRustTypeLookups,
 {
+    const ORDERED_CANDIDATES: [CandidateKind<Self>; 3] = [
+        Self::whole_key,
+        Self::lent_types,
+        Self::dereferenced_queries,
+    ];
+
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
@@ -78,15 +86,10 @@ where
     }
 
     fn accepted_match(&mut self, borrow: &KeyBorrow) -> Option<KeyMatch> {
-        self.first_accepted(vec![Self::whole_key(borrow)], borrow.span)
-            .or_else(|| {
-                let lent = self.lent_types(borrow);
-                self.first_accepted(lent, borrow.span)
-            })
-            .or_else(|| {
-                let dereferenced = self.dereferenced_queries(borrow);
-                self.first_accepted(dereferenced, borrow.span)
-            })
+        Self::ORDERED_CANDIDATES.into_iter().find_map(|kind| {
+            let candidates = kind(self, borrow);
+            self.first_accepted(candidates, borrow.span)
+        })
     }
 
     fn first_accepted(&self, candidates: Vec<KeyMatch>, span: Span) -> Option<KeyMatch> {
@@ -95,18 +98,17 @@ where
     }
 
     fn candidates(&mut self, borrow: &KeyBorrow) -> Vec<KeyMatch> {
-        let mut candidates = vec![Self::whole_key(borrow)];
-        candidates.extend(self.lent_types(borrow));
-        candidates.extend(self.dereferenced_queries(borrow));
-        candidates
+        (Self::ORDERED_CANDIDATES.into_iter())
+            .flat_map(|kind| kind(self, borrow))
+            .collect()
     }
 
-    fn whole_key(borrow: &KeyBorrow) -> KeyMatch {
+    fn whole_key(&mut self, borrow: &KeyBorrow) -> Vec<KeyMatch> {
         let query = borrow.query();
-        KeyMatch {
+        vec![KeyMatch {
             key: Self::lent_key(&borrow.key, query).clone(),
             query: query.clone(),
-        }
+        }]
     }
 
     fn lent_key<'k>(key: &'k Type, query: &Type) -> &'k Type {

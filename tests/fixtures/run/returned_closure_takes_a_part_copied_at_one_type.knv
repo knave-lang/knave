@@ -1,0 +1,56 @@
+(defstruct (tag a)
+  :v a)
+
+(derive tag clone)
+
+(impl copy (tag int))
+
+(defenum (mark a)
+  (marked a)
+  unmarked)
+
+(derive mark clone)
+
+(impl copy (mark int))
+
+(defstruct (holder a)
+  :t (tag a)
+  :m (mark a)
+  :o (option (tag a))
+  :n int)
+
+(defn hold (x)
+  (->holder :t (->tag :v x)
+            :m (mark/marked x)
+            :o (some (->tag :v x))
+            :n 3))
+
+(defn matched-struct (x)
+  (let (c (hold x)
+        show (fn ()
+               (match (:t c) ((tag :v v) (println v)))))
+    (println (:v (:t c)))
+    show))
+
+(defn matched-enum (x)
+  (let (c (hold x)
+        show (fn ()
+               (match (:m c)
+                 ((marked v) (println v))
+                 (unmarked (println "no")))))
+    (match (:m c)
+      ((marked v) (println v))
+      (unmarked (println "no")))
+    show))
+
+(defn nested-part (x)
+  (let (c (hold x)
+        show (fn ()
+               (let (o (:o c)) (println (some? o)))))
+    (println (some? (:o c)))
+    show))
+
+(defn main ()
+  ((matched-struct 5))
+  ((matched-enum 6))
+  ((nested-part 7)))

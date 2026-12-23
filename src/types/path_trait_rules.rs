@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
+use super::possible_instances::PossibleInstances;
 use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::BindingId;
@@ -41,6 +42,14 @@ impl<'a> PathTraitRules<'a> {
         };
         (self.path_traits.iter())
             .any(|required| (self.traits).satisfies(&Bound::plain(*required), value, &answer))
+    }
+
+    pub fn hold_for_some_instance_when(
+        &self,
+        value: &Type,
+        known: impl Fn(&Type) -> Option<bool>,
+    ) -> bool {
+        PossibleInstances::new(self.traits, &self.path_traits, known).any_satisfies(value)
     }
 
     fn hold_for_generic(&self, generic: GenericId) -> bool {

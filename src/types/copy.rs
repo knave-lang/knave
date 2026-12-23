@@ -65,8 +65,8 @@ impl<'a> CopyRules<'a> {
         self.copy.hold_for(value)
     }
 
-    pub fn is_copy_when(&self, value: &Type, known: impl Fn(&Type) -> Option<bool>) -> bool {
-        self.copy.hold_when(value, known)
+    pub fn of_the_trait(&self) -> &PathTraitRules<'a> {
+        &self.copy
     }
 
     pub fn is_small_copy(&self, value: &Type) -> bool {

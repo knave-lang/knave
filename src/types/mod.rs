@@ -205,6 +205,7 @@ mod place_types;
 mod placeholder_site;
 mod position_tie;
 mod positional_read;
+mod possible_instances;
 mod prelude_definitions;
 mod prelude_maps;
 mod prelude_types;

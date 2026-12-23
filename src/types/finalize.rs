@@ -33,7 +33,7 @@ impl OpenSite {
 
     fn of_slot(self, slot: TypeSlot) -> Self {
         match slot {
-            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
+            TypeSlot::Binder(span) | TypeSlot::LiteralPattern(span) => Self::Elsewhere(span),
             TypeSlot::Value | TypeSlot::WrappedFunction => self,
         }
     }

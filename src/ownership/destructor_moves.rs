@@ -3,16 +3,17 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashSet;
 
+use super::bound_part::BoundPart;
 use super::destructor_move::DestructorMove;
-use super::destructor_move_problems::{
-    BoundPart, DestructorMoveProblems, PartBorrow, UpdatedValue,
-};
+use super::destructor_move_problems::DestructorMoveProblems;
 use super::destructor_rules::DestructorRules;
 use super::found_move::FoundMove;
 use super::moved_value_problems::CopyBound;
+use super::part_borrow::PartBorrow;
 use super::taken_parts::TakenParts;
 use super::trait_methods::TraitMethods;
 use super::update_moves::UpdateMoves;
+use super::updated_value::UpdatedValue;
 use super::written_update::WrittenUpdate;
 use super::written_updates::WrittenUpdates;
 use crate::core::BindingId;

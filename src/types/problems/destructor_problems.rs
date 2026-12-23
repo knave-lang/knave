@@ -1,25 +1,9 @@
+use super::destructor_site::DestructorSite;
+use super::trait_needed_by_body::TraitNeededByBody;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
 pub struct DestructorProblems;
-
-pub struct DestructorSite<'n> {
-    pub trait_name: &'n str,
-    pub type_name: &'n str,
-    pub span: Span,
-}
-
-pub struct TraitNeededByBody<'n> {
-    pub name: &'n str,
-    pub span: Option<Span>,
-}
-
-impl TraitNeededByBody<'_> {
-    fn label(&self) -> Option<Label> {
-        let used = self.span?;
-        Some(Label::new(used, format!("this needs `{}`", self.name)))
-    }
-}
 
 impl DestructorProblems {
     pub fn called(method: &str, span: Span) -> Diagnostic {
@@ -71,11 +55,16 @@ impl DestructorProblems {
             Label::new(*span, format!("`{parameter}` can be any type here")),
         );
         (needed.iter())
-            .filter_map(TraitNeededByBody::label)
+            .filter_map(Self::needed_at)
             .fold(diagnostic, Diagnostic::with_label)
             .with_help(format!(
                 "use only what works for every `{parameter}`, or define `{type_name}` with a concrete type in place of `{parameter}`"
             ))
+    }
+
+    fn needed_at(needed: &TraitNeededByBody<'_>) -> Option<Label> {
+        let used = needed.span?;
+        Some(Label::new(used, format!("this needs `{}`", needed.name)))
     }
 
     pub fn copied(site: &DestructorSite<'_>, copy_trait: &str, copied: Span) -> Diagnostic {

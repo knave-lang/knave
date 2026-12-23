@@ -1,38 +1,15 @@
 use std::rc::Rc;
 
+use super::bound_part::BoundPart;
 use super::map_field::MapField;
 use super::moved_value_problems::CopyBound;
-use super::taken_fields::TakenFields;
+use super::part_borrow::PartBorrow;
 use super::update_fix::UpdateFix;
+use super::updated_value::UpdatedValue;
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
-use crate::source::Span;
 
 pub struct DestructorMoveProblems;
-
-pub struct BoundPart<'n> {
-    pub name: &'n str,
-    pub owner: &'n str,
-    pub span: Span,
-    pub written_match: Option<Span>,
-    pub borrow: PartBorrow,
-    pub copy_bounds: &'n [CopyBound<'n>],
-}
-
-#[derive(Clone, Copy)]
-pub enum PartBorrow {
-    Shared,
-    SharedWithClones,
-    Mutable,
-}
-
-pub struct UpdatedValue<'n> {
-    pub taken: &'n [TakenFields<'n>],
-    pub span: Span,
-    pub fix: &'n UpdateFix,
-    pub map: Option<&'n MapField>,
-    pub copy_bounds: &'n [CopyBound<'n>],
-}
 
 impl DestructorMoveProblems {
     pub fn bound_part(part: &BoundPart<'_>) -> Diagnostic {

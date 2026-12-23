@@ -30,6 +30,7 @@
 
 (defmacro print-and-count (lights)
   (template (do
+              (prn (len (unquote lights)))
               (prn (unquote lights))
               (prn (len (unquote lights))))))
 

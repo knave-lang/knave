@@ -3,17 +3,14 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::borrowed_array::BorrowedArray;
+use super::argument_place::ArgumentPlace;
 use super::called_templates::CalledTemplates;
+use super::cast_array::CastArray;
+use super::constructor_template::ConstructorTemplate;
 use super::declared_payloads::DeclaredPayloads;
-use super::fragment::Code;
 use super::let_annotation::LetAnnotation;
-use super::plain_arrays::PlainArrays;
 use super::plan::EmitPlan;
 use super::slice_place::SlicePlace;
-use super::slice_types::SliceTypes;
-use super::template_arrays::TemplateArrays;
-use super::types::{RustTypes, TypePosition};
 use crate::core::{ParsedTemplate, RustTemplate};
 use crate::source::Span;
 use crate::types::{
@@ -42,18 +39,13 @@ impl<'a> SliceCoercions<'a> {
         }
     }
 
-    pub(super) fn slice(&self, expr: &TypedExpr, types: &RustTypes<'_>, code: Code) -> Code {
-        let Some(array) = TemplateArrays::new(self.program, self.plan).of_cases(expr) else {
-            return code;
-        };
-        match self.places().of(expr) {
-            SlicePlace::BorrowingReceiver => BorrowedArray::new(&code).unborrowed().unwrap_or(code),
-            SlicePlace::Inferred if !self.places().plain.can_meet(&array) => {
-                let slice = Type::shared(array.slice().clone());
-                BorrowedArray::new(&code).cast_to(&types.show(&slice, TypePosition::Value))
-            }
-            SlicePlace::Read | SlicePlace::Expected | SlicePlace::Inferred => code,
-        }
+    pub(super) fn template(&self, template: &RustTemplate, call: Span) -> Option<RustTemplate> {
+        let array = CastArray::of(&template.template)?;
+        let place = self.places().get(&call).copied();
+        Some(RustTemplate {
+            template: array.text_at(place.unwrap_or(SlicePlace::Inferred)).into(),
+            ..template.clone()
+        })
     }
 
     fn places(&self) -> &SlicePlaces {
@@ -62,29 +54,11 @@ impl<'a> SliceCoercions<'a> {
     }
 }
 
-#[derive(Default)]
-struct SlicePlaces {
-    places: FxHashMap<Span, SlicePlace>,
-    plain: PlainArrays,
-}
-
-impl SlicePlaces {
-    fn of(&self, array: &TypedExpr) -> SlicePlace {
-        let place = self.places.get(&array.span);
-        place.copied().unwrap_or(SlicePlace::Inferred)
-    }
-
-    fn add(&mut self, array: &TypedExpr, place: SlicePlace) {
-        let strictest = self.places.entry(array.span).or_insert(place);
-        *strictest = place.max(*strictest);
-    }
-}
+type SlicePlaces = FxHashMap<Span, SlicePlace>;
 
 struct SlicePlaceSearch<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    types: SliceTypes<'a>,
-    arrays: TemplateArrays<'a>,
     places: SlicePlaces,
 }
 
@@ -93,8 +67,6 @@ impl<'a> SlicePlaceSearch<'a> {
         Self {
             program,
             plan,
-            types: SliceTypes::new(program),
-            arrays: TemplateArrays::new(program, plan),
             places: SlicePlaces::default(),
         }
     }
@@ -118,11 +90,16 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn record(&mut self, expr: &TypedExpr, place: SlicePlace) {
-        if self.arrays.of_cases(expr).is_some() {
-            self.places.add(expr, place);
-        } else if place == SlicePlace::Inferred {
-            self.places.plain.add(self.arrays.kinds(expr));
+        if self.is_cast_array(expr) {
+            let strictest = self.places.entry(expr.span).or_insert(place);
+            *strictest = place.max(*strictest);
         }
+    }
+
+    fn is_cast_array(&self, expr: &TypedExpr) -> bool {
+        PassedCall::of(expr)
+            .and_then(|call| self.called_template(call.callee))
+            .is_some_and(|template| CastArray::of(&template.template).is_some())
     }
 
     fn children(&mut self, expr: &TypedExpr) {
@@ -186,7 +163,7 @@ impl<'a> SlicePlaceSearch<'a> {
 
     fn calls_a_constructor(&self, callee: &TypedExpr) -> bool {
         self.called_template(callee)
-            .is_some_and(|template| TemplateArrays::is_constructor(&template.template))
+            .is_some_and(|template| ConstructorTemplate::matches(&template.template))
     }
 
     fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
@@ -211,16 +188,14 @@ impl<'a> SlicePlaceSearch<'a> {
     fn template_place(template: &str, argument: usize) -> SlicePlace {
         let parsed =
             ParsedTemplate::parse(template).expect("the expansion stage checked the template");
-        BorrowedArray::place_in(&parsed, argument)
+        ArgumentPlace::of(&parsed, argument)
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
         self.declared_type(callee)
             .parameters()
             .and_then(|parameters| parameters.get(position))
-            .map_or(SlicePlace::Inferred, |declared| {
-                self.types.place_of(declared)
-            })
+            .map_or(SlicePlace::Inferred, SlicePlace::declared_as)
     }
 
     fn declared_type<'t>(&self, callee: &'t TypedExpr) -> &'t Type
@@ -258,7 +233,7 @@ impl<'a> SlicePlaceSearch<'a> {
         outer: SlicePlace,
     ) {
         for (value, declared) in payloads {
-            self.expr(value, outer.of_a_part(self.types.place_of(declared)));
+            self.expr(value, outer.of_a_part(SlicePlace::declared_as(declared)));
         }
     }
 }

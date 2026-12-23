@@ -66,4 +66,4 @@
 
 (def slice-template
   (fn (count)
-    (string "&[" (element-placeholders count) "]")))
+    (string "&[" (element-placeholders count) "] as &[_]")))

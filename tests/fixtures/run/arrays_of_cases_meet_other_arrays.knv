@@ -27,6 +27,15 @@
   (rust "&[crate::Light::Red, crate::Light::Green]"
     (ref (slice light))))
 
+(def lone
+  (rust "std::array::from_ref({0})"
+    (where ('a a)
+      (fn ((ref 'a a)) (ref 'a (slice a))))))
+
+(def table
+  (rust "{{ static TABLE: [crate::Light; 2] = [crate::Light::Green, crate::Light::Red]; &TABLE }}"
+    (ref (slice light))))
+
 (type first (where (a) (fn (a a) a)))
 
 (defn first (left right) left)
@@ -34,28 +43,28 @@
 (type in-if (fn (bool light) int))
 
 (defn in-if (on shown)
-  (let (lights (if on (pick shown shown) (cases light)))
+  (let (lights (if on (pick shown shown) (pick light/red light/green)))
     (len lights)))
 
 (type in-match (fn (int light) int))
 
 (defn in-match (level shown)
   (let (lights (match level
-                 (0 (cases light))
+                 (0 (pick light/red light/green))
                  (1 (pick shown shown))
-                 (_ (cases light))))
+                 (_ (pick light/red light/green))))
     (len lights)))
 
 (type in-arguments (fn (light) int))
 
 (defn in-arguments (shown)
-  (len (first (pick shown shown) (cases light))))
+  (len (first (pick shown shown) (pick light/red light/green))))
 
 (type in-locals (fn (bool light) int))
 
 (defn in-locals (on shown)
   (let (left (pick shown shown)
-        right (cases light))
+        right (pick light/red light/green))
     (len (if on left right))))
 
 (type in-pairs (fn (bool light) int))
@@ -63,7 +72,7 @@
 (defn in-pairs (on shown)
   (let (counted (if on
                   (pair (pick shown shown) 1)
-                  (pair (cases light) 2)))
+                  (pair (pick light/red light/green) 2)))
     (match counted
       ((pair lights count) (+ (len lights) count)))))
 
@@ -75,7 +84,7 @@
 (type swapped-items (fn (bool light) int))
 
 (defn swapped-items (on shown)
-  (let (lights (if on (swapped shown shown) (cases light)))
+  (let (lights (if on (swapped shown shown) (pick light/red light/green)))
     (len lights)))
 
 (type nested-items (fn (bool light) int))
@@ -89,8 +98,25 @@
 (type written-constant (fn (bool) int))
 
 (defn written-constant (on)
-  (let (lights (if on written (cases light)))
+  (let (lights (if on written (pick light/red light/green)))
     (len lights)))
+
+(type from-a-reference
+  (fn (bool (ref light)) int))
+
+(defn from-a-reference (on shown)
+  (match (if on
+           (pair (lone shown) 1)
+           (pair (one light/red) 2))
+    ((pair lights n) (+ n (len lights)))))
+
+(type from-a-static (fn (bool) int))
+
+(defn from-a-static (on)
+  (match (if on
+           (pair table 1)
+           (pair (pick light/red light/green) 2))
+    ((pair lights n) (+ n (len lights)))))
 
 (defn main ()
   (println (in-if true light/red))
@@ -101,4 +127,6 @@
   (println (in-items light/red))
   (println (swapped-items true light/red))
   (println (nested-items true light/red))
-  (println (written-constant true)))
+  (println (written-constant true))
+  (println (from-a-reference true (ref light/red)))
+  (println (from-a-static true)))

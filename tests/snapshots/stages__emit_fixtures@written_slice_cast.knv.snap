@@ -1,24 +1,12 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/case_array_forms.knv
+input_file: tests/fixtures/emit/written_slice_cast.knv
 ---
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Light {
     Red,
     Green,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Shape {
-    Circle(i64),
-    Empty,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Held<A> {
-    Kept(A),
-    Missing,
 }
 
 fn size(lights: &[Light]) -> i64 {
@@ -41,6 +29,10 @@ fn size_within(lights: &Option<&[Light]>) -> i64 {
     }
 }
 
+fn size_nested(rows: &[&[Light]]) -> i64 {
+    crate::rt::length(rows.len())
+}
+
 #[derive(Clone, Copy)]
 struct ShownBoard<'a> {
     lights: &'a [Light],
@@ -51,71 +43,67 @@ struct Labelled<A> {
     item: A,
 }
 
-fn stays_an_array(shown: Light) {
-    let local = &[shown];
-    let fields = &[Shape::Circle(1), Shape::Empty];
-    let generic = &[Held::Kept(1_i64), Held::Missing];
-    let only_generic = &[Held::Missing];
-    let kept = &[only_generic, &[Held::Kept(2)]];
-    let numbers = &[Light::Red];
-    let nothing = &[];
-    println!(
-        "{}",
-        crate::rt::length(local.len())
-            + crate::rt::length(fields.len())
-            + crate::rt::length(generic.len())
-            + crate::rt::length(kept.len())
-            + crate::rt::length(numbers.len())
-            + size(nothing)
-    )
+#[derive(Clone, Copy)]
+enum Panel<'a, A> {
+    Lit(&'a [Light]),
+    Tagged(A),
 }
 
-fn beside_other_arrays(shown: Light) {
-    {
-        let other = &[shown];
-        let longer = &[Light::Green, Light::Red] as &[Light];
-        let numbers = &[1_i64];
-        println!("{}", crate::rt::Shown(longer));
-        println!(
-            "{}",
-            crate::rt::length(other.len()) + crate::rt::length(numbers.len())
-        )
-    }
-    println!("{}", size(&[shown, shown]));
-    println!("{}", size(&[shown, shown]));
-    println!("{}", crate::rt::Shown(&[Shape::Empty] as &[Shape]));
-    println!(
-        "{}",
-        crate::rt::Shown(&[Light::Red, Light::Green] as &[Light])
-    )
-}
-
-fn main() {
-    crate::rt::restore_default_sigpipe();
-    crate::rt::PanicReport::install();
-    println!(
-        "{}",
-        crate::rt::Shown(&[Light::Red, Light::Red] as &[Light])
-    );
-    println!("{}", crate::rt::Shown(&[Shape::Empty] as &[Shape]));
-    println!("{}", crate::rt::length([Light::Red, Light::Green].len()));
-    println!(
-        "{}",
-        crate::rt::Shown(&crate::rt::length(
-            (&[Light::Red, Light::Green] as &[Light])
-                .max(&[Light::Red, Light::Green] as &[Light])
-                .len()
-        ))
-    );
-    [Light::Red, Light::Green]
+fn leaves_out_the_cast(on: bool) {
+    println!("{}", size(&[Light::Red]));
+    println!("{}", size_with((&[Light::Red], 1)));
+    println!("{}", size_within(&Some(&[Light::Red])));
+    println!("{}", size_nested(&[&[Light::Red]]));
+    println!("{}", size(if on { &[Light::Red] } else { &[Light::Green] }));
+    println!("{}", crate::rt::length([Light::Red].len()));
+    [Light::Red]
         .iter()
         .for_each(|argument_0: &Light| println!("{}", crate::rt::Shown(argument_0)));
+    let board = ShownBoard {
+        lights: &[Light::Red],
+    };
+    let lit: Panel<'_, i64> = Panel::Lit(&[Light::Red]);
+    let tagged: Panel<'_, i64> = Panel::Tagged(1);
+    println!("{}", crate::rt::Shown(board.lights));
+    match if on { lit } else { tagged } {
+        Panel::Lit(lights) => println!("{}", crate::rt::Shown(lights)),
+        Panel::Tagged(count) => println!("{}", crate::rt::Shown(&count)),
+    }
+}
+
+fn keeps_the_cast(on: bool) {
+    {
+        let lights = &[Light::Red] as &[_];
+        let held = Labelled {
+            item: &[Light::Red] as &[_],
+        };
+        let tagged = Panel::Tagged(&[Light::Red] as &[_]);
+        let listed = || &[Light::Red] as &[_];
+        println!("{}", crate::rt::Shown(lights));
+        println!("{}", crate::rt::Shown(held.item));
+        match tagged {
+            Panel::Lit(lights_2) => println!("{}", crate::rt::Shown(lights_2)),
+            Panel::Tagged(lights_2) => println!("{}", crate::rt::Shown(lights_2)),
+        }
+        println!("{}", crate::rt::Shown(listed()))
+    }
+    println!("{}", crate::rt::Shown(&[Some(1_i64)] as &[_]));
+    println!("{}", size_of(&[Light::Red] as &[_]));
+    println!("{}", crate::rt::Shown(&(&[Light::Red] as &[_])[0 as usize]));
+    println!(
+        "{}",
+        crate::rt::Shown((&[Light::Red] as &[_]).max(&[Light::Green] as &[_]))
+    );
+    println!(
+        "{}",
+        (&[Light::Red] as &[_]).measure_with(&[Light::Green] as &[_])
+    );
     println!(
         "{}",
         crate::rt::length(
             ({
                 println!("lights");
-                [Light::Red, Light::Green]
+                [Light::Red]
             })
             .len()
         )
@@ -123,29 +111,49 @@ fn main() {
     println!(
         "{}",
         crate::rt::length(
-            (if size(&[Light::Red, Light::Green]) == 2 {
-                &[Light::Red, Light::Green] as &[Light]
+            (if on {
+                &[Light::Red] as &[_]
             } else {
-                &[Light::Red] as &[Light]
+                &[Light::Green] as &[_]
             })
             .len()
         )
     );
-    println!("{}", size_of(&[Light::Red, Light::Green]));
-    println!("{}", size_with((&[Light::Red, Light::Green], 1)));
-    println!("{}", size_within(&Some(&[Light::Red, Light::Green])));
+    println!(
+        "{}",
+        crate::rt::Shown(match on {
+            true => &[Light::Red] as &[_],
+            false => &[Light::Green] as &[_],
+        })
+    )
+}
+
+fn stays_as_written() {
     {
-        let held = Labelled {
-            item: &[Light::Red, Light::Green] as &[Light],
-        };
-        let board = ShownBoard {
-            lights: &[Light::Red, Light::Green],
-        };
-        println!("{}", crate::rt::Shown(held.item));
-        println!("{}", crate::rt::Shown(board.lights))
+        let lights = &[Light::Red];
+        println!("{}", crate::rt::length(lights.len()))
     }
-    stays_an_array(Light::Red);
-    beside_other_arrays(Light::Red)
+    println!("{}", crate::rt::length((&[Light::Red]).len()));
+    println!("{}", crate::rt::length((&[Light::Red] as &[Light]).len()));
+    println!("{}", size(&[Light::Red] as &[Light]))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    leaves_out_the_cast(true);
+    keeps_the_cast(true);
+    stays_as_written()
+}
+
+trait Measured {
+    fn measure_with(&self, _: &Self) -> i64;
+}
+
+impl Measured for [Light] {
+    fn measure_with(&self, other: &[Light]) -> i64 {
+        crate::rt::length(self.len()) + crate::rt::length(other.len())
+    }
 }
 
 impl crate::rt::Show for Light {
@@ -153,17 +161,6 @@ impl crate::rt::Show for Light {
         match self {
             Light::Red => formatter.write_str("light/red"),
             Light::Green => formatter.write_str("light/green"),
-        }
-    }
-}
-
-impl crate::rt::Show for Shape {
-    fn write_form(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Shape::Circle(part_0) => crate::rt::Record::open(formatter, "shape/circle")
-                .part(part_0)
-                .close(),
-            Shape::Empty => formatter.write_str("shape/empty"),
         }
     }
 }
@@ -581,4 +578,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/case_array_forms.knv"]; const ENCODED: &'static str = r"'$#$.#$-')#$.#(-'$#/2#).'(#$0#,.'$#-.#-,'(#:@#S$='##(G$#S$8'$%$%#S$$'&#:?#X$?'##(F$#X$:'$%$%#X$$'&#>E$#_$-'$#:@#`$E$'##(G$#`$@'##J$O$#`$M$$##(O$#`$='$&$%#^$$'&#.4#G%-'$#P$V$#H%<'##N$W$#H%<'##<^$#H%7'$#45#I%.'$&()#G%&'$($%#F%$'&#$9#K%/)$#0;#L%.''#$6#N%0'$#./#O%,''#6;#T%7'##4<#T%2'$#E$F$#U%G$'##7G$#U%9'##I$U$#U%J$'##5V$#U%3'$#C$H$#V%E$'##8I$#V%:'##K$X$#V%H$'##6Y$#V%4'$#=J$#W%>'##;K$#W%9'$#5A#X%7'##P$Q$#X%T$'##E$R$#X%I$'##C$S$#X%D$'##3T$#X%1'$#8B#Y%@'##6C$#Y%4'$#69#Z%4'&#>C$#[%9'##,J$#[%4'$#D$J$#\%9'##2Q$#\%4$#$,Q$#[%1'$#D$K$#]%9'##2R$#]%4$#%,R$#[%1'$#D$H$#^%9'##2O$#^%4$#&,O$#[%1'$#D$K$#_%9'##2R$#_%4$#',R$#[%1'$#26#`%5'##7>#`%:'$$2(#`%4$#),(#[%1'#+()#[%('$4$%#S%$''#:?#E&7'##8@#E&2'$#;G$#F&9'##I$S$#F&E$'##9`$#F&3'$#<A#G&9'##:B#G&4'$#L$R$#H&-'##,T$#H&('&#BG$#I&9'##0N$#I&4'##C%J%#I&E$'$$Q$,#I&@$#$0,#I&1'#&,-#I&('$,()#E&&'$#7;#J&0'##>C$#J&;'##E$J$#J&A'##<K$#J&5'##7L$#J&/'##(M$#J&&'$#7;#K&0'##>C$#K&D$'##E$J$#K&>'##<K$#K&5'##7L$#K&/'##(M$#K&&'$#J$V$#L&0'##H$C%#L&+'##(E%#L&&'&#?I$#M&+'##K$W$#M&+'##=D%#M&+'$&()#M&&'$5$%#D&$'*#?I$#P&1'##K$U$#P&;'##=b$#P&+'$&()#P&&'$#J$V$#Q&0'##H$C%#Q&+'##(E%#Q&&'$#J$T$#R&:'##V$b$#R&D$'##I$C%#R&4'##7J%#R&/'##(K%#R&&''#3=#S&8'##?K$#S&8'##0Y$#S&8'$#;E$#S&F$'##G$S$#S&F$'##9`$#S&F$#$%04#S&0'$'>-#S&+'#'=-#S&+'$*()#S&&'$#)3#T&6'##5A#T&6'$$(,#T&6#$%(,#T&0'##6W%#T&E$##%(X%#T&&'(#4F$#U&8'$#5?#U&K$'##AM$#U&K$'##4N$#U&K$'$&02#U&4'&*,(#U&/'#,()#U&&''#48#V&<'##;E$#V&A'##G$S$#V&A'##9T$#V&A'##4U$#V&;'##Y$Z$#V&P$###4Z$#V&8'$#6@#W&6'##BN$#W&6'##4[$#W&6'%#6@#X&;'##4M$#X&6'$'02#V&4'&+,(#V&/'#-()#V&&'$#7>#Y&0'##AK$#Y&8'##M$Y$#Y&8'##?Z$#Y&8'##7[$#Y&/'##(\$#Y&&'$#7@#Z&0'##D$N$#Z&@'##P$\$#Z&@'##B]$#Z&@'##_$`$#Z&N$###Aa$#Z&:'##7b$#Z&/'##(C%#Z&&'$#7B#[&0'##K$U$#[&B'##W$C%#[&B'##I$D%#[&B'##D$E%#[&<'##C$E%#[&<'##7F%#[&/'##(G%#[&&'&#8B#\&F$'##D$P$#\&F$'##6]$#\&F$'$%7-#\&1'%#:D$#]&L$'##F$R$#]&L$'##8S$#]&L$'$%8-#]&2'$#L$U$#^&-'##,W$#^&('$#L$X$#_&-'##,Z$#_&('$,()#\&&'$#(6#`&''##7A#`&6'##(B#`&&'$#(;#a&''##<F$#a&;'##(G$#a&&'$[$$%#O&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/written_slice_cast.knv"]; const ENCODED: &'static str = r"'$#$.#$-')#:@#G$='##(G$#G$8'$%$%#G$$'&#:?#L$?'##(F$#L$:'$%$%#L$$'&#>E$#S$-'$#:@#T$E$'##(G$#T$@'##J$O$#T$M$$##(O$#T$='$&$%#R$$'&#.4#[$-'$#P$V$#\$<'##N$W$#\$<'##<^$#\$7'$#45#]$.'$&()#[$&'$($%#Z$$'&#:>#C%B'##(E$#C%='$%$%#C%$'&#$9#M%/)$#0;#N%.''#$6#P%0'$#./#Q%,''#$5#S%.)$#,7#T%+'$#/0#U%.''#7;#Z%0'##>H$#Z%@'##<I$#Z%5'##7J$#Z%/'##(K$#Z%&'$#7@#[%0'##D$N$#[%K$'##BO$#[%@'##Q$R$#[%V$###AS$#[%:'##7T$#[%/'##(U$#[%&'$#7B#\%0'##K$U$#\%M$'##I$V$#\%B'##D$W$#\%<'##C$W$#\%<'##7X$#\%/'##(Y$#\%&'$#7B#]%0'##G$Q$#]%L$'##E$R$#]%A'##C$S$#]%<'##7T$#]%/'##(U$#]%&'$#7;#^%0'##?A#^%9'##F$P$#^%G$'##D$Q$#^%<'##]$I%#^%W$'##[$J%#^%R$'##<L%#^%5'##7M%#^%/'##(N%#^%&'$#J$T$#_%?'##I$U$#_%4'##7\$#_%/'##(]$#_%&'$#)3#`%A'$$(,#`%6#$%(,#`%0'##6W%#`%M$##%(X%#`%&'%#6@#a%W$'##4A#a%L$'$%4)#a%2'$#O$Y$#b%F$'##M$Z$#b%;'##B[$#b%0'$#S$T$#C&A'##E$U$#C&3'$#H$T$#D&-'##(V$#D&('$#13#E&3'##69#E&6'##C$I$#E&:'##.K$#E&/'$#b$H%#F&C$'##BJ%#F&>'$#E%J%#G&E$'##D%J%#G&E$'##D$L%#G&@'$&()#E&('$7$%#Y%$''#;E$#L&>'##9N$#L&3'%#8B#M&Q$'##6K$#M&F$'$%7-#M&1'$#I$S$#N&L$'##G$\$#N&A'##9]$#N&3'$#>H$#O&E$'##<Q$#O&:'##9Q$#O&3'$#L$R$#P&-'##,T$#P&('$#L$U$#Q&-'##,W$#Q&('$#28#R&/'$#H%P%#S&C$'##H$R%#S&>'$#K%S%#T&F$'##K$U%#T&A'$&,-#R&('$#L$R$#U&.'##L$T$#U&-'##,V$#U&('$1()#L&&'$#O$T$#V&<'##J$U$#V&6'##H$^$#V&+'##(`$#V&&'$#7>#W&0'##AK$#W&C$'##?T$#W&8'##7U$#W&/'##(V$#W&&'$#L$V$#X&:'##I$`$#X&/'##a$b$#X&E$%##I$L%#X&+'##H$L%#X&+'##(N%#X&&'&#@J$#Y&>'##=T$#Y&3'##[$G%#Y&T$'##Y$P%#Y&I$###=Q%#Y&+'$&()#Y&&'&#/9#Z&H$'##,C$#Z&='##S$_$#Z&^$'##Q$H%#Z&S$#$$,(#Z&/'#&()#Z&&'(#4F$#[&8'$#5?#[&V$'##4@#[&K$'$&02#[&4'&*,(#[&/'#,()#[&&''#46#\&8'$#6@#\&F$'##4I$#\&;'%#6B#\&\$'##4K$#\&Q$'$'02#\&4'&+,(#\&/'#-()#\&&'&#C$E$#]&2'$#:D$#^&>'##8M$#^&3'$#;G$#_&?'##9P$#_&4'$&=-#]&+'$)()#]&&'$Z$$%#K&$''#;E$#b&8'##9F$#b&3'$#M$S$#C'6'##;Z$#C'1'##,[$#C'('$&()#b&&'$#L$V$#D'9'##I$X$#D'4'##7_$#D'/'##(`$#D'&'$#L$V$#E'E$'##I$D%#E'4'##7K%#E'/'##(L%#E'&'$#7;#F'0'##>H$#F'F$'##<U$#F'5'##7V$#F'/'##(W$#F'&'$+$%#a&$'(#(;#I'''##<@#I';'##(A#I'&'$#(6#J'''##7;#J'6'##(<#J'&'$#(8#K'''##(:#K'&'$)$%#H'$'+#>B#K%0'##,I$#K%+'##^$C%#K%;'##L$J%#K%6$##,J%#K%('$%()#J%&"; }

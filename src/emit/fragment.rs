@@ -23,25 +23,6 @@ impl Fragment {
         contents.extend(statement);
         Self::braced(contents)
     }
-
-    pub fn without_prefix(
-        fragments: &[Fragment],
-        strip: fn(&str) -> Option<&str>,
-    ) -> Option<Vec<Fragment>> {
-        let (first, rest) = fragments.split_first()?;
-        let stripped = match first {
-            Fragment::Text(text) => Fragment::Text(strip(text)?.to_string()),
-            Fragment::Spanned(span, inner) => {
-                Fragment::Spanned(*span, Self::without_prefix(inner, strip)?)
-            }
-            Fragment::Newline | Fragment::Indented(_) => return None,
-        };
-        Some(
-            std::iter::once(stripped)
-                .chain(rest.iter().cloned())
-                .collect(),
-        )
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,9 +1,9 @@
-use super::fragment::Code;
 use super::generic_callees::GenericCallees;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
-use super::types::RustTypes;
+use crate::core::RustTemplate;
+use crate::source::Span;
 use crate::types::{TypedExpr, TypedProgram};
 
 #[derive(Default)]
@@ -35,10 +35,11 @@ impl<'a> ExpectedTypes<'a> {
         }
     }
 
-    pub(super) fn slice(&self, expr: &TypedExpr, types: &RustTypes<'_>, code: Code) -> Code {
-        match &self.slice_coercions {
-            Some(coercions) => coercions.slice(expr, types, code),
-            None => code,
-        }
+    pub(super) fn array_template(
+        &self,
+        template: &RustTemplate,
+        call: Span,
+    ) -> Option<RustTemplate> {
+        self.slice_coercions.as_ref()?.template(template, call)
     }
 }

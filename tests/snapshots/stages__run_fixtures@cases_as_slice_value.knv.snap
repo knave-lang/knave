@@ -15,5 +15,6 @@ input_file: tests/fixtures/run/cases_as_slice_value.knv
 (vec light/red light/amber light/green)
 3
 6
+3
 (vec light/red light/amber light/green)
 3

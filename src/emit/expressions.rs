@@ -411,7 +411,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
-        let code = match &expr.kind {
+        match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
             _ if let Some(call) = PassedCall::of(expr) => self.call(call, expr.span),
@@ -422,8 +422,7 @@ impl<'a> ExpressionEmitter<'a> {
                 self.written(expr)
             }
             _ => self.value(expr, context),
-        };
-        self.expected_types.slice(expr, &self.types(), code)
+        }
     }
 
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, context: TypeContext) -> Code {
@@ -1581,7 +1580,8 @@ impl<'a> ExpressionEmitter<'a> {
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
-        self.template_call(template, arguments, types, span)
+        let array = self.expected_types.array_template(template, span);
+        self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
     }
 
     fn is_inline_with_clauses(callee: &TypedExpr) -> bool {

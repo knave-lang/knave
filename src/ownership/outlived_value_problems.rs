@@ -1,4 +1,6 @@
-use super::loans::{Keeper, KeptBorrow, KeptLoan, LentPlace, LentTemporaryValue, YieldingForm};
+use super::loans::{
+    Keeper, KeptBorrow, KeptLoan, LentPlace, LentTemporaryValue, TemporaryBorrower, YieldingForm,
+};
 use crate::core::BindingArena;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
@@ -91,16 +93,23 @@ impl<'b> OutlivedValueProblems<'b> {
     }
 
     fn explained(error: Diagnostic, temporary: LentTemporaryValue) -> Diagnostic {
-        let help = if temporary.result_is_a_reference {
-            "copy the result of the call with `(clone ...)`, so it owns its value"
-        } else {
-            "pass a copy of each borrowed argument with `(clone ...)`, so the result owns its values"
-        };
-        error
-            .with_label(Label::new(
-                temporary.borrower,
-                "the result of this call borrows the temporary",
-            ))
-            .with_help(help)
+        match temporary.borrower {
+            TemporaryBorrower::Reference(call) => Self::lent_to_a_call(error, call).with_help(
+                "copy the result of the call with `(clone ...)`, so it owns its value",
+            ),
+            TemporaryBorrower::Holder(call) => Self::lent_to_a_call(error, call).with_help(
+                "pass a copy of each borrowed argument with `(clone ...)`, so the result owns its values",
+            ),
+            TemporaryBorrower::WrittenRef => error.with_help(
+                "pass each new value without `ref`, so the parameter owns its value",
+            ),
+        }
+    }
+
+    fn lent_to_a_call(error: Diagnostic, call: Span) -> Diagnostic {
+        error.with_label(Label::new(
+            call,
+            "the result of this call borrows the temporary",
+        ))
     }
 }

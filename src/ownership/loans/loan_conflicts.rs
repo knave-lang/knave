@@ -10,6 +10,7 @@ use super::labeled_spans::LabeledSpans;
 use super::lent_local::LentLocal;
 use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
@@ -27,6 +28,7 @@ pub struct LoanConflicts<'p> {
 
 #[derive(Clone, Copy)]
 struct CheckedBody<'p> {
+    name: Option<BindingId>,
     function: &'p TypedLambda,
     lambda: &'p TypedLambda,
     owner: ParameterOwner,
@@ -34,8 +36,9 @@ struct CheckedBody<'p> {
 }
 
 impl<'p> CheckedBody<'p> {
-    fn of_function(lambda: &'p TypedLambda) -> Self {
+    fn of_function(name: BindingId, lambda: &'p TypedLambda) -> Self {
         Self {
+            name: Some(name),
             function: lambda,
             lambda,
             owner: ParameterOwner::Function,
@@ -45,10 +48,22 @@ impl<'p> CheckedBody<'p> {
 
     fn closure(self, closure: &Closure<'p>) -> Self {
         Self {
+            name: None,
             function: self.function,
             lambda: closure.lambda(),
             owner: ParameterOwner::Closure,
             is_named_closure: closure.is_named(),
+        }
+    }
+
+    fn facts<'w>(self, rules: &'w LoanRules<'w>) -> BodyFacts<'w>
+    where
+        'p: 'w,
+    {
+        let walk = BodyWalk::new(rules);
+        match self.name {
+            Some(name) => walk.walk_function(name, self.lambda),
+            None => walk.walk(self.lambda),
         }
     }
 }
@@ -63,25 +78,27 @@ impl<'p> LoanConflicts<'p> {
 
     pub fn check(&self, labeled: &LabeledSpans) -> LoanReports {
         self.user_functions()
-            .map(|lambda| self.body_reports(CheckedBody::of_function(lambda), labeled))
+            .map(|(name, lambda)| {
+                self.body_reports(CheckedBody::of_function(name, lambda), labeled)
+            })
             .fold(LoanReports::default(), LoanReports::merged)
             .reported_once()
     }
 
-    fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {
+    fn user_functions(&self) -> impl Iterator<Item = (BindingId, &'p TypedLambda)> + '_ {
         self.program
             .modules
             .iter()
             .filter(|module| !ModuleSources::is_prelude(&module.path))
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
+                TypedExprKind::Fn(lambda) => Some((definition.binding, lambda.as_ref())),
                 _ => None,
             })
     }
 
     fn body_reports(&self, body: CheckedBody<'p>, labeled: &LabeledSpans) -> LoanReports {
-        let facts = BodyWalk::new(&self.rules).walk(body.lambda);
+        let facts = body.facts(&self.rules);
         let mut pairs = FxHashSet::default();
         let mut conflicts: Vec<Diagnostic> = facts
             .conflicts()

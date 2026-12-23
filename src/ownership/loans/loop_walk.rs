@@ -1,10 +1,13 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::block_walk::BlockWalk;
-use super::drop_scope::ScopeLocal;
+use super::drop_scope::{ScopeLocal, ScopeStart};
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
+use super::lent_temporaries::LentTemporaries;
+use super::lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 use super::loop_heads::LoopHead;
+use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::scope_end::{Yielding, YieldingForm};
 use super::walked::Walked;
@@ -28,21 +31,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     ) -> Walked {
         let initial = self.walk.builder().scopes().start();
         let started = self.bound(&lambda.params, arguments, at);
-        let rules = self.walk.rules();
         let mut scopes = self.walk.builder().scopes();
         let started = scopes.end(initial, started);
         let turn = scopes.start();
-        for parameter in &lambda.params {
-            scopes.declare(ScopeLocal::of(parameter, rules));
-        }
-        let head = self.walk.builder().join(&[started]);
-        self.walk.builder().loops().enter(LoopHead {
-            point: head,
-            parameters: &lambda.params,
-            turn,
-        });
-        let body = BlockWalk::new(self.walk).items(&lambda.body, head);
-        self.walk.builder().loops().leave();
+        let body = self.turns(turn, lambda, started);
         let yielding = Yielding {
             tail: lambda.body.tail(),
             form: YieldingForm::Loop,
@@ -50,11 +42,32 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         (self.walk.builder().scopes()).end_yielding(turn, body, yielding)
     }
 
+    pub fn tail_loop(mut self, lambda: &'w TypedLambda) -> Walked {
+        let turn = self.walk.builder().scopes().start();
+        self.turns(turn, lambda, PointId::ENTRY)
+    }
+
+    fn turns(&mut self, turn: ScopeStart, lambda: &'w TypedLambda, at: PointId) -> Walked {
+        let rules = self.walk.rules();
+        for parameter in &lambda.params {
+            (self.walk.builder().scopes()).declare(ScopeLocal::of(parameter, rules));
+        }
+        let head = self.walk.builder().join(&[at]);
+        self.walk.builder().loops().enter(LoopHead {
+            point: head,
+            parameters: &lambda.params,
+            turn,
+        });
+        let body = BlockWalk::new(self.walk).items(&lambda.body, head);
+        self.walk.builder().loops().leave();
+        body
+    }
+
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
         let Some(innermost) = self.walk.builder().loops().innermost() else {
             return Walked::at(at);
         };
-        let bound = self.bound(innermost.parameters, arguments, at);
+        let bound = self.rebound(innermost.parameters, arguments, at);
         let kept = Self::passed_unchanged(innermost.parameters, arguments);
         let again = (self.walk.builder().scopes()).repeat(innermost.turn, bound, &kept);
         self.walk.builder().loops().return_to_innermost(again);
@@ -77,6 +90,29 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> PointId {
+        let (point, passed) = self.passed(parameters, arguments, at);
+        self.define(point, parameters, passed);
+        point
+    }
+
+    fn rebound(
+        &mut self,
+        parameters: &'w [TypedBinder],
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> PointId {
+        let (point, mut passed) = self.passed(parameters, arguments, at);
+        self.lend_temporaries(&mut passed, arguments, point);
+        self.define(point, parameters, passed);
+        point
+    }
+
+    fn passed(
+        &mut self,
+        parameters: &'w [TypedBinder],
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> (PointId, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
         let passings = arguments
             .iter()
@@ -88,14 +124,36 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
+        (point, passed)
+    }
+
+    fn lend_temporaries(
+        &mut self,
+        passed: &mut [PassedHoldings],
+        arguments: &'w [TypedArgument],
+        point: PointId,
+    ) {
+        let temporaries = LentTemporaries::from(self.walk.rules());
+        for (passed, argument) in passed.iter_mut().zip(arguments) {
+            if let Some(temporary) = temporaries.lent_by(argument) {
+                let lent = LentTemporaryValue {
+                    built: temporary.span,
+                    borrower: TemporaryBorrower::WrittenRef,
+                };
+                passed.lend(self.walk.builder().lender(point).lend_temporary(lent));
+            }
+        }
+    }
+
+    fn define(&mut self, point: PointId, parameters: &[TypedBinder], passed: Vec<PassedHoldings>) {
+        let holding = self.walk.rules().borrow_holding_types();
         for (parameter, passed) in parameters.iter().zip(passed) {
-            let held = if rules.borrow_holding_types().include(&parameter.ty) {
+            let held = if holding.include(&parameter.ty) {
                 passed.into_all()
             } else {
                 Holdings::default()
             };
-            builder.define(point, parameter, &held);
+            self.walk.builder().define(point, parameter, &held);
         }
-        point
     }
 }

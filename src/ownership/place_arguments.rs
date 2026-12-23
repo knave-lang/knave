@@ -41,36 +41,23 @@ impl<'a> PlaceArguments<'a> {
             .flat_map(|module| &module.definitions)
         {
             let tail_calls = match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => TailCalls::of(Some(definition.binding), lambda)
-                    .arguments()
-                    .to_vec(),
-                _ => Vec::new(),
+                TypedExprKind::Fn(lambda) => TailCalls::of(Some(definition.binding), lambda),
+                _ => TailCalls::default(),
             };
             self.visit(&definition.value, &tail_calls, &mut diagnostics);
         }
         diagnostics
     }
 
-    fn visit(
-        &self,
-        expr: &TypedExpr,
-        tail_calls: &[&[TypedArgument]],
-        diagnostics: &mut Diagnostics,
-    ) {
+    fn visit(&self, expr: &TypedExpr, tail_calls: &TailCalls<'_>, diagnostics: &mut Diagnostics) {
         if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr)
-            && !Self::is_tail_call(arguments, tail_calls)
+            && !tail_calls.include(arguments)
         {
             self.call(callee, arguments, diagnostics);
         }
         for child in expr.children() {
             self.visit(child, tail_calls, diagnostics);
         }
-    }
-
-    fn is_tail_call(arguments: &[TypedArgument], tail_calls: &[&[TypedArgument]]) -> bool {
-        tail_calls
-            .iter()
-            .any(|tail_call| std::ptr::eq(tail_call.as_ptr(), arguments.as_ptr()))
     }
 
     fn call(&self, callee: &TypedExpr, arguments: &[TypedArgument], diagnostics: &mut Diagnostics) {

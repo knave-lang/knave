@@ -105,7 +105,7 @@ pub use keeper::Keeper;
 pub use kept_loan::{KeptBorrow, KeptLoan};
 pub use labeled_spans::LabeledSpans;
 pub use lent_place::LentPlace;
-pub use lent_temporary_value::LentTemporaryValue;
+pub use lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 pub use loan_conflicts::LoanConflicts;
 pub use loan_depth::LoanDepth;
 pub use loan_facts::LoanFacts;

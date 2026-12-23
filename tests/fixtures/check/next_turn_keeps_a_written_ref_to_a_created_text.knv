@@ -1,0 +1,23 @@
+(defn passes-a-ref (n best)
+  (if (> n 0)
+    (passes-a-ref (- n 1) (ref (str "Q")))
+    (println best)))
+
+(defn passes-a-ref-on-one-branch (n best)
+  (if (> n 0)
+    (passes-a-ref-on-one-branch (- n 1)
+                                (if (> n 1) (ref (str "Q")) best))
+    (println best)))
+
+(defn recurs-with-a-ref (text)
+  (loop (n 2
+         best (ref text))
+    (if (> n 0)
+      (recur (- n 1) (ref (str "Q")))
+      (println best))))
+
+(defn main ()
+  (local text (str "Leaf"))
+  (passes-a-ref 2 (ref text))
+  (passes-a-ref-on-one-branch 2 (ref text))
+  (recurs-with-a-ref text))

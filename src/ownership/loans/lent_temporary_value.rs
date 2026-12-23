@@ -3,6 +3,12 @@ use crate::source::Span;
 #[derive(Clone, Copy)]
 pub struct LentTemporaryValue {
     pub built: Span,
-    pub borrower: Span,
-    pub result_is_a_reference: bool,
+    pub borrower: TemporaryBorrower,
+}
+
+#[derive(Clone, Copy)]
+pub enum TemporaryBorrower {
+    Reference(Span),
+    Holder(Span),
+    WrittenRef,
 }

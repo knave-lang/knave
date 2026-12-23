@@ -20,17 +20,18 @@ use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use super::walked_body::WalkedBody;
-use crate::core::ReferenceKind;
+use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedAssignment, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedStructExpr,
+    PassedCall, TailCalls, TypedAssignment, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     body: WalkedBody<'w>,
+    tail_calls: TailCalls<'w>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -39,11 +40,29 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             body: WalkedBody::default(),
+            tail_calls: TailCalls::default(),
         }
     }
 
-    pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
+    pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        self.walk_repeating(TailCalls::of(None, lambda), lambda)
+    }
+
+    pub fn walk_function(self, function: BindingId, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        self.walk_repeating(TailCalls::of(Some(function), lambda), lambda)
+    }
+
+    fn walk_repeating(
+        mut self,
+        tail_calls: TailCalls<'w>,
+        lambda: &'w TypedLambda,
+    ) -> BodyFacts<'w> {
+        self.tail_calls = tail_calls;
+        let tail = if self.tail_calls.arguments().is_empty() {
+            BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY)
+        } else {
+            LoopWalk::new(&mut self).tail_loop(lambda)
+        };
         self.builder.into_facts(tail.held, self.body)
     }
 
@@ -126,6 +145,9 @@ impl<'w> BodyWalk<'w> {
 
     fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
         self.body.record_call(&site);
+        if self.tail_calls.include(site.arguments()) {
+            return LoopWalk::new(self).recur(site.arguments(), at);
+        }
         match site.repeated_lambda() {
             Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
             None => CallWalk::new(self, site).walk(at),

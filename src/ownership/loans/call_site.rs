@@ -1,7 +1,7 @@
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
-use super::lent_temporary_value::LentTemporaryValue;
+use super::lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
@@ -49,10 +49,14 @@ impl<'c> CallSite<'c> {
     ) -> Option<LentTemporaryValue> {
         let result = Self::result_of(self.callee)
             .filter(|result| rules.borrow_holding_types().include(result))?;
+        let call = self.callee.span;
         Some(LentTemporaryValue {
             built: temporary.span,
-            borrower: self.callee.span,
-            result_is_a_reference: result.is_reference(),
+            borrower: if result.is_reference() {
+                TemporaryBorrower::Reference(call)
+            } else {
+                TemporaryBorrower::Holder(call)
+            },
         })
     }
 

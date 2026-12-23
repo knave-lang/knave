@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/self_tail_call_keeps_the_greatest_of_a_created_text.knv
+---
+error[L0520]: `best` keeps a borrow of a temporary
+ --> check/self_tail_call_keeps_the_greatest_of_a_created_text.knv:9:28
+  |
+9 |             (max (:make c) (str "Q")))
+  |             ---------------^^^^^^^^^-
+  |             |              |
+  |             |              this temporary is dropped while `best` still borrows it
+  |             the result of this call borrows the temporary
+  |
+  = help: copy the result of the call with `(clone ...)`, so it owns its value
+  = note: run `knave doc L0520` for an explanation

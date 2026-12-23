@@ -1,0 +1,47 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn passes-the-kept-one (c n best)
+  (if (> n 0)
+    (passes-the-kept-one c
+                         (- n 1)
+                         (larger (:make c) best))
+    (println best)))
+
+(defn passes-a-local (c n best)
+  (local greater (larger (:make c) best))
+  (if (> n 0)
+    (passes-a-local c (- n 1) greater)
+    (println greater)))
+
+(defn passes-a-written-ref (c n best)
+  (if (> n 0)
+    (passes-a-written-ref c
+                          (- n 1)
+                          (ref (:make c)))
+    (println best)))
+
+(defn uses-a-created-text-first (c n best)
+  (if (> n 0)
+    (do
+      (local text (str "Q"))
+      (println (larger text (:make c)))
+      (uses-a-created-text-first c (- n 1) best))
+    (println best)))
+
+(defn passes-an-owned-text (n text)
+  (if (> n 0)
+    (passes-an-owned-text (- n 1) (str text n))
+    (println text)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local first-make (str "Ariya"))
+  (passes-the-kept-one c 2 (ref first-make))
+  (passes-a-local c 2 (ref first-make))
+  (passes-a-written-ref c 2 (ref first-make))
+  (uses-a-created-text-first c 1 (ref first-make))
+  (passes-an-owned-text 2 (str "t")))

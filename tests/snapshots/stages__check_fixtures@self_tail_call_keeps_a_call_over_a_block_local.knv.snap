@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/self_tail_call_keeps_a_call_over_a_block_local.knv
+---
+error[L0520]: `best` keeps a borrow of a local value
+  --> check/self_tail_call_keeps_a_call_over_a_block_local.knv:12:33
+   |
+ 9 |     (let (text (str "Q"))
+   |           ---- this owns the value
+...
+12 |               (larger (:make c) text)))
+   |                                 ^^^^ this value is dropped while `best` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `best` owns its values
+   = note: run `knave doc L0520` for an explanation

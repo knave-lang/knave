@@ -7,6 +7,7 @@ use crate::types::typed::{
     TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
+#[derive(Default)]
 pub struct TailCalls<'e> {
     function: Option<BindingId>,
     calls: Vec<&'e [TypedArgument]>,
@@ -26,6 +27,10 @@ impl<'e> TailCalls<'e> {
 
     pub fn arguments(&self) -> &[&'e [TypedArgument]] {
         &self.calls
+    }
+
+    pub fn include(&self, arguments: &[TypedArgument]) -> bool {
+        !arguments.is_empty() && (self.calls.iter()).any(|call| std::ptr::eq(*call, arguments))
     }
 
     pub fn recurrence(function: Option<BindingId>, expr: &TypedExpr) -> Option<&[TypedArgument]> {
@@ -109,5 +114,43 @@ impl<'e> TailCalls<'e> {
                 .iter()
                 .for_each(|arm| self.collect_block(&arm.body)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TailCalls;
+    use crate::types::{PassedCall, TypedBodyItem, TypedExprKind, TypedSource};
+
+    struct RepeatingFunction;
+
+    impl RepeatingFunction {
+        fn calls_that_repeat(source: &str) -> Vec<bool> {
+            let program = TypedSource::expand(source).typed();
+            let definition = &program.entry_module().definitions[0];
+            let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+                panic!("the source starts with a function");
+            };
+            let tail_calls = TailCalls::of(Some(definition.binding), lambda);
+            (lambda.body.items.iter())
+                .filter_map(|item| match item {
+                    TypedBodyItem::Expr(expr) => PassedCall::of(expr),
+                    TypedBodyItem::Let(..) => None,
+                })
+                .map(|call| tail_calls.include(call.arguments))
+                .collect()
+        }
+    }
+
+    #[test]
+    fn only_the_self_call_in_tail_position_repeats() {
+        let source = "(type f (fn (i64) unit)) (defn f (n) (f 1) (f n)) (defn main () (f 1))";
+        assert_eq!(RepeatingFunction::calls_that_repeat(source), [false, true]);
+    }
+
+    #[test]
+    fn a_call_without_arguments_passes_nothing_to_a_next_turn() {
+        let source = "(type f (fn () unit)) (defn f () (f) (f)) (defn main () (f))";
+        assert_eq!(RepeatingFunction::calls_that_repeat(source), [false, false]);
     }
 }

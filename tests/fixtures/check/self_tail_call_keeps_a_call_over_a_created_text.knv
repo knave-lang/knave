@@ -1,0 +1,51 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn passes-a-created-text (c n best)
+  (if (> n 0)
+    (passes-a-created-text c
+                           (- n 1)
+                           (larger (:make c) (str "Q")))
+    (println best)))
+
+(defn passes-a-local-over-it (c n best)
+  (if (> n 0)
+    (do
+      (local text
+        (larger (:make c) (str "Q")))
+      (passes-a-local-over-it c (- n 1) text))
+    (println best)))
+
+(defn passes-it-in-an-arm (c n best)
+  (match n
+    (0 (println best))
+    (_ (passes-it-in-an-arm c
+                            (- n 1)
+                            (larger (:make c) (str "Q"))))))
+
+(defn passes-an-option (c n best)
+  (if (> n 0)
+    (passes-an-option c
+                      (- n 1)
+                      (some (larger (:make c) (str "Q"))))
+    (match best
+      ((some text) (println text))
+      (none (println n)))))
+
+(defn passes-it-to-a-written-ref (c n (best (ref string)))
+  (if (> n 0)
+    (passes-it-to-a-written-ref c
+                                (- n 1)
+                                (larger (:make c) (str n)))
+    (println best)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (passes-a-created-text c 2 (:make c))
+  (passes-a-local-over-it c 2 (:make c))
+  (passes-it-in-an-arm c 2 (:make c))
+  (passes-an-option c 2 (some (:make c)))
+  (passes-it-to-a-written-ref c 2 (:make c)))

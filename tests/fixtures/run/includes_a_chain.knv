@@ -1,10 +1,14 @@
-(rust-trait whole-binary "std::fmt::Binary" i64)
+(deftrait whole-binary
+  (rust "std::fmt::Binary")
+  i64)
 
-(rust-trait byte-binary "std::fmt::Binary"
+(deftrait byte-binary
+  (rust "std::fmt::Binary")
   (includes whole-binary)
   u8)
 
-(rust-trait wide-binary "std::fmt::Binary"
+(deftrait wide-binary
+  (rust "std::fmt::Binary")
   (includes byte-binary)
   u16)
 

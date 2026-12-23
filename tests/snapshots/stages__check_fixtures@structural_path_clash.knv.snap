@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/structural_path_clash.knv
 ---
 error[L0459]: `p` already implements `std::fmt::Octal` through `octal2`
@@ -9,9 +9,9 @@ error[L0459]: `p` already implements `std::fmt::Octal` through `octal2`
  5 |   (show-octal (->p 1))
    |               ^^^^^^^ this needs the inferred `octal`, a second impl of `std::fmt::Octal`
    |
-  ::: check/structural_path_clash/b.knv:19:14
+  ::: check/structural_path_clash/b.knv:20:14
    |
-19 | (impl octal2 p
+20 | (impl octal2 p
    |              - `octal2` implements `std::fmt::Octal` here
    |
    = help: use `octal2` here, or remove one of the two

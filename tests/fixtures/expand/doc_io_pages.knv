@@ -5,3 +5,5 @@
 (def stdin-page (doc-page stdin))
 
 (def io-error-page (doc-page io-error))
+
+(def spit-page (doc-page spit))

@@ -26,6 +26,7 @@ impl RuleProgram {
     const CHECK_MODULE: &str = "check-module";
     const KEPT: &str = "kept-definition?";
     pub(super) const RULES: &str = "rule-names";
+    pub(super) const TESTS: &str = "test-functions";
     const LOADER: &str = "lint-rules";
 
     pub fn expand_on(prelude: PreludeState) -> Result<Self, RuleFailure> {
@@ -49,12 +50,13 @@ impl RuleProgram {
     fn loader_sources() -> (SourceMap, SourceId) {
         let mut sources = SourceMap::default();
         let uses = format!(
-            "(use {} {} {} {} {})",
+            "(use {} {} {} {} {} {})",
             EmbeddedModules::LINT,
             Self::CHECK,
             Self::CHECK_MODULE,
             Self::KEPT,
-            Self::RULES
+            Self::RULES,
+            Self::TESTS
         );
         let loader = sources.add(Self::LOADER, uses);
         (sources, loader)
@@ -86,6 +88,7 @@ impl RuleProgram {
             check_module: Self::export_named(&program, Self::CHECK_MODULE),
             kept: Self::export_named(&program, Self::KEPT),
             names: Self::export_named(&program, Self::RULES),
+            tests: Self::export_named(&program, Self::TESTS),
         };
         Self {
             sources,
@@ -197,15 +200,16 @@ mod tests {
     }
 
     #[test]
-    fn the_lint_module_expands_fresh_on_the_saved_prelude_with_its_four_entries() {
+    fn the_lint_module_expands_fresh_on_the_saved_prelude_with_its_five_entries() {
         let rules = SavedPreludeRules::expand();
         let RuleEntries {
             check,
             check_module,
             kept,
             names,
+            tests,
         } = rules.entries();
-        let entries = [check, check_module, kept, names];
+        let entries = [check, check_module, kept, names, tests];
         let distinct: FxHashSet<_> = entries.into_iter().collect();
         assert_eq!(distinct.len(), entries.len());
         let bindings = &rules.program.bindings;

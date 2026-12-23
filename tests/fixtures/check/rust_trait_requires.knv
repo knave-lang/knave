@@ -1,6 +1,9 @@
-(rust-trait base-mark "crate::marks::Base" i64)
+(deftrait base-mark
+  (rust "crate::marks::Base")
+  i64)
 
-(rust-trait marked "crate::marks::Marked"
+(deftrait marked
+  (rust "crate::marks::Marked")
   (requires base-mark)
   (method mark (fn ((ref self)) i64))
   i64)

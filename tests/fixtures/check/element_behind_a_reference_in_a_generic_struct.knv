@@ -1,0 +1,11 @@
+(defstruct (kept a)
+  :value (ref a))
+
+(defn element-returned ()
+  (let (makes (vec "Leaf")
+        kept (->kept (ref makes))
+        shared (ref kept))
+    (deref (at (:value shared) 0))))
+
+(defn main ()
+  (println (element-returned)))

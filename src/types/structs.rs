@@ -46,15 +46,6 @@ impl StructDefinition {
         declared.substitute(&self.replacements(arguments))
     }
 
-    pub fn holds_reference_in(&self, field: &str, arguments: &[Type]) -> bool {
-        self.bare_text_fields
-            .iter()
-            .any(|bare| bare.as_ref() == field)
-            || self
-                .instantiated_field(field, arguments)
-                .is_some_and(|field_type| field_type.is_reference())
-    }
-
     pub fn instantiated_fields(&self, arguments: &[Type]) -> Vec<(Rc<str>, Type)> {
         let replacements = self.replacements(arguments);
         self.fields

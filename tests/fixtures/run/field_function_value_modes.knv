@@ -1,4 +1,4 @@
-(rust-type mark "std::cell::Cell<i64>")
+(deftype mark (rust "std::cell::Cell<i64>"))
 
 (struct person (name string) (age u32))
 

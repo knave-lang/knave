@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_borrows_from_elsewhere.knv
+---
+4
+4
+5
+5
+4
+Leaf
+4
+Leaf
+4

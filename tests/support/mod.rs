@@ -84,9 +84,6 @@ impl Fixture {
     pub const FIXTURE_ROOT: &str = "tests/fixtures";
     const RUN_DEADLINE: Duration = Duration::from_secs(10);
     const EXIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
-    const PANIC_THREAD: &str = "thread '";
-    const PANIC_LOCATION: &str = " panicked at ";
-    const PATH_SEPARATOR: char = '/';
 
     pub fn path_of(name: &str) -> PathBuf {
         Self::root().join(name)
@@ -392,7 +389,8 @@ impl Fixture {
         let emitted = RustEmitter::emit(program, self.entry_span())?;
         Ok(EmittedFormatting::within(EmittedFormatting::TIME_LIMIT)
             .apply(&emitted)
-            .expect("rustfmt formats the emitted Rust"))
+            .expect("rustfmt formats the emitted Rust")
+            .with_panic_report(&self.sources))
     }
 
     fn checked(&mut self) -> Result<TypedProgram, Diagnostics> {
@@ -415,33 +413,14 @@ impl Fixture {
                 .status
                 .code()
                 .map_or_else(|| "a signal".to_string(), |code| code.to_string());
-            let stderr = Self::without_run_details(&stderr);
             format!("{stdout}stderr:\n{stderr}exit code: {code}\n")
         }
-    }
-
-    fn without_run_details(stderr: &str) -> String {
-        stderr
-            .split_inclusive('\n')
-            .map(|line| Self::panic_header(line).unwrap_or_else(|| line.to_string()))
-            .collect()
-    }
-
-    fn panic_header(line: &str) -> Option<String> {
-        let rest = line.strip_prefix(Self::PANIC_THREAD)?;
-        let (thread, location) = rest.split_once(Self::PANIC_LOCATION)?;
-        let name = thread.split(Self::PANIC_THREAD.chars().last()?).next()?;
-        let file = location.rsplit(Self::PATH_SEPARATOR).next()?;
-        Some(format!(
-            "{}{name}'{}{file}",
-            Self::PANIC_THREAD,
-            Self::PANIC_LOCATION
-        ))
     }
 
     fn run(&self, binary: &Path) -> Output {
         let mut child = Command::new(binary)
             .args(self.arguments())
+            .env_remove("RUST_BACKTRACE")
             .current_dir(self.directory())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -534,19 +513,5 @@ impl Fixture {
             .unwrap_or(path)
             .display()
             .to_string()
-    }
-}
-
-#[cfg(test)]
-mod run_details_tests {
-    use super::Fixture;
-
-    #[test]
-    fn stripping_run_details_keeps_every_line_ending() {
-        let stderr = "first\r\nthread 'main' (42) panicked at /tmp/run/main.rs:3:9:\nlast";
-        assert_eq!(
-            Fixture::without_run_details(stderr),
-            "first\r\nthread 'main' panicked at main.rs:3:9:\nlast"
-        );
     }
 }

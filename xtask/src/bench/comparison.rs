@@ -137,23 +137,23 @@ impl<'a> Comparison<'a> {
     fn list(notes: Vec<String>) -> String {
         if notes.is_empty() {
             return format!(
-                "No stage of any program rose more than {}%.\n",
-                GrowthPolicy::INSTRUCTIONS.tolerance_percent()
+                "No stage of any program rose more than {}.\n",
+                GrowthPolicy::INSTRUCTIONS.tolerance()
             );
         }
         let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
         format!(
-            "These stages rose more than {}%, are missing, or could not be compared:\n\n{list}",
-            GrowthPolicy::INSTRUCTIONS.tolerance_percent()
+            "These stages rose more than {}, are missing, or could not be compared:\n\n{list}",
+            GrowthPolicy::INSTRUCTIONS.tolerance()
         )
     }
 
     fn criterion() -> String {
         format!(
-            "A stage rises when its instruction count grows by more than {}%. The check \
+            "A stage rises when its instruction count grows by more than {}. The check \
              compares each stage with the base branch's counts, not with the accepted \
              baseline, and fails on a rise unless an `{}` trailer names its program.",
-            GrowthPolicy::INSTRUCTIONS.tolerance_percent(),
+            GrowthPolicy::INSTRUCTIONS.tolerance(),
             GrowthPolicy::INSTRUCTIONS.trailer()
         )
     }
@@ -277,6 +277,8 @@ mod tests {
 
     impl ComparisonFixture {
         const PROGRAM_INSTRUCTIONS: u64 = 1_000_000;
+        const NO_RISE: &'static str = "No stage of any program rose more than 1% and by more \
+            than 0.01% of the program's instructions.\n";
 
         fn with_unmeasured(stages: &[(&str, u64)]) -> ResultSet {
             let orders = ProgramResult {
@@ -347,7 +349,8 @@ mod tests {
         let after = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(510_000)]);
         let report = ComparisonFixture::report(&before, &after);
         assert!(report.starts_with(
-            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+            "These stages rose more than 1% and by more than 0.01% of the program's \
+             instructions, are missing, or could not be compared:\n\n\
              - `inventory` `expand`: 500,000 to 510,000 (+2.00%), and no \
              `Instructions-Accepted:` trailer names the program\n\
              - `orders` was not measured before\n"
@@ -372,10 +375,7 @@ mod tests {
             "No instruction count changed.\n\n\
              The base has no counters, so no counter is checked for growth.\n"
         );
-        assert!(
-            ComparisonFixture::report(&before, &after)
-                .starts_with("No stage of any program rose more than 1%.\n")
-        );
+        assert!(ComparisonFixture::report(&before, &after).starts_with(ComparisonFixture::NO_RISE));
     }
 
     #[test]
@@ -386,21 +386,36 @@ mod tests {
         ]);
         let after = ComparisonFixture::measured_only(&[
             ComparisonFixture::expand(510_000),
-            ComparisonFixture::source(150),
+            ComparisonFixture::source(250),
         ]);
         let report = ComparisonFixture::brief(&before, &after);
         assert!(report.starts_with(
-            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+            "These stages rose more than 1% and by more than 0.01% of the program's \
+             instructions, are missing, or could not be compared:\n\n\
              - `inventory` `expand`: 500,000 to 510,000 (+2.00%), and no \
              `Instructions-Accepted:` trailer names the program\n\
-             - `inventory` `source`: 100 to 150 (+50.00%), and no \
+             - `inventory` `source`: 100 to 250 (+150.00%), and no \
              `Instructions-Accepted:` trailer names the program\n\
              \nThe 3 largest of 3 changes:\n"
         ));
         let expand = report.find("| inventory | expand |").unwrap();
         let source = report.find("| inventory | source |").unwrap();
         assert!(expand < source);
-        assert!(report.contains("| inventory | source | 100 | 150 | **+50.00%** |"));
+        assert!(report.contains("| inventory | source | 100 | 250 | **+150.00%** |"));
+    }
+
+    #[test]
+    fn tables_a_tolerated_rise_of_a_tiny_stage_in_both_reports() {
+        let before = ComparisonFixture::measured_only(&[ComparisonFixture::source(147)]);
+        let after = ComparisonFixture::measured_only(&[ComparisonFixture::source(162)]);
+        let row = "| inventory | source | 147 | 162 | +10.20% |";
+        for report in [
+            ComparisonFixture::report(&before, &after),
+            ComparisonFixture::brief(&before, &after),
+        ] {
+            assert!(report.starts_with(ComparisonFixture::NO_RISE), "{report}");
+            assert!(report.contains(row), "{report}");
+        }
     }
 
     #[test]
@@ -467,7 +482,7 @@ mod tests {
             ComparisonFixture::source(100),
         ]);
         let report = ComparisonFixture::report(&before, &after);
-        assert!(report.starts_with("No stage of any program rose more than 1%.\n"));
+        assert!(report.starts_with(ComparisonFixture::NO_RISE));
         assert!(
             report.contains("| inventory | source | 0 | 100 | new |"),
             "{report}"
@@ -479,7 +494,8 @@ mod tests {
         let results = ComparisonFixture::with_unmeasured(&[ComparisonFixture::expand(500_000)]);
         assert_eq!(
             ComparisonFixture::brief(&results, &results),
-            "These stages rose more than 1%, are missing, or could not be compared:\n\n\
+            "These stages rose more than 1% and by more than 0.01% of the program's \
+             instructions, are missing, or could not be compared:\n\n\
              - `orders` was not measured before\n\n\
              The base has no counters, so no counter is checked for growth.\n"
         );

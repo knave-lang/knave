@@ -1,0 +1,20 @@
+(defn add-defaults! (years)
+  (extend! years (vec 2021 2022)))
+
+(defn main ()
+  (local years (vec))
+  (extend! years (vec 2020))
+  (extend! years (range 2030 2032))
+  (add-defaults! years)
+  (prn (infer years) (sum years))
+  (local spans (vec))
+  (extend! spans
+           (the (vec (pair int bool))
+                (vec (pair 1 true))))
+  (push! spans (pair 2 false))
+  (prn spans)
+  (local names
+    (vec (str "ana") (str "bo")))
+  (local lent-names (vec))
+  (extend! lent-names names)
+  (prn (infer lent-names) lent-names names))

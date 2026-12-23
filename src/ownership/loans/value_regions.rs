@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use rustc_hash::FxHashMap;
 
 use super::capture_sets::CaptureSets;
-use super::held_value::HeldValue;
+use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
@@ -38,11 +38,20 @@ impl ValueRegions {
             .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
     }
 
+    pub fn sources(&self, binding: BindingId) -> impl Iterator<Item = HeldValue> + '_ {
+        self.sources.get(&binding).into_iter().flatten().copied()
+    }
+
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
+        self.layered(held).map(|(_, loan)| loan).collect()
+    }
+
+    pub fn layered<'h>(
+        &'h self,
+        held: &'h Holdings,
+    ) -> impl Iterator<Item = (LoanDepth, LoanId)> + 'h {
         held.loans()
             .chain(held.values().flat_map(|value| self.placed(value)))
-            .map(|(_, loan)| loan)
-            .collect()
     }
 
     fn layers_of(&self, binding: BindingId) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
@@ -53,9 +62,12 @@ impl ValueRegions {
     }
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
-        self.layers_of(value.binding())
+        Some(value.binding())
+            .filter(|_| value.role() == HeldRole::Value)
+            .into_iter()
+            .flat_map(|binding| self.layers_of(binding))
             .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
-            .filter_map(move |(depth, loan)| Some((value.placed(depth)?, loan)))
+            .filter_map(move |(depth, loan)| Some((value.placement().placed(depth)?, loan)))
     }
 
     fn grow(&mut self) -> bool {
@@ -99,7 +111,7 @@ mod tests {
 
     use super::ValueRegions;
     use crate::core::BindingId;
-    use crate::ownership::loans::held_value::HeldValue;
+    use crate::ownership::loans::held_value::{HeldRole, HeldValue};
     use crate::ownership::loans::holdings::{CaptureLoans, Holdings};
     use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_depth::LoanDepth;
@@ -146,6 +158,15 @@ mod tests {
             .merged(Holdings::from(LoanId::new(4)));
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&held).into_iter().collect();
         assert_eq!(loans, [LoanId::new(0), LoanId::new(4)]);
+    }
+
+    #[test]
+    fn the_result_of_a_closure_holds_no_loan_of_the_closure_itself() {
+        let mut regions = ValueRegions::default();
+        let closure = RegionFixture::value(1);
+        regions.flow_into(closure, &Holdings::from(LoanId::new(0)));
+        let result = Holdings::from(HeldRole::CallResult.of(closure));
+        assert!(regions.resolved().of_holdings(&result).is_empty());
     }
 
     #[test]

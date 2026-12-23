@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_summed_slice_index.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_summed_slice_index.knv:2:6:
+index out of bounds: the len is 2 but the index is 5
+exit code: 101

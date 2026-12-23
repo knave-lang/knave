@@ -1,0 +1,5 @@
+(use extra extra)
+(use shared shared)
+
+(defn main ()
+  (println (shared (extra))))

@@ -1,6 +1,6 @@
 # RFC 0065: No failure reaches rustc
 
-**Status:** Accepted
+**Status:** Superseded by 0090 in part: the location in a compiled panic's first line, and the harness ignoring that line. The rest is accepted.
 **Date:** 2026-11-09
 
 RFC numbers 0063 and 0064 are reserved for the program interpreter and for compiled crate bindings, whose designs are not yet in this folder.

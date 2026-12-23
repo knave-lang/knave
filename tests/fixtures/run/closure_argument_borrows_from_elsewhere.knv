@@ -1,0 +1,54 @@
+(def model (str "Leaf"))
+
+(def last-item
+  (rust "{0}.clone().last().unwrap()"
+    (where (a) (fn ((ref (iterator a))) a))))
+
+(def last-optional-item
+  (rust "{0}.unwrap().last().unwrap()"
+    (where (a)
+      (fn ((option (iterator a))) a))))
+
+(type chosen
+  (fn ((fn ((ref str)) (ref str)) (ref str))
+    (ref str)))
+
+(defn chosen (choose text) (choose text))
+
+(type visit-text
+  (where ('a)
+    (fn ((fn ((ref 'a str)) unit) (ref 'a str))
+      unit)))
+
+(defn visit-text (visit text) (visit text))
+
+(defn size-beside-a-local (make)
+  (let (name (str "Micra"))
+    (len (make (as-str name)))))
+
+(defn main ()
+  (let (years (vec 2019 2022)
+        separator (str " ")
+        words (split "Leaf Ariya" (as-str separator))
+        size (fn (make) (len (make)))
+        owned-size (fn (make) (len (make)))
+        same (fn ((name (ref str)))
+               (do
+                 (println (size-beside-a-local (fn (_) name)))
+                 name)))
+    (println (owned-size (fn ()
+                           (unwrap (max (map (iter years)
+                                          (fn (_) (ref model))))))))
+    (println (size (fn ()
+                     (unwrap (max (split "Leaf Ariya" (as-str separator)))))))
+    (println (size (fn () (last-item (ref words)))))
+    (println (size (fn ()
+                     (last-optional-item (some (split "Leaf Ariya"
+                                                      (as-str separator)))))))
+    (println (same "Leaf"))
+    (println (chosen (fn (text)
+                       (do (println (size (fn () text))) text))
+                     "Leaf"))
+    (visit-text (fn (text)
+                  (println (size (fn () text))))
+                "Leaf")))

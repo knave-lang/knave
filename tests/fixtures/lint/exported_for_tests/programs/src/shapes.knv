@@ -1,0 +1,12 @@
+(export implement-sizes size-of sized)
+
+(trait sized (size-of (fn (self) i64)))
+
+(defmacro implement-sizes (first first-measure second second-measure)
+  (template (do
+              (impl sized (unquote first)
+                (size-of (item)
+                  ((unquote first-measure) item)))
+              (impl sized (unquote second)
+                (size-of (item)
+                  ((unquote second-measure) item))))))

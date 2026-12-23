@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/item_of_an_open_subject.knv
 ---
 error[L0404]: `(option a)` does not implement `(shelved b)`
-  --> check/item_of_an_open_subject.knv:11:13
+  --> check/item_of_an_open_subject.knv:12:13
    |
-11 |   (shelved? (some count) item))
+12 |   (shelved? (some count) item))
    |             ^^^^^^^^^^^^ this needs `(shelved b)`
    |
    = note: run `knave doc L0404` for an explanation

@@ -2,9 +2,10 @@
 
 (derive point clone)
 
-(rust-type fmt-result "std::fmt::Result")
+(deftype fmt-result (rust "std::fmt::Result"))
 
-(rust-trait shown "std::fmt::Write"
+(deftrait shown
+  (rust "std::fmt::Write")
   (method write-str
     (fn ((mut self) (ref str)) fmt-result)))
 

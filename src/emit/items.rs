@@ -7,6 +7,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::EmissionWork;
 use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
+use super::expected_types::ExpectedTypes;
 use super::expressions::ExpressionEmitter;
 use super::field_trait_items::FieldTraitItems;
 use super::fragment::{Code, Fragment};
@@ -23,7 +24,6 @@ use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
-use super::open_literals::OpenLiterals;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
@@ -1364,7 +1364,10 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions(&self, module: ModuleId, value: &TypedExpr) -> ExpressionEmitter<'a> {
+    fn expressions<'v>(&self, module: ModuleId, value: &'v TypedExpr) -> ExpressionEmitter<'v>
+    where
+        'a: 'v,
+    {
         let reserved = self
             .plan
             .items_of(module)
@@ -1372,29 +1375,23 @@ impl<'a> ItemEmitter<'a> {
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let mut mutable = MutableLocals::of(value);
-        mutable.extend(
-            self.program
-                .ownership
-                .mutable_function_bindings
-                .iter()
-                .copied(),
-        );
+        let mutable_functions = &self.program.ownership.mutable_function_bindings;
+        mutable.extend(mutable_functions.iter().copied());
         let local_closures = LocalClosures::of(self.program, value);
         mutable.extend(local_closures.mutably_borrowed_arguments());
         let reused_locals = ReusedLocals::of(self.program, value);
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
         mutable.extend(changed);
-        ExpressionEmitter::new(
-            self.program,
-            self.plan,
-            self.types,
-            module,
-            LocalNames::new(reserved.collect::<Vec<String>>()),
-        )
-        .with_mutable_locals(mutable.into_set())
-        .with_local_closures(local_closures)
-        .with_reused_locals(reused_locals)
-        .with_open_literals(OpenLiterals::of(self.program, &self.generic_callees, value))
+        let locals = LocalNames::new(reserved.collect::<Vec<String>>());
+        ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
+            .with_mutable_locals(mutable.into_set())
+            .with_local_closures(local_closures)
+            .with_reused_locals(reused_locals)
+            .with_expected_types(ExpectedTypes::of(
+                self.program,
+                &self.generic_callees,
+                value,
+            ))
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {

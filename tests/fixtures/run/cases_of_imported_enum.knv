@@ -1,0 +1,5 @@
+(use cases_of_imported_enum/paint hue print-finishes)
+
+(defn main ()
+  (for-each (cases hue) prn)
+  (print-finishes))

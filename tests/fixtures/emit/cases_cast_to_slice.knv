@@ -1,0 +1,96 @@
+(defenum light
+  red
+  green)
+
+(defstruct board
+  :lights (ref (slice light)))
+
+(defenum panel
+  (lit (ref (slice light)))
+  dark)
+
+(type count-lights
+  (fn ((ref (slice light))) int))
+
+(defn count-lights (lights) (len lights))
+
+(type count-held
+  (fn ((option (ref (slice light)))) int))
+
+(defn count-held (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(def held-lights (some (cases light)))
+
+(defn choose (on)
+  (if on (some (cases light)) none))
+
+(defn matched (level)
+  (match level
+    (0 (cases light))
+    (_ (cases light))))
+
+(type pick
+  (fn (bool) (ref (slice light))))
+
+(defn pick (on)
+  (if on (cases light) (cases light)))
+
+(defstruct tally
+  :count int)
+
+(type tally-of
+  (fn ((ref (slice light))) tally))
+
+(defn tally-of (lights)
+  (new tally (:count (len lights))))
+
+(defn counted-in-a-field ()
+  (:count (tally-of (cases light))))
+
+(deftrait lamp-list
+  (shown-on
+    (fn ((ref self) (ref (slice light)))
+      int)))
+
+(impl lamp-list tally
+  (shown-on (self lights)
+    (+ (:count self) (len lights))))
+
+(defn coerced ()
+  (println (count-lights (cases light)))
+  (println (count-held (some (cases light))))
+  (let (shown (->board (cases light))
+        lit (panel/lit (cases light)))
+    (println (len (:lights shown)))
+    (match lit
+      ((panel/lit lights) (println (len lights)))
+      (panel/dark (println 0))))
+  (for-each (cases light) prn))
+
+(defn cast ()
+  (prn (cases light))
+  (let (lights (cases light)
+        held (some (cases light)))
+    (prn lights)
+    (println (count-held held)))
+  (let (matching (match 1
+                   (1 (cases light))
+                   (_ (cases light))))
+    (prn matching)))
+
+(defn main ()
+  (coerced)
+  (cast)
+  (println (count-held held-lights))
+  (println (count-held (choose true)))
+  (println (len (matched 0)))
+  (println (len (pick true)))
+  (println (counted-in-a-field))
+  (println (shown-on (tally-of (cases light))
+                     (cases light)))
+  (match panel/dark
+    ((panel/lit lights) (prn lights))
+    (panel/dark (println "dark"))))

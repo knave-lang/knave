@@ -1,0 +1,9 @@
+(defmacro after-a-nameless-enum (name)
+  (template (do
+              (enum)
+              (defenum (unquote name) (held int)))))
+
+(after-a-nameless-enum shelf)
+
+(defn main ()
+  (println (len (cases shelf))))

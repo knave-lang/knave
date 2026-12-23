@@ -1,0 +1,69 @@
+(use prelude/macros defmacro map-list module template)
+
+(use prelude/internal/enum-cases case-values
+                                 enum-definitions)
+
+(use prelude/internal/text-chunks element-placeholders)
+(use prelude/definers deftrait)
+(use prelude/types slice)
+(use code empty? first len string)
+
+(module
+  "Lists every case of a field-less enum.")
+
+(export cases)
+
+(defmacro cases (enum-name)
+  "Lists every case of an enum whose cases carry no fields.
+
+  The list is a `(ref (slice name))` in declaration order, and it allocates
+  nothing. An enum with a case that carries fields is an error.
+
+  ```
+  (defenum season
+    spring
+    summer
+    autumn)
+
+  (-> (cases season) copied collect)
+  => (vec season/spring season/summer season/autumn)
+  ```"
+  (local definitions (enum-definitions enum-name))
+  (if (empty? definitions)
+    (slice-of enum-name (quote (unlisted-cases)))
+    (case-slice enum-name
+                (case-values enum-name (first definitions)))))
+
+(def slice-of
+  (fn (enum-name slice-value)
+    (template ((rust "{0}"
+                 (fn ((ref (slice (unquote enum-name))))
+                   (ref (slice (unquote enum-name)))))
+               (unquote slice-value)))))
+
+(deftrait defenum-cases
+  (rust "crate::rt::DefenumCases")
+  (help "`cases` takes the name of an enum that a `defenum` defines, as in (defenum light red green) and (cases light)"))
+
+(def unlisted-cases
+  (rust "&[] as &[{item}]"
+    (where ('a (item defenum-cases))
+      (fn () (ref 'a (slice item))))))
+
+(def case-slice
+  (fn (enum-name values)
+    (if (empty? values)
+      (slice-of enum-name (quote (empty-slice)))
+      (template ((rust (unquote (slice-template (len values)))
+                   (fn ((splice (map-list values (fn (_value) enum-name))))
+                     (ref (slice (unquote enum-name)))))
+                 (splice values))))))
+
+(def empty-slice
+  (rust "&[] as &[{item}]"
+    (where ('a item)
+      (fn () (ref 'a (slice item))))))
+
+(def slice-template
+  (fn (count)
+    (string "&[" (element-placeholders count) "] as &[_]")))

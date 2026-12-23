@@ -247,6 +247,8 @@ mod tests {
             (type loud-of (fn ((ref loud)) (ref loud)))
             (defn loud-of (l) l)
             (defn dropping-constant () (local x (loud-of (->loud :size 1))) (:size x))
+            (defn written-block ()
+              (local x (the (ref file) (peek (make-file)))) (free x))
             (defn unreached-local ()
               (local x (do (local f (peek (make-file))) (println (free f)) \"s\")) (len x))
             (defn reached-local ()
@@ -376,6 +378,13 @@ mod tests {
     #[test]
     fn a_branch_keeps_the_temporary() {
         ReleaseFixture::assert_kept("branch");
+    }
+
+    #[test]
+    fn a_block_with_a_written_type_leaves_the_temporary_to_the_outer_names() {
+        let fixture = ReleaseFixture::new();
+        assert!(fixture.releases_when_unbound("written-block", ReleaseFixture::TEMPORARY));
+        assert!(!fixture.releases("written-block", ReleaseFixture::TEMPORARY));
     }
 
     #[test]

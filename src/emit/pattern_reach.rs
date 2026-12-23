@@ -121,31 +121,39 @@ impl<'r, 'p> PatternReach<'r, 'p> {
         }
         match &value.kind {
             TypedExprKind::Variant(variant, values, order) => {
-                let written = Self::position_of(values, child)?;
-                let declared = self.variant_parts(*variant)?;
-                declared
-                    .parameter_of(order.field_of(written))
-                    .map(|parameter| vec![parameter])
+                self.variant_parameter(*variant, order.field_of(Self::position_of(values, child)?))
             }
-            TypedExprKind::Struct(TypedStructExpr::New(built, fields)) => {
-                let written = Self::position_of(fields.iter().map(|(_, field)| field), child)?;
-                let definition = self.program.declarations.types().structs().get(*built)?;
-                let label = &fields[written].0.name;
-                let field = (definition.fields.iter()).position(|(name, _)| name == label)?;
-                let parameter = self.struct_parts(*built)?.parameter_of(field)?;
-                Some(vec![parameter])
+            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
+                let values = fields.iter().map(|(_, field)| field);
+                let label = &fields[Self::position_of(values, child)?].0;
+                self.field_parameter(owner, &label.name)
             }
             TypedExprKind::Call(callee, arguments) => {
-                let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = &callee.kind else {
-                    return None;
-                };
                 let values = arguments.iter().map(|argument| &argument.value);
-                let position = Self::position_of(values, child)?;
-                let scheme = &self.plan.definition(*callee)?.scheme;
-                UntiedArguments::result_parts_that_carry(scheme, position)
+                self.called_parameters(callee, Self::position_of(values, child)?)
             }
             _ => None,
         }
+    }
+
+    fn variant_parameter(self, variant: BindingId, field: usize) -> Option<Vec<usize>> {
+        let parameter = self.variant_parts(variant)?.parameter_of(field)?;
+        Some(vec![parameter])
+    }
+
+    fn field_parameter(self, owner: BindingId, label: &str) -> Option<Vec<usize>> {
+        let definition = self.program.declarations.types().structs().get(owner)?;
+        let field = (definition.fields.iter()).position(|(name, _)| name.as_ref() == label)?;
+        let parameter = self.struct_parts(owner)?.parameter_of(field)?;
+        Some(vec![parameter])
+    }
+
+    fn called_parameters(self, callee: &TypedExpr, position: usize) -> Option<Vec<usize>> {
+        let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = &callee.kind else {
+            return None;
+        };
+        let scheme = &self.plan.definition(*callee)?.scheme;
+        UntiedArguments::result_parts_that_carry(scheme, position)
     }
 
     fn position_of<'e>(

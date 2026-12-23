@@ -29,6 +29,11 @@
         find (fn (query) (prn (get ranks query))))
     (find (share 1))))
 
+(defn query-from-a-closure-by-a-written-number ()
+  (let (ranks (hash-map (the i64 1) 8)
+        find (fn (query) (prn (get ranks query))))
+    (find (share (the i64 1)))))
+
 (defn change-an-entry ()
   (local ranks (hash-map 1 3))
   (set! (at ranks (share 1)) 4)
@@ -38,4 +43,5 @@
   (query-numbers)
   (query-pairs)
   (query-from-a-closure)
+  (query-from-a-closure-by-a-written-number)
   (change-an-entry))

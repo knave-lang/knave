@@ -35,6 +35,7 @@ pub struct CargoTarget<'t> {
 }
 
 struct CargoReport<'m> {
+    shared_root: Option<&'m Path>,
     manifest: &'m CargoManifest<'m>,
     program_messages: Vec<String>,
     dependency_errors: Vec<String>,
@@ -84,7 +85,12 @@ impl<'w> CargoCompiler<'w> {
         self.write_crate(emitted, target)
             .map_err(|error| Self::environment("write the generated crate", &error))?;
         let output = self.run_cargo(target)?;
-        let report = CargoReport::read(&String::from_utf8_lossy(&output.stdout), &target.manifest);
+        let shared_root = self.shared_target.as_ref().map(SharedTarget::root);
+        let report = CargoReport::read(
+            &String::from_utf8_lossy(&output.stdout),
+            &target.manifest,
+            shared_root,
+        );
         self.finish_record(record, report.reported_units());
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
@@ -252,8 +258,9 @@ impl<'w> CargoCompiler<'w> {
 }
 
 impl<'m> CargoReport<'m> {
-    fn read(stdout: &str, manifest: &'m CargoManifest<'m>) -> Self {
+    fn read(stdout: &str, manifest: &'m CargoManifest<'m>, shared_root: Option<&'m Path>) -> Self {
         let mut report = Self {
+            shared_root,
             manifest,
             program_messages: Vec::new(),
             dependency_errors: Vec::new(),
@@ -291,21 +298,35 @@ impl<'m> CargoReport<'m> {
 
     fn add_artifact(&mut self, record: &Value) {
         if !self.is_program(record) {
-            self.units.extend(Self::artifact_units(record));
+            self.units.extend(self.artifact_units(record));
         }
         if let Some(built) = self.built_file(record) {
             self.built = Some(built);
         }
     }
 
-    fn artifact_units(record: &Value) -> Vec<String> {
+    fn artifact_units(&self, record: &Value) -> Vec<String> {
         let files = record["filenames"].as_array().into_iter().flatten();
-        let hashes: Vec<String> = files.filter_map(Self::unit_of).collect();
+        let shared: Vec<&Path> = files.filter_map(|file| self.shared_path(file)).collect();
+        if shared.is_empty() {
+            return Vec::new();
+        }
+        let hashes: Vec<String> = shared
+            .into_iter()
+            .filter_map(OutputName::unit_of)
+            .map(str::to_string)
+            .collect();
         if hashes.is_empty() {
             Self::package_name(record).into_iter().collect()
         } else {
             hashes
         }
+    }
+
+    fn shared_path<'p>(&self, path: &'p Value) -> Option<&'p Path> {
+        Path::new(path.as_str()?)
+            .strip_prefix(self.shared_root?)
+            .ok()
     }
 
     fn package_name(record: &Value) -> Option<String> {
@@ -318,11 +339,9 @@ impl<'m> CargoReport<'m> {
     }
 
     fn add_build_script_run(&mut self, record: &Value) {
-        self.units.extend(Self::unit_of(&record["out_dir"]));
-    }
-
-    fn unit_of(path: &Value) -> Option<String> {
-        OutputName::unit_of(Path::new(path.as_str()?)).map(str::to_string)
+        let output = self.shared_path(&record["out_dir"]);
+        self.units
+            .extend(output.and_then(OutputName::unit_of).map(str::to_string));
     }
 
     fn reported_units(&self) -> ReportedUnits {
@@ -372,7 +391,7 @@ impl<'m> CargoReport<'m> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use super::{CargoCompiler, CargoReport};
     use crate::build::shared_target::ReportedUnits;
@@ -381,16 +400,19 @@ mod tests {
     struct ReportFixture;
 
     impl ReportFixture {
-        const HASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#fake-json@1.0.0","target":{"name":"fake_json"},"filenames":["/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rlib","/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rmeta"],"executable":null}"#;
-        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer.so","/target/debug/deps/libanswer.rlib"],"executable":null}"#;
-        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/target/debug/deps/libshapes.so"],"executable":null}"#;
-        const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
-        const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/target/debug/app-11111111"],"executable":"/target/debug/app-11111111"}"#;
+        const ROOT: &str = "/cache-0123456789abcdef/target";
+        const CRATE_IN_A_USER_DIRECTORY: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/user-build/debug/deps/libanswer-cccccccccccccccc.rlib"],"executable":null}"#;
+        const HASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#fake-json@1.0.0","target":{"name":"fake_json"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rlib","/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rmeta"],"executable":null}"#;
+        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libanswer.so","/cache-0123456789abcdef/target/debug/deps/libanswer.rlib"],"executable":null}"#;
+        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libshapes.so"],"executable":null}"#;
+        const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/cache-0123456789abcdef/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
+        const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/cache-0123456789abcdef/target/debug/app-11111111"],"executable":"/cache-0123456789abcdef/target/debug/app-11111111"}"#;
 
         fn units(lines: &[&str]) -> ReportedUnits {
             let manifest =
                 CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
-            CargoReport::read(&lines.join("\n"), &manifest).reported_units()
+            CargoReport::read(&lines.join("\n"), &manifest, Some(Path::new(Self::ROOT)))
+                .reported_units()
         }
 
         fn some_units(lines: &[&str]) -> Vec<String> {
@@ -421,6 +443,12 @@ mod tests {
             ]),
             ["answer", "fake-shapes"]
         );
+    }
+
+    #[test]
+    fn a_report_leaves_out_a_crate_that_cargo_built_outside_the_shared_target() {
+        let units = ReportFixture::some_units(&[ReportFixture::CRATE_IN_A_USER_DIRECTORY]);
+        assert!(units.is_empty());
     }
 
     #[test]

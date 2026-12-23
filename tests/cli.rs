@@ -109,7 +109,7 @@ const CRASHING_RUSTC: &str =
     "#!/bin/sh\necho 'rustc crashed before reporting anything' >&2\nexit 101\n";
 const SILENT_RUSTC: &str = "#!/bin/sh\nexit 0\n";
 const INTERRUPTED_CARGO: &str = r#"#!/bin/sh
-echo '{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer-aaaaaaaaaaaaaaaa.rlib"],"executable":null}'
+printf '{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["%s/debug/deps/libanswer-aaaaaaaaaaaaaaaa.rlib"],"executable":null}\n' "$CARGO_TARGET_DIR"
 kill -INT $$
 "#;
 const INTERRUPTED_RUSTC: &str = "#!/bin/sh\nkill -INT $$\n";

@@ -1,0 +1,40 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn over-a-match-binder (cars other)
+  (local found (vec (:make (at cars 0))))
+  (println (:make other))
+  (match (get cars 1)
+    ((some c) (push! found (larger (:make c) (:make c))))
+    (none (do)))
+  found)
+
+(defn over-each-item (cars other)
+  (local found (vec (:make (at cars 0))))
+  (println (:make other))
+  (for-each (iter cars)
+    (fn (c)
+      (push! found
+             (larger (:make c) (:make c)))))
+  found)
+
+(defn over-a-called-parameter (c other)
+  (local found (vec (:make c)))
+  (println (:make other))
+  ((fn ((same (ref car)))
+     (push! found
+            (larger (:make same) (:make same))))
+   (ref c))
+  found)
+
+(defn main ()
+  (local cars
+    (vec (->car :make (str "Leaf") :year 2020)
+         (->car :make (str "Bolt") :year 2021)))
+  (local other (->car :make (str "Zoe") :year 2022))
+  (println (at (over-a-match-binder cars other) 1))
+  (println (at (over-each-item cars other) 2))
+  (println (at (over-a-called-parameter (at cars 0) other) 1)))

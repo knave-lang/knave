@@ -17,16 +17,16 @@ impl<'p> CopyFamilies<'p> {
             .iter()
             .flat_map(|reader| self.plan.copies().of(*reader));
         for key in copies.map(|copy| &copy.key) {
-            let (related, others): (Vec<_>, Vec<_>) = (families.into_iter())
-                .partition(|family| family.iter().any(|member| self.are_related(member, key)));
+            let (calling, others): (Vec<_>, Vec<_>) =
+                (families.into_iter()).partition(|family| self.calls(family, key));
             families = others;
-            let members = related.into_iter().flatten().chain([key.clone()]);
+            let members = calling.into_iter().flatten().chain([key.clone()]);
             families.push(members.collect());
         }
         families
     }
 
-    fn are_related(&self, left: &CopyKey, right: &CopyKey) -> bool {
-        self.plan.sites().calls(left, right) || self.plan.sites().calls(right, left)
+    fn calls(&self, family: &[CopyKey], called: &CopyKey) -> bool {
+        (family.iter()).any(|member| self.plan.sites().calls(member, called))
     }
 }

@@ -192,7 +192,6 @@ impl ReaderSurvey<'_> {
 
     fn awaits_a_call(&self, reader: &FieldReader) -> bool {
         self.definitions.copying.contains(&reader.binding)
-            && !self.plan.serves(reader.binding)
             && !self.misfits.contains(&reader.binding)
     }
 

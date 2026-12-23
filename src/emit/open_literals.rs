@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
+use super::array_numbers::ArrayNumbers;
 use super::bound_literal::BoundLiteral;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_annotation::LetAnnotation;
-use super::named_items::NamedItems;
 use super::rust_fallback::RustFallback;
 use super::type_anchor::TypeAnchor;
 use super::type_context::TypeContext;
@@ -87,7 +87,7 @@ impl OpenLiteralSearch<'_> {
     }
 
     fn array_numbers(&mut self, call: &TypedExpr) {
-        for number in NamedItems::new(self.program, self.callees.plan()).numbers(call) {
+        for number in ArrayNumbers::new(self.program, self.callees.plan()).of(call) {
             self.expr(number, TypeContext::Unknown);
         }
     }

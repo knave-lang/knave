@@ -1,0 +1,202 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def either
+  (rust "{0}.or({1})"
+    (where (a)
+      (fn ((option a) (option a)) (option a)))))
+
+(def twice
+  (rust "vec![{0}, {0}]"
+    (where ((a copy)) (fn (a) (vec a)))))
+
+(def boxed
+  (rust "Box::new({0})"
+    (where (a) (fn (a) (box a)))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def deep
+  (rust "&[&[{0}]]"
+    (where ('a a)
+      (fn (a)
+        (ref 'a (slice (ref 'a (slice a))))))))
+
+(def wrapped
+  (rust "Some(&{0})"
+    (where ('a a)
+      (fn (a) (option (ref 'a a))))))
+
+(def counted
+  (rust "<[_]>::len({0}) as i64"
+    (where ('a a)
+      (fn ((ref 'a (slice a))) int))))
+
+(defstruct (marked a)
+  :value a)
+
+(defstruct (tagged a)
+  :text (ref str)
+  :value a)
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type kept
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn kept (value) value)
+
+(type next (fn (int) int))
+
+(defn next (n) (+ n 1))
+
+(type of-owned (fn () int))
+
+(defn of-owned ()
+  (let (vectors (one (twice 1))
+        boxes (one (boxed 2))
+        structs (one (either (some (->marked 1)) none)))
+    (println (:value (->marked 3)))
+    (+ (len vectors)
+       (len boxes)
+       (len structs))))
+
+(type of-borrowing
+  (fn ((ref (vec int)) (ref int)) int))
+
+(defn of-borrowing (numbers number)
+  (let (structs (one (either (some (->tagged "a" 1)) none))
+        iterators (one (map (iter numbers) next))
+        vectors (one numbers)
+        references (one number)
+        shown (->tagged "b" 2))
+    (+ (len structs)
+       (len iterators)
+       (len vectors)
+       (len references)
+       (len (:text shown))
+       (:value shown))))
+
+(type of-literals (fn (bool) int))
+
+(defn of-literals (on)
+  (let (branches (one (if on (some 1) none)))
+    (len branches)))
+
+(type of-open-local (fn () int))
+
+(defn of-open-local ()
+  (let (open (either (some 1) none)
+        returned (same (some 1))
+        opened (one open)
+        items (one returned)
+        array (some (one 1))
+        arrays (one array))
+    (+ (len opened)
+       (len items)
+       (len arrays))))
+
+(type in-an-arm (fn (int) int))
+
+(defn in-an-arm (level)
+  (match level
+    (1
+     (local after (next level))
+     (local items (one after))
+     (len items))
+    (_ 0)))
+
+(type in-a-body (fn (int) int))
+
+(defn in-a-body (n)
+  (local after (next n))
+  (local items (one after))
+  (len items))
+
+(type beside-a-function
+  (fn (int (fn (int) int)) int))
+
+(defn beside-a-function (n change)
+  (let (items (one n))
+    (+ (len items) (change n))))
+
+(type of-returned-borrow (fn (int) int))
+
+(defn of-returned-borrow (n)
+  (let (add (fn (value) (+ value n))
+        borrows (one (same (ref add))))
+    (+ (len borrows) (add n))))
+
+(type borrowed (fn (int) int))
+
+(defn borrowed (n)
+  (let (add (fn (value) (+ value n))
+        held (ref (one add)))
+    (len (deref held))))
+
+(type lent (fn (int) int))
+
+(defn lent (n)
+  (let (add (fn (value) (+ value n)))
+    (match (wrapped (one add))
+      ((some functions) (len (deref functions)))
+      (none 0))))
+
+(type lent-in-a-pair (fn (int) int))
+
+(defn lent-in-a-pair (n)
+  (let (add (fn (value) (+ value n))
+        held (ref (pair (one add) 1)))
+    (match (deref held)
+      ((pair functions count) (+ (len functions) count)))))
+
+(type lent-to-a-function (fn () int))
+
+(defn lent-to-a-function ()
+  (let (held (kept (pair (one (fn (value) (+ value 1))) 1)))
+    (match held
+      ((pair functions count) (+ (len functions) count)))))
+
+(type below-a-plain-array (fn () int))
+
+(defn below-a-plain-array ()
+  (let (borrows (deep (ref (one 1)))
+        pairs (deep (pair (pick 1 2) 3)))
+    (+ (len borrows) (len pairs))))
+
+(type beside-a-nested-array
+  (fn (int (fn (int) int)) int))
+
+(defn beside-a-nested-array (n change)
+  (let (flat (one (one n))
+        nested (one (one (one (next 1)))))
+    (+ (len flat) (len nested) (change n))))
+
+(type passed (fn (int) int))
+
+(defn passed (n)
+  (counted (one (fn (value) (+ value n)))))
+
+(defn main ()
+  (println (of-owned))
+  (println (of-borrowing (ref (vec 1 2)) (ref 3)))
+  (println (of-literals true))
+  (println (of-open-local))
+  (println (in-an-arm 1))
+  (println (in-a-body 1))
+  (println (beside-a-function 1 next))
+  (println (of-returned-borrow 1))
+  (println (borrowed 1))
+  (println (lent 1))
+  (println (lent-in-a-pair 1))
+  (println (lent-to-a-function))
+  (println (below-a-plain-array))
+  (println (beside-a-nested-array 1 next))
+  (println (passed 1)))

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_arrays_of_one_type.knv
+---
+1
+1
+1
+1
+1
+1
+1
+5

@@ -40,10 +40,10 @@ impl<'p> HiddenCalls<'p> {
         if visited.contains(&(owner, index)) {
             return false;
         }
-        visited.push((owner, index));
         let Some((parameter, stored)) = self.stored_beside_the_parameter(owner, index) else {
             return false;
         };
+        visited.push((owner, index));
         (stored.into_iter()).any(|part| self.gives_to_a_function(part, parameter, visited))
     }
 

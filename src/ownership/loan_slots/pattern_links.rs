@@ -1,3 +1,5 @@
+use std::cell::LazyCell;
+
 use super::part_links::PartLinks;
 use super::place_links::PlaceLinks;
 use super::slot_links::SlotLinks;
@@ -13,10 +15,14 @@ pub struct PatternLinks<'r, 'p> {
 
 type BoundLinks<'w> = Vec<(&'w TypedBinder, SlotLinks)>;
 
-struct Matched {
-    ty: Type,
+struct Reached {
     links: PlaceLinks,
     behind_a_reference: bool,
+}
+
+struct Matched {
+    ty: Type,
+    reached: Reached,
 }
 
 impl<'r, 'p> PatternLinks<'r, 'p> {
@@ -30,12 +36,11 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
     }
 
     pub fn of<'w>(&self, pattern: &'w TypedPattern, matched: &Type) -> BoundLinks<'w> {
-        let matched = Matched {
-            ty: matched.clone(),
+        let reached = Reached {
             links: PlaceLinks::whole(),
             behind_a_reference: false,
         };
-        self.bound(pattern, matched)
+        self.bound(pattern, reached, &|| matched.clone())
     }
 
     pub fn to_binder(&self, taken: TakenPart, binder: BindingId) -> SlotLinks {
@@ -45,21 +50,35 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
             .map_or_else(SlotLinks::everywhere, |(_, links)| links)
     }
 
-    fn bound<'w>(&self, pattern: &'w TypedPattern, matched: Matched) -> BoundLinks<'w> {
+    fn bound<'w>(
+        &self,
+        pattern: &'w TypedPattern,
+        reached: Reached,
+        ty: &dyn Fn() -> Type,
+    ) -> BoundLinks<'w> {
         match &pattern.kind {
-            TypedPatternKind::Bind(binder) => vec![(binder, matched.bound_to(binder))],
+            TypedPatternKind::Bind(binder) => vec![(binder, reached.bound_to(binder))],
             TypedPatternKind::Variant(variant, parts) => {
-                let matched = self.unboxed(matched.referent(), *variant);
-                let payload = self.cases.payload_of(*variant, matched.arguments());
-                self.bound_parts(parts, |position| {
-                    let ty = payload.as_ref().and_then(|types| types.get(position));
-                    let links = self.parts.variant_links(*variant, position);
-                    matched.part(ty.cloned().unwrap_or_else(Type::unit), &links.reversed())
-                })
+                let matched = self.unboxed(Matched::behind_references(ty(), reached), *variant);
+                let payload =
+                    LazyCell::new(|| self.cases.payload_of(*variant, matched.arguments()));
+                self.bound_parts(
+                    parts,
+                    |position| {
+                        (matched.reached).part(&self.parts.variant_links(*variant, position))
+                    },
+                    |position| payload.as_ref()?.get(position).cloned(),
+                )
             }
             TypedPatternKind::Struct(structure, parts) => {
-                let matched = matched.referent();
-                self.bound_parts(parts, |position| self.field(&matched, *structure, position))
+                let matched = Matched::behind_references(ty(), reached);
+                self.bound_parts(
+                    parts,
+                    |position| {
+                        (matched.reached).part(&self.parts.field_links_at(*structure, position))
+                    },
+                    |position| self.field_type(&matched, *structure, position),
+                )
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => Vec::new(),
         }
@@ -68,12 +87,14 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
     fn bound_parts<'w>(
         &self,
         parts: &'w [TypedPattern],
-        part_at: impl Fn(usize) -> Matched,
+        reached_at: impl Fn(usize) -> Reached,
+        type_at: impl Fn(usize) -> Option<Type>,
     ) -> BoundLinks<'w> {
-        parts
-            .iter()
-            .enumerate()
-            .flat_map(|(position, part)| self.bound(part, part_at(position)))
+        (parts.iter().enumerate())
+            .flat_map(|(position, part)| {
+                let ty = || type_at(position).unwrap_or_else(Type::unit);
+                self.bound(part, reached_at(position), &ty)
+            })
             .collect()
     }
 
@@ -85,24 +106,21 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
         match arguments.first() {
             Some(content) if !is_the_enum && self.program.is_box(&matched.ty) => {
                 let ty = content.clone();
-                Matched { ty, ..matched }.referent()
+                Matched::behind_references(ty, matched.reached)
             }
             _ => matched,
         }
     }
 
-    fn field(&self, matched: &Matched, structure: BindingId, position: usize) -> Matched {
+    fn field_type(&self, matched: &Matched, structure: BindingId, position: usize) -> Option<Type> {
         let structs = self.program.declarations.types().structs();
-        let ty = structs.get(structure).and_then(|definition| {
-            let (_, field) = definition.fields.get(position)?;
-            Some(definition.instantiated(field, matched.arguments()))
-        });
-        let links = self.parts.field_links_at(structure, position);
-        matched.part(ty.unwrap_or_else(Type::unit), &links.reversed())
+        let definition = structs.get(structure)?;
+        let (_, field) = definition.fields.get(position)?;
+        Some(definition.instantiated(field, matched.arguments()))
     }
 }
 
-impl Matched {
+impl Reached {
     fn bound_to(self, binder: &TypedBinder) -> SlotLinks {
         if self.behind_a_reference && binder.ty.is_reference() {
             self.links.borrowed()
@@ -111,39 +129,38 @@ impl Matched {
         }
     }
 
-    fn referent(self) -> Self {
-        match self.ty {
-            Type::Ref(_, referent) => {
-                Self::behind(*referent, self.links.referent(ReferenceKind::Shared))
-            }
-            Type::Mut(_, referent) => {
-                Self::behind(*referent, self.links.referent(ReferenceKind::Mutable))
-            }
-            _ => self,
+    fn behind(self, kind: ReferenceKind) -> Self {
+        Self {
+            links: self.links.referent(kind),
+            behind_a_reference: true,
         }
     }
 
-    fn behind(referent: Type, links: PlaceLinks) -> Self {
+    fn part(&self, links: &SlotLinks) -> Self {
         Self {
-            ty: referent,
-            links,
-            behind_a_reference: true,
+            links: self.links.clone().part(&links.reversed()),
+            behind_a_reference: self.behind_a_reference,
         }
-        .referent()
+    }
+}
+
+impl Matched {
+    fn behind_references(ty: Type, reached: Reached) -> Self {
+        match ty {
+            Type::Ref(_, referent) => {
+                Self::behind_references(*referent, reached.behind(ReferenceKind::Shared))
+            }
+            Type::Mut(_, referent) => {
+                Self::behind_references(*referent, reached.behind(ReferenceKind::Mutable))
+            }
+            _ => Self { ty, reached },
+        }
     }
 
     fn arguments(&self) -> &[Type] {
         match &self.ty {
             Type::Named(_, arguments) => arguments,
             _ => &[],
-        }
-    }
-
-    fn part(&self, ty: Type, links: &SlotLinks) -> Self {
-        Self {
-            ty,
-            links: self.links.clone().part(links),
-            behind_a_reference: self.behind_a_reference,
         }
     }
 }

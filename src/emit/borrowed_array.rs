@@ -10,6 +10,7 @@ impl<'a> BorrowedArray<'a> {
     const BORROWING_METHODS: [&'static str; 9] = [
         "contains", "first", "get", "is_empty", "iter", "join", "last", "len", "windows",
     ];
+    const FULL_RANGE_INDEX: &'static str = "[..]";
     const ITERATING_METHOD: &'static str = "into_iter";
 
     pub fn new(code: &'a Code) -> Self {
@@ -46,14 +47,26 @@ impl<'a> BorrowedArray<'a> {
         })
     }
 
-    pub fn cast_to(&self, slice: &str) -> Option<Code> {
-        let is_array = self.is_one_borrow() && Self::without_borrow(&self.code.text()).is_some();
-        is_array.then(|| {
-            Code::joined_outside_delimiters(
-                vec![self.code.clone(), Code::atom(format!(" as {slice}"))],
-                Precedence::Operator,
-            )
-        })
+    pub fn cast_to(&self, slice: &str) -> Code {
+        self.followed_by(&format!(" as {slice}"), Precedence::Operator)
+    }
+
+    pub fn sliced(&self) -> Code {
+        self.followed_by(Self::FULL_RANGE_INDEX, Precedence::Prefix)
+    }
+
+    fn followed_by(&self, suffix: &str, precedence: Precedence) -> Code {
+        Code::joined_outside_delimiters(
+            vec![self.code.clone(), Code::atom(suffix.to_string())],
+            precedence,
+        )
+    }
+
+    pub fn is_array(&self) -> bool {
+        let text = self.code.text();
+        self.is_one_borrow()
+            && !text.ends_with(Self::FULL_RANGE_INDEX)
+            && Self::without_borrow(&text).is_some()
     }
 
     fn is_one_borrow(&self) -> bool {
@@ -85,10 +98,8 @@ mod tests {
                 .map(|code| code.text())
         }
 
-        fn cast(text: &str, precedence: Precedence) -> Option<String> {
-            BorrowedArray::new(&Code::with(text, precedence))
-                .cast_to("&[Light]")
-                .map(|code| code.text())
+        fn is_array(text: &str, precedence: Precedence) -> bool {
+            BorrowedArray::new(&Code::with(text, precedence)).is_array()
         }
 
         fn serves_as_slice_in(template: &str) -> bool {
@@ -148,20 +159,23 @@ mod tests {
     }
 
     #[test]
-    fn a_borrowed_array_is_cast_to_its_slice() {
-        assert_eq!(
-            ArrayFixture::cast("&[a, b]", Precedence::Prefix),
-            Some("&[a, b] as &[Light]".into())
-        );
+    fn a_borrowed_array_becomes_a_slice_by_a_cast_or_an_index() {
+        let code = Code::with("&[a, b]", Precedence::Prefix);
+        let array = BorrowedArray::new(&code);
+        assert!(array.is_array());
+        assert_eq!(array.cast_to("&[Light]").text(), "&[a, b] as &[Light]");
+        assert_eq!(array.sliced().text(), "&[a, b][..]");
     }
 
     #[test]
-    fn code_that_is_no_borrowed_array_is_not_cast() {
-        for text in ["&a", "&a[0]", "&[a].len()", "*[a]"] {
-            assert_eq!(ArrayFixture::cast(text, Precedence::Prefix), None, "{text}");
+    fn code_that_is_no_borrowed_array_is_not_one() {
+        for text in ["&a", "&a[0]", "&[a].len()", "*[a]", "&[a, b][..]"] {
+            assert!(!ArrayFixture::is_array(text, Precedence::Prefix), "{text}");
         }
-        let cast = ArrayFixture::cast("&[] as &[Never]", Precedence::Operator);
-        assert_eq!(cast, None);
+        assert!(!ArrayFixture::is_array(
+            "&[] as &[Never]",
+            Precedence::Operator
+        ));
     }
 
     #[test]

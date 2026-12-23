@@ -5,6 +5,7 @@ use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
 use super::let_annotation::LetAnnotation;
+use super::named_items::NamedItems;
 use super::rust_fallback::RustFallback;
 use super::type_anchor::TypeAnchor;
 use super::type_context::TypeContext;
@@ -55,7 +56,8 @@ impl OpenLiteralSearch<'_> {
             }
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, context),
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(callee, arguments, context)
+                self.call(callee, arguments, context);
+                self.array_numbers(expr);
             }
             TypedExprKind::Control(control) => self.controlled(expr, control, context),
             TypedExprKind::Struct(structure) => self.structure(structure, context),
@@ -81,6 +83,12 @@ impl OpenLiteralSearch<'_> {
     fn literal(&mut self, literal: &TypedExpr, number: &Number, context: TypeContext) {
         if context == TypeContext::Unknown && !RustFallback::gives(number, &literal.ty) {
             self.spans.insert(literal.span);
+        }
+    }
+
+    fn array_numbers(&mut self, call: &TypedExpr) {
+        for number in NamedItems::new(self.program, self.callees.plan()).numbers(call) {
+            self.expr(number, TypeContext::Unknown);
         }
     }
 

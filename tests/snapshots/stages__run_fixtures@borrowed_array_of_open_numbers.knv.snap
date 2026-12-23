@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_array_of_open_numbers.knv
+---
+2
+(some 1)
+2
+(some 1)
+(vec (some none) (some (some 3)))
+(vec (pair 1 none) (pair 2 (some 3)))
+(vec (some 1) none)
+(vec (vec none (some 2)))
+(vec 2 3)

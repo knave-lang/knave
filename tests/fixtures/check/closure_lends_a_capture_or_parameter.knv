@@ -61,4 +61,32 @@
   (println (through-block (ref years)))
   (println (through-assignment (ref years)))
   (match (through-struct (ref years))
-    ((pair kept other) (println kept other))))
+    ((pair kept other) (println kept other)))
+  (local name (str "Leaf"))
+  (local own (str "own"))
+  (local through-a-callback
+    (fn ((s (ref str)))
+      (unwrap-or-else (if (empty? s) none (some s))
+        (fn () (as-str own)))))
+  (println (through-a-callback (as-str name)))
+  (local after-an-inner-function
+    (fn ((items (ref (vec i64))))
+      (loop (held (at items 0)
+             turns 0)
+        (for-each (vec 1) (fn (n) (println n)))
+        (if (= turns 1)
+          held
+          (recur (at spare 0) 1)))))
+  (println (after-an-inner-function (ref years)))
+  (local through-a-store-in-a-loop
+    (fn ((items (ref (vec i64))))
+      (local found (vec (at items 0)))
+      (println (loop (held (at items 0)
+                      turns 0)
+                 (push! found held)
+                 (for-each (vec 1) (fn (n) (println n)))
+                 (if (= turns 1)
+                   0
+                   (recur (at spare 0) 1))))
+      (unwrap-or (pop! found) (at items 0))))
+  (println (through-a-store-in-a-loop (ref years))))

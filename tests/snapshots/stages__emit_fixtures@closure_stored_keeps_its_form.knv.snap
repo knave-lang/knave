@@ -33,12 +33,28 @@ fn taken_back() {
     }
 }
 
+fn show(text: &str) {
+    println!("{}", text)
+}
+
+fn renamed() {
+    let own = "own".to_string();
+    let first_name = |s: &'static str| s;
+    let other_name = first_name;
+    println!("{}", other_name("Leaf"));
+    match Some(show) {
+        Some(shown) => shown(own.as_str()),
+        None => println!("none"),
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     only_stored();
     called_by_a_template();
-    taken_back()
+    taken_back();
+    renamed()
 }
 
 mod rt {
@@ -216,4 +232,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_stored_keeps_its_form.knv"]; const ENCODED: &'static str = r"'$#I$J$#%J$'##7J$#%6'$#N$V$#&9'##I$W$#&4'##7^$#&/'##(_$#&&'$#7?#'0'##@F$#'9'##7G$#'/'##(H$#'&'$#I$J$#(J$'##7J$#(6'$#N$V$#+0'##7W$#)/'##(X$#)&'$#7?#,0'##@F$#,9'##7G$#,/'##(H$#,&'$*$%#$$')#J$K$#/H$'##F$K$#/4'$#7=#2''##(T$#0&'$)$%#.$'&#3B#52''#J$K$#6H$'##F$K$#64'$#<B#77'##7C$#72'$#.2#83###.8#8-'$#K$Q$#9A'##R$V$#9P$###R$_$#9H$'##K$`$#9@'##<a$#97'$#4D$#:.'$&()#8&'$.$%#4$'(#(3#=''##(5#=&'$#(<#>''##(>#>&'$#(2#?''##(4#?&'$)$%#<$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_stored_keeps_its_form.knv"]; const ENCODED: &'static str = r"'$#I$J$#%J$'##7J$#%6'$#N$V$#&9'##I$W$#&4'##7^$#&/'##(_$#&&'$#7?#'0'##@F$#'9'##7G$#'/'##(H$#'&'$#I$J$#(J$'##7J$#(6'$#N$V$#+0'##7W$#)/'##(X$#)&'$#7?#,0'##@F$#,9'##7G$#,/'##(H$#,&'$*$%#$$')#J$K$#/H$'##F$K$#/4'$#7=#2''##(T$#0&'$)$%#.$'&#3B#52''#J$K$#6H$'##F$K$#64'$#<B#77'##7C$#72'$#.2#83###.8#8-'$#K$Q$#9A'##R$V$#9P$###R$_$#9H$'##K$`$#9@'##<a$#97'$#4D$#:.'$&()#8&'$.$%#4$'&#7;#=/'##(<#=&'$%$%#<$'&#2C$#@1'$#K$L$#B<'##9L$#B('$#9C$#C$8'$#7A#D$0'##BH$#D$;'##7I$#D$/'##(J$#D$&'$#37#E$3'##.8#E$-'$#;@#F$7'##AD$#F$E$###AM$#F$='##;N$#F$6'$#4D$#G$.'$&()#E$&'$,$%#?$'(#(3#J$''##(5#J$&'$#(<#K$''##(>#K$&'$#(2#L$''##(4#L$&'$#(/#M$''##(1#M$&'$*$%#I$$"; }

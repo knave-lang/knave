@@ -8,6 +8,16 @@
   (rust "{0}.set({1})"
     (where (a) (fn ((ref (cell a)) a) unit))))
 
+(def count-all
+  (rust "{0}.count() as i64"
+    (fn ((iterator i64)) i64)))
+
+(def run-now
+  (rust "{0}()" (fn ((fn () unit)) unit)))
+
+(defn fresh-cell ((s (ref str)))
+  (cell-of s))
+
 (defn main ()
   (local name (str "Leaf"))
   (local xs (vec "x"))
@@ -21,4 +31,35 @@
   (local through-a-cell
     (fn ((s (ref str))) (put last s) s))
   (println (through-an-if (as-str name)))
-  (println (through-a-cell (as-str name))))
+  (println (through-a-cell (as-str name)))
+  (local through-a-pipeline
+    (fn ((s (ref str)))
+      (println (count-all (map (chars s) (fn (_letter) (len s)))))
+      s))
+  (println (through-a-pipeline (as-str name)))
+  (local kept (vec "kept"))
+  (local through-a-loop
+    (fn ((s (ref str)))
+      (local mine (vec s))
+      (loop (into (mut kept)
+             turn 0)
+        (if (< turn 1)
+          (recur (mut mine) (+ turn 1))
+          (println (len into))))
+      s))
+  (println (through-a-loop (as-str name)))
+  (local through-a-made-cell
+    (fn ((s (ref str)))
+      (local _made (fresh-cell s))
+      s))
+  (println (through-a-made-cell (as-str name)))
+  (local seen (vec "x"))
+  (local target (mut seen))
+  (local through-a-mut-local
+    (fn ((s (ref str))) (push! target s) s))
+  (println (through-a-mut-local (as-str name)))
+  (local through-a-written-callback
+    (fn ((s (ref str)))
+      (run-now (fn () (println s)))
+      s))
+  (println (through-a-written-callback (as-str name))))

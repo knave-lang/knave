@@ -19,7 +19,11 @@
   (local other
     (fn ((s (ref str))) (same-text s)))
   (local pick (if (empty? text) plain other))
-  (println (pick text)))
+  (println (pick text))
+  (local seen (vec "x"))
+  (local noted
+    (fn ((s (ref str))) (push! seen s) s))
+  (println (noted text)))
 
 (defn main ()
   (local line (str "a,b"))

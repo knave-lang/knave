@@ -137,3 +137,48 @@ error[L0512]: cannot pass a borrow of a local value to `through-struct`
    |
    = help: define `through-struct` with `defn`, where its result can borrow from its argument
    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-callback`
+  --> check/closure_lends_a_capture_or_parameter.knv:71:32
+   |
+65 |   (local name (str "Leaf"))
+   |          ---- this local is dropped when the function returns
+...
+68 |     (fn ((s (ref str)))
+   |          ------------- `through-a-callback` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+71 |   (println (through-a-callback (as-str name)))
+   |                                ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `through-a-callback` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `after-an-inner-function`
+  --> check/closure_lends_a_capture_or_parameter.knv:80:37
+   |
+ 4 |   (local years (vec 2019 2021))
+   |          ----- this local is dropped when the function returns
+...
+73 |     (fn ((items (ref (vec i64))))
+   |          ----------------------- `after-an-inner-function` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+80 |   (println (after-an-inner-function (ref years)))
+   |                                     ^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `after-an-inner-function` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-store-in-a-loop`
+  --> check/closure_lends_a_capture_or_parameter.knv:92:39
+   |
+ 4 |   (local years (vec 2019 2021))
+   |          ----- this local is dropped when the function returns
+...
+82 |     (fn ((items (ref (vec i64))))
+   |          ----------------------- `through-a-store-in-a-loop` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+92 |   (println (through-a-store-in-a-loop (ref years))))
+   |                                       ^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `through-a-store-in-a-loop` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

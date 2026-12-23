@@ -1,0 +1,11 @@
+(deftrait countable
+  (rust "std::iter::Iterator")
+  (method count (fn (self) usize))
+  (where (a) (iterator a)))
+
+(defn main ()
+  (local own (str "a,b"))
+  (local for-a-method
+    (fn ((s (ref str))) (split s ",")))
+  (println (the usize
+                (count (for-a-method (as-str own))))))

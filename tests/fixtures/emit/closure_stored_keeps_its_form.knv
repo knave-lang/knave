@@ -22,7 +22,21 @@
     ((some change) (println (change (as-str line))))
     (none (println "none"))))
 
+(defn show ((text (ref str)))
+  (println text))
+
+(defn renamed ()
+  (local own (str "own"))
+  (local first-name
+    (fn ((s (ref str))) s))
+  (local other-name first-name)
+  (println (other-name "Leaf"))
+  (match (some show)
+    ((some shown) (shown (as-str own)))
+    (none (println "none"))))
+
 (defn main ()
   (only-stored)
   (called-by-a-template)
-  (taken-back))
+  (taken-back)
+  (renamed))

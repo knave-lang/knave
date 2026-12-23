@@ -65,3 +65,28 @@ impl FunctionUses {
         self.sites.iter().filter(move |_| is_param)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::core::PrimitiveType;
+    use crate::types::function_uses_fixture::FunctionUsesFixture;
+    use crate::types::{GenericId, Type};
+
+    #[test]
+    fn a_called_function_is_not_unused() {
+        let uses = FunctionUsesFixture::new().called_with(Type::Primitive(PrimitiveType::U8));
+        assert!(!uses.is_unused());
+    }
+
+    #[test]
+    fn a_function_without_calls_is_unused() {
+        assert!(FunctionUsesFixture::new().called_with_each([]).is_unused());
+    }
+
+    #[test]
+    fn a_type_parameter_of_another_function_has_no_uses() {
+        let uses = FunctionUsesFixture::new().called_with(Type::Primitive(PrimitiveType::U8));
+        let of_another_function = GenericId::new(1);
+        assert!(uses.sited_uses(of_another_function).is_empty());
+    }
+}

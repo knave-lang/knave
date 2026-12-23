@@ -39,16 +39,29 @@ impl FunctionUsesFixture {
     }
 
     pub(super) fn called_with(&self, passed: Type) -> FunctionUses {
-        self.called_as(passed, Type::Primitive(PrimitiveType::Bool))
+        self.called_with_each([passed])
+    }
+
+    pub(super) fn called_with_each(&self, passed: impl IntoIterator<Item = Type>) -> FunctionUses {
+        let calls = (passed.into_iter())
+            .map(|passed| Self::call(passed, Type::Primitive(PrimitiveType::Bool)));
+        self.used_at(calls.collect())
     }
 
     pub(super) fn called_as(&self, passed: Type, result: Type) -> FunctionUses {
-        let site = UseSite {
+        self.used_at(vec![Self::call(passed, result)])
+    }
+
+    fn call(passed: Type, result: Type) -> UseSite {
+        UseSite {
             enclosing: BindingId::from_index(0),
             actual: Type::Function(ClosureKind::Fn, vec![passed], Box::new(result)),
             kind: UseKind::Call,
-        };
-        let mut uses = FunctionUses::new(self.target(), vec![site]);
+        }
+    }
+
+    fn used_at(&self, sites: Vec<UseSite>) -> FunctionUses {
+        let mut uses = FunctionUses::new(self.target(), sites);
         uses.resolve(|site, target| target.types_given(&site.actual));
         uses
     }

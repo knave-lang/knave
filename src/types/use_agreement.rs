@@ -108,4 +108,12 @@ mod tests {
         let uses = FunctionUsesFixture::new().called_with(type_parameter);
         assert!(!AgreementFixture::agrees_on(&uses));
     }
+
+    #[test]
+    fn a_use_of_a_type_parameter_disputes_a_concrete_use() {
+        let concrete = Type::Primitive(PrimitiveType::U8);
+        let type_parameter = Type::Generic(GenericId::new(1));
+        let uses = FunctionUsesFixture::new().called_with_each([concrete, type_parameter]);
+        assert!(!AgreementFixture::agrees_on(&uses));
+    }
 }

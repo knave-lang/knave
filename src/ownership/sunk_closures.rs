@@ -82,6 +82,7 @@ impl<'p, 'k> HostSearches<'p, 'k> {
             captures: self.captures,
             bound: self.owned_in(outermost, returning),
             outermost,
+            program: self.program,
             kinds: &self.kinds,
         }
     }
@@ -106,6 +107,7 @@ struct HostSearch<'p, 'k> {
     captures: MovedCaptures<'k>,
     bound: OwnedBindings<'k>,
     outermost: &'p TypedLambda,
+    program: &'k TypedProgram,
     kinds: &'k HelperKinds<'k>,
 }
 
@@ -115,7 +117,7 @@ impl<'p, 'k> HostSearch<'p, 'k> {
         if candidates.is_empty() {
             return FxHashMap::default();
         }
-        let changes = ReachableChanges::in_function(self.outermost);
+        let changes = ReachableChanges::in_function(self.outermost, self.program);
         candidates
             .into_iter()
             .filter(|(helper, _)| self.reads_the_same(helper, &changes))
@@ -131,7 +133,11 @@ impl<'p, 'k> HostSearch<'p, 'k> {
             .collect()
     }
 
-    fn reads_the_same(&self, helper: &HelperClosure<'p>, changes: &ReachableChanges<'p>) -> bool {
+    fn reads_the_same(
+        &self,
+        helper: &HelperClosure<'p>,
+        changes: &ReachableChanges<'p, 'k>,
+    ) -> bool {
         let closures = (self.closures.iter()).flat_map(|closure| closure.body.expressions());
         let changed = changes.made_by(closures.chain(helper.later_expressions()));
         !helper.captures_any(&changed) && self.kinds.only_reads(helper.binding)

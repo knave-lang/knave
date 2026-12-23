@@ -1,20 +1,26 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
-use super::loans::CaptureUses;
+use super::loans::BorrowHoldingTypes;
+use super::mutated_places::MutatedPlaces;
 use super::subtree::Subtree;
-use crate::core::{BindingId, ReferenceKind};
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use super::value_flows::ValueFlows;
+use crate::core::BindingId;
+use crate::types::{
+    ReturnedValues, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+};
 
-pub struct ReachableChanges<'p> {
-    bound: FxHashMap<BindingId, &'p TypedExpr>,
+pub struct ReachableChanges<'p, 'k> {
+    flows: ValueFlows<'p>,
+    holding: BorrowHoldingTypes<'k>,
+    returned: ReturnedValues<'k>,
 }
 
-impl<'p> ReachableChanges<'p> {
-    pub fn in_function(function: &'p TypedLambda) -> Self {
+impl<'p, 'k> ReachableChanges<'p, 'k> {
+    pub fn in_function(function: &'p TypedLambda, program: &'k TypedProgram) -> Self {
         Self {
-            bound: (function.body.let_bindings())
-                .map(|(binder, value)| (binder.binding, value))
-                .collect(),
+            flows: ValueFlows::in_function(function),
+            holding: BorrowHoldingTypes::new(program),
+            returned: ReturnedValues::new(program),
         }
     }
 
@@ -22,43 +28,34 @@ impl<'p> ReachableChanges<'p> {
         &self,
         expressions: impl Iterator<Item = &'p TypedExpr>,
     ) -> FxHashSet<BindingId> {
-        CaptureUses::in_expressions(self.run_by(expressions))
-            .into_iter()
-            .filter(|used| used.kind == ReferenceKind::Mutable)
-            .map(|changed| changed.place.root())
-            .collect()
-    }
-
-    fn run_by(&self, expressions: impl Iterator<Item = &'p TypedExpr>) -> Vec<&'p TypedExpr> {
-        let mut run: Vec<&TypedExpr> = expressions.collect();
-        let mut pending = run.clone();
+        let mut changed = FxHashSet::default();
         let mut reached = FxHashSet::default();
+        let mut pending: Vec<&TypedExpr> = expressions.collect();
         while let Some(next) = pending.pop() {
-            for value in self.values_named_in(next, &mut reached) {
-                run.extend(Self::closures_in(value));
-                pending.push(value);
+            for expr in Subtree::of(next) {
+                changed.extend(MutatedPlaces::roots_in(expr));
+                if let Some(holder) = self.holder(expr)
+                    && reached.insert(holder)
+                {
+                    pending.extend(self.values_of(holder));
+                }
             }
         }
-        run
+        changed
     }
 
-    fn values_named_in(
-        &self,
-        expr: &'p TypedExpr,
-        reached: &mut FxHashSet<BindingId>,
-    ) -> Vec<&'p TypedExpr> {
-        Subtree::of(expr)
-            .into_iter()
-            .filter_map(|expr| match expr.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(local),
-                _ => None,
-            })
-            .filter(|local| reached.insert(*local))
-            .filter_map(|local| self.bound.get(&local).copied())
-            .collect()
+    fn values_of(&self, holder: BindingId) -> impl Iterator<Item = &'p TypedExpr> {
+        self.flows
+            .into_holder(holder)
+            .flat_map(|value| self.returned.of_value(value))
     }
 
-    fn closures_in(value: &'p TypedExpr) -> impl Iterator<Item = &'p TypedExpr> {
-        (Subtree::of(value).into_iter()).filter(|expr| matches!(expr.kind, TypedExprKind::Fn(_)))
+    fn holder(&self, expr: &TypedExpr) -> Option<BindingId> {
+        match expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) if self.holding.include(&expr.ty) => {
+                Some(local)
+            }
+            _ => None,
+        }
     }
 }

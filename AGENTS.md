@@ -245,6 +245,8 @@ cargo test <narrowest test>
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
+| the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 

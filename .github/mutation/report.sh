@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s nullglob
-source .github/mutation/issue.sh
+source .github/issues/issue.sh
 source .github/mutation/shard-results.sh
+source .github/mutation/tested-commit.sh
 
 readonly SURVIVORS_HEADING='## Missed or timed out'
 readonly UNVIABLE_HEADING='## Functions whose only mutants were unviable'
@@ -12,14 +13,14 @@ readonly CHECK_INSTRUCTION='Check a box once a test covers the line or the code 
 
 main() {
   local issue previous found survivors unviable skipped invalid
-  issue=$(nightly_issue)
+  issue=$(issue_titled "$ISSUE_TITLE")
   previous=$(issue_body_text <<< "$issue")
   found=$(surviving_mutants)
   survivors=$(merged_lines "$(carried_survivors "$previous")" "$(printf '%s\n%s' "$found" "$(unfinished_mutants)")")
   unviable=$(merged_unchecked "$UNVIABLE_HEADING" "$previous" "$(functions_with_only_unviable_mutants)")
   skipped=$(merged_unchecked "$SKIPPED_HEADING" "$previous" "$(skipped_slices)")
   invalid=$(invalid_mutants)
-  publish "$(issue_number <<< "$issue")" "$(issue_body "$(tested_commit "$previous")" "$survivors" "$unviable" "$invalid" "$skipped")" "$survivors$unviable$invalid$skipped$(unfinished_shards)"
+  publish "$issue" "$(issue_body "$(tested_commit "$previous")" "$survivors" "$unviable" "$invalid" "$skipped")" "$survivors$unviable$invalid$skipped$(unfinished_shards)"
   require_every_shard_completed
   require_no_new_survivor "$previous" "$found"
 }
@@ -160,16 +161,16 @@ deferred_line() {
 }
 
 publish() {
-  local number=$1 body=$2 open_items=$3
-  if [[ -z $number ]]; then
-    number=$(gh issue create --title "$ISSUE_TITLE" --body "$body" | sed 's#.*/##')
+  local issue=$1 body=$2 open_items=$3
+  if [[ -z $issue ]]; then
+    issue=$(create_issue "$ISSUE_TITLE" "$body")
   else
-    gh issue edit "$number" --body "$body"
+    gh issue edit "$(issue_number <<< "$issue")" --body "$body"
   fi
   if [[ -n $open_items ]]; then
-    gh issue reopen "$number" 2>/dev/null || true
+    reopen_if_closed "$issue"
   else
-    gh issue close "$number" 2>/dev/null || true
+    close_if_open "$issue"
   fi
 }
 

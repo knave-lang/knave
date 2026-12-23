@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source .github/mutation/issue.sh
+source .github/issues/issue.sh
+source .github/mutation/tested-commit.sh
 
 readonly OLDEST_BASE='3 days ago'
 
 last_tested_commit() {
-  nightly_issue | issue_body_text | tested_commit_in
+  issue_titled "$ISSUE_TITLE" | issue_body_text | tested_commit_in
 }
 
 is_usable_base() {

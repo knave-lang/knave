@@ -90,6 +90,16 @@
           touch $out
         '';
 
+      workflowScripts =
+        pkgs: directory:
+        pkgs.runCommand "${directory}-scripts" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          cp -r ${./.github} .github
+          chmod -R u+w .github
+          patchShebangs .github/testing
+          bash .github/${directory}/test.sh
+          touch $out
+        '';
+
       macosReport =
         pkgs:
         pkgs.runCommand "macos-report" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -973,6 +983,7 @@
             self.packages.${system}.default;
         lint-clean = lintClean nixpkgs.legacyPackages.${system} self.packages.${system}.default;
         macos-report = macosReport nixpkgs.legacyPackages.${system};
+        mutation-scripts = workflowScripts nixpkgs.legacyPackages.${system} "mutation";
         source-format = sourceFormat nixpkgs.legacyPackages.${system} self.packages.${system}.default;
       });
     };

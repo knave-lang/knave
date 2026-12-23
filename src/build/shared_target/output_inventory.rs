@@ -83,7 +83,7 @@ impl OutputInventory {
     }
 
     fn add_profile(&mut self, profile: &ProfileDirectory) {
-        let profile_name = profile.name();
+        let profile_name = DirectoryEntries::name_of(profile.path());
         for path in profile.units() {
             self.add_unit(&profile_name, path);
         }
@@ -94,7 +94,7 @@ impl OutputInventory {
             self.add_temporary(path);
         }
         for data in profile.incremental_data() {
-            self.add_incremental_data(data);
+            self.add_incremental_data(&profile_name, &data);
         }
     }
 
@@ -125,16 +125,18 @@ impl OutputInventory {
         self.temporary_keys.insert(key);
     }
 
-    fn add_incremental_data(&mut self, data: IncrementalData) {
-        let key = data.path.to_string_lossy().into_owned();
-        let Some(unit) = data.unit else {
-            return self.group(&key).add_unmeasured(data.path);
-        };
-        self.group(&key).add_whole(data.path);
-        self.incremental_keys_by_unit
-            .entry(unit)
-            .or_default()
-            .insert(key);
+    fn add_incremental_data(&mut self, profile: &str, data: &IncrementalData) {
+        let key = data.path().to_string_lossy().into_owned();
+        let programs = data.programs(profile);
+        if programs.is_empty() && data.unit().is_none() {
+            return self.group(&key).add_unmeasured(data.path().to_path_buf());
+        }
+        self.group(&key).add_whole(data.path().to_path_buf());
+        self.claim(programs, &key);
+        if let Some(unit) = data.unit() {
+            let keys = self.incremental_keys_by_unit.entry(unit.to_string());
+            keys.or_default().insert(key);
+        }
     }
 
     fn claim(&mut self, programs: Vec<String>, key: &str) {

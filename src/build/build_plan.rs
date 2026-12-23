@@ -12,6 +12,7 @@ impl BuildPlan {
     const CARGO_RELEASE: [&str; 1] = ["--release"];
     const INCREMENTAL_IN_BUILD_DIRECTORY: [&str; 2] = ["-C", "incremental=incremental"];
     const INCREMENTAL_ON: &str = "1";
+    pub const DEBUG_DIRECTORY: &str = "debug";
     const MANIFEST_PROFILE: &str = "[profile.dev]\ndebug = false\n";
 
     pub fn new(profile: BuildProfile) -> Self {
@@ -35,7 +36,7 @@ impl BuildPlan {
 
     pub fn cargo_profile_directory(&self) -> &'static str {
         match self.profile {
-            BuildProfile::Debug => "debug",
+            BuildProfile::Debug => Self::DEBUG_DIRECTORY,
             BuildProfile::Release => "release",
         }
     }

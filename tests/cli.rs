@@ -1020,6 +1020,29 @@ exit 101
         Outcome::of(&mut command)
     }
 
+    fn assert_release_data_lives_as_long_as_its_project(self, environment: &[(&str, &Path)]) {
+        let build = |copy| {
+            self.build_in_a_copy_of_the_crates_with(copy, &["build", "--release"], environment)
+                .assert_exit_code(0);
+        };
+        let program_data = || {
+            let mut names = self.shared_names("release/incremental");
+            names.retain(|name| name.starts_with("app_"));
+            names
+        };
+        build("first-copy");
+        let first_data = program_data();
+        assert_eq!(first_data.len(), 1, "{first_data:?}");
+        Self::age(&self.shared_target().join("release/incremental"), 1);
+        build("first-copy");
+        assert_eq!(program_data(), first_data);
+        self.delete_directory("first-copy");
+        build("second-copy");
+        let second_data = program_data();
+        assert_eq!(second_data.len(), 1, "{second_data:?}");
+        assert_ne!(second_data, first_data);
+    }
+
     fn delete_directory(&self, name: &str) {
         fs::remove_dir_all(self.directory.join(name)).expect("the sandbox removes directories");
     }
@@ -12538,6 +12561,20 @@ fn a_user_choice_of_incremental_compilation_reaches_a_path_crate() {
     let data = sandbox.shared_names("release/incremental");
     assert_eq!(data.len(), 1, "{data:?}");
     assert!(data[0].starts_with("answer-"), "{data:?}");
+}
+
+#[test]
+fn a_cargo_config_file_makes_a_release_program_incremental_while_its_project_exists() {
+    Sandbox::admitted("crate_release_config")
+        .with_file(".cargo/config.toml", "[build]\nincremental = true\n")
+        .assert_release_data_lives_as_long_as_its_project(&[]);
+}
+
+#[test]
+fn a_cargo_profile_variable_makes_a_release_program_incremental_while_its_project_exists() {
+    let environment = [("CARGO_PROFILE_RELEASE_INCREMENTAL", Path::new("true"))];
+    Sandbox::admitted("crate_release_variable")
+        .assert_release_data_lives_as_long_as_its_project(&environment);
 }
 
 #[test]

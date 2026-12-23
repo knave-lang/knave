@@ -13,8 +13,8 @@ pub struct ProfileDirectory {
 impl ProfileDirectory {
     const FINGERPRINTS: &str = ".fingerprint";
     const CRATES: &str = "deps";
-    const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, Self::CRATES, "build"];
-    const INCREMENTAL_DATA: &str = "incremental";
+    pub const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, Self::CRATES, "build"];
+    pub const INCREMENTAL_DATA: &str = "incremental";
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
 
     pub fn under(target: &Path) -> Vec<Self> {
@@ -43,8 +43,8 @@ impl ProfileDirectory {
             .collect()
     }
 
-    pub fn name(&self) -> String {
-        DirectoryEntries::name_of(&self.path)
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     pub fn units(&self) -> Vec<PathBuf> {
@@ -73,9 +73,9 @@ impl ProfileDirectory {
         let invocations = CrateInvocations::of(&fingerprints);
         DirectoryEntries::of(&self.path.join(Self::INCREMENTAL_DATA))
             .into_iter()
-            .map(|path| IncrementalData {
-                unit: invocations.writer_of(&path).map(str::to_string),
-                path,
+            .map(|path| {
+                let writer = invocations.writer_of(&path).map(str::to_string);
+                IncrementalData::new(path, writer)
             })
             .collect()
     }

@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
+use super::program_records::ProgramRecords;
 use super::{ReportedUnits, SharedTarget};
 use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
@@ -52,12 +53,7 @@ impl SharedTargetFixture {
     }
 
     fn write_long_ago(&self, name: &str) {
-        let file = File::options()
-            .write(true)
-            .open(self.write(name))
-            .expect("the output opens");
-        file.set_modified(SystemTime::now() - Self::LONG_AGO)
-            .expect("the output takes a time");
+        Self::backdate(&self.write(name));
     }
 
     fn directory_of(&self, target_name: &str) -> PathBuf {
@@ -85,14 +81,31 @@ impl SharedTargetFixture {
     }
 
     fn record(&self, target_name: &str, directory: &Path, units: &[&str]) {
+        self.record_in(Self::PROFILE, target_name, directory, units);
+    }
+
+    fn record_in(&self, profile: &str, target_name: &str, directory: &Path, units: &[&str]) {
         let shared = SharedTarget::new(self.target());
         let record = shared
-            .start_record(Self::PROFILE, target_name, directory)
+            .start_record(profile, target_name, directory)
             .expect("the record is writable");
         let units: BTreeSet<String> = units.iter().map(|unit| unit.to_string()).collect();
         shared
             .finish_record(record, ReportedUnits::All(units))
             .expect("the record is writable");
+    }
+
+    fn build_incremental_release(&self, target_name: &str) -> PathBuf {
+        let directory = self.directory_of(target_name);
+        fs::create_dir_all(&directory).expect("the project is writable");
+        self.write("../release/.cargo-lock");
+        let data = format!(
+            "../release/incremental/{}-3dw4fop5ncnls",
+            target_name.replace('-', "_")
+        );
+        self.write_long_ago(&data);
+        self.record_in("release", target_name, &directory, &[]);
+        self.output(&data)
     }
 
     fn delete_project(&self, target_name: &str) {
@@ -181,6 +194,12 @@ impl SharedTargetFixture {
         self.build(Self::SECOND, Self::SECOND_UNIT);
     }
 
+    fn backdate(path: &Path) {
+        File::open(path)
+            .and_then(|entry| entry.set_modified(SystemTime::now() - Self::LONG_AGO))
+            .expect("the output takes a time");
+    }
+
     fn wait_for_a_later_time(&self) {
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -233,14 +252,12 @@ fn a_gone_project_leaves_no_record_once_a_newer_build_covers_its_dependencies() 
     );
     fixture.delete_project(SharedTargetFixture::FIRST);
     fixture.sweep();
-    let records = fs::read_dir(
-        fixture
-            .target()
-            .join(format!("{}-programs", Language::NAME)),
-    )
-    .expect("the records are readable")
-    .count();
-    assert_eq!(records, 1);
+    let programs: Vec<String> = ProgramRecords::under(&fixture.target())
+        .newest_first()
+        .iter()
+        .map(|record| record.program().to_string())
+        .collect();
+    assert_eq!(programs, ["debug-app_22222222"]);
 }
 
 #[test]
@@ -509,11 +526,7 @@ fn incremental_data_of_a_build_script_goes_with_the_programs_that_used_it() {
 fn an_old_temporary_directory_of_the_compiler_goes_and_a_new_one_stays() {
     let fixture = SharedTargetFixture::new("temporary");
     fixture.write_long_ago("deps/rustcDnDbc2/symbols.o");
-    File::open(fixture.output("deps/rustcDnDbc2"))
-        .and_then(|directory| {
-            directory.set_modified(SystemTime::now() - SharedTargetFixture::LONG_AGO)
-        })
-        .expect("the directory takes a time");
+    SharedTargetFixture::backdate(&fixture.output("deps/rustcDnDbc2"));
     fixture.write("deps/rmetaSRcF0H/full.rmeta");
     fixture.sweep();
     assert!(!fixture.output("deps/rustcDnDbc2").exists());
@@ -527,4 +540,40 @@ fn a_temporary_directory_of_the_compiler_counts_toward_the_limit() {
     fixture.write("deps/rmetaSRcF0H/full.rmeta");
     fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
     assert!(!fixture.holds_first());
+}
+
+#[test]
+fn incremental_data_of_a_release_program_stays_while_its_project_exists() {
+    let fixture = SharedTargetFixture::new("release_data_kept");
+    let data = fixture.build_incremental_release(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(data.exists());
+}
+
+#[test]
+fn incremental_data_of_a_release_program_goes_with_its_project() {
+    let fixture = SharedTargetFixture::new("release_data_gone");
+    let data = fixture.build_incremental_release(SharedTargetFixture::FIRST);
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!data.exists());
+}
+
+#[test]
+fn incremental_data_of_a_release_program_counts_toward_the_limit() {
+    let fixture = SharedTargetFixture::new("release_data_counted");
+    let data = fixture.build_incremental_release(SharedTargetFixture::FIRST);
+    fixture.sweep_to(SharedTargetFixture::FILE_BYTES as u64 - 1);
+    assert!(!data.exists());
+}
+
+#[test]
+fn incremental_data_that_an_earlier_version_left_for_a_debug_program_goes() {
+    let fixture = SharedTargetFixture::new("debug_data");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    let data = "incremental/app_11111111-3dw4fop5ncnls";
+    fixture.write_long_ago(data);
+    fixture.sweep();
+    assert!(fixture.holds_first());
+    assert!(!fixture.output(data).exists());
 }

@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/literal_default_type_parameter_beside_changed_vector.knv
 ---
 error[L0401]: mismatched types
-  --> check/literal_default_type_parameter_beside_changed_vector.knv:11:9
+  --> check/literal_default_type_parameter_beside_changed_vector.knv:10:9
    |
-11 |   (half x totals))
+10 |   (half x totals))
    |         ^ expected `float`, found `a`
    |
    = note: `x` defaulted to `float`, because `half` is called with `a` and with `float`

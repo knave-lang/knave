@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/literal_default_value_passed_on.knv
 ---
 error[L0401]: mismatched types
- --> check/literal_default_value_passed_on.knv:7:38
+ --> check/literal_default_value_passed_on.knv:8:38
   |
-7 |   (println (count (map (iter shorts) raise))))
+8 |   (println (count (map (iter shorts) raise))))
   |                                      ^^^^^ expected `i16`, found `int`
   |
   = note: `x` defaulted to `int`, because `raise` is called with `int` and passed as a value with `i16`

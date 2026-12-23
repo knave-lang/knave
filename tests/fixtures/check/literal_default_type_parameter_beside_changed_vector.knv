@@ -6,12 +6,10 @@
   (where ((a number floating)) (fn (a) a)))
 
 (defn go (x)
-  (local totals
-    (the (vec int) (vec 3)))
+  (local totals (the (vec int) (vec 3)))
   (half x totals))
 
 (defn main ()
-  (local totals
-    (the (vec int) (vec 3)))
+  (local totals (the (vec int) (vec 3)))
   (println (go 5.0))
   (println (half 2.5 totals)))

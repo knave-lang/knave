@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copied_bindings::CopiedBindings;
 use super::copy_key::CopyKey;
@@ -37,8 +37,8 @@ impl FieldCopies {
         self.plan.copying().contains(&reader)
     }
 
-    pub fn replaces(&self, reader: BindingId) -> bool {
-        self.by_key.keys().any(|key| key.reader == reader)
+    pub fn replaced(&self) -> FxHashSet<BindingId> {
+        self.by_key.keys().map(|key| key.reader).collect()
     }
 
     pub(in crate::types) fn copied(&self) -> &CopiedBindings {

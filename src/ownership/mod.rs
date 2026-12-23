@@ -398,7 +398,8 @@ impl OwnershipChecker {
             }
             _ => MoveReport::default(),
         };
-        for reader in ProgramDefinitions::new(program).replaced() {
+        let replaced = program.ownership.field_copies.replaced().into_iter();
+        for reader in replaced.filter_map(|reader| definitions.definition(reader)) {
             inferred_copies.extend(move_report(reader).inferred_copies);
         }
         for definition in ProgramDefinitions::new(program).judged() {

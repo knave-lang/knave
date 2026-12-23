@@ -27,11 +27,6 @@ impl<'p> ProgramDefinitions<'p> {
         self.judged_in(user_modules)
     }
 
-    pub fn replaced(&self) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {
-        let copies = &self.program.ownership.field_copies;
-        (self.iter()).filter(|definition| copies.replaces(definition.binding))
-    }
-
     pub fn find(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.iter().find(|definition| definition.binding == binding)
     }

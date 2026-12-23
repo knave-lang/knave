@@ -1,13 +1,18 @@
+use rustc_hash::FxHashSet;
+
 use super::field_copies::FieldCopies;
 use super::typed::{TypedDefinition, TypedModule};
+use crate::core::BindingId;
 
-pub struct JudgedDefinitions<'c> {
-    copies: &'c FieldCopies,
+pub struct JudgedDefinitions {
+    replaced: FxHashSet<BindingId>,
 }
 
-impl<'c> JudgedDefinitions<'c> {
-    pub fn new(copies: &'c FieldCopies) -> Self {
-        Self { copies }
+impl JudgedDefinitions {
+    pub fn new(copies: &FieldCopies) -> Self {
+        Self {
+            replaced: copies.replaced(),
+        }
     }
 
     pub fn of<'d>(
@@ -15,6 +20,6 @@ impl<'c> JudgedDefinitions<'c> {
         modules: impl IntoIterator<Item = &'d TypedModule>,
     ) -> impl Iterator<Item = &'d TypedDefinition> {
         (modules.into_iter().flat_map(|module| &module.definitions))
-            .filter(move |definition| !self.copies.replaces(definition.binding))
+            .filter(move |definition| !self.replaced.contains(&definition.binding))
     }
 }

@@ -1,0 +1,6 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn main ()
+  (local shorts (the (vec i16) (vec 3 7)))
+  (println (size 5))
+  (println (count (map (iter shorts) size))))

@@ -180,6 +180,7 @@ mod obligations;
 mod occurs_check;
 mod opaque_positions;
 mod open_annotations;
+mod open_body;
 mod open_call;
 mod open_collections;
 mod open_item_site;

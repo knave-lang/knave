@@ -1,18 +1,15 @@
 use rustc_hash::FxHashMap;
 
-use super::admissible::Admissible;
 use super::admissible_types::AdmissibleTypes;
-use super::literal_fit::LiteralFit;
 use super::literal_hold::LiteralHold;
 use super::literal_uses::LiteralUses;
-use super::open_numbers::OpenNumbers;
+use super::open_body::OpenBody;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::type_paster::TypePaster;
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, PrimitiveType};
-use crate::reader::NumberValue;
+use super::typed::TypedDefinition;
+use crate::core::PrimitiveType;
 
 pub(super) struct SuggestedSignature<'u, 'a> {
     definition: &'a TypedDefinition,
@@ -34,21 +31,37 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     pub(super) fn with_one_type(&self) -> PastedType {
-        let scheme = &self.definition.scheme;
-        let one_types: FxHashMap<GenericId, Type> = (scheme.params.iter())
+        let every_literal = self.one_types(|_| true);
+        self.pasted(&self.scheme_with(&every_literal))
+    }
+
+    pub(super) fn with_type_parameters(&self) -> Option<PastedType> {
+        let decided = self.one_types(|generic| !self.is_decided_by_an_argument(generic));
+        let scheme = self.with_literal_bounds(self.scheme_with(&decided));
+        let generics = (scheme.params.iter())
+            .map(|param| (param.id, param.clone()))
+            .collect();
+        let latest = self.program.latest;
+        let traits = latest.typed().declarations.traits().table();
+        OpenBody::new(self.definition, latest, &decided)
+            .accepts(&AdmissibleTypes::new(&generics, traits))
+            .then(|| self.pasted(&scheme))
+    }
+
+    pub(super) fn is_decided_by_an_argument(&self, generic: GenericId) -> bool {
+        match &self.definition.scheme.body {
+            Type::Function(_, parameters, _) => {
+                (parameters.iter()).any(|parameter| parameter.mentions(generic))
+            }
+            _ => false,
+        }
+    }
+
+    fn one_types(&self, takes_one_type: impl Fn(GenericId) -> bool) -> FxHashMap<GenericId, Type> {
+        (self.definition.scheme.params.iter())
+            .filter(|param| takes_one_type(param.id))
             .filter_map(|param| Some((param.id, self.one_type(param.id)?)))
-            .collect();
-        let params = (scheme.params.iter())
-            .filter(|param| !one_types.contains_key(&param.id))
-            .map(|param| GenericParam {
-                bounds: (param.bounds.iter())
-                    .map(|bound| bound.substituted(&one_types))
-                    .collect(),
-                ..param.clone()
-            })
-            .collect();
-        let body = scheme.body.substitute(&one_types);
-        self.pasted(params, body)
+            .collect()
     }
 
     fn one_type(&self, generic: GenericId) -> Option<Type> {
@@ -67,28 +80,33 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         (self.uses.concrete(generic)).find(|used| hold.fits(used))
     }
 
-    pub(super) fn with_type_parameters(&self) -> Option<PastedType> {
+    fn scheme_with(&self, one_types: &FxHashMap<GenericId, Type>) -> Scheme {
         let scheme = &self.definition.scheme;
-        let params: Vec<GenericParam> = (scheme.params.iter())
-            .map(|param| self.with_literal_bound(param))
+        let params = (scheme.params.iter())
+            .filter(|param| !one_types.contains_key(&param.id))
+            .map(|param| GenericParam {
+                bounds: (param.bounds.iter())
+                    .map(|bound| bound.substituted(one_types))
+                    .collect(),
+                ..param.clone()
+            })
             .collect();
-        let generics = (params.iter())
-            .map(|param| (param.id, param.clone()))
-            .collect();
-        let typed = self.program.latest.typed();
-        let admissible = AdmissibleTypes::new(&generics, typed.declarations.traits().table());
-        (typed.type_texts.value_and_operands_of(self.definition))
-            .all(|expr| self.accepts_type_parameters(expr, &admissible))
-            .then(|| self.pasted(params, scheme.body.clone()))
+        Scheme {
+            lifetimes: scheme.lifetimes.clone(),
+            params,
+            body: scheme.body.substitute(one_types),
+        }
     }
 
-    fn pasted(&self, params: Vec<GenericParam>, body: Type) -> PastedType {
-        let scheme = Scheme {
-            lifetimes: self.definition.scheme.lifetimes.clone(),
-            params,
-            body,
-        };
-        TypePaster::paste_scheme(self.program.display, &scheme)
+    fn pasted(&self, scheme: &Scheme) -> PastedType {
+        TypePaster::paste_scheme(self.program.display, scheme)
+    }
+
+    fn with_literal_bounds(&self, scheme: Scheme) -> Scheme {
+        let params = (scheme.params.iter())
+            .map(|param| self.with_literal_bound(param))
+            .collect();
+        Scheme { params, ..scheme }
     }
 
     fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
@@ -111,38 +129,5 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
             .collect();
         let traits = self.program.latest.typed().declarations.traits().table();
         traits.implemented_exactly_by(&accepted).map(Bound::plain)
-    }
-
-    fn accepts_type_parameters(&self, expr: &TypedExpr, admissible: &AdmissibleTypes<'_>) -> bool {
-        let numbers_fit = OpenNumbers::held_by(expr).fit_a_type_parameter(|number| {
-            Self::fits_every_type(number.value, &admissible.of(number.generic))
-        });
-        numbers_fit
-            && self.keeps_literal(expr)
-            && (expr.children().into_iter())
-                .all(|child| self.accepts_type_parameters(child, admissible))
-    }
-
-    fn keeps_literal(&self, expr: &TypedExpr) -> bool {
-        match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                *function == self.definition.binding || !self.passes_literal_on(*function, &expr.ty)
-            }
-            _ => true,
-        }
-    }
-
-    fn passes_literal_on(&self, function: BindingId, actual: &Type) -> bool {
-        (self.program.latest.uses_of(function))
-            .is_some_and(|entry| entry.target().gives_literal_a_type_parameter(actual))
-    }
-
-    fn fits_every_type(number: &NumberValue, admissible: &Admissible) -> bool {
-        match admissible {
-            Admissible::Unbounded => false,
-            Admissible::Open(types) | Admissible::Closed(types) => {
-                types.iter().all(|ty| LiteralFit::fits(number, ty))
-            }
-        }
     }
 }

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_option_result_passed_type_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_option_result_passed_type_parameter.knv:8:21
+  |
+8 | (defn go (x) (raise x))
+  |                     ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `raise` is called with `a` and with `u8`
+  = help: give `raise` a type parameter with a `type` signature, such as `(type raise (where ((a partial-eq number)) (fn (a) (option int))))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

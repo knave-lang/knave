@@ -148,15 +148,14 @@ impl<'a> LiteralSignature<'a> {
 
     fn result_default(&self) -> Option<ResultLiteralDefault> {
         let (generic, literal) = self.disagreeing_literal(self.result)?;
-        let follows_parameter =
-            (self.parameters.iter()).any(|parameter| parameter.mentions(generic));
-        if follows_parameter {
+        let suggested = self.suggested_signature();
+        if suggested.is_decided_by_an_argument(generic) {
             return None;
         }
         Some(ResultLiteralDefault {
             function: self.name_of(self.definition.binding),
             default: literal.default_type().names().shown().to_string(),
-            signature: self.suggested_signature().with_one_type(),
+            signature: suggested.with_one_type(),
             use_types: self.uses.shown(generic),
         })
     }

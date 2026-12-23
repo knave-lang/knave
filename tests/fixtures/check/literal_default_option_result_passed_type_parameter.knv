@@ -1,0 +1,12 @@
+(defn raise (x)
+  (if (= x 1) none (some 3)))
+
+(type go
+  (where ((a number))
+    (fn (a) (option int))))
+
+(defn go (x) (raise x))
+
+(defn main ()
+  (prn (go 5))
+  (prn (raise (the u8 5))))

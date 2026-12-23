@@ -1,0 +1,13 @@
+(defn size (x)
+  (if (= x 1)
+    2
+    (match (size 1) (2 3) (_ 4))))
+
+(type go
+  (where ((a number)) (fn (a) int)))
+
+(defn go (x) (size x))
+
+(defn main ()
+  (println (go 5))
+  (println (size (the u8 5))))

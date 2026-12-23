@@ -1,4 +1,7 @@
+use rustc_hash::FxHashMap;
+
 use super::open_number::OpenNumber;
+use super::ty::{GenericId, Type};
 use super::typed::{TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct OpenNumbers<'a> {
@@ -12,6 +15,13 @@ impl<'a> OpenNumbers<'a> {
             written: Self::written_in(expr),
             matched: Self::matched_in(expr),
         }
+    }
+
+    pub(super) fn without(mut self, decided: &FxHashMap<GenericId, Type>) -> Self {
+        let is_open = |number: &OpenNumber<'a>| !decided.contains_key(&number.generic);
+        self.written = self.written.filter(is_open);
+        self.matched.retain(is_open);
+        self
     }
 
     pub(super) fn all(&self) -> impl Iterator<Item = OpenNumber<'a>> {

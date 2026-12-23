@@ -16,8 +16,32 @@
 
 (defn relay (x) (total x))
 
+(type size
+  (where ((a partial-eq number))
+    (fn (a) int)))
+
+(defn size (x) (if (= x 1) 2 3))
+
+(type go
+  (where ((a number)) (fn (a) int)))
+
+(defn go (x) (size x))
+
+(type raise
+  (where ((a partial-eq number))
+    (fn (a) (option int))))
+
+(defn raise (x)
+  (if (= x 1) none (some 3)))
+
 (defn main ()
+  (local shorts (the (vec i16) (vec 3 7)))
   (println (labeled 5 "plums"))
   (println (labeled 7 true))
   (println (relay 5))
-  (println (total 55.5)))
+  (println (total 55.5))
+  (println (go 5))
+  (println (size (the u8 1)))
+  (println (count (map (iter shorts) size)))
+  (prn (raise (the u8 5)))
+  (prn (raise 1)))

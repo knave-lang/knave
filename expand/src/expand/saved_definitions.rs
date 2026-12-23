@@ -126,7 +126,7 @@ impl SavedDefinitions {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct PendingDefinitions {
     saved: SavedDefinitions,
     load_order: LoadOrder,

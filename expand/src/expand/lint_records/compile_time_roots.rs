@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 
+#[derive(Clone)]
 pub struct CompileTimeRoots {
     ran: FxHashSet<BindingId>,
     named: FxHashSet<BindingId>,

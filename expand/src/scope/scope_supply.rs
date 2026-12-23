@@ -1,6 +1,6 @@
 use super::Scope;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct ScopeSupply {
     next: usize,
 }

@@ -4,7 +4,7 @@ use super::top_level_lookup::TopLevelLookup;
 use crate::core::{BindingId, CoreModule, ExprKind, Lambda};
 use crate::modules::ModuleOrigin;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ShadowedNames {
     top_level_bindings: FxHashMap<BindingId, BindingId>,
 }

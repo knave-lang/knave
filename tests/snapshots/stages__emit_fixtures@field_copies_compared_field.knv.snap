@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_compared_field.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Film {
+    title: String,
+    tags: Vec<String>,
+}
+
+fn make_film(title: String, tags: Vec<String>) -> Film {
+    Film { title, tags }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Book {
+    title: i64,
+    tags: Vec<i64>,
+}
+
+fn make_book(title: i64, tags: Vec<i64>) -> Book {
+    Book { title, tags }
+}
+
+fn words() -> Vec<String> {
+    vec!["t".to_string()]
+}
+
+fn counts() -> Vec<i64> {
+    vec![1_i64, 2_i64]
+}
+
+fn is_titled_film(x: &Film, title: &String) -> bool {
+    x.title == *title
+}
+
+fn is_titled_book(x: &Book, title: i64) -> bool {
+    x.title == title
+}
+
+fn is_tagged_film(x: &Film, tags: &Vec<String>) -> bool {
+    x.tags == *tags
+}
+
+fn is_tagged_book(x: &Book, tags: &Vec<i64>) -> bool {
+    x.tags == *tags
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    let f = make_film("a".to_string(), words());
+    let b = make_book(4, counts());
+    println!("{}", is_titled_film(&f, &"b".to_string()));
+    println!("{}", is_titled_book(&b, 4));
+    println!("{}", is_tagged_film(&f, &words()));
+    println!("{}", is_tagged_book(&b, &counts()))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+}

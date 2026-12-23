@@ -40,7 +40,8 @@ impl<'p> CopyPlacement<'p> {
         let names = CopyName::new(self.program).of_each(&keys);
         (keys.into_iter().zip(copies).zip(names))
             .map(|((key, copy), rust_name)| {
-                let shared = SharedParameters::of(definitions[&key.reader], definitions[&copy]);
+                let shared =
+                    SharedParameters::new(&key).of(definitions[&key.reader], definitions[&copy]);
                 let placed = PlacedCopy {
                     reader: key.reader,
                     rust_name,

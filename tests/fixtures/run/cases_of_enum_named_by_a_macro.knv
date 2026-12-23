@@ -1,0 +1,56 @@
+(use cases_of_enum_named_by_a_macro/paint with-tint)
+
+(defmacro with-hidden (list-hidden)
+  (template (do
+              (defenum hidden
+                x
+                y
+                z)
+              (defn (unquote list-hidden) ()
+                (prn hidden/x)
+                (for-each (cases hidden) prn)))))
+
+(with-hidden list-hidden)
+
+(defenum shade
+  light
+  dark)
+
+(defmacro with-shade (list-both name)
+  (template (do
+              (defenum shade
+                light
+                dark
+                black)
+              (defn (unquote list-both) (shade)
+                (println shade)
+                (for-each (cases shade) prn)
+                (for-each (cases (unquote name)) prn)))))
+
+(with-shade list-shades shade)
+
+(defenum tint own)
+
+(with-tint list-tints tint)
+
+(defmacro two-enums (name list-both)
+  (template (do
+              (defenum (unquote name)
+                p
+                q)
+              (defenum pair-of
+                p
+                q
+                r)
+              (defn (unquote list-both) ()
+                (println (len (cases (unquote name))))
+                (println (len (cases pair-of)))))))
+
+(two-enums pair-of list-pairs)
+
+(defn main ()
+  (list-hidden)
+  (list-shades 7)
+  (list-tints)
+  (list-pairs)
+  (for-each (cases shade) prn))

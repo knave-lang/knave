@@ -1,0 +1,12 @@
+(use prelude/test doctest)
+
+(defenum season
+  spring
+  summer
+  autumn)
+
+(deftest cases-lists-an-enum-in-declaration-order
+  (assert (= (vec season/spring season/summer season/autumn)
+             (collect (copied (cases season))))))
+
+(doctest prelude/cases)

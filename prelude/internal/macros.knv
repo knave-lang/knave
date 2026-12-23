@@ -1,14 +1,14 @@
 (use code add-module-note concat distinct-leading-lines
-          empty? first len list list? module-notes nth
-          number-add number-lt number-sub rest string symbol
-          take)
+          empty? first len list list? located module-notes
+          nth number-add number-lt number-sub rest string
+          symbol symbol? take)
 
 (export add-docstring-note concat-all docstring-notes-of
         docstrings-key doctests-key documented-terms-key
         head-of map-count map-list module-docstring-notes
         module-docstrings-key note-docstring noted-term
-        reversed term-docstrings-key type-doc-key
-        value-doc-key value-docstring-note)
+        reversed scoped-form term-docstrings-key
+        type-doc-key value-doc-key value-docstring-note)
 
 (def map-list
   (fn (items function)
@@ -51,6 +51,15 @@
       joined
       (recur (concat joined (first lists))
              (rest lists)))))
+
+(def scoped-form
+  (fn (context form)
+    (if (symbol? form)
+      (located form (symbol context form))
+      (if (list? form)
+        (map-list form
+          (fn (item) (scoped-form context item)))
+        form))))
 
 (def docstrings-key (quote docstrings))
 

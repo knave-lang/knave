@@ -1,0 +1,30 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(defn counts () (vec 1 2))
+
+(defn main ()
+  (let (named (pick (some 1) none)
+        mixed (pick (pair 1 none) (pair 2 (some 3)))
+        texts (one (one "a")))
+    (println (+ (len named) (len mixed) (len texts))))
+  (let (amount 1
+        unnamed (one (fn (value) (+ value amount)))
+        iterators (one (iter (counts)))
+        kept (one (one (fn (value) (+ value amount)))))
+    (println (+ (len unnamed)
+                (len iterators)
+                (len kept))))
+  (let (held (some 1)
+        text (str "a" (len "bc"))
+        locals (one (one held))
+        borrowed (one (ref text)))
+    (println (+ (len locals) (len borrowed))))
+  (println (len (if (= (len "ab") 2) (one 1) (one 2)))))

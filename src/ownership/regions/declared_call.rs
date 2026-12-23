@@ -1,3 +1,4 @@
+use super::iterator_callees::IteratorCallees;
 use crate::types::{
     Bound, DefinitionTable, GenericId, GenericParam, MentionedGenerics, OpaqueTypes, PassedCall,
     SchemeBindings, TraitTable, Type, TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram,
@@ -8,6 +9,7 @@ pub(super) struct DeclaredCall<'d> {
     instantiated: &'d Type,
     traits: &'d TraitTable,
     opaque_types: OpaqueTypes<'d>,
+    takes_any_iterator: bool,
 }
 
 impl<'d> DeclaredCall<'d> {
@@ -25,6 +27,7 @@ impl<'d> DeclaredCall<'d> {
             instantiated: &call.callee.ty,
             traits: program.declarations.traits().table(),
             opaque_types: OpaqueTypes::new(program.declarations.types().rust_types()),
+            takes_any_iterator: IteratorCallees::of(program).include(call.callee),
         }
     }
 
@@ -42,21 +45,28 @@ impl<'d> DeclaredCall<'d> {
             return true;
         };
         let may_share_a_generic = !self.has_its_own_type(parameter);
-        self.meets_its_type(parameter, position)
+        self.may_need_more_than_an_iterator(parameter)
+            || self.meets_its_type(parameter, position)
             || (may_share_a_generic && self.shares_a_generic(parameter, position))
     }
 
     pub(super) fn joins_results_of(&self, position: usize) -> bool {
         match self.parameters().get(position) {
-            Some(Type::Function(_, inputs, result)) => {
+            Some(Type::Function(_, inputs, result)) if self.definition.is_some() => {
                 self.shares_a_generic(result, position)
                     || MentionedGenerics::of(result)
                         .into_ids()
                         .into_iter()
                         .any(|generic| inputs.iter().any(|input| input.mentions(generic)))
             }
-            _ => false,
+            _ => true,
         }
+    }
+
+    fn may_need_more_than_an_iterator(&self, parameter: &Type) -> bool {
+        self.definition.is_none()
+            && !self.takes_any_iterator
+            && self.opaque_types.appear_in(parameter)
     }
 
     fn meets_its_type(&self, parameter: &Type, position: usize) -> bool {
@@ -95,7 +105,7 @@ impl<'d> DeclaredCall<'d> {
 
     fn needs_a_lost_trait(&self, generic: GenericId) -> bool {
         let Some(definition) = self.definition else {
-            return false;
+            return true;
         };
         let bound_to = SchemeBindings::new(definition).of_parameter(self.instantiated, generic);
         (self.generics().iter())

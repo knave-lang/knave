@@ -11,6 +11,7 @@ mod covered_definition;
 mod declared_call;
 mod definition_stores;
 mod escaping_borrows;
+mod iterator_callees;
 mod joining_call;
 mod kept_borrow_rules;
 mod known_functions;

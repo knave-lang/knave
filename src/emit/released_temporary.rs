@@ -271,6 +271,7 @@ mod tests {
             (type same (where (t) (fn ((ref t)) (ref t))))
             (defn same (t) t)
             (defn item () (local x (same (ref (at (pages) 0)))) 1)
+            (defn lent-file () (local x (same (ref (make-file)))) 1)
             (defn read-item () (local x (same (at (pages) 0))) 1)
             (defn unreached-local ()
               (local x (do (local f (peek (make-file))) (println (free f)) \"s\")) (len x))
@@ -479,6 +480,7 @@ mod tests {
         assert!(fixture.releases_value("item", "(at (pages) 0)", names()));
         assert!(!fixture.releases_value("item", "(pages)", names()));
         assert!(!fixture.releases_value("read-item", "(at (pages) 0)", names()));
+        assert!(!fixture.releases_value("lent-file", "(make-file)", names()));
     }
 
     #[test]

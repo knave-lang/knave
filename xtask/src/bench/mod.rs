@@ -18,6 +18,7 @@ mod gated_counters;
 mod growth_change;
 mod growth_finding;
 mod growth_policy;
+mod growth_tolerance;
 mod header;
 mod history;
 mod instruction_gate;

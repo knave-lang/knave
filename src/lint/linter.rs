@@ -90,7 +90,7 @@ impl<'p> Linter<'p> {
     ) -> Result<DefinitionReach, RuleFailure> {
         DefinitionReach::of(self.program, &self.linted, &mut |binding, span| {
             self.is_kept(host, binding, span)
-                .map_err(|failure| rules.failure(failure, span, self.sources))
+                .map_err(|failure| rules.failure(failure, self.sources))
         })
     }
 
@@ -136,7 +136,7 @@ impl<'p> Linter<'p> {
     ) -> Result<(), RuleFailure> {
         let skipped = self
             .skipped_rules(rules, host, &target)
-            .map_err(|failure| rules.failure(failure, target.span(), self.sources))?;
+            .map_err(|failure| rules.failure(failure, self.sources))?;
         if !skipped.is_empty() {
             let warning = LintProblems::rule_skipped(&skipped, target.name(), target.span());
             host.report_warning(warning);

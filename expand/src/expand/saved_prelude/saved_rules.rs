@@ -59,7 +59,7 @@ impl SavedRules {
     }
 
     pub fn sources(&self) -> SourceMap {
-        let mut sources = SourceMap::default();
+        let mut sources = SourceMap::set_apart();
         LonePreludeModule::add_entry(&mut sources);
         sources.add_embedded(Box::new(self.sources));
         sources

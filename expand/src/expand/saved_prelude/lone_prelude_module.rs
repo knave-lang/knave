@@ -24,7 +24,7 @@ impl LonePreludeModule {
     }
 
     fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
-        let mut sources = SourceMap::default();
+        let mut sources = SourceMap::set_apart();
         Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
             panic!(
                 "{path} expands without problems, but it reports:\n{}",

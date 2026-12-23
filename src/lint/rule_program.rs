@@ -35,11 +35,11 @@ impl RuleProgram {
         ReadBack::new(bindings, self.saved.scopes_mut())
     }
 
-    pub fn failure(&self, problem: Diagnostic, asked: Span, program: &SourceMap) -> RuleFailure {
-        if problem.primary().span() == asked {
-            RuleFailure::of(problem, program)
-        } else {
+    pub fn failure(&self, problem: Diagnostic, program: &SourceMap) -> RuleFailure {
+        if problem.primary().span().source().is_set_apart() {
             RuleFailure::of(problem, &self.saved.sources())
+        } else {
+            RuleFailure::of(problem, program)
         }
     }
 
@@ -71,12 +71,13 @@ mod tests {
     use rustc_hash::FxHashMap;
 
     use super::RuleProgram;
-    use crate::core::{BindingArena, BindingId, Expr};
+    use crate::core::{BindingArena, BindingId, Builtin, Expr};
     use crate::expand::RuleGlobal;
+    use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
-    use crate::lint::problems::LintProblems;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
+    use crate::lint::spanned_forms::SpannedForms;
     use crate::reader::{Form, Symbol};
     use crate::source::{SourceId, SourceMap, Span};
 
@@ -89,6 +90,55 @@ mod tests {
                 Ok(RuleGlobal::Definition(definition)) => definition,
                 _ => panic!("the binding is a definition of the lint rules"),
             }
+        }
+    }
+
+    struct FailureFixture {
+        rules: RuleProgram,
+        source: ExpandedSource,
+        names: BoundNames,
+    }
+
+    impl FailureFixture {
+        fn new() -> Self {
+            Self {
+                rules: RuleProgram::of_built_prelude(),
+                source: ExpandedSource::expand("(def width 2)\n(def area width)"),
+                names: BoundNames::new(FxHashMap::default()),
+            }
+        }
+
+        fn definition(&self) -> Span {
+            self.source.span_of("(def area width)")
+        }
+
+        fn host(&self) -> RuleHost<'_> {
+            let program = self.source.program();
+            let facts = ProgramFacts {
+                names: &self.names,
+                bindings: &program.bindings,
+                origins: program.call_origins.as_ref(),
+                sources: self.source.sources(),
+            };
+            RuleHost::new(&self.rules, facts)
+        }
+
+        fn check(&self) -> Value {
+            self.host()
+                .global_value(self.rules.entries().check, self.definition())
+                .expect("the entry evaluates")
+        }
+
+        fn report_of(&self, function: &Value, arguments: [Form; 2]) -> String {
+            let mut host = self.host();
+            let span = self.definition();
+            let arguments = arguments.map(Value::Form).into();
+            let failed = Interpreter::new(&mut host, span, StepBudget::full())
+                .call(function, arguments, span)
+                .err()
+                .expect("the call fails");
+            let failure = self.rules.failure(failed, self.source.sources());
+            failure.report().to_string()
         }
     }
 
@@ -163,8 +213,7 @@ mod tests {
         let Err(problem) = rules.global(outside, entry.span()) else {
             panic!("no rule defines the binding");
         };
-        let asked = Span::new(SourceId::new(0), 0..0);
-        let failure = rules.failure(problem, asked, &SourceMap::default());
+        let failure = rules.failure(problem, &SourceMap::default());
         assert!(
             failure.report().contains("--> prelude/lint.knv:"),
             "{}",
@@ -173,16 +222,23 @@ mod tests {
     }
 
     #[test]
-    fn a_failure_at_the_asked_span_shows_the_program() {
-        let source = ExpandedSource::expand("(def one 1)");
-        let asked = source.span_of("one");
-        let problem = LintProblems::outside_rules(asked);
-        let failure = RuleProgram::of_built_prelude().failure(problem, asked, source.sources());
-        assert!(
-            failure.report().contains("--> fixture:1:6"),
-            "{}",
-            failure.report()
-        );
+    fn a_rule_that_fails_on_a_form_inside_the_linted_definition_shows_the_program() {
+        let fixture = FailureFixture::new();
+        let message = SpannedForms::string(&"too narrow".into(), fixture.definition());
+        let culprit = SpannedForms::symbol("width", fixture.source.span_of("width"));
+        let fail = Value::Builtin(Builtin::Fail);
+        let report = fixture.report_of(&fail, [message, culprit]);
+        assert!(report.contains("too narrow"), "{report}");
+        assert!(report.contains("--> fixture:2:11"), "{report}");
+    }
+
+    #[test]
+    fn a_failure_inside_a_rule_shows_the_rule() {
+        let fixture = FailureFixture::new();
+        let rule = SpannedForms::symbol("unused-binding", fixture.definition());
+        let no_table = SpannedForms::symbol("width", fixture.definition());
+        let report = fixture.report_of(&fixture.check(), [rule, no_table]);
+        assert!(report.contains("--> prelude/"), "{report}");
     }
 
     #[test]

@@ -10,6 +10,7 @@ pub struct SourceMap {
     files: SplicedList<OnceCell<SourceFile>>,
     line_starts: RefCell<FxHashMap<SourceId, LineStarts>>,
     embedded: Option<EmbeddedRange>,
+    first: SourceId,
 }
 
 struct EmbeddedRange {
@@ -18,6 +19,13 @@ struct EmbeddedRange {
 }
 
 impl SourceMap {
+    pub fn set_apart() -> Self {
+        Self {
+            first: SourceId::new(0).set_apart(),
+            ..Self::default()
+        }
+    }
+
     pub fn add(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
         let id = self.next_id();
         let text: String = text.into();
@@ -49,7 +57,7 @@ impl SourceMap {
     }
 
     pub fn next_id(&self) -> SourceId {
-        SourceId::new(self.files.len())
+        self.first.advanced_by(self.files.len())
     }
 
     pub fn file(&self, id: SourceId) -> &SourceFile {
@@ -214,6 +222,18 @@ mod tests {
             .expect("the text holds the line");
         let span = Span::new(fixture.enclosing, second_line..second_line);
         assert_eq!(fixture.sources.location(span), "geometry.knv:2:1");
+    }
+
+    #[test]
+    fn a_map_set_apart_shares_no_id_with_another_map() {
+        let id = SourceMap::default().add("geometry.knv", "(area 2 3)");
+        let mut apart = SourceMap::set_apart();
+        let first = apart.add("rules.knv", "(check)");
+        let second = apart.add("more-rules.knv", "(check)");
+        assert!(!id.is_set_apart());
+        assert!(first.is_set_apart() && second.is_set_apart());
+        assert_eq!(first.index(), id.index());
+        assert_eq!(apart.file(second).name(), "more-rules.knv");
     }
 
     #[test]

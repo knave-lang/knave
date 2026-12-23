@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/half_matched_in_a_borrowed_field_keeps_its_own_borrow.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_matched_in_a_borrowed_field_keeps_its_own_borrow.knv:13:9
+   |
+ 8 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+13 |   (set! y (str "c"))
+   |         ^ `y` changes here
+14 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

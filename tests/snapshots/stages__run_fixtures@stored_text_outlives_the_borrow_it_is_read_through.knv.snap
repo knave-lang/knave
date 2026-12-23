@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/stored_text_outlives_the_borrow_it_is_read_through.knv
+---
+Micra
+Leaf
+LeafAriya

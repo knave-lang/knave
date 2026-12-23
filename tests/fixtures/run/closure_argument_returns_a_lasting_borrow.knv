@@ -1,0 +1,89 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct plate
+  :label string)
+
+(def model (str "Leaf"))
+
+(trait labeled
+  (tagged
+    (fn ((ref self) (ref str)) car)))
+
+(impl labeled plate
+  (tagged (self label)
+    (let (show (fn (make) (make)))
+      (println (:label self))
+      (show (fn () (->car label 2024))))))
+
+(defn shared-parameter (left right flag)
+  (let (show (fn (make) (:year (make))))
+    (println (show (fn () (->car left 2019))))
+    (if flag (->car left 1) (->car right 2))))
+
+(defn stored-parameter! (cars name)
+  (let (show (fn (make) (:year (make))))
+    (println (show (fn () (->car name 2020))))
+    (push! cars (->car name 1))))
+
+(defn swapped-parameter (first-name second-name turns)
+  (let (show (fn (make) (:year (make))))
+    (println (show (fn () (->car first-name 1))))
+    (if (= turns 0)
+      0
+      (swapped-parameter second-name first-name (- turns 1)))))
+
+(defn from-the-argument (make)
+  (let (name (str "Ariya"))
+    (len (:make (make (as-str name))))))
+
+(defn passed-on (make) (from-the-argument make))
+
+(defn each (visit)
+  (visit "Leaf" 2021)
+  (visit "Ariya" 2022))
+
+(defn main ()
+  (let (show (fn (make) (:year (make)))
+        size (fn (make) (len (make)))
+        again (fn (make) (show make))
+        same (fn ((name (ref str)))
+               (do
+                 (println (show (fn () (->car name 2023))))
+                 name))
+        leaf (->car "Leaf" 2019)
+        borrowed (ref leaf)
+        makes (vec "Leaf" "Ariya")
+        cars (vec (->car "Leaf" 2019))
+        kept (vec))
+    (println (show (fn () (->car "Leaf" 2019))))
+    (println (show (fn () leaf)))
+    (println (size (fn () (:make leaf))))
+    (println (size (fn () (:make borrowed))))
+    (println (size (fn () (as-str model))))
+    (println (size (fn () (deref (at makes 1)))))
+    (println (again (fn () (->car "Leaf" 2020))))
+    (println (same "Leaf"))
+    (println (size (fn ()
+                     (let (own (->car "Micra" 1))
+                       (:make own)))))
+    (for-each (iter makes)
+      (fn (name)
+        (println (size (fn () (deref name))))))
+    (for-each (vec "Leaf" "Ariya")
+      (fn (name)
+        (println (size (fn () name)))))
+    (for-each (iter cars)
+      (fn (car)
+        (println (size (fn () (:make car))))))
+    (each (fn (name year)
+            (println name
+                     (show (fn () (->car "Leaf" year))))))
+    (println (from-the-argument (fn (name) (->car name 2019))))
+    (println (passed-on (fn (_) (->car "Micra" 2019))))
+    (println (:year (shared-parameter "Leaf" "Ariya" true)))
+    (stored-parameter! kept "Leaf")
+    (println (len kept))
+    (println (swapped-parameter "Leaf" "Ariya" 1))
+    (println (:year (tagged (->plate (str "K 2024")) "Leaf")))))

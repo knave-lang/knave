@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s nullglob
-source .github/mutation/issue.sh
+source .github/issues/issue.sh
 source .github/mutation/shard-results.sh
 
 readonly ISSUE_INTRODUCTION='Each comment below records one backfill slice of the nightly mutants: its range, its run, and the mutants that no test caught. Check a box once a test covers the line or the code is simplified.'
@@ -10,17 +10,17 @@ readonly FULL_COMMENT=slice-comment-full.md
 readonly COMMENT=slice-comment.md
 
 main() {
-  local number survivors
-  number=$(nightly_issue | issue_number)
-  if [[ -z $number ]]; then
-    number=$(gh issue create --title "$ISSUE_TITLE" --body "$ISSUE_INTRODUCTION" | sed 's#.*/##')
+  local issue survivors
+  issue=$(issue_titled "$ISSUE_TITLE")
+  if [[ -z $issue ]]; then
+    issue=$(create_issue "$ISSUE_TITLE" "$ISSUE_INTRODUCTION")
   fi
   survivors=$(surviving_mutants)
   slice_comment "$survivors" > "$FULL_COMMENT"
   fit_to_comment_limit "$FULL_COMMENT" > "$COMMENT"
-  gh issue comment "$number" --body-file "$COMMENT"
+  gh issue comment "$(issue_number <<< "$issue")" --body-file "$COMMENT"
   if [[ -n $survivors ]]; then
-    gh issue reopen "$number" 2>/dev/null || true
+    reopen_if_closed "$issue"
   fi
   if ! every_shard_completed; then
     fail "A mutation shard did not finish, so this slice is incomplete."

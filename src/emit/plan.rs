@@ -17,7 +17,9 @@ use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{
+    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram,
+};
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
@@ -32,6 +34,12 @@ pub struct EmitPlan<'p> {
     emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
+}
+
+impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        EmitPlan::definition(self, binding)
+    }
 }
 
 impl<'p> EmitPlan<'p> {

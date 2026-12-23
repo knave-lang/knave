@@ -244,6 +244,9 @@ cargo test <narrowest test>
 | a page of `docs/reference/` or its checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
+| `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
+| the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/macos/test.sh`, then `bash .github/mutation/test.sh`, in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
@@ -273,7 +276,7 @@ cargo test <narrowest test>
 
 **The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/` or `examples/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself.
 
-**A change is done when CI passes on its pull request.** The `cargo (macos-latest)` job runs only on pushes to `main`.
+**A change is done when CI passes on its pull request.** CI runs no check on macOS. The `macOS checks` workflow runs the macOS checks once a day on the head of `main`, on demand, and before each release, as `docs/pull-requests.md` says.
 
 ## Reference files
 

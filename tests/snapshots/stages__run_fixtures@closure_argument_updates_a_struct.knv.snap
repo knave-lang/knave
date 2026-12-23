@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_updates_a_struct.knv
+---
+3
+2019
+5
+5
+3
+3
+3
+3
+3
+3
+Leaf
+2025

@@ -7,12 +7,14 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod call_result_sources;
+mod call_ties;
 mod callee_parameters;
 mod callers;
 mod captured_move;
 mod changed_locals;
 mod changes;
 mod checks;
+mod closure_arguments;
 mod closure_marks;
 mod closure_value;
 mod constant_values;
@@ -22,7 +24,9 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod dropped_value;
+mod dropped_value_problems;
 mod escaping_lambdas;
+mod every_borrow_kept;
 mod field_read_use;
 mod function_value;
 mod function_values;
@@ -31,6 +35,8 @@ mod gate;
 mod held;
 mod held_view_arguments;
 mod inferred_modes;
+mod kept_borrows;
+mod kept_by_result;
 mod kept_call;
 mod kept_temporaries;
 mod kept_temporary_problems;
@@ -67,6 +73,7 @@ mod mutation;
 mod named_callee;
 mod names;
 mod needs_ownership_problems;
+mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
 mod owned_parameters;
@@ -82,6 +89,7 @@ mod pending_diagnostic;
 mod place_arguments;
 mod place_read;
 mod place_text;
+mod postponed_errors;
 mod problems;
 mod program_tables;
 mod promoted_constants;
@@ -105,6 +113,8 @@ mod returning;
 mod rewrite;
 mod shrinkable_functions;
 mod shrunk_parameters;
+mod signature_ties;
+mod signatures;
 mod slices;
 mod slots;
 mod stored;
@@ -119,6 +129,7 @@ mod update_order;
 mod usage;
 mod value_kinds;
 mod values;
+mod verdict;
 mod view_passing;
 mod whole_value_changes;
 mod worklist;
@@ -137,6 +148,7 @@ use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
+use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
 use copied_parameters::CopiedParameters;
 use copied_reads::CopiedMutReads;
@@ -170,28 +182,39 @@ pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
+pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use regions::RegionRecord;
+pub use signatures::{
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
+    TraitMethodElisions,
+};
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
+pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
 
 struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
+    postponed: Diagnostics,
     warnings: Diagnostics,
 }
 
 impl OwnershipFindings {
-    fn enforced(mut self, program: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         if self.refusals.has_errors() {
+            self.refusals.extend(self.postponed);
             self.refusals.extend(self.warnings);
-        } else {
-            program.warnings.extend(self.warnings);
+            return Err(self.refusals);
         }
-        self.refusals.into_result(self.inferred_copies)
+        program.warnings.extend(self.warnings);
+        Ok(OwnershipVerdict {
+            inferred_copies: self.inferred_copies,
+            postponed: self.postponed,
+        })
     }
 
     fn waived(self, program: &mut TypedProgram) -> InferredCopies {
@@ -201,7 +224,7 @@ impl OwnershipFindings {
 }
 
 impl OwnershipChecker {
-    pub fn check(program: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         Self::findings(program).enforced(program)
     }
 
@@ -333,6 +356,7 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
+        let postponed = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -351,6 +375,7 @@ impl OwnershipChecker {
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics.distinct(),
+            postponed: postponed.into_iter().collect(),
             warnings: ChangingFunctionNames::check(program).distinct(),
         }
     }

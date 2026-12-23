@@ -1,0 +1,22 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn over-a-created-value ()
+  (local kept (vec))
+  (match (->car :make (str "Leaf") :year 2020)
+    (c (push! kept (larger (:make c) (:make c)))))
+  (println (len kept)))
+
+(defn over-a-moved-local ()
+  (local owned (->car :make (str "Leaf") :year 2020))
+  (local kept (vec))
+  (match owned
+    (c (push! kept (larger (:make c) (:make c)))))
+  (println (len kept)))
+
+(defn main ()
+  (over-a-created-value)
+  (over-a-moved-local))

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_keeps_a_call_over_a_match_binder_that_owns_its_value.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/vector_keeps_a_call_over_a_match_binder_that_owns_its_value.knv:10:28
+   |
+10 |     (c (push! kept (larger (:make c) (:make c)))))
+   |      - this owns the value ^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/vector_keeps_a_call_over_a_match_binder_that_owns_its_value.knv:10:38
+   |
+10 |     (c (push! kept (larger (:make c) (:make c)))))
+   |      - this owns the value           ^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/vector_keeps_a_call_over_a_match_binder_that_owns_its_value.knv:17:28
+   |
+17 |     (c (push! kept (larger (:make c) (:make c)))))
+   |      - this owns the value ^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/vector_keeps_a_call_over_a_match_binder_that_owns_its_value.knv:17:38
+   |
+17 |     (c (push! kept (larger (:make c) (:make c)))))
+   |      - this owns the value           ^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation

@@ -162,11 +162,7 @@ impl<'p> BodyNeeds<'p> {
         if NeedTarget::named_by(callee).is_some() {
             return self.calls.called(callee, passed);
         }
-        let held = self.visit(callee);
-        match &callee.kind {
-            TypedExprKind::Fn(_) => held,
-            _ => EmittedCalls::called_as_checked(&held, passed),
-        }
+        EmittedCalls::called_as_checked(&self.visit(callee), passed)
     }
 
     fn visit_borrow(&mut self, kind: ReferenceKind, lent: &TypedExpr) -> Type {
@@ -276,5 +272,43 @@ impl<'p> BodyNeeds<'p> {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Implementations;
+    use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget};
+    use crate::types::ty::Type;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct BodyFixture;
+
+    impl BodyFixture {
+        fn passed_to_same(argument: &str) -> Type {
+            let typed = TypedProgramFixture::new(&format!(
+                "(defn same (value) value)
+                 (defn caller (v) (println (same {argument})))
+                 (defn main () (caller 1))"
+            ));
+            let program = typed.program();
+            let implementations = Implementations::new(program);
+            let types = AggregateTypes::new(program);
+            let calls = EmittedCalls::new(program, &implementations);
+            let needs = BodyNeeds::new(types, LentPlaces::new(program), calls)
+                .of(typed.definition_value("caller"));
+            let is_same = |target: &NeedTarget| match target {
+                NeedTarget::Definition(binding) => program.bindings.get(*binding).name() == "same",
+                _ => false,
+            };
+            let mut needs = needs.iter().filter(|need| is_same(need.target()));
+            let need = needs.next().expect("the caller uses `same`");
+            need.ty().parameters().expect("`same` is a function")[0].clone()
+        }
+    }
+
+    #[test]
+    fn a_text_literal_is_passed_as_a_reference() {
+        assert!(BodyFixture::passed_to_same("\"a\"").is_reference());
     }
 }

@@ -77,6 +77,16 @@ mod tests {
             ))
         }
 
+        fn reports_a_tag_of(value: &str) -> bool {
+            Self::reports(&format!(
+                "(trait growing (depth (fn ((ref self)) int)))
+                 (defstruct (tag a) :value a)
+                 (defn copy-of (value) (clone value))
+                 (impl growing (tag a) (depth (t) (depth (->tag {value}))))
+                 (defn main () (println (depth (->tag 1))))"
+            ))
+        }
+
         fn reports(source: &str) -> bool {
             let typed = TypedProgramFixture::new(source);
             EndlessInstantiationCheck::problem_in(typed.program()).is_some()
@@ -128,5 +138,16 @@ mod tests {
         let small = "(twice (twice (twice (twice 1))))";
         let large = format!("(twice (twice (twice (twice {small}))))");
         assert!(!CheckFixture::reports_growing(&format!("(->tag {large})")));
+    }
+
+    #[test]
+    fn growth_through_a_lambda_is_not_shown_if_the_call_passes_a_named_function() {
+        let lambda = "(fn (action value) (println (action 1)) value)";
+        let applied = |callee: &str, action: &str| format!("({callee} {action} (:value t))");
+        let held = |action: &str| format!("(let (g {lambda}) {})", applied("g", action));
+        for call in [applied(lambda, "copy-of"), held("copy-of")] {
+            assert!(!CheckFixture::reports_a_tag_of(&call));
+        }
+        assert!(CheckFixture::reports_a_tag_of(&held("(fn (n) (+ n 1))")));
     }
 }

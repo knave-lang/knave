@@ -1,0 +1,19 @@
+(deftrait releaser
+  (rust "core::ops::Drop")
+  (method release (fn ((mut self)) unit)))
+
+(defstruct session
+  :name string)
+
+(impl destructor session
+  (drop (self)
+    (println "closed " (:name self))))
+
+(defn close! ((opened (mut session)))
+  (drop opened))
+
+(defn hand-over (sessions) (for-each sessions drop))
+
+(defn let-go! (item) (release item))
+
+(defn main () (do))

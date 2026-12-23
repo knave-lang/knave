@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::obligations::Implementor;
 use super::obligations::{ImplementorMatch, PatternMatch};
+use super::rebuilt_type::RebuiltType;
 use super::ty::Type;
 use crate::core::BindingId;
 
@@ -92,27 +93,9 @@ impl ProjectionTable {
     }
 
     pub fn normalize_deep(&self, shown: &Type) -> Type {
-        let normalized = match shown {
-            Type::Named(binding, arguments) => Type::Named(*binding, self.normalize_all(arguments)),
-            Type::Function(kind, parameters, result) => Type::Function(
-                *kind,
-                self.normalize_all(parameters),
-                Box::new(self.normalize_deep(result)),
-            ),
-            Type::Ref(lifetime, inner) => {
-                Type::Ref(*lifetime, Box::new(self.normalize_deep(inner)))
-            }
-            Type::Mut(lifetime, inner) => {
-                Type::Mut(*lifetime, Box::new(self.normalize_deep(inner)))
-            }
-            other => other.clone(),
-        };
+        let normalized = RebuiltType::with_each_part(shown, |part| self.normalize_deep(part));
         self.normalize(&normalized)
             .map_or(normalized, |value| self.normalize_deep(&value))
-    }
-
-    fn normalize_all(&self, shown: &[Type]) -> Vec<Type> {
-        shown.iter().map(|part| self.normalize_deep(part)).collect()
     }
 
     pub fn awaits_owner(&self, projected: &Type, candidate: &Type) -> bool {

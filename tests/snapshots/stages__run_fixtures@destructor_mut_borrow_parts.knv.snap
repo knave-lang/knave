@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_mut_borrow_parts.knv
+---
+hold
+hold
+2
+held
+4
+lender
+4
+slot

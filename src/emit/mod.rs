@@ -5,7 +5,6 @@ mod assigned_in_place;
 mod bound_before;
 mod bound_literal;
 mod bound_value;
-mod box_position;
 mod call_order;
 mod called_templates;
 mod callee_definitions;
@@ -86,6 +85,8 @@ mod panic_locations;
 mod panic_range;
 mod panic_span_encoding;
 mod panic_span_table;
+mod pattern_parts;
+mod pattern_place;
 mod pattern_shape;
 mod plan;
 mod planned_definitions;
@@ -147,7 +148,7 @@ pub use writer::SpanMap;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::ReachSearch;
 use crate::source::{SourceMap, Span};
-use crate::types::{DefinitionTable, TypedProgram};
+use crate::types::{DefinitionTable, Destructors, TypedProgram};
 use emitted_types::EmittedTypes;
 use items::ItemEmitter;
 use panic_hook::PanicHook;
@@ -207,7 +208,12 @@ impl RustEmitter {
 
     fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {
         let unsized_parameters = UnsizedParameters::of(program, plan);
-        let types = EmittedTypes::new(program.declarations.types(), &unsized_parameters);
+        let destroyed = Destructors::new(program.declarations.traits()).types();
+        let types = EmittedTypes::new(
+            program.declarations.types(),
+            &unsized_parameters,
+            &destroyed,
+        );
         let mut items = ItemEmitter::new(program, plan, types);
         let fragments = items.crate_fragments();
         let emission = items.emission();

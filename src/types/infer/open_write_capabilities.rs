@@ -12,7 +12,7 @@ impl OpenWrites for TypeChecker {
 
 impl VectorBases for TypeChecker {
     fn is_vector_base(&self, span: Span) -> bool {
-        self.vector_bases.contains(&span)
+        self.deferred.vector_bases.contains(&span)
     }
 }
 

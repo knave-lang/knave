@@ -18,6 +18,6 @@ impl StructuralUseRecords for TypeChecker {
     }
 
     fn mark_path_clash_reported(&mut self, clash: StructuralUse) -> bool {
-        self.records.reported_path_clashes.insert(clash)
+        self.records.structural_uses.first_report_of(clash)
     }
 }

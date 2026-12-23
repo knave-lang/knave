@@ -35,9 +35,13 @@
         print printable println prn show split starts-with?
         str subs trim upper-case whitespace?)
 
-(deftype formatter (rust "std::fmt::Formatter<'_>"))
+(deftype formatter
+  (rust "std::fmt::Formatter<'_>")
+  (drop none))
 
-(deftype fmt-result (rust "std::fmt::Result"))
+(deftype fmt-result
+  (rust "std::fmt::Result")
+  (drop none))
 
 (deftrait display
   (rust "std::fmt::Display")
@@ -185,17 +189,23 @@
   (rust "crate::rt::Shown({0}).to_string()"
     (where ((a show)) (fn ((ref a)) string))))
 
-(deftype parse-bool-error (rust "std::str::ParseBoolError"))
+(deftype parse-bool-error
+  (rust "std::str::ParseBoolError")
+  (drop none))
 
 (deftype parse-char-error
-  (rust "std::char::ParseCharError"))
+  (rust "std::char::ParseCharError")
+  (drop none))
 
 (deftype infallible (rust "std::convert::Infallible"))
 
-(deftype parse-int-error (rust "std::num::ParseIntError"))
+(deftype parse-int-error
+  (rust "std::num::ParseIntError")
+  (drop none))
 
 (deftype parse-float-error
-  (rust "std::num::ParseFloatError"))
+  (rust "std::num::ParseFloatError")
+  (drop none))
 
 (deftrait from-str
   (rust "std::str::FromStr")

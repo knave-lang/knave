@@ -11,10 +11,12 @@ mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
+mod clone_trait;
 mod consulted_traits;
 mod conversion;
 mod deferred_arguments;
 mod deferred_placeholders;
+mod drop_trait;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -38,6 +40,7 @@ mod number_literal;
 mod operator_shape;
 mod owned_text_literal;
 mod pair_position;
+mod passed_arguments;
 mod passing_allowance;
 mod passing_difference;
 mod passing_relaxation;
@@ -51,6 +54,7 @@ mod printer;
 mod promoted_calls;
 mod qualified_name;
 mod references;
+mod rust_drop;
 mod saved_bindings;
 mod saved_value;
 mod structural;
@@ -84,12 +88,14 @@ pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
+pub use clone_trait::CloneTrait;
 pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
+pub use drop_trait::DropTrait;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
     Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,
@@ -126,6 +132,7 @@ pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;
 pub use owned_text_literal::OwnedTextLiteral;
 pub use pair_position::PairPosition;
+pub use passed_arguments::PassedArguments;
 pub use passing_allowance::PassingAllowance;
 pub use passing_difference::{PassingAspect, PassingDifference};
 pub use piece::Piece;
@@ -137,6 +144,7 @@ pub use printer::CorePrinter;
 pub use promoted_calls::{PromotedCalls, PromotedValue};
 pub use qualified_name::QualifiedName;
 pub use references::References;
+pub use rust_drop::RustDrop;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
 pub use structural::{

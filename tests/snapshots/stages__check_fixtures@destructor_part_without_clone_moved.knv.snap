@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_without_clone_moved.knv
+---
+error[L0522]: cannot move `:failure` out of `attempt`, which has a destructor
+  --> check/destructor_part_without_clone_moved.knv:20:18
+   |
+20 |   (:count (assoc (:failure from) :count 2)))
+   |                  ^^^^^^^^^^^^^^^ this update takes `:failure` out of the value
+   |
+   = help: change `(:failure from)` in place with `set!`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:failure` out of `attempt`, which has a destructor
+  --> check/destructor_part_without_clone_moved.knv:24:25
+   |
+24 | (defn renumbered (from) (assoc from :id 2))
+   |                         ^^^^^^^^^^^^^^^^^^ this update takes `:failure` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `failure` out of `outcome`, which has a destructor
+  --> check/destructor_part_without_clone_moved.knv:30:14
+   |
+30 |     ((failed failure) (:count failure))
+   |              ^^^^^^^ this takes `failure` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation

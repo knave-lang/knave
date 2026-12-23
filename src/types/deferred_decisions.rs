@@ -1,6 +1,10 @@
+use rustc_hash::FxHashSet;
+
+use super::open_annotations::OpenAnnotations;
 use super::open_write::OpenWrite;
 use super::passing::ParameterCallRequest;
 use super::pending::PendingBorrow;
+use super::projection_check::ProjectionCheck;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
 use super::{PendingModeCheck, TypedConversion};
@@ -15,4 +19,7 @@ pub(super) struct DeferredDecisions {
     pub(super) label_requests: Vec<ParameterCallRequest>,
     pub(super) mode_checks: Vec<PendingModeCheck>,
     pub(super) conversions: Vec<TypedConversion>,
+    pub(super) open_annotations: OpenAnnotations,
+    pub(super) vector_bases: FxHashSet<Span>,
+    pub(super) projection_check: ProjectionCheck,
 }

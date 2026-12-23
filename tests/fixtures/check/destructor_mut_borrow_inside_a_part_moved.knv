@@ -1,0 +1,72 @@
+(defstruct lender
+  :lent (mut (vec int))
+  :id int)
+
+(defenum loan
+  (open (mut (vec int)))
+  closed)
+
+(defenum optional
+  (maybe (option (mut (vec int))))
+  nothing)
+
+(defenum fielded
+  (lending lender)
+  idle)
+
+(defenum chosen
+  (loaned loan)
+  free)
+
+(defenum repeated
+  (listed (vec repeated))
+  empty)
+
+(impl destructor optional
+  (drop (self) (println "optional")))
+
+(impl destructor fielded
+  (drop (self) (println "fielded")))
+
+(impl destructor chosen
+  (drop (self) (println "chosen")))
+
+(impl destructor repeated
+  (drop (self) (println "repeated")))
+
+(defn grow-optional! (from)
+  (match from
+    ((maybe part)
+     (match part
+       ((some items) (push! items 3))
+       (none (do))))
+    (nothing (do))))
+
+(defn grow-fielded! (from)
+  (match from
+    ((lending part) (push! (:lent part) 3))
+    (idle (do))))
+
+(defn grow-chosen! (from)
+  (match from
+    ((loaned part)
+     (match part
+       ((open items) (push! items 3))
+       (closed (do))))
+    (free (do))))
+
+(defn count-repeated (from)
+  (match from
+    ((listed part) (into-len part))
+    (empty 0)))
+
+(defn into-len ((items (vec repeated)))
+  (len items))
+
+(defn main ()
+  (let (items (vec 1 2))
+    (grow-optional! (optional/maybe (some (mut items))))
+    (grow-fielded! (fielded/lending (->lender :lent (mut items) :id 1)))
+    (grow-chosen! (chosen/loaned (loan/open (mut items))))
+    (println (count-repeated (repeated/listed (vec))))
+    (println (len items))))

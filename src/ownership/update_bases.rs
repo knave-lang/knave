@@ -44,7 +44,7 @@ impl<'r> UpdateBases<'r> {
             .collect()
     }
 
-    fn moves(&self, (_, field_type): &(Rc<str>, Type)) -> bool {
+    pub fn moves(&self, (_, field_type): &(Rc<str>, Type)) -> bool {
         !self.copy.is_copy(field_type)
     }
 }

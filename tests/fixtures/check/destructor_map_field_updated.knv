@@ -1,0 +1,48 @@
+(defstruct bag
+  :counts (hash-map string int)
+  :id int)
+
+(defstruct board
+  :ranks (sorted-map string int)
+  :id int)
+
+(defstruct shelf
+  :bag bag
+  :id int)
+
+(impl destructor bag
+  (drop (self) (println "bag")))
+
+(impl destructor board
+  (drop (self) (println "board")))
+
+(defn make-bag ()
+  (->bag :counts (hash-map (str "a") 1) :id 1))
+
+(defn make-board ()
+  (->board :ranks (sorted-map (str "a") 1) :id 1))
+
+(defn main ()
+  (let (kept (make-bag))
+    (println (len (assoc (:counts kept) (str "b") 3))))
+  (let (kept (make-board))
+    (println (len (assoc (:ranks kept) (str "b") 3))))
+  (let (kept (make-bag))
+    (println (:id (assoc-in kept (:counts (str "b")) 3))))
+  (let (kept (make-board))
+    (println (:id (assoc-in kept (:ranks (str "b")) 3))))
+  (let (kept (make-board))
+    (println (len (-> kept
+                      (:ranks)
+                      (assoc (str "b") 3)
+                      (assoc (str "c") 4)))))
+  (let (kept (->shelf :bag (make-bag) :id 1))
+    (println (:id (assoc-in kept (:bag :counts (str "b")) 3))))
+  (println (:id (assoc-in (make-bag)
+                          (:counts (str "b"))
+                          3)))
+  (println (:id (assoc-in (->shelf :bag (make-bag) :id 1)
+                          (:bag :counts (str "b"))
+                          3)))
+  (let (kept (make-bag))
+    (println (:id (assoc kept :id 2)))))

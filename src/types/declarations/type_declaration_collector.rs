@@ -155,6 +155,7 @@ impl<'c> TypeDeclarationCollector<'c> {
             params: params.iter().map(|param| Rc::clone(&param.name)).collect(),
             unsized_parameters: Vec::new(),
             format: PrintFormat::Display,
+            drop: rust.drop,
         });
         let definition = EnumDefinition {
             lifetimes,
@@ -180,6 +181,7 @@ impl<'c> TypeDeclarationCollector<'c> {
             template,
             clauses,
             format,
+            drop,
             ..
         } = declaration;
         self.reject_bounds(binders)?;
@@ -202,6 +204,7 @@ impl<'c> TypeDeclarationCollector<'c> {
                 .collect(),
             unsized_parameters: unsized_parameters.to_vec(),
             format: *format,
+            drop: *drop,
         };
         Ok(rust_type)
     }
@@ -391,7 +394,9 @@ impl<'c> TypeDeclarationCollector<'c> {
 mod tests {
     use std::rc::Rc;
 
-    use crate::core::{EnumRust, ParsedTemplate, PrintFormat, RustTypeDeclaration, VariantPayload};
+    use crate::core::{
+        EnumRust, ParsedTemplate, PrintFormat, RustDrop, RustTypeDeclaration, VariantPayload,
+    };
     use crate::types::enum_item::EnumItem;
     use crate::types::ty::Type;
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
@@ -424,7 +429,7 @@ mod tests {
             definition.fields[0].1,
             Type::Generic(definition.params[0].id)
         );
-        assert!(fixture.checker.diagnostics.is_empty());
+        assert!(fixture.checker.reports.diagnostics.is_empty());
     }
 
     #[test]
@@ -440,7 +445,7 @@ mod tests {
             .collect_struct(&binders, &fields)
             .expect("the struct collects");
         fixture.enter_struct(counter, collected);
-        assert_eq!(fixture.checker.diagnostics.len(), 1);
+        assert_eq!(fixture.checker.reports.diagnostics.len(), 1);
     }
 
     #[test]
@@ -479,7 +484,7 @@ mod tests {
         let definition = types.enums.get(shape).expect("the enum is entered");
         assert_eq!(definition.lifetimes, vec![lifetime]);
         assert!(types.rust_types.get(shape).is_none());
-        assert!(fixture.checker.diagnostics.is_empty());
+        assert!(fixture.checker.reports.diagnostics.is_empty());
     }
 
     #[test]
@@ -492,6 +497,7 @@ mod tests {
             template: Rc::new(ParsedTemplate::parse("Shape").expect("a template")),
             template_clause: false,
             bare: false,
+            drop: RustDrop::Unstated,
         });
         let collected = fixture
             .checker
@@ -535,7 +541,7 @@ mod tests {
             })
             .expect("the enum collects");
         fixture.enter_enum(shape, collected);
-        assert_eq!(fixture.checker.diagnostics.len(), 1);
+        assert_eq!(fixture.checker.reports.diagnostics.len(), 1);
         let definition = fixture.checker.declarations.types().enums.get(shape);
         let definition = definition.expect("the enum is entered");
         let crate::types::enums::VariantPayload::Positional(payload) =
@@ -560,6 +566,7 @@ mod tests {
             template,
             clauses: clauses.to_vec(),
             format: PrintFormat::Debug,
+            drop: RustDrop::Unstated,
         };
         let rust_type = fixture
             .checker

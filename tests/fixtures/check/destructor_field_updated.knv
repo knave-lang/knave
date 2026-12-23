@@ -1,0 +1,56 @@
+(defstruct point
+  :label string
+  :x int)
+
+(defstruct line
+  :start point
+  :items (vec int)
+  :rows (vec (vec int))
+  :id int)
+
+(defstruct drawing
+  :line line
+  :id int)
+
+(defstruct lender
+  :lent (mut (vec int))
+  :id int)
+
+(defstruct (shelf item)
+  :lender lender
+  :books (pair (vec item) int))
+
+(impl destructor line
+  (drop (self) (println "line")))
+
+(impl destructor (shelf item)
+  (drop (self) (println "shelf")))
+
+(defn make ()
+  (->line :start (->point :label (str "p") :x 1)
+          :items (vec 1 2)
+          :rows (vec (vec 1))
+          :id 1))
+
+(defn main ()
+  (let (kept (make))
+    (println (len (assoc (:items kept) 0 9))))
+  (let (kept (make))
+    (println (:x (assoc (:start kept) :x 3))))
+  (let (kept (make))
+    (println (:x (update (:start kept) :x inc))))
+  (let (kept (make))
+    (println (len (assoc-in (:rows kept) (0 0) 7))))
+  (let (drawn (->drawing :line (make) :id 1))
+    (println (len (assoc (:items (:line drawn)) 0 9))))
+  (let (kept (make)
+        changed (fn () (assoc (:items kept) 0 9)))
+    (println (len (changed))))
+  (let (items (vec 1)
+        kept (->shelf :lender (->lender :lent (mut items) :id 1)
+                      :books (pair (vec 1) 2)))
+    (println (:id (assoc (:lender kept) :id 2))))
+  (let (items (vec 1)
+        kept (->shelf :lender (->lender :lent (mut items) :id 1)
+                      :books (pair (vec 1) 2)))
+    (println (len (assoc (first (:books kept)) 0 2)))))

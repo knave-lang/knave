@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_takes_a_part_of_a_program_destructor_type.knv
+---
+warning[L0217]: `releaser` binds the Rust trait that `destructor` already binds
+ --> check/returned_closure_takes_a_part_of_a_program_destructor_type.knv:5:11
+  |
+5 | (deftrait releaser
+  |           ^^^^^^^^ this also binds `Drop`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `destructor`, or give `releaser` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/returned_closure_takes_a_part_of_a_program_destructor_type.knv:15:21
+   |
+14 |         size (fn () (len (:make c))))
+   |                          --------- value moved here
+15 |     (println (:year c))
+   |                     ^ value used here after it moved
+   |
+   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

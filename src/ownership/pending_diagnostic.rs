@@ -20,6 +20,7 @@ impl From<Diagnostic> for PendingDiagnostic {
         Self::Final(MoveProblem {
             diagnostic,
             moved: None,
+            is_decided: true,
         })
     }
 }
@@ -40,6 +41,7 @@ impl PendingDiagnostic {
                     offered
                 },
                 moved: Some(moved),
+                is_decided: true,
             },
         }
     }

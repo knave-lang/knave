@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_matches_around_a_destructor_type.knv
+---
+error[L0501]: use of moved value `(:car g)`
+  --> check/returned_closure_matches_around_a_destructor_type.knv:26:27
+   |
+22 |                (match g
+   |                       - value moved here
+...
+26 |     (println (:year (:car g)))
+   |                           ^ value used here after it moved
+   |
+   = note: the closure that uses `g` first leaves the function with its result, so it takes `(:car g)` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone g)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:car (first p))`
+  --> check/returned_closure_matches_around_a_destructor_type.knv:36:34
+   |
+32 |                (match p
+   |                       - value moved here
+...
+36 |     (println (:year (:car (first p))))
+   |                                  ^ value used here after it moved
+   |
+   = note: the closure that uses `p` first leaves the function with its result, so it takes `(:car (first p))` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone p)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `(:car (first (:places s)))`
+  --> check/returned_closure_matches_around_a_destructor_type.knv:47:43
+   |
+42 |                (match s
+   |                       - value moved here
+...
+47 |     (println (:year (:car (first (:places s)))))
+   |                                           ^ value used here after it moved
+   |
+   = note: the closure that uses `s` first leaves the function with its result, so it takes `(:car (first (:places s)))` when it is made
+   = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
+   = help: bind `(clone s)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

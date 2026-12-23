@@ -1,0 +1,18 @@
+(defenum tree
+  (node tree int)
+  (tagged tree string)
+  leaf)
+
+(impl destructor tree
+  (drop (self) (println "tree")))
+
+(defn tagged ()
+  (tree/node (tree/tagged tree/leaf (str "a")) 3))
+
+(defn main ()
+  (println (match (tagged)
+             ((node (tagged _ label) _) label)
+             (_ (str "none"))))
+  (println (match (tagged)
+             ((node (tagged below "a") _) (match below (leaf 1) (_ 2)))
+             (_ 0))))

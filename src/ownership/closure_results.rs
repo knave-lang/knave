@@ -20,6 +20,10 @@ impl<'a> ClosureResults<'a> {
         }
     }
 
+    pub fn program(&self) -> &'a TypedProgram {
+        self.program
+    }
+
     pub fn may_hold_a_closure(&self, ty: &Type) -> bool {
         self.pipelines.may_hold_a_closure(ty)
     }

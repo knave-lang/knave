@@ -4,6 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::Expander;
 use super::budget_arena::BudgetId;
+use super::compile_time_check::program_only_problems::ProgramOnlyProblems;
 use super::problems::ExpandProblems;
 use super::top_level_check::TopLevelCheck;
 use crate::core::{BindingId, Declaration, Expr};
@@ -185,10 +186,15 @@ impl Expander<'_> {
                     span,
                 ))
             }
-            Some(GlobalState::Lowering) | None => Err(ExpandProblems::compile_time_cycle(
+            Some(GlobalState::Lowering) => Err(ExpandProblems::compile_time_cycle(
                 self.tables.bindings.get(binding).name(),
                 span,
             )),
+            None => {
+                self.tables.globals.states.remove(&binding);
+                let method = self.tables.bindings.get(binding);
+                Err(ProgramOnlyProblems::trait_method(method, span))
+            }
         }
     }
 

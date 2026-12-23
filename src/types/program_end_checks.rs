@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::checked_program::CheckedProgram;
+use super::destructor_check::DestructorCheck;
 use super::method_receivers::MethodReceivers;
 use super::opaque_positions::OpaquePositions;
 use super::passing::{CalledParameters, ParameterCallLabels};
@@ -26,6 +27,14 @@ impl<'a> ProgramEndChecks<'a> {
     ) {
         self.label_parameter_calls(program);
         self.check_opaque_positions(&program.modules, definitions);
+        self.check_destructors();
+    }
+
+    fn check_destructors(&mut self) {
+        let sources = &self.sources;
+        let check = DestructorCheck::new(sources.declarations, sources.bindings, &sources.display);
+        let problems = check.problems();
+        self.sources.diagnostics.extend(problems);
     }
 
     fn label_parameter_calls(&mut self, program: &Program) {

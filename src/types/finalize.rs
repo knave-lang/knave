@@ -99,7 +99,7 @@ impl<'c> Finalizer<'c> {
                 self.defer_unresolved(binding);
             }
         }
-        (self.checker.open_annotations).note_open_after_finalizer(&self.checker.unifier);
+        (self.checker.deferred.open_annotations).note_open_after_finalizer(&self.checker.unifier);
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -113,7 +113,7 @@ impl<'c> Finalizer<'c> {
         let closures = self.recorded.take_closure_types(definition.binding);
         self.checker.records.closure_types.extend(closures);
         if self.checker.records.holds_infer_forms {
-            self.checker.checking.type_text_walks += 1;
+            self.checker.records.checking.type_text_walks += 1;
             let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
             self.write_type_texts(&mut definition.value, &writer);
             let operands = self.recorded.take_operands();
@@ -126,7 +126,7 @@ impl<'c> Finalizer<'c> {
 
     fn defer_unresolved(&mut self, definition: BindingId) {
         for (var, problem) in std::mem::take(&mut self.unresolved) {
-            (self.checker.open_annotations).defer(definition, vec![var], problem);
+            (self.checker.deferred.open_annotations).defer(definition, vec![var], problem);
         }
     }
 
@@ -192,7 +192,7 @@ impl<'c> Finalizer<'c> {
 
     fn report_index_problems(&mut self, expr: &TypedExpr) {
         let problems = self.checker.index_checks().problems(expr);
-        self.checker.diagnostics.extend(problems);
+        self.checker.reports.diagnostics.extend(problems);
     }
 
     fn children(&mut self, expr: &mut TypedExpr) {
@@ -272,7 +272,7 @@ impl<'c> Finalizer<'c> {
             _ if !LiteralFit::is_representable(number.value()) => {
                 let widest = PrimitiveType::F64.names().shown();
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
-                self.checker.diagnostics.push(diagnostic);
+                self.checker.reports.diagnostics.push(diagnostic);
             }
             Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
                 self.check_generic_literal(number, *generic, span);
@@ -280,7 +280,7 @@ impl<'c> Finalizer<'c> {
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
                 let diagnostic =
                     TypeProblems::out_of_range(number.text(), primitive.names().shown(), span);
-                self.checker.diagnostics.push(diagnostic);
+                self.checker.reports.diagnostics.push(diagnostic);
             }
             _ => {}
         }
@@ -313,7 +313,7 @@ impl<'c> Finalizer<'c> {
                 }),
         };
         if let Some(diagnostic) = diagnostic {
-            self.checker.diagnostics.push(diagnostic);
+            self.checker.reports.diagnostics.push(diagnostic);
         }
     }
 }

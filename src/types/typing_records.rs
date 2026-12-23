@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::macro_facts::MacroFacts;
-use super::structural_uses::{StructuralUse, StructuralUses};
+use super::structural_uses::StructuralUses;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 use super::type_text::TypeTexts;
-use super::typed::ClosureType;
+use super::typed::{CheckWork, ClosureType};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 
@@ -16,10 +16,10 @@ pub(super) struct TypingRecords {
     pub(super) macros: MacroFacts,
     pub(super) unnameable_types: Diagnostics,
     pub(super) structural_uses: StructuralUses,
-    pub(super) reported_path_clashes: FxHashSet<StructuralUse>,
     pub(super) template_borrows: TemplateBorrows,
     pub(super) template_clauses: TemplateClauses,
     pub(super) changed_structs: FxHashSet<BindingId>,
+    pub(super) checking: CheckWork,
 }
 
 impl TypingRecords {
@@ -31,10 +31,10 @@ impl TypingRecords {
             macros: MacroFacts::default(),
             unnameable_types: Diagnostics::default(),
             structural_uses: StructuralUses::default(),
-            reported_path_clashes: FxHashSet::default(),
             template_borrows,
             template_clauses: TemplateClauses::default(),
             changed_structs: FxHashSet::default(),
+            checking: CheckWork::default(),
         }
     }
 }

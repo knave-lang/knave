@@ -187,6 +187,7 @@ mod parameter_call;
 mod parameterized;
 mod passing;
 mod pasted_type;
+mod path_trait_rules;
 mod pattern_fields;
 mod pattern_part_types;
 mod pattern_placement;

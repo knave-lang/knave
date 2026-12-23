@@ -1,7 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
-use crate::types::{TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
+};
 
 pub(super) struct ClosurePasses<'a> {
     templates: &'a TemplateBorrows,
@@ -18,6 +20,20 @@ impl<'a> ClosurePasses<'a> {
         }
     }
 
+    pub(super) fn of_every_closure(mut self, modules: &[TypedModule]) -> Self {
+        if self.borrowed_parameters().next().is_some() {
+            (modules.iter())
+                .flat_map(|module| &module.definitions)
+                .flat_map(|definition| definition.value.let_bindings())
+                .for_each(|(closure, value)| self.record(closure.binding, value));
+        }
+        self
+    }
+
+    pub(super) fn borrowed_parameters(&self) -> impl Iterator<Item = BindingId> {
+        self.borrowed_parameters.values().flatten().copied()
+    }
+
     pub(super) fn record(&mut self, closure: BindingId, value: &TypedExpr) {
         if let Some(lambda) = value.lambda_value() {
             let parameters = lambda.params.iter().map(|parameter| parameter.binding);
@@ -27,9 +43,24 @@ impl<'a> ClosurePasses<'a> {
 
     pub(super) fn may_lend(&self, callee: &TypedExpr, position: usize) -> bool {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.borrows(*closure, position),
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => {
+                self.borrowing_parameter(callee, position).is_some()
+            }
             _ => self.may_only_be_used(callee, position),
         }
+    }
+
+    pub(super) fn borrowing_parameter(
+        &self,
+        callee: &TypedExpr,
+        position: usize,
+    ) -> Option<BindingId> {
+        let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = &callee.kind else {
+            return None;
+        };
+        let parameter = self.parameters.get(closure)?.get(position)?;
+        let borrowed = self.borrowed_parameters.get(closure)?;
+        borrowed.get(parameter).copied()
     }
 
     fn may_only_be_used(&self, callee: &TypedExpr, position: usize) -> bool {
@@ -37,14 +68,5 @@ impl<'a> ClosurePasses<'a> {
             let operation = parsed.operation();
             !(operation.expression()).is_ok_and(|expression| expression.passes_on(position))
         })
-    }
-
-    fn borrows(&self, closure: BindingId, position: usize) -> bool {
-        let parameter =
-            (self.parameters.get(&closure)).and_then(|parameters| parameters.get(position));
-        let borrowed = self.borrowed_parameters.get(&closure);
-        parameter
-            .zip(borrowed)
-            .is_some_and(|(parameter, borrowed)| borrowed.contains(parameter))
     }
 }

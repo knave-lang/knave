@@ -1,6 +1,7 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::call_signatures::CallSignatures;
+use super::closure_passes::ClosurePasses;
 use super::closure_use_search::ClosureUseSearch;
 use super::function_parameters::FunctionParameters;
 use super::parameter_passes::ParameterPasses;
@@ -19,7 +20,7 @@ pub struct KindSources<'a> {
     pub signatures: CallSignatures<'a>,
     pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     pub passes: ParameterPasses,
-    pub borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
+    pub closure_passes: ClosurePasses<'a>,
 }
 
 impl<'a> KindSources<'a> {
@@ -39,7 +40,7 @@ impl<'a> KindSources<'a> {
             signatures,
             written_parameter_kinds,
             passes,
-            borrowing_lambdas: &program.ownership.borrowing_lambdas,
+            closure_passes: ClosurePasses::new(program).of_every_closure(modules),
         }
     }
 

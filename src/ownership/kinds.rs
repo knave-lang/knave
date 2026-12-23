@@ -9,6 +9,7 @@ use super::call_signatures::CallSignatures;
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::carried_closures::CarriedClosures;
+use super::closure_passes::ClosurePasses;
 use super::closure_value::ClosureValue;
 use super::closure_values::{ClosureValues, FoundClosures};
 use super::definitions::LocalDefinitions;
@@ -120,7 +121,7 @@ pub struct ClosureKinds<'a> {
     parameters: ParameterKinds,
     binding_closures: BindingClosures,
     value_parameters: FxHashMap<BindingId, Vec<BindingId>>,
-    borrowing_lambdas: &'a FxHashMap<BindingId, FxHashSet<BindingId>>,
+    closure_passes: ClosurePasses<'a>,
     pipelines: Pipelines<'a>,
     function_parameters: FunctionParameters,
     passes: PassGraph,
@@ -149,7 +150,7 @@ impl<'a> ClosureKinds<'a> {
             },
             binding_closures: BindingClosures::default(),
             value_parameters: FxHashMap::default(),
-            borrowing_lambdas: sources.borrowing_lambdas,
+            closure_passes: sources.closure_passes,
             pipelines: Pipelines::new(sources.declarations.types().rust_types()),
             function_parameters: sources.function_parameters,
             passes: sources.passes.graph,
@@ -606,10 +607,32 @@ impl<'a> ClosureKinds<'a> {
     ) -> Option<ReferenceKind> {
         match argument.borrow {
             Borrow::Mutable | Borrow::Reborrow => Some(ReferenceKind::Mutable),
-            Borrow::None => callee
-                .filter(|callee| self.template_borrows.borrows(callee, position))
-                .map(|_| ReferenceKind::Shared),
+            Borrow::None => {
+                callee.and_then(|callee| self.lent_reference(callee, position, &argument.value))
+            }
             _ => Some(ReferenceKind::Shared),
+        }
+    }
+
+    fn lent_reference(
+        &self,
+        callee: &TypedExpr,
+        position: usize,
+        value: &TypedExpr,
+    ) -> Option<ReferenceKind> {
+        if self.template_borrows.borrows(callee, position) {
+            return Some(ReferenceKind::Shared);
+        }
+        let parameter = self.closure_passes.borrowing_parameter(callee, position);
+        parameter
+            .filter(|_| Self::is_local(value))
+            .map(|parameter| self.callable_reference(parameter))
+    }
+
+    fn callable_reference(&self, parameter: BindingId) -> ReferenceKind {
+        match self.kind_of(parameter) {
+            ClosureKind::Fn => ReferenceKind::Shared,
+            ClosureKind::FnMut | ClosureKind::FnOnce => ReferenceKind::Mutable,
         }
     }
 
@@ -811,8 +834,8 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn cap_borrowed_function_parameters(&self, kinds: &mut FxHashMap<BindingId, ClosureKind>) {
-        for parameter in self.borrowing_lambdas.values().flatten() {
-            if let Some(kind) = kinds.get_mut(parameter) {
+        for parameter in self.closure_passes.borrowed_parameters() {
+            if let Some(kind) = kinds.get_mut(&parameter) {
                 *kind = (*kind).min(Self::STRONGEST_CALLABLE_BORROW);
             }
         }

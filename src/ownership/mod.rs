@@ -154,7 +154,6 @@ use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
-use destructor_move_reports::DestructorMoveReports;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
@@ -182,6 +181,7 @@ use values::FunctionValueModes;
 
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
+pub use destructor_move_reports::DestructorMoveReports;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
@@ -219,7 +219,7 @@ impl OwnershipFindings {
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,
-            destructor_moves: self.destructor_moves.into_all(),
+            destructor_moves: self.destructor_moves,
         })
     }
 

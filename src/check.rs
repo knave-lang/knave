@@ -205,7 +205,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .extend(self.program.warnings.clone());
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
-                self.destructor_moves = std::mem::take(&mut checked.ownership.destructor_moves);
+                self.destructor_moves =
+                    std::mem::take(&mut checked.ownership.destructor_moves).into_all();
                 Ok(checked)
             }
             Err(mut diagnostics) => {
@@ -262,7 +263,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
         match Gate::verdict(typed) {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => diagnostics.extend(verdict.postponed),
+            Ok(verdict) => {
+                diagnostics.extend(verdict.postponed);
+                diagnostics.extend(verdict.destructor_moves.into_decided());
+            }
             Err(ownership_errors) => diagnostics.extend(ownership_errors),
         }
         diagnostics.extend(std::mem::take(&mut typed.warnings));

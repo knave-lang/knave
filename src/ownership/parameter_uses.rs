@@ -55,9 +55,17 @@ impl<'p> ParameterUses<'p> {
 
     pub(super) fn repeat_as(&mut self, body: UseCounts, demanded: ClosureKind) {
         for parameter in body.used() {
-            self.limit(parameter, demanded);
+            if self.is_raised_by_repeating(&body, parameter) {
+                self.limit(parameter, demanded);
+            }
         }
         self.repeat(body);
+    }
+
+    fn is_raised_by_repeating(&self, body: &UseCounts, parameter: BindingId) -> bool {
+        self.kept_passes.raise_uncalled(parameter)
+            || body.calls(parameter)
+            || self.pass_limits.contains_key(&parameter)
     }
 
     pub(super) fn repeat_local_closure(&mut self, closure: BindingId, body: UseCounts) {

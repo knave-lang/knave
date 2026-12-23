@@ -9,6 +9,10 @@ pub(super) enum KeptPasses<'p> {
 }
 
 impl KeptPasses<'_> {
+    pub(super) fn raise_uncalled(self, parameter: BindingId) -> bool {
+        self.allowed_kind(parameter) != ClosureKind::Fn
+    }
+
     pub(super) fn allowed_kind(self, passed: BindingId) -> ClosureKind {
         match self {
             Self::OfAnyKind => ClosureKind::FnOnce,

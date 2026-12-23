@@ -38,6 +38,10 @@ impl UseCounts {
             .map(|(parameter, _)| *parameter)
     }
 
+    pub(super) fn calls(&self, parameter: BindingId) -> bool {
+        (self.calls.get(&parameter)).is_some_and(|calls| *calls > 0)
+    }
+
     pub(super) fn call_kind(&self, parameter: BindingId) -> Option<ClosureKind> {
         let calls = self.calls.get(&parameter).copied().unwrap_or(0);
         let uses = self.uses.get(&parameter).copied().unwrap_or(0);

@@ -30,17 +30,22 @@ impl<'r> StoredParts<'r> {
         }
     }
 
-    fn stored_part(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+    fn stored_part<'t>(&'t self, owner: &'t Type, label: &FieldLabel) -> Option<&'t Type> {
         match (label.spelling, Self::behind_references(owner)) {
-            (FieldSpelling::Pair(position), Type::Named(_, parts)) => {
-                position.part_of(parts).cloned()
-            }
+            (FieldSpelling::Pair(position), Type::Named(_, parts)) => position.part_of(parts),
             _ => self.stored_field(owner, &label.name),
         }
     }
 
-    fn stored_field(&self, owner: &Type, field: &str) -> Option<Type> {
+    fn stored_field<'t>(&'t self, owner: &'t Type, field: &str) -> Option<&'t Type> {
         let found = self.structs.behind(owner)?;
-        (found.definition).instantiated_field(field, found.arguments)
+        match found.definition.field(field)? {
+            Type::Generic(generic) => {
+                let position = (found.definition.params.iter())
+                    .position(|parameter| parameter.id == *generic)?;
+                found.arguments.get(position)
+            }
+            declared => Some(declared),
+        }
     }
 }

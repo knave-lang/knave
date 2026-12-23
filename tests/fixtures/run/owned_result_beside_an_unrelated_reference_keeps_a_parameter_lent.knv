@@ -1,0 +1,23 @@
+(defstruct page
+  :file string)
+
+(defn made (text) (str text))
+
+(type same? (where ((a eq)) (fn ((ref a) a) bool)))
+(defn same? (x y) (= x y))
+
+(type larger (where ((a ord)) (fn (a a (ref page)) a)))
+(defn larger (x y z) (max x y))
+
+(defn inferred (t p)
+  (println (:file p))
+  (same? t (larger (made "a") (made "b") p)))
+
+(type written (fn ((ref string) (ref page)) bool))
+(defn written (t p)
+  (same? t (larger (made "a") (made "c") p)))
+
+(defn main ()
+  (let (p (->page (made "b")))
+    (println (inferred (made "b") p))
+    (println (written (made "b") p))))

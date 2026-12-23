@@ -36,7 +36,7 @@ impl<'c, 'w, 'p> TryFlows<'c, 'w, 'p> {
         else {
             return;
         };
-        let payloads = self.context.program().types().payloads();
+        let payloads = self.context.scope().program().types().payloads();
         if let Some(case) = payloads.converted_case(*target, error) {
             let error = ValueParts::of(tried).part(Self::ERROR, self.span);
             self.context.receive(&Slot::from(case), &error);

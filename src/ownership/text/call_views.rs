@@ -23,6 +23,10 @@ impl CallViews {
         self.generics.is_empty()
     }
 
+    pub fn views_argument(&self, position: usize) -> bool {
+        self.nodes.iter().any(|node| node.is_at(position))
+    }
+
     pub fn nodes(&self) -> &[ArgumentView] {
         &self.nodes
     }

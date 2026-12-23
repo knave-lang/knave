@@ -103,7 +103,7 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         let values = self.values;
         let value = &values[index];
         let variable = Slot::from(SlotOwner::Variable(self.call.span, generic));
-        let traits = self.context.program().traits();
+        let traits = self.context.scope().program().traits();
         if !value.sources().is_empty() && target.scheme().needs_owned_text(generic, traits) {
             let node = self.context.node(variable.clone());
             self.context.require(node, Need::OwnedOrMixed);
@@ -112,10 +112,7 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
             Access::Mutable => {
                 PlaceWrites::new(self.context, self.call).through_variable(variable, value)
             }
-            Access::Direct
-                if target.scheme().ties_parameters_at_one_type(generic)
-                    && self.passes_owned_text_beside_a_reference(index) =>
-            {
+            Access::Direct if self.views_owned_text_at(target, index) => {
                 self.pour(&variable, &value.clone().transferred(Transfer::View))
             }
             Access::Direct | Access::Referenced => self.pour(
@@ -125,15 +122,16 @@ impl<'c, 'w, 'p> ArgumentFlows<'c, 'w, 'p> {
         }
     }
 
-    fn passes_owned_text_beside_a_reference(&self, index: usize) -> bool {
+    fn views_owned_text_at(&self, target: &dyn CallTarget<'_>, index: usize) -> bool {
         let Some(PassedCall { arguments, .. }) = PassedCall::of(self.call) else {
             return false;
         };
         let owned_text = (arguments.get(index))
             .is_some_and(|argument| argument.value.ty == Type::Primitive(PrimitiveType::String));
-        let reference_beside = (arguments.iter().enumerate())
-            .any(|(other, argument)| other != index && argument.value.ty.is_reference());
-        owned_text && reference_beside
+        owned_text
+            && target.scheme().signature().is_some_and(|(declared, _)| {
+                (self.context.scope()).places_a_view_at((arguments, declared), index)
+            })
     }
 
     fn argument_position(

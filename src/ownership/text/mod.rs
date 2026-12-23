@@ -92,6 +92,7 @@ mod viewed_parameters;
 mod viewed_text;
 mod viewed_values;
 mod walk_context;
+mod walk_scope;
 mod wrapped_text_slots;
 mod written_bindings;
 
@@ -175,7 +176,9 @@ impl LentParameterViews<'_, '_> {
         if lent_parameters.is_empty() {
             return lent_parameters;
         }
-        let graph = self.type_walk.function_graph(definition, lambda);
+        let graph = self
+            .type_walk
+            .function_graph(definition, lambda, &lent_parameters);
         ViewedParameters::new(&graph, &lent_parameters, self.wrapped).decided()
     }
 }

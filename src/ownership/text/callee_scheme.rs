@@ -26,13 +26,4 @@ impl<'t> CalleeScheme<'t> {
             .flat_map(|param| &param.bounds)
             .any(|bound| traits.owns_text_for(bound))
     }
-
-    pub fn ties_parameters_at_one_type(&self, generic: GenericId) -> bool {
-        self.signature().is_some_and(|(parameters, _)| {
-            let tied: Vec<&Type> = (parameters.iter())
-                .filter(|parameter| parameter.mentions(generic))
-                .collect();
-            tied.len() > 1 && tied.iter().all(|other| *other == tied[0])
-        })
-    }
 }

@@ -17,6 +17,10 @@ impl ArgumentView {
         }
     }
 
+    pub fn is_at(&self, position: usize) -> bool {
+        self.position == position
+    }
+
     pub fn node(&self) -> &TextViewNode {
         &self.node
     }

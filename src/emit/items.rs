@@ -1374,9 +1374,7 @@ impl<'a> ItemEmitter<'a> {
             .iter()
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
-        let mut mutable = MutableLocals::of(value);
-        let mutable_functions = &self.program.ownership.mutable_function_bindings;
-        mutable.extend(mutable_functions.iter().copied());
+        let mut mutable = MutableLocals::of_definition(self.program, value);
         let local_closures = LocalClosures::of(self.program, value);
         mutable.extend(local_closures.mutably_borrowed_arguments());
         let reused_locals = ReusedLocals::of(self.program, value);

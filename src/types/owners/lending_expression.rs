@@ -4,8 +4,8 @@ use std::ops::ControlFlow;
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
 use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedStructExpr,
+    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -48,12 +48,12 @@ impl<'e> LendingExpression<'e> {
     }
 
     pub fn argument_lends_a_temporary(argument: &'e TypedArgument) -> bool {
-        Self::loan_may_lend(&Self::argument_loan(argument))
+        Self::loan_may_lend(&Loan::of_argument(argument))
     }
 
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
-            TypedExprKind::Borrow(_, value) if Self::is_temporary(value) => Some(value),
+            TypedExprKind::Borrow(_, value) if Loan::is_temporary(value) => Some(value),
             _ => None,
         }
     }
@@ -77,7 +77,7 @@ impl<'e> LendingExpression<'e> {
         match &self.expr.kind {
             _ if let Some(PassedCall { arguments, .. }) = PassedCall::of(self.expr) => arguments
                 .iter()
-                .try_for_each(|argument| lend(Self::argument_loan(argument))),
+                .try_for_each(|argument| lend(Loan::of_argument(argument))),
             TypedExprKind::Borrow(_, value) => lend(Loan::Place(value, scope)),
             TypedExprKind::Variant(_, values, _) => values
                 .iter()
@@ -145,16 +145,6 @@ impl<'e> LendingExpression<'e> {
         })
     }
 
-    fn argument_loan(argument: &'e TypedArgument) -> Loan<'e> {
-        if Self::lends_temporary(argument) {
-            Loan::Temporary(&argument.value)
-        } else if matches!(argument.borrow, Borrow::Shared | Borrow::Mutable) {
-            Loan::Place(&argument.value, TemporaryScope::Statement)
-        } else {
-            Loan::Operand(&argument.value, TemporaryScope::Statement)
-        }
-    }
-
     fn owner_loan(self, owner: &'e TypedExpr, scope: TemporaryScope) -> Loan<'e> {
         if scope == TemporaryScope::Statement && self.lends_owner(owner) {
             Loan::Temporary(owner)
@@ -171,30 +161,16 @@ impl<'e> LendingExpression<'e> {
         }
     }
 
-    fn lends_temporary(argument: &TypedArgument) -> bool {
-        argument.borrow == Borrow::Shared
-            && !argument.value.ty.is_reference()
-            && Self::is_temporary(&argument.value)
-    }
-
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
         let borrows_a_temporary = Self::new(owner).borrowed_temporary().is_some();
         self.expr.ty.is_reference()
             && !owner.ty.is_reference()
             && !borrows_a_temporary
-            && Self::is_temporary(owner)
+            && Loan::is_temporary(owner)
     }
 
     fn is_borrow(value: &TypedExpr) -> bool {
         matches!(value.kind, TypedExprKind::Borrow(..))
-    }
-
-    fn is_temporary(value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Leaf(_) | TypedExprKind::Deref(_) => false,
-            TypedExprKind::Borrow(..) => true,
-            _ => !value.is_place(),
-        }
     }
 }
 

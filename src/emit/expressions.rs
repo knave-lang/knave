@@ -11,6 +11,7 @@ use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
 use super::emitted_value::EmittedValue;
+use super::enclosing_signature::EnclosingSignature;
 use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
@@ -146,8 +147,7 @@ pub struct ExpressionEmitter<'a> {
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
     expected_types: ExpectedTypes<'a>,
-    enclosing_lifetime: Option<String>,
-    result_parameters: FxHashSet<BindingId>,
+    enclosing: EnclosingSignature,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -195,8 +195,7 @@ impl<'a> ExpressionEmitter<'a> {
             local_closures: LocalClosures::new(program),
             reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
-            enclosing_lifetime: None,
-            result_parameters: FxHashSet::default(),
+            enclosing: EnclosingSignature::default(),
             tail_loop: None,
             loop_exit: LoopExit::Return,
             emission: EmissionWork::default(),
@@ -232,7 +231,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     pub fn with_enclosing_lifetime(mut self, lifetime: Option<String>) -> Self {
-        self.enclosing_lifetime = lifetime;
+        self.enclosing.lifetime = lifetime;
         self
     }
 
@@ -275,7 +274,7 @@ impl<'a> ExpressionEmitter<'a> {
             borrow,
             parameters,
             result,
-            self.enclosing_lifetime.as_deref(),
+            self.enclosing.lifetime.as_deref(),
         );
         let mutable = self.is_reassigned(param);
         format!(
@@ -286,7 +285,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn bind_value_closure_parameter(&mut self, param: &TypedBinder) -> String {
-        if self.result_parameters.contains(&param.binding) {
+        if self.enclosing.result_parameters.contains(&param.binding) {
             return self.bind_result_parameter(param);
         }
         self.bind_parameter(param, TypePosition::Value)
@@ -294,7 +293,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn bind_result_parameter(&mut self, param: &TypedBinder) -> String {
         let (position, scope) =
-            RustTypes::closure_parameter_scope(self.enclosing_lifetime.as_deref());
+            RustTypes::closure_parameter_scope(self.enclosing.lifetime.as_deref());
         self.bind_parameter_in(param, position, &scope)
     }
 
@@ -375,7 +374,7 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = self.sole_sure_arm(&matched.arms)?;
+                let arm = matched.sole_sure_arm(self.program)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
@@ -545,7 +544,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = matched.sole_sure_arm(self.program) {
             return self.sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -577,19 +576,6 @@ impl<'a> ExpressionEmitter<'a> {
         }
         arms.push(Fragment::Newline);
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
-    }
-
-    fn sole_sure_arm<'e>(&self, arms: &'e [TypedArm]) -> Option<&'e TypedArm> {
-        match arms {
-            [arm]
-                if arm
-                    .pattern
-                    .is_sure(&self.program.bindings, self.types.enums()) =>
-            {
-                Some(arm)
-            }
-            _ => None,
-        }
     }
 
     fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
@@ -682,7 +668,7 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = self.sole_sure_arm(&matched.arms)?;
+        let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(&matched.value, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
@@ -1350,7 +1336,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.expr(value);
         }
-        self.result_parameters.extend(result_parameters);
+        self.enclosing.result_parameters.extend(result_parameters);
         self.closure_binding(lambda, &value.ty, Self::bind_closure_parameter)
             .spanned(value.span)
     }

@@ -4,7 +4,7 @@ use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::ChangedValues;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct MutableLocals {
@@ -14,6 +14,13 @@ pub struct MutableLocals {
 }
 
 impl MutableLocals {
+    pub fn of_definition(program: &TypedProgram, value: &TypedExpr) -> Self {
+        let mut found = Self::of(value);
+        let mutable_functions = &program.ownership.mutable_function_bindings;
+        found.extend(mutable_functions.iter().copied());
+        found
+    }
+
     pub fn of(value: &TypedExpr) -> Self {
         let mut found = Self {
             bindings: FxHashSet::default(),

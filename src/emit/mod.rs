@@ -20,6 +20,7 @@ mod double_negation;
 mod emitted_code;
 mod emitted_types;
 mod emitted_value;
+mod enclosing_signature;
 mod entry_point;
 mod expected_types;
 mod expression_statement;

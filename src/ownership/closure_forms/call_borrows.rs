@@ -102,7 +102,10 @@ impl<'p> CallBorrows<'p> {
         if !holds_its_own {
             return through_generics;
         }
-        let lent = through_generics.and(lending.iter().map(|position| reach.lent(*position)));
+        let lent = through_generics.and((lending.iter()).map(|position| match &ties {
+            Some(_) => reach.lent(*position),
+            None => reach.possibly_lent(*position),
+        }));
         if reach.has_an_untied_borrow(&lending) {
             lent.and_maybe_a_long_one()
         } else {

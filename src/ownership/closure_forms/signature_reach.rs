@@ -36,6 +36,13 @@ impl<'t> SignatureReach<'t> {
         lending.borrowing(position, BorrowDepth::OUTERMOST)
     }
 
+    pub(super) fn possibly_lent(&self, position: usize) -> BorrowingArgument {
+        BorrowingArgument {
+            passage: Passage::Possible,
+            ..self.lent(position)
+        }
+    }
+
     pub(super) fn through_generics(&self, depth: BorrowDepth) -> Vec<BorrowingArgument> {
         MentionedGenerics::of(self.target)
             .into_ids()

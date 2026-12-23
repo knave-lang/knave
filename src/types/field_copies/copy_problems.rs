@@ -3,21 +3,32 @@ use super::failed_copy::{CalledWith, FailedCopy};
 use super::problem_cause::ProblemCause;
 use crate::core::{BindingArena, Keyword};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::source::Span;
 use crate::types::display::TypeDisplay;
 
 pub(in crate::types) struct CopyProblems<'d> {
     bindings: &'d BindingArena,
     display: TypeDisplay<'d>,
+    reported: Vec<Span>,
 }
 
 impl<'d> CopyProblems<'d> {
-    pub(in crate::types) fn new(bindings: &'d BindingArena, display: TypeDisplay<'d>) -> Self {
-        Self { bindings, display }
+    pub(in crate::types) fn new(
+        bindings: &'d BindingArena,
+        display: TypeDisplay<'d>,
+        reported: &Diagnostics,
+    ) -> Self {
+        let reported = (reported.into_iter()).map(|known| known.primary().span());
+        Self {
+            bindings,
+            display,
+            reported: reported.collect(),
+        }
     }
 
     pub(in crate::types) fn of(&self, failures: &[CopyFailure<'_>]) -> Diagnostics {
         let mut merged: Vec<FailedCopy> = Vec::new();
-        for failure in failures {
+        for failure in failures.iter().filter(|failure| self.is_new(failure)) {
             let failed = self.failed_copy(failure);
             match merged.iter_mut().find(|known| known.repeats(&failed)) {
                 Some(known) => known.join(failed),
@@ -27,6 +38,11 @@ impl<'d> CopyProblems<'d> {
         (merged.into_iter())
             .map(|failed| self.described(failed))
             .collect()
+    }
+
+    fn is_new(&self, failure: &CopyFailure<'_>) -> bool {
+        let form = failure.problem.primary().span();
+        !(self.reported.iter()).any(|known| known.contains(form) || form.contains(*known))
     }
 
     fn failed_copy(&self, failure: &CopyFailure<'_>) -> FailedCopy {

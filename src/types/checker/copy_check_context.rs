@@ -48,7 +48,7 @@ impl CopyCheckContext for TypeChecker {
     }
 
     fn report_copies(&mut self, failures: &[CopyFailure<'_>]) {
-        let problems = CopyProblems::new(&self.bindings, self.display());
+        let problems = CopyProblems::new(&self.bindings, self.display(), &self.diagnostics);
         let merged = problems.of(failures);
         self.diagnostics.extend(merged);
     }

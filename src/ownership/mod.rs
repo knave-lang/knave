@@ -306,17 +306,10 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
-        let kinds = ClosureKinds::new(KindSources {
-            declarations: &program.declarations,
-            generics: &program.generics,
-            bindings: &program.bindings,
-            template_borrows: &program.template_borrows,
-            function_parameters: KindSources::function_parameters(program),
-            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
-            written_parameter_kinds: KindSources::written_parameter_kinds(program),
-            borrowing_lambdas: &program.ownership.borrowing_lambdas,
-        });
-        let report = kinds.run(&mut program.modules);
+        let mut modules = std::mem::take(&mut program.modules);
+        let kinds = ClosureKinds::new(KindSources::of(program, &modules));
+        let report = kinds.run(&mut modules);
+        program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());

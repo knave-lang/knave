@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source .github/macos/start-command.sh
 
 main() {
   local runs
   runs=$(gh run list --workflow macos.yml --commit "$COMMIT" --limit 100 --json status,conclusion)
   if ! some_run_passed "$runs"; then
-    echo "::error::The macOS checks did not pass on $COMMIT: $(newest_run "$runs"). Unless a run is under way, start one with: gh workflow run macos.yml --ref main"
+    echo "::error::The macOS checks did not pass on $COMMIT: $(newest_run "$runs"). Unless a run is under way, start one with: $START_COMMAND"
     exit 1
   fi
 }

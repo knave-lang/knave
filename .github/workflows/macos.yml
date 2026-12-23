@@ -54,16 +54,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: read
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Report the results and retry the jobs that got no Mac
+      - name: Report the results
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_TITLE: macOS checks
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash .github/macos/report.sh
+
+  request-retry:
+    name: request retry
+    needs: [cargo, flake, report]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Request another attempt for the jobs that got no Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/macos/request-retry.sh

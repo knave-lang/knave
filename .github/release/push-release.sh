@@ -7,6 +7,7 @@ readonly MAXIMUM_ATTEMPTS=5
 
 main() {
   local attempt head released_head
+  bash .github/bot/configure-identity.sh
   for ((attempt = 1; attempt <= MAXIMUM_ATTEMPTS; attempt++)); do
     head=$(head_of_main)
     released_head=$(head_with_release "$head")

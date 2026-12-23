@@ -104,6 +104,9 @@ impl<'a> MovedCaptures<'a> {
         match extent {
             CapturedExtent::Whole => vec![FieldPath::new()],
             CapturedExtent::Updated => Vec::new(),
+            CapturedExtent::Matched(matched) if matched.value.ty.is_reference() => {
+                vec![FieldPath::new()]
+            }
             CapturedExtent::Matched(matched) => {
                 MatchedPlace::of(matched, self.types).taken_when_tested(may_copy)
             }

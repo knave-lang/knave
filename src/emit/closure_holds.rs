@@ -55,15 +55,7 @@ impl<'a> ClosureHolds<'a> {
                 self.of_variant(*variant, &order.in_field_order(payloads))
             }
             TypedExprKind::Struct(built) => self.of_struct(built),
-            TypedExprKind::Borrow(..)
-            | TypedExprKind::Deref(_)
-            | TypedExprKind::Assoc(..)
-            | TypedExprKind::Try { .. }
-            | TypedExprKind::Recur(_)
-            | TypedExprKind::Infer(_)
-            | TypedExprKind::Control(_)
-            | TypedExprKind::Assign(_)
-            | TypedExprKind::TraitObject(..) => self.of_existing(value),
+            _ => self.of_existing(value),
         }
     }
 

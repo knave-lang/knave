@@ -20,7 +20,6 @@ impl WrittenClosures {
             (Type::Ref(..) | Type::Mut(..), _) => {
                 ty.map_parts(|referent| Self::write(referent, held.referent()))
             }
-            (_, HeldClosures::Borrowed(inner)) => Self::write(ty, inner),
             (Type::Function(..), HeldClosures::Closure(hold)) if !hold.needs_written_type() => {
                 UnnamedType::placeholder()
             }

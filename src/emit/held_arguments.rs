@@ -1,6 +1,5 @@
 use rustc_hash::FxHashMap;
 
-use super::closure_hold::ClosureHold;
 use super::held_closures::HeldClosures;
 use crate::types::{DeclaredParts, GenericId, Type};
 
@@ -47,7 +46,7 @@ impl HeldArguments {
                 HeldClosures::Borrowed(Box::new(self.reaching(inner)))
             }
             Type::Function(..) | Type::Var(_) | Type::Primitive(_) | Type::TraitObject(_) => {
-                HeldClosures::all(declared, ClosureHold::Unknown)
+                HeldClosures::None
             }
         }
     }

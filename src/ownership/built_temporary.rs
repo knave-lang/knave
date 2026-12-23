@@ -1,8 +1,6 @@
-use super::local_borrows::LocalBorrows;
 use super::promoted_constants::PromotedConstants;
 use crate::types::{
-    ParameterModes, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    ParameterModes, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct BuiltTemporary<'p> {
@@ -21,7 +19,7 @@ impl<'p> BuiltTemporary<'p> {
     pub(super) fn is_built_by(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Control(control) => {
-                (Self::branch_values(control).into_iter()).any(|branch| self.is_moved_out(branch))
+                (control.tails().into_iter()).any(|branch| self.is_moved_out(branch))
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 !owner.ty.is_reference() && self.is_built_by(owner)
@@ -36,16 +34,6 @@ impl<'p> BuiltTemporary<'p> {
                 !branch.ty.is_reference() && !self.modes.borrows(binding)
             }
             _ => self.is_built_by(branch),
-        }
-    }
-
-    pub(super) fn branch_values(control: &TypedControl) -> Vec<&TypedExpr> {
-        match control {
-            TypedControl::Block(block) => LocalBorrows::tail_of(block).into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => (matched.arms.iter())
-                .filter_map(|arm| LocalBorrows::tail_of(&arm.body))
-                .collect(),
         }
     }
 }

@@ -37,8 +37,9 @@ impl<'r> LentTemporaries<'r> {
         match &reference.kind {
             _ if !reference.ty.is_reference() => None,
             TypedExprKind::Borrow(_, lent) => self.built_by(lent),
-            TypedExprKind::Control(control) => (BuiltTemporary::branch_values(control).into_iter())
-                .find_map(|branch| self.behind(branch)),
+            TypedExprKind::Control(control) => {
+                (control.tails().into_iter()).find_map(|branch| self.behind(branch))
+            }
             TypedExprKind::Struct(TypedStructExpr::Field(..))
                 if !self.stored.are_read_through(reference) =>
             {

@@ -3,7 +3,6 @@ use super::held_lends::HeldLends;
 use super::holding_locals::{HoldingLocal, HoldingLocals};
 use super::lent_arguments::LentArguments;
 use crate::core::BindingId;
-use crate::ownership::built_temporary::BuiltTemporary;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::CaptureUses;
@@ -55,7 +54,7 @@ impl<'r, 'p> LendFlows<'r, 'p> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.held_by(*binding),
             TypedExprKind::Fn(lambda) => self.held_by_closure(lambda),
-            TypedExprKind::Control(control) => (BuiltTemporary::branch_values(control).into_iter())
+            TypedExprKind::Control(control) => (control.tails().into_iter())
                 .map(|value| self.held_by(value))
                 .fold(HeldLends::default(), HeldLends::merged),
             _ => self.held_by_parts(expr),

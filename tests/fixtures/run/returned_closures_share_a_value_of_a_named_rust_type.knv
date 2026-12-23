@@ -1,0 +1,47 @@
+(deftype stamp (rust "std::time::Instant"))
+
+(defenum ordering
+  (rust "std::cmp::Ordering")
+  less
+  equal
+  greater)
+
+(def now
+  (rust "std::time::Instant::now()" (fn () stamp)))
+
+(def since
+  (rust "({&0}.elapsed().as_secs() as i64)" (fn (stamp) int)))
+
+(def compare
+  (rust "std::cmp::Ordering::Less" (fn () ordering)))
+
+(def is-less
+  (rust "{&0}.is_lt()" (fn (ordering) bool)))
+
+(defn read-a-stamp ()
+  (let (start (now)
+        passed (fn () (since start)))
+    (println (since start))
+    passed))
+
+(defn read-an-option ((start (option stamp)))
+  (let (known (fn () (some? start)))
+    (println (some? start))
+    known))
+
+(defn read-a-part-of-a-pair ((p (pair stamp int)))
+  (let (passed (fn () (since (first p))))
+    (println (since (first p)))
+    passed))
+
+(defn read-an-ordering ()
+  (let (order (compare)
+        less (fn () (is-less order)))
+    (println (is-less order))
+    less))
+
+(defn main ()
+  (println ((read-a-stamp)))
+  (println ((read-an-option (some (now)))))
+  (println ((read-a-part-of-a-pair (pair (now) 1))))
+  (println ((read-an-ordering))))

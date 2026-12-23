@@ -1,0 +1,8 @@
+(defn build! ((v (mut (vec int))))
+  (let (size (fn () (len v))
+        twice (fn () (* 2 (len v))))
+    (println (size))
+    (fn () (+ (size) (twice)))))
+
+(defn main ()
+  (let (v (vec 1)) (println ((build! v)))))

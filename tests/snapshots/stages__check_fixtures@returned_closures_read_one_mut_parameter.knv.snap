@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_read_one_mut_parameter.knv
+---
+error[L0517]: a returned closure cannot use `v`, which `build!` changes
+ --> check/returned_closures_read_one_mut_parameter.knv:2:26
+  |
+2 |   (let (size (fn () (len v))
+  |                          ^ the closure uses `v` here
+  |
+  = note: `v` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
+  = help: copy it first with `(let (value (clone v)) ...)` and use `value` in the closure
+  = note: run `knave doc L0517` for an explanation

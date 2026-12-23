@@ -1,0 +1,10 @@
+(defn limited (names prefix)
+  (let (start (str prefix))
+    (map (filter (iter names)
+           (fn (name) (> (len name) (len start))))
+         (fn (name) (+ (len name) (len start))))))
+
+(defn main ()
+  (let (names (vec "ab" "abcd"))
+    (for-each (limited names "abc")
+      (fn (size) (println size)))))

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_used_by_a_template.knv
+---
+3
+true
+3
+3

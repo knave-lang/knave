@@ -1,0 +1,7 @@
+(defn f (x)
+  (let (name (str x))
+    (loop (i 0)
+      (let (a (fn () (len name)))
+        (if (< i 3) (recur (+ i 1)) a)))))
+
+(defn main () (println ((f "abc"))))

@@ -24,7 +24,7 @@ impl RepeatingBody {
             return None;
         }
         let own = LocalDefinitions::default().of(lambda);
-        self.carried.retain(|binding| !own.contains(&binding));
+        self.carried.retain(|binding, _| !own.contains(&binding));
         (!self.carried.is_empty()).then_some(NextPass {
             entry: self.entry,
             carried: self.carried,

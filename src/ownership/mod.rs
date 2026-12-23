@@ -10,12 +10,19 @@ mod call_result_sources;
 mod call_ties;
 mod callee_parameters;
 mod callers;
+mod captured_extent;
 mod captured_move;
+mod captured_reads;
+mod captured_use;
 mod changed_locals;
+mod changed_places;
 mod changes;
 mod checks;
 mod closure_arguments;
 mod closure_marks;
+mod closure_passes;
+mod closure_results;
+mod closure_sinking;
 mod closure_value;
 mod constant_values;
 mod copied_reads;
@@ -33,6 +40,10 @@ mod functions;
 mod gate;
 mod held;
 mod held_view_arguments;
+mod helper_closure;
+mod helper_closures;
+mod helper_kinds;
+mod helper_value;
 mod inferred_modes;
 mod kept_borrows;
 mod kept_by_result;
@@ -57,12 +68,17 @@ mod lent_text_origin;
 mod loans;
 mod local_borrows;
 mod marked_lambda_walk;
+mod matched_place;
 mod modes;
 mod move_causes;
 mod move_problem;
 mod move_report;
+mod moved_capture;
+mod moved_captures;
 mod moved_definition_problems;
 mod moved_place;
+mod moved_use;
+mod moved_use_help;
 mod moved_value_problems;
 mod moved_values;
 mod moves;
@@ -75,6 +91,9 @@ mod needs_ownership_problems;
 mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
+mod owned_bindings;
+mod owned_closures;
+mod owned_functions;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;
@@ -84,10 +103,13 @@ mod owning_parameters;
 mod parameter_adjustments;
 mod parameter_owner;
 mod parameter_uses;
+mod part_types;
 mod pending_diagnostic;
 mod place_arguments;
+mod place_origins;
 mod place_read;
 mod place_text;
+mod possible_copies;
 mod postponed_errors;
 mod problems;
 mod program_tables;
@@ -95,6 +117,7 @@ mod promoted_constants;
 mod promoted_definitions;
 mod promoted_divisions;
 mod reach_search;
+mod reachable_changes;
 mod read_usage;
 mod reference_param_at_value;
 mod refusals;
@@ -119,6 +142,7 @@ mod slots;
 mod stored;
 mod stored_definitions;
 mod subtree;
+mod sunk_closures;
 mod text;
 mod tied_parts;
 mod trait_slices;
@@ -126,6 +150,7 @@ mod uncoerced_parameters;
 mod update_bases;
 mod update_order;
 mod usage;
+mod value_flows;
 mod value_kinds;
 mod values;
 mod verdict;
@@ -149,6 +174,7 @@ use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
+use closure_results::ClosureResults;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
@@ -162,16 +188,19 @@ use move_causes::MoveCauses;
 use move_report::MoveReport;
 use moves::MoveChecker;
 use names::ChangingFunctionNames;
+use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
+use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
 use stored_definitions::StoredDefinitions;
+use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 
@@ -285,28 +314,24 @@ impl OwnershipChecker {
         FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        ClosureMarks::mark(program);
-        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        Self::sink_then_mark_closures(program);
+        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
-        let kinds = ClosureKinds::new(KindSources {
-            declarations: &program.declarations,
-            generics: &program.generics,
-            bindings: &program.bindings,
-            template_borrows: &program.template_borrows,
-            function_parameters: KindSources::function_parameters(program),
-            rust_parameter_kinds: KindSources::rust_parameter_kinds(program),
-            written_parameter_kinds: KindSources::written_parameter_kinds(program),
-            borrowing_lambdas: &program.ownership.borrowing_lambdas,
-        });
-        let report = kinds.run(&mut program.modules);
+        let mut modules = std::mem::take(&mut program.modules);
+        let kinds = ClosureKinds::new(KindSources::of(program, &modules));
+        let report = kinds.run(&mut modules);
+        program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
         let mut inferred_copies = InferredCopies::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
+        let definitions = DefinitionTable::of(program);
+        let results = ClosureResults::new(program, &definitions);
         let returned_borrows = ReturnedBorrows::new(program);
+        let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
         let callees = CalleeParameters {
@@ -324,11 +349,12 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
-                    Self::move_checker(program, pipelines, &stored_definitions)
+                    MoveChecker::new(program, &stored_definitions, results)
+                        .owning_functions(owned_functions.passed_to(lambda))
                         .check(definition.binding, lambda)
                 }
                 _ if stored_definitions.contains(definition.binding) => {
-                    Self::move_checker(program, pipelines, &stored_definitions)
+                    MoveChecker::new(program, &stored_definitions, results)
                         .check_value(&definition.value)
                 }
                 _ => MoveReport::default(),
@@ -373,20 +399,13 @@ impl OwnershipChecker {
         }
     }
 
-    fn move_checker<'a>(
-        program: &'a TypedProgram,
-        pipelines: Pipelines<'a>,
-        stored_definitions: &'a StoredDefinitions,
-    ) -> MoveChecker<'a> {
-        MoveChecker::new(
-            CopyRules::new(&program.declarations, &program.generics),
-            program.declarations.types().structs(),
-            &program.bindings,
-            &program.template_borrows,
-            &program.generics,
-            pipelines,
-            stored_definitions,
-        )
+    fn sink_then_mark_closures(program: &mut TypedProgram) {
+        let mut returned = ReturnedClosures::in_program(program);
+        while let Some(sunk) = SunkClosures::among(&returned, program) {
+            sunk.sink(program);
+            returned = ReturnedClosures::in_program(program);
+        }
+        ClosureMarks::of(&returned, program).write(program);
     }
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {

@@ -6,6 +6,7 @@
 2. You MAY push to a draft pull request at any time.
 3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
+5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
 ## Issues
 
@@ -319,11 +320,43 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 ## Heavy tests
 
-**Run each heavy test run with the `Heavy tests` workflow.** `AGENTS.md` defines a heavy test run. The workflow runs on a draft pull request and a ready one.
+**The `Heavy tests` workflow runs a heavy test run on GitHub's runners.** `AGENTS.md` defines a heavy test run. The workflow runs on a draft pull request and a ready one.
 
 **The workflow tests the head of the branch on GitHub, so push before you dispatch.** A newer run with the same branch, target, filter and glob cancels the older run.
 
 **Dispatch one run per filter.** NEVER build filters in a shell loop.
+
+### When to request a heavy test run
+
+**CI on a ready pull request runs every heavy test, on the head merged with the base branch.** This table names the CI job that gives the answer of each heavy test run:
+
+| Heavy test run | CI job |
+| --- | --- |
+| `filter=check_fixtures` | `coverage (check)` |
+| `filter=run_fixtures` | `coverage (run)` |
+| `filter=emit_fixtures` | `coverage (emit)` |
+| `filter=each_explanation_` | `coverage (stages)` |
+| `target=cli` | `coverage (rest)` |
+| any other filter, or none | each `coverage` job that runs a test that the filter selects |
+
+**On a ready pull request, read the CI job and NEVER dispatch the heavy test run.** The one exception is a run whose new snapshots you will commit. For that run, follow the steps of the section "Snapshots from a run". If you can name the fixtures whose snapshots change, update their snapshots locally instead.
+
+**If a ready pull request conflicts with its base branch, GitHub starts no CI run.** Merge `origin/main` and push. NEVER dispatch heavy tests in place of CI.
+
+**If the pull request is a draft or does not exist yet, dispatch a heavy test run when both of these conditions hold:**
+
+- The test table of `AGENTS.md` names the run for your change, or you need the run's new snapshots.
+- You know of no other edit or merge to push before you read the result.
+
+**After a later push to that branch, dispatch a filter again only in these cases:**
+
+- The filter's last run failed on more than new snapshots that you accepted.
+- The section "Snapshots from a run" tells you to dispatch again.
+- The test table of `AGENTS.md` names the filter for an edit in that push.
+
+**A merge of `origin/main` that needs no conflict resolution is no reason to dispatch a filter again.** CI tests the merged code when the pull request is ready.
+
+### Run a heavy test run
 
 **A run's title is `Heavy tests target=<target> filter=<filter> glob=<glob> on <branch>`.** An input you leave out stays empty in the title, such as `filter= glob=`.
 
@@ -372,6 +405,41 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 ## Mutants
 
 **Run the hand-written mutants of a pull request with the `Pull request mutants` workflow.** The workflow tests each mutant on GitHub's runners and reports a verdict for each.
+
+### When to test the mutants
+
+**Dispatch the pull request's whole manifest once, on the head that is otherwise ready to merge.** A head is otherwise ready to merge when all of these conditions hold:
+
+- The pull request is ready and does not conflict with its base branch.
+- Every CI check passes.
+- The last CRAP forecast that this file requires passes.
+- Every finding of each finished review is fixed or answered. If no review has finished, this condition holds.
+- You know of no other edit to push.
+
+**If the pull request adds no condition and no match arm, it has no mutants and needs no run.**
+
+**NEVER dispatch the manifest before those conditions hold.** NEVER merge a pull request before each of its mutants has a verdict from a run after the last fix that changed the mutant, and you have acted on that verdict.
+
+**After that run, dispatch a manifest that holds only the mutants in this list:**
+
+- each mutant that a fix changes
+- each mutant that the verdict table says to rewrite or dispatch again
+- each mutant that has no verdict
+
+**A fix changes a mutant in each of these cases:**
+
+- The fix adds the condition or the match arm that the mutant tests.
+- The fix edits the function that holds the mutant's `old` text.
+- The fix adds a test to catch the mutant.
+- The fix edits or deletes a test that caught the mutant.
+
+**Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
+
+**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
+
+**If you push a fix while a mutants run is unfinished, leave the run going.** Its verdicts hold for every mutant that the fix does not change.
+
+### Run a manifest
 
 **A manifest is a JSON array with one object per mutant.** Each object has these fields:
 

@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_of_a_type_parameter_moved.knv
+---
+error[L0522]: cannot move `x` out of `cell`, which has a destructor
+  --> check/destructor_part_of_a_type_parameter_moved.knv:17:21
+   |
+17 |   (match from ((has x) x) (no fallback)))
+   |                     ^ this takes `x` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = help: or, if every caller passes a `copy` type here, declare `(a copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `x` out of `cell`, which has a destructor
+  --> check/destructor_part_of_a_type_parameter_moved.knv:20:21
+   |
+20 |   (match from ((has x) x) (no fallback)))
+   |                     ^ this takes `x` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:key`, `:item` out of `labeled`, which has a destructor
+  --> check/destructor_part_of_a_type_parameter_moved.knv:23:8
+   |
+23 |   (:id (assoc from :id 5)))
+   |        ^^^^^^^^^^^^^^^^^^ this update takes `:key`, `:item` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: or, if every caller passes a `copy` type here, declare `(a copy)`, `(b copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:key` out of `labeled`, which has a destructor
+  --> check/destructor_part_of_a_type_parameter_moved.knv:26:8
+   |
+26 |   (:id (update from :id inc)))
+   |        ^^^^^^^^^^^^^^^^^^^^^ this update takes `:key` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

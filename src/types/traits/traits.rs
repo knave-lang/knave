@@ -107,7 +107,8 @@ impl TraitTable {
             Selection::Implemented { requirements, .. } => requirements.iter().all(|requirement| {
                 self.satisfies(&requirement.bound, &requirement.implementor, answer)
             }),
-            Selection::Undecided | Selection::Missing => false,
+            Selection::Undecided => answer.accepts_an_undecided_row(),
+            Selection::Missing => false,
         }
     }
 

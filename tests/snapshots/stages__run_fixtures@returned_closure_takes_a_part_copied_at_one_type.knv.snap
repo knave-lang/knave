@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_takes_a_part_copied_at_one_type.knv
+---
+5
+5
+6
+6
+true
+true

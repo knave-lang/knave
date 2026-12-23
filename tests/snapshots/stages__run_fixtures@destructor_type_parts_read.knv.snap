@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_type_parts_read.knv
+---
+text
+slot
+7
+slot
+a
+session 1
+session 2
+2
+a3
+a4
+session 4
+session 3

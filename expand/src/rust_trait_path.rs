@@ -29,6 +29,10 @@ impl RustTraitPath {
     const GLOBAL_PREFIX: &'static str = "::";
     const ARGUMENT_OPENERS: [char; 2] = ['<', '('];
 
+    pub fn is(&self, full_path: &str) -> bool {
+        *self.named == *full_path
+    }
+
     fn standard_path(path: &str) -> String {
         Self::STANDARD_ALIASES
             .iter()
@@ -107,6 +111,12 @@ mod tests {
             other: "std::ops::Fn(i64) -> i64",
         };
         assert!(pair.names_same_trait());
+    }
+
+    #[test]
+    fn a_short_path_is_its_full_path() {
+        assert!(RustTraitPath::from("Drop").is("std::ops::Drop"));
+        assert!(!RustTraitPath::from("Clone").is("std::ops::Drop"));
     }
 
     #[test]

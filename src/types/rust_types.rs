@@ -5,7 +5,7 @@ use super::collection_kind::CollectionKind;
 use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
-use crate::core::{BindingId, ParsedTemplate, PrintFormat};
+use crate::core::{BindingId, ParsedTemplate, PrintFormat, RustDrop};
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,
@@ -13,6 +13,7 @@ pub struct RustType {
     pub params: Vec<Rc<str>>,
     pub unsized_parameters: Vec<usize>,
     pub format: PrintFormat,
+    pub drop: RustDrop,
 }
 
 impl RustType {
@@ -44,6 +45,7 @@ impl RustType {
             params: Vec::new(),
             unsized_parameters: Vec::new(),
             format: PrintFormat::default(),
+            drop: RustDrop::default(),
         }
     }
 

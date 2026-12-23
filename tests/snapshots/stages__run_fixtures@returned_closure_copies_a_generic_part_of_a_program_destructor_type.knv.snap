@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_copies_a_generic_part_of_a_program_destructor_type.knv
+---
+3
+drop cell
+5
+3
+drop cell
+true
+3
+drop cell
+6
+drop cell
+7
+3
+3
+drop maybe
+8

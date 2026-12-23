@@ -52,6 +52,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
     postponed: PostponedErrors,
+    part_moves: Diagnostics,
     pinning: Pinning,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -78,6 +79,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
             postponed: PostponedErrors::default(),
+            part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -93,10 +95,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        if self.postponed.is_empty() {
+        if self.postponed.is_empty() && self.part_moves.is_empty() {
             return Ok(typed);
         }
-        Err(self.postponed.joined_to(typed.warnings))
+        let mut errors = self.postponed.joined_to(typed.warnings);
+        errors.extend(self.part_moves);
+        Err(errors)
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
@@ -202,6 +206,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .extend(self.program.warnings.clone());
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
+                self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
                 Ok(checked)
             }
             Err(mut diagnostics) => {
@@ -258,7 +263,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
         match Gate::verdict(typed) {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => diagnostics.extend(verdict.postponed),
+            Ok(verdict) => {
+                diagnostics.extend(verdict.postponed);
+                diagnostics.extend(verdict.part_moves.into_decided());
+            }
             Err(ownership_errors) => diagnostics.extend(ownership_errors),
         }
         diagnostics.extend(std::mem::take(&mut typed.warnings));

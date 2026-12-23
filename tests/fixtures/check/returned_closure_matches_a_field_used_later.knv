@@ -1,0 +1,20 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :car car
+  :tag string)
+
+(defn f ()
+  (let (g (->garage :car (->car :make (str "Leaf") :year 2019)
+                    :tag (str "home"))
+        year (fn ()
+               (match (:car g)
+                 ((car :make "Leaf" :year y) (+ y 1))
+                 (_ 0))))
+    (println (:tag g))
+    (println (:year (:car g)))
+    year))
+
+(defn main () (println ((f))))

@@ -1,0 +1,25 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(type cloned-or
+  (where ((item clone))
+    (fn ((cell item) item) item)))
+
+(defn cloned-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(type any-or
+  (where (item)
+    (fn ((cell item) item) item)))
+
+(defn any-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn main ()
+  (println (cloned-or (cell/has (str "a"))
+                      (str "b"))
+           (any-or (cell/has (str "a")) (str "b"))))

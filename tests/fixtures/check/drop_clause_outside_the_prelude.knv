@@ -1,0 +1,20 @@
+(deftype handle
+  (rust "std::fs::File")
+  (drop none))
+
+(rust-type (guarded item)
+  "std::sync::Mutex<{0}>"
+  (drop none)
+  (format debug))
+
+(enum guard (rust "Guard" bare (drop none)) held)
+
+(defenum lease
+  (rust "Lease" (drop none))
+  open)
+
+(defenum lock
+  (rust "Lock" bare (drop none))
+  shut)
+
+(defn main () (do))

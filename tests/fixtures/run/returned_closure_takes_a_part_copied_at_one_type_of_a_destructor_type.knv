@@ -1,0 +1,22 @@
+(defstruct (tag a)
+  :v a)
+
+(derive tag clone)
+
+(impl copy (tag int))
+
+(defstruct (holder a)
+  :t (tag a)
+  :n int)
+
+(impl destructor (holder a)
+  (drop (self) (println "drop holder")))
+
+(defn read-later (x)
+  (let (c (->holder :t (->tag :v x) :n 3)
+        show (fn ()
+               (let (t (:t c)) (println (:v t)))))
+    (println (:n c))
+    show))
+
+(defn main () ((read-later 5)))

@@ -1,0 +1,29 @@
+(deftrait releaser
+  (rust "Drop")
+  (method release (fn ((mut self)) unit)))
+
+(defenum slot
+  (full string)
+  empty)
+
+(defstruct session
+  :name string
+  :tag string
+  :id int)
+
+(impl releaser slot
+  (release (self) (println "slot")))
+
+(impl releaser session
+  (release (self) (println "session")))
+
+(defn text-of (from)
+  (match from
+    ((full text) text)
+    (empty (str ""))))
+
+(defn main ()
+  (println (text-of (slot/full (str "a"))))
+  (let (old (->session :name (str "a") :tag (str "b") :id 1)
+        new (assoc old :id 2))
+    (println (:id new))))

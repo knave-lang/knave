@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use super::captured_extent::CapturedExtent;
+use super::captured_part::CapturedPart;
 use super::captured_reads::{CapturedRead, CapturedReads};
 use super::matched_place::MatchedPlace;
 use super::moved_capture::MovedCapture;
@@ -8,12 +9,15 @@ use super::moved_values::FieldPath;
 use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;
 use super::possible_copies::PossibleCopies;
-use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
+use super::typed_part::TypedPart;
+use super::undivided_value::UndividedValue;
+use super::undivided_values::UndividedValues;
+use crate::types::{CopyRules, FieldPlace, Type, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub(super) struct MovedCaptures<'a> {
     copy: &'a CopyRules<'a>,
-    types: &'a TypeDeclarations,
+    undivided: &'a UndividedValues<'a>,
     closures: MovingClosures,
 }
 
@@ -24,18 +28,18 @@ enum MovingClosures {
 }
 
 impl<'a> MovedCaptures<'a> {
-    pub(super) fn new(copy: &'a CopyRules<'a>, types: &'a TypeDeclarations) -> Self {
+    pub(super) fn new(copy: &'a CopyRules<'a>, undivided: &'a UndividedValues<'a>) -> Self {
         Self {
             copy,
-            types,
+            undivided,
             closures: MovingClosures::Marked,
         }
     }
 
-    pub(super) fn of_returned(copy: &'a CopyRules<'a>, types: &'a TypeDeclarations) -> Self {
+    pub(super) fn of_returned(copy: &'a CopyRules<'a>, undivided: &'a UndividedValues<'a>) -> Self {
         Self {
             copy,
-            types,
+            undivided,
             closures: MovingClosures::Returned,
         }
     }
@@ -64,18 +68,19 @@ impl<'a> MovedCaptures<'a> {
         closure: &'l TypedLambda,
         bound: &OwnedBindings,
     ) -> Vec<MovedCapture<'l>> {
-        let copies = PossibleCopies::new(self.copy, self.types, bound);
+        let copies = PossibleCopies::new(self.copy, self.undivided.types(), bound);
         CapturedReads::of(closure)
             .into_iter()
             .filter_map(|captured| self.captured_part(captured))
             .filter(|(captured, part)| Self::moves(captured, part, &copies))
-            .flat_map(|(captured, _)| self.moved_parts(captured, &copies))
+            .flat_map(|(captured, part)| self.moved_parts(captured, part, &copies))
             .collect()
     }
 
     fn moved_parts<'l>(
         &self,
         captured: CapturedRead<'l>,
+        captured_type: Type,
         copies: &PossibleCopies,
     ) -> Vec<MovedCapture<'l>> {
         let CapturedRead {
@@ -83,29 +88,52 @@ impl<'a> MovedCaptures<'a> {
             read,
             extent,
         } = captured;
-        let path: FieldPath = place.path.iter().map(|label| label.name.clone()).collect();
         let may_copy = |part: &Type| copies.may_copy(part, place.root);
-        let fields = self.moved_fields(&extent, may_copy);
+        let taken = self.taken_parts(&extent, captured_type, may_copy);
         let place = Rc::new(place);
-        fields
+        taken
             .into_iter()
-            .map(|field| {
-                let path = path.iter().cloned().chain(field).collect();
-                MovedCapture::new(Rc::clone(&place), read, path)
+            .map(|taken| {
+                let undivided = self.undivided.around_part(&place, read, &taken.path);
+                let part = CapturedPart {
+                    path: Self::moved_path(&place, taken.path, undivided.as_ref()),
+                    undivided,
+                    is_decided: !copies.may_copy_for_some_types(&taken.part_type, place.root),
+                };
+                MovedCapture::new(Rc::clone(&place), read, part)
             })
             .collect()
     }
 
-    fn moved_fields(
+    fn moved_path(
+        place: &FieldPlace,
+        taken: FieldPath,
+        undivided: Option<&UndividedValue>,
+    ) -> FieldPath {
+        let names = place.path.iter().map(|label| label.name.clone());
+        let mut path: FieldPath = names.chain(taken).collect();
+        if let Some(value) = undivided {
+            path.truncate(value.depth);
+        }
+        path
+    }
+
+    fn taken_parts(
         &self,
         extent: &CapturedExtent,
+        captured_type: Type,
         may_copy: impl Fn(&Type) -> bool,
-    ) -> Vec<FieldPath> {
+    ) -> Vec<TypedPart> {
+        let whole = TypedPart {
+            path: FieldPath::new(),
+            part_type: captured_type,
+        };
         match extent {
-            CapturedExtent::Whole => vec![FieldPath::new()],
+            CapturedExtent::Whole => vec![whole],
             CapturedExtent::Updated => Vec::new(),
+            CapturedExtent::Matched(matched) if matched.value.ty.is_reference() => vec![whole],
             CapturedExtent::Matched(matched) => {
-                MatchedPlace::of(matched, self.types).taken_when_tested(may_copy)
+                MatchedPlace::of(matched, self.undivided.types()).taken_when_tested(may_copy)
             }
         }
     }
@@ -119,7 +147,7 @@ impl<'a> MovedCaptures<'a> {
     }
 
     fn captured_part<'l>(&self, captured: CapturedRead<'l>) -> Option<(CapturedRead<'l>, Type)> {
-        let held = PartTypes::new(self.types);
+        let held = PartTypes::new(self.undivided.types());
         let root = captured.place.root_type.clone();
         let part =
             (captured.place.path.iter()).try_fold(root, |owner, label| held.at(&owner, label))?;

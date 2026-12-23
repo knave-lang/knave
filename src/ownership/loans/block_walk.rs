@@ -26,16 +26,14 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         (self.walk.builder().scopes()).end_yielding(start, value, yielding)
     }
 
-    pub fn arm(
-        mut self,
-        binders: &[&'w TypedBinder],
-        block: &'w TypedBlock,
-        at: PointId,
-    ) -> Walked {
-        let start = self.walk.builder().scopes().start();
+    pub fn declaring(mut self, binders: &[&'w TypedBinder]) -> Self {
         for binder in binders {
             self.declare(binder);
         }
+        self
+    }
+
+    pub fn arm(mut self, start: ScopeStart, block: &'w TypedBlock, at: PointId) -> Walked {
         let value = self.items(block, at);
         let yielding = Yielding {
             tail: block.tail(),
@@ -78,16 +76,20 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
             self.walk.name_closure(lambda);
         }
         let bound = self.walk.moved_after(read, value);
-        let builder = self.walk.builder();
-        builder.define(bound.end, binder, &bound.held);
-        let end = builder.scopes().end(start, bound.end);
+        self.walk.builder().define(bound.end, binder, &bound.held);
+        let end = self.binding_end(start, value, bound.end);
+        let local = ScopeLocal::of(binder, self.walk.rules()).built_at(value.span);
+        self.walk.builder().scopes().declare(local);
+        Walked::at(end)
+    }
+
+    pub fn binding_end(&mut self, start: ScopeStart, value: &'w TypedExpr, at: PointId) -> PointId {
+        let end = self.walk.builder().scopes().end(start, at);
         if self.ended_since(start) {
             let owners = OwnerLifting::from(self.walk.rules()).for_binding(value);
             self.keep(start, &owners);
         }
-        let local = ScopeLocal::of(binder, self.walk.rules()).built_at(value.span);
-        self.walk.builder().scopes().declare(local);
-        Walked::at(end)
+        end
     }
 
     fn statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {

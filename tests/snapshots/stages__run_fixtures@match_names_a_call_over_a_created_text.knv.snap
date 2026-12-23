@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_names_a_call_over_a_created_text.knv
+---
+Zed
+3
+3
+Zed
+2020
+Leaf
+Leaf
+4

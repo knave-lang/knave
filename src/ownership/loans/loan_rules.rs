@@ -7,7 +7,7 @@ use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
 use crate::types::owners::OwnerLifting;
-use crate::types::{CopyRules, Type, TypedProgram};
+use crate::types::{CopyRules, SureArms, Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
@@ -64,6 +64,12 @@ impl<'p> LoanRules<'p> {
 impl<'p> From<&LoanRules<'p>> for OwnerLifting<'p> {
     fn from(rules: &LoanRules<'p>) -> Self {
         Self::new(rules.program)
+    }
+}
+
+impl<'p> From<&LoanRules<'p>> for SureArms<'p> {
+    fn from(rules: &LoanRules<'p>) -> Self {
+        Self::from(rules.program)
     }
 }
 

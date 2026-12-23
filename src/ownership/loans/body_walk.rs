@@ -1,6 +1,7 @@
 use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
+use super::branches::Branches;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
@@ -13,6 +14,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::match_walk::MatchWalk;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
@@ -20,8 +22,8 @@ use super::walked_body::WalkedBody;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArm, TypedAssignment, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, TypedAssignment, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -190,60 +192,10 @@ impl<'w> BodyWalk<'w> {
                     BlockWalk::new(self).branch(then, decided.end),
                     BlockWalk::new(self).branch(otherwise, decided.end),
                 ];
-                self.joined(branches)
+                Branches(Vec::from(branches)).joined(&mut self.builder)
             }
-            TypedControl::Match(matched) => self.matched(matched, at),
+            TypedControl::Match(matched) => MatchWalk::new(self).walk(matched, at),
         }
-    }
-
-    fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
-        let value = self.expr(&matched.value, at);
-        let stored = self.rules().stored_references();
-        let arms: Vec<Walked> = matched
-            .arms
-            .iter()
-            .map(|arm| {
-                let bound = self.builder.join(&[value.end]);
-                if let Some(place) = self.moved_by(arm, &matched.value) {
-                    self.builder
-                        .lender(bound)
-                        .move_out(place, matched.value.span);
-                }
-                let binders = arm.pattern.binders();
-                for binder in &binders {
-                    let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
-                    self.builder.define(bound, binder, &held);
-                }
-                let owned = if matched.value.ty.is_reference() {
-                    &[]
-                } else {
-                    binders.as_slice()
-                };
-                BlockWalk::new(self).arm(owned, &arm.body, bound)
-            })
-            .collect();
-        self.joined(arms)
-    }
-
-    fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.rules.moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
-    }
-
-    fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {
-        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
-            .into_iter()
-            .map(|branch| (branch.end, branch.held))
-            .unzip();
-        let joined = self.builder.join(&ends);
-        Walked::holding(
-            joined,
-            held.into_iter().fold(Holdings::default(), Holdings::merged),
-        )
     }
 
     fn lend(&mut self, read: Walked, lending: Lending) -> Walked {

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_takes_apart_a_pair_over_a_created_text.knv
+---
+1Zed
+3
+4
+Zed
+2020

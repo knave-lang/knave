@@ -5,8 +5,8 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
 use crate::types::{
-    TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    SureArms, TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 pub struct TailLoop {
@@ -240,7 +240,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = SureArms::from(self.program).sole_of(matched) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -269,17 +269,10 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let position = BoxPosition::of(&value.ty);
-        let value = self.expr(value);
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, position);
-        let mut fragments = vec![Fragment::Text("let ".to_string())];
-        fragments.extend(pattern.code.fragments);
-        fragments.push(Fragment::Text(" = ".to_string()));
-        fragments.extend(value.fragments);
-        fragments.push(Fragment::Text(";".to_string()));
+        let (mut fragments, prologue) = self.sure_arm_binding(value, arm);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &pattern.prologue));
+        fragments.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         fragments
     }

@@ -18,7 +18,7 @@ impl Scopes {
         Scope::numbered(self.kinds_in_order_made.len())
     }
 
-    pub(crate) fn into_supply(self) -> ScopeSupply {
+    pub(crate) fn supply(&self) -> ScopeSupply {
         ScopeSupply::starting_at(self.next_scope())
     }
 

@@ -1,16 +1,28 @@
 use std::ops::Range;
 
 #[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
 )]
 pub struct SourceId(u32);
 
 impl SourceId {
     const PINNED: u32 = 1 << 31;
+    const SET_APART: u32 = 1 << 30;
+    const MARKS: u32 = Self::PINNED | Self::SET_APART;
 
     pub fn new(index: usize) -> Self {
-        let id = u32::try_from(index).expect("fewer than 2^31 source files");
-        assert!(id < Self::PINNED, "fewer than 2^31 source files");
+        let id = u32::try_from(index).expect("fewer than 2^30 source files");
+        assert!(id < Self::SET_APART, "fewer than 2^30 source files");
         Self(id)
     }
 
@@ -22,8 +34,20 @@ impl SourceId {
         self.0 & Self::PINNED != 0
     }
 
+    pub fn advanced_by(self, count: usize) -> Self {
+        Self(self.0 + Self::new(count).0)
+    }
+
+    pub fn set_apart(self) -> Self {
+        Self(self.0 | Self::SET_APART)
+    }
+
+    pub fn is_set_apart(self) -> bool {
+        self.0 & Self::SET_APART != 0
+    }
+
     pub fn index(self) -> usize {
-        (self.0 & !Self::PINNED) as usize
+        (self.0 & !Self::MARKS) as usize
     }
 }
 

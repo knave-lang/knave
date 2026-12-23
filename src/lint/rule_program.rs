@@ -1,146 +1,141 @@
-use std::path::PathBuf;
-use std::rc::Rc;
+use std::cell::RefCell;
+#[cfg(test)]
+use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
-use super::problems::LintProblems;
 use super::read_back::ReadBack;
-use super::rule_entries::RuleEntries;
 use super::rule_failure::RuleFailure;
-use super::rule_global::RuleGlobal;
-use crate::core::{BindingArena, BindingId, BindingKind, Expr, ModulePath};
-use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::expand::{Expander, PreludeState, Program};
-use crate::modules::{EmbeddedModules, ModuleSources};
-use crate::source::{SourceId, SourceMap, Span};
+use crate::core::{BindingArena, BindingId};
+use crate::diagnostic::Diagnostic;
+#[cfg(test)]
+use crate::expand::SavedPrelude;
+use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
+use crate::source::SourceMap;
 
 pub struct RuleProgram {
-    sources: SourceMap,
-    program: Program,
-    definitions: FxHashMap<BindingId, Rc<Expr>>,
-    entries: RuleEntries,
+    saved: SavedRules,
+    decoded: RefCell<FxHashMap<BindingId, RuleGlobal>>,
 }
 
 impl RuleProgram {
-    const CHECK: &str = "check-rule";
-    const CHECK_MODULE: &str = "check-module";
-    const KEPT: &str = "kept-definition?";
-    pub(super) const RULES: &str = "rule-names";
-    pub(super) const TESTS: &str = "test-functions";
-    const LOADER: &str = "lint-rules";
-
-    pub fn expand_on(prelude: PreludeState) -> Result<Self, RuleFailure> {
-        let (mut sources, loader) = Self::loader_sources();
-        let expander = Expander::with_prelude(&mut sources, Self::module_sources(), prelude);
-        Self::finish(
-            expander.expand(ModulePath::new(Self::LOADER), loader),
-            sources,
-        )
-    }
-
-    pub fn expand_from_sources() -> Result<Self, RuleFailure> {
-        let (mut sources, loader) = Self::loader_sources();
-        let expander = Expander::new(&mut sources, Self::module_sources());
-        Self::finish(
-            expander.expand(ModulePath::new(Self::LOADER), loader),
-            sources,
-        )
-    }
-
-    fn loader_sources() -> (SourceMap, SourceId) {
-        let mut sources = SourceMap::default();
-        let uses = format!(
-            "(use {} {} {} {} {} {})",
-            EmbeddedModules::LINT,
-            Self::CHECK,
-            Self::CHECK_MODULE,
-            Self::KEPT,
-            Self::RULES,
-            Self::TESTS
-        );
-        let loader = sources.add(Self::LOADER, uses);
-        (sources, loader)
-    }
-
-    fn module_sources() -> ModuleSources {
-        ModuleSources::new(PathBuf::new(), PathBuf::new())
-    }
-
-    fn finish(
-        expanded: Result<Program, Diagnostics>,
-        sources: SourceMap,
-    ) -> Result<Self, RuleFailure> {
-        match expanded {
-            Ok(program) => Ok(Self::of(sources, program)),
-            Err(diagnostics) => Err(RuleFailure::of_all(&diagnostics, &sources)),
-        }
-    }
-
-    fn of(sources: SourceMap, program: Program) -> Self {
-        let definitions = program
-            .modules
-            .iter()
-            .flat_map(|module| module.definitions())
-            .map(|(binding, value)| (binding, Rc::clone(value)))
-            .collect();
-        let entries = RuleEntries {
-            check: Self::export_named(&program, Self::CHECK),
-            check_module: Self::export_named(&program, Self::CHECK_MODULE),
-            kept: Self::export_named(&program, Self::KEPT),
-            names: Self::export_named(&program, Self::RULES),
-            tests: Self::export_named(&program, Self::TESTS),
-        };
+    pub fn new(saved: SavedRules) -> Self {
         Self {
-            sources,
-            program,
-            definitions,
-            entries,
+            saved,
+            decoded: RefCell::default(),
         }
-    }
-
-    fn export_named(program: &Program, name: &str) -> BindingId {
-        program
-            .export_named(EmbeddedModules::LINT, name)
-            .expect("the lint module exports its entries")
     }
 
     pub fn entries(&self) -> RuleEntries {
-        self.entries
+        self.saved.entries()
     }
 
     pub fn read_back<'p>(&'p mut self, bindings: &'p BindingArena) -> ReadBack<'p> {
-        ReadBack::new(bindings, &mut self.program.scopes)
+        ReadBack::new(bindings, self.saved.scopes_mut())
     }
 
-    pub fn failure(&self, problem: Diagnostic) -> RuleFailure {
-        RuleFailure::of(problem, &self.sources)
-    }
-
-    pub fn global(&self, binding: BindingId, span: Span) -> Result<RuleGlobal<'_>, Diagnostic> {
-        if let BindingKind::CodeBuiltin(builtin) = self.program.bindings.get(binding).kind() {
-            return Ok(RuleGlobal::Builtin(builtin));
+    pub fn failure(&self, problem: Diagnostic, program: &SourceMap) -> RuleFailure {
+        if problem.primary().span().source().is_set_apart() {
+            RuleFailure::of(problem, &self.saved.sources())
+        } else {
+            RuleFailure::of(problem, program)
         }
-        self.definitions
-            .get(&binding)
-            .map(RuleGlobal::Definition)
-            .ok_or_else(|| {
-                LintProblems::outside_rules(self.program.bindings.get(binding).name(), span)
-            })
+    }
+
+    pub fn global(&self, binding: BindingId) -> RuleGlobal {
+        let mut decoded = self.decoded.borrow_mut();
+        let global = decoded.entry(binding).or_insert_with(|| {
+            self.saved
+                .global(binding)
+                .expect("the saved rules hold each global that a rule reads")
+        });
+        global.clone()
+    }
+}
+
+#[cfg(test)]
+impl RuleProgram {
+    pub fn of_built_prelude() -> Self {
+        static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
+        Self::new(SavedPrelude::rules(&SAVED).expect("the saved lint rules load"))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::{FxHashMap, FxHashSet};
+    use std::rc::Rc;
+
+    use rustc_hash::FxHashMap;
 
     use super::RuleProgram;
-    use crate::core::BindingArena;
-    use crate::expand::PreludeState;
+    use crate::core::{BindingArena, BindingId, Builtin, Expr};
+    use crate::expand::RuleGlobal;
+    use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
-    use crate::lint::rule_entries::RuleEntries;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
+    use crate::lint::spanned_forms::SpannedForms;
     use crate::reader::{Form, Symbol};
+    use crate::source::Span;
+
+    struct RuleProgramFixture;
+
+    impl RuleProgramFixture {
+        fn definition(rules: &RuleProgram, binding: BindingId) -> Rc<Expr> {
+            match rules.global(binding) {
+                RuleGlobal::Definition(definition) => definition,
+                RuleGlobal::Builtin(_) => panic!("the binding is a definition of the lint rules"),
+            }
+        }
+    }
+
+    struct FailureFixture {
+        rules: RuleProgram,
+        source: ExpandedSource,
+        names: BoundNames,
+    }
+
+    impl FailureFixture {
+        fn new() -> Self {
+            Self {
+                rules: RuleProgram::of_built_prelude(),
+                source: ExpandedSource::expand("(def width 2)\n(def area width)"),
+                names: BoundNames::new(FxHashMap::default()),
+            }
+        }
+
+        fn definition(&self) -> Span {
+            self.source.span_of("(def area width)")
+        }
+
+        fn host(&self) -> RuleHost<'_> {
+            let program = self.source.program();
+            let facts = ProgramFacts {
+                names: &self.names,
+                bindings: &program.bindings,
+                origins: program.call_origins.as_ref(),
+                sources: self.source.sources(),
+            };
+            RuleHost::new(&self.rules, facts)
+        }
+
+        fn check(&self) -> Value {
+            self.host()
+                .global_value(self.rules.entries().check(), self.definition())
+                .expect("the entry evaluates")
+        }
+
+        fn report_of(&self, function: &Value, arguments: [Form; 2]) -> String {
+            let mut host = self.host();
+            let span = self.definition();
+            let arguments = arguments.map(Value::Form).into();
+            let failed = Interpreter::new(&mut host, span, StepBudget::full())
+                .call(function, arguments, span)
+                .expect_err("the call fails");
+            let failure = self.rules.failure(failed, self.source.sources());
+            failure.report().to_string()
+        }
+    }
 
     struct ScopesFixture {
         rules: RuleProgram,
@@ -151,7 +146,7 @@ mod tests {
     impl ScopesFixture {
         fn new() -> Self {
             Self {
-                rules: RuleProgram::expand_from_sources().expect("the lint rules expand"),
+                rules: RuleProgram::of_built_prelude(),
                 source: ExpandedSource::expand("(def one 1)"),
                 arena: BindingArena::default(),
             }
@@ -188,32 +183,41 @@ mod tests {
         }
     }
 
-    struct SavedPreludeRules;
-
-    impl SavedPreludeRules {
-        fn expand() -> RuleProgram {
-            let state = PreludeState::load(PreludeState::build().save().leak())
-                .expect("the saved prelude loads");
-            RuleProgram::expand_on(state)
-                .unwrap_or_else(|_| panic!("the lint rules expand on the saved prelude"))
-        }
+    #[test]
+    fn a_rule_program_decodes_no_definition_until_a_rule_reads_one() {
+        let rules = RuleProgram::of_built_prelude();
+        assert!(rules.decoded.borrow().is_empty());
+        RuleProgramFixture::definition(&rules, rules.entries().check());
+        assert_eq!(rules.decoded.borrow().len(), 1);
     }
 
     #[test]
-    fn the_lint_module_expands_fresh_on_the_saved_prelude_with_its_five_entries() {
-        let rules = SavedPreludeRules::expand();
-        let RuleEntries {
-            check,
-            check_module,
-            kept,
-            names,
-            tests,
-        } = rules.entries();
-        let entries = [check, check_module, kept, names, tests];
-        let distinct: FxHashSet<_> = entries.into_iter().collect();
-        assert_eq!(distinct.len(), entries.len());
-        let bindings = &rules.program.bindings;
-        assert!(entries.iter().all(|entry| !bindings.is_saved(*entry)));
+    fn two_reads_of_a_rule_definition_share_one_decoded_value() {
+        let rules = RuleProgram::of_built_prelude();
+        let check = rules.entries().check();
+        let first = RuleProgramFixture::definition(&rules, check);
+        let second = RuleProgramFixture::definition(&rules, check);
+        assert!(Rc::ptr_eq(&first, &second));
+    }
+
+    #[test]
+    fn a_rule_that_fails_on_a_form_inside_the_linted_definition_shows_the_program() {
+        let fixture = FailureFixture::new();
+        let message = SpannedForms::string(&"too narrow".into(), fixture.definition());
+        let culprit = SpannedForms::symbol("width", fixture.source.span_of("width"));
+        let fail = Value::Builtin(Builtin::Fail);
+        let report = fixture.report_of(&fail, [message, culprit]);
+        assert!(report.contains("too narrow"), "{report}");
+        assert!(report.contains("--> fixture:2:11"), "{report}");
+    }
+
+    #[test]
+    fn a_failure_inside_a_rule_shows_the_rule() {
+        let fixture = FailureFixture::new();
+        let rule = SpannedForms::symbol("unused-binding", fixture.definition());
+        let no_table = SpannedForms::symbol("width", fixture.definition());
+        let report = fixture.report_of(&fixture.check(), [rule, no_table]);
+        assert!(report.contains("--> prelude/"), "{report}");
     }
 
     #[test]

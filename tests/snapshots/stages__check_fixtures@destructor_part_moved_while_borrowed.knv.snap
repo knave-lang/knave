@@ -7,7 +7,7 @@ error[L0522]: cannot move `:name` out of `session`, which has a destructor
   --> check/destructor_part_moved_while_borrowed.knv:11:13
    |
 11 |         new (update old :id inc))
-   |             ^^^^^^^^^^^^^^^^^^^^ the new value takes `:name` from the old one
+   |             ^^^^^^^^^^^^^^^^^^^^ this update takes `:name` out of the value
    |
-   = help: set `:name` with `assoc` too, for example to a `clone` of the old value
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
    = note: run `knave doc L0522` for an explanation

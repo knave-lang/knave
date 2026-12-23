@@ -18,7 +18,7 @@ error[L0522]: cannot move `:items` out of `held`, which has a destructor
   --> check/destructor_mut_borrow_field_carried.knv:10:19
    |
 10 |     (println (:id (assoc (->held :items (mut items) :id 1) :id 2)))
-   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the new value takes `:items` from the old one
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:items` out of the value
    |
    = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
    = note: run `knave doc L0522` for an explanation
@@ -27,7 +27,7 @@ error[L0522]: cannot move `:items` out of `held`, which has a destructor
   --> check/destructor_mut_borrow_field_carried.knv:11:19
    |
 11 |     (println (:id (update (->held :items (mut items) :id 1) :id inc)))
-   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the new value takes `:items` from the old one
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:items` out of the value
    |
    = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
    = note: run `knave doc L0522` for an explanation

@@ -86,7 +86,8 @@ pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
 pub use consulted_traits::{
-    BorrowTrait, ConsultedTraits, CopyTrait, DropTrait, EqualityTrait, HashTrait, OrderTrait,
+    BorrowTrait, CloneTrait, ConsultedTraits, CopyTrait, DropTrait, EqualityTrait, HashTrait,
+    OrderTrait,
 };
 pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;

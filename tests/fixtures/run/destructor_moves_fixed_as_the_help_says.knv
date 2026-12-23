@@ -1,0 +1,120 @@
+(defstruct point
+  :label string
+  :x int)
+
+(defstruct line
+  :start point
+  :items (vec int)
+  :id int)
+
+(defstruct drawing
+  :line line
+  :title string)
+
+(defstruct failure
+  :cause string
+  :count int)
+
+(derive failure debug)
+
+(defstruct attempt
+  :failure failure
+  :id int)
+
+(defenum slot
+  (full string)
+  empty)
+
+(defenum outcome
+  (failed failure)
+  passed)
+
+(defenum hold
+  (one (mut (vec int)))
+  none-held)
+
+(impl destructor line
+  (drop (self) (println "line")))
+
+(impl destructor drawing
+  (drop (self) (println "drawing")))
+
+(impl destructor attempt
+  (drop (self) (println "attempt")))
+
+(impl destructor outcome
+  (drop (self) (println "outcome")))
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(impl destructor hold
+  (drop (self) (println "hold")))
+
+(defn make-line ()
+  (->line :start (->point :label (str "o") :x 1)
+          :items (vec 1 2)
+          :id 1))
+
+(defn text-of (from)
+  (match (ref from)
+    ((full text) (clone text))
+    (empty (str ""))))
+
+(defn lengthened (from)
+  (let (value from)
+    (match (mut value)
+      ((one lent) (do (push! lent 7) (len lent)))
+      (none-held 0))))
+
+(defn count-of (from)
+  (match (ref from)
+    ((failed failure) (:count failure))
+    (passed 0)))
+
+(defn recounted (from)
+  (let (old from)
+    (set! (:count (:failure old)) 2)
+    (:count (:failure old))))
+
+(defrule text-size
+  ((text)
+   (match (ref (slot/full text))
+     ((full found) (len found))
+     (empty 0))))
+
+(defn main ()
+  (println (count-of (outcome/failed (->failure :cause (str "c") :count 3))))
+  (println (text-of (slot/full (str "a"))))
+  (println (text-size (str "ab")))
+  (let (items (vec 1))
+    (println (lengthened (hold/one (mut items)))))
+  (let (kept (make-line))
+    (println (:x (-> (clone (:start kept)) (assoc :x 3)))
+             " "
+             (:x (:start kept))))
+  (let (kept (make-line))
+    (println (at (-> (clone (:items kept))
+                     (assoc 0 4)
+                     (assoc 1 5))
+                 1)))
+  (let (kept (make-line)
+        changed (assoc kept
+                       :id 2
+                       :start (clone (:start kept))
+                       :items (clone (:items kept))))
+    (println (:id changed)))
+  (let (old (make-line))
+    (set! (:x (:start old)) 3)
+    (set! (at (:items old) 0) 4)
+    (set! (:id old) (inc (:id old)))
+    (println (:x (:start old))
+             " "
+             (at (:items old) 0)
+             " "
+             (:id old)))
+  (let (old (->drawing :line (make-line) :title (str "d")))
+    (set! (:x (:start (:line old))) 3)
+    (println (:x (:start (:line old)))))
+  (println (recounted (->attempt :failure (->failure :cause (str "c") :count 1)
+                                 :id 1))))

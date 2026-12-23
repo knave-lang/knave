@@ -9,7 +9,7 @@ error[L0522]: cannot move `label` out of `tree`, which has a destructor
 14 |              ((node (tagged _ label) _) label)
    |                               ^^^^^ this takes `label` out of the value
    |
-   = help: match a borrow, `(ref (tagged))`, which leaves the value whole
+   = help: match a borrow, `(ref (tagged))`, which leaves the value whole, and `clone` a part that must be owned
    = note: run `knave doc L0522` for an explanation
 
 error[L0522]: cannot move `below` out of `tree`, which has a destructor
@@ -18,5 +18,5 @@ error[L0522]: cannot move `below` out of `tree`, which has a destructor
 17 |              ((node (tagged below "a") _) (match below (leaf 1) (_ 2)))
    |                             ^^^^^ this takes `below` out of the value
    |
-   = help: match a borrow, `(ref (tagged))`, which leaves the value whole
+   = help: match a borrow, `(ref (tagged))`, which leaves the value whole, and `clone` a part that must be owned
    = note: run `knave doc L0522` for an explanation

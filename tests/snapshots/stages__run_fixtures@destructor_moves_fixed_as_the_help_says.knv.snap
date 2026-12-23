@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_moves_fixed_as_the_help_says.knv
+---
+3
+outcome
+a
+slot
+2
+slot
+hold
+2
+3 1
+line
+5
+line
+2
+line
+line
+3 4 2
+line
+3
+drawing
+line
+attempt
+2

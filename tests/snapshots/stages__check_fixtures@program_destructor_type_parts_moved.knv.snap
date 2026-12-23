@@ -19,14 +19,14 @@ error[L0522]: cannot move `text` out of `slot`, which has a destructor
 22 |     ((full text) text)
    |            ^^^^ this takes `text` out of the value
    |
-   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
    = note: run `knave doc L0522` for an explanation
 
 error[L0522]: cannot move `:name`, `:tag` out of `session`, which has a destructor
   --> check/program_destructor_type_parts_moved.knv:28:13
    |
 28 |         new (assoc old :id 2))
-   |             ^^^^^^^^^^^^^^^^^ the new value takes `:name`, `:tag` from the old one
+   |             ^^^^^^^^^^^^^^^^^ this update takes `:name`, `:tag` out of the value
    |
-   = help: set `:name`, `:tag` with `assoc` too, for example to a `clone` of the old value
+   = help: set `:name`, `:tag` with `assoc` too, for example `:name (clone (:name old)) :tag (clone (:tag old))`
    = note: run `knave doc L0522` for an explanation

@@ -8,9 +8,9 @@ error[L0522]: cannot move `:name` out of `view`, which has a destructor
    |
 11 | /     (assoc (->view :shown (ref shown) :name (str "b") :id 1)
 12 | |            :id 2)))
-   | |_________________^ the new value takes `:name` from the old one
+   | |_________________^ this update takes `:name` out of the value
    |
-   = help: set `:name` with `assoc` too, for example to a `clone` of the old value
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
    = note: run `knave doc L0522` for an explanation
 
 error[L0510]: cannot return a borrow of a local value

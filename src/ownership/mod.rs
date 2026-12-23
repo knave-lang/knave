@@ -25,6 +25,7 @@ mod definitions;
 mod destructor_move_problems;
 mod destructor_move_reports;
 mod destructor_moves;
+mod destructor_rules;
 mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
@@ -129,6 +130,7 @@ mod tied_parts;
 mod trait_slices;
 mod uncoerced_parameters;
 mod update_bases;
+mod update_moves;
 mod update_order;
 mod usage;
 mod value_kinds;
@@ -138,6 +140,7 @@ mod view_passing;
 mod whole_value_changes;
 mod worklist;
 mod written_functions;
+mod written_updates;
 
 use rustc_hash::FxHashMap;
 

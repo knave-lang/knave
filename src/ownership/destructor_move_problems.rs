@@ -11,96 +11,127 @@ pub struct BoundPart<'n> {
     pub name: &'n str,
     pub owner: &'n str,
     pub span: Span,
-    pub is_beside_mut_borrow: bool,
+    pub written_match: Option<Span>,
+    pub borrow: PartBorrow,
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
-pub struct CarriedFields<'n> {
-    pub names: &'n [Rc<str>],
-    pub owner: &'n str,
+#[derive(Clone, Copy)]
+pub enum PartBorrow {
+    Shared,
+    SharedWithClones,
+    Mutable,
+}
+
+pub struct UpdatedValue<'n> {
+    pub taken: &'n [TakenFields<'n>],
     pub span: Span,
-    pub hold_mut_borrow: bool,
+    pub fix: &'n UpdateFix,
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
-pub struct UpdatedField<'n> {
-    pub name: &'n str,
+pub struct TakenFields<'n> {
+    pub names: Vec<Rc<str>>,
     pub owner: &'n str,
-    pub span: Span,
-    pub holds_mut_borrow: bool,
-    pub copy_bounds: &'n [CopyBound<'n>],
+}
+
+impl TakenFields<'_> {
+    pub fn add(&mut self, names: &[Rc<str>]) {
+        for name in names {
+            if !self.names.contains(name) {
+                self.names.push(Rc::clone(name));
+            }
+        }
+    }
+}
+
+pub enum UpdateFix {
+    ChangeValueInPlace,
+    ChangeFieldInPlace { read: String },
+    CloneField { read: String },
+    SetFields { fields: Vec<Rc<str>>, owner: String },
 }
 
 impl DestructorMoveProblems {
-    pub fn bound_part(part: &BoundPart<'_>, matched: Span) -> Diagnostic {
-        let BoundPart {
-            name,
-            owner,
-            span,
-            is_beside_mut_borrow,
-            copy_bounds,
-        } = part;
-        let form = Help::QUOTED_FORM;
-        let borrow = if *is_beside_mut_borrow {
-            format!(
-                "match a `mut` borrow of a name, `(let (value {form}) (match (mut value) ...))`"
-            )
-        } else {
-            format!("match a borrow, `(ref {form})`")
-        };
+    pub fn bound_part(part: &BoundPart<'_>) -> Diagnostic {
+        let name = format!("`{}`", part.name);
         let diagnostic = Diagnostic::error(
             DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,
-            Self::title(&format!("`{name}`"), owner),
-            Label::new(*span, format!("this takes `{name}` out of the value")),
+            Self::title(&[format!("{name} out of `{}`", part.owner)]),
+            Label::new(part.span, format!("this takes {name} out of the value")),
         )
-        .with_help(Help::quoting(
-            format!("{borrow}, which leaves the value whole"),
-            matched,
-        ));
-        Self::with_copy_help(diagnostic, copy_bounds)
+        .with_help(Self::borrow_help(part));
+        Self::with_copy_help(diagnostic, part.copy_bounds)
     }
 
-    pub fn carried_fields(carried: &CarriedFields<'_>) -> Diagnostic {
-        let names: Vec<String> = (carried.names.iter())
-            .map(|field| format!("`{}{field}`", Keyword::MARKER))
-            .collect();
-        let names = names.join(", ");
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,
-            Self::title(&names, carried.owner),
-            Label::new(
-                carried.span,
-                format!("the new value takes {names} from the old one"),
+    fn borrow_help(part: &BoundPart<'_>) -> Help {
+        let Some(matched) = part.written_match else {
+            return Self::borrow_text(part.borrow, "...").into();
+        };
+        Help::quoting(Self::borrow_text(part.borrow, Help::QUOTED_FORM), matched)
+    }
+
+    fn borrow_text(borrow: PartBorrow, matched: &str) -> String {
+        let shared = format!("match a borrow, `(ref {matched})`, which leaves the value whole");
+        match borrow {
+            PartBorrow::Shared => shared,
+            PartBorrow::SharedWithClones => {
+                format!("{shared}, and `clone` a part that must be owned")
+            }
+            PartBorrow::Mutable => format!(
+                "match a `mut` borrow of a name, `(let (value {matched}) (match (mut value) ...))`, which leaves the value whole"
             ),
-        )
-        .with_help(if carried.hold_mut_borrow {
-            "bind the old value with `let` and change its fields in place with `set!`, which leaves it whole".to_owned()
-        } else {
-            format!("set {names} with `assoc` too, for example to a `clone` of the old value")
-        });
-        Self::with_copy_help(diagnostic, carried.copy_bounds)
+        }
     }
 
-    pub fn updated_field(updated: &UpdatedField<'_>) -> Diagnostic {
-        let name = format!("`{}{}`", Keyword::MARKER, updated.name);
-        let fix = if updated.holds_mut_borrow {
-            format!("change `{}` in place with `set!`", Help::QUOTED_FORM)
-        } else {
-            format!("update a `clone`, `(clone {})`", Help::QUOTED_FORM)
-        };
+    pub fn updated_value(updated: &UpdatedValue<'_>) -> Diagnostic {
+        let moves: Vec<String> = (updated.taken.iter())
+            .map(|taken| format!("{} out of `{}`", Self::fields(&taken.names), taken.owner))
+            .collect();
+        let names: Vec<String> = (updated.taken.iter())
+            .map(|taken| Self::fields(&taken.names))
+            .collect();
         let diagnostic = Diagnostic::error(
             DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,
-            Self::title(&name, updated.owner),
+            Self::title(&moves),
             Label::new(
                 updated.span,
-                format!("this update takes {name} out of the value"),
+                format!("this update takes {} out of the value", names.join(", ")),
             ),
         )
-        .with_help(Help::quoting(
-            format!("{fix}, which leaves the value whole"),
-            updated.span,
-        ));
+        .with_help(Self::update_help(updated.fix));
         Self::with_copy_help(diagnostic, updated.copy_bounds)
+    }
+
+    fn update_help(fix: &UpdateFix) -> String {
+        match fix {
+            UpdateFix::ChangeValueInPlace => {
+                "bind the old value with `let` and change its fields in place with `set!`, which leaves it whole".to_owned()
+            }
+            UpdateFix::ChangeFieldInPlace { read } => {
+                format!("change `{read}` in place with `set!`, which leaves the value whole")
+            }
+            UpdateFix::CloneField { read } => {
+                format!("update a `clone`, `(clone {read})`, which leaves the value whole")
+            }
+            UpdateFix::SetFields { fields, owner } => {
+                let clones: Vec<String> = (fields.iter())
+                    .map(|field| format!("{0}{field} (clone ({0}{field} {owner}))", Keyword::MARKER))
+                    .collect();
+                format!(
+                    "set {} with `assoc` too, for example `{}`",
+                    Self::fields(fields),
+                    clones.join(" ")
+                )
+            }
+        }
+    }
+
+    fn fields(names: &[Rc<str>]) -> String {
+        let written: Vec<String> = (names.iter())
+            .map(|field| format!("`{}{field}`", Keyword::MARKER))
+            .collect();
+        written.join(", ")
     }
 
     fn with_copy_help(diagnostic: Diagnostic, bounds: &[CopyBound<'_>]) -> Diagnostic {
@@ -116,7 +147,11 @@ impl DestructorMoveProblems {
         ))
     }
 
-    fn title(parts: &str, owner: &str) -> String {
-        format!("cannot move {parts} out of `{owner}`, which has a destructor")
+    fn title(moves: &[String]) -> String {
+        let owners = match moves {
+            [_] => "which has a destructor",
+            _ => "which have destructors",
+        };
+        format!("cannot move {}, {owners}", moves.join(" and "))
     }
 }

@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use super::held_value::HeldValue;
@@ -28,9 +27,12 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
                 changed.into_iter().map(move |layer| (layer, loan))
             })
             .collect();
-        let values = Self::steps_by_value(&held)
-            .into_iter()
-            .map(|(value, steps)| value.stepping(changes.then(steps, &change)))
+        let values = Self::grouped_by_unstepped_value(&held)
+            .chunk_by(|value, next| Self::unstepped(value) == Self::unstepped(next))
+            .map(|group| {
+                let before = group.iter().map(HeldValue::steps).collect();
+                group[0].stepping(changes.then(before, &change))
+            })
             .collect();
         Holdings::from(HeldParts {
             loans,
@@ -39,12 +41,13 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
         })
     }
 
-    fn steps_by_value(held: &Holdings) -> BTreeMap<HeldValue, Vec<LayerSteps>> {
-        let mut steps: BTreeMap<HeldValue, Vec<LayerSteps>> = BTreeMap::new();
-        for value in held.values() {
-            let unchanged = value.stepping(LayerSteps::NONE);
-            steps.entry(unchanged).or_default().push(value.steps());
-        }
-        steps
+    fn grouped_by_unstepped_value(held: &Holdings) -> Vec<HeldValue> {
+        let mut values: Vec<HeldValue> = held.values().collect();
+        values.sort_by_key(Self::unstepped);
+        values
+    }
+
+    fn unstepped(value: &HeldValue) -> HeldValue {
+        value.stepping(LayerSteps::NONE)
     }
 }

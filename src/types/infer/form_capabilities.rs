@@ -210,10 +210,10 @@ impl MapKeys for TypeChecker {
 }
 
 impl KeyBorrows for TypeChecker {
-    fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
+    fn require_key_borrow(&mut self, map: &Collection, argument: &Type, span: Span) {
         MapKeyRules::new(self).check_borrow(&KeyBorrow {
             key: map.key().clone(),
-            query: query.clone(),
+            argument: argument.clone(),
             span,
         });
     }

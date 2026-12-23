@@ -75,10 +75,10 @@ where
 
     pub(in crate::types) fn check_borrow(&mut self, borrow: &KeyBorrow) {
         let key = self.context.resolve(&borrow.key);
-        let query = self.context.resolve(&borrow.query).without_reference();
+        let argument = self.context.resolve(&borrow.argument);
         let resolved = KeyBorrow {
             key,
-            query,
+            argument,
             span: borrow.span,
         };
         if self.waits_for_a_type(&resolved) {
@@ -90,15 +90,16 @@ where
     }
 
     fn waits_for_a_type(&self, borrow: &KeyBorrow) -> bool {
-        self.context.is_open(&borrow.key) || self.context.is_open(&borrow.query)
+        self.context.is_open(&borrow.key)
+            || self.context.is_open(borrow.argument.innermost_referent())
     }
 
     fn is_borrowed(&mut self, borrow: &KeyBorrow) -> bool {
-        let KeyBorrow { key, query, span } = borrow;
+        let (KeyBorrow { key, span, .. }, query) = (borrow, borrow.query());
         let lent = Self::lent_key(key, query);
         matches!(key, Type::Generic(_))
             || matches!(query, Type::Generic(_))
-            || self.context.unify(lent, query, *span).is_ok()
+            || self.unifies(lent, query, *span)
             || self.lends_through_a_row(borrow)
             || self.dereferences_to_the_key(borrow)
     }
@@ -112,10 +113,10 @@ where
     }
 
     fn lends_through_a_row(&mut self, borrow: &KeyBorrow) -> bool {
-        let KeyBorrow { key, query, span } = borrow;
+        let (KeyBorrow { key, span, .. }, query) = (borrow, borrow.query());
         self.types_lent_by(key)
             .iter()
-            .any(|lent| self.context.unify(lent, query, *span).is_ok() && self.lends(key, query))
+            .any(|lent| self.unifies(lent, query, *span) && self.lends(key, query))
     }
 
     fn types_lent_by(&mut self, lender: &Type) -> Vec<Type> {
@@ -133,14 +134,29 @@ where
     }
 
     fn dereferences_to_the_key(&mut self, borrow: &KeyBorrow) -> bool {
-        let KeyBorrow { key, query, span } = borrow;
-        self.types_lent_by(key).is_empty() && self.dereferences_to(query, key, *span)
+        let (KeyBorrow { key, span, .. }, query) = (borrow, borrow.query());
+        self.lends_only_itself(key) && self.dereferences_to(query, key, *span)
+    }
+
+    fn lends_only_itself(&mut self, key: &Type) -> bool {
+        !key.is_reference() && self.types_lent_by(key).is_empty()
     }
 
     fn dereferences_to(&mut self, holder: &Type, key: &Type, span: Span) -> bool {
-        self.types_lent_by(holder).iter().any(|held| {
-            self.context.unify(held, key, span).is_ok() || self.dereferences_to(held, key, span)
-        })
+        self.types_held_by(holder)
+            .iter()
+            .any(|held| self.unifies(held, key, span) || self.dereferences_to(held, key, span))
+    }
+
+    fn types_held_by(&mut self, holder: &Type) -> Vec<Type> {
+        match holder {
+            Type::Ref(_, held) | Type::Mut(_, held) => vec![held.as_ref().clone()],
+            _ => self.types_lent_by(holder),
+        }
+    }
+
+    fn unifies(&mut self, lent: &Type, query: &Type, span: Span) -> bool {
+        self.context.unify(lent, query, span).is_ok()
     }
 
     fn borrow_of(&self, query: &Type) -> Bound {
@@ -152,16 +168,16 @@ where
     }
 
     fn settle_literals_beside_text(&mut self, borrow: &KeyBorrow) {
-        let lent = ErasedText::of(Self::lent_key(&borrow.key, &borrow.query));
-        let query = ErasedText::of(&borrow.query);
-        let _only_text_differs = self.context.unify(&lent, &query, borrow.span).is_ok();
+        let lent = ErasedText::of(Self::lent_key(&borrow.key, borrow.query()));
+        let query = ErasedText::of(borrow.query());
+        let _only_text_differs = self.unifies(&lent, &query, borrow.span);
     }
 
     fn refuse(&mut self, borrow: KeyBorrow) {
         if borrow.key.has_vars() {
             return self.context.defer_key_borrow(borrow);
         }
-        let bound = self.borrow_of(&borrow.query);
+        let bound = self.borrow_of(borrow.query());
         self.context
             .report_missing_trait(&bound, &borrow.key, borrow.span);
     }

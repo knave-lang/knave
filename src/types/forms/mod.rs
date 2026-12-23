@@ -42,6 +42,7 @@ mod matched_text;
 mod open_set_at;
 mod pair_part_read;
 mod passed_argument;
+mod passed_query;
 mod pattern_match;
 mod propagation;
 mod recurrence;

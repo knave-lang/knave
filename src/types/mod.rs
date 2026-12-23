@@ -206,6 +206,7 @@ mod parameter_borrows;
 mod parameter_call;
 mod parameter_place;
 mod parameterized;
+mod passed_literal;
 mod passing;
 mod pasted_literals;
 mod pasted_type;

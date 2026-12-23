@@ -3,20 +3,10 @@ use rustc_hash::FxHashSet;
 use super::open_number::OpenNumber;
 use super::open_numbers::OpenNumbers;
 use super::open_program::OpenProgram;
+use super::passed_literal::PassedLiteral;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
-
-pub(super) struct PassedLiteral {
-    pub(super) receiver: GenericId,
-    pub(super) passed: Option<Type>,
-}
-
-impl PassedLiteral {
-    pub(super) fn passes_one_of(&self, generics: &FxHashSet<GenericId>) -> bool {
-        matches!(&self.passed, Some(Type::Generic(generic)) if generics.contains(generic))
-    }
-}
 
 pub(super) struct LiteralFlow<'a> {
     program: OpenProgram<'a>,
@@ -85,12 +75,9 @@ impl<'a> LiteralFlow<'a> {
     }
 
     fn open_passes(&self) -> impl Iterator<Item = (GenericId, GenericId)> {
-        self.passes.iter().filter_map(|pass| match pass.passed {
-            Some(Type::Generic(caller)) if self.program.is_open_literal(caller) => {
-                Some((caller, pass.receiver))
-            }
-            _ => None,
-        })
+        (self.passes.iter())
+            .filter_map(|pass| Some((pass.passed_generic()?, pass.receiver())))
+            .filter(|(caller, _)| self.program.is_open_literal(*caller))
     }
 
     fn collect(&mut self, expr: &'a TypedExpr) {
@@ -111,10 +98,7 @@ impl<'a> LiteralFlow<'a> {
         let given = target.types_given(actual);
         let received = given
             .given_to_each(target.literals())
-            .map(|(receiver, passed)| PassedLiteral {
-                receiver,
-                passed: passed.cloned(),
-            });
+            .map(|(receiver, passed)| PassedLiteral::new(receiver, passed.cloned()));
         self.passes.extend(received);
     }
 }

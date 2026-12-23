@@ -1,6 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::literal_fit::LiteralFit;
 use super::literal_flow::LiteralFlow;
 use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
@@ -32,8 +31,8 @@ impl<'a> LiteralHold<'a> {
 
     fn fits_every_number(&self, ty: &Type) -> bool {
         (self.flow.numbers().iter())
-            .filter(|number| self.joined.contains(&number.generic))
-            .all(|number| LiteralFit::fits(number.value, ty))
+            .filter(|number| self.joined.contains(&number.generic()))
+            .all(|number| number.fits(ty))
     }
 
     fn meets_every_bound(&self, ty: &Type) -> bool {
@@ -42,8 +41,8 @@ impl<'a> LiteralHold<'a> {
 
     fn every_callee_takes(&self, ty: &Type) -> bool {
         (self.flow.passes().iter())
-            .filter(|pass| self.is_callee(pass.receiver))
-            .all(|pass| pass.passed.as_ref() == Some(ty) || pass.passes_one_of(&self.joined))
+            .filter(|pass| self.is_callee(pass.receiver()))
+            .all(|pass| pass.passes(ty) || pass.passes_one_of(&self.joined))
     }
 
     fn is_callee(&self, generic: GenericId) -> bool {

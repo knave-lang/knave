@@ -18,7 +18,7 @@ impl<'a> OpenNumbers<'a> {
     }
 
     pub(super) fn without(mut self, decided: &FxHashMap<GenericId, Type>) -> Self {
-        let is_open = |number: &OpenNumber<'a>| !decided.contains_key(&number.generic);
+        let is_open = |number: &OpenNumber<'a>| !decided.contains_key(&number.generic());
         self.written = self.written.filter(is_open);
         self.matched.retain(is_open);
         self

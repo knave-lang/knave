@@ -24,8 +24,8 @@ impl<'a> PastedLiterals<'a> {
             .collect();
         let holding = |holds: fn(LiteralKind) -> bool| {
             let numbers = (flow.numbers().iter())
-                .filter(|number| holds(LiteralKind::of(number.value)))
-                .map(|number| number.generic)
+                .filter(|number| holds(number.kind()))
+                .map(|number| number.generic())
                 .filter(|generic| !written.contains(generic))
                 .collect();
             flow.grown_from(numbers, |caller, receiver, literals| {
@@ -54,8 +54,8 @@ impl<'a> PastedLiterals<'a> {
     pub(super) fn a_use_passes(&self, literal: GenericId, default: &Type) -> bool {
         let receivers = self.flow.callers_of(literal);
         let taking_the_default = (self.flow.passes().iter())
-            .filter(|pass| receivers.contains(&pass.receiver))
-            .filter(|pass| pass.passed.as_ref() == Some(default))
+            .filter(|pass| receivers.contains(&pass.receiver()))
+            .filter(|pass| pass.passes(default))
             .count();
         let left_open: usize = (self.open_uses_of(&receivers))
             .filter(|open| self.kind_at(open).is_none())

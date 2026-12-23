@@ -1,11 +1,13 @@
+use super::literal_fit::LiteralFit;
 use super::ty::{GenericId, Type};
+use super::unifier::LiteralKind;
 use crate::core::Literal;
 use crate::reader::NumberValue;
 
 #[derive(Clone, Copy)]
 pub(super) struct OpenNumber<'a> {
-    pub(super) generic: GenericId,
-    pub(super) value: &'a NumberValue,
+    generic: GenericId,
+    value: &'a NumberValue,
 }
 
 impl<'a> OpenNumber<'a> {
@@ -17,5 +19,17 @@ impl<'a> OpenNumber<'a> {
             }),
             _ => None,
         }
+    }
+
+    pub(super) fn generic(&self) -> GenericId {
+        self.generic
+    }
+
+    pub(super) fn kind(&self) -> LiteralKind {
+        LiteralKind::of(self.value)
+    }
+
+    pub(super) fn fits(&self, ty: &Type) -> bool {
+        LiteralFit::fits(self.value, ty)
     }
 }

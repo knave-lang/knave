@@ -2,13 +2,12 @@ use rustc_hash::FxHashMap;
 
 use super::admissible::Admissible;
 use super::admissible_types::AdmissibleTypes;
-use super::literal_fit::LiteralFit;
+use super::open_number::OpenNumber;
 use super::open_numbers::OpenNumbers;
 use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
-use crate::reader::NumberValue;
 
 pub(super) struct OpenBody<'a> {
     definition: &'a TypedDefinition,
@@ -39,7 +38,7 @@ impl<'a> OpenBody<'a> {
         let numbers_fit = OpenNumbers::held_by(expr)
             .without(self.decided)
             .fit_a_type_parameter(|number| {
-                Self::fits_every_type(number.value, &admissible.of(number.generic))
+                Self::fits_every_type(number, &admissible.of(number.generic()))
             });
         numbers_fit
             && self.keeps_literal(expr)
@@ -61,11 +60,11 @@ impl<'a> OpenBody<'a> {
             .is_some_and(|entry| entry.target().gives_literal_a_type_parameter(&actual))
     }
 
-    fn fits_every_type(number: &NumberValue, admissible: &Admissible) -> bool {
+    fn fits_every_type(number: OpenNumber<'_>, admissible: &Admissible) -> bool {
         match admissible {
             Admissible::Unbounded => false,
             Admissible::Open(types) | Admissible::Closed(types) => {
-                types.iter().all(|ty| LiteralFit::fits(number, ty))
+                types.iter().all(|ty| number.fits(ty))
             }
         }
     }

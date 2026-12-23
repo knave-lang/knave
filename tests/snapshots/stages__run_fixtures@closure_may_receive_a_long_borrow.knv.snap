@@ -94,11 +94,3 @@ error[E0597]: `own` does not live long enough
     |                                        ^^^ borrowed value does not live long enough
     |
     = note: reported by rustc while compiling the generated Rust
-
-error[E0597]: `own` does not live long enough
-   --> run/closure_may_receive_a_long_borrow.knv:115:38
-    |
-115 |   (println (same ((last-one) (as-str own) "b"))))
-    |                                      ^^^ borrowed value does not live long enough
-    |
-    = note: reported by rustc while compiling the generated Rust

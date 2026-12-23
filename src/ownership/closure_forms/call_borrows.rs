@@ -15,7 +15,7 @@ use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
     DefinitionTable, ParameterRole, PassedCall, PositionTie, ResultRegions, Type, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct CallBorrows<'p> {
@@ -38,7 +38,7 @@ impl<'p> CallBorrows<'p> {
     }
 
     pub(super) fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
-        match self.declared_type(call.callee) {
+        match self.signature_type(call.callee) {
             _ if self.user_rust().implements(call.callee) => LendingArguments::unknown(),
             Some(Type::Function(_, parameters, result)) => {
                 self.held_by_declared_result(call, (parameters, result), depth)
@@ -134,6 +134,20 @@ impl<'p> CallBorrows<'p> {
     fn declared_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
         self.definition(callee)
             .map(|definition| &definition.scheme.body)
+    }
+
+    fn signature_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
+        match &callee.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                let structs = self.program.declarations.types().structs();
+                structs.behind(&owner.ty)?.definition.field(&label.name)
+            }
+            TypedExprKind::Call(maker, _) => match self.declared_type(maker)? {
+                Type::Function(_, _, made) => Some(made),
+                _ => None,
+            },
+            _ => self.declared_type(callee),
+        }
     }
 
     fn definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {

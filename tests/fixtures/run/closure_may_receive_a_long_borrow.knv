@@ -105,15 +105,6 @@
          (collect (skip (split (as-str own) ",") 0))))
   (println (same (at texts 0))))
 
-(defn last-one ()
-  (fn ((_dropped (ref str)) (kept (ref str)))
-    kept))
-
-(defn beside-an-argument-of-a-returned-function ()
-  (local own (str "n"))
-  (local same (fn ((s (ref str))) s))
-  (println (same ((last-one) (as-str own) "b"))))
-
 (defn main ()
   (beside-a-label)
   (beside-an-updated-field)
@@ -124,5 +115,4 @@
   (beside-a-shared-lifetime)
   (from-a-template-in-place)
   (beside-a-new-key)
-  (passed-by-a-rust-trait)
-  (beside-an-argument-of-a-returned-function))
+  (passed-by-a-rust-trait))

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/cases_of_failed_enum.knv
+---
+error[L0346]: a case is a name or a list that starts with a name
+ --> check/cases_of_failed_enum.knv:3:3
+  |
+3 |   5)
+  |   ^ here
+  |
+  = help: write it as `name`, `(name type ...)` or `(name :field type ...)`
+  = note: run `knave doc L0346` for an explanation

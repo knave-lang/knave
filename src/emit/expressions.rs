@@ -11,6 +11,7 @@ use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
 use super::emitted_value::EmittedValue;
+use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
@@ -23,7 +24,6 @@ use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
-use super::open_literals::OpenLiterals;
 use super::operator::{RustOperator, Side};
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
@@ -165,7 +165,7 @@ pub struct ExpressionEmitter<'a> {
     stored_functions: StoredFunctions<'a>,
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
-    open_literals: OpenLiterals,
+    expected_types: ExpectedTypes<'a>,
     enclosing_lifetime: Option<String>,
     result_parameters: FxHashSet<BindingId>,
     tail_loop: Option<TailLoop>,
@@ -214,7 +214,7 @@ impl<'a> ExpressionEmitter<'a> {
             stored_functions: StoredFunctions::new(program),
             local_closures: LocalClosures::new(program, plan),
             reused_locals: ReusedLocals::empty(),
-            open_literals: OpenLiterals::default(),
+            expected_types: ExpectedTypes::default(),
             enclosing_lifetime: None,
             result_parameters: FxHashSet::default(),
             tail_loop: None,
@@ -246,8 +246,8 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_open_literals(mut self, open_literals: OpenLiterals) -> Self {
-        self.open_literals = open_literals;
+    pub fn with_expected_types(mut self, expected_types: ExpectedTypes<'a>) -> Self {
+        self.expected_types = expected_types;
         self
     }
 
@@ -427,7 +427,8 @@ impl<'a> ExpressionEmitter<'a> {
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, context: TypeContext) -> Code {
         match leaf {
             TypedLeaf::Literal(literal) => {
-                self.literal(literal, &expr.ty, self.literal_context(expr, context))
+                let context = self.expected_types.literal_context(expr, context);
+                self.literal(literal, &expr.ty, context)
             }
             TypedLeaf::Local(binding) => {
                 Code::atom(self.locals.get(*binding).unwrap_or("_").to_string())
@@ -1427,14 +1428,6 @@ impl<'a> ExpressionEmitter<'a> {
             .of(ParameterRole::FlowsToResult, lambda)
     }
 
-    fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {
-        if self.open_literals.contains(literal) {
-            TypeContext::Unknown
-        } else {
-            context
-        }
-    }
-
     fn literal(&self, literal: &Literal, ty: &Type, context: TypeContext) -> Code {
         match (literal, ty) {
             (Literal::String(text), _) => Code::atom(format!("{text:?}")),
@@ -1586,7 +1579,8 @@ impl<'a> ExpressionEmitter<'a> {
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
-        self.template_call(template, arguments, types, span)
+        let array = self.expected_types.array_template(template, span);
+        self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
     }
 
     fn is_inline_with_clauses(callee: &TypedExpr) -> bool {

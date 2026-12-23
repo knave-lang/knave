@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/slice_cast_at_an_opaque_type.knv
+---
+2
+2
+2
+2
+2
+3

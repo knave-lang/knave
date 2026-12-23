@@ -1,0 +1,182 @@
+(defenum light
+  red
+  green)
+
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def one-slice
+  (rust "&[{0}] as &[_]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def one-named-slice
+  (rust "&[{0}] as &[{item}]"
+    (where ('a item)
+      (fn (item) (ref 'a (slice item))))))
+
+(deftype light-list (rust "&'static [crate::Light]"))
+
+(def one-in-a-list
+  (rust "&[{0}] as &[_]" (fn (light) light-list)))
+
+(def list-length
+  (rust "{0}.len() as i64" (fn (light-list) int)))
+
+(def pair-up
+  (rust "({0}, {1})"
+    (where (a b) (fn (a b) (pair a b)))))
+
+(def unchanged
+  (rust "{0}" (where (a) (fn (a) a))))
+
+(def bigger
+  (rust "{0}.max({1})"
+    (where ('a (t ord))
+      (fn ((ref 'a (slice t)) (ref 'a (slice t)))
+        (ref 'a (slice t))))))
+
+(def leading
+  (rust "{0}[0]"
+    (where ('a (a copy))
+      (fn ((ref 'a (slice a))) a))))
+
+(derive light show partial-ord ord clone copy)
+
+(type size
+  (fn ((ref (slice light))) int))
+
+(defn size (lights) (len lights))
+
+(type size-of
+  (where (a) (fn ((ref (slice a))) int)))
+
+(defn size-of (items) (len items))
+
+(type size-with
+  (fn ((pair (ref (slice light)) int))
+    int))
+
+(defn size-with (counted)
+  (match counted
+    ((pair lights count) (+ (len lights) count))))
+
+(type size-within
+  (fn ((ref (option (ref (slice light)))))
+    int))
+
+(defn size-within (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(type size-nested
+  (fn ((ref (slice (ref (slice light)))))
+    int))
+
+(defn size-nested (rows) (len rows))
+
+(deftrait measured
+  (measure-with
+    (fn ((ref self) (ref self)) int)))
+
+(impl measured (slice light)
+  (measure-with (self other)
+    (+ (len self) (len other))))
+
+(defstruct shown-board
+  :lights (ref (slice light)))
+
+(defstruct (labelled a)
+  :item a)
+
+(defenum (panel a)
+  (lit (ref (slice light)))
+  (tagged a))
+
+(type listed-light (fn () light-list))
+
+(defn listed-light () (one-in-a-list light/red))
+
+(type in-parts
+  (fn ()
+    (pair (ref (slice (ref (slice light))))
+          int)))
+
+(defn in-parts ()
+  (pair-up (one (one-slice light/red)) 1))
+
+(type leaves-out-the-cast (fn (bool) unit))
+
+(defn leaves-out-the-cast (on)
+  (println (size (one-slice light/red)))
+  (println (size (unchanged (one-slice light/red))))
+  (println (size-with (pair (one-slice light/red) 1)))
+  (println (size-within (some (one-slice light/red))))
+  (println (size-nested (one (one-slice light/red))))
+  (println (size (if on (one-slice light/red) (one light/green))))
+  (prn (in-parts))
+  (println (len (one-slice light/red)))
+  (for-each (iter (one-slice light/red)) prn)
+  (let (board (new shown-board (:lights (one-slice light/red)))
+        lit (panel/lit (one-slice light/red))
+        tagged (panel/tagged 1))
+    (prn (:lights board))
+    (match (if on lit tagged)
+      ((panel/lit lights) (prn lights))
+      ((panel/tagged count) (prn count)))))
+
+(defstruct sizer
+  :measure (fn ((ref (slice light))) int))
+
+(type measured-by
+  (fn ((fn ((ref (slice light))) int))
+    int))
+
+(defn measured-by (measure)
+  (measure (one-slice light/red)))
+
+(type keeps-the-cast (fn (bool) unit))
+
+(defn keeps-the-cast (on)
+  (prn (unchanged (one-slice light/red)))
+  (let (lights (one-slice light/red)
+        held (new labelled (:item (one-slice light/red)))
+        tagged (panel/tagged (one-slice light/red))
+        listed (fn () (one-slice light/red)))
+    (prn lights)
+    (prn (:item held))
+    (match tagged
+      ((panel/lit lights) (prn lights))
+      ((panel/tagged lights) (prn lights)))
+    (prn (listed)))
+  (let (sizer (new sizer (:measure size))
+        local-size size)
+    (println ((:measure sizer) (one-slice light/red)))
+    (println (local-size (one-slice light/red)))
+    (println (measured-by size)))
+  (println (list-length (listed-light)))
+  (println (list-length (one-in-a-list light/red)))
+  (prn (one-slice (some 1)))
+  (println (size-of (one-slice light/red)))
+  (prn (leading (one-slice light/red)))
+  (prn (bigger (one-slice light/red) (one-slice light/green)))
+  (println (measure-with (one-slice light/red) (one-slice light/green)))
+  (println (len (do (println "lights") (one-slice light/red))))
+  (println (len (if on (one-slice light/red) (one-slice light/green))))
+  (prn (match on
+         (true (one-slice light/red))
+         (false (one-slice light/green)))))
+
+(defn stays-as-written ()
+  (let (lights (one light/red))
+    (println (len lights)))
+  (println (len (one-named-slice light/red)))
+  (println (size (one-named-slice light/red))))
+
+(defn main ()
+  (leaves-out-the-cast true)
+  (keeps-the-cast true)
+  (stays-as-written))

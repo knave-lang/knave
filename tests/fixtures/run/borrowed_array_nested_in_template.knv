@@ -1,0 +1,22 @@
+(def deep
+  (rust "&[&[{0}]]"
+    (where ('a a)
+      (fn (a)
+        (ref 'a (slice (ref 'a (slice a))))))))
+
+(def beside
+  (rust "&[({0}, &[{1}])]"
+    (where ('a a)
+      (fn (a a)
+        (ref 'a
+             (slice (pair a (ref 'a (slice a)))))))))
+
+(defn main ()
+  (let (texts (deep "x"))
+    (println (len texts)))
+  (let (numbers (deep 1))
+    (println (len numbers)))
+  (let (options (deep (some 1)))
+    (println (len options)))
+  (let (pairs (beside 1 2))
+    (println (len pairs))))

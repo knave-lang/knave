@@ -1,0 +1,88 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def wrapped
+  (rust "Some(&{0})"
+    (where ('a a)
+      (fn (a) (option (ref 'a a))))))
+
+(def at
+  (rust "{0}[{1} as usize]"
+    (where ('a (a copy))
+      (fn ((ref 'a (slice a)) int) a))))
+
+(type first (where (a) (fn (a a) a)))
+
+(defn first (left right) left)
+
+(type in-if (fn (bool int) int))
+
+(defn in-if (on n)
+  (let (xs (if on (one (wrapped n)) (one none)))
+    (len xs)))
+
+(type in-arguments (fn (bool int) int))
+
+(defn in-arguments (on n)
+  (len (first (one (wrapped n)) (one none))))
+
+(type in-locals (fn (bool int) int))
+
+(defn in-locals (on n)
+  (let (left (one (wrapped n))
+        right (one none))
+    (len (if on left right))))
+
+(type nested-and-flat (fn (bool int) int))
+
+(defn nested-and-flat (on n)
+  (let (f (fn (x) (+ x n))
+        nested (one (one f))
+        flat (one f))
+    (len (if on (at nested 0) flat))))
+
+(type nested-locals (fn (bool int) int))
+
+(defn nested-locals (on n)
+  (let (left (one (one (wrapped n)))
+        right (one (one none)))
+    (len (if on left right))))
+
+(type in-borrows
+  (fn (int (fn (int) int)) int))
+
+(defn in-borrows (n change)
+  (+ (len (pick (ref (one n)) (ref (one 1))))
+     (change n)))
+
+(type of-texts (fn ((ref string)) int))
+
+(defn of-texts (name)
+  (let (text (str "a" 1))
+    (len (first (one name) (one (ref text))))))
+
+(type of-numbers
+  (fn ((ref (vec int))) int))
+
+(defn of-numbers (listed)
+  (let (numbers (vec 1 2))
+    (len (first (one listed) (one (ref numbers))))))
+
+(defn main ()
+  (let (name (str "b" 2)
+        listed (vec 3))
+    (println (of-texts (ref name)))
+    (println (of-numbers (ref listed))))
+  (println (in-if true 1))
+  (println (in-arguments true 1))
+  (println (in-locals true 1))
+  (println (nested-and-flat true 1))
+  (println (nested-locals true 1))
+  (println (in-borrows 1 (fn (value) (* value 3)))))

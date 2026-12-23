@@ -298,10 +298,15 @@ impl<'a> ClosureKinds<'a> {
         match read.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) if ReadUsage::Move.may_move_field(read, &place) => {
-                self.take_place(&place, read.span, self.copy.of_type(&read.ty))
+                self.take_place(&place, read.span, self.copying_of_read(read))
             }
             _ => self.scan_nested(read, &read.kind, own),
         }
+    }
+
+    fn copying_of_read(&self, read: &TypedExpr) -> Copying {
+        let held = self.values().held_type(read);
+        self.copy.of_type(held.as_ref().unwrap_or(&read.ty))
     }
 
     fn scan_leaf(
@@ -432,7 +437,11 @@ impl<'a> ClosureKinds<'a> {
     ) -> CaptureReport {
         let mut report = match base.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
-            Some(place) => self.record_unlisted_moves(&place, base.span, update, fields),
+            Some(place) => {
+                let held = self.values().held_type(base);
+                let updated = held.as_ref().map_or(&update.ty, Type::referent);
+                self.record_unlisted_moves(&place, base.span, updated, fields)
+            }
             None => self.scan_expression(base, own, ReadUsage::Move),
         };
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
@@ -444,18 +453,18 @@ impl<'a> ClosureKinds<'a> {
         &self,
         place: &FieldPlace,
         span: Span,
-        update: &TypedExpr,
+        updated: &Type,
         fields: &[(FieldLabel, TypedExpr)],
     ) -> CaptureReport {
         let bases = UpdateBases::new(self.types.structs(), self.copy.rules());
-        let unlisted = bases.unlisted_fields(update, fields);
+        let unlisted = bases.unlisted_fields(updated, fields);
         let copying = self.copy.of_parts(unlisted.iter().map(|(_, field)| field));
         self.take_place(place, span, copying)
     }
 
     fn take_place(&self, place: &FieldPlace, span: Span, copying: Copying) -> CaptureReport {
         let mut report = CaptureReport::default();
-        let of_root = self.copy.of_type(place.root_type);
+        let of_root = self.copying(place.root, place.root_type);
         report.take(place.root, span, copying.min(of_root));
         report
     }

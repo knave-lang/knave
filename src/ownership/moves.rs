@@ -205,7 +205,7 @@ impl<'a> MoveChecker<'a> {
             StructUpdateOrder::FieldsBeforePlace(place) => {
                 self.field_values(fields);
                 let bases = UpdateBases::new(self.undivided.types().structs(), &self.copy);
-                let unlisted = bases.unlisted_fields(update, fields);
+                let unlisted = bases.unlisted_fields(&update.ty, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
                 self.move_fields(&place, MovingRead::of(base), moved);

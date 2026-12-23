@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(
             branch.details(),
             [
-                "  src/a.rs has 901 production lines, over the limit of 500, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
+                "  src/a.rs has 901 production lines, over the limit of 300, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
             ]
         );
     }

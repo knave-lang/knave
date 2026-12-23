@@ -34,7 +34,6 @@ impl<'p> RunArguments<'p> {
     fn is_lazy(&self, ty: &TypeExpr) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
         matches!(ty.kind(), TypeExprKind::Named(binding, _) if rust_types.is_opaque(*binding))
-            || ty.parts().into_iter().any(|part| self.is_lazy(part))
     }
 }
 

@@ -1,5 +1,5 @@
 use super::TemplateSignature;
-use crate::core::{BindingId, RustTemplate, TextOrigin, TypeBinder, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, RustTemplate, TypeBinder, TypeExpr, TypeExprKind};
 use crate::types::ty::Type;
 
 pub(super) struct TemplateBounds<'t> {
@@ -15,9 +15,6 @@ pub(super) struct MetBound {
 
 impl<'t> TemplateBounds<'t> {
     pub(super) fn of(template: &'t RustTemplate) -> Option<Self> {
-        if template.origin == TextOrigin::Written {
-            return None;
-        }
         let signature = TemplateSignature::of(template)?;
         Some(Self {
             binders: signature.binders,

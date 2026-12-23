@@ -54,9 +54,6 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     }
 
     fn enter(&mut self, expr: &'p TypedExpr) {
-        if self.reach == Reach::PastAPossibleEnd {
-            return;
-        }
         if let Some(call) = PassedCall::of(expr) {
             return self.enter_call(&call, expr);
         }
@@ -104,7 +101,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
         }
         self.enter_all(call.arguments.iter().map(|argument| &argument.value));
         self.record_use(expr);
-        self.run(call.callee);
+        self.run_callee(call.callee);
         for (position, argument) in call.arguments.iter().enumerate() {
             if self.runs_argument(call.callee, position) {
                 self.run(&argument.value);
@@ -159,7 +156,17 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
         }
     }
 
+    fn run_callee(&mut self, callee: &'p TypedExpr) {
+        match &callee.kind {
+            TypedExprKind::Fn(lambda) => self.enter_block(&lambda.body),
+            _ => self.run(callee),
+        }
+    }
+
     fn run(&mut self, function: &'p TypedExpr) {
+        if self.reach != Reach::Compiled {
+            return;
+        }
         match &function.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.run_local(*local),
             TypedExprKind::Leaf(_) => self.record_use(function),
@@ -172,9 +179,6 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     }
 
     fn run_local(&mut self, local: BindingId) {
-        if self.reach != Reach::Compiled {
-            return;
-        }
         self.code.record_run(local);
         if let Some(held) = self.held.get(&local).copied() {
             self.run(held);
@@ -182,8 +186,8 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
     }
 
     fn run_lambda(&mut self, lambda: &'p TypedLambda) {
-        let is_run = self.reach == Reach::Compiled && !self.run.insert(lambda);
-        if !is_run {
+        let is_first_run = self.run.insert(lambda);
+        if is_first_run {
             self.enter_block(&lambda.body);
         }
     }
@@ -239,9 +243,6 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
             return false;
         };
-        if self.implementations.declared_method(*binding).is_some() {
-            return false;
-        }
         let definition = self.implementations.definition(*binding);
         definition.is_some_and(|definition| self.bodies.surely_runs(definition, position))
     }
@@ -322,9 +323,11 @@ mod tests {
         for body in [
             r#"(marked 1)"#,
             r#"((fn () (marked 1)))"#,
+            r#"((fn () (marked 1) (println (one 1))))"#,
             r#"(let (f (fn () (marked 1))) (f))"#,
             r#"(let (f (fn () (marked 1)) g f) (g))"#,
-            r#"((if flag (fn () (marked 1)) (fn () (marked 2))))"#,
+            r#"((if flag (fn () (marked 1)) (fn () (str ""))))"#,
+            r#"((if flag (fn () (str "")) (fn () (marked 1))))"#,
             r#"((do (println 1) (fn () (marked 1))))"#,
             r#"((match flag (true (fn () (marked 1))) (false (fn () (marked 2)))))"#,
             r#"(call-it (fn () (marked 1)))"#,
@@ -361,6 +364,24 @@ mod tests {
     }
 
     #[test]
+    fn a_deep_nest_of_passed_functions_is_walked_in_time() {
+        const DEPTH: usize = 40;
+        let nest = (0..DEPTH).fold("(marked 1)".to_string(), |inner, _| {
+            format!("(call-it (fn () {inner}))")
+        });
+        assert!(WalkedBody::compiles_the_marked_call(&nest));
+    }
+
+    #[test]
+    fn a_long_chain_of_functions_that_are_called_twice_is_walked_in_time() {
+        const LENGTH: usize = 40;
+        let links = (1..LENGTH).map(|link| format!("f{link} (fn () (f{0}) (f{0}))", link - 1));
+        let chain = links.collect::<Vec<_>>().join(" ");
+        let body = format!("(let (f0 (fn () (marked 1)) {chain}) (f{}))", LENGTH - 1);
+        assert!(WalkedBody::compiles_the_marked_call(&body));
+    }
+
+    #[test]
     fn code_past_a_possible_end_shows_no_use() {
         for body in [
             r#"(println (one 1)) (println (marked 1))"#,
@@ -371,6 +392,7 @@ mod tests {
             r#"(let (n (unwrap-ok (the (result infallible int) (err 1)))) (println (marked 1)))"#,
             r#"(println (if flag (one 1) (one 2))) (println (marked 1))"#,
             r#"(let (f (fn () (one 1))) (println (marked 1)))"#,
+            r#"(let (f (fn () ((fn () (one 1))))) (println (marked 1)))"#,
             r#"(println (the int (loop (n 1) (recur (+ n 1))))) (println (marked 1))"#,
         ] {
             assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
@@ -386,6 +408,9 @@ mod tests {
             r#"(println (match flag (true 1) (false (one 2)))) (println (marked 1))"#,
             r#"(println (run-it 1 (fn () (str "")))) (println (marked 1))"#,
             r#"(println (len (vec (marked 1))))"#,
+            r#"(println (if (= (marked 1) "") 1 2))"#,
+            r#"(println (match (= (marked 1) "") (true 1) (false 2)))"#,
+            r#"(println (loop (kept (str "")) (if flag kept (recur (marked 1)))))"#,
         ] {
             assert!(WalkedBody::compiles_the_marked_call(body), "{body}");
         }

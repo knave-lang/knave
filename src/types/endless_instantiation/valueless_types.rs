@@ -120,6 +120,7 @@ mod tests {
             "(cell never)",
             "(cell (cell infallible))",
             "(pair int void)",
+            "(fn (int) never)",
             "(result never void)",
         ] {
             assert!(FieldFixture::is_valueless(field), "{field}");

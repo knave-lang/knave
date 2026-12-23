@@ -87,6 +87,16 @@ mod tests {
             ))
         }
 
+        fn reports_a_depth_of(depth: &str) -> bool {
+            Self::reports(&format!(
+                "(trait growing (depth (fn ((ref self)) int)))
+                 (defstruct (tag a) :value a)
+                 (defn depth-boxed ((item (box growing))) (depth item))
+                 (impl growing (tag a) (depth (t) {depth}))
+                 (defn main () (println (depth (->tag 1))))"
+            ))
+        }
+
         fn reports(source: &str) -> bool {
             let typed = TypedProgramFixture::new(source);
             EndlessInstantiationCheck::problem_in(typed.program()).is_some()
@@ -131,6 +141,14 @@ mod tests {
     #[test]
     fn growth_is_reported() {
         assert!(CheckFixture::reports_growing("(->tag 1)"));
+    }
+
+    #[test]
+    fn growth_through_a_boxed_object_is_shown_only_if_the_object_is_made() {
+        let made = "(depth-boxed (box (->tag (vec (clone (:value t))))))";
+        assert!(CheckFixture::reports_a_depth_of(made));
+        let dropped = format!("(let (kept (fn () {made})) 0)");
+        assert!(!CheckFixture::reports_a_depth_of(&dropped));
     }
 
     #[test]

@@ -3,13 +3,29 @@ use crate::modules::ModuleSources;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
-pub(super) struct UserRust<'p> {
+pub struct UserRust<'p> {
     program: &'p TypedProgram,
 }
 
 impl<'p> UserRust<'p> {
-    pub(super) fn of(program: &'p TypedProgram) -> Self {
+    pub fn of(program: &'p TypedProgram) -> Self {
         Self { program }
+    }
+
+    pub fn implements(&self, function: &TypedExpr) -> bool {
+        self.defines_template(function)
+            || self.writes_template(function)
+            || self.declares_the_trait_of(function)
+    }
+
+    fn declares_the_trait_of(&self, function: &TypedExpr) -> bool {
+        let methods = self.program.declarations.traits().methods();
+        match function.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+                (methods.trait_defining(binding)).is_some_and(|declared| self.names_trait(declared))
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn names_type(&self, binding: BindingId) -> bool {

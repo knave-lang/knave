@@ -1,0 +1,256 @@
+(deftrait stepping
+  (rust "std::iter::Iterator")
+  (method skip (fn (self usize) self))
+  (where (a) (iterator a)))
+
+(defstruct (labeled a)
+  :label (ref str)
+  :item a)
+
+(defstruct both-of
+  :a (ref str)
+  :b (ref str))
+
+(def call-with-first
+  (rust "{1}({0}.0)"
+    (where ((a copy) b c)
+      (fn ((pair a b) (fn (a) c)) c))))
+
+(def push-note!
+  (rust "{{ let _ = {1}; {0}.push(\"note\") }}"
+    (where (a) (fn ((mut (vec a)) a) unit))))
+
+(type first-twice
+  (where ((a copy) b)
+    (fn ((pair a b)) (pair a a))))
+
+(defn first-twice (both)
+  (pair (first both) (first both)))
+
+(type tagged
+  (where ('a 'b)
+    (fn ((ref 'a str))
+      (pair (ref 'a str) (ref 'b str)))))
+
+(defn tagged (text) (pair text "tag"))
+
+(type tagged-by-type
+  (where (a) (fn (a) (pair a (ref str)))))
+
+(defn tagged-by-type (text) (pair text "tag"))
+
+(type keep-left
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn keep-left (both) (first both))
+
+(type either-of
+  (where ('a)
+    (fn ((option (ref 'a str)) (ref 'a str))
+      (ref 'a str))))
+
+(defn either-of (chosen otherwise)
+  (unwrap-or chosen otherwise))
+
+(type call-it
+  (where (a) (fn ((fn () a)) a)))
+
+(defn call-it (make) (make))
+
+(type both-again
+  (fn ((pair (ref str) (ref str)))
+    (pair (ref str) (ref str))))
+
+(defn both-again (both)
+  (pair (first both) (first both)))
+
+(defn print-and-push! ((texts (mut (vec (ref str))))
+                       (text (ref str)))
+  (println text)
+  (push! texts "pushed"))
+
+(defn picker ()
+  (fn ((both (pair (ref str) (ref str))))
+    (first both)))
+
+(defn visitor ()
+  (fn ((both (pair (ref str) (ref str)))
+       (change (fn ((ref str)) (ref str))))
+    (change (first both))))
+
+(defn short-in-every-part ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (first-twice (pair (as-str own) (as-str own))))))
+
+(defn beside-a-label ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:item (->labeled (as-str own) "item")))))
+
+(defn beside-an-updated-field ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+                            :b "b")))))
+
+(defn given-to-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (call-with-first (pair (as-str own) (as-str own))
+                            same)))
+
+(defn stored-by-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (push-note! (mut texts) (as-str own))
+  (println (same (at texts 1))))
+
+(defn stored-in-part ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (local push-first
+    (fn ((into (mut (vec (ref str))))
+         (both (pair (ref str) (ref str))))
+      (push! into (first both))))
+  (push-first (mut texts)
+              (pair "a" (as-str own)))
+  (println (same (at texts 1))))
+
+(defn beside-a-lifetime-of-the-result ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (second (tagged (as-str own))))))
+
+(defn beside-a-literal-of-the-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (second (tagged-by-type (as-str own))))))
+
+(defn beside-a-number ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (keep-left (pair (pair "a" (as-str own)) 1)))))
+
+(defn inside-an-option ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (either-of (some (as-str own)) "b"))))
+
+(defn from-a-callback ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (call-it (fn () (pair "a" (as-str own)))))))
+
+(defn taken-from-a-vec ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local pairs
+    (vec (pair "a" (as-str own))))
+  (println (left (unwrap (pop! pairs)))))
+
+(defn matched-behind-a-borrow ()
+  (local own (str "n"))
+  (local left-of
+    (fn ((parts (ref (pair (ref str) (ref str)))))
+      (first (deref parts))))
+  (local found
+    (some (pair "a" (as-str own))))
+  (match (ref found)
+    ((some parts) (println (left-of parts)))
+    (none (println "none"))))
+
+(defn from-a-returned-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((picker) (pair "a" (as-str own))))))
+
+(defn given-to-a-returned-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println ((visitor) (pair "a" (as-str own)) same)))
+
+(defn beside-a-shared-lifetime ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (both-again (pair "a" (as-str own))))))
+
+(defn beside-a-printed-text ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (print-and-push! (mut texts) (as-str own))
+  (println (same (at texts 1))))
+
+(defn from-a-template-in-place ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left ((rust "{{ let both = {0}; (both.0, both.0) }}"
+                    (where ((a copy) b)
+                      (fn ((pair a b)) (pair a a))))
+                  (pair (as-str own) (as-str own))))))
+
+(defn beside-a-new-key ()
+  (local own (str "n"))
+  (local same
+    (fn ((counts (sorted-map (ref str) int)))
+      counts))
+  (println (len (same (assoc (sorted-map "a" 1) (as-str own) 2)))))
+
+(defn passed-by-a-rust-trait ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts
+    (the (vec (ref str))
+         (collect (skip (split (as-str own) ",") 0))))
+  (println (same (at texts 0))))
+
+(defn held-beside-a-number ((size int))
+  (local same
+    (fn ((s (ref str)) (_size int)) s))
+  (match (some same)
+    ((some kept) (println (kept "a" size)))
+    (none (println "none"))))
+
+(defn given-by-any-caller ()
+  (fn ((text (ref str)))
+    (local same (fn ((s (ref str))) s))
+    (println (same text))))
+
+(defn main ()
+  (short-in-every-part)
+  (beside-a-label)
+  (beside-an-updated-field)
+  (given-to-a-template)
+  (stored-by-a-template)
+  (stored-in-part)
+  (beside-a-lifetime-of-the-result)
+  (beside-a-literal-of-the-function)
+  (beside-a-number)
+  (inside-an-option)
+  (from-a-callback)
+  (taken-from-a-vec)
+  (matched-behind-a-borrow)
+  (from-a-returned-function)
+  (given-to-a-returned-function)
+  (beside-a-shared-lifetime)
+  (beside-a-printed-text)
+  (from-a-template-in-place)
+  (beside-a-new-key)
+  (passed-by-a-rust-trait)
+  (held-beside-a-number 1)
+  ((given-by-any-caller) "a"))

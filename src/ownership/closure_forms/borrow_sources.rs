@@ -1,7 +1,10 @@
 use rustc_hash::FxHashMap;
 
+use super::call_borrows::CallBorrows;
 use super::callback_input::CallbackInput;
+use super::passage::Passage;
 use super::reference_layers::ReferenceLayers;
+use super::stored_argument::StoredArgument;
 use crate::core::BindingId;
 use crate::types::{
     ChangedArgument, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
@@ -11,9 +14,9 @@ use crate::types::{
 #[derive(Clone, Copy)]
 pub(super) enum BorrowSource<'e> {
     Definition,
-    Value(&'e TypedExpr),
+    Value(&'e TypedExpr, &'e Type),
     Argument(&'e TypedArgument, &'e Type),
-    Stored(&'e TypedArgument),
+    Stored(StoredArgument<'e>),
     Callback(CallbackInput<'e>),
     Closure,
     AnyCaller,
@@ -22,8 +25,15 @@ pub(super) enum BorrowSource<'e> {
 impl BorrowSource<'_> {
     pub(super) fn may_lend(&self, depth: usize, layers: ReferenceLayers) -> bool {
         match self {
-            Self::Stored(argument) => layers.hold_a_borrow_as_passed(argument, depth),
+            Self::Stored(stored) => layers.hold_a_borrow_as_passed(stored.argument(), depth),
             _ => true,
+        }
+    }
+
+    pub(super) fn passage(&self, calls: &CallBorrows) -> Passage {
+        match self {
+            Self::Stored(stored) => calls.passage_of_stored(*stored),
+            _ => Passage::Certain,
         }
     }
 }
@@ -91,7 +101,7 @@ impl<'e> BorrowSources<'e> {
     }
 
     fn bound(&mut self, binder: &'e TypedBinder, value: &'e TypedExpr) {
-        self.bind(binder, BorrowSource::Value(value));
+        self.bind(binder, BorrowSource::Value(value, &binder.ty));
         match &value.kind {
             TypedExprKind::Fn(closure) => self.function(closure, |_| BorrowSource::Closure),
             _ => self.expression(value),
@@ -129,7 +139,7 @@ impl<'e> BorrowSources<'e> {
         self.expression(&matched.value);
         for arm in &matched.arms {
             for binder in arm.pattern.binders() {
-                self.bind(binder, BorrowSource::Value(&matched.value));
+                self.bind(binder, BorrowSource::Value(&matched.value, &binder.ty));
             }
             self.block(&arm.body);
         }
@@ -177,10 +187,13 @@ impl<'e> BorrowSources<'e> {
         let Some(target) = changed.and_then(|changed| changed.root()) else {
             return;
         };
-        for (other, argument) in call.arguments.iter().enumerate() {
-            if other != position {
-                self.flow_into(target, BorrowSource::Stored(argument));
-            }
+        for other in (0..call.arguments.len()).filter(|other| *other != position) {
+            let stored = StoredArgument {
+                call,
+                changed: position,
+                position: other,
+            };
+            self.flow_into(target, BorrowSource::Stored(stored));
         }
     }
 }

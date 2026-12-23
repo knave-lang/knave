@@ -1,13 +1,20 @@
 mod borrow_sources;
+mod borrowing_argument;
 mod call_borrows;
 mod callback_input;
 mod closure_needs;
 mod closure_uses;
 mod definition_borrows;
+mod found_borrow;
+mod kept_parts;
 mod local_verdicts;
+mod passage;
 mod reference_layers;
 mod short_borrows;
+mod signature_reach;
 mod sought_borrow;
+mod stored_argument;
+mod value_parts;
 
 use rustc_hash::FxHashSet;
 

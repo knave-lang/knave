@@ -4,6 +4,7 @@ use super::callback_input::CallbackInput;
 use super::closure_uses::ClosureUse;
 use super::definition_borrows::DefinitionBorrows;
 use super::short_borrows::ShortBorrows;
+use super::sought_borrow::SoughtBorrow;
 use crate::core::BindingId;
 use crate::ownership::regions::LendingClosures;
 use crate::types::{PassedCall, TypedArgument, TypedLambda};
@@ -72,7 +73,10 @@ impl<'n, 'e> ClosureNeeds<'n, 'e> {
         let lending = self.lending.parameters_of(closure);
         (closure.params.iter().zip(arguments))
             .filter(|(parameter, _)| lending.contains(&parameter.binding))
-            .any(|(parameter, argument)| self.search().passed_as(argument, &parameter.ty))
+            .any(|(parameter, argument)| {
+                self.search()
+                    .argument(argument, &parameter.ty, SoughtBorrow::outermost())
+            })
     }
 
     fn receives_a_short_borrow(
@@ -84,20 +88,22 @@ impl<'n, 'e> ClosureNeeds<'n, 'e> {
         let lending = self.lending.parameters_of(closure);
         (closure.params.iter().enumerate())
             .filter(|(_, parameter)| lending.contains(&parameter.binding))
-            .any(|(input, parameter)| {
+            .any(|(input, _)| {
                 let passed = CallbackInput {
                     call,
                     callback,
                     input,
                 };
-                self.search().passed_to_callback(passed, &parameter.ty)
+                self.search().callback(passed, SoughtBorrow::outermost())
             })
     }
 
     fn calls_a_held_function_with_one(&self) -> bool {
         self.uses.iter().any(|closure_use| match closure_use {
-            ClosureUse::HeldFunctionCalled(call) => (call.arguments.iter())
-                .any(|argument| self.search().passed_as(argument, &argument.value.ty)),
+            ClosureUse::HeldFunctionCalled(call) => (call.arguments.iter()).any(|argument| {
+                self.search()
+                    .argument(argument, &argument.value.ty, SoughtBorrow::outermost())
+            }),
             _ => false,
         })
     }

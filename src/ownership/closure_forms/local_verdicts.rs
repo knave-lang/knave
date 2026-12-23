@@ -16,7 +16,7 @@ impl LocalVerdicts {
     pub(super) fn is_short(&self, local: SoughtLocal) -> Option<bool> {
         let (_, sought) = local;
         if self.pending.contains(&local) {
-            Some(sought.is_short_in_a_cycle())
+            Some(sought.is_in_a_part)
         } else if self.short.contains(&local) {
             Some(true)
         } else {

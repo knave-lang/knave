@@ -6,4 +6,5 @@
 
 (defn main ()
   (let (heights (hash-map 1.0 2))
-    (prn (get heights 1))))
+    (prn (get heights 1))
+    (prn (get heights 1.0))))

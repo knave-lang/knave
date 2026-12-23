@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_literal_query_of_another_shape.knv
+---
+error[L0404]: `(vec u8)` does not implement `(borrow (option int))`
+ --> check/map_literal_query_of_another_shape.knv:3:21
+  |
+3 |     (prn (get steps (some 1)))))
+  |                     ^^^^^^^^ this needs `(borrow (option int))`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation

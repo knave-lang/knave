@@ -1,3 +1,4 @@
+use super::word_clauses::{WordClause, WordClauses};
 use crate::core::PrintFormat;
 use crate::diagnostic::Diagnostic;
 use crate::expand::shape::Shape;
@@ -13,26 +14,16 @@ impl PrintFormatClause {
         parts: usize,
     ) -> Result<(PrintFormat, Vec<Form>), Diagnostic> {
         let items = shape.at_least(parts)?;
+        let clauses = WordClauses::read(items, PrintFormat::CLAUSE, parts);
         let mut format = PrintFormat::default();
-        let mut kept = items[..parts].to_vec();
-        for item in &items[parts..] {
-            match Self::word(item) {
-                Some(word) => format = Self::named(shape, item, word)?,
-                None => kept.push(item.clone()),
-            }
+        for written in &clauses.written {
+            format = Self::stated_by(shape, written)?;
         }
-        Ok((format, kept))
+        Ok((format, clauses.kept))
     }
 
-    fn word(clause: &Form) -> Option<&str> {
-        let [head, word] = clause.as_list()? else {
-            return None;
-        };
-        let head = head.as_symbol()?;
-        (head.name() == PrintFormat::CLAUSE).then_some(word.as_symbol()?.name())
-    }
-
-    fn named(shape: &Shape<'_>, clause: &Form, word: &str) -> Result<PrintFormat, Diagnostic> {
-        PrintFormat::named(word).ok_or_else(|| shape.malformed_with_help(clause, Self::HELP))
+    fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<PrintFormat, Diagnostic> {
+        PrintFormat::named(clause.word)
+            .ok_or_else(|| shape.malformed_with_help(clause.form, Self::HELP))
     }
 }

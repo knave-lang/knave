@@ -1,4 +1,5 @@
 use super::drop_clause_problems::DropClauseProblems;
+use super::word_clauses::{WordClause, WordClauses};
 use crate::core::{ModuleId, RustDrop};
 use crate::diagnostic::Diagnostic;
 use crate::expand::shape::Shape;
@@ -18,15 +19,12 @@ impl DropClause {
         items: &[Form],
         parts: usize,
     ) -> Result<(Self, Vec<Form>), Diagnostic> {
+        let clauses = WordClauses::read(items, RustDrop::CLAUSE, parts);
         let mut clause = Self::default();
-        let mut kept = Vec::with_capacity(items.len());
-        for (position, item) in items.iter().enumerate() {
-            match Self::word(item).filter(|_| position >= parts) {
-                Some(word) => clause = Self::named(shape, item, word)?,
-                None => kept.push(item.clone()),
-            }
+        for written in &clauses.written {
+            clause = Self::stated_by(shape, written)?;
         }
-        Ok((clause, kept))
+        Ok((clause, clauses.kept))
     }
 
     pub(super) fn stated_in(
@@ -42,20 +40,12 @@ impl DropClause {
         }
     }
 
-    fn word(clause: &Form) -> Option<&str> {
-        let [head, word] = clause.as_list()? else {
-            return None;
-        };
-        let head = head.as_symbol()?;
-        (head.name() == RustDrop::CLAUSE).then_some(word.as_symbol()?.name())
-    }
-
-    fn named(shape: &Shape<'_>, clause: &Form, word: &str) -> Result<Self, Diagnostic> {
-        let stated =
-            RustDrop::named(word).ok_or_else(|| DropClauseProblems::unknown_word(shape, clause))?;
+    fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<Self, Diagnostic> {
+        let stated = RustDrop::named(clause.word)
+            .ok_or_else(|| DropClauseProblems::unknown_word(shape, clause.form))?;
         Ok(Self {
             stated,
-            span: Some(clause.span()),
+            span: Some(clause.form.span()),
         })
     }
 }

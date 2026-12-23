@@ -52,14 +52,15 @@ fn g_cat(x: &Cat) -> String {
     show_age_cat(x)
 }
 
+fn litter() -> Vec<Cat> {
+    vec![make_cat(3), make_cat(4)]
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     println!("{}", age_of(&make_cat(1)));
     println!("{}", age_of(&make_dog(2)));
-    println!(
-        "{}",
-        crate::rt::length(ages(&vec![make_cat(3), make_cat(4)]).len())
-    );
+    println!("{}", crate::rt::length(ages(&litter()).len()));
     println!("{}", show_age_book(&make_book("old".to_string())));
     println!("{}", show_age_cat(&make_cat(5)));
     println!("{}", g_cat(&make_cat(6)))

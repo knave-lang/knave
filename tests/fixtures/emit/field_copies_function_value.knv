@@ -16,9 +16,12 @@
 (defn all-ages (xs)
   (collect (map (iter xs) show-age)))
 
+(defn litter ()
+  (vec (->cat 1) (->cat 2)))
+
+(defn fleet () (vec (->drone 4)))
+
 (defn main ()
-  (println (len (cat-ages (vec (->cat 1) (->cat 2)))))
-  (println (len (the (vec string)
-                     (all-ages (vec (->cat 3))))))
-  (println (len (the (vec string)
-                     (all-ages (vec (->drone 4)))))))
+  (println (len (cat-ages (litter))))
+  (println (len (the (vec string) (all-ages (litter)))))
+  (println (len (the (vec string) (all-ages (fleet))))))

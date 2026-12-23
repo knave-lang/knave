@@ -47,20 +47,19 @@ fn all_ages_drone(xs: &[Drone]) -> Vec<String> {
         .collect::<Vec<_>>()
 }
 
+fn litter() -> Vec<Cat> {
+    vec![make_cat(1), make_cat(2)]
+}
+
+fn fleet() -> Vec<Drone> {
+    vec![make_drone(4)]
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
-    println!(
-        "{}",
-        crate::rt::length(cat_ages(&vec![make_cat(1), make_cat(2)]).len())
-    );
-    println!(
-        "{}",
-        crate::rt::length(all_ages_cat(&vec![make_cat(3)]).len())
-    );
-    println!(
-        "{}",
-        crate::rt::length(all_ages_drone(&vec![make_drone(4)]).len())
-    )
+    println!("{}", crate::rt::length(cat_ages(&litter()).len()));
+    println!("{}", crate::rt::length(all_ages_cat(&litter()).len()));
+    println!("{}", crate::rt::length(all_ages_drone(&fleet()).len()))
 }
 
 mod rt {

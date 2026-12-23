@@ -72,18 +72,23 @@ impl<'a> ClosureHolds<'a> {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
             TypedExprKind::Assoc(base, ..) => self.of(base).moved_whole(),
+            TypedExprKind::Try { value, .. } => self.of_tried(value),
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
             | TypedExprKind::Call(..)
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(_)
-            | TypedExprKind::Try { .. }
             | TypedExprKind::Recur(_)
             | TypedExprKind::Infer(_)
             | TypedExprKind::Control(_)
             | TypedExprKind::Assign(_)
             | TypedExprKind::TraitObject(..) => HeldClosures::all(&value.ty, ClosureHold::Unknown),
         }
+    }
+
+    fn of_tried(&self, tried: &TypedExpr) -> HeldClosures {
+        let holder = self.of(tried).moved_whole();
+        (holder.parts().first().cloned()).map_or(HeldClosures::None, HeldClosures::taken_out)
     }
 
     fn of_closure(closure: &TypedExpr) -> ClosureHold {

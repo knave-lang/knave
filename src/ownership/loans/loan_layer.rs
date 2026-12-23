@@ -3,14 +3,14 @@ use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
 use super::shape_id::ShapeId;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LoanLayer {
     depths: DepthSet,
     shape: Option<ShapedLayer>,
     absent_references: u8,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ShapedLayer {
     pub shape: ShapeId,
     offset: i8,

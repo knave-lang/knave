@@ -1,4 +1,7 @@
+mod compiler_temporary;
 mod crate_invocations;
+mod directory_entries;
+mod incremental_data;
 mod output_group;
 mod output_inventory;
 mod output_name;

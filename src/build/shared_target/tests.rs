@@ -460,6 +460,29 @@ fn incremental_data_belongs_to_the_last_crate_that_started_before_it() {
 }
 
 #[test]
+fn incremental_data_of_a_build_script_belongs_to_the_newest_one_that_started_before_it() {
+    let fixture = SharedTargetFixture::new("incremental_newest_writer");
+    fixture.build_both();
+    for (program, unit) in [
+        (SharedTargetFixture::FIRST, "cccccccccccccccc"),
+        (SharedTargetFixture::SECOND, "dddddddddddddddd"),
+    ] {
+        let fingerprint = format!(".fingerprint/answer-{unit}");
+        fixture.write(&format!("{fingerprint}/invoked.timestamp"));
+        fixture.write(&format!(
+            "{fingerprint}/dep-build-script-build-script-build"
+        ));
+        fixture.record(program, &fixture.directory_of(program), &[unit]);
+        fixture.wait_for_a_later_time();
+    }
+    let data = "incremental/build_script_build-1hb8ih4p4113e";
+    fixture.write(&format!("{data}/dep-graph.bin"));
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(fixture.output(data).exists());
+}
+
+#[test]
 fn an_old_temporary_directory_of_the_compiler_goes_and_a_new_one_stays() {
     let fixture = SharedTargetFixture::new("temporary");
     fixture.write_long_ago("deps/rustcDnDbc2/symbols.o");

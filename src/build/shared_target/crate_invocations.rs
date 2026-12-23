@@ -1,9 +1,9 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use super::directory_entries::DirectoryEntries;
 use super::output_name::OutputName;
-use super::profile_directory::ProfileDirectory;
 
 pub struct CrateInvocations {
     invocations: Vec<CrateInvocation>,
@@ -19,8 +19,7 @@ impl CrateInvocations {
     const START_MARK: &str = "invoked.timestamp";
     const CRATE_FILE_PREFIXES: [&str; 2] = ["dep-lib-", "dep-build-script-"];
 
-    pub fn of(profile: &ProfileDirectory) -> Self {
-        let fingerprints = profile.fingerprints();
+    pub fn of(fingerprints: &[PathBuf]) -> Self {
         Self {
             invocations: fingerprints
                 .iter()
@@ -31,7 +30,7 @@ impl CrateInvocations {
 
     pub fn writer_of(&self, incremental_data: &Path) -> Option<&str> {
         let written = Self::modified(incremental_data)?;
-        let folder = ProfileDirectory::file_name(incremental_data);
+        let folder = DirectoryEntries::name_of(incremental_data);
         let (crate_name, _) = folder.rsplit_once('-')?;
         self.invocations
             .iter()
@@ -42,7 +41,7 @@ impl CrateInvocations {
     }
 
     fn read(fingerprint: &Path) -> Option<CrateInvocation> {
-        let folder = ProfileDirectory::file_name(fingerprint);
+        let folder = DirectoryEntries::name_of(fingerprint);
         Some(CrateInvocation {
             crate_name: Self::crate_name(fingerprint)?,
             started: Self::modified(&fingerprint.join(Self::START_MARK))?,
@@ -51,9 +50,9 @@ impl CrateInvocations {
     }
 
     fn crate_name(fingerprint: &Path) -> Option<String> {
-        ProfileDirectory::entries(fingerprint)
+        DirectoryEntries::of(fingerprint)
             .iter()
-            .map(|path| ProfileDirectory::file_name(path))
+            .map(|path| DirectoryEntries::name_of(path))
             .find_map(|file| {
                 Self::CRATE_FILE_PREFIXES
                     .iter()

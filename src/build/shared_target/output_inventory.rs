@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
-use super::crate_invocations::CrateInvocations;
+use super::directory_entries::DirectoryEntries;
+use super::incremental_data::IncrementalData;
 use super::output_group::OutputGroup;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
@@ -92,14 +93,13 @@ impl OutputInventory {
         for path in profile.compiler_temporaries() {
             self.add_temporary(path);
         }
-        let invocations = CrateInvocations::of(profile);
-        for path in profile.incremental_data() {
-            self.add_incremental_data(invocations.writer_of(&path), &path);
+        for data in profile.incremental_data() {
+            self.add_incremental_data(data);
         }
     }
 
     fn add_unit(&mut self, profile: &str, path: PathBuf) {
-        let file_name = ProfileDirectory::file_name(&path);
+        let file_name = DirectoryEntries::name_of(&path);
         if let Some(name) = OutputName::parse(&file_name) {
             self.claim(name.programs(profile), name.unit());
             self.keys_by_package
@@ -111,7 +111,7 @@ impl OutputInventory {
     }
 
     fn add_copied_file(&mut self, profile: &str, path: PathBuf) {
-        let programs = OutputName::copied_programs(profile, &ProfileDirectory::file_name(&path));
+        let programs = OutputName::copied_programs(profile, &DirectoryEntries::name_of(&path));
         if !programs.is_empty() {
             let key = path.to_string_lossy().into_owned();
             self.claim(programs, &key);
@@ -125,14 +125,14 @@ impl OutputInventory {
         self.temporary_keys.insert(key);
     }
 
-    fn add_incremental_data(&mut self, writer: Option<&str>, path: &Path) {
-        let key = path.to_string_lossy().into_owned();
-        let Some(unit) = writer else {
-            return self.group(&key).add_unmeasured(path.to_path_buf());
+    fn add_incremental_data(&mut self, data: IncrementalData) {
+        let key = data.path.to_string_lossy().into_owned();
+        let Some(unit) = data.unit else {
+            return self.group(&key).add_unmeasured(data.path);
         };
-        self.group(&key).add_whole(path.to_path_buf());
+        self.group(&key).add_whole(data.path);
         self.incremental_keys_by_unit
-            .entry(unit.to_string())
+            .entry(unit)
             .or_default()
             .insert(key);
     }

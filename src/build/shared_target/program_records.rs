@@ -5,7 +5,7 @@ use std::path::{self, Path, PathBuf};
 use std::process;
 use std::time::SystemTime;
 
-use super::profile_directory::ProfileDirectory;
+use super::directory_entries::DirectoryEntries;
 use super::program_record::ProgramRecord;
 use crate::language::Language;
 
@@ -37,7 +37,7 @@ impl ProgramRecords {
             .flatten()
             .flatten()
             .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
-            .map(|(used, path)| (used, ProfileDirectory::file_name(&path)))
+            .map(|(used, path)| (used, DirectoryEntries::name_of(&path)))
             .filter(|(_, program)| !program.starts_with(Self::UNFINISHED_PREFIX))
             .collect();
         files.sort_unstable_by(|left, right| right.cmp(left));

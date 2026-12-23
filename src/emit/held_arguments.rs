@@ -43,7 +43,7 @@ impl HeldArguments {
                 HeldClosures::Parts(parts.iter().map(|part| self.reaching(part)).collect())
             }
             Type::Ref(_, inner) | Type::Mut(_, inner) => {
-                HeldClosures::Borrowed(Box::new(self.reaching(inner)))
+                HeldClosures::Borrowed(Box::new(self.reaching(inner).borrowed()))
             }
             Type::Function(..) | Type::Var(_) | Type::Primitive(_) | Type::TraitObject(_) => {
                 HeldClosures::None

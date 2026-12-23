@@ -1,0 +1,12 @@
+(defn one () 1)
+
+(defn two () 2)
+
+(defn swapped ()
+  (local kept (some one))
+  (local slot (pair (try kept) 0))
+  (set! slot (pair two 0))
+  (some ((first slot))))
+
+(defn main ()
+  (println (unwrap (swapped))))

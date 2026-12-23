@@ -59,9 +59,8 @@ impl HeldClosures {
 
     pub(super) fn borrowed(self) -> Self {
         match self {
-            Self::None => Self::None,
+            Self::None | Self::Borrowed(_) => self,
             Self::Closure(hold) => Self::Closure(hold.enclosed()),
-            Self::Borrowed(inner) => Self::Borrowed(Box::new(inner.borrowed())),
             Self::Parts(parts) => Self::Parts(parts.into_iter().map(Self::borrowed).collect()),
         }
     }

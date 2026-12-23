@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_read_through_separate_written_lifetimes.knv
+---
+a
+b
+c
+d
+e2

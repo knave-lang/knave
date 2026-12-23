@@ -5,7 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    PassedCall, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
+    TypedStructExpr,
 };
 
 pub struct SharedLifetimes<'p> {
@@ -35,15 +36,47 @@ impl<'p> SharedLifetimes<'p> {
 
     fn span_the_result_of(&self, function: &TypedDefinition) -> bool {
         self.remembered(function.binding, || match &function.value.ty {
-            Type::Function(_, _, result) => self.nest_in(result, &mut FxHashSet::default()),
+            Type::Function(_, _, result) => self.span(&[result.as_ref()]),
             _ => false,
         })
     }
 
     fn span_declared(&self, declared: BindingId) -> bool {
-        self.remembered(declared, || {
-            self.nest_in_declaration(declared, &mut FxHashSet::default())
+        self.remembered(declared, || self.span(&self.stored_types(declared)))
+    }
+
+    fn span(&self, types: &[&Type]) -> bool {
+        let writes_lifetimes = types.iter().any(|ty| TypeLifetimes::of(ty).names_written());
+        let mut visiting = FxHashSet::default();
+        types.iter().any(|ty| {
+            if writes_lifetimes {
+                self.nest_as_written_in(ty)
+            } else {
+                self.nest_in(ty, &mut visiting)
+            }
         })
+    }
+
+    fn nest_as_written_in(&self, ty: &Type) -> bool {
+        let nests_here = match ty {
+            Type::Ref(lifetime, referent) | Type::Mut(lifetime, referent) => {
+                TypeLifetimes::of(referent).all().contains(lifetime) || self.hide_in(referent)
+            }
+            Type::Named(declared, _) => {
+                self.nest_in_declaration(*declared, &mut FxHashSet::default())
+            }
+            _ => false,
+        };
+        nests_here
+            || ty
+                .parts()
+                .into_iter()
+                .any(|part| self.nest_as_written_in(part))
+    }
+
+    fn hide_in(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Named(declared, _) if self.program.definition_holds_borrow(*declared))
+            || ty.parts().into_iter().any(|part| self.hide_in(part))
     }
 
     fn remembered(&self, binding: BindingId, decide: impl FnOnce() -> bool) -> bool {

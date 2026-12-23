@@ -1,0 +1,36 @@
+(struct view
+        (text (ref str))
+        (tags (vec int)))
+
+(struct (window 'a)
+        (text (ref 'a (ref 'a str))))
+
+(struct (frame 'a) (view (ref 'a view)))
+
+(type first-of
+  (where ('a)
+    (fn ((ref 'a (vec (ref 'a str))))
+      (ref 'a (ref 'a str)))))
+
+(defn first-of (v) (at v 0))
+
+(defn through-a-function (s)
+  (let (v (vec (trim s)))
+    (deref (first-of v))))
+
+(defn through-a-struct (s)
+  (let (t (trim s)
+        w (new window (text (ref t))))
+    (deref (:text w))))
+
+(defn through-a-hidden-lifetime (s)
+  (let (v (new view
+            (text (trim s))
+            (tags (vec 1)))
+        f (new frame (view (ref v))))
+    (:text (:view f))))
+
+(defn main ()
+  (println (through-a-function " a"))
+  (println (through-a-struct " b"))
+  (println (through-a-hidden-lifetime " c")))

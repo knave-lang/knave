@@ -1,0 +1,42 @@
+(struct (window 'a 'b)
+        (view (ref 'a (ref 'b str))))
+
+(defenum (shelf 'a 'b)
+  (one (ref 'a (vec (ref 'b str))))
+  two)
+
+(type first-of
+  (where ('a 'b)
+    (fn ((ref 'a (vec (ref 'b str))))
+      (ref 'a (ref 'b str)))))
+
+(defn first-of (v) (at v 0))
+
+(defn through-a-function (s)
+  (deref (first-of (vec (trim s)))))
+
+(defn through-a-function-of-a-local (s)
+  (let (v (vec (trim s)))
+    (deref (first-of v))))
+
+(defn through-a-struct (s)
+  (let (t (trim s)
+        w (new window (view (ref t))))
+    (deref (:view w))))
+
+(defn through-an-enum (s)
+  (let (t (vec (trim s))
+        kept (shelf/one (ref t)))
+    (match kept
+      ((shelf/one v) (deref (at v 0)))
+      (shelf/two "none"))))
+
+(defn main ()
+  (println (through-a-function " a"))
+  (println (through-a-function-of-a-local " b"))
+  (println (through-a-struct " c"))
+  (println (through-an-enum " d"))
+  (let (v (vec "e")
+        text (deref (first-of v)))
+    (push! v "f")
+    (println text (len v))))

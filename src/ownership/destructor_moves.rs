@@ -1,8 +1,12 @@
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::destructor_move_problems::{BoundPart, CarriedFields, DestructorMoveProblems};
+use super::destructor_move_problems::{
+    BoundPart, CarriedFields, DestructorMoveProblems, UpdatedField,
+};
+use super::field_owners::FieldOwners;
 use super::move_problem::MoveProblem;
 use super::moved_value_problems::CopyBound;
 use super::names::ChangingFunctionNames;
@@ -76,12 +80,13 @@ impl<'p> DestructorMoves<'p> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched_part(matched),
             TypedExprKind::Struct(TypedStructExpr::Update(owner, base, fields)) => self
-                .carried_fields(&Update {
+                .updated_struct(&Update {
                     expr,
                     owner: *owner,
                     base,
                     fields,
                 }),
+            TypedExprKind::Assoc(base, ..) => self.updated_field(base, &[&base.ty]),
             _ => None,
         }
     }
@@ -104,27 +109,57 @@ impl<'p> DestructorMoves<'p> {
         })
     }
 
-    fn carried_fields(&self, update: &Update<'p>) -> Option<DestructorMove<'p>> {
-        if !self.destroyed.contains(&update.owner) {
-            return None;
-        }
+    fn updated_struct(&self, update: &Update<'p>) -> Option<DestructorMove<'p>> {
         let bases = UpdateBases::new(self.program.declarations.types().structs(), &self.copy);
         let (names, types): (Vec<_>, Vec<_>) = bases
             .unlisted_fields(update.expr, update.fields)
             .into_iter()
             .filter(|field| bases.moves(field))
             .unzip();
+        if names.is_empty() {
+            return None;
+        }
+        let types: Vec<&Type> = types.iter().collect();
+        if self.destroyed.contains(&update.owner) {
+            return Some(self.carried_fields(update, &names, &types));
+        }
+        self.updated_field(update.base, &types)
+    }
+
+    fn carried_fields(
+        &self,
+        update: &Update<'p>,
+        names: &[Rc<str>],
+        types: &[&Type],
+    ) -> DestructorMove<'p> {
         let carried = CarriedFields {
-            names: &names,
+            names,
             owner: self.name(update.owner),
             span: update.expr.span,
             hold_mut_borrow: types.iter().any(|ty| self.holds_mut_borrow(ty)),
-            copy_bounds: &self.copy_bounds(&types.iter().collect::<Vec<_>>()),
+            copy_bounds: &self.copy_bounds(types),
         };
-        (!names.is_empty()).then(|| DestructorMove {
+        DestructorMove {
             diagnostic: DestructorMoveProblems::carried_fields(&carried),
             moved: update.base,
-            is_decided: types.iter().all(Type::is_concrete),
+            is_decided: types.iter().all(|ty| ty.is_concrete()),
+        }
+    }
+
+    fn updated_field(&self, base: &'p TypedExpr, moved: &[&Type]) -> Option<DestructorMove<'p>> {
+        let structs = self.program.declarations.types().structs();
+        let taken = FieldOwners::new(structs, &self.destroyed).destroyed_owner_of(base)?;
+        let updated = UpdatedField {
+            name: &taken.label.name,
+            owner: self.name(taken.owner),
+            span: base.span,
+            holds_mut_borrow: self.holds_mut_borrow(&base.ty),
+            copy_bounds: &self.copy_bounds(moved),
+        };
+        Some(DestructorMove {
+            diagnostic: DestructorMoveProblems::updated_field(&updated),
+            moved: base,
+            is_decided: moved.iter().all(|ty| ty.is_concrete()),
         })
     }
 

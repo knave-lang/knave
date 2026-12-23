@@ -29,6 +29,7 @@ mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
 mod every_borrow_kept;
+mod field_owners;
 mod field_read_use;
 mod function_value;
 mod function_values;

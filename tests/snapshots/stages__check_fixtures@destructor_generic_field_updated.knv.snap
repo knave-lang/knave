@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_generic_field_updated.knv
+---
+error[L0522]: cannot move `:tag` out of `holder`, which has a destructor
+  --> check/destructor_generic_field_updated.knv:17:10
+   |
+17 |   (assoc (:tag from) :count 2))
+   |          ^^^^^^^^^^^ this update takes `:tag` out of the value
+   |
+   = help: update a `clone`, `(clone (:tag from))`, which leaves the value whole
+   = help: or, if every caller passes a `copy` type here, declare `(item copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation

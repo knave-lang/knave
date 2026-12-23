@@ -23,6 +23,14 @@ pub struct CarriedFields<'n> {
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
+pub struct UpdatedField<'n> {
+    pub name: &'n str,
+    pub owner: &'n str,
+    pub span: Span,
+    pub holds_mut_borrow: bool,
+    pub copy_bounds: &'n [CopyBound<'n>],
+}
+
 impl DestructorMoveProblems {
     pub fn bound_part(part: &BoundPart<'_>, matched: Span) -> Diagnostic {
         let BoundPart {
@@ -71,6 +79,28 @@ impl DestructorMoveProblems {
             format!("set {names} with `assoc` too, for example to a `clone` of the old value")
         });
         Self::with_copy_help(diagnostic, carried.copy_bounds)
+    }
+
+    pub fn updated_field(updated: &UpdatedField<'_>) -> Diagnostic {
+        let name = format!("`{}{}`", Keyword::MARKER, updated.name);
+        let fix = if updated.holds_mut_borrow {
+            format!("change `{}` in place with `set!`", Help::QUOTED_FORM)
+        } else {
+            format!("update a `clone`, `(clone {})`", Help::QUOTED_FORM)
+        };
+        let diagnostic = Diagnostic::error(
+            DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,
+            Self::title(&name, updated.owner),
+            Label::new(
+                updated.span,
+                format!("this update takes {name} out of the value"),
+            ),
+        )
+        .with_help(Help::quoting(
+            format!("{fix}, which leaves the value whole"),
+            updated.span,
+        ));
+        Self::with_copy_help(diagnostic, updated.copy_bounds)
     }
 
     fn with_copy_help(diagnostic: Diagnostic, bounds: &[CopyBound<'_>]) -> Diagnostic {

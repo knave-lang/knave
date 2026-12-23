@@ -126,9 +126,12 @@ impl<'p> EmittedCalls<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::{EmittedCalls, Implementations, PassedType};
+    use super::{EmittedCalls, EmittedResult, Implementations, PassedType};
+    use crate::core::BindingId;
+    use crate::source::{SourceId, Span};
     use crate::types::ClosureKind;
     use crate::types::ty::Type;
+    use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct CallFixture;
@@ -184,6 +187,53 @@ mod tests {
             "clone",
             "(defn main () (println (clone 1)))"
         ));
+    }
+
+    #[test]
+    fn a_held_function_without_a_definition_shows_no_reference() {
+        let typed = TypedProgramFixture::new("(defn main () (println 1))");
+        let implementations = Implementations::new(typed.program());
+        let calls = EmittedCalls::new(typed.program(), &implementations);
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
+        let held = calls.held(&TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Local(BindingId::from_index(0))),
+            ty: CallFixture::of(lent.clone(), lent),
+            span: Span::new(SourceId::new(0), 0..0),
+        });
+        assert_eq!(held, CallFixture::of(unit.clone(), unit));
+    }
+
+    #[test]
+    fn a_held_program_template_returns_no_reference() {
+        let typed = TypedProgramFixture::new(
+            r#"(def kept (rust "{0}" (where (a) (fn ((ref a)) (ref a)))))
+               (defn caller () (local held kept) (println (held (ref 1))))"#,
+        );
+        let implementations = Implementations::new(typed.program());
+        let calls = EmittedCalls::new(typed.program(), &implementations);
+        let held = calls.held(typed.last_let_value("caller"));
+        assert!(!EmittedResult::of_call(held).is_reference());
+    }
+
+    #[test]
+    fn a_value_tells_a_generic_before_a_function_does() {
+        let typed = TypedProgramFixture::new("(defn apply-to (action value) (action value))");
+        let mut definitions = typed.program().modules.iter().flat_map(|m| &m.definitions);
+        let applied = definitions
+            .find(|definition| {
+                typed.program().bindings.get(definition.binding).name() == "apply-to"
+            })
+            .expect("the source defines the function");
+        let (unit, lent) = (Type::unit(), Type::shared(Type::unit()));
+        let action = CallFixture::of(unit.clone(), unit.clone());
+        let checked = Type::Function(
+            ClosureKind::Fn,
+            vec![CallFixture::of(lent.clone(), unit.clone()), lent.clone()],
+            Box::new(unit),
+        );
+        let passed = [action, lent.clone()].map(PassedType::Emitted);
+        let called = EmittedCalls::called_as_declared(applied, &checked, &passed);
+        assert_eq!(called.parameters().expect("a function")[1], lent);
     }
 
     #[test]

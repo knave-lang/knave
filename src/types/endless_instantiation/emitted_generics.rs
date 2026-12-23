@@ -61,3 +61,19 @@ impl EmittedGenerics {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::EmittedGenerics;
+    use crate::core::BindingId;
+    use crate::types::ty::{GenericId, Type};
+
+    #[test]
+    fn a_generic_that_no_argument_tells_takes_its_checked_type_without_references() {
+        let list_of = |item| Type::Named(BindingId::from_index(0), vec![item]);
+        let declared = list_of(Type::Generic(GenericId::new(0)));
+        let checked = list_of(Type::shared(Type::unit()));
+        let filled = EmittedGenerics::filled_in(&declared, &checked, std::iter::empty());
+        assert_eq!(filled, list_of(Type::unit()));
+    }
+}

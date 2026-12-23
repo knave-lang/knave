@@ -23,8 +23,8 @@ impl PassedHoldings {
         self.lent = mem::take(&mut self.lent).merged(lent);
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.held == Holdings::default() && self.lent == Holdings::default()
+    pub fn holds_nothing(&self) -> bool {
+        self.held == Holdings::default()
     }
 
     pub fn beneath(&self) -> Holdings {

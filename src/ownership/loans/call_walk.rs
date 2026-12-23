@@ -62,7 +62,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn store(&mut self, passed: &[PassedHoldings]) {
-        if passed.iter().all(PassedHoldings::is_empty) {
+        if passed.iter().all(PassedHoldings::holds_nothing) {
             return;
         }
         let ties = self.walk.rules().ties();

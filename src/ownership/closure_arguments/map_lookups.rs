@@ -50,16 +50,16 @@ impl<'p> MapLookups<'p> {
                 let [key, _] = contents.as_slice() else {
                     return None;
                 };
-                let positions = Self::positions_of(Self::variable(key)?, parameters);
+                let positions = Self::positions_mentioning(Self::variable(key)?, parameters);
                 (!positions.is_empty()).then_some(positions)
             }
             _ => None,
         }
     }
 
-    fn positions_of(variable: BindingId, parameters: &[TypeExpr]) -> Vec<usize> {
+    fn positions_mentioning(variable: BindingId, parameters: &[TypeExpr]) -> Vec<usize> {
         (parameters.iter().enumerate())
-            .filter(|(_, parameter)| Self::variable(parameter) == Some(variable))
+            .filter(|(_, parameter)| parameter.named_bindings().contains(&variable))
             .map(|(position, _)| position)
             .collect()
     }

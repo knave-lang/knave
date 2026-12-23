@@ -1,0 +1,11 @@
+(defn main ()
+  (let (name (str "leaf")
+        makes ((rust "{2}.into_iter().chain([({0}, {1})]).collect::<std::collections::HashMap<_, _>>()"
+                 (where ((key hash eq) value)
+                   (fn (key value (vec (pair key value)))
+                     (hash-map key value))))
+               "ariya" "Micra"
+               (vec (pair (as-str name) "Nissan")))
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (deref (unwrap (get makes "leaf"))))))))

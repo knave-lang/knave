@@ -31,11 +31,8 @@ impl OutputSweep {
         }
     }
 
-    pub fn run_before_building(mut self, program: &str) {
-        let temporaries = self
-            .inventory
-            .temporary_keys_younger_than(Self::UNRECORDED_OUTPUT_AGE);
-        self.keep(temporaries);
+    pub fn run_keeping(mut self, program: &str) {
+        self.keep(self.young_temporaries());
         let (next, others): (Vec<_>, Vec<_>) = self
             .records
             .newest_first()
@@ -46,12 +43,14 @@ impl OutputSweep {
         }
         self.settle_all(others);
         self.remove_unkept();
+        if self.leaves_nothing_to_remove_later() {
+            self.records.sweep_mark().write(&self.records.abandoned());
+        }
     }
 
     fn settle_all(&mut self, records: Vec<ProgramRecord>) {
-        let (live, abandoned): (Vec<_>, Vec<_>) = records
-            .into_iter()
-            .partition(|record| record.directory().is_dir());
+        let (abandoned, live): (Vec<_>, Vec<_>) =
+            records.into_iter().partition(ProgramRecord::is_abandoned);
         live.iter().for_each(|record| self.settle_live(record));
         abandoned
             .iter()
@@ -66,6 +65,26 @@ impl OutputSweep {
                 self.dropped.contains(*key) || group.is_older_than(Self::UNRECORDED_OUTPUT_AGE)
             })
             .for_each(|(_, group)| group.remove());
+    }
+
+    fn leaves_nothing_to_remove_later(&self) -> bool {
+        self.kept_bytes <= self.maximum_bytes && !self.is_waiting_for_output_to_age()
+    }
+
+    fn is_waiting_for_output_to_age(&self) -> bool {
+        let unrecorded = self
+            .inventory
+            .groups()
+            .filter(|(key, _)| !self.kept.contains(*key) && !self.dropped.contains(*key));
+        !self.young_temporaries().is_empty()
+            || unrecorded
+                .map(|(_, group)| group)
+                .any(|group| !group.is_older_than(Self::UNRECORDED_OUTPUT_AGE))
+    }
+
+    fn young_temporaries(&self) -> BTreeSet<String> {
+        self.inventory
+            .temporary_keys_younger_than(Self::UNRECORDED_OUTPUT_AGE)
     }
 
     fn settle_live(&mut self, record: &ProgramRecord) {

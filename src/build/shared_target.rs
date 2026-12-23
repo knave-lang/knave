@@ -2,6 +2,7 @@ mod compiler_temporary;
 mod crate_invocations;
 mod directory_entries;
 mod incremental_data;
+mod last_change;
 mod output_group;
 mod output_inventory;
 mod output_name;
@@ -10,6 +11,7 @@ mod profile_directory;
 mod program_record;
 mod program_records;
 mod reported_units;
+mod sweep_mark;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -63,11 +65,15 @@ impl SharedTarget {
 
     pub fn remove_unused_output(&self, profile: &str, target_name: &str) {
         let profiles = ProfileDirectory::under(&self.root);
+        let records = self.records();
+        if records.sweep_mark().covers(&profiles, &records.abandoned()) {
+            return;
+        }
         let Some(_locks) = ProfileDirectory::lock_all(&profiles) else {
             return;
         };
-        OutputSweep::new(&profiles, self.records(), self.maximum_bytes)
-            .run_before_building(&OutputName::program(profile, target_name));
+        OutputSweep::new(&profiles, records, self.maximum_bytes)
+            .run_keeping(&OutputName::program(profile, target_name));
     }
 
     fn records(&self) -> ProgramRecords {

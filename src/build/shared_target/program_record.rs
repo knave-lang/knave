@@ -38,6 +38,10 @@ impl ProgramRecord {
         &self.directory
     }
 
+    pub fn is_abandoned(&self) -> bool {
+        !self.directory.is_dir()
+    }
+
     pub fn is_building(&self) -> bool {
         CrateLock::is_held(&self.directory)
     }

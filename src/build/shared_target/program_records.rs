@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use super::directory_entries::DirectoryEntries;
 use super::program_record::ProgramRecord;
+use super::sweep_mark::SweepMark;
 use crate::language::Language;
 
 pub struct ProgramRecords {
@@ -22,6 +23,18 @@ impl ProgramRecords {
         Self {
             folder: target.join(format!("{}{}", Language::NAME, Self::FOLDER_SUFFIX)),
         }
+    }
+
+    pub fn sweep_mark(&self) -> SweepMark {
+        SweepMark::in_folder(&self.folder)
+    }
+
+    pub fn abandoned(&self) -> BTreeSet<String> {
+        self.newest_first()
+            .iter()
+            .filter(|record| record.is_abandoned())
+            .map(|record| record.program().to_string())
+            .collect()
     }
 
     pub fn record_of(&self, program: &str, directory: &Path) -> ProgramRecord {

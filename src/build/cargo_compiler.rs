@@ -93,6 +93,7 @@ impl<'w> CargoCompiler<'w> {
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
+        self.remove_unused_output(target);
         match (&report.built, output.status.success()) {
             (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),

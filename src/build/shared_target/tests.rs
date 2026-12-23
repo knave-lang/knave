@@ -23,6 +23,7 @@ impl SharedTargetFixture {
     const DEPENDENCY: &str = "deps/libserde-cccccccccccccccc.rlib";
     const DEPENDENCY_UNIT: &str = "cccccccccccccccc";
     const INCREMENTAL_DATA: &str = "incremental/answer-0gqmmxg59a61m";
+    const HIDDEN: &str = "deps/libold-eeeeeeeeeeeeeeee.rlib";
     const FILE_BYTES: usize = 100;
     const ONE_PROGRAM_BYTES: u64 = 350;
     const LONG_AGO: Duration = Duration::from_secs(24 * 60 * 60);
@@ -192,6 +193,21 @@ impl SharedTargetFixture {
         self.build(Self::FIRST, Self::FIRST_UNIT);
         self.wait_for_a_later_time();
         self.build(Self::SECOND, Self::SECOND_UNIT);
+    }
+
+    fn sweep_all_there_is(&self) {
+        self.wait_for_a_later_time();
+        self.sweep();
+        self.wait_for_a_later_time();
+    }
+
+    fn hide_old_output(&self) {
+        self.write_long_ago(Self::HIDDEN);
+        Self::backdate(&self.output("deps"));
+    }
+
+    fn holds_hidden_output(&self) -> bool {
+        self.output(Self::HIDDEN).exists()
     }
 
     fn backdate(path: &Path) {
@@ -576,4 +592,66 @@ fn incremental_data_that_an_earlier_version_left_for_a_debug_program_goes() {
     fixture.sweep();
     assert!(fixture.holds_first());
     assert!(!fixture.output(data).exists());
+}
+
+#[test]
+fn a_sweep_waits_until_a_build_writes_crates() {
+    let fixture = SharedTargetFixture::new("mark_crates");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep_all_there_is();
+    fixture.hide_old_output();
+    fixture.write("app-11111111.d");
+    fixture.sweep();
+    assert!(fixture.holds_hidden_output());
+    fixture.write("deps/app_11111111-aaaaaaaaaaaaaaaa.o");
+    fixture.sweep();
+    assert!(!fixture.holds_hidden_output());
+}
+
+#[test]
+fn a_program_built_from_crates_in_another_directory_is_a_reason_to_sweep() {
+    let fixture = SharedTargetFixture::new("mark_program");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep_all_there_is();
+    fixture.hide_old_output();
+    fixture.write(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!fixture.holds_hidden_output());
+}
+
+#[test]
+fn a_project_deleted_after_a_sweep_is_a_reason_to_sweep_once() {
+    let fixture = SharedTargetFixture::new("mark_deleted");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.sweep_all_there_is();
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep_all_there_is();
+    assert!(!fixture.holds_first());
+    fixture.hide_old_output();
+    fixture.sweep();
+    assert!(fixture.holds_hidden_output());
+}
+
+#[test]
+fn a_directory_past_the_limit_is_a_reason_to_sweep() {
+    let fixture = SharedTargetFixture::new("mark_limit");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.wait_for_a_later_time();
+    fixture.sweep_before_building(SharedTargetFixture::FIRST, 0);
+    assert!(fixture.holds_first());
+    fixture.sweep_to(0);
+    assert!(!fixture.holds_first());
+}
+
+#[test]
+fn output_that_was_too_new_to_remove_is_a_reason_to_sweep() {
+    for name in ["deps/libnew-ffffffffffffffff.rlib", "deps/rmetaSRcF0H"] {
+        let fixture = SharedTargetFixture::new("mark_young");
+        fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+        fs::create_dir_all(fixture.output(name)).expect("the target is writable");
+        fixture.sweep_all_there_is();
+        SharedTargetFixture::backdate(&fixture.output(name));
+        fixture.sweep();
+        assert!(!fixture.output(name).exists(), "{name}");
+    }
 }

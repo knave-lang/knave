@@ -12578,6 +12578,24 @@ fn a_cargo_profile_variable_makes_a_release_program_incremental_while_its_projec
 }
 
 #[test]
+fn an_unchanged_build_does_not_measure_the_shared_target() {
+    let sandbox = Sandbox::admitted("crate_sweep_once");
+    let mark = sandbox
+        .shared_target()
+        .join(format!("{}-programs/.swept", Language::NAME));
+    let build = || {
+        sandbox
+            .build_in_a_copy_of_the_crates("copy")
+            .assert_exit_code(0);
+        fs::metadata(&mark)
+            .and_then(|metadata| metadata.modified())
+            .expect("the build marks its sweep")
+    };
+    let measured = build();
+    assert_eq!(build(), measured);
+}
+
+#[test]
 fn a_debug_crate_build_keeps_its_incremental_data_in_its_build_directory() {
     let sandbox = Sandbox::admitted("crate_incremental").with_fixture_tree("crates");
     sandbox.build_in_a_copy_of_app("copy").assert_exit_code(0);

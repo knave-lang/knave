@@ -68,13 +68,12 @@ impl<'t> KnownFlows<'t> {
     fn turns_of_unknown(parameter: &'t Type, slots: TypeSlots<'_>) -> Vec<Turn<'t>> {
         (slots.of(parameter).into_iter())
             .filter(|slot| matches!(slot.origin, SlotOrigin::Function(_)))
-            .map(|slot| FunctionFlow::of(slot.origin, slots))
-            .flat_map(|flow| Self::every_turn(&flow))
+            .flat_map(|slot| Self::every_turn(slot.origin, &FunctionFlow::of(slot.origin, slots)))
             .collect()
     }
 
-    fn every_turn(flow: &FunctionFlow<'t>) -> Vec<Turn<'t>> {
-        (flow.taken().iter())
+    fn every_turn(function: SlotOrigin<'t>, flow: &FunctionFlow<'t>) -> Vec<Turn<'t>> {
+        (flow.taken().iter().chain([&function]))
             .flat_map(|taken| flow.given().iter().map(move |given| (*taken, *given)))
             .map(|(taken, given)| Turn {
                 taken,
@@ -260,5 +259,34 @@ mod tests {
         };
         let deep = [0, 1].repeat(4);
         assert!(opened.carried(&deep).contains(&Slot::ANYWHERE));
+    }
+
+    #[test]
+    fn a_closure_beside_a_known_one_gives_what_it_captures() {
+        let [turned, given] = [0, 1].map(FlowFixture::generic);
+        let beside = FlowFixture {
+            parameters: vec![
+                FlowFixture::function(turned.clone(), given.clone()),
+                FlowFixture::function(turned.clone(), turned),
+            ],
+            result: given,
+            passed: PassedFunctions::new(vec![None, FlowFixture::known(SlotMove::STAY.into())]),
+        };
+        assert!(beside.carried(&[]).contains(&Slot::ANYWHERE));
+    }
+
+    #[test]
+    fn a_part_past_the_last_index_goes_through_a_known_function_whole() {
+        let [taken, given] = [0, 1].map(FlowFixture::generic);
+        let past = |held: &Type| Type::Named(BindingId::from_index(0), vec![held.clone(); 16]);
+        let through = |source: Type, result: Type| FlowFixture {
+            parameters: vec![source, FlowFixture::function(taken.clone(), given.clone())],
+            result,
+            passed: PassedFunctions::new(vec![None, FlowFixture::known(SlotMove::STAY.into())]),
+        };
+        let taken_past = through(past(&taken), given.clone());
+        assert!(taken_past.carried(&[15, 1]).contains(&Slot::ANYWHERE));
+        let given_past = through(taken.clone(), past(&given));
+        assert!(given_past.carried(&[1]).contains(&Slot::ANYWHERE));
     }
 }

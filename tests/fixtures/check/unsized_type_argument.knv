@@ -1,0 +1,25 @@
+(type count-names (fn ((vec str)) i64))
+
+(defn count-names (names) (len names))
+
+(type wrap
+  (where (a) (fn (a) (option (slice a)))))
+
+(defn wrap (item) none)
+
+(defn count-pairs ((pairs (vec (pair i64 str))))
+  (len pairs))
+
+(def none-yet (the (vec str) (vec)))
+
+(defn count-rows ()
+  (let ((rows (ref (vec (slice i64)))) (ref (vec)))
+    (len rows)))
+
+(defn count-words ()
+  (let (count (fn ((words (vec str))) (len words)))
+    (count (vec))))
+
+(defn main ()
+  (let (names (the (vec str) (vec)))
+    (println (len names))))

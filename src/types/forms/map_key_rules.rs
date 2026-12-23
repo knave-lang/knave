@@ -2,13 +2,13 @@ use super::{
     MissingTraitReports, PlainTypeDisplays, ReferentCollections, TraitSatisfaction,
     UnknownResolution,
 };
-use crate::core::{BorrowTrait, EqualityTrait, HashTrait, OrderTrait};
+use crate::core::{EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::collection_kind::CollectionKind;
 use crate::types::problems::{MismatchContext, TypeProblems};
-use crate::types::ty::{Bound, Type};
+use crate::types::ty::Bound;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct MapKeyRules<'c, C> {
@@ -64,27 +64,6 @@ where
             if !self.context.satisfies(&bound, &key) {
                 self.context.report_missing_trait(&bound, &key, span);
             }
-        }
-    }
-
-    pub(in crate::types) fn check_borrow(
-        &mut self,
-        collection: &Collection,
-        query: &Type,
-        span: Span,
-    ) {
-        let key = self.context.resolve(collection.key());
-        let query = self.context.resolve(query).without_reference();
-        if key.is_unknown() || query.is_unknown() || key == query {
-            return;
-        }
-        let binding = self
-            .context
-            .trait_at_path(BorrowTrait::PATH)
-            .expect("the prelude defines borrow");
-        let bound = Bound::with_argument(binding, query);
-        if !self.context.satisfies(&bound, &key) {
-            self.context.report_missing_trait(&bound, &key, span);
         }
     }
 }

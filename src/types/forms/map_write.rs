@@ -1,3 +1,4 @@
+use super::passed_query::PassedQuery;
 use super::{MapWriteTyping, SyntheticCall};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
@@ -31,10 +32,10 @@ impl<'e> MapWrite<'e> {
             let found = self.path.keys.len();
             return Err(TypeProblems::wrong_argument_count(1, found, self.span));
         };
-        let query_type = context.fresh();
+        let query_parameter = Type::shared(context.fresh());
         let parameters = vec![
             Type::mutable(map.ty().clone()),
-            Type::shared(query_type.clone()),
+            query_parameter.clone(),
             map.value().clone(),
         ];
         let arguments = self.path.keys_and_item();
@@ -49,8 +50,8 @@ impl<'e> MapWrite<'e> {
             span: self.span,
         };
         let write = context.type_place_write(call, AssignmentPath::MapEntry)?;
-        let query = context.resolve(&query_type);
-        context.require_key_borrow(&map, &query, key.span());
+        let argument = PassedQuery::of(&write).type_for(query_parameter);
+        context.require_key_borrow(&map, &argument, key.span());
         Ok(write)
     }
 }
@@ -64,12 +65,11 @@ mod tests {
     use crate::types::collection::Collection;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{
-        KeyBorrows, MapKeys, PlaceWrites, SyntheticCall, UnknownResolution, Unknowns,
-    };
+    use crate::types::forms::{KeyBorrows, MapKeys, PlaceWrites, SyntheticCall, Unknowns};
     use crate::types::ty::Type;
-    use crate::types::typed::AssignmentPath;
-    use crate::types::typed::TypedExpr;
+    use crate::types::typed::{
+        AssignmentPath, Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
+    };
 
     #[derive(Default)]
     struct MapFixture {
@@ -88,6 +88,13 @@ mod tests {
             let map = CollectionFixtures::new().collection(&CollectionFixtures::map());
             let value = FormFixtures::typed_leaf(Literal::Bool(true), CollectionFixtures::map());
             MapWrite::new(&path, FormFixtures::span()).type_with(self, value, map)
+        }
+
+        fn collapsed_argument(ty: Type) -> TypedArgument {
+            TypedArgument {
+                value: FormFixtures::typed_leaf(Literal::Bool(true), ty),
+                borrow: Borrow::Collapse(1),
+            }
         }
 
         fn truth() -> Expr {
@@ -113,20 +120,22 @@ mod tests {
         }
     }
 
-    impl UnknownResolution for MapFixture {
-        fn resolve(&self, value: &Type) -> Type {
-            value.clone()
-        }
-    }
-
     impl PlaceWrites for MapFixture {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            _path: AssignmentPath,
+            path: AssignmentPath,
         ) -> Result<TypedExpr, Diagnostic> {
             self.parameters.push(call.signature.parameters);
-            Ok(call.value)
+            let arguments = vec![
+                Self::collapsed_argument(CollectionFixtures::map()),
+                Self::collapsed_argument(CollectionFixtures::key()),
+            ];
+            let write = TypedAssignment::new(path, call.value.clone(), arguments);
+            Ok(TypedExpr {
+                kind: TypedExprKind::Assign(Box::new(write)),
+                ..call.value
+            })
         }
     }
 
@@ -158,6 +167,9 @@ mod tests {
     fn a_map_write_checks_the_borrow_of_its_query() {
         let mut fixture = MapFixture::default();
         let _ = fixture.write(1);
-        assert_eq!(fixture.borrows_checked, [CollectionFixtures::element()]);
+        assert_eq!(
+            fixture.borrows_checked,
+            [Type::shared(CollectionFixtures::element())]
+        );
     }
 }

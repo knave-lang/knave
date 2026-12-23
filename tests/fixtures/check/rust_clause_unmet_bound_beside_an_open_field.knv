@@ -9,8 +9,8 @@
 
 (deftrait pairs
   (rust "crate::Pairs")
-  (where ((other shape))
-    (with (ref tick) other)))
+  (where ((other shape) held)
+    (with (ref held) other)))
 
 (def paired
   (rust "paired({0}, {1})"
@@ -22,9 +22,11 @@
 
 (deftrait twins
   (rust "crate::Twins")
-  (with (ref tick) (pair i64 str))
+  (where (held)
+    (with (ref held) (pair i64 str)))
 
-  (with (ref tick) (pair bool str)))
+  (where (held)
+    (with (ref held) (pair bool str))))
 
 (def twinned
   (rust "twinned({0}, {1})"
@@ -36,8 +38,8 @@
 
 (deftrait joins
   (rust "crate::Joins")
-  (where ((left display) right)
-    (with (ref tick) (pair left right))))
+  (where ((left display) right held)
+    (with (ref held) (pair left right))))
 
 (def joined
   (rust "joined({0}, {1})"
@@ -61,7 +63,8 @@
 
 (deftrait single
   (rust "crate::Single")
-  (with (ref tick) (pair i64 str)))
+  (where (held)
+    (with (ref held) (pair i64 str))))
 
 (def contradicted
   (rust "contradicted({0})"
@@ -86,7 +89,7 @@
 
 (deftrait settles
   (rust "crate::Settles")
-  (with (ref tick) i64))
+  (where (held) (with (ref held) i64)))
 
 (def settled
   (rust "settled({0})"

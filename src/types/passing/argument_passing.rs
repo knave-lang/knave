@@ -255,12 +255,12 @@ impl<'a> ArgumentPassing<'a> {
     }
 
     fn defer_borrow(&mut self, var: TypeVar, argument: &Type, span: Span) -> Borrow {
-        self.deferred.borrows.push(PendingBorrow {
+        self.deferred.borrows.of_arguments.push(PendingBorrow {
             var,
             argument: argument.clone(),
             span,
         });
-        Borrow::Pending(self.deferred.borrows.len() - 1)
+        Borrow::Pending(self.deferred.borrows.of_arguments.len() - 1)
     }
 
     fn may_collapse(&self, parameter: &Type) -> bool {
@@ -371,7 +371,7 @@ mod tests {
         let value = fixture.call_result(Type::shared(open));
         let passed = fixture.argument_passing().pass_argument(&parameter, &value);
         assert_eq!(passed.expect("the argument passes"), Borrow::Pending(0));
-        assert_eq!(fixture.deferred().borrows.len(), 1);
+        assert_eq!(fixture.deferred().borrows.of_arguments.len(), 1);
     }
 
     #[test]

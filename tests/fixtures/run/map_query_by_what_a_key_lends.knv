@@ -1,0 +1,48 @@
+(type total
+  (fn ((ref (slice i64))) i64))
+
+(defn total (path)
+  (let (steps (hash-map (vec 1 2) 30))
+    (match (get steps path)
+      ((some n) (deref n))
+      (none 0))))
+
+(type typed-total
+  (fn ((ref (slice i64))) i64))
+
+(defn typed-total (path)
+  (let (steps (hash-map (vec (the i64 1) 2) 40))
+    (set! (at steps path) 41)
+    (match (get steps path)
+      ((some n) (deref n))
+      (none 0))))
+
+(defn query-boxed-keys ()
+  (let (open (hash-map (box 1) 3)
+        typed (hash-map (box (the u8 1)) 5)
+        names (hash-map (box (str "ada")) 36)
+        paths (hash-map (box (vec 1 2)) "stairs"))
+    (set! (at open 1) 4)
+    (prn (get open 1))
+    (prn (get open (box 1)))
+    (prn (get typed 1))
+    (prn (get names (str "ada")))
+    (prn (get paths (vec 1 2)))))
+
+(defn query-with-a-box ()
+  (let (floors (hash-map (the i64 1) "lobby"))
+    (prn (get floors (box 1)))
+    (prn (get floors (box (box 2))))
+    (prn (get (hash-map 1 "attic") (box 1)))))
+
+(defn query-with-a-box-before-the-key-is-known ()
+  (let (floors (hash-map 1 "attic"))
+    (prn (get floors (box 1)))
+    (prn (get floors (the u8 1)))))
+
+(defn main ()
+  (println (total (vec 1 2)))
+  (println (typed-total (vec 1 2)))
+  (query-boxed-keys)
+  (query-with-a-box)
+  (query-with-a-box-before-the-key-is-known))

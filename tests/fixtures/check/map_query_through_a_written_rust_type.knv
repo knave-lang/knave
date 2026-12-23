@@ -1,0 +1,18 @@
+(deftype (shared (item unsized))
+  (rust "std::rc::Rc<{0}>"))
+
+(def share
+  (rust "std::rc::Rc::new({0})"
+    (where (a) (fn (a) (shared a)))))
+
+(defn query-by-a-written-number ()
+  (local ranks (hash-map (the i64 1) 3))
+  (prn (get ranks (share (the i64 1))))
+  (set! (at ranks (share (the i64 1))) 4))
+
+(defn query-keys-without-a-hash ()
+  (prn (get (hash-map (share 1) 3) 1)))
+
+(defn main ()
+  (query-by-a-written-number)
+  (query-keys-without-a-hash))

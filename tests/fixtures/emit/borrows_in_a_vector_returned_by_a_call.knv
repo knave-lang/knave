@@ -1,0 +1,7 @@
+(defn lent (years)
+  (collect (iter years)))
+
+(defn main ()
+  (local years (vec 2020 2021))
+  (local lent-years (lent years))
+  (println (len lent-years)))

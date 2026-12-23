@@ -1,5 +1,5 @@
-use super::functions::ParamMode;
-use crate::types::{Borrow, TypedArgument};
+use super::passing::ParamMode;
+use super::typed::{Borrow, TypedArgument};
 
 pub(super) struct ArgumentContext<'a> {
     argument: &'a TypedArgument,

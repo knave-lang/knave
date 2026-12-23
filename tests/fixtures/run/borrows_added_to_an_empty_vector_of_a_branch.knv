@@ -1,0 +1,11 @@
+(defn main ()
+  (local years (vec 2020 2021))
+  (local several (> (len years) 1))
+  (local of-if (if several (vec) (vec)))
+  (extend! of-if (iter years))
+  (local of-match
+    (match (len years)
+      (0 (vec))
+      (_ (do (println "several") (vec)))))
+  (extend! of-match (iter years))
+  (prn (len of-if) (len of-match)))

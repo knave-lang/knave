@@ -1,0 +1,38 @@
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def at
+  (rust "&{0}[{1} as usize]"
+    (where ('a a)
+      (fn ((ref 'a (slice a)) int) (ref 'a a)))))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn returned ()
+  (let (numbers (pick (some 1) none))
+    numbers))
+
+(defn nested ()
+  (same (one (pick none (some 2)))))
+
+(defn main ()
+  (let (numbers (pick (some 1) none))
+    (println (len numbers))
+    (prn (at numbers 0)))
+  (let (numbers (pick none (some 1)))
+    (println (len numbers))
+    (prn (at numbers 1)))
+  (prn (pick (some none) (some (some 3))))
+  (prn (pick (pair 1 none) (pair 2 (some 3))))
+  (prn (returned))
+  (prn (nested))
+  (prn (at (pick (one 1) (pick 2 3)) 1)))

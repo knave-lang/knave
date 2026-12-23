@@ -1,16 +1,20 @@
 use std::cell::OnceCell;
+use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
 use super::borrowed_array::BorrowedArray;
 use super::called_templates::CalledTemplates;
+use super::constructed_values::ConstructedValues;
 use super::declared_payloads::DeclaredPayloads;
 use super::fragment::Code;
 use super::let_annotation::LetAnnotation;
+use super::named_items::NamedItems;
 use super::plan::EmitPlan;
-use super::type_context::TypeContext;
+use super::slice_place::SlicePlace;
+use super::slice_types::SliceTypes;
 use super::types::{RustTypes, TypePosition};
-use crate::core::ParsedTemplate;
+use crate::core::{ParsedTemplate, RustTemplate};
 use crate::source::Span;
 use crate::types::{
     PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
@@ -44,59 +48,23 @@ impl<'a> SliceCoercions<'a> {
         types: &RustTypes<'_>,
         code: Code,
     ) -> Code {
-        let Some(slice) = self.borrowed_slice(&expr.ty) else {
+        let Some(slice) = SliceTypes::new(self.program).borrowed(&expr.ty) else {
             return code;
         };
-        let shown = types.show(&Type::shared(slice.clone()), TypePosition::Value);
-        BorrowedArray::new(&code)
-            .cast_to(&shown)
-            .filter(|_| !self.places().coerce(expr.span))
-            .unwrap_or(code)
-    }
-
-    fn borrowed_slice<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
-        SliceTypes::new(self.program).borrowed(ty)
+        let array = BorrowedArray::new(&code);
+        if !array.is_array() || self.places().coerce(expr.span) {
+            return code;
+        }
+        if NamedItems::new(self.program, self.plan).fill(expr) {
+            array.cast_to(&types.show(&Type::shared(slice.clone()), TypePosition::Value))
+        } else {
+            array.sliced()
+        }
     }
 
     fn places(&self) -> &SlicePlaces {
         self.places
             .get_or_init(|| SlicePlaceSearch::new(self.program, self.plan).of_item(self.item))
-    }
-}
-
-#[derive(Clone, Copy)]
-struct SliceTypes<'a> {
-    program: &'a TypedProgram,
-}
-
-impl<'a> SliceTypes<'a> {
-    fn new(program: &'a TypedProgram) -> Self {
-        Self { program }
-    }
-
-    fn borrowed<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
-        match ty {
-            Type::Ref(_, inner) if self.is_slice(inner) => Some(inner),
-            _ => None,
-        }
-    }
-
-    fn is_slice(&self, ty: &Type) -> bool {
-        matches!(ty, Type::Named(binding, _) if self.program.declarations.types().rust_types().is_slice(*binding))
-    }
-
-    fn context_of(&self, declared: &Type) -> TypeContext {
-        if self.borrowed(declared).is_some() || self.is_written_in_full(declared) {
-            TypeContext::Known
-        } else {
-            TypeContext::Unknown
-        }
-    }
-
-    fn is_written_in_full(&self, declared: &Type) -> bool {
-        let rust_types = self.program.declarations.types().rust_types();
-        matches!(declared, Type::Named(binding, _) if !rust_types.is_opaque(*binding))
-            && declared.is_concrete()
     }
 }
 
@@ -111,10 +79,10 @@ impl SlicePlaces {
         self.coerced.contains(&span) && !self.inferred.contains(&span)
     }
 
-    fn add(&mut self, span: Span, context: TypeContext) {
-        match context {
-            TypeContext::Known => self.coerced.insert(span),
-            TypeContext::Unknown => self.inferred.insert(span),
+    fn add(&mut self, span: Span, place: SlicePlace) {
+        match place {
+            SlicePlace::Expected | SlicePlace::Read => self.coerced.insert(span),
+            SlicePlace::Inferred => self.inferred.insert(span),
         };
     }
 }
@@ -138,75 +106,102 @@ impl<'a> SlicePlaceSearch<'a> {
 
     fn of_item(mut self, item: &TypedExpr) -> SlicePlaces {
         match &item.kind {
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body, TypeContext::Known),
-            _ => self.expr(item, TypeContext::Known),
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body, SlicePlace::Expected),
+            _ => self.expr(item, SlicePlace::Expected),
         }
         self.places
     }
 
-    fn expr(&mut self, expr: &TypedExpr, context: TypeContext) {
+    fn expr(&mut self, expr: &TypedExpr, outer: SlicePlace) {
+        let place = if self.stays_an_array(expr) {
+            SlicePlace::Expected
+        } else {
+            outer
+        };
         if self.types.borrowed(&expr.ty).is_some() {
-            self.places.add(expr.span, context);
+            self.places.add(expr.span, place);
         }
         match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body, TypeContext::Unknown),
-            TypedExprKind::Control(control) => self.control(control, context),
-            _ if let Some(call) = PassedCall::of(expr) => self.call(&call),
-            _ => self.value(expr, context),
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body, SlicePlace::Inferred),
+            TypedExprKind::Control(control) => self.control(control, place),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(&call, place),
+            _ => self.value(expr, place),
         }
     }
 
-    fn control(&mut self, control: &TypedControl, context: TypeContext) {
+    fn stays_an_array(&self, expr: &TypedExpr) -> bool {
+        let items = NamedItems::new(self.program, self.plan);
+        items.borrow_a_temporary(expr) && !items.fill(expr)
+    }
+
+    fn control(&mut self, control: &TypedControl, place: SlicePlace) {
         match control {
-            TypedControl::Block(block) => self.block(block, context),
+            TypedControl::Block(block) => self.block(block, place),
             TypedControl::If(test, then, otherwise) => {
-                self.expr(test, TypeContext::Known);
-                self.expr(then, context);
-                self.expr(otherwise, context);
+                self.expr(test, SlicePlace::Expected);
+                self.expr(then, place.of_a_branch());
+                self.expr(otherwise, place.of_a_branch());
             }
             TypedControl::Match(matched) => {
-                self.expr(&matched.value, TypeContext::Unknown);
+                self.expr(&matched.value, SlicePlace::Inferred);
                 for arm in &matched.arms {
-                    self.block(&arm.body, context);
+                    self.block(&arm.body, place.of_a_branch());
                 }
             }
         }
     }
 
-    fn block(&mut self, block: &TypedBlock, context: TypeContext) {
+    fn block(&mut self, block: &TypedBlock, place: SlicePlace) {
         let Some((tail, leading)) = block.items.split_last() else {
             return;
         };
         for item in leading {
-            self.body_item(item, TypeContext::Unknown);
+            self.body_item(item, SlicePlace::Inferred);
         }
-        self.body_item(tail, context);
+        self.body_item(tail, place);
     }
 
-    fn body_item(&mut self, item: &TypedBodyItem, context: TypeContext) {
+    fn body_item(&mut self, item: &TypedBodyItem, place: SlicePlace) {
         match item {
             TypedBodyItem::Let(binder, value) => {
-                self.expr(value, LetAnnotation::new(self.program).context(binder));
+                self.expr(
+                    value,
+                    LetAnnotation::new(self.program).context(binder).into(),
+                );
             }
-            TypedBodyItem::Expr(value) => self.expr(value, context),
+            TypedBodyItem::Expr(value) => self.expr(value, place),
         }
     }
 
-    fn call(&mut self, call: &PassedCall<'_>) {
-        self.expr(call.callee, TypeContext::Unknown);
+    fn call(&mut self, call: &PassedCall<'_>, place: SlicePlace) {
+        self.expr(call.callee, SlicePlace::Inferred);
+        let passes_place = place == SlicePlace::Expected && self.calls_a_constructor(call.callee);
         for (position, argument) in call.arguments.iter().enumerate() {
-            let context = self.argument_context(call.callee, position);
-            self.expr(&argument.value, context);
+            let place = if passes_place {
+                SlicePlace::Expected
+            } else {
+                self.argument_place(call.callee, position)
+            };
+            self.expr(&argument.value, place);
         }
     }
 
-    fn argument_context(&self, callee: &TypedExpr, position: usize) -> TypeContext {
+    fn calls_a_constructor(&self, callee: &TypedExpr) -> bool {
+        self.called_template(callee)
+            .is_some_and(|template| ConstructedValues::is_constructor(&template.template))
+    }
+
+    fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
+        CalledTemplates::new(self.program, self.plan).of(callee)
+    }
+
+    fn argument_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
         if self.is_trait_method(callee) {
-            return TypeContext::Unknown;
+            return SlicePlace::Inferred;
         }
-        match CalledTemplates::new(self.program, self.plan).of(callee) {
-            Some(template) => Self::template_context(&template.template, position),
-            None => self.parameter_context(callee, position),
+        match self.called_template(callee) {
+            Some(template) => Self::template_place(&template.template, position),
+            None => self.parameter_place(callee, position),
         }
     }
 
@@ -215,22 +210,22 @@ impl<'a> SlicePlaceSearch<'a> {
         matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding)) if methods.get(binding).is_some())
     }
 
-    fn template_context(template: &str, argument: usize) -> TypeContext {
+    fn template_place(template: &str, argument: usize) -> SlicePlace {
         let parsed =
             ParsedTemplate::parse(template).expect("the expansion stage checked the template");
         if BorrowedArray::serves_as_slice_in(&parsed, argument) {
-            TypeContext::Known
+            SlicePlace::Read
         } else {
-            TypeContext::Unknown
+            SlicePlace::Inferred
         }
     }
 
-    fn parameter_context(&self, callee: &TypedExpr, position: usize) -> TypeContext {
+    fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
         self.declared_type(callee)
             .parameters()
             .and_then(|parameters| parameters.get(position))
-            .map_or(TypeContext::Unknown, |declared| {
-                self.types.context_of(declared)
+            .map_or(SlicePlace::Inferred, |declared| {
+                self.types.place_of(declared)
             })
     }
 
@@ -247,21 +242,21 @@ impl<'a> SlicePlaceSearch<'a> {
         }
     }
 
-    fn value(&mut self, expr: &TypedExpr, context: TypeContext) {
+    fn value(&mut self, expr: &TypedExpr, place: SlicePlace) {
         match &expr.kind {
             TypedExprKind::Struct(TypedStructExpr::New(binding, fields)) => {
                 let declared = DeclaredPayloads::of_struct(self.program, *binding, fields);
                 let values = fields.iter().map(|(_, value)| value);
-                self.payloads(values.zip(declared.types()), context);
+                self.payloads(values.zip(declared.types()), place);
             }
             TypedExprKind::Variant(binding, payloads, order) => {
                 let declared = DeclaredPayloads::of_variant(self.program, *binding);
                 let values = order.in_field_order(payloads).into_iter();
-                self.payloads(values.zip(declared.types()), context);
+                self.payloads(values.zip(declared.types()), place);
             }
             _ => {
                 for child in expr.children() {
-                    self.expr(child, TypeContext::Unknown);
+                    self.expr(child, SlicePlace::Inferred);
                 }
             }
         }
@@ -270,14 +265,10 @@ impl<'a> SlicePlaceSearch<'a> {
     fn payloads<'e>(
         &mut self,
         payloads: impl Iterator<Item = (&'e TypedExpr, &'a Type)>,
-        outer: TypeContext,
+        outer: SlicePlace,
     ) {
         for (value, declared) in payloads {
-            let context = match outer {
-                TypeContext::Known => TypeContext::Known,
-                TypeContext::Unknown => self.types.context_of(declared),
-            };
-            self.expr(value, context);
+            self.expr(value, outer.of_a_part(self.types.place_of(declared)));
         }
     }
 }

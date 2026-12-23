@@ -1,0 +1,17 @@
+(deftrait summing
+  (rust "crate::sums::Summing")
+  (method total (fn ((ref self)) i64)))
+
+(def rule-names (quote ()))
+
+(def test-functions (fn (notes) notes))
+
+(def kept-definition? (fn (name) true))
+
+(def check-module (fn (rule table) table))
+
+(def check-rule
+  (fn (rule table) (total table)))
+
+(export check-module check-rule kept-definition? rule-names
+        test-functions)

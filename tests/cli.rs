@@ -272,6 +272,15 @@ const MISSING_BANG: &str = "(defn clamp (x)\n  (if (> x 10) (set! x 10) (do))\n 
 const UNREACHABLE_DEFINITION: &str = "(defn helper (x) (* x 2))\n\n(defn main () (println 1))\n";
 const UNUSED_IMPORT: &str =
     "(use format pad-left shout)\n\n(defn main () (println (pad-left \"a\")))\n";
+const DEEP_NOTE: &str = "\
+(use code add-module-note number-gt number-sub list)
+(def bury (fn (form count)
+  (if (number-gt count 0) (recur (list form) (number-sub count 1)) form)))
+(def leave-note (macro (form)
+  (do (add-module-note (quote stuff) (bury (quote x) 4094)) (quote (do)))))
+(leave-note)
+(defn main () (println 1))
+";
 const UNUSED_BINDING: &str = "(defn main ()\n  (let (unused 1)\n    (println 2)))\n";
 const AREA_OF_A_STRING: &str = "(defn area (w h) (* w h))\n(defn report () (area 2 \"3\"))\n";
 const TOP_LEVEL_AREA_OF_A_STRING: &str = "(defn area (w h) (* w h))\n(area 2 \"3\")\n";
@@ -2434,6 +2443,25 @@ fn lint_prints_an_unread_binding_and_exits_one() {
         "{}",
         lint.stderr()
     );
+}
+
+#[test]
+fn lint_shows_a_note_too_deep_for_a_rule_in_the_program() {
+    let sandbox = Sandbox::admitted("lint_deep_note").with_file("deep.knv", DEEP_NOTE);
+    let lint = sandbox.compiler(&["lint", "deep.knv"]);
+    let stderr = lint.assert_exit_code(1).stderr();
+    assert!(stderr.contains("error[L0325]: "), "{stderr}");
+    assert!(stderr.contains("--> deep.knv:"), "{stderr}");
+}
+
+#[test]
+fn lint_of_a_project_shows_a_note_too_deep_for_a_rule_in_the_program() {
+    let sandbox =
+        NeedlessTypeProject::with_project_file("lint_project_deep_note", "(defproject demo)\n")
+            .with_file("src/main.knv", DEEP_NOTE);
+    let stderr = sandbox.compiler(&["lint"]).assert_exit_code(1).stderr();
+    assert!(stderr.contains("error[L0325]: "), "{stderr}");
+    assert!(stderr.contains("--> src/main.knv:"), "{stderr}");
 }
 
 #[test]

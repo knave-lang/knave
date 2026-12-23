@@ -172,7 +172,7 @@ use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
-pub use saved_prelude::SavedPrelude;
+pub use saved_prelude::{RuleEntries, RuleGlobal, SavedPrelude, SavedRules};
 use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
@@ -419,7 +419,7 @@ impl<'s> Expander<'s> {
                 function: None,
             },
             bindings: self.tables.bindings,
-            scopes: self.tables.scopes.into_supply(),
+            scopes: self.tables.scopes.supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,

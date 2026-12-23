@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::rule_call::RuleCall;
-use super::rule_entries::RuleEntries;
+use crate::expand::RuleEntries;
 use crate::interpret::Value;
 use crate::reader::Form;
 use crate::source::Span;
@@ -47,8 +47,8 @@ impl RuleTarget {
 
     pub fn call(&self, rule: Form, entries: RuleEntries, step_limit: u64) -> RuleCall {
         let entry = match self.entry {
-            TargetEntry::Definition => entries.check,
-            TargetEntry::Module => entries.check_module,
+            TargetEntry::Definition => entries.check(),
+            TargetEntry::Module => entries.check_module(),
         };
         RuleCall {
             entry,

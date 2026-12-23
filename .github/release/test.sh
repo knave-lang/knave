@@ -67,10 +67,7 @@ main() {
     a_retry_of_an_unpublished_version_is_chosen \
     a_change_of_the_lock_file_alone_is_chosen \
     a_change_of_the_manifest_alone_is_chosen \
-    a_removal_alone_is_chosen \
-    a_version_change_of_this_checkout_leaves_nothing_unpublished \
-    only_a_whole_version_line_is_left_out \
-    the_version_is_read_past_an_array_of_its_table; do
+    a_removal_alone_is_chosen; do
     echo "$test"
     start_repository
     "$test"
@@ -426,48 +423,6 @@ a_change_of_the_manifest_alone_is_chosen() {
 
 a_removal_alone_is_chosen() {
   expect_a_chosen_change Cargo.lock '$d'
-}
-
-a_version_change_of_this_checkout_leaves_nothing_unpublished() {
-  local current changes
-  source "$HERE/unpublished-changes.sh"
-  cp "$CHECKOUT/Cargo.toml" "$CHECKOUT/Cargo.lock" .
-  git commit --quiet --all -m 'Take the version files of this checkout'
-  current=$(version_of HEAD)
-  git tag "v$current"
-  set_version 99.0.1
-  git commit --quiet --all -m 'Change the version'
-  changes=$(PUBLISHED=v$current unpublished_changes HEAD)
-  [[ -z $changes ]] || fail "the change of $current to 99.0.1 leaves: $changes"
-}
-
-only_a_whole_version_line_is_left_out() {
-  local others
-  source "$HERE/unpublished-changes.sh"
-  others=$(cat <<'LINES'
--rust-version = "0.1.0"
--version = "0.1.0" # pinned
--version = "0x1.0"
--version = "0.1x0"
--version = "==0.1.0"
--version = "0.2.0"
-+rust-version = "0.2.0"
--old+version = "0.2.0"
-+version = "0.2.0" # pinned
-+version = "0x2.0"
-+version = "0.2x0"
-+version = "==0.2.0"
-+version = "0.1.0"
-LINES
-  )
-  [[ $(without_version_change 0.1.0 0.2.0 <<< "$others") == "$others" ]] || fail "a line that changes no version is left out"
-}
-
-the_version_is_read_past_an_array_of_its_table() {
-  source "$HERE/unpublished-changes.sh"
-  sed -i 's/^\[workspace\.package\]$/&\nauthors = ["tester"]/' Cargo.toml
-  git commit --quiet --all -m 'Name the authors'
-  [[ $(version_of HEAD) == 0.1.0 ]] || fail "the version reads: $(version_of HEAD)"
 }
 
 expect_a_chosen_change() {

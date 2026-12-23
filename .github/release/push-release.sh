@@ -38,7 +38,7 @@ head_with_release() {
   if [[ $head == "$COMMIT" ]]; then
     git rev-parse "$TAG^{commit}"
   else
-    tree=$(versioned_tree "$head")
+    tree=$(versioned_tree "$head" "${TAG#v}")
     git commit-tree "$tree" -p "$head" -p "$TAG^{commit}" -m "Merge $TAG into main"
   fi
 }

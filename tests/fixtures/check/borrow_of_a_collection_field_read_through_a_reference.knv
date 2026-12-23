@@ -1,0 +1,61 @@
+(defstruct garage
+  :makes (vec str))
+
+(defstruct street
+  :garage garage
+  :number int)
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct rental
+  :car (mut car))
+
+(defn element-returned ()
+  (let (garages (vec (->garage (vec "Leaf"))))
+    (at (:makes (at garages 0)) 0)))
+
+(defn first-element-returned ()
+  (let (garage (->garage (vec "Leaf"))
+        shared (ref garage))
+    (unwrap (first (:makes shared)))))
+
+(defn element-of-a-nested-field-returned ()
+  (let (streets (vec (->street (->garage (vec "Leaf")) 1)))
+    (at (:makes (:garage (at streets 0))) 0)))
+
+(defn text-behind-a-mut-field-returned ()
+  (let (car (->car (str "Leaf") 2019)
+        rental (->rental (mut car))
+        shared (ref rental))
+    (as-str (:make (:car shared)))))
+
+(defn element-kept ()
+  (let (garages (vec (->garage (vec "Leaf")))
+        make (at (:makes (at garages 0)) 0))
+    (push! garages (->garage (vec "Ariya")))
+    (println make)))
+
+(defn iterator-kept ()
+  (let (garages (vec (->garage (vec "Leaf")))
+        makes (iter (:makes (at garages 0))))
+    (push! garages (->garage (vec "Ariya")))
+    (println (count makes))))
+
+(defn text-behind-a-mut-field-kept ()
+  (let (car (->car (str "Leaf") 2019)
+        rental (->rental (mut car))
+        shared (ref rental)
+        make (as-str (:make (:car shared))))
+    (set! (:make (:car rental))
+          (str "Ariya"))
+    (println make)))
+
+(defn main ()
+  (println (element-returned) (first-element-returned))
+  (println (element-of-a-nested-field-returned))
+  (println (text-behind-a-mut-field-returned))
+  (element-kept)
+  (iterator-kept)
+  (text-behind-a-mut-field-kept))

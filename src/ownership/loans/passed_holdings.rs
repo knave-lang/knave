@@ -17,6 +17,10 @@ impl PassedHoldings {
         Self { held, lent }
     }
 
+    pub fn beneath(&self) -> Holdings {
+        self.held.referent()
+    }
+
     pub fn held(&self) -> &Holdings {
         &self.held
     }

@@ -34,6 +34,10 @@ impl<'p> LoanShapes<'p> {
         DeclaredParts::new(self.program)
     }
 
+    pub fn program(&self) -> &'p TypedProgram {
+        self.program
+    }
+
     pub fn of_type(&self, ty: &Type, lent: &LentPositions) -> LoanShape {
         match ty {
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
@@ -75,46 +79,8 @@ impl<'p> LoanShapes<'p> {
     }
 
     pub fn shape_of(&self, layer: LoanLayer) -> Option<Rc<LoanShape>> {
-        let shape = layer.shape()?;
-        Some(Rc::clone(&self.shapes.borrow()[shape.index()]))
-    }
-
-    pub fn located(&self, layer: LoanLayer, ty: &Type) -> Option<Vec<LoanShape>> {
-        if let Some(shape) = self.shape_of(layer) {
-            return Some(vec![shape.as_ref().clone().shifted(layer.offset())?]);
-        }
-        layer
-            .depths()
-            .depths()
-            .map(|depth| self.lent_at(depth, ty))
-            .collect()
-    }
-
-    fn lent_at(&self, depth: LoanDepth, ty: &Type) -> Option<LoanShape> {
-        match ty {
-            Type::Ref(..) | Type::Mut(..) if depth == LoanDepth::TOP => {
-                Some(LoanShape::reference(ReferenceLoan::Lent, LoanShape::Free))
-            }
-            Type::Ref(_, inner) | Type::Mut(_, inner) => {
-                let referent = self.lent_at(depth.shifted(-1)?, inner)?;
-                Some(LoanShape::reference(ReferenceLoan::Free, referent))
-            }
-            Type::Named(named, arguments) if self.parts().type_parameters(*named).is_none() => {
-                let parts: Vec<Option<LoanShape>> = arguments
-                    .iter()
-                    .map(|argument| self.lent_at(depth, argument))
-                    .collect();
-                parts.iter().any(Option::is_some).then(|| {
-                    LoanShape::contained(
-                        parts
-                            .into_iter()
-                            .map(|part| part.unwrap_or(LoanShape::Free))
-                            .collect(),
-                    )
-                })
-            }
-            _ => None,
-        }
+        let shaped = layer.shape()?;
+        Some(Rc::clone(&self.shapes.borrow()[shaped.shape.index()]))
     }
 
     pub fn layer_of(&self, shape: LoanShape) -> Option<LoanLayer> {

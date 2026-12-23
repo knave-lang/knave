@@ -1,0 +1,108 @@
+use super::call_site::CallSite;
+use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
+use super::item_reads::ItemReads;
+use super::layer_changes::LayerChanges;
+use super::loan_rules::LoanRules;
+use super::passed_holdings::PassedHoldings;
+use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::returned_holdings::ReturnedHoldings;
+use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
+
+pub struct CallResult<'c, 'w> {
+    site: &'c CallSite<'w>,
+    rules: &'w LoanRules<'w>,
+    ties: Option<TemplateTies>,
+    kept_arguments: Vec<usize>,
+}
+
+impl<'c, 'w> CallResult<'c, 'w> {
+    pub fn new(site: &'c CallSite<'w>, rules: &'w LoanRules<'w>) -> Self {
+        Self {
+            site,
+            rules,
+            ties: rules.result_ties().of(site.callee()),
+            kept_arguments: rules.result_ties().opaque_result_captures(site.callee()),
+        }
+    }
+
+    pub fn item_reads(&self, walk: &dyn ExpressionWalk<'w>) -> ItemReads {
+        self.item_callbacks()
+            .map(|callback| walk.item_reads(callback))
+            .fold(ItemReads::default(), ItemReads::merged)
+    }
+
+    fn item_callbacks(&self) -> impl Iterator<Item = &'w TypedExpr> + '_ {
+        let arguments = self.site.arguments();
+        let reads_items = (0..arguments.len())
+            .any(|position| self.tie_at(position) == Some(PositionTie::HeldThroughCallbacks));
+        arguments
+            .iter()
+            .map(|argument| &argument.value)
+            .filter(move |value| reads_items && matches!(value.ty, Type::Function(..)))
+    }
+
+    pub fn holdings(
+        &self,
+        passed: Vec<PassedHoldings>,
+        items: &ItemReads,
+        changes: &mut LayerChanges<'w>,
+    ) -> Holdings {
+        let mut returned = ReturnedHoldings::new(items, changes);
+        passed
+            .into_iter()
+            .enumerate()
+            .filter_map(|(position, passed)| {
+                let tie = self.tie_at(position)?;
+                let lent = if passed.is_empty() {
+                    None
+                } else {
+                    self.returned_from(position)
+                };
+                Some(returned.through(tie, passed, lent))
+            })
+            .fold(Holdings::default(), Holdings::merged)
+    }
+
+    fn returned_from(&self, position: usize) -> Option<ReturnedFrom<'w>> {
+        let holder = self.result_holder();
+        if holder != ResultHolder::Iterator && self.kept_arguments.contains(&position) {
+            return None;
+        }
+        let Type::Function(_, parameters, result) =
+            self.rules.result_ties().declared_type(self.site.callee())?
+        else {
+            return None;
+        };
+        Some(ReturnedFrom {
+            parameters,
+            parameter: parameters.get(position)?,
+            argument: self.site.parameter(position)?,
+            result,
+            unnamed: UnnamedLoans::Kept,
+            holder,
+        })
+    }
+
+    fn result_holder(&self) -> ResultHolder {
+        let pipelines = self.rules.borrow_holding_types().pipelines();
+        let returns_an_iterator = self
+            .site
+            .result()
+            .is_some_and(|result| pipelines.holds_an_iterator(result));
+        if returns_an_iterator {
+            ResultHolder::Iterator
+        } else {
+            ResultHolder::Value
+        }
+    }
+
+    fn tie_at(&self, position: usize) -> Option<PositionTie> {
+        let tie = self.ties.as_ref().and_then(|ties| ties.tie_at(position));
+        if self.kept_arguments.contains(&position) && tie != Some(PositionTie::HeldThroughCallbacks)
+        {
+            return Some(PositionTie::Held);
+        }
+        tie
+    }
+}

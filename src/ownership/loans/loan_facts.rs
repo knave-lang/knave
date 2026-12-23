@@ -1,19 +1,19 @@
 use super::body_walk::BodyWalk;
 use super::loan_names::LoanNames;
-use super::loan_rules::LoanRules;
+use super::walk_rules::WalkRules;
 use crate::source::SourceMap;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanFacts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    rules: WalkRules<'p>,
 }
 
 impl<'p> LoanFacts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::of(program),
+            rules: WalkRules::of(program),
         }
     }
 

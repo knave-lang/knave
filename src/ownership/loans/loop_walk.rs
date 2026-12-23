@@ -69,11 +69,11 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             .zip(parameters)
             .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
             .collect();
-        let values = ArgumentValues::new(arguments, passings);
+        let values = ArgumentValues::new(arguments, passings, self.walk.argument_rules());
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let held = values.collapsed(evaluated.held.clone(), builder.changes());
+        let held = values.held(evaluated.held.clone(), builder.changes());
         let passed = values.pass(held, &mut builder.lender(point));
         for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated.held) {
             let taken = self.parameters.taken(passed.all(), evaluated);

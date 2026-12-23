@@ -1,0 +1,26 @@
+mod binding_source;
+mod body_entry;
+mod called_template;
+mod certain_ties;
+mod checker;
+mod closure_results;
+mod closure_tie;
+mod coerced_reads;
+mod elided_ties;
+mod enclosing_bodies;
+mod held_borrows;
+mod held_path;
+mod iterated_items;
+mod lasting_parameters;
+mod let_values;
+mod map_lookups;
+mod origin_search;
+mod problems;
+mod returned_borrows;
+mod short_borrow;
+mod surely_kept_borrows;
+mod template_call_ties;
+mod tying_functions;
+mod variable_ties;
+
+pub use checker::ClosureArguments;

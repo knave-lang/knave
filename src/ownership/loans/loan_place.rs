@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingArena, BindingId};
-use crate::types::TypedExpr;
+use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoanPlace {
@@ -16,6 +16,33 @@ impl LoanPlace {
             root: place.root,
             fields: place.path.iter().map(|label| label.name.clone()).collect(),
         })
+    }
+
+    pub fn is_a_field_read(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        )
+    }
+
+    pub fn field_nearest_the_root(field: &TypedExpr) -> &TypedExpr {
+        match &field.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if Self::is_a_field_read(owner) =>
+            {
+                Self::field_nearest_the_root(owner)
+            }
+            _ => field,
+        }
+    }
+
+    pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
+        match &owner.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {
+                Self::owner_at_the_root(inner)
+            }
+            _ => owner,
+        }
     }
 
     pub fn root(&self) -> BindingId {

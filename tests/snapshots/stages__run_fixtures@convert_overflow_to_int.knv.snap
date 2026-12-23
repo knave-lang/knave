@@ -4,8 +4,6 @@ expression: report
 input_file: tests/fixtures/run/convert_overflow_to_int.knv
 ---
 stderr:
-
-thread 'main' panicked at main.rs:4:20:
+thread 'main' panicked at run/convert_overflow_to_int.knv:3:23:
 attempt to convert 18446744073709551615 to `int` with overflow
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 exit code: 101

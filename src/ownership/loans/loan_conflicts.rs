@@ -5,7 +5,7 @@ use super::body_walk::BodyWalk;
 use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
 use super::loan_report::LoanReport;
-use super::loan_rules::LoanRules;
+use super::walk_rules::WalkRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
 use crate::ownership::dropped_temporaries::DroppedTemporaries;
@@ -16,7 +16,7 @@ use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    rules: WalkRules<'p>,
     constants: PromotedConstants<'p>,
 }
 
@@ -56,7 +56,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::of(program),
+            rules: WalkRules::of(program),
             constants: PromotedConstants::new(program),
         }
     }

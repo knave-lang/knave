@@ -1,3 +1,4 @@
+use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::sorted_set::SortedSet;
@@ -26,6 +27,15 @@ impl LoanLayers {
 
     pub fn within(&self) -> Self {
         self.shifted(1)
+    }
+
+    pub fn outermost(&self) -> Self {
+        self.loans()
+            .filter_map(|(layer, loan)| {
+                let is_outermost = layer.depths().contains(LoanDepth::TOP);
+                is_outermost.then_some((LoanLayer::TOP, loan))
+            })
+            .collect()
     }
 
     fn shifted(&self, offset: isize) -> Self {

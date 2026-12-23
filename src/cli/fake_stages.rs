@@ -27,19 +27,23 @@ impl FakeStages {
         Self::new().expand(text)
     }
 
-    pub fn checked(text: &str) -> TypedProgram {
+    pub fn checked(text: &str) -> (TypedProgram, SourceMap) {
         let mut stages = Self::new();
         let program = stages.expand(text);
-        Checking::new(
+        let typed = Checking::new(
             SourceReport::new(&stages.sources, &stages.output, &stages.levels),
             &mut stages.work,
         )
         .check(&program)
-        .expect("the fake program checks")
+        .expect("the fake program checks");
+        (typed, stages.sources)
     }
 
     pub fn emitted(text: &str) -> EmittedCrate {
-        RustEmitter::emit(&Self::checked(text), EntrySpan::start()).expect("the fake program emits")
+        let (program, sources) = Self::checked(text);
+        RustEmitter::emit(&program, EntrySpan::start())
+            .expect("the fake program emits")
+            .with_panic_report(&sources)
     }
 
     fn new() -> Self {

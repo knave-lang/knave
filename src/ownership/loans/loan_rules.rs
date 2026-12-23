@@ -1,17 +1,17 @@
+use super::borrow_holding_types::BorrowHoldingTypes;
 use super::loan_shapes::LoanShapes;
-use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{BorrowingTypes, CopyRules, Pipelines, Type, TypedProgram};
+use crate::ownership::update_bases::UpdateBases;
+use crate::types::{CopyRules, Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: ResultTies<'p>,
     shapes: LoanShapes<'p>,
     copy: CopyRules<'p>,
-    pipelines: Pipelines<'p>,
     moved: TypeMemo,
-    borrowing: TypeMemo,
+    borrow_holding: BorrowHoldingTypes<'p>,
 }
 
 impl<'p> LoanRules<'p> {
@@ -21,9 +21,8 @@ impl<'p> LoanRules<'p> {
             ties: ResultTies::new(program),
             shapes: LoanShapes::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
-            pipelines: Pipelines::new(program.declarations.types().rust_types()),
             moved: TypeMemo::default(),
-            borrowing: TypeMemo::default(),
+            borrow_holding: BorrowHoldingTypes::new(program),
         }
     }
 
@@ -39,18 +38,11 @@ impl<'p> LoanRules<'p> {
         &self.shapes
     }
 
-    pub fn stored_references(&self) -> StoredReferences<'p> {
-        StoredReferences::new(self.program)
+    pub fn update_bases(&self) -> UpdateBases<'_> {
+        UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
     }
 
-    pub fn holds_a_borrow(&self, ty: &Type) -> bool {
-        self.pipelines.may_hold_a_closure(ty)
-            || self
-                .borrowing
-                .answer(ty, |ty| BorrowingTypes::of(self.program).keeps_borrow(ty))
-    }
-
-    pub fn pipelines(&self) -> &Pipelines<'p> {
-        &self.pipelines
+    pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
+        &self.borrow_holding
     }
 }

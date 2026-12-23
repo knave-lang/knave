@@ -33,7 +33,10 @@ impl ReadFrom<'_> {
             .shape_of(layer)
             .and_then(|shape| self.read_out_of(&shape, shapes));
         match read {
-            Some(read) => shapes.layer_of(read)?.shifted(layer.offset()),
+            Some(read) => {
+                let offset = layer.shape().map_or(0, |shaped| shaped.offset);
+                shapes.layer_of(read)?.shifted(offset)
+            }
             None => Some(layer),
         }
     }

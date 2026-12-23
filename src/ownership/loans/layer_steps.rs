@@ -1,17 +1,23 @@
 use super::change_id::ChangeId;
+use super::layer_placement::LayerPlacement;
 use super::loan_layer::LoanLayer;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct LayerSteps {
     change: Option<ChangeId>,
-    offset: isize,
+    placement: LayerPlacement,
 }
 
 impl LayerSteps {
+    pub const NONE: Self = Self {
+        change: None,
+        placement: LayerPlacement::UNMOVED,
+    };
+
     pub fn after(change: ChangeId) -> Self {
         Self {
             change: Some(change),
-            offset: 0,
+            placement: LayerPlacement::UNMOVED,
         }
     }
 
@@ -19,14 +25,15 @@ impl LayerSteps {
         self.change
     }
 
-    pub fn then_shifted(self, offset: isize) -> Self {
-        Self {
-            offset: self.offset + offset,
-            ..self
-        }
+    pub fn placement(self) -> LayerPlacement {
+        self.placement
     }
 
-    pub fn shifted(self, layer: LoanLayer) -> Option<LoanLayer> {
-        layer.shifted(self.offset)
+    pub fn then_placed(self, placement: LayerPlacement) -> Self {
+        Self { placement, ..self }
+    }
+
+    pub fn placed(self, layer: LoanLayer) -> Option<LoanLayer> {
+        layer.placed(self.placement)
     }
 }

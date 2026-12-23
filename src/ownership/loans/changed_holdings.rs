@@ -27,7 +27,7 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
             .collect();
         let values = held
             .values()
-            .map(|value| value.changed_by(&change, changes))
+            .map(|value| value.stepping(changes.then(value.steps(), &change)))
             .collect();
         Holdings::from(HeldParts {
             loans,

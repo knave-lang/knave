@@ -1,12 +1,11 @@
-use std::borrow::Borrow;
-use std::collections::BTreeSet;
+use std::ops::BitOr;
 
+use super::lifetime_ties::LifetimeTies;
 use super::pipelines::Pipelines;
 use super::position_tie::PositionTie;
 use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
 use super::ty::{GenericId, Lifetime, Scheme, Type};
-use super::type_lifetimes::TypeLifetimes;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TemplateTies {
@@ -14,6 +13,7 @@ pub struct TemplateTies {
     held: TiedPositions,
     beneath: TiedPositions,
     through_callbacks: TiedPositions,
+    outermost: TiedPositions,
 }
 
 impl TemplateTies {
@@ -21,8 +21,7 @@ impl TemplateTies {
         Self {
             lifetime: TiedPositions::of(lifetime.iter().copied()),
             held: TiedPositions::of(held.iter().copied()),
-            beneath: TiedPositions::default(),
-            through_callbacks: TiedPositions::default(),
+            ..Self::default()
         }
     }
 
@@ -39,7 +38,7 @@ impl TemplateTies {
         };
         let generics: Vec<GenericId> = scheme.params.iter().map(|param| param.id).collect();
         let iterators = IteratorTies::new(pipelines, author);
-        let lifetime = TiedPositions::of(Self::lifetime_ties(parameters, result)?).union(
+        let lifetime = TiedPositions::of(LifetimeTies::lent_positions(parameters, result)?).union(
             &TiedPositions::of(iterators.kept_references(parameters, result)),
         );
         let shared = TiedPositions::of(Self::held_ties(parameters, result, &generics));
@@ -49,15 +48,16 @@ impl TemplateTies {
             TiedPositions::of(adapted.positions().filter(|position| {
                 !shared.contains(*position) && Self::take_a_callback(parameters)
             }));
-        let beneath = TiedPositions::of(held.positions().filter(|position| {
-            !lifetime.contains(*position)
-                && matches!(parameters[*position], Type::Ref(..) | Type::Mut(..))
-        }));
+        let beneath = TiedPositions::of(
+            Self::behind_references(&held, parameters)
+                .filter(|position| !lifetime.contains(*position)),
+        );
         Some(Self {
             lifetime,
             held,
             beneath,
             through_callbacks,
+            outermost: TiedPositions::default(),
         })
     }
 
@@ -67,28 +67,48 @@ impl TemplateTies {
             .any(|parameter| matches!(parameter, Type::Function(..)))
     }
 
-    pub fn widened(known: Option<Self>, other: Option<Self>) -> Option<Self> {
-        let (known, other) = (known?, other?);
-        let held = known.held.union(&other.held);
-        let beneath =
-            TiedPositions::of(held.positions().filter(|position| {
-                known.reads_beneath(*position) && other.reads_beneath(*position)
-            }));
-        let through_callbacks = TiedPositions::of(held.positions().filter(|position| {
-            known.holds_only_through_callbacks(*position)
-                && other.holds_only_through_callbacks(*position)
-        }));
-        Some(Self {
-            lifetime: known.lifetime.union(&other.lifetime),
+    pub fn holding(parameters: &[Type], positions: Vec<usize>) -> Self {
+        let held = TiedPositions::of(positions);
+        Self {
+            beneath: TiedPositions::of(Self::behind_references(&held, parameters)),
             held,
-            beneath,
-            through_callbacks,
-        })
+            ..Self::default()
+        }
+    }
+
+    fn behind_references(held: &TiedPositions, parameters: &[Type]) -> impl Iterator<Item = usize> {
+        held.positions()
+            .filter(|position| parameters[*position].is_reference())
+    }
+
+    pub fn keeping(&self, keeps: impl Fn(usize, PositionTie) -> bool) -> Self {
+        let kept = |positions: &TiedPositions| {
+            TiedPositions::of(positions.positions().filter(|position| {
+                self.tie_at(*position)
+                    .is_some_and(|tie| keeps(*position, tie))
+            }))
+        };
+        Self {
+            lifetime: kept(&self.lifetime),
+            held: kept(&self.held),
+            beneath: kept(&self.beneath),
+            through_callbacks: kept(&self.through_callbacks),
+            outermost: kept(&self.outermost),
+        }
+    }
+
+    pub fn with_outermost(self, position: usize) -> Self {
+        Self {
+            outermost: self.outermost.union(&TiedPositions::of([position])),
+            ..self
+        }
     }
 
     pub fn tie_at(&self, position: usize) -> Option<PositionTie> {
         if self.lifetime.contains(position) {
             Some(PositionTie::Lent)
+        } else if self.outermost.contains(position) {
+            Some(PositionTie::LentOutermost)
         } else if self.beneath.contains(position) {
             Some(PositionTie::HeldBeneath)
         } else if self.through_callbacks.contains(position) {
@@ -121,42 +141,27 @@ impl TemplateTies {
             .map(|(position, _)| position)
             .collect()
     }
+}
 
-    pub fn lent_positions<P: Borrow<Type>>(parameters: &[P], result: &Type) -> Option<Vec<usize>> {
-        Self::lifetime_ties(parameters, result)
-    }
+impl BitOr for TemplateTies {
+    type Output = Self;
 
-    fn lifetime_ties<P: Borrow<Type>>(parameters: &[P], result: &Type) -> Option<Vec<usize>> {
-        let mut tied = BTreeSet::new();
-        for output in TypeLifetimes::of(result).all() {
-            tied.extend(Self::sources_of(output, parameters)?);
-        }
-        Some(tied.into_iter().collect())
-    }
-
-    fn sources_of<P: Borrow<Type>>(output: Lifetime, parameters: &[P]) -> Option<Vec<usize>> {
-        let inputs: Vec<(usize, Lifetime)> = parameters
-            .iter()
-            .enumerate()
-            .flat_map(|(position, parameter)| {
-                TypeLifetimes::of(parameter.borrow())
-                    .all()
-                    .into_iter()
-                    .map(move |lifetime| (position, lifetime))
-            })
-            .collect();
-        match output {
-            Lifetime::Written(_) => Some(
-                inputs
-                    .iter()
-                    .filter(|(_, input)| *input == output)
-                    .map(|(position, _)| *position)
-                    .collect(),
-            ),
-            Lifetime::Elided => match inputs.as_slice() {
-                [(position, _)] => Some(vec![*position]),
-                _ => None,
-            },
+    fn bitor(self, other: Self) -> Self {
+        let held = self.held.union(&other.held);
+        let beneath =
+            TiedPositions::of(held.positions().filter(|position| {
+                self.reads_beneath(*position) && other.reads_beneath(*position)
+            }));
+        let through_callbacks = TiedPositions::of(held.positions().filter(|position| {
+            self.holds_only_through_callbacks(*position)
+                && other.holds_only_through_callbacks(*position)
+        }));
+        Self {
+            lifetime: self.lifetime.union(&other.lifetime),
+            held,
+            beneath,
+            through_callbacks,
+            outermost: self.outermost.union(&other.outermost),
         }
     }
 }
@@ -364,44 +369,23 @@ mod tests {
         let plain = TemplateTies::new(&[], &[0]);
         let untied = TemplateTies::new(&[], &[]);
         assert_eq!(mapped.tie_at(0), Some(PositionTie::HeldThroughCallbacks));
-        assert_eq!(
-            TemplateTies::widened(Some(mapped.clone()), Some(plain.clone())),
-            Some(plain)
-        );
-        assert_eq!(
-            TemplateTies::widened(Some(mapped.clone()), Some(untied)),
-            Some(mapped)
-        );
+        assert_eq!(mapped.clone() | plain.clone(), plain);
+        assert_eq!(mapped.clone() | untied, mapped);
     }
 
     #[test]
     fn a_template_seen_at_two_types_keeps_the_ties_of_both() {
-        let lent = Some(TemplateTies::new(&[0], &[]));
-        let held = Some(TemplateTies::new(&[], &[0]));
-        assert_eq!(
-            TemplateTies::widened(lent, held),
-            Some(TemplateTies::new(&[0], &[0]))
-        );
-    }
-
-    #[test]
-    fn a_template_unsettled_at_one_type_is_unsettled() {
-        let lent = Some(TemplateTies::new(&[0], &[]));
-        assert_eq!(TemplateTies::widened(lent, None), None);
+        let lent = TemplateTies::new(&[0], &[]);
+        let held = TemplateTies::new(&[], &[0]);
+        assert_eq!(lent | held, TemplateTies::new(&[0], &[0]));
     }
 
     #[test]
     fn a_widened_tie_reads_beneath_a_reference_only_when_every_type_does() {
-        let behind = Some(TemplateTies::new(&[], &[0]).beneath(&[0]));
-        let plain = Some(TemplateTies::new(&[], &[0]));
-        let untied = Some(TemplateTies::new(&[], &[]));
-        assert_eq!(
-            TemplateTies::widened(behind.clone(), plain),
-            Some(TemplateTies::new(&[], &[0]))
-        );
-        assert_eq!(
-            TemplateTies::widened(behind, untied),
-            Some(TemplateTies::new(&[], &[0]).beneath(&[0]))
-        );
+        let behind = TemplateTies::new(&[], &[0]).beneath(&[0]);
+        let plain = TemplateTies::new(&[], &[0]);
+        let untied = TemplateTies::new(&[], &[]);
+        assert_eq!(behind.clone() | plain.clone(), plain);
+        assert_eq!(behind.clone() | untied, behind);
     }
 }

@@ -39,13 +39,13 @@ impl<'w> LayerChanges<'w> {
 
     pub fn layers(&self, steps: LayerSteps, layer: LoanLayer) -> Vec<LoanLayer> {
         let Some(id) = steps.change() else {
-            return steps.shifted(layer).into_iter().collect();
+            return steps.placed(layer).into_iter().collect();
         };
         let changed = &self.changed[id.index()];
         self.layers(changed.before, layer)
             .into_iter()
             .flat_map(|before| changed.change.change(before, self.shapes))
-            .filter_map(|layer| steps.shifted(layer))
+            .filter_map(|layer| steps.placed(layer))
             .collect()
     }
 }

@@ -1,0 +1,77 @@
+use super::called_template::CalledTemplate;
+use super::let_values::LetValues;
+use crate::core::{BindingId, TypeExpr, TypeExprKind};
+use crate::types::{
+    PassedCall, SyntheticTemplate, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+};
+
+#[derive(Clone, Copy)]
+pub struct MapLookups<'p> {
+    lets: &'p LetValues<'p>,
+}
+
+impl<'p> MapLookups<'p> {
+    pub fn new(lets: &'p LetValues<'p>) -> Self {
+        Self { lets }
+    }
+
+    pub fn take_every_borrow(&self, callee: &TypedExpr, map: &TypedArgument) -> bool {
+        CalledTemplate::of(callee)
+            .is_some_and(|template| *template.template == *SyntheticTemplate::LOOK_UP.text())
+            && self.has_literal_keys(&map.value)
+    }
+
+    fn has_literal_keys(&self, map: &TypedExpr) -> bool {
+        match &map.kind {
+            TypedExprKind::Borrow(_, inner) => self.has_literal_keys(inner),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                (self.lets.value(*binding)).is_some_and(|value| self.has_literal_keys(value))
+            }
+            _ => PassedCall::of(map).is_some_and(|built| self.is_built_from_literal_keys(built)),
+        }
+    }
+
+    fn is_built_from_literal_keys(&self, built: PassedCall<'_>) -> bool {
+        let signature = CalledTemplate::of(built.callee).map(|template| &template.type_expr);
+        let Some(keys) = signature.and_then(Self::key_positions) else {
+            return false;
+        };
+        keys.into_iter()
+            .all(|position| Self::is_a_literal(&built.arguments[position].value))
+    }
+
+    fn key_positions(signature: &TypeExpr) -> Option<Vec<usize>> {
+        match signature.kind() {
+            TypeExprKind::Where(_, body) => Self::key_positions(body),
+            TypeExprKind::Function(_, parameters, result) => {
+                let TypeExprKind::Named(_, contents) = result.kind() else {
+                    return None;
+                };
+                let [key, _] = contents.as_slice() else {
+                    return None;
+                };
+                let positions = Self::positions_mentioning(Self::variable(key)?, parameters);
+                (!positions.is_empty()).then_some(positions)
+            }
+            _ => None,
+        }
+    }
+
+    fn positions_mentioning(variable: BindingId, parameters: &[TypeExpr]) -> Vec<usize> {
+        (parameters.iter().enumerate())
+            .filter(|(_, parameter)| parameter.named_bindings().contains(&variable))
+            .map(|(position, _)| position)
+            .collect()
+    }
+
+    fn variable(written: &TypeExpr) -> Option<BindingId> {
+        match written.kind() {
+            TypeExprKind::Named(binding, arguments) if arguments.is_empty() => Some(*binding),
+            _ => None,
+        }
+    }
+
+    fn is_a_literal(value: &TypedExpr) -> bool {
+        matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
+    }
+}

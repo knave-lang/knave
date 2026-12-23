@@ -5,6 +5,7 @@ use super::lent_lifetimes::LentLifetimes;
 use super::loan_layer::LoanLayer;
 use super::loan_shape::{DeclaredShape, LoanShape};
 use super::loan_shapes::LoanShapes;
+use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
 use crate::types::{GenericId, Lifetime, Type};
 
@@ -27,7 +28,7 @@ impl StoredIn<'_> {
         let outliving = OutlivingLifetimes::eliding(elided, shapes.parts())
             .within(parts.iter().map(|part| part.ty));
         let mut stored = Vec::new();
-        for shape in shapes.located(layer, self.value)? {
+        for shape in LocatedShapes::new(shapes).of(layer, self.value)? {
             let absorbed =
                 AbsorbedLoans::eliding(elided, shapes.parts()).of(self.part.ty, &shape)?;
             let lifetimes = absorbed

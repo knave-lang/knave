@@ -15,6 +15,7 @@ use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::recorded_loan::RecordedLoan;
 use super::result_loans::ResultLoans;
+use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 
 struct LiveLoanFinder<'b> {
@@ -44,12 +45,12 @@ impl<'w> BodyFacts<'w> {
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
-    }
-
-    pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
-        Self { closures, ..self }
+    pub fn returning(self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
+        Self {
+            returned,
+            closures,
+            ..self
+        }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -68,6 +69,10 @@ impl<'w> BodyFacts<'w> {
             .collect()
     }
 
+    pub fn origins(&self) -> ValueOrigins<'_> {
+        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+    }
+
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
         self.accesses()
             .iter()
@@ -81,7 +86,11 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self
+            .regions
+            .layers_of_holdings(&self.returned)
+            .map(|(_, loan)| loan)
+            .collect();
         let holders = HoldersByLoan::of(&self.regions);
         LiveLoanFinder {
             loans: &self.loans,

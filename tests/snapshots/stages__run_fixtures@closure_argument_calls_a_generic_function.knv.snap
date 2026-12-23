@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_calls_a_generic_function.knv
+---
+333333
+5
+5
+5
+5
+5
+5
+5

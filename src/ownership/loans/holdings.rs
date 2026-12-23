@@ -3,6 +3,7 @@ use std::iter;
 use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
+use super::layer_placement::LayerPlacement;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
@@ -19,6 +20,8 @@ pub struct CaptureLoans {
     pub result_captures: Holdings,
     pub others: Holdings,
 }
+
+pub struct OutermostLayer<'h>(pub &'h Holdings);
 
 pub struct LazyItems {
     pub source: Holdings,
@@ -48,7 +51,10 @@ impl Holdings {
         Self {
             loans: Self::loans_kept(loans, &captures, kept),
             captures: captures.narrowed(kept),
-            values: values.iter().map(|value| value.narrowed(kept)).collect(),
+            values: values
+                .iter()
+                .map(|value| value.keeping(value.kept().narrowed(kept)))
+                .collect(),
         }
     }
 
@@ -64,7 +70,11 @@ impl Holdings {
 
     fn with_values_of_places(self) -> Self {
         Self {
-            values: self.values.iter().map(HeldValue::of_places).collect(),
+            values: self
+                .values
+                .iter()
+                .map(|value| value.keeping(value.kept().of_places()))
+                .collect(),
             ..self
         }
     }
@@ -80,15 +90,15 @@ impl Holdings {
         Self {
             loans: self.loans.referent(),
             captures: self.captures.clone(),
-            values: self.values.iter().map(|value| value.shifted(-1)).collect(),
+            values: self.moved_values(LayerPlacement::referent),
         }
     }
 
     pub fn within(self) -> Self {
         Self {
             loans: self.loans.within(),
+            values: self.moved_values(|placement| Some(placement.within())),
             captures: self.captures,
-            values: self.values.iter().map(|value| value.shifted(1)).collect(),
         }
     }
 
@@ -102,6 +112,19 @@ impl Holdings {
 
     pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
         self.values.iter()
+    }
+
+    fn moved_values(
+        &self,
+        moved: impl Fn(LayerPlacement) -> Option<LayerPlacement>,
+    ) -> SortedSet<HeldValue> {
+        self.values
+            .iter()
+            .filter_map(|value| {
+                let steps = value.steps();
+                Some(value.stepping(steps.then_placed(moved(steps.placement())?)))
+            })
+            .collect()
     }
 }
 
@@ -137,6 +160,16 @@ impl From<CaptureLoans> for Holdings {
         Self {
             captures: CaptureSets::new(all, result_captures),
             ..held
+        }
+    }
+}
+
+impl From<OutermostLayer<'_>> for Holdings {
+    fn from(OutermostLayer(held): OutermostLayer<'_>) -> Self {
+        Self {
+            loans: held.loans.outermost(),
+            captures: held.captures.clone(),
+            values: held.moved_values(LayerPlacement::outermost),
         }
     }
 }
@@ -184,6 +217,9 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
+    use crate::ownership::loans::kept_loans::KeptLoans;
+    use crate::ownership::loans::layer_placement::LayerPlacement;
+    use crate::ownership::loans::layer_steps::LayerSteps;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_layer::LoanLayer;
@@ -221,7 +257,12 @@ mod tests {
         assert_eq!(referent.loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
-            [HeldValue::of(value).shifted(-1)]
+            LayerPlacement::UNMOVED
+                .referent()
+                .map(|placement| HeldValue::of(value)
+                    .stepping(LayerSteps::NONE.then_placed(placement)))
+                .into_iter()
+                .collect::<Vec<_>>()
         );
     }
 
@@ -252,7 +293,7 @@ mod tests {
         assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::new(3)]);
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).narrowed(KeptCaptures::Nothing)]
+            [HeldValue::of(value).keeping(KeptLoans::ALL.narrowed(KeptCaptures::Nothing))]
         );
     }
 
@@ -276,7 +317,7 @@ mod tests {
         );
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).narrowed(KeptCaptures::ResultCaptures)]
+            [HeldValue::of(value).keeping(KeptLoans::ALL.narrowed(KeptCaptures::ResultCaptures))]
         );
     }
 }

@@ -2,7 +2,7 @@ use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
 use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
-use super::loan_rules::LoanRules;
+use super::walk_rules::WalkRules;
 use crate::ownership::OwnershipChecker;
 use crate::source::SourceMap;
 use crate::types::{TypedLambda, TypedProgram, TypedSource};
@@ -37,7 +37,7 @@ impl LoanSource {
     }
 
     pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
-        let rules = LoanRules::of(&self.program);
+        let rules = WalkRules::of(&self.program);
         let names = LoanNames::new(&self.program.bindings, &self.sources);
         read(&BodyWalk::new(&rules).walk(self.main()), &names)
     }

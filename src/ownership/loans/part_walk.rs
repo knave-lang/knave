@@ -1,14 +1,14 @@
 use super::changed_holdings::ChangedHoldings;
 use super::declared_parts::DeclaredPart;
 use super::expression_walk::ExpressionWalk;
+use super::field_references::FieldReferences;
 use super::holdings::Holdings;
 use super::left_by_update::LeftByUpdate;
 use super::point_id::PointId;
-use super::read_from::ReadFrom;
 use super::stored_in::StoredIn;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{Type, TypedExpr};
 
 pub struct PartWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -65,37 +65,13 @@ impl<'c, 'w> PartWalk<'c, 'w> {
                 .iter()
                 .any(|(label, _)| label.name.as_ref() == field)
         };
-        let parts = rules
-            .stored_references()
-            .parts_holding_a_borrow(base, |ty| rules.holds_a_borrow(ty))
+        let references = FieldReferences::new(rules.shapes().program());
+        let parts = references
+            .parts_holding_a_borrow(base, |ty| rules.borrow_holding_types().include(ty))
             .into_iter()
             .filter(|(field, _)| !is_replaced(field))
             .map(|(_, part)| part)
             .collect();
         ChangedHoldings::new(held, self.walk.builder().changes()).by(LeftByUpdate { parts })
-    }
-
-    pub fn read_along(&mut self, path: &'w TypedExpr, root: Holdings) -> Holdings {
-        match &path.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
-                let read = self.read_along(owner, root);
-                self.read(path, read)
-            }
-            _ => root,
-        }
-    }
-
-    pub fn read(&mut self, field: &'w TypedExpr, owner: Holdings) -> Holdings {
-        let references = self.walk.rules().stored_references();
-        match references.part_read_by(field) {
-            Some(part) => {
-                let change = ReadFrom {
-                    part,
-                    absent_references: references.absent_from(field),
-                };
-                ChangedHoldings::new(owner, self.walk.builder().changes()).by(change)
-            }
-            None => owner,
-        }
     }
 }

@@ -1,4 +1,5 @@
 use super::body_builder::BodyBuilder;
+use super::call_result::CallResult;
 use super::call_site::CallSite;
 use super::followed_calls::FollowedCalls;
 use super::holdings::Holdings;
@@ -6,7 +7,6 @@ use super::item_reads::ItemReads;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
-use super::returned_holdings::ReturnedHoldings;
 use crate::types::{Type, TypedExpr};
 
 pub struct FunctionReads<'w> {
@@ -39,8 +39,8 @@ impl<'w> FunctionReads<'w> {
             .map(|_| PassedHoldings::kept(probes.clone()))
             .collect();
         let items = ItemReads::whole();
-        let returned = ReturnedHoldings::new(&items, builder.changes());
-        let held = site.result_holdings(Holdings::default(), passed, returned);
+        let held = CallResult::new(&site, self.rules).holdings(passed, &items, builder.changes());
+        let held = site.kept_by_the_result(held, Holdings::default());
         let facts = builder.into_facts(held, Vec::new());
         ItemReads::of_probes(&facts, &FollowedCalls::default())
     }

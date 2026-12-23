@@ -6,12 +6,12 @@ use crate::types::ty::Type;
 use crate::types::view_coercion::ViewCoercion;
 
 #[derive(Clone, Copy)]
-pub(in crate::types) struct DeclaredTypes<'a> {
+pub struct DeclaredTypes<'a> {
     types: &'a TypeDeclarations,
 }
 
 impl<'a> DeclaredTypes<'a> {
-    pub(in crate::types) fn new(types: &'a TypeDeclarations) -> Self {
+    pub fn new(types: &'a TypeDeclarations) -> Self {
         Self { types }
     }
 
@@ -45,7 +45,7 @@ impl<'a> DeclaredTypes<'a> {
         self.types.mismatch_helps.help(expected, found, value)
     }
 
-    pub(in crate::types) fn is_held_as_view(&self, candidate: &Type) -> bool {
+    pub fn is_held_as_view(&self, candidate: &Type) -> bool {
         match candidate {
             Type::Named(binding, _) => self.types.rust_types.is_slice(*binding),
             _ => candidate.is_held_as_view(),

@@ -24,7 +24,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         returned: Option<ReturnedFrom<'w>>,
     ) -> Holdings {
         match tie {
-            PositionTie::Lent | PositionTie::Held => match returned {
+            PositionTie::Lent | PositionTie::LentOutermost | PositionTie::Held => match returned {
                 Some(returned) => self.changed(passed.all(), returned),
                 None => passed.all(),
             },

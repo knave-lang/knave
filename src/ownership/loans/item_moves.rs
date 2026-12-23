@@ -29,7 +29,7 @@ impl ItemMoves {
             .collect()
     }
 
-    fn from_depth(&self, depth: LoanDepth) -> DepthSet {
+    fn reached_from(&self, depth: LoanDepth) -> DepthSet {
         self.moves
             .iter()
             .filter(|(from, _)| *from == depth)
@@ -51,7 +51,7 @@ impl LayerChange for ItemMoves {
         let moved = layer
             .depths()
             .depths()
-            .map(|depth| self.from_depth(depth))
+            .map(|depth| self.reached_from(depth))
             .fold(DepthSet::default(), DepthSet::union);
         moved.depths().map(LoanLayer::from).collect()
     }

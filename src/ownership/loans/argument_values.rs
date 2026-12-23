@@ -1,6 +1,5 @@
 use super::argument_passing::{PassedArgument, Passing};
-use super::changed_holdings::ChangedHoldings;
-use super::collapsed_onto::CollapsedOntoOneReference;
+use super::argument_rules::ArgumentRules;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
@@ -12,6 +11,7 @@ use crate::types::TypedArgument;
 pub struct ArgumentValues<'w> {
     arguments: &'w [TypedArgument],
     passings: Vec<&'static dyn Passing>,
+    rules: &'w dyn ArgumentRules,
 }
 
 pub struct EvaluatedArguments {
@@ -20,10 +20,15 @@ pub struct EvaluatedArguments {
 }
 
 impl<'w> ArgumentValues<'w> {
-    pub fn new(arguments: &'w [TypedArgument], passings: Vec<&'static dyn Passing>) -> Self {
+    pub fn new(
+        arguments: &'w [TypedArgument],
+        passings: Vec<&'static dyn Passing>,
+        rules: &'w dyn ArgumentRules,
+    ) -> Self {
         Self {
             arguments,
             passings,
+            rules,
         }
     }
 
@@ -45,17 +50,14 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn collapsed(&self, held: Vec<Holdings>, changes: &mut LayerChanges<'_>) -> Vec<Holdings> {
+    pub fn held(&self, evaluated: Vec<Holdings>, changes: &mut LayerChanges<'_>) -> Vec<Holdings> {
         self.arguments
             .iter()
-            .zip(held)
-            .map(
-                |(argument, held)| match argument.layers_collapsed_onto_a_shared_reference() {
-                    Some(references) => ChangedHoldings::new(held, changes)
-                        .by(CollapsedOntoOneReference { references }),
-                    None => held,
-                },
-            )
+            .zip(&self.passings)
+            .zip(evaluated)
+            .map(|((argument, passing), held)| {
+                passing.held(PassedArgument::new(argument, held, self.rules), changes)
+            })
             .collect()
     }
 
@@ -65,7 +67,7 @@ impl<'w> ArgumentValues<'w> {
             .zip(&self.passings)
             .zip(held)
             .map(|((argument, passing), held)| {
-                let passed = passing.pass(PassedArgument::new(argument, held), lender);
+                let passed = passing.pass(PassedArgument::new(argument, held, self.rules), lender);
                 lender.receive(&passed.all(), argument.value.span);
                 passed
             })

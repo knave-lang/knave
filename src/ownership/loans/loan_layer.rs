@@ -1,4 +1,5 @@
 use super::depth_set::DepthSet;
+use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
 use super::shape_id::ShapeId;
 
@@ -10,9 +11,9 @@ pub struct LoanLayer {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct ShapedLayer {
-    shape: ShapeId,
-    offset: isize,
+pub struct ShapedLayer {
+    pub shape: ShapeId,
+    pub offset: isize,
 }
 
 impl LoanLayer {
@@ -34,12 +35,8 @@ impl LoanLayer {
         self.depths
     }
 
-    pub fn shape(self) -> Option<ShapeId> {
-        self.shape.map(|shaped| shaped.shape)
-    }
-
-    pub fn offset(self) -> isize {
-        self.shape.map_or(0, |shaped| shaped.offset)
+    pub fn shape(self) -> Option<ShapedLayer> {
+        self.shape
     }
 
     pub fn of_a_value_without(self, absent_references: usize) -> Self {
@@ -52,6 +49,16 @@ impl LoanLayer {
     pub fn collapsed(self, references: usize) -> Option<Self> {
         let present = references.saturating_sub(self.absent_references);
         (0..present).try_fold(self.of_a_value_without(0), |layer, _| layer.shifted(-1))
+    }
+
+    pub fn placed(self, placement: LayerPlacement) -> Option<Self> {
+        let depths = self
+            .depths
+            .depths()
+            .filter(|depth| placement.keeps(*depth))
+            .map(DepthSet::from)
+            .fold(DepthSet::default(), DepthSet::union);
+        Self { depths, ..self }.shifted(placement.offset())
     }
 
     pub fn shifted(self, offset: isize) -> Option<Self> {
@@ -117,7 +124,13 @@ mod tests {
     fn a_layer_shifted_past_every_layer_loses_its_shape() {
         let every_depth = DepthSet::at_or_beneath(LoanDepth::TOP);
         let shaped = LoanLayer::shaped(ShapeId::at(0), every_depth);
-        assert_eq!(shaped.shifted(3).map(LoanLayer::offset), Some(3));
+        assert_eq!(
+            shaped
+                .shifted(3)
+                .and_then(LoanLayer::shape)
+                .map(|kept| kept.offset),
+            Some(3)
+        );
         let past = shaped.shifted(16);
         assert_eq!(past, Some(LoanLayer::from(LoanDepth::DEEPEST)));
     }

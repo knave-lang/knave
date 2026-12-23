@@ -9,6 +9,7 @@ use super::item_kind::ItemKind;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
+use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
@@ -16,7 +17,9 @@ use super::template::plan_templates::PlanTemplates;
 use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{
+    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram,
+};
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
@@ -31,6 +34,12 @@ pub struct EmitPlan<'p> {
     emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
+}
+
+impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        EmitPlan::definition(self, binding)
+    }
 }
 
 impl<'p> EmitPlan<'p> {
@@ -196,7 +205,7 @@ impl<'p> EmitPlan<'p> {
     fn segments_of(path: &ModulePath) -> Vec<String> {
         path.as_str()
             .split(ModulePath::SEPARATOR)
-            .map(NameMangler::value)
+            .map(ModuleName::of)
             .collect()
     }
 

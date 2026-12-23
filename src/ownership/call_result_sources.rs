@@ -16,9 +16,9 @@ impl<'p> CallResultSources<'p> {
     }
 
     pub fn of<'e>(&self, call: &'e TypedExpr) -> Option<Vec<ResultSource<'e>>> {
-        let PassedCall { callee, arguments } = PassedCall::of(call)?;
-        let ties = self.ties.of(callee)?;
-        let sources = arguments
+        let call = PassedCall::of(call)?;
+        let ties = self.ties.of(call.callee)?;
+        let sources = (call.arguments)
             .iter()
             .enumerate()
             .filter_map(|(position, argument)| {

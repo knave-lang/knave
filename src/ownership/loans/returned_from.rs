@@ -4,6 +4,7 @@ use super::lent_lifetimes::LentLifetimes;
 use super::lent_positions::LentPositions;
 use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
+use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
 use crate::types::{Lifetime, Type};
 
@@ -42,7 +43,7 @@ impl ReturnedFrom<'_> {
         let outliving = OutlivingLifetimes::eliding(Lifetime::Elided, shapes.parts())
             .within(self.parameters.iter().chain([self.result]));
         let mut returned = Vec::new();
-        for shape in shapes.located(layer, self.argument)? {
+        for shape in LocatedShapes::new(shapes).of(layer, self.argument)? {
             let absorbed = AbsorbedLoans::eliding(Lifetime::Elided, shapes.parts())
                 .of(self.parameter, &shape)?;
             for lifetime in absorbed.lifetimes_kept_by(&outliving) {

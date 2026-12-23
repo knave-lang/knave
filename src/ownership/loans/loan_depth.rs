@@ -10,6 +10,10 @@ impl LoanDepth {
         Self(index.min(Self::DEEPEST.0))
     }
 
+    pub fn first_kept_by(offset: isize) -> Self {
+        Self::at(offset.min(0).unsigned_abs())
+    }
+
     pub fn shifted(self, offset: isize) -> Option<Self> {
         match self {
             Self::DEEPEST => Some(self),

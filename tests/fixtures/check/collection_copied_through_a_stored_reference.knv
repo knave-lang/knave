@@ -1,0 +1,35 @@
+(defstruct garage
+  :makes (vec str))
+
+(defstruct lot
+  :garage (ref garage))
+
+(defn makes-of-a-lot ()
+  (let (garage (->garage (vec "Leaf"))
+        lot (->lot (ref garage)))
+    (clone (:makes (:garage lot)))))
+
+(defn makes-of-a-shared-lot ()
+  (let (garage (->garage (vec "Leaf"))
+        lot (->lot (ref garage))
+        shared (ref lot)
+        inner (:garage shared))
+    (clone (:makes inner))))
+
+(defn makes-of-a-listed-lot ()
+  (let (garage (->garage (vec "Leaf"))
+        lots (vec (->lot (ref garage))))
+    (clone (:makes (:garage (at lots 0))))))
+
+(defn makes-kept ()
+  (let (garage (->garage (vec "Leaf"))
+        lot (->lot (ref garage))
+        makes (clone (:makes (:garage lot))))
+    (push! (:makes garage) "Ariya")
+    (println (len makes))))
+
+(defn main ()
+  (println (len (makes-of-a-lot))
+           (len (makes-of-a-shared-lot))
+           (len (makes-of-a-listed-lot)))
+  (makes-kept))

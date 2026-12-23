@@ -115,13 +115,6 @@ impl Type {
         }
     }
 
-    pub fn is_generic_behind_shared_references(&self) -> bool {
-        match self {
-            Type::Ref(_, referent) => referent.is_generic_behind_shared_references(),
-            other => matches!(other, Type::Generic(_)),
-        }
-    }
-
     pub fn holds_outside_references(&self, held: &Type) -> bool {
         match self {
             found if found == held => true,

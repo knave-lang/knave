@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::{BindingId, StructDerives};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{InPlaceChanges, OwnershipGate};
+use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
@@ -59,6 +59,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     graph: DefinitionGraph<'a>,
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
+    postponed: PostponedErrors,
     pinning: Pinning,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -72,7 +73,7 @@ struct DefaultingRule {
 
 struct CheckedProgram {
     program: TypedProgram,
-    inferred_copies: InferredCopies,
+    ownership: OwnershipVerdict,
     instantiations: InstantiationReport,
     defaulting: DefaultingRule,
 }
@@ -84,6 +85,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             graph: DefinitionGraph::of(program),
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
+            postponed: PostponedErrors::default(),
             pinning: Pinning::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -95,7 +97,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let last = self.finish(first)?;
         let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
-        Ok(typed)
+        self.without_postponed_errors(typed)
+    }
+
+    fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        if self.postponed.is_empty() {
+            return Ok(typed);
+        }
+        Err(self.postponed.joined_to(typed.warnings))
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
@@ -134,7 +143,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn learn_from(&mut self, first: &CheckedProgram) {
         self.blocked = Self::inferred_copy_changed(&first.program);
-        self.inferred_copies = first.inferred_copies.clone();
+        self.inferred_copies = first.ownership.inferred_copies.clone();
         self.pinning.extend(Pinning::of(&first.instantiations));
     }
 
@@ -199,11 +208,13 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
+                self.postponed = std::mem::take(&mut self.postponed)
+                    .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
                 Ok(checked)
             }
             Err(mut diagnostics) => {
                 diagnostics.extend(self.program.warnings.clone());
-                Err(diagnostics)
+                Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
         }
     }
@@ -214,10 +225,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         typed.ownership.single_instantiations =
             Self::single_instantiations(&instantiations, &typed);
-        let inferred_copies = Self::check_ownership(&mut typed)?;
+        let ownership = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
-            inferred_copies,
+            ownership,
             instantiations,
             defaulting,
         })
@@ -251,11 +262,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         )
     }
 
-    fn check_ownership(typed: &mut TypedProgram) -> Result<InferredCopies, Diagnostics> {
+    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::inferred_copies(typed) {
-            Ok(inferred_copies) if diagnostics.is_empty() => return Ok(inferred_copies),
-            Ok(_) => {}
+        match Gate::verdict(typed) {
+            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+            Ok(verdict) => diagnostics.extend(verdict.postponed),
             Err(ownership_errors) => diagnostics.extend(ownership_errors),
         }
         diagnostics.extend(std::mem::take(&mut typed.warnings));

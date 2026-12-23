@@ -1,3 +1,4 @@
+use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::point_id::PointId;
@@ -20,14 +21,15 @@ impl Walked {
         Self { end, held }
     }
 
-    pub fn copied_out_of(self, owner: &TypedExpr) -> Self {
-        let held =
-            (0..owner.ty.depth_of_references_and_muts()).fold(self.held, |held, _| held.referent());
-        Self::holding(self.end, held)
+    pub fn beneath(self, layers: usize) -> Self {
+        Self {
+            held: CrossedLayers::from(layers).dropped_from(self.held),
+            ..self
+        }
     }
 
-    pub fn lent_as_temporary<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {
+    pub fn beside_a_loan_of<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {
         let lent = lender.lend_temporary(value);
-        Self::holding(self.end, self.held.within().merged(lent))
+        Self::holding(self.end, self.held.merged(lent))
     }
 }

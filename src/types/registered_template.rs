@@ -28,7 +28,8 @@ impl RegisteredTemplate {
     }
 
     pub fn widen(&mut self, ties: Option<TemplateTies>) {
-        self.ties = TemplateTies::widened(self.ties.take(), ties);
+        let known = self.ties.take();
+        self.ties = known.zip(ties).map(|(known, ties)| known | ties);
     }
 
     pub fn read<T>(
@@ -93,5 +94,12 @@ mod tests {
             RegisteredTemplate::declared(&Rc::from("{0}"), Some(TemplateTies::new(&[0], &[])));
         template.widen(Some(TemplateTies::new(&[], &[0])));
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
+    }
+    #[test]
+    fn a_template_unsettled_at_one_type_is_unsettled() {
+        let mut template =
+            RegisteredTemplate::synthetic(&Rc::from(SyntheticTemplate::LOOK_UP.text()));
+        template.widen(None);
+        assert_eq!(RegisteredFixture::ties_read(&template), Some(None));
     }
 }

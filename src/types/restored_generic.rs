@@ -78,6 +78,13 @@ mod tests {
     }
 
     #[test]
+    fn a_type_of_another_shape_keeps_its_parts() {
+        let implemented = Restoration::named(vec![Restoration::CONCRETE]);
+        let declared = Type::shared(Restoration::generic());
+        assert_eq!(Restoration::restored(&declared, &implemented), implemented);
+    }
+
+    #[test]
     fn a_part_that_the_declaration_lacks_stays() {
         let implemented = Restoration::named(vec![Restoration::CONCRETE, Type::unit()]);
         let declared = Restoration::named(vec![Restoration::generic()]);

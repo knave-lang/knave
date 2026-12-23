@@ -13,7 +13,7 @@ pub struct KnownClosure<'w> {
     pub parameters: ParameterLifetimes,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ParameterLifetimes {
     Separate,
     Shared,

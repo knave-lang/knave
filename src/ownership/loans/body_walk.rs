@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::argument_rules::ArgumentRules;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
@@ -23,6 +25,7 @@ use super::loop_walk::LoopWalk;
 use super::matched_value::MatchedValue;
 use super::point_id::PointId;
 use super::probed_value::ProbedValue;
+use super::remembered_reads::RememberedReads;
 use super::walk_rules::WalkRules;
 use super::walked::Walked;
 use crate::types::{
@@ -37,6 +40,7 @@ pub struct BodyWalk<'w> {
     closures: Vec<Closure<'w>>,
     bound_closures: BoundClosures<'w>,
     followed_calls: Option<FollowedCalls>,
+    remembered_reads: Rc<RememberedReads>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -52,6 +56,7 @@ impl<'w> BodyWalk<'w> {
             closures: Vec::new(),
             bound_closures: BoundClosures::default(),
             followed_calls: None,
+            remembered_reads: Rc::default(),
         }
     }
 
@@ -173,6 +178,7 @@ impl<'w> BodyWalk<'w> {
         let mut walk = Self {
             bound_closures: self.bound_closures.clone(),
             followed_calls: Some(FollowedCalls::default()),
+            remembered_reads: Rc::clone(&self.remembered_reads),
             ..Self::holding(self.rules, self.holding)
         };
         let probes = walk
@@ -309,7 +315,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         match self.bound_closures.closures_of(callback) {
             Some(closures) => closures
                 .into_iter()
-                .map(|closure| self.closure_reads(closure))
+                .map(|closure| {
+                    self.remembered_reads
+                        .of(closure, || self.closure_reads(closure))
+                })
                 .fold(ItemReads::default(), ItemReads::merged),
             None => FunctionReads::new(self.rules).of(callback),
         }

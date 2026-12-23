@@ -10,7 +10,7 @@ use super::loan_depth::LoanDepth;
 use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ItemReads {
     moves: ItemMoves,
     captured: CapturedReads,

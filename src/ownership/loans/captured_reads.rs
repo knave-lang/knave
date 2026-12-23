@@ -11,7 +11,7 @@ use super::layer_changes::LayerChanges;
 use super::point_id::PointId;
 use crate::core::BindingId;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct CapturedReads {
     values: BTreeMap<BindingId, ItemMoves>,
     places: Vec<CapturedPlace>,

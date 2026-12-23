@@ -35,6 +35,7 @@ mod ratchet;
 mod ratchet_gate;
 mod reduction_arguments;
 mod release;
+mod renames;
 mod revision_tree;
 mod rise_approvals;
 mod source_file;

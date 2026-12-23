@@ -76,7 +76,9 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 - its count rose since the merge base
 - it was within the limit at the merge base
-- it did not exist at the merge base, which includes a subject that a rename or a move created
+- it did not exist at the merge base
+
+**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
 
 A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request lets the subject pass. One trailer MAY list several subjects of one limit. The step's message names `<limit>` and gives the trailer line. If the step fails on a subject, stop and report the subject to the project owner. NEVER add a `Rise-Accepted:` trailer before the project owner approves the rise.
 

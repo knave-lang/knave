@@ -1,7 +1,7 @@
-use super::dropped_value::DroppedValue;
-use super::loans::{KeptLoan, LentTemporaryValue, LoanHolder, StoredPlace};
+use super::loans::{Keeper, KeptBorrow, KeptLoan, LentPlace, LentTemporaryValue, YieldingForm};
 use crate::core::BindingArena;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::source::Span;
 
 pub struct OutlivedValueProblems<'b> {
     bindings: &'b BindingArena,
@@ -23,39 +23,70 @@ impl<'b> OutlivedValueProblems<'b> {
         Self::explained(error, temporary)
     }
 
-    pub fn kept(&self, kept: &KeptLoan) -> Diagnostic {
-        let keeper = self.keeper(kept.holder);
+    pub fn kept(&self, kept: &KeptLoan<'_>) -> Diagnostic {
+        match kept.lent {
+            KeptBorrow::Temporary(temporary) => self.kept_temporary(temporary, kept.keeper),
+            KeptBorrow::Argument { stored, parameter } => {
+                self.kept_argument(stored, parameter, kept.keeper)
+            }
+            KeptBorrow::Local { place, owner, .. } => self.kept_local(place, owner, kept.keeper),
+        }
+    }
+
+    fn kept_temporary(&self, temporary: LentTemporaryValue, keeper: Keeper) -> Diagnostic {
+        let keeper = self.named(keeper);
         let error = Diagnostic::error(
             DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
             format!("{keeper} keeps a borrow of a temporary"),
             Label::new(
-                kept.temporary.built,
+                temporary.built,
                 format!("this temporary is dropped while {keeper} still borrows it"),
             ),
         );
-        Self::explained(error, kept.temporary)
+        Self::explained(error, temporary)
     }
 
-    pub fn stored(&self, stored: &StoredPlace<'_>, dropped: &DroppedValue) -> Diagnostic {
-        let target = self.bindings.get(stored.target).name();
+    fn kept_local(&self, place: LentPlace<'_>, owner: Span, keeper: Keeper) -> Diagnostic {
+        let keeper = self.named(keeper);
         Diagnostic::error(
             DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
-            format!("`{target}` keeps a borrow of a local value"),
+            format!("{keeper} keeps a borrow of a local value"),
             Label::new(
-                stored.place.span(),
-                format!("this value is dropped while `{target}` still borrows it"),
+                place.span(),
+                format!("this value is dropped while {keeper} still borrows it"),
             ),
         )
-        .with_label(Label::new(dropped.span(), "this owns the value"))
+        .with_label(Label::new(owner, "this owns the value"))
         .with_help(format!(
-            "store a copy with `(clone ...)`, so `{target}` owns its values"
+            "store a copy with `(clone ...)`, so {keeper} owns its values"
         ))
     }
 
-    fn keeper(&self, holder: LoanHolder) -> String {
-        match holder.value() {
-            Some(value) => format!("`{}`", self.bindings.get(value).name()),
-            None => "the loop's result".to_string(),
+    fn kept_argument(&self, stored: Span, parameter: Span, keeper: Keeper) -> Diagnostic {
+        let keeper = self.named(keeper);
+        Diagnostic::error(
+            DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
+            format!("{keeper} keeps a borrow of a closure's argument"),
+            Label::new(
+                stored,
+                format!("{keeper} still holds this borrow after the closure returns"),
+            ),
+        )
+        .with_label(Label::new(
+            parameter,
+            "the closure borrows this argument only while it runs",
+        ))
+        .with_help(format!(
+            "store a copy with `(clone ...)`, so {keeper} owns its values"
+        ))
+    }
+
+    fn named(&self, keeper: Keeper) -> String {
+        match keeper {
+            Keeper::Value(value) => format!("`{}`", self.bindings.get(value).name()),
+            Keeper::Form(YieldingForm::Block) => "the block's result".to_string(),
+            Keeper::Form(YieldingForm::Branch) => "the branch's result".to_string(),
+            Keeper::Form(YieldingForm::Loop) => "the loop's result".to_string(),
         }
     }
 

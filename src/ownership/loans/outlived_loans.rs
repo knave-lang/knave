@@ -1,8 +1,10 @@
+use super::overwrite::Overwrite;
+use super::scope_end::ScopeEnd;
 use super::stored_holdings::StoredHoldings;
-use super::temporary_drop::TemporaryDrop;
 
 #[derive(Default)]
 pub struct OutlivedLoans {
-    pub drops: Vec<TemporaryDrop>,
+    pub ends: Vec<ScopeEnd>,
     pub stored: Vec<StoredHoldings>,
+    pub overwritten: Vec<Overwrite>,
 }

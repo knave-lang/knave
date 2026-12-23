@@ -1,5 +1,5 @@
+use super::drop_scope::ScopeStart;
 use super::point_id::PointId;
-use super::temporary_scope::ScopeStart;
 use crate::types::TypedBinder;
 
 #[derive(Default)]
@@ -31,8 +31,8 @@ impl<'w> LoopHeads<'w> {
 #[cfg(test)]
 mod tests {
     use super::{LoopHead, LoopHeads};
+    use crate::ownership::loans::drop_scope::ScopeStart;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::temporary_scope::ScopeStart;
 
     struct HeadFixture;
 

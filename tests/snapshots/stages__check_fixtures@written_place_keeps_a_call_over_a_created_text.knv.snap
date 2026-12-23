@@ -1,0 +1,50 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_place_keeps_a_call_over_a_created_text.knv
+---
+error[L0520]: `v` keeps a borrow of a temporary
+  --> check/written_place_keeps_a_call_over_a_created_text.knv:15:41
+   |
+15 |         (->view :text (larger (:make c) (str "Zed"))
+   |                        ------           ^^^^^^^^^^^ this temporary is dropped while `v` still borrows it
+   |                        |
+   |                        the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `best` keeps a borrow of a local value
+  --> check/written_place_keeps_a_call_over_a_created_text.knv:23:35
+   |
+21 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+22 |     (set! best
+23 |           (some (larger (:make c) other))))
+   |                                   ^^^^^ this value is dropped while `best` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `best` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `makes` keeps a borrow of a temporary
+  --> check/written_place_keeps_a_call_over_a_created_text.knv:30:27
+   |
+30 |         (larger (:make c) (str "Zed")))
+   |          ------           ^^^^^^^^^^^ this temporary is dropped while `makes` still borrows it
+   |          |
+   |          the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `makes` keeps a borrow of a local value
+  --> check/written_place_keeps_a_call_over_a_created_text.knv:37:40
+   |
+35 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+36 |     (let (changed (mut makes))
+37 |       (push! changed (larger (:make c) other))))
+   |                                        ^^^^^ this value is dropped while `makes` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `makes` owns its values
+   = note: run `knave doc L0520` for an explanation

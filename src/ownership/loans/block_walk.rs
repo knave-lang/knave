@@ -1,0 +1,138 @@
+use super::drop_scope::{ScopeLocal, ScopeStart};
+use super::expression_walk::ExpressionWalk;
+use super::point_id::PointId;
+use super::result_spans::ResultSpans;
+use super::scope_end::{Yielding, YieldingForm};
+use super::walked::Walked;
+use crate::types::owners::{LiftedOwners, OwnerLifting};
+use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind};
+
+pub struct BlockWalk<'c, 'w> {
+    walk: &'c mut dyn ExpressionWalk<'w>,
+}
+
+impl<'c, 'w> BlockWalk<'c, 'w> {
+    pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
+        Self { walk }
+    }
+
+    pub fn nested(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        let value = self.items(block, at);
+        let yielding = Yielding {
+            tail: block.tail(),
+            form: YieldingForm::Block,
+        };
+        (self.walk.builder().scopes()).end_yielding(start, value, yielding)
+    }
+
+    pub fn arm(
+        mut self,
+        binders: &[&'w TypedBinder],
+        block: &'w TypedBlock,
+        at: PointId,
+    ) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        for binder in binders {
+            self.declare(binder);
+        }
+        let value = self.items(block, at);
+        let yielding = Yielding {
+            tail: block.tail(),
+            form: YieldingForm::Branch,
+        };
+        (self.walk.builder().scopes()).end_yielding(start, value, yielding)
+    }
+
+    pub fn branch(self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        let walked = self.walk.expr(value, at);
+        let yielding = Yielding {
+            tail: Some(value),
+            form: YieldingForm::Branch,
+        };
+        (self.walk.builder().scopes()).end_yielding(start, walked, yielding)
+    }
+
+    pub fn items(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        block
+            .items
+            .iter()
+            .fold(Walked::at(at), |walked, item| match item {
+                TypedBodyItem::Let(binder, value) => self.bound(binder, value, walked.end),
+                TypedBodyItem::Expr(value) if block.ends_with(value) => {
+                    self.tail(value, walked.end)
+                }
+                TypedBodyItem::Expr(value) => self.statement(value, walked.end),
+            })
+    }
+
+    fn bound(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr, at: PointId) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        let read = self.walk.expr(value, at);
+        if let TypedExprKind::Fn(lambda) = &value.kind {
+            self.walk.name_closure(lambda);
+        }
+        let bound = self.walk.moved_after(read, value);
+        let builder = self.walk.builder();
+        builder.define(bound.end, binder, &bound.held);
+        let end = builder.scopes().end(start, bound.end);
+        if self.ended_since(start) {
+            let owners = OwnerLifting::from(self.walk.rules()).for_binding(value);
+            self.keep(start, &owners);
+        }
+        let local = ScopeLocal::of(binder, self.walk.rules()).built_at(value.span);
+        self.walk.builder().scopes().declare(local);
+        Walked::at(end)
+    }
+
+    fn statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        let walked = self.walk.expr(value, at);
+        let end = self.walk.builder().scopes().end(start, walked.end);
+        if self.ended_since(start) {
+            let owners = OwnerLifting::from(self.walk.rules()).for_statement(value);
+            self.keep(start, &owners);
+            self.discard(start, value);
+        }
+        Walked::at(end)
+    }
+
+    fn tail(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let start = self.walk.builder().scopes().start();
+        let walked = self.walk.expr(value, at);
+        if self.ended_since(start) {
+            let owners = OwnerLifting::from(self.walk.rules()).for_statement(value);
+            self.keep(start, &owners);
+        }
+        walked
+    }
+
+    fn declare(&mut self, binder: &TypedBinder) {
+        let local = ScopeLocal::of(binder, self.walk.rules());
+        self.walk.builder().scopes().declare(local);
+    }
+
+    fn ended_since(&mut self, start: ScopeStart) -> bool {
+        self.walk.builder().scopes().outlived().ends.len() > start.ends
+    }
+
+    fn keep(&mut self, start: ScopeStart, owners: &LiftedOwners<'_, 'w>) {
+        let mut scopes = self.walk.builder().scopes();
+        for end in &mut scopes.outlived().ends[start.ends..] {
+            end.keep_lifted(owners);
+        }
+        for binder in owners.locals() {
+            self.declare(binder);
+        }
+    }
+
+    fn discard(&mut self, start: ScopeStart, value: &TypedExpr) {
+        let results = ResultSpans::of(value);
+        let mut scopes = self.walk.builder().scopes();
+        for end in &mut scopes.outlived().ends[start.ends..] {
+            end.yielded
+                .take_if(|yielded| results.contain(yielded.written_at));
+        }
+    }
+}

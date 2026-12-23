@@ -2,9 +2,12 @@ use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
+use super::closure::Closure;
 use super::escaping_loans::EscapingLoans;
+use super::keeper::Keeper;
+use super::kept_loan::{KeptBorrow, KeptLoan};
 use super::labeled_spans::LabeledSpans;
-use super::loan_reports::LoanReports;
+use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -20,6 +23,31 @@ pub struct LoanConflicts<'p> {
     rules: LoanRules<'p>,
 }
 
+#[derive(Clone, Copy)]
+struct CheckedBody<'p> {
+    lambda: &'p TypedLambda,
+    owner: ParameterOwner,
+    is_named_closure: bool,
+}
+
+impl<'p> CheckedBody<'p> {
+    fn of_function(lambda: &'p TypedLambda) -> Self {
+        Self {
+            lambda,
+            owner: ParameterOwner::Function,
+            is_named_closure: false,
+        }
+    }
+
+    fn of_closure(closure: &Closure<'p>) -> Self {
+        Self {
+            lambda: closure.lambda(),
+            owner: ParameterOwner::Closure,
+            is_named_closure: closure.is_named(),
+        }
+    }
+}
+
 impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
@@ -30,7 +58,7 @@ impl<'p> LoanConflicts<'p> {
 
     pub fn check(&self, labeled: &LabeledSpans) -> LoanReports {
         self.user_functions()
-            .map(|lambda| self.body_reports(lambda, ParameterOwner::Function, labeled))
+            .map(|lambda| self.body_reports(CheckedBody::of_function(lambda), labeled))
             .fold(LoanReports::default(), LoanReports::merged)
             .reported_once()
     }
@@ -47,13 +75,8 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_reports(
-        &self,
-        lambda: &'p TypedLambda,
-        owner: ParameterOwner,
-        labeled: &LabeledSpans,
-    ) -> LoanReports {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+    fn body_reports(&self, body: CheckedBody<'p>, labeled: &LabeledSpans) -> LoanReports {
+        let facts = BodyWalk::new(&self.rules).walk(body.lambda);
         let mut pairs = FxHashSet::default();
         let mut conflicts: Vec<Diagnostic> = facts
             .conflicts()
@@ -62,28 +85,55 @@ impl<'p> LoanConflicts<'p> {
             .filter(|conflict| pairs.insert(conflict.spans()))
             .map(|conflict| conflict.diagnostic(&self.program.bindings))
             .collect();
-        let owned = OwnedValues::new(lambda, owner);
+        let owned = OwnedValues::new(body.lambda, body.owner);
         conflicts.extend(EscapingLoans::new(&facts, owned).diagnostics(labeled));
         let reports = LoanReports {
             conflicts,
             dropped_values: self.dropped_values(&facts, owned),
         };
+        let reports = reports.merged(self.kept_arguments(&facts, body));
         (facts.closures().iter())
-            .map(|closure| self.body_reports(closure.lambda(), ParameterOwner::Closure, labeled))
+            .map(|closure| self.body_reports(CheckedBody::of_closure(closure), labeled))
             .fold(reports, LoanReports::merged)
     }
 
-    fn dropped_values(&self, facts: &BodyFacts<'_>, owned: OwnedValues<'_>) -> Vec<Diagnostic> {
+    fn kept_arguments(&self, facts: &BodyFacts<'_>, body: CheckedBody<'p>) -> LoanReports {
+        if !body.is_named_closure {
+            return LoanReports::default();
+        }
+        let problems = OutlivedValueProblems::new(&self.program.bindings);
+        let kept = facts.outliving().arguments_stored_outside(body.lambda);
+        LoanReports {
+            conflicts: Vec::new(),
+            dropped_values: (kept.iter())
+                .map(|kept| DroppedValueReport::from(problems.kept(kept)))
+                .collect(),
+        }
+    }
+
+    fn dropped_values(
+        &self,
+        facts: &BodyFacts<'_>,
+        owned: OwnedValues<'_>,
+    ) -> Vec<DroppedValueReport> {
         let problems = OutlivedValueProblems::new(&self.program.bindings);
         let outliving = facts.outliving();
         let returned = outliving.returned_temporaries().into_iter();
-        let kept = outliving.kept_temporaries().into_iter();
-        let stored = outliving.places_stored_outside().into_iter();
-        (returned.map(|temporary| problems.returned(temporary)))
-            .chain(kept.map(|kept| problems.kept(&kept)))
-            .chain(stored.filter_map(|stored| {
-                let dropped = owned.of(stored.place.root())?;
-                Some(problems.stored(&stored, &dropped))
+        let kept = outliving.kept_loans().into_iter();
+        let stored = (outliving.places_stored_outside().into_iter()).filter_map(|stored| {
+            Some(KeptLoan {
+                lent: KeptBorrow::Local {
+                    place: stored.place,
+                    owner: owned.of(stored.place.root())?.span(),
+                    built_at: None,
+                },
+                keeper: Keeper::Value(stored.target),
+            })
+        });
+        (returned.map(|temporary| DroppedValueReport::from(problems.returned(temporary))))
+            .chain(kept.chain(stored).map(|kept| DroppedValueReport {
+                diagnostic: problems.kept(&kept),
+                built_at: kept.built_at(),
             }))
             .collect()
     }

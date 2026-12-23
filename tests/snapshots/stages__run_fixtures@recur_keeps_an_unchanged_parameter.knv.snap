@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recur_keeps_an_unchanged_parameter.knv
+---
+1

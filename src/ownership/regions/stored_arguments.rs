@@ -72,6 +72,34 @@ impl<'t> StoredArguments<'t> {
             .collect()
     }
 
+    pub fn stores_of_items(&self, program: &TypedProgram) -> Vec<Store> {
+        let mut stores = self.stores(program);
+        for (target, parameter) in self.parameters.iter().enumerate() {
+            if let Type::Mut(_, referent) = parameter
+                && let Type::Named(_, items) = referent.as_ref()
+            {
+                let borrowing: Vec<&Type> = (items.iter())
+                    .filter(|item| program.type_holds_borrow(item))
+                    .collect();
+                stores.extend(self.item_stores_into(target, &borrowing));
+            }
+        }
+        stores
+    }
+
+    fn item_stores_into(&self, target: usize, items: &[&Type]) -> Vec<Store> {
+        (self.parameters.iter().enumerate())
+            .filter(|(value, stored)| {
+                *value != target
+                    && matches!(stored, Type::Named(..))
+                    && items
+                        .iter()
+                        .any(|item| stored.contains(item) && *item != *stored)
+            })
+            .map(|(value, _)| Store { target, value })
+            .collect()
+    }
+
     fn stores_into(&self, program: &TypedProgram, target: usize, parameter: &Type) -> Vec<Store> {
         let Type::Mut(_, referent) = parameter else {
             return Vec::new();

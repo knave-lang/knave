@@ -1,0 +1,10 @@
+(defn main ()
+  (local first-year 1)
+  (loop (turns 3
+         year 5
+         years (vec (ref first-year)))
+    (if (> turns 0)
+      (recur (- turns 1)
+             year
+             (vec (ref year)))
+      (println (len years)))))

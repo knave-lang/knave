@@ -4,7 +4,7 @@ use super::held_value::HeldValue;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
+use super::loan_place::{LoanPlace, RootTie};
 use super::loan_rules::LoanRules;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -34,9 +34,6 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn held_references(&self) -> Holdings {
-        if !self.is_move_closure() {
-            return Holdings::default();
-        }
         let own = LocalDefinitions::default().of(self.lambda);
         (CaptureUses::in_body_of(self.lambda).into_iter())
             .filter(|captured| !own.contains(&captured.place.root()))
@@ -53,6 +50,20 @@ impl<'w> ClosureCaptures<'w> {
         }
         let root = Holdings::from(HeldValue::of(captured.place.root()));
         self.rules.stored_references().held_by(captured.read, root)
+    }
+
+    fn reborrows(&self, captured: &CaptureUse<'_>) -> bool {
+        captured.read.ty.is_reference()
+            && (captured.reader).is_some_and(|reader| {
+                PassedCall::of(reader)
+                    .is_some_and(|call| self.passes_a_reference_on(&call, captured))
+            })
+    }
+
+    fn passes_a_reference_on(&self, call: &PassedCall<'_>, captured: &CaptureUse<'_>) -> bool {
+        (call.arguments.iter())
+            .position(|argument| std::ptr::eq(&raw const argument.value, captured.read))
+            .is_some_and(|position| self.rules.ties().reborrows(call.callee, position))
     }
 
     fn reads_a_field(&self, reader: &TypedExpr) -> bool {
@@ -103,6 +114,10 @@ impl<'w> ClosureCaptures<'w> {
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
             .filter(|captured| copied.contains(&captured.place.root()))
+            .map(|captured| CaptureUse {
+                place: captured.place.tied(RootTie::Outlives),
+                ..captured
+            })
             .collect()
     }
 
@@ -113,6 +128,14 @@ impl<'w> ClosureCaptures<'w> {
             .filter(|captured| {
                 let root = captured.place.root();
                 !own.contains(&root) && !self.moves(root)
+            })
+            .map(|captured| CaptureUse {
+                place: if self.reborrows(&captured) {
+                    captured.place.tied(RootTie::Outlives)
+                } else {
+                    captured.place.tied(RootTie::Captured)
+                },
+                ..captured
             })
             .collect()
     }

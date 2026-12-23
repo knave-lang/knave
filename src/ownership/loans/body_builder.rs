@@ -2,14 +2,17 @@ use super::body_facts::BodyFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drop_scope::{DropScope, ScopeLocal, ScopeParts};
+use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lender::Lender;
+use super::lending::Lending;
+use super::lent_place::LentPlace;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::outlived_loans::OutlivedLoans;
 use super::point_id::PointId;
-use super::temporary_scope::TemporaryScope;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 use crate::source::Span;
@@ -21,6 +24,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
+    locals: Vec<ScopeLocal>,
     outlived: OutlivedLoans,
 }
 
@@ -48,12 +52,17 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn temporaries(&mut self) -> TemporaryScope<'_> {
-        TemporaryScope::new(&mut self.graph, &self.loans, &mut self.outlived)
+    pub fn scopes(&mut self) -> DropScope<'_> {
+        DropScope::new(ScopeParts {
+            graph: &mut self.graph,
+            loans: &self.loans,
+            locals: &mut self.locals,
+            outlived: &mut self.outlived,
+        })
     }
 
     pub fn into_facts(mut self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        self.flow_stored_temporaries();
+        self.flow_stored_values();
         BodyFacts::new(BodyRecord {
             graph: self.graph.finished(),
             loans: self.loans,
@@ -64,11 +73,32 @@ impl<'w> BodyBuilder<'w> {
         })
     }
 
-    fn flow_stored_temporaries(&mut self) {
+    fn flow_stored_values(&mut self) {
         for stored in &self.outlived.stored {
-            let temporaries = self.loans.temporaries_in(&stored.held);
-            self.regions.flow_into(stored.target, &temporaries);
+            self.regions.flow_into(stored.target, &stored.held);
         }
+        self.flow_through_mutable_borrows();
+    }
+
+    fn flow_through_mutable_borrows(&mut self) {
+        for stored in &self.outlived.stored {
+            for changed in self.changed_through(stored.target) {
+                self.regions.flow_into(changed, &stored.held);
+            }
+        }
+    }
+
+    fn changed_through(&self, target: BindingId) -> Vec<BindingId> {
+        let borrowed = self
+            .regions
+            .of_holdings(&Holdings::from(HeldValue::of(target)));
+        (borrowed.into_iter())
+            .filter_map(|loan| self.loans.loan(loan).lending())
+            .map(Lending::lent)
+            .filter(LentPlace::is_mutable)
+            .map(|lent| lent.root())
+            .filter(|root| *root != target)
+            .collect()
     }
 }
 
@@ -83,7 +113,7 @@ mod tests {
         let mut builder = BodyBuilder::default();
         let head = builder.join(&[PointId::ENTRY]);
         assert!(builder.loops().innermost().is_none());
-        let turn = builder.temporaries().start();
+        let turn = builder.scopes().start();
         builder.loops().enter(LoopHead {
             point: head,
             parameters: &[],

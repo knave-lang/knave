@@ -1,0 +1,45 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct view
+  :text (ref string)
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn write-struct (c)
+  (local v
+    (->view :text (ref (:make c)) :year 1))
+  (set! v
+        (->view :text (larger (:make c) (str "Zed"))
+                :year 2))
+  (println (:text v)))
+
+(defn write-option (c)
+  (local best (some (ref (:make c))))
+  (let (other (str "Zed"))
+    (set! best
+          (some (larger (:make c) other))))
+  (println (unwrap best)))
+
+(defn write-map (c)
+  (local makes
+    (hash-map 1 (ref (:make c))))
+  (set! (at makes 1)
+        (larger (:make c) (str "Zed")))
+  (println (len makes)))
+
+(defn write-through (c)
+  (local makes (vec))
+  (let (other (str "Zed"))
+    (let (changed (mut makes))
+      (push! changed (larger (:make c) other))))
+  (println (len makes)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (write-struct c)
+  (write-option c)
+  (write-map c)
+  (write-through c))

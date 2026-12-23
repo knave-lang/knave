@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_binder_keeps_a_call_over_a_created_text.knv
+---
+error[L0520]: `best` keeps a borrow of a temporary
+  --> check/loop_binder_keeps_a_call_over_a_created_text.knv:10:33
+   |
+10 |          best (larger (:make c) (str "Zed")))
+   |                ------           ^^^^^^^^^^^ this temporary is dropped while `best` still borrows it
+   |                |
+   |                the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation

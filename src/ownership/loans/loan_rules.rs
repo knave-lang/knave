@@ -6,6 +6,7 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
+use crate::types::owners::OwnerLifting;
 use crate::types::{CopyRules, Type, TypedProgram};
 
 pub struct LoanRules<'p> {
@@ -57,6 +58,12 @@ impl<'p> LoanRules<'p> {
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
         &self.borrow_holding
+    }
+}
+
+impl<'p> From<&LoanRules<'p>> for OwnerLifting<'p> {
+    fn from(rules: &LoanRules<'p>) -> Self {
+        Self::new(rules.program)
     }
 }
 

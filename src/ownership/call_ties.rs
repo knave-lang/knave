@@ -11,6 +11,10 @@ pub trait CallTies {
         Vec::new()
     }
 
+    fn reborrows(&self, _callee: &TypedExpr, _position: usize) -> bool {
+        true
+    }
+
     fn reads_a_field(&self, _callee: &TypedExpr) -> bool {
         false
     }

@@ -1,12 +1,35 @@
 use rustc_hash::FxHashSet;
 
 use super::labeled_spans::LabeledSpans;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Label};
+use crate::source::Span;
 
 #[derive(Default)]
 pub struct LoanReports {
     pub conflicts: Vec<Diagnostic>,
-    pub dropped_values: Vec<Diagnostic>,
+    pub dropped_values: Vec<DroppedValueReport>,
+}
+
+pub struct DroppedValueReport {
+    pub diagnostic: Diagnostic,
+    pub built_at: Option<Span>,
+}
+
+impl From<Diagnostic> for DroppedValueReport {
+    fn from(diagnostic: Diagnostic) -> Self {
+        Self {
+            diagnostic,
+            built_at: None,
+        }
+    }
+}
+
+impl DroppedValueReport {
+    fn is_explained_by(&self, labeled: &LabeledSpans) -> bool {
+        let mut spans: Vec<Span> = self.diagnostic.labels().map(Label::span).collect();
+        spans.extend(self.built_at);
+        labeled.cover_any(&spans)
+    }
 }
 
 impl LoanReports {
@@ -17,19 +40,17 @@ impl LoanReports {
     }
 
     pub fn reported_once(mut self) -> Self {
-        Self::retain_first_at_each_span(&mut self.conflicts);
-        Self::retain_first_at_each_span(&mut self.dropped_values);
+        let mut conflicts = FxHashSet::default();
+        (self.conflicts).retain(|conflict| conflicts.insert(conflict.primary().span()));
+        let mut dropped = FxHashSet::default();
+        (self.dropped_values).retain(|report| dropped.insert(report.diagnostic.primary().span()));
         self
-    }
-
-    fn retain_first_at_each_span(diagnostics: &mut Vec<Diagnostic>) {
-        let mut reported = FxHashSet::default();
-        diagnostics.retain(|diagnostic| reported.insert(diagnostic.primary().span()));
     }
 
     pub fn unreported_dropped_values(self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
         (self.dropped_values.into_iter())
-            .filter(|diagnostic| !labeled.labels(diagnostic.primary().span()))
+            .filter(|report| !report.is_explained_by(labeled))
+            .map(|report| report.diagnostic)
             .collect()
     }
 }

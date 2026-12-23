@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_call_over_a_local_that_lives_long_enough.knv
+---
+3
+Zed
+Leaf
+Oak
+1
+3
+Leaf

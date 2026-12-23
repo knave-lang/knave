@@ -3,7 +3,7 @@ use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
-use super::loan_place::LoanPlace;
+use super::loan_place::{LoanPlace, RootTie};
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
@@ -115,7 +115,17 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
+        let place = LoanPlace::of(&self.argument.value)?;
+        Some(if self.reborrows() {
+            place.tied(RootTie::Outlives)
+        } else {
+            place
+        })
+    }
+
+    fn reborrows(&self) -> bool {
+        self.argument.value.ty.is_reference()
+            && matches!(self.argument.borrow, Borrow::Reborrow | Borrow::Passthrough)
     }
 
     fn span(&self) -> Span {

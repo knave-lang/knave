@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_stores_its_borrowed_argument.knv
+---
+error[L0520]: `makes` keeps a borrow of a closure's argument
+  --> check/closure_stores_its_borrowed_argument.knv:11:29
+   |
+11 |     (fn (make) (push! makes make)))
+   |          ----               ^^^^ `makes` still holds this borrow after the closure returns
+   |          |
+   |          the closure borrows this argument only while it runs
+   |
+   = help: store a copy with `(clone ...)`, so `makes` owns its values
+   = note: run `knave doc L0520` for an explanation

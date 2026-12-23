@@ -1,0 +1,64 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct view
+  :text (ref string)
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn add-all! (items added) (extend! items added))
+
+(defn collected (c own)
+  (local makes (vec))
+  (push! makes (larger (:make c) own))
+  (extend! makes
+           (vec (larger (:make c) own)))
+  (add-all! makes
+            (vec (larger (:make c) own)))
+  (println (len makes)))
+
+(defn rewritten (c)
+  (local v
+    (->view :text (ref (:make c)) :year 1))
+  (let (other (str "Zed"))
+    (set! v
+          (->view :text (larger (:make c) other) :year 2))
+    (println (:text v)))
+  (set! v
+        (->view :text (ref (:make c)) :year 3))
+  (println (:text v)))
+
+(defn looped (c own)
+  (loop (turns 2
+         kept (larger (:make c) own))
+    (if (> turns 0)
+      (recur (- turns 1) kept)
+      (println kept))))
+
+(defn discarded (c)
+  (let (other (str "Zed"))
+    (larger (:make c) other))
+  (println 1))
+
+(defn captured (c own)
+  (local count
+    (let (best (larger (:make c) own))
+      (fn () (len best))))
+  (println (count)))
+
+(defn bound-again (c)
+  (println (let (kept (ref (:make c)))
+             (let (text (ref kept))
+               (larger text (:make c))))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local own (str "Oak"))
+  (collected c (ref own))
+  (rewritten c)
+  (looped c (ref own))
+  (discarded c)
+  (captured c (ref own))
+  (bound-again c))

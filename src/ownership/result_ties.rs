@@ -39,8 +39,15 @@ impl CallTies for ResultTies<'_> {
     fn stores(&self, callee: &TypedExpr) -> Vec<Store> {
         match self.called_function(callee) {
             Some((_, lambda)) => self.stores_of_function(lambda),
-            None => StoredArguments::of(&callee.ty).stores(self.program),
+            None => StoredArguments::of(&callee.ty).stores_of_items(self.program),
         }
+    }
+
+    fn reborrows(&self, callee: &TypedExpr, position: usize) -> bool {
+        let declared = (self.definitions.called_definition(callee))
+            .and_then(|definition| definition.value.ty.parameters()?.get(position));
+        declared.is_some_and(Type::is_reference)
+            || self.program.template_borrows.receives(callee, position)
     }
 
     fn reads_a_field(&self, callee: &TypedExpr) -> bool {

@@ -1,4 +1,3 @@
-use super::holdings::Holdings;
 use super::lending::Lending;
 use super::lent_temporary_value::LentTemporaryValue;
 use super::loan::Loan;
@@ -37,12 +36,8 @@ impl LoanTable {
         &self.temporaries
     }
 
-    pub fn temporaries_in(&self, held: &Holdings) -> Holdings {
-        held.loans()
-            .map(|(_, loan)| loan)
-            .filter(|loan| self.loan(*loan).temporary().is_some())
-            .map(Holdings::from)
-            .fold(Holdings::default(), Holdings::merged)
+    pub fn len(&self) -> usize {
+        self.loans.len()
     }
 
     pub fn lent_roots(&self) -> impl Iterator<Item = (LoanId, BindingId)> + '_ {

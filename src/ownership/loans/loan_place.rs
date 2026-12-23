@@ -3,10 +3,18 @@ use std::rc::Rc;
 use crate::core::{BindingArena, BindingId};
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RootTie {
+    Outlives,
+    Lent,
+    Captured,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoanPlace {
     root: BindingId,
     fields: Vec<Rc<str>>,
+    tie: RootTie,
 }
 
 impl LoanPlace {
@@ -15,7 +23,32 @@ impl LoanPlace {
         Some(Self {
             root: place.root,
             fields: place.path.iter().map(|label| label.name.clone()).collect(),
+            tie: if Self::reads_through_a_reference(expr) {
+                RootTie::Outlives
+            } else {
+                RootTie::Lent
+            },
         })
+    }
+
+    fn reads_through_a_reference(place: &TypedExpr) -> bool {
+        match &place.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                owner.ty.is_reference() || Self::reads_through_a_reference(owner)
+            }
+            _ => false,
+        }
+    }
+
+    pub fn tied(self, tie: RootTie) -> Self {
+        match self.tie {
+            RootTie::Outlives => self,
+            RootTie::Lent | RootTie::Captured => Self { tie, ..self },
+        }
+    }
+
+    pub fn tie(&self) -> RootTie {
+        self.tie
     }
 
     pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {

@@ -12,7 +12,10 @@ use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
-use crate::core::{Access, AutoborrowedReceiver, Conversion, ParsedTemplate, Piece, PieceLiterals};
+use crate::core::{
+    Access, AutoborrowedReceiver, Conversion, ParsedTemplate, Piece, PieceLiterals,
+    TemplatePlaceholders,
+};
 
 pub(super) mod call_layout;
 mod inlined_call;
@@ -358,9 +361,8 @@ impl Template {
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {
-        let order: Vec<usize> = self.parsed.placeholders().collect();
-        let repeated_or_reordered = order.windows(2).any(|pair| pair[0] >= pair[1]);
-        repeated_or_reordered && !places.iter().any(|place| *place)
+        TemplatePlaceholders::of(&self.parsed).are_repeated_or_reordered()
+            && !places.iter().any(|place| *place)
     }
 
     fn inline_with_temporaries(

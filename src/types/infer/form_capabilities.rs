@@ -14,13 +14,13 @@ use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
     CollectionLookups, DeferredKeyBorrows, ExpectedBorrows, ExpectedChild, ExpectedChildTyping,
-    FieldMoves, FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument,
-    IteratorShapes, KeyBorrowCheck, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
-    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
-    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
-    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    FieldMoves, FunctionFrames, GlobalReferences, IteratedArgument, IteratorShapes, KeyBorrowCheck,
+    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
+    MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
+    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
+    SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
+    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
+    Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
@@ -45,7 +45,7 @@ impl ChildTyping for TypeChecker {
     }
 }
 
-impl GuidedChildTyping for TypeChecker {
+impl ExpectedChildTyping for TypeChecker {
     fn type_child_guided_by(
         &mut self,
         child: &Expr,
@@ -56,9 +56,7 @@ impl GuidedChildTyping for TypeChecker {
             FormSelection::of_expected(child, expectation).type_in(checker)
         })
     }
-}
 
-impl ExpectedChildTyping for TypeChecker {
     fn type_child_against(
         &mut self,
         child: &Expr,

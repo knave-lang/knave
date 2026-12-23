@@ -22,6 +22,13 @@ impl<'a, 'b> PossibleCopies<'a, 'b> {
             .is_copy_when(part, |inner| self.answer(inner, root))
     }
 
+    pub(super) fn may_copy_for_some_types(&self, part: &Type, root: BindingId) -> bool {
+        self.copy.is_copy_when(part, |inner| match inner {
+            Type::Generic(_) => Some(true),
+            _ => self.answer(inner, root),
+        })
+    }
+
     fn answer(&self, inner: &Type, root: BindingId) -> Option<bool> {
         match inner {
             Type::Function(..) => Some(!self.bound.is_owned(root)),

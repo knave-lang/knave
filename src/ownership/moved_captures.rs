@@ -10,8 +10,9 @@ use super::owned_bindings::OwnedBindings;
 use super::part_types::PartTypes;
 use super::possible_copies::PossibleCopies;
 use super::typed_part::TypedPart;
+use super::undivided_value::UndividedValue;
 use super::undivided_values::UndividedValues;
-use crate::types::{CopyRules, FieldPlace, Type, TypedExpr, TypedLambda};
+use crate::types::{CopyRules, FieldPlace, Type, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub(super) struct MovedCaptures<'a> {
@@ -93,29 +94,28 @@ impl<'a> MovedCaptures<'a> {
         taken
             .into_iter()
             .map(|taken| {
-                let part = self.captured_whole_or_part(&place, read, taken);
+                let undivided = self.undivided.around_part(&place, read, &taken.path);
+                let part = CapturedPart {
+                    path: Self::moved_path(&place, taken.path, undivided.as_ref()),
+                    undivided,
+                    is_decided: !copies.may_copy_for_some_types(&taken.part_type, place.root),
+                };
                 MovedCapture::new(Rc::clone(&place), read, part)
             })
             .collect()
     }
 
-    fn captured_whole_or_part(
-        &self,
+    fn moved_path(
         place: &FieldPlace,
-        read: &TypedExpr,
-        taken: TypedPart,
-    ) -> CapturedPart {
-        let undivided = self.undivided.around_part(place, read, &taken.path);
+        taken: FieldPath,
+        undivided: Option<&UndividedValue>,
+    ) -> FieldPath {
         let names = place.path.iter().map(|label| label.name.clone());
-        let mut path: FieldPath = names.chain(taken.path).collect();
-        if let Some(value) = &undivided {
+        let mut path: FieldPath = names.chain(taken).collect();
+        if let Some(value) = undivided {
             path.truncate(value.depth);
         }
-        CapturedPart {
-            path,
-            undivided,
-            is_decided: taken.part_type.is_concrete(),
-        }
+        path
     }
 
     fn taken_parts(

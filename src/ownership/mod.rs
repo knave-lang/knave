@@ -351,7 +351,7 @@ impl OwnershipChecker {
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics.distinct(),
-            warnings: ChangingFunctionNames::check(program),
+            warnings: ChangingFunctionNames::check(program).distinct(),
         }
     }
 

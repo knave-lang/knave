@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use rustc_hash::FxHashSet;
+
 use super::destructor_move_problems::{
     BoundPart, DestructorMoveProblems, PartBorrow, UpdatedValue,
 };
@@ -41,17 +43,14 @@ impl DestructorMove<'_> {
 }
 
 impl<'p> DestructorMoves<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
-        Self {
-            rules: DestructorRules::new(program),
-        }
+    pub fn among(program: &'p TypedProgram, destroyed: &'p FxHashSet<BindingId>) -> Option<Self> {
+        (!destroyed.is_empty()).then(|| Self {
+            rules: DestructorRules::new(program, destroyed),
+        })
     }
 
     pub fn check(&self, value: &'p TypedExpr) -> Vec<DestructorMove<'p>> {
         let mut moves = Vec::new();
-        if self.rules.destroyed.is_empty() {
-            return moves;
-        }
         let mut updates = WrittenUpdates::new(UpdateMoves::new(&self.rules));
         self.walk(value, &mut moves, &mut updates);
         moves.extend((updates.all()).filter_map(|update| self.updated_value(update)));
@@ -78,8 +77,8 @@ impl<'p> DestructorMoves<'p> {
         expr: &TypedExpr,
         matched: &'p TypedMatch,
     ) -> Option<DestructorMove<'p>> {
-        let parts = TakenParts::new(self.rules.program, &self.rules.copy, &self.rules.destroyed)
-            .of(matched);
+        let parts =
+            TakenParts::new(self.rules.program, &self.rules.copy, self.rules.destroyed).of(matched);
         let taken = parts.first()?;
         let types: Vec<&Type> = parts.iter().map(|part| &part.binder.ty).collect();
         let part = BoundPart {

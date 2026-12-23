@@ -169,14 +169,14 @@ mod worklist;
 mod written_functions;
 mod written_updates;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, DefinitionTable, InferredCopies, ParameterModes, PendingModeCheck, Pipelines,
-    TypedExprKind, TypedProgram,
+    CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, PendingModeCheck,
+    Pipelines, TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -333,7 +333,8 @@ impl OwnershipChecker {
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        Self::sink_then_mark_closures(program);
+        let destroyed = Destructors::new(program.declarations.traits()).types();
+        Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -347,12 +348,12 @@ impl OwnershipChecker {
         let stored_definitions = StoredDefinitions::of(program);
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
-        let undivided = UndividedValues::of(program);
+        let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let returned_borrows = ReturnedBorrows::new(program);
         let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
-        let moves_out_of_destructors = DestructorMoves::new(program);
+        let moves_out_of_destructors = DestructorMoves::among(program, &destroyed);
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
@@ -379,7 +380,9 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            let refused = moves_out_of_destructors.check(&definition.value);
+            let refused = (moves_out_of_destructors.iter())
+                .flat_map(|moves| moves.check(&definition.value))
+                .collect::<Vec<_>>();
             (report.problems.into_iter())
                 .filter(|problem| !refused.iter().any(|refused| refused.explains(problem)))
                 .map(|problem| causes.explained(problem, &definition.value))
@@ -422,9 +425,9 @@ impl OwnershipChecker {
         }
     }
 
-    fn sink_then_mark_closures(program: &mut TypedProgram) {
+    fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {
         let mut returned = ReturnedClosures::in_program(program);
-        while let Some(sunk) = SunkClosures::among(&returned, program) {
+        while let Some(sunk) = SunkClosures::among(&returned, program, destroyed) {
             sunk.sink(program);
             returned = ReturnedClosures::in_program(program);
         }

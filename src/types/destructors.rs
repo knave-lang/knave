@@ -15,9 +15,24 @@ impl<'a> Destructors<'a> {
     }
 
     pub fn implementations(&self) -> impl Iterator<Item = &'a TypedTraitImpl> {
-        let paths = self.traits.rust_paths();
-        (self.traits.impls().iter())
-            .filter(move |implementation| paths.is_destructor(implementation.trait_binding))
+        let implemented = self.implemented_traits();
+        let candidates = if implemented.is_empty() {
+            &[]
+        } else {
+            self.traits.impls()
+        };
+        (candidates.iter())
+            .filter(move |implementation| implemented.contains(&implementation.trait_binding))
+    }
+
+    pub fn implemented_traits(&self) -> Vec<BindingId> {
+        (self.traits.rust_paths().destructors().iter().copied())
+            .filter(|binding| self.has_rows(*binding))
+            .collect()
+    }
+
+    fn has_rows(&self, binding: BindingId) -> bool {
+        (self.traits.table().get(binding)).is_some_and(|dropping| dropping.rows().get().is_some())
     }
 
     pub fn types(&self) -> FxHashSet<BindingId> {

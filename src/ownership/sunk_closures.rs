@@ -23,10 +23,14 @@ pub struct SunkClosures {
 }
 
 impl SunkClosures {
-    pub fn among(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Option<Self> {
+    pub fn among(
+        returned: &ReturnedClosures<'_>,
+        program: &TypedProgram,
+        destroyed: &FxHashSet<BindingId>,
+    ) -> Option<Self> {
         let nesting = returned.nesting();
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        let undivided = UndividedValues::of(program);
+        let undivided = UndividedValues::new(program.declarations.types(), destroyed);
         let definitions = DefinitionTable::of(program);
         let searches = HostSearches {
             program,

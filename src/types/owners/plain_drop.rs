@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, RustDrop};
-use crate::types::{CopyRules, Declarations, EnumDefinition, Type, TypedProgram};
+use crate::types::{CopyRules, Declarations, Destructors, EnumDefinition, Type, TypedProgram};
 
 pub struct PlainDrop<'p> {
     declarations: &'p Declarations,
@@ -20,17 +20,9 @@ impl<'p> PlainDrop<'p> {
         Self {
             declarations,
             copy: CopyRules::new(declarations, &program.generics),
-            dropping_traits: Self::implemented_dropping_traits(declarations),
+            dropping_traits: Destructors::new(declarations.traits()).implemented_traits(),
             answers: RefCell::default(),
         }
-    }
-
-    fn implemented_dropping_traits(declarations: &Declarations) -> Vec<BindingId> {
-        let traits = declarations.traits();
-        let has_rows = |binding: &BindingId| {
-            (traits.table().get(*binding)).is_some_and(|dropping| dropping.rows().get().is_some())
-        };
-        traits.rust_paths().destructors().filter(has_rows).collect()
     }
 
     pub fn is_plain(&self, ty: &Type) -> bool {

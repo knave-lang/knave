@@ -9,18 +9,13 @@ use crate::types::fields::FieldTraits;
 #[derive(Default)]
 pub struct RustTraitPaths {
     recorded: FxHashMap<BindingId, RecordedPath>,
+    destructors: Vec<BindingId>,
     pub(in crate::types) field_traits: FieldTraits,
 }
 
 pub(in crate::types) struct RecordedPath {
     pub(in crate::types) written: Rc<str>,
     pub(in crate::types) resolved: RustTraitPath,
-}
-
-impl RecordedPath {
-    fn is_destructor(&self) -> bool {
-        self.resolved.is(DropTrait::PATH)
-    }
 }
 
 impl RustTraitPaths {
@@ -33,16 +28,11 @@ impl RustTraitPaths {
     }
 
     pub fn is_destructor(&self, binding: BindingId) -> bool {
-        self.recorded
-            .get(&binding)
-            .is_some_and(RecordedPath::is_destructor)
+        self.destructors.contains(&binding)
     }
 
-    pub fn destructors(&self) -> impl Iterator<Item = BindingId> {
-        self.recorded
-            .iter()
-            .filter(|(_, path)| path.is_destructor())
-            .map(|(binding, _)| *binding)
+    pub fn destructors(&self) -> &[BindingId] {
+        &self.destructors
     }
 
     pub(in crate::types) fn recorded(&self, binding: BindingId) -> Option<&RecordedPath> {
@@ -54,6 +44,9 @@ impl RustTraitPaths {
             written: Rc::clone(&declaration.path),
             resolved: declaration.resolved_path.clone(),
         };
+        if recorded.resolved.is(DropTrait::PATH) {
+            self.destructors.push(declaration.binding);
+        }
         self.recorded.insert(declaration.binding, recorded);
     }
 }

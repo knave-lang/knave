@@ -4,11 +4,11 @@ use rustc_hash::FxHashSet;
 
 use super::part_types::PartTypes;
 use crate::core::BindingId;
-use crate::types::{Destructors, FieldPlace, Type, TypeDeclarations, TypedProgram};
+use crate::types::{FieldPlace, Type, TypeDeclarations};
 
 pub struct UndividedValues<'a> {
     types: &'a TypeDeclarations,
-    destroyed: FxHashSet<BindingId>,
+    destroyed: &'a FxHashSet<BindingId>,
 }
 
 #[derive(Clone, Copy)]
@@ -18,11 +18,8 @@ pub struct UndividedValue {
 }
 
 impl<'a> UndividedValues<'a> {
-    pub fn of(program: &'a TypedProgram) -> Self {
-        Self {
-            types: program.declarations.types(),
-            destroyed: Destructors::new(program.declarations.traits()).types(),
-        }
+    pub fn new(types: &'a TypeDeclarations, destroyed: &'a FxHashSet<BindingId>) -> Self {
+        Self { types, destroyed }
     }
 
     pub fn types(&self) -> &'a TypeDeclarations {
@@ -35,6 +32,9 @@ impl<'a> UndividedValues<'a> {
         place_type: &Type,
         part: &[Rc<str>],
     ) -> Option<UndividedValue> {
+        if self.destroyed.is_empty() {
+            return None;
+        }
         self.around_place(place).or_else(|| {
             let value = self.inside_place(place_type, part)?;
             Some(UndividedValue {

@@ -244,4 +244,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/convert_concrete.knv"]; const ENCODED: &'static str = r"'&#:@#)=###:F$#)1'$#T$X$#*C$'##7Y$#*:'##(Z$#*('$($%#($"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/convert_concrete.knv"]; const ENCODED: &'static str = r"'&#:@#)=###:F$#)1'$#T$X$#*C$'##7`$#*:'##(a$#*('$($%#($"; }

@@ -2,8 +2,7 @@ use super::slot_step::SlotStep;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SlotPath {
-    steps: u64,
-    length: u32,
+    steps_above_length: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,79 +12,79 @@ pub enum JoinedPath {
 }
 
 impl SlotPath {
-    pub const TOP: Self = Self {
-        steps: 0,
-        length: 0,
-    };
-    pub const REFERENT: Self = Self {
-        steps: 0,
-        length: 1,
-    };
-    pub const LONGEST: u32 = u64::BITS / SlotStep::BITS;
+    const LENGTH_BITS: u32 = 4;
+    pub const TOP: Self = Self::of(0, 0);
+    pub const REFERENT: Self = Self::of(SlotStep::REFERENT, 1);
+    pub const LONGEST: u32 = (u64::BITS - Self::LENGTH_BITS) / SlotStep::BITS;
+
+    const fn of(steps: u64, length: u32) -> Self {
+        Self {
+            steps_above_length: steps << Self::LENGTH_BITS | length as u64,
+        }
+    }
+
+    const fn steps(self) -> u64 {
+        self.steps_above_length >> Self::LENGTH_BITS
+    }
+
+    const fn length(self) -> u32 {
+        (self.steps_above_length & ((1 << Self::LENGTH_BITS) - 1)) as u32
+    }
 
     pub fn is_top(self) -> bool {
-        self.length == 0
+        self.length() == 0
     }
 
     pub fn references(self) -> usize {
-        (0..self.length)
+        (0..self.length())
             .filter(|index| self.code_at(*index) == SlotStep::REFERENT)
             .count()
     }
 
     fn code_at(self, index: u32) -> u64 {
-        (self.steps >> (index * SlotStep::BITS)) & ((1 << SlotStep::BITS) - 1)
+        (self.steps() >> (index * SlotStep::BITS)) & ((1 << SlotStep::BITS) - 1)
     }
 
     pub fn step(self, step: SlotStep) -> JoinedPath {
         match step.code() {
-            Some(code) => self.join(Self {
-                steps: code,
-                length: 1,
-            }),
+            Some(code) => self.join(Self::of(code, 1)),
             None => JoinedPath::CutShort(self),
         }
     }
 
     pub fn join(self, rest: Self) -> JoinedPath {
-        let length = self.length + rest.length;
-        if self.length == Self::LONGEST {
+        let length = self.length() + rest.length();
+        if self.length() == Self::LONGEST {
             return if rest.is_top() {
                 JoinedPath::Whole(self)
             } else {
                 JoinedPath::CutShort(self)
             };
         }
-        let joined = Self {
-            steps: self.steps | rest.steps << (self.length * SlotStep::BITS),
-            length,
-        };
+        let steps = self.steps() | rest.steps() << (self.length() * SlotStep::BITS);
         if length <= Self::LONGEST {
-            JoinedPath::Whole(joined)
+            JoinedPath::Whole(Self::of(steps, length))
         } else {
-            JoinedPath::CutShort(joined.first(Self::LONGEST))
+            JoinedPath::CutShort(Self::first(steps, Self::LONGEST))
         }
     }
 
     pub fn after(self, prefix: Self) -> Option<Self> {
-        if self.length < prefix.length || self.first(prefix.length) != prefix {
+        let length = self.length().checked_sub(prefix.length())?;
+        if Self::first(self.steps(), prefix.length()) != prefix {
             return None;
         }
-        if self.length == prefix.length {
+        if length == 0 {
             return Some(Self::TOP);
         }
-        Some(Self {
-            steps: self.steps >> (prefix.length * SlotStep::BITS),
-            length: self.length - prefix.length,
-        })
+        Some(Self::of(
+            self.steps() >> (prefix.length() * SlotStep::BITS),
+            length,
+        ))
     }
 
-    fn first(self, length: u32) -> Self {
-        let kept = (1 << (length * SlotStep::BITS)) - 1;
-        Self {
-            steps: self.steps & kept,
-            length,
-        }
+    fn first(steps: u64, length: u32) -> Self {
+        Self::of(steps & ((1 << (length * SlotStep::BITS)) - 1), length)
     }
 }
 

@@ -11,8 +11,9 @@ enum Landing {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SlotMove {
-    from: Slot,
+    from: SlotPath,
     to: SlotPath,
+    from_exactly: bool,
     landing: Landing,
 }
 
@@ -25,26 +26,31 @@ impl SlotMove {
     pub const ANYWHERE: Self = Self::scattered(Slot::ANYWHERE, SlotPath::TOP);
 
     pub const fn subtree(from: SlotPath, to: SlotPath) -> Self {
-        Self {
-            from: Slot::beneath(from),
-            to,
-            landing: Landing::KeepingItsPath,
-        }
+        Self::from_slot(Slot::beneath(from), to, Landing::KeepingItsPath)
     }
 
     pub const fn onto(from: Slot, to: SlotPath) -> Self {
-        Self {
-            from,
-            to,
-            landing: Landing::AtTarget,
-        }
+        Self::from_slot(from, to, Landing::AtTarget)
     }
 
     pub const fn scattered(from: Slot, to: SlotPath) -> Self {
+        Self::from_slot(from, to, Landing::AnywhereBeneath)
+    }
+
+    const fn from_slot(from: Slot, to: SlotPath, landing: Landing) -> Self {
         Self {
-            from,
+            from: from.path(),
             to,
-            landing: Landing::AnywhereBeneath,
+            from_exactly: from.is_exact(),
+            landing,
+        }
+    }
+
+    const fn source(self) -> Slot {
+        if self.from_exactly {
+            Slot::exact(self.from)
+        } else {
+            Slot::beneath(self.from)
         }
     }
 
@@ -54,7 +60,7 @@ impl SlotMove {
     }
 
     pub fn carry(self, slot: Slot) -> Option<Slot> {
-        let rest = slot.within(self.from)?;
+        let rest = slot.within(self.source())?;
         Some(match self.landing {
             Landing::AtTarget => Slot::exact(self.to),
             Landing::KeepingItsPath => rest.under(self.to),
@@ -71,7 +77,7 @@ impl SlotMove {
     }
 
     fn landed_then(self, landed: Slot, next: Self) -> Option<Self> {
-        Some(Self::landing_at(self.from, next.carry(landed)?))
+        Some(Self::landing_at(self.source(), next.carry(landed)?))
     }
 
     fn landing_at(from: Slot, target: Slot) -> Self {
@@ -83,16 +89,15 @@ impl SlotMove {
     }
 
     fn keeping_then(self, next: Self) -> Option<Self> {
-        match next.from.path().after(self.to) {
+        match next.from.after(self.to) {
             Some(narrower) => Some(self.narrowed_then(narrower, next)),
             None => self.widened_then(next),
         }
     }
 
     fn narrowed_then(self, narrower: SlotPath, next: Self) -> Self {
-        let from = match self.from.path().join(narrower) {
-            JoinedPath::Whole(path) if next.from.is_exact() => Slot::exact(path),
-            JoinedPath::Whole(path) => Slot::beneath(path),
+        let from = match self.from.join(narrower) {
+            JoinedPath::Whole(path) => path,
             JoinedPath::CutShort(path) => {
                 return Self::scattered(Slot::beneath(path), next.to);
             }
@@ -101,14 +106,15 @@ impl SlotMove {
     }
 
     fn widened_then(self, next: Self) -> Option<Self> {
-        let rest = Slot::beneath(self.to).within(next.from)?;
+        let rest = Slot::beneath(self.to).within(next.source())?;
         Some(match next.landing {
             Landing::KeepingItsPath => match next.to.join(rest.path()) {
                 JoinedPath::Whole(to) => Self { to, ..self },
-                JoinedPath::CutShort(to) => Self::scattered(self.from, to),
+                JoinedPath::CutShort(to) => Self::scattered(self.source(), to),
             },
             _ => Self {
                 from: self.from,
+                from_exactly: self.from_exactly,
                 ..next
             },
         })
@@ -118,11 +124,11 @@ impl SlotMove {
         let from = match self.landing {
             Landing::AtTarget => Slot::exact(self.to),
             Landing::KeepingItsPath => {
-                return Self::subtree(self.to, self.from.path());
+                return Self::subtree(self.to, self.from);
             }
             Landing::AnywhereBeneath => Slot::beneath(self.to),
         };
-        Self::landing_at(from, self.from)
+        Self::landing_at(from, self.source())
     }
 }
 

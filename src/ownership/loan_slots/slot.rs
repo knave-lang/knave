@@ -31,12 +31,12 @@ impl Slot {
         }
     }
 
-    pub fn path(self) -> SlotPath {
+    pub const fn path(self) -> SlotPath {
         self.path
     }
 
-    pub fn is_exact(self) -> bool {
-        self.reach == Reach::Exact
+    pub const fn is_exact(self) -> bool {
+        matches!(self.reach, Reach::Exact)
     }
 
     pub fn step(self, step: SlotStep) -> Self {

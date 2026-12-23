@@ -5,12 +5,14 @@ use super::admissible_types::AdmissibleTypes;
 use super::literal_fit::LiteralFit;
 use super::literal_hold::LiteralHold;
 use super::literal_uses::LiteralUses;
+use super::open_numbers::OpenNumbers;
+use super::open_program::OpenProgram;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::type_paster::TypePaster;
 use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Literal, PrimitiveType};
+use crate::core::{BindingId, PrimitiveType};
 use crate::reader::NumberValue;
 
 pub(super) struct SuggestedSignature<'a> {
@@ -75,7 +77,9 @@ impl<'a> SuggestedSignature<'a> {
             .collect();
         let traits = self.program.typed.declarations.traits().table();
         let admissible = AdmissibleTypes::new(&generics, traits);
-        self.accepts_type_parameters(&self.definition.value, &admissible)
+        OpenProgram::new(self.program.report, self.program.typed)
+            .value_and_operands_of(self.definition)
+            .all(|expr| self.accepts_type_parameters(expr, &admissible))
             .then(|| self.pasted(params, scheme.body.clone()))
     }
 
@@ -111,19 +115,22 @@ impl<'a> SuggestedSignature<'a> {
     }
 
     fn accepts_type_parameters(&self, expr: &TypedExpr, admissible: &AdmissibleTypes<'_>) -> bool {
-        let accepted = match (&expr.kind, &expr.ty) {
-            (
-                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))),
-                Type::Generic(generic),
-            ) => Self::fits_every_type(number.value(), &admissible.of(*generic)),
-            (TypedExprKind::Leaf(TypedLeaf::Global(function)), ty) => {
-                *function == self.definition.binding || !self.passes_literal_on(*function, ty)
-            }
-            _ => true,
-        };
-        accepted
+        let numbers_fit = OpenNumbers::held_by(expr).fit_a_type_parameter(|number| {
+            Self::fits_every_type(number.value, &admissible.of(number.generic))
+        });
+        numbers_fit
+            && self.keeps_literal(expr)
             && (expr.children().into_iter())
                 .all(|child| self.accepts_type_parameters(child, admissible))
+    }
+
+    fn keeps_literal(&self, expr: &TypedExpr) -> bool {
+        match &expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                *function == self.definition.binding || !self.passes_literal_on(*function, &expr.ty)
+            }
+            _ => true,
+        }
     }
 
     fn passes_literal_on(&self, function: BindingId, actual: &Type) -> bool {

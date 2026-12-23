@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_infers_wide_sum_passed_type_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_infers_wide_sum_passed_type_parameter.knv:8:21
+  |
+8 | (defn go (x) (total x))
+  |                     ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `a` and with `u16`
+  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u16) u16))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

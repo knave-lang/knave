@@ -1,7 +1,7 @@
 use super::EnumTable;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
-use crate::core::{BindingArena, BindingKind, VariantInfo};
+use crate::core::{BindingArena, BindingKind, Literal, VariantInfo};
 use crate::source::Span;
 
 impl TypedPattern {
@@ -23,6 +23,16 @@ impl TypedPattern {
             }
             TypedPatternKind::Literal(..) => false,
             TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
+        }
+    }
+
+    pub(super) fn literals(&self) -> Vec<(&Literal, &Type)> {
+        match &self.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => Vec::new(),
+            TypedPatternKind::Literal(literal, ty) => vec![(literal, ty)],
+            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
+                patterns.iter().flat_map(TypedPattern::literals).collect()
+            }
         }
     }
 

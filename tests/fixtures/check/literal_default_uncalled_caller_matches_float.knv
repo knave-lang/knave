@@ -1,0 +1,10 @@
+(defn total (x) (+ x 1))
+
+(defn relay (x)
+  (match (total x)
+    (1.5 "big")
+    (_ "small")))
+
+(defn main ()
+  (println (total (the u8 7)))
+  (println (total (the f32 5.0))))

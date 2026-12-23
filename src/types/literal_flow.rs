@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::function_uses::UseKind;
+use super::open_numbers::{OpenNumber, OpenNumbers};
 use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Literal};
-use crate::reader::NumberValue;
+use crate::core::BindingId;
 
 pub(super) struct PassedLiteral {
     pub(super) receiver: GenericId,
@@ -20,7 +20,7 @@ impl PassedLiteral {
 
 pub(super) struct LiteralFlow<'a> {
     program: OpenProgram<'a>,
-    numbers: Vec<(GenericId, &'a NumberValue)>,
+    numbers: Vec<OpenNumber<'a>>,
     passes: Vec<PassedLiteral>,
 }
 
@@ -33,15 +33,14 @@ impl<'a> LiteralFlow<'a> {
         };
         let typed = program.typed;
         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
-            flow.collect(&definition.value);
-            for operand in typed.type_texts.operands_of(definition.binding) {
-                flow.collect(operand);
+            for expr in program.value_and_operands_of(definition) {
+                flow.collect(expr);
             }
         }
         flow
     }
 
-    pub(super) fn numbers(&self) -> &[(GenericId, &'a NumberValue)] {
+    pub(super) fn numbers(&self) -> &[OpenNumber<'a>] {
         &self.numbers
     }
 
@@ -96,15 +95,9 @@ impl<'a> LiteralFlow<'a> {
     }
 
     fn collect(&mut self, expr: &'a TypedExpr) {
-        match (&expr.kind, &expr.ty) {
-            (
-                TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))),
-                Type::Generic(generic),
-            ) => self.numbers.push((*generic, number.value())),
-            (TypedExprKind::Leaf(TypedLeaf::Global(function)), actual) => {
-                self.collect_passes(*function, actual);
-            }
-            _ => {}
+        self.numbers.extend(OpenNumbers::held_by(expr).all());
+        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &expr.kind {
+            self.collect_passes(*function, &expr.ty);
         }
         for child in expr.children() {
             self.collect(child);

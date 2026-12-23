@@ -30,8 +30,8 @@ impl<'a> LiteralHold<'a> {
 
     fn fits_every_number(&self, ty: &Type) -> bool {
         (self.flow.numbers().iter())
-            .filter(|(generic, _)| self.joined.contains(generic))
-            .all(|(_, number)| LiteralFit::fits(number, ty))
+            .filter(|number| self.joined.contains(&number.generic))
+            .all(|number| LiteralFit::fits(number.value, ty))
     }
 
     fn meets_every_bound(&self, ty: &Type) -> bool {

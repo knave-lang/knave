@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_part_moved_beside_another_error.knv
+---
+error[L0522]: cannot move `text` out of `slot`, which has a destructor
+  --> check/destructor_part_moved_beside_another_error.knv:20:12
+   |
+20 |     ((full text) text)
+   |            ^^^^ this takes `text` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0501]: use of moved value `name`
+  --> check/destructor_part_moved_beside_another_error.knv:28:14
+   |
+27 |         moved name)
+   |               ---- value moved here
+28 |     (println name moved)))
+   |              ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+27 -         moved name)
+27 +         moved (clone name))
+   |
+   = note: run `knave doc L0501` for an explanation

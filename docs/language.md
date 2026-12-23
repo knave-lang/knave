@@ -1561,7 +1561,7 @@ Rust limits where a destructor may stand and what may leave a value that has one
 - An `impl` covers every type that a generic struct or enum can hold, so `(impl destructor (labeled int) ...)` is `L0476`, and so is an `impl` that names one type parameter twice.
 - The body needs no trait of a type parameter, `L0477`, because a struct or an enum declares no trait for its parameters. The compiler infers such traits for the `impl` of any other trait.
 - A type with a destructor is not `copy`, by a `derive` or by an `impl`, `L0478`.
-- No part moves out of a value that has a destructor, `L0522`. A `match` that binds a part that is not `copy` moves it, even if the arm only reads the name, and an `assoc` or an `update` moves each field that is not `copy` and that it takes from the old value. A `match` on `(ref value)`, a pattern that binds only `copy` parts, a name for the whole value and a field read take nothing out.
+- No part moves out of a value that has a destructor, `L0522`. A `match` that binds a part that is not `copy` moves it, even if the arm only reads the name, and an `assoc` or an `update` moves each field that is not `copy` and that it takes from the old value. A `match` on `(ref value)`, a pattern that binds only `copy` parts, a name for the whole value and a field read take nothing out. A part whose type is a type parameter is `copy` when the parameter is, by a written or an inferred bound, or when every call gives the function the same `copy` type.
 
 The prelude's `display` trait declares `fmt`, and the prelude's `display` macro writes the implementation from printing parts:
 

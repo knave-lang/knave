@@ -23,6 +23,7 @@ mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;
 mod destructor_move_problems;
+mod destructor_move_reports;
 mod destructor_moves;
 mod dropped_value;
 mod dropped_value_problems;
@@ -153,7 +154,8 @@ use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
-use destructor_moves::{DestructorMove, DestructorMoves};
+use destructor_move_reports::DestructorMoveReports;
+use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
@@ -201,6 +203,7 @@ struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
     postponed: Diagnostics,
+    destructor_moves: DestructorMoveReports,
     warnings: Diagnostics,
 }
 
@@ -208,6 +211,7 @@ impl OwnershipFindings {
     fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         if self.refusals.has_errors() {
             self.refusals.extend(self.postponed);
+            self.refusals.extend(self.destructor_moves.into_decided());
             self.refusals.extend(self.warnings);
             return Err(self.refusals);
         }
@@ -215,6 +219,7 @@ impl OwnershipFindings {
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,
+            destructor_moves: self.destructor_moves.into_all(),
         })
     }
 
@@ -307,12 +312,13 @@ impl OwnershipChecker {
         let report = kinds.run(&mut program.modules);
         Self::apply_kinds(program, report, &mut diagnostics);
         let mut inferred_copies = InferredCopies::default();
+        let mut destructor_moves = DestructorMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let stored_definitions = StoredDefinitions::of(program);
         let returned_borrows = ReturnedBorrows::new(program);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let causes = MoveCauses::new(program, &owners);
-        let destructor_moves = DestructorMoves::new(program);
+        let moves_out_of_destructors = DestructorMoves::new(program);
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
@@ -338,14 +344,12 @@ impl OwnershipChecker {
                 _ => MoveReport::default(),
             };
             inferred_copies.extend(report.inferred_copies);
-            let refused = destructor_moves.check(&definition.value);
+            let refused = moves_out_of_destructors.check(&definition.value);
             (report.problems.into_iter())
                 .filter(|problem| !refused.iter().any(|refused| refused.explains(problem)))
                 .map(|problem| causes.explained(problem, &definition.value))
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            (refused.into_iter())
-                .map(DestructorMove::into_diagnostic)
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
+            destructor_moves.add(refused);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             needs
@@ -354,7 +358,9 @@ impl OwnershipChecker {
         }
         Self::record_regions(program);
         LoanConflicts::of(program)
-            .check(&LabeledSpans::of(&diagnostics))
+            .check(&LabeledSpans::of(
+                diagnostics.into_iter().chain(destructor_moves.all()),
+            ))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
@@ -378,6 +384,7 @@ impl OwnershipChecker {
             inferred_copies,
             refusals: diagnostics,
             postponed: postponed.into_iter().collect(),
+            destructor_moves,
             warnings: ChangingFunctionNames::check(program),
         }
     }

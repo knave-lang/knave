@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_copy_part_of_a_generic_function.knv
+---
+1
+cell
+labeled
+labeled
+5
+labeled
+labeled
+2

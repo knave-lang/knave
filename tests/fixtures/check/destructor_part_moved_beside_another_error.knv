@@ -1,0 +1,28 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(defenum slot
+  (full string)
+  empty)
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(defn item-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn text-of (from)
+  (match from
+    ((full text) text)
+    (empty (str ""))))
+
+(defn main ()
+  (println (item-or (cell/has 1) 2)
+           (text-of (slot/full (str "a"))))
+  (let (name (str "b")
+        moved name)
+    (println name moved)))

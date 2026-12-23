@@ -1,13 +1,17 @@
+use std::collections::BTreeSet;
+
 use rustc_hash::FxHashSet;
 
-use super::destructor_move_problems::{BoundPart, DestructorMoveProblems};
+use super::destructor_move_problems::{BoundPart, CarriedFields, DestructorMoveProblems};
 use super::move_problem::MoveProblem;
+use super::moved_value_problems::CopyBound;
+use super::names::ChangingFunctionNames;
 use super::update_bases::UpdateBases;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, Destructors, EnumCases, Type, TypedBinder, TypedControl, TypedExpr, TypedExprKind,
-    TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    CopyRules, Destructors, EnumCases, GenericId, Type, TypedBinder, TypedControl, TypedExpr,
+    TypedExprKind, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 
 pub struct DestructorMoves<'p> {
@@ -19,6 +23,7 @@ pub struct DestructorMoves<'p> {
 pub struct DestructorMove<'p> {
     diagnostic: Diagnostic,
     moved: &'p TypedExpr,
+    is_decided: bool,
 }
 
 struct Update<'p> {
@@ -36,6 +41,10 @@ struct TakenPart<'t> {
 impl DestructorMove<'_> {
     pub fn explains(&self, problem: &MoveProblem) -> bool {
         problem.moved.is_some_and(|moved| moved.is(self.moved))
+    }
+
+    pub fn is_decided(&self) -> bool {
+        self.is_decided
     }
 
     pub fn into_diagnostic(self) -> Diagnostic {
@@ -87,11 +96,13 @@ impl<'p> DestructorMoves<'p> {
             name: self.name(taken.binder.binding),
             owner: self.name(taken.owner),
             span: taken.binder.span,
+            copy_bounds: &self.copy_bounds(&[&taken.binder.ty]),
         };
         let diagnostic = DestructorMoveProblems::bound_part(&part, matched.value.span);
         Some(DestructorMove {
             diagnostic,
             moved: &matched.value,
+            is_decided: taken.binder.ty.is_concrete(),
         })
     }
 
@@ -120,15 +131,56 @@ impl<'p> DestructorMoves<'p> {
             return None;
         }
         let bases = UpdateBases::new(self.program.declarations.types().structs(), &self.copy);
-        let carried = bases.moved_fields(&bases.unlisted_fields(update.expr, update.fields));
-        (!carried.is_empty()).then(|| DestructorMove {
-            diagnostic: DestructorMoveProblems::carried_fields(
-                &carried,
-                self.name(update.owner),
-                update.expr.span,
-            ),
+        let (names, types): (Vec<_>, Vec<_>) = bases
+            .unlisted_fields(update.expr, update.fields)
+            .into_iter()
+            .filter(|field| bases.moves(field))
+            .unzip();
+        let carried = CarriedFields {
+            names: &names,
+            owner: self.name(update.owner),
+            span: update.expr.span,
+            copy_bounds: &self.copy_bounds(&types.iter().collect::<Vec<_>>()),
+        };
+        (!names.is_empty()).then(|| DestructorMove {
+            diagnostic: DestructorMoveProblems::carried_fields(&carried),
             moved: update.base,
+            is_decided: types.iter().all(Type::is_concrete),
         })
+    }
+
+    fn copy_bounds(&self, moved: &[&Type]) -> Vec<CopyBound<'_>> {
+        let copy_trait = self.copy.copy_trait_name(&self.program.bindings);
+        let parameters: Option<BTreeSet<&str>> =
+            moved.iter().map(|ty| self.type_parameter(ty)).collect();
+        (parameters.into_iter().flatten())
+            .map(|parameter| CopyBound {
+                parameter,
+                copy_trait,
+            })
+            .collect()
+    }
+
+    fn type_parameter(&self, ty: &Type) -> Option<&str> {
+        match ty {
+            Type::Generic(generic) if !self.is_of_a_method(*generic) => {
+                Some(&self.program.generics.get(generic)?.name)
+            }
+            _ => None,
+        }
+    }
+
+    fn is_of_a_method(&self, generic: GenericId) -> bool {
+        let impl_methods = ChangingFunctionNames::impl_methods(self.program);
+        let default_methods = ChangingFunctionNames::default_methods(self.program);
+        (self.program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter(|definition| {
+                impl_methods.contains(&definition.binding)
+                    || default_methods.contains(&definition.binding)
+            })
+            .flat_map(|method| &method.scheme.params)
+            .any(|parameter| parameter.id == generic)
     }
 
     fn name(&self, binding: BindingId) -> &str {

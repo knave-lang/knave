@@ -8,6 +8,7 @@ use super::open_body::OpenBody;
 use super::pasted_literals::PastedLiterals;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
+use super::suggested_scheme::SuggestedScheme;
 use super::ty::{GenericId, GenericParam, Scheme, Type};
 use super::type_paster::TypePaster;
 use super::typed::TypedDefinition;
@@ -36,14 +37,14 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         self.pasted(&self.scheme_with(&every_literal))
     }
 
-    pub(super) fn with_type_parameter(&self, disputed: GenericId) -> Option<PastedType> {
+    pub(super) fn with_type_parameter(&self, disputed: GenericId) -> Option<SuggestedScheme> {
         let kept: FxHashSet<GenericId> = (self.definition.scheme.params.iter())
             .map(|param| param.id)
             .filter(|generic| self.may_stay_generic(*generic) && self.body_accepts(*generic))
             .collect();
         kept.contains(&disputed).then(|| {
             let decided = self.one_types(|generic| !kept.contains(&generic));
-            self.pasted(&self.literal_bounds().added_to(self.scheme_with(&decided)))
+            self.suggested(self.literal_bounds().added_to(self.scheme_with(&decided)))
         })
     }
 
@@ -158,6 +159,13 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
 
     fn literal_bounds(&self) -> LiteralBounds<'a> {
         LiteralBounds::new(self.program.latest)
+    }
+
+    fn suggested(&self, scheme: Scheme) -> SuggestedScheme {
+        let traits = self.program.latest.typed().declarations.traits();
+        let fields = traits.rust_paths().field_traits().bindings();
+        let text = self.pasted(&scheme);
+        SuggestedScheme::new(scheme, text, fields)
     }
 
     fn pasted(&self, scheme: &Scheme) -> PastedType {

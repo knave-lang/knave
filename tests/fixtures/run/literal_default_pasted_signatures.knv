@@ -67,6 +67,9 @@
 (defn add-one-and-half (x)
   (half (+ x 1)))
 
+(defn uncalled-shift (x)
+  (+ 300 (half x)))
+
 (defn main ()
   (local shorts (the (vec i16) (vec 3 7)))
   (println (labeled 5 "plums"))

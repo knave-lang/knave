@@ -1,0 +1,12 @@
+(defn half (x) (+ x 1.5))
+
+(type go
+  (where ((a number floating)) (fn (a) a)))
+
+(defn go (x) (half x))
+
+(defn relay (x) (half (+ x 1)))
+
+(defn main ()
+  (println (go 5.0))
+  (println (half 2.5)))

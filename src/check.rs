@@ -9,7 +9,8 @@ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, Postpone
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, MainResult, OpenProgram,
-    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    ParameterBorrows, Pinning, SignatureTrial, SingleInstantiations, Type, TypeChecker,
+    TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -17,9 +18,33 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        CheckRuns::<Gate>::new(program)
-            .typed()
-            .and_then(MainResult::check)
+        let mut runs = CheckRuns::<Gate>::new(program, FxHashSet::default());
+        let errors = match runs.typed() {
+            Ok(typed) => return MainResult::check(typed),
+            Err(errors) => errors,
+        };
+        let refused = Self::refused_signatures(&runs, &errors);
+        if refused.is_empty() {
+            return Err(errors);
+        }
+        Err(CheckRuns::<Gate>::new(program, refused).errors())
+    }
+
+    fn refused_signatures<Gate: OwnershipGate>(
+        runs: &CheckRuns<'_, Gate>,
+        errors: &Diagnostics,
+    ) -> FxHashSet<BindingId> {
+        let trial = SignatureTrial::new(runs.program, errors);
+        let suggested =
+            (runs.literal_defaults).schemes_suggested_in(errors, &runs.program.bindings);
+        (suggested.iter())
+            .filter(|(function, scheme)| {
+                trial.adds_an_error(**function, scheme, |signed| {
+                    CheckRuns::<Gate>::new(signed, FxHashSet::default()).errors()
+                })
+            })
+            .map(|(function, _)| *function)
+            .collect()
     }
 
     pub fn form_results(
@@ -53,6 +78,8 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     postponed: PostponedErrors,
     part_moves: Diagnostics,
     pinning: Pinning,
+    refused_signatures: FxHashSet<BindingId>,
+    literal_defaults: LiteralDefaults,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
 }
@@ -77,7 +104,7 @@ impl CheckedProgram {
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program) -> Self {
+    fn new(program: &'a Program, refused_signatures: FxHashSet<BindingId>) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
@@ -86,12 +113,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             postponed: PostponedErrors::default(),
             part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
+            refused_signatures,
+            literal_defaults: LiteralDefaults::default(),
             inferred_expressions: 0,
             gate: PhantomData,
         }
     }
 
-    fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
+    fn typed(&mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
         let mut typed = self.with_final_type_texts(last)?;
@@ -99,12 +128,19 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.without_postponed_errors(typed)
     }
 
-    fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+    fn errors(mut self) -> Diagnostics {
+        (self.typed().and_then(MainResult::check).err()).unwrap_or_default()
+    }
+
+    fn without_postponed_errors(
+        &mut self,
+        typed: TypedProgram,
+    ) -> Result<TypedProgram, Diagnostics> {
         if self.postponed.is_empty() && self.part_moves.is_empty() {
             return Ok(typed);
         }
-        let mut errors = self.postponed.joined_to(typed.warnings);
-        errors.extend(self.part_moves);
+        let mut errors = std::mem::take(&mut self.postponed).joined_to(typed.warnings);
+        errors.extend(std::mem::take(&mut self.part_moves));
         Err(errors)
     }
 
@@ -139,10 +175,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             pinned => pinned,
         };
         let latest = pinned.as_ref().unwrap_or(&first);
-        self.pin_until_stable(LiteralDefaults::of(
+        self.literal_defaults = LiteralDefaults::of(
             latest.open_program(),
             first.open_program(),
-        ))
+            &self.refused_signatures,
+        );
+        self.pin_until_stable()
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -172,12 +210,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn pin_until_stable(
-        &mut self,
-        literal_defaults: LiteralDefaults,
-    ) -> Result<CheckedProgram, Diagnostics> {
+    fn pin_until_stable(&mut self) -> Result<CheckedProgram, Diagnostics> {
         loop {
-            let checked = self.defaulting_run(literal_defaults.clone())?;
+            let checked = self.defaulting_run()?;
             let next = self.new_pins(&checked.instantiations);
             if next.is_empty() {
                 return Ok(checked);
@@ -194,12 +229,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.attempt(DefaultingRule::default())
     }
 
-    fn defaulting_run(
-        &mut self,
-        literal_defaults: LiteralDefaults,
-    ) -> Result<CheckedProgram, Diagnostics> {
+    fn defaulting_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
         self.attempt(DefaultingRule {
-            literal_defaults,
+            literal_defaults: self.literal_defaults.clone(),
             default_literal_parameters: true,
         })
     }
@@ -310,6 +342,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
@@ -430,7 +464,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program())
+            CheckRuns::new(self.source.program(), FxHashSet::default())
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {
@@ -519,8 +553,12 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            let defaults = LiteralDefaults::of(open.open_program(), open.open_program());
-            let defaulted = runs.defaulting_run(defaults).expect("the source checks");
+            runs.literal_defaults = LiteralDefaults::of(
+                open.open_program(),
+                open.open_program(),
+                &FxHashSet::default(),
+            );
+            let defaulted = runs.defaulting_run().expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }
     }

@@ -1,0 +1,11 @@
+(defn half (x) (+ x 1.5))
+
+(defn middle (x) (half x))
+
+(defn relay (x) (middle (+ x 1)))
+
+(defn main ()
+  (local narrow
+    (the (vec f32) (vec 3.0 7.0)))
+  (println (count (map (iter narrow) half)))
+  (println (half 2.5)))

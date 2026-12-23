@@ -1,21 +1,22 @@
-use rustc_hash::{FxBuildHasher, FxHashMap};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::display::TypeDisplay;
 use super::lazy_literal_flow::LazyLiteralFlow;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
-use super::problems::ResultLiteralDefaultProblems;
+use super::problems::{LiteralDefaultProblems, ResultLiteralDefaultProblems};
 use super::result_literal_default::ResultLiteralDefault;
 use super::shown_program::ShownProgram;
 use super::signature_advice::SignatureAdvice;
+use super::suggested_scheme::SuggestedScheme;
 use super::suggested_signature::SuggestedSignature;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
 use super::unifier::LiteralKind;
 use super::use_kind::UseKind;
-use crate::core::BindingId;
-use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::core::{BindingArena, BindingId};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Help};
 
 #[derive(Clone, Default)]
 pub struct LiteralDefaults {
@@ -24,7 +25,11 @@ pub struct LiteralDefaults {
 }
 
 impl LiteralDefaults {
-    pub fn of(latest: OpenProgram<'_>, unpinned: OpenProgram<'_>) -> Self {
+    pub fn of(
+        latest: OpenProgram<'_>,
+        unpinned: OpenProgram<'_>,
+        refused: &FxHashSet<BindingId>,
+    ) -> Self {
         let typed = latest.typed();
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
@@ -33,6 +38,7 @@ impl LiteralDefaults {
             unpinned,
             unpinned_flow: &LazyLiteralFlow::new(unpinned),
             display: &display,
+            refused,
         };
         let mut defaults = Self::default();
         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
@@ -43,16 +49,27 @@ impl LiteralDefaults {
         defaults
     }
 
-    pub fn none() -> &'static LiteralDefaults {
-        static NONE: LiteralDefaults = LiteralDefaults {
-            entries: FxHashMap::with_hasher(FxBuildHasher),
-            results: FxHashMap::with_hasher(FxBuildHasher),
-        };
-        &NONE
-    }
-
     pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {
         self.entries.get(&(binding, position))
+    }
+
+    pub fn schemes_suggested_in(
+        &self,
+        errors: &Diagnostics,
+        bindings: &BindingArena,
+    ) -> FxHashMap<BindingId, SuggestedScheme> {
+        let helps: FxHashSet<&str> = (errors.into_iter())
+            .flat_map(|error| error.helps().iter().map(Help::message))
+            .collect();
+        (self.entries.iter())
+            .filter_map(|((function, _), default)| {
+                let SignatureAdvice::TypeParameter(suggested) = &default.advice else {
+                    return None;
+                };
+                let help = LiteralDefaultProblems::help(default, bindings.get(*function).name());
+                (helps.contains(help.as_str())).then(|| (*function, suggested.clone()))
+            })
+            .collect()
     }
 
     pub fn defaults_result_of(&self, function: BindingId) -> bool {
@@ -135,15 +152,21 @@ impl<'a> LiteralSignature<'a> {
 
     fn advice(&self, generic: GenericId) -> SignatureAdvice {
         let suggested = self.suggested_signature();
-        let needs_type_parameter =
-            self.uses.pass_as_value(generic) || self.uses.pass_type_parameter(generic);
-        let type_parameter = needs_type_parameter
+        let type_parameter = (self.needs_type_parameter(generic) && !self.is_refused())
             .then(|| suggested.with_type_parameter(generic))
             .flatten();
         match type_parameter {
             Some(signature) => SignatureAdvice::TypeParameter(signature),
             None => SignatureAdvice::OneType(suggested.with_one_type()),
         }
+    }
+
+    fn needs_type_parameter(&self, generic: GenericId) -> bool {
+        self.uses.pass_as_value(generic) || self.uses.pass_type_parameter(generic)
+    }
+
+    fn is_refused(&self) -> bool {
+        self.program.refused.contains(&self.definition.binding)
     }
 
     fn result_default(&self) -> Option<ResultLiteralDefault> {

@@ -20,7 +20,7 @@ pub(super) struct Unification<'a> {
     display: TypeDisplay<'a>,
     declarations: DeclaredTypes<'a>,
     enclosing: Option<Span>,
-    literal_defaults: &'a LiteralDefaults,
+    literal_defaults: Option<&'a LiteralDefaults>,
 }
 
 impl<'a> Unification<'a> {
@@ -34,7 +34,7 @@ impl<'a> Unification<'a> {
             display,
             declarations,
             enclosing: None,
-            literal_defaults: LiteralDefaults::none(),
+            literal_defaults: None,
         }
     }
 
@@ -45,7 +45,7 @@ impl<'a> Unification<'a> {
     ) -> Self {
         Self {
             enclosing,
-            literal_defaults,
+            literal_defaults: Some(literal_defaults),
             ..self
         }
     }
@@ -149,7 +149,10 @@ impl<'a> Unification<'a> {
         let expected = self.unifier.resolve(expectation.expected);
         let function = self.failed_defaulted_result(&expected, &self.unifier.resolve(found));
         let diagnostic = self.mismatch(expectation, found, span);
-        (self.literal_defaults).explain_result_default(function, diagnostic)
+        match self.literal_defaults {
+            Some(defaults) => defaults.explain_result_default(function, diagnostic),
+            None => diagnostic,
+        }
     }
 
     fn failed_defaulted_result(&self, expected: &Type, found: &Type) -> Option<BindingId> {
@@ -221,7 +224,7 @@ impl<'a> Unification<'a> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashMap;
+    use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::Unification;
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
@@ -609,7 +612,7 @@ mod tests {
             let graph = DefinitionGraph::of(source.program());
             let report = InstantiationReport::of(source.program(), &graph, &program);
             let open = OpenProgram::new(&report, &program);
-            let defaults = LiteralDefaults::of(open, open);
+            let defaults = LiteralDefaults::of(open, open, &FxHashSet::default());
             let types = program.declarations.take_types();
             Self {
                 program,

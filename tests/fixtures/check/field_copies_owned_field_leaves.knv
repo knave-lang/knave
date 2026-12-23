@@ -19,13 +19,17 @@
 (defn all-tags (x)
   (println (:title x))
   (local kept (vec))
-  (for-each (iter (:tags x)) (fn (tag) (push! kept tag)))
+  (for-each (iter (:tags x))
+    (fn (tag) (push! kept tag)))
   kept)
 
 (defn looped-tag (x)
   (println (:title x))
-  (loop (n 0 last (first (:tags x)))
-    (if (> n 2) last (recur (+ n 1) (first (:tags x))))))
+  (loop (n 0
+         last (first (:tags x)))
+    (if (> n 2)
+      last
+      (recur (+ n 1) (first (:tags x))))))
 
 (defn whole (x)
   (println (:title x))

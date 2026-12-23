@@ -4,55 +4,55 @@ expression: report
 input_file: tests/fixtures/check/field_copies_owned_field_leaves.knv
 ---
 error[L0510]: cannot return a borrow of a local value
-  --> check/field_copies_owned_field_leaves.knv:39:13
+  --> check/field_copies_owned_field_leaves.knv:43:13
    |
-38 |   (local f (a-film))
+42 |   (local f (a-film))
    |          - this local is dropped when the function returns
-39 |   (title-of f))
+43 |   (title-of f))
    |             ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/field_copies_owned_field_leaves.knv:43:14
+  --> check/field_copies_owned_field_leaves.knv:47:14
    |
-42 |   (local f (a-film))
+46 |   (local f (a-film))
    |          - this local is dropped when the function returns
-43 |   (first-tag f))
+47 |   (first-tag f))
    |              ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/field_copies_owned_field_leaves.knv:47:13
+  --> check/field_copies_owned_field_leaves.knv:51:13
    |
-46 |   (local f (a-film))
+50 |   (local f (a-film))
    |          - this local is dropped when the function returns
-47 |   (all-tags f))
+51 |   (all-tags f))
    |             ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/field_copies_owned_field_leaves.knv:51:15
+  --> check/field_copies_owned_field_leaves.knv:55:15
    |
-50 |   (local f (a-film))
+54 |   (local f (a-film))
    |          - this local is dropped when the function returns
-51 |   (looped-tag f))
+55 |   (looped-tag f))
    |               ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/field_copies_owned_field_leaves.knv:55:10
+  --> check/field_copies_owned_field_leaves.knv:59:10
    |
-54 |   (local f (a-film))
+58 |   (local f (a-film))
    |          - this local is dropped when the function returns
-55 |   (whole f))
+59 |   (whole f))
    |          ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter

@@ -10,8 +10,8 @@
 (defn pet-of (x) (:pet x))
 
 (type housed (fn ((ref cat)) (ref cat)))
-(defn housed (c)
-  (pet-of (->home c)))
+
+(defn housed (c) (pet-of (->home c)))
 
 (defn main ()
   (local c (->cat 4))

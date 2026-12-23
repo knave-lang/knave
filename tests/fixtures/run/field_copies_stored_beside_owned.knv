@@ -9,6 +9,7 @@
   :note (option str))
 
 (type same (fn (str) str))
+
 (defn same (text) text)
 
 (defn tag-of (x)
@@ -17,8 +18,11 @@
 
 (defn last-tag (x)
   (println (:title x))
-  (loop (n 0 last (:tag x))
-    (if (> n 2) last (recur (+ n 1) (:tag x)))))
+  (loop (n 0
+         last (:tag x))
+    (if (> n 2)
+      last
+      (recur (+ n 1) (:tag x)))))
 
 (defn note-of (x)
   (println (:title x))

@@ -6,11 +6,7 @@ pub struct ChangedRoot;
 
 impl ChangedRoot {
     pub fn of_argument(argument: &TypedArgument) -> Option<BindingId> {
-        Self::of_argument_to(argument, None)
-    }
-
-    fn of_argument_to(argument: &TypedArgument, parameter: Option<&Type>) -> Option<BindingId> {
-        Self::place_changed_by(argument, parameter)?.place_root()
+        Self::place_changed_by(argument, None)?.place_root()
     }
 
     pub fn place_changed_by<'e>(

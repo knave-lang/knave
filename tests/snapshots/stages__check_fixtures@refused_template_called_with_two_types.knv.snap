@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/refused_template_called_with_two_types.knv
 ---
 error[L0415]: `vec` takes 1 type argument but 0 were given
- --> check/refused_template_called_with_two_types.knv:3:10
+ --> check/refused_template_called_with_two_types.knv:2:29
   |
-3 |     (fn ((vec)) usize)))
-  |          ^^^^^ expected 1 type argument
+2 |   (rust "measure({0})" (fn ((vec)) usize)))
+  |                             ^^^^^ expected 1 type argument
   |
   = note: run `knave doc L0415` for an explanation

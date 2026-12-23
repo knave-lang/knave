@@ -1,6 +1,5 @@
 (def measure
-  (rust "measure({0})"
-    (fn ((vec)) usize)))
+  (rust "measure({0})" (fn ((vec)) usize)))
 
 (defn main ()
   (println (measure 1))

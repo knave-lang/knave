@@ -48,6 +48,7 @@ where
         facts: &RoundFacts,
     ) {
         self.context.record_type_arities(modules);
+        self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);

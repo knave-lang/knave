@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_literal_query_of_a_boxed_key.knv
+---
+error[L0404]: `(box (pair u8 (own str)))` does not implement `(borrow (pair u8 int))`
+ --> check/map_literal_query_of_a_boxed_key.knv:7:21
+  |
+7 |     (prn (get seats (pair 1 5)))
+  |                     ^^^^^^^^^^ this needs `(borrow (pair u8 int))`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(box (pair u8 (own str)))` does not implement `(borrow (box (pair u8 int)))`
+ --> check/map_literal_query_of_a_boxed_key.knv:8:21
+  |
+8 |     (prn (get seats (box (pair 1 5))))
+  |                     ^^^^^^^^^^^^^^^^ this needs `(borrow (box (pair u8 int)))`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair u8 i16)` does not implement `(borrow (box (pair u8 (ref str))))`
+ --> check/map_literal_query_of_a_boxed_key.knv:9:21
+  |
+9 |     (prn (get steps (box (pair 1 "a"))))
+  |                     ^^^^^^^^^^^^^^^^^^ this needs `(borrow (box (pair u8 (ref str))))`
+  |
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair u8 i16)` does not implement `(borrow (pair u8 u8))`
+  --> check/map_literal_query_of_a_boxed_key.knv:10:21
+   |
+10 |     (prn (get steps (pair step step)))))
+   |                     ^^^^^^^^^^^^^^^^ this needs `(borrow (pair u8 u8))`
+   |
+   = note: run `knave doc L0404` for an explanation

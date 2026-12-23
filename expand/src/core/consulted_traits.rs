@@ -5,12 +5,6 @@ impl CopyTrait {
     pub const BROUGHT_METHODS: [&'static str; 2] = ["clone", "clone_from"];
 }
 
-pub struct CloneTrait;
-
-impl CloneTrait {
-    pub const PATH: &'static str = "Clone";
-}
-
 pub struct OrderTrait;
 
 impl OrderTrait {

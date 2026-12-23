@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_query_after_a_refused_query.knv
+---
+error[L0404]: `(pair int (own str))` does not implement `(borrow (pair u8 int))`
+ --> check/map_query_after_a_refused_query.knv:3:17
+  |
+3 |     (prn (get m (pair (the u8 1) 5)))
+  |                 ^^^^^^^^^^^^^^^^^^^ this needs `(borrow (pair u8 int))`
+  |
+  = note: run `knave doc L0404` for an explanation

@@ -14,9 +14,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:35:6
+  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:37:6
    |
-35 |     ((ref tick) "first({0}, {1})")))
+37 |     ((ref tick) "first({0}, {1})")))
    |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`
@@ -24,9 +24,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:48:6
+  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:50:6
    |
-48 |     ((ref tick) "first({0}, {1})")))
+50 |     ((ref tick) "first({0}, {1})")))
    |      ^^^^^^^^^^ this type does not implement `(joins (pair (vec (fn () b)) b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(joins (pair (vec (fn () b)) b))`
@@ -34,9 +34,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:60:6
+  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:62:6
    |
-60 |     ((ref tick) "first({0})")))
+62 |     ((ref tick) "first({0})")))
    |      ^^^^^^^^^^ this type does not implement `(lone (option b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(lone (option b))`
@@ -44,9 +44,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:72:6
+  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:75:6
    |
-72 |     ((ref tick) "first({0})")))
+75 |     ((ref tick) "first({0})")))
    |      ^^^^^^^^^^ this type does not implement `(single (pair b b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(single (pair b b))`
@@ -54,9 +54,9 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:85:6
+  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:88:6
    |
-85 |     ((ref tick) "first({0})")))
+88 |     ((ref tick) "first({0})")))
    |      ^^^^^^^^^^ this type does not implement `(covers (option b))`
    |
    = note: a call chooses a clause by the type of `a`, which must implement `(covers (option b))`
@@ -64,11 +64,11 @@ error[L0472]: this clause can never be chosen
    = note: run `knave doc L0472` for an explanation
 
 error[L0472]: this clause can never be chosen
-  --> check/rust_clause_unmet_bound_beside_an_open_field.knv:98:6
-   |
-98 |     ((ref tick) "first({0})")))
-   |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
-   |
-   = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`
-   = help: remove the clause
-   = note: run `knave doc L0472` for an explanation
+   --> check/rust_clause_unmet_bound_beside_an_open_field.knv:101:6
+    |
+101 |     ((ref tick) "first({0})")))
+    |      ^^^^^^^^^^ this type does not implement `(twins (pair b b))`
+    |
+    = note: a call chooses a clause by the type of `a`, which must implement `(twins (pair b b))`
+    = help: remove the clause
+    = note: run `knave doc L0472` for an explanation

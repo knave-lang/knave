@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_at_map_key_of_another_type.knv
+---
+error[L0404]: `(own str)` does not implement `(borrow int)`
+ --> check/set_at_map_key_of_another_type.knv:3:18
+  |
+3 |   (set! (at ages 1) 37)
+  |                  ^ this needs `(borrow int)`
+  |
+  = note: `borrow` is implemented for: (with (own str) str), (with (ref str) str), (with (where (a) (vec a)) (slice a)), (with (where (a) (box a)) a)
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair (own str) int)` does not implement `(borrow (pair (ref str) int))`
+ --> check/set_at_map_key_of_another_type.knv:8:19
+  |
+8 |   (set! (at seats (pair "a" 1)) 3)
+  |                   ^^^^^^^^^^^^ this needs `(borrow (pair (ref str) int))`
+  |
+  = note: run `knave doc L0404` for an explanation

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_destructor.knv
+---
+(derive session clone partial-eq eq hash show)
+(type ->session (fn (str) session))
+(type main (fn () unit))

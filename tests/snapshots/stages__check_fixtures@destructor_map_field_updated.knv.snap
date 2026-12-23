@@ -1,0 +1,103 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_map_field_updated.knv
+---
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:27:26
+   |
+27 |     (println (len (assoc (:counts kept) (str "b") 3))))
+   |                          ^^^^^^^^^^^^^^ this update takes `:counts` out of the value
+   |
+   = help: change `(:counts kept)` in place with `set!`, which leaves the value whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:counts kept) (hash-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:ranks` out of `board`, which has a destructor
+  --> check/destructor_map_field_updated.knv:29:26
+   |
+29 |     (println (len (assoc (:ranks kept) (str "b") 3))))
+   |                          ^^^^^^^^^^^^^ this update takes `:ranks` out of the value
+   |
+   = help: change `(:ranks kept)` in place with `set!`, which leaves the value whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:ranks kept) (sorted-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:31:19
+   |
+31 |     (println (:id (assoc-in kept (:counts (str "b")) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:counts` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:counts kept) (hash-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:ranks` out of `board`, which has a destructor
+  --> check/destructor_map_field_updated.knv:33:19
+   |
+33 |     (println (:id (assoc-in kept (:ranks (str "b")) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:ranks` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:ranks kept) (sorted-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:ranks` out of `board`, which has a destructor
+  --> check/destructor_map_field_updated.knv:35:19
+   |
+35 |       (println (len (-> kept
+   |  ___________________^
+36 | |                       (:ranks)
+37 | |                       (assoc (str "b") 3)
+38 | |                       (assoc (str "c") 4)))))
+   | |__________________________________________^ this update takes `:ranks` out of the value
+   |
+   = help: change `(:ranks kept)` in place with `set!`, which leaves the value whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:ranks kept) (sorted-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:40:19
+   |
+40 |     (println (:id (assoc-in kept (:bag :counts (str "b")) 3))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this update takes `:counts` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:counts (:bag kept)) (hash-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:41:17
+   |
+41 |     (println (:id (assoc-in (make-bag)
+   |  _________________^
+42 | |                           (:counts (str "b"))
+43 | |                           3)))
+   | |____________________________^ this update takes `:counts` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:counts old) (hash-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:44:17
+   |
+44 |     (println (:id (assoc-in (->shelf :bag (make-bag) :id 1)
+   |  _________________^
+45 | |                           (:bag :counts (str "b"))
+46 | |                           3)))
+   | |____________________________^ this update takes `:counts` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = help: `set!` changes only a key that the map already has: for a new key, set the field to a new map, as in `(set! (:counts (:bag old)) (hash-map ...))`
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:counts` out of `bag`, which has a destructor
+  --> check/destructor_map_field_updated.knv:48:19
+   |
+48 |     (println (:id (assoc kept :id 2)))))
+   |                   ^^^^^^^^^^^^^^^^^^ this update takes `:counts` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

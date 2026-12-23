@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/boxed_part_pattern_behind_a_borrow_in_a_mut_value.knv
+---
+2
+5

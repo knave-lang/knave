@@ -438,6 +438,7 @@ struct ValueProbe {
 impl ValueProbe {
     const MODULE: &str = "probe";
     const FILE: &str = "probe.knv";
+    const DESTRUCTOR_METHOD: &str = "drop";
 
     fn of(names: Vec<String>) -> Self {
         Self { names }
@@ -453,7 +454,7 @@ impl ValueProbe {
         for (line, name) in self.names.into_iter().enumerate() {
             if diagnosed.macros.contains(&line) {
                 probed.macros.push(name);
-            } else if !diagnosed.failing.contains(&line) {
+            } else if !diagnosed.failing.contains(&line) && name != Self::DESTRUCTOR_METHOD {
                 probed.values.push(name);
             }
         }

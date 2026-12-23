@@ -1,0 +1,34 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(defstruct (labeled key item)
+  :key key
+  :item item
+  :id int)
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(impl destructor (labeled key item)
+  (drop (self) (println "labeled")))
+
+(defn item-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn text-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn renumbered (from)
+  (:id (assoc from :id 5)))
+
+(defn next-id (from)
+  (:id (update from :id inc)))
+
+(defn main ()
+  (println (item-or (cell/has 1) 2)
+           (item-or (cell/has (str "a")) (str "b")))
+  (println (text-or (cell/has (str "a")) (str "b")))
+  (println (renumbered (->labeled :key true :item 1 :id 1))
+           (renumbered (->labeled :key (str "a") :item (str "b") :id 1)))
+  (println (next-id (->labeled :key (str "a") :item 1 :id 1))))

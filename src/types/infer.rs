@@ -26,12 +26,12 @@ use crate::diagnostic::Diagnostic;
 
 impl TypeChecker {
     pub(super) fn decide_pending_borrows(&mut self) -> DecidedBorrows {
-        let pending = std::mem::take(&mut self.deferred.borrows);
+        let pending = std::mem::take(&mut self.deferred.borrows.of_arguments);
         let mut decided = FxHashMap::default();
         for (id, pending) in pending.iter().enumerate() {
             let decision = self.argument_passing().decide(pending);
             let borrow = decision.unwrap_or_else(|diagnostic| {
-                self.diagnostics.push(diagnostic);
+                self.reports.diagnostics.push(diagnostic);
                 Borrow::None
             });
             decided.insert(id, borrow);

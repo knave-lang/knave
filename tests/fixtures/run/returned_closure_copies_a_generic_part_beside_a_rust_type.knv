@@ -1,0 +1,18 @@
+(deftype stamp (rust "std::time::Instant"))
+
+(def now!
+  (rust "std::time::Instant::now()" (fn () stamp)))
+
+(defstruct (timed a)
+  :parts (pair a stamp)
+  :size int)
+
+(defn show-parts (x)
+  (let (t (->timed :parts (pair x (now!)) :size 4)
+        show (fn ()
+               (let (parts (:parts t))
+                 (println (first parts)))))
+    (println (first (:parts t)))
+    show))
+
+(defn main () ((show-parts 5)))

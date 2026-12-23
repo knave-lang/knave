@@ -1,0 +1,22 @@
+(defstruct note
+  :label (ref string)
+  :id int)
+
+(impl destructor note
+  (drop (self) (println "note")))
+
+(defenum tag
+  (named (ref string) int)
+  bare)
+
+(impl destructor tag
+  (drop (self) (println "tag")))
+
+(defn main ()
+  (let (text (str "a"))
+    (println (match (->note :label (ref text) :id 1)
+               ((note :label "a" :id id) id)
+               (_ 0)))
+    (println (match (tag/named (ref text) 2)
+               ((named "a" id) id)
+               (_ 0)))))

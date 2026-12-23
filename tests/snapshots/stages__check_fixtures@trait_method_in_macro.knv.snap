@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/trait_method_in_macro.knv
+---
+error[L0306]: `size-of` belongs to the program, so macro code cannot run it
+ --> check/trait_method_in_macro.knv:4:28
+  |
+2 |   (size-of (fn ((ref self)) int)))
+  |    ------- `size-of` is a trait method, which runs in the program
+3 |
+4 | (defmacro size-now (form) (size-of form))
+  |                            ^^^^^^^ macro code runs this
+  |
+  = help: to compute this in the program, return it as code from the macro, for example with `quote`
+  = note: run `knave doc L0306` for an explanation
+
+error[L0306]: `size-of` belongs to the program, so macro code cannot run it
+ --> check/trait_method_in_macro.knv:7:4
+  |
+2 |   (size-of (fn ((ref self)) int)))
+  |    ------- `size-of` is a trait method, which runs in the program
+...
+7 |   (size-of (size-of form)))
+  |    ^^^^^^^ macro code runs this
+  |
+  = help: to compute this in the program, return it as code from the macro, for example with `quote`
+  = note: run `knave doc L0306` for an explanation
+
+error[L0306]: `fmt` belongs to the program, so macro code cannot run it
+  --> check/trait_method_in_macro.knv:9:25
+   |
+ 9 | (defmacro shown (form) (fmt form form))
+   |                         ^^^ macro code runs this
+   |
+  ::: prelude/text.knv:48:11
+   |
+48 |   (method fmt
+   |           --- `fmt` is a trait method, which runs in the program
+   |
+   = help: to compute this in the program, return it as code from the macro, for example with `quote`
+   = note: run `knave doc L0306` for an explanation

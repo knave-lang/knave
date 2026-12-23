@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/program_destructor_copy_part.knv
+---
+1
+closed

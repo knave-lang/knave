@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_borrowed_text_literal_patterns.knv
+---
+1
+note
+2
+tag

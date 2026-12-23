@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::BindingArena;
-use crate::types::FieldPlace;
+use crate::types::{FieldPlace, WrittenRoot};
 
 #[derive(Clone)]
 pub struct MovedPlace {
@@ -19,7 +19,7 @@ impl MovedPlace {
     pub fn whole(name: &str) -> Self {
         Self {
             written: name.into(),
-            borrowed: Some(FieldPlace::borrowed_root(name).into()),
+            borrowed: Some(WrittenRoot::borrowed(name).into_text().into()),
         }
     }
 

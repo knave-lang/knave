@@ -30,11 +30,6 @@ impl<'a> LiteralHold<'a> {
         self.fits_every_number(ty) && self.meets_every_bound(ty) && self.every_callee_takes(ty)
     }
 
-    pub(super) fn every_use_decides(&self) -> bool {
-        let literals = &self.program.typed().literal_generics;
-        !(self.callers.iter()).any(|caller| literals.is_left_open(*caller))
-    }
-
     fn fits_every_number(&self, ty: &Type) -> bool {
         (self.flow.numbers().iter())
             .filter(|number| self.joined.contains(&number.generic))

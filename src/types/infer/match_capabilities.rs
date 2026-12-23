@@ -16,7 +16,13 @@ impl PatternLowering for TypeChecker {
         pattern: &Pattern,
         matched: &Type,
     ) -> Result<TypedPattern, Diagnostic> {
-        self.pattern_typing().lower_pattern(pattern, matched, None)
+        let lowered = self
+            .pattern_typing()
+            .lower_pattern(pattern, matched, None)?;
+        for (_, number) in lowered.literals() {
+            self.generics.literals_mut().record_number(number);
+        }
+        Ok(lowered)
     }
 }
 

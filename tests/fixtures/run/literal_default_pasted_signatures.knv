@@ -45,6 +45,21 @@
 
 (defn narrow (x) (step x))
 
+(type twice
+  (where (b (c number))
+    (fn ((fn (int) b) c) c)))
+
+(defn twice (f x)
+  (f 2)
+  (+ x 1))
+
+(type grow
+  (where ((b partial-eq number))
+    (fn ((option int) b) int)))
+
+(defn grow (o x)
+  (if (= x 1) (unwrap-or o 3) 4))
+
 (defn main ()
   (local shorts (the (vec i16) (vec 3 7)))
   (println (labeled 5 "plums"))
@@ -57,4 +72,6 @@
   (prn (raise (the u8 5)))
   (prn (raise 1))
   (println (narrow 5))
-  (println (the u16 (step (the u8 1)))))
+  (println (the u16 (step (the u8 1))))
+  (println (twice (fn (i) (println i)) (the u8 5)))
+  (println (grow none (the u8 1))))

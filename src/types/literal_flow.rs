@@ -49,27 +49,30 @@ impl<'a> LiteralFlow<'a> {
     }
 
     pub(super) fn callers_of(&self, literal: GenericId) -> FxHashSet<GenericId> {
-        self.reached_from(literal, |caller, receiver, reached| {
-            reached.contains(&receiver).then_some(caller)
-        })
+        self.grown_from(
+            FxHashSet::from_iter([literal]),
+            |caller, receiver, reached| reached.contains(&receiver).then_some(caller),
+        )
     }
 
     pub(super) fn joined_with(&self, literal: GenericId) -> FxHashSet<GenericId> {
-        self.reached_from(literal, |caller, receiver, reached| {
-            if reached.contains(&receiver) {
-                Some(caller)
-            } else {
-                reached.contains(&caller).then_some(receiver)
-            }
-        })
+        self.grown_from(
+            FxHashSet::from_iter([literal]),
+            |caller, receiver, reached| {
+                if reached.contains(&receiver) {
+                    Some(caller)
+                } else {
+                    reached.contains(&caller).then_some(receiver)
+                }
+            },
+        )
     }
 
-    fn reached_from(
+    pub(super) fn grown_from(
         &self,
-        literal: GenericId,
+        mut reached: FxHashSet<GenericId>,
         step: impl Fn(GenericId, GenericId, &FxHashSet<GenericId>) -> Option<GenericId>,
     ) -> FxHashSet<GenericId> {
-        let mut reached = FxHashSet::from_iter([literal]);
         loop {
             let known = reached.len();
             for (caller, receiver) in self.open_passes() {

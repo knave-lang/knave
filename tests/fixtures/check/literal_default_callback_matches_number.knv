@@ -1,0 +1,15 @@
+(defn twice (x f)
+  (f 2)
+  (+ x 1))
+
+(type go
+  (where ((a number)) (fn (a) a)))
+
+(defn go (x)
+  (twice x (fn (y) (+ y (the u8 1)))))
+
+(defn main ()
+  (println (go 5))
+  (println (twice (the u8 5)
+             (fn (y) (+ y (the u16 1)))))
+  (println (twice 5 (fn (y) (match y (2 1) (_ 3))))))

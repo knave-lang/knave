@@ -1,5 +1,8 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 
+use rustc_hash::FxHashMap;
+
+use super::open_use::OpenUse;
 use super::ty::{GenericId, Type, TypeVar};
 use super::unifier::{LiteralKind, Unifier};
 
@@ -7,7 +10,8 @@ use super::unifier::{LiteralKind, Unifier};
 pub struct SchemeLiterals {
     kinds: FxHashMap<GenericId, LiteralKind>,
     instances: Vec<(GenericId, TypeVar)>,
-    left_open: FxHashSet<GenericId>,
+    numbers: Vec<TypeVar>,
+    open_uses: Vec<OpenUse>,
 }
 
 impl SchemeLiterals {
@@ -17,10 +21,6 @@ impl SchemeLiterals {
 
     pub fn kind_of(&self, generic: GenericId) -> Option<LiteralKind> {
         self.kinds.get(&generic).copied()
-    }
-
-    pub(super) fn contains(&self, generic: GenericId) -> bool {
-        self.kinds.contains_key(&generic)
     }
 
     pub(super) fn mark(&mut self, generic: GenericId, kind: LiteralKind) {
@@ -38,15 +38,36 @@ impl SchemeLiterals {
         instance
     }
 
-    pub(super) fn note_left_open(&mut self, unifier: &Unifier) {
-        let open = (self.instances.drain(..))
-            .filter(|(_, var)| matches!(unifier.shallow(&Type::Var(*var)), Type::Var(_)))
-            .map(|(generic, _)| generic);
-        self.left_open.extend(open);
+    pub(super) fn record_number(&mut self, number: &Type) {
+        if let Type::Var(var) = number {
+            self.numbers.push(*var);
+        }
     }
 
-    pub(super) fn is_left_open(&self, generic: GenericId) -> bool {
-        self.left_open.contains(&generic)
+    pub(super) fn settle_open_uses(&mut self, unifier: &Unifier) {
+        let instances = std::mem::take(&mut self.instances);
+        let numbers = std::mem::take(&mut self.numbers);
+        if instances.is_empty() {
+            return;
+        }
+        let open_type = |var: TypeVar| match unifier.shallow(&Type::Var(var)) {
+            Type::Var(open) => Some(open),
+            _ => None,
+        };
+        let mut open_uses: BTreeMap<TypeVar, OpenUse> = BTreeMap::new();
+        for (generic, var) in instances {
+            if let Some(open) = open_type(var) {
+                open_uses.entry(open).or_default().receive(generic);
+            }
+        }
+        for open in numbers.into_iter().filter_map(open_type) {
+            open_uses.remove(&open);
+        }
+        self.open_uses = open_uses.into_values().collect();
+    }
+
+    pub(super) fn open_uses(&self) -> &[OpenUse] {
+        &self.open_uses
     }
 }
 
@@ -89,8 +110,8 @@ mod tests {
         }
 
         fn leaves_literal_open(mut self) -> bool {
-            self.literals.note_left_open(&self.unifier);
-            self.literals.is_left_open(Self::literal())
+            self.literals.settle_open_uses(&self.unifier);
+            !self.literals.open_uses().is_empty()
         }
     }
 
@@ -106,6 +127,15 @@ mod tests {
     fn a_use_that_takes_the_default_type_decides_the_literal() {
         let mut fixture = SchemeLiteralsFixture::new();
         fixture.use_literal_as(&Type::Primitive(PrimitiveType::I64));
+        assert!(!fixture.leaves_literal_open());
+    }
+
+    #[test]
+    fn a_use_that_meets_a_number_decides_the_literal() {
+        let mut fixture = SchemeLiteralsFixture::new();
+        let number = fixture.unifier.fresh_literal(LiteralKind::Integer);
+        fixture.literals.record_number(&number);
+        fixture.use_literal_as(&number);
         assert!(!fixture.leaves_literal_open());
     }
 }

@@ -239,7 +239,9 @@ impl FieldMoves for TypeChecker {
 
 impl LiteralUnknowns for TypeChecker {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
-        self.unifier.fresh_literal(kind)
+        let number = self.unifier.fresh_literal(kind);
+        self.generics.literals_mut().record_number(&number);
+        number
     }
 }
 

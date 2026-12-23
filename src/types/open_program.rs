@@ -5,6 +5,7 @@ use super::function_uses::FunctionUses;
 use super::pinning::InstantiationReport;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedProgram};
+use super::unifier::LiteralKind;
 use crate::core::BindingId;
 
 #[derive(Clone, Copy)]
@@ -26,8 +27,12 @@ impl<'a> OpenProgram<'a> {
         self.report.uses_of(function)
     }
 
+    pub(super) fn literal_kind(&self, generic: GenericId) -> Option<LiteralKind> {
+        self.typed.literal_generics.kind_of(generic)
+    }
+
     pub(super) fn is_open_literal(&self, generic: GenericId) -> bool {
-        self.typed.literal_generics.contains(generic)
+        self.literal_kind(generic).is_some()
     }
 
     pub(super) fn literal_for(

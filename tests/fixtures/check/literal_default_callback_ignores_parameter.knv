@@ -1,0 +1,11 @@
+(defn app (f x)
+  (if (= x 1) (f 2) (f 3)))
+
+(type go
+  (where ((a number)) (fn (a) int)))
+
+(defn go (x) (app (fn (y) 7) x))
+
+(defn main ()
+  (println (go 5))
+  (println (app (fn (y) 7) (the u8 5))))

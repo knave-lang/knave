@@ -138,7 +138,7 @@ impl<'a> LiteralSignature<'a> {
         let needs_type_parameter =
             self.uses.pass_as_value(generic) || self.uses.pass_type_parameter(generic);
         let type_parameter = needs_type_parameter
-            .then(|| suggested.with_type_parameters())
+            .then(|| suggested.with_type_parameter(generic))
             .flatten();
         match type_parameter {
             Some(signature) => SignatureAdvice::TypeParameter(signature),
@@ -149,7 +149,7 @@ impl<'a> LiteralSignature<'a> {
     fn result_default(&self) -> Option<ResultLiteralDefault> {
         let (generic, literal) = self.disagreeing_literal(self.result)?;
         let suggested = self.suggested_signature();
-        if suggested.is_decided_by_an_argument(generic) {
+        if suggested.a_parameter_mentions(generic) {
             return None;
         }
         Some(ResultLiteralDefault {
@@ -173,12 +173,7 @@ impl<'a> LiteralSignature<'a> {
         let Type::Generic(generic) = position else {
             return None;
         };
-        let literal = self
-            .program
-            .latest
-            .typed()
-            .literal_generics
-            .kind_of(*generic)?;
+        let literal = self.program.latest.literal_kind(*generic)?;
         (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 }

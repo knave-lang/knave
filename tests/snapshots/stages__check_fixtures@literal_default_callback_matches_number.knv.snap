@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_callback_matches_number.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_callback_matches_number.knv:9:10
+  |
+9 |   (twice x (fn (y) (+ y (the u8 1)))))
+  |          ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `twice` is called with `a` and with `u8` and with `int`
+  = help: give `twice` a type parameter with a `type` signature, such as `(type twice (where ((a number) (b number) c) (fn (a (fn (b) c)) a)))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

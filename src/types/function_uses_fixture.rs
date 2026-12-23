@@ -36,7 +36,7 @@ impl FunctionUsesFixture {
 
     pub(super) fn literal(&self) -> GenericId {
         (self.typed.generics.keys().copied())
-            .find(|generic| self.typed.literal_generics.contains(*generic))
+            .find(|generic| self.typed.literal_generics.kind_of(*generic).is_some())
             .expect("`x` is a literal")
     }
 

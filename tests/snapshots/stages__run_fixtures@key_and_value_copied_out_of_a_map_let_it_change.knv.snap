@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/key_and_value_copied_out_of_a_map_let_it_change.knv
+---
+aa0

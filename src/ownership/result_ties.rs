@@ -3,16 +3,17 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::loan_slots::{CompilerSignature, Signature, SignatureLinks, SlotLinks, TypeSlots};
+use super::callee_signatures::CalleeSignatures;
+use super::loan_slots::SlotLinks;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
-    definitions: DefinitionTable<'p>,
+    callees: CalleeSignatures<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
 }
@@ -21,14 +22,14 @@ impl<'p> ResultTies<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            definitions: DefinitionTable::of(program),
+            callees: CalleeSignatures::new(program),
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
         }
     }
 
     pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
-        match self.called_function(callee) {
+        match self.callees.function(callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
@@ -39,67 +40,17 @@ impl<'p> ResultTies<'p> {
 
     pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
-            return Rc::new(self.signature_links(callee, position));
+            return Rc::new(self.callees.links(callee, position));
         };
         let parameter = (function, position);
         if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
             return Rc::clone(known);
         }
-        let links = Rc::new(self.signature_links(callee, position));
+        let links = Rc::new(self.callees.links(callee, position));
         self.links_by_parameter
             .borrow_mut()
             .insert(parameter, Rc::clone(&links));
         links
-    }
-
-    fn signature_links(&self, callee: &TypedExpr, position: usize) -> SlotLinks {
-        if let Some(known) = self.compiler_signature(callee) {
-            return self.links_of(&known.signature(), position);
-        }
-        self.signature(callee)
-            .map_or_else(SlotLinks::everywhere, |signature| {
-                self.links_of(&signature, position)
-            })
-    }
-
-    fn links_of(&self, signature: &Signature, position: usize) -> SlotLinks {
-        SignatureLinks::new(signature, TypeSlots::new(self.program)).parameter_links(position)
-    }
-
-    fn compiler_signature(&self, callee: &TypedExpr) -> Option<CompilerSignature> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
-                CompilerSignature::of(&template.template, &callee.ty)
-            }
-            _ => None,
-        }
-    }
-
-    fn signature<'s>(&self, callee: &'s TypedExpr) -> Option<Signature<'s>>
-    where
-        'p: 's,
-    {
-        if let Some((definition, lambda)) = self.called_function(callee) {
-            return Some(Signature {
-                parameters: lambda
-                    .params
-                    .iter()
-                    .map(|parameter| &parameter.ty)
-                    .collect(),
-                result: Self::tying_result(definition, lambda)?,
-            });
-        }
-        Signature::of(self.declared_type(callee).unwrap_or(&callee.ty))
-    }
-
-    fn declared_type(&self, callee: &TypedExpr) -> Option<&'p Type> {
-        let scheme = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                self.program.template_borrows.inline().signature(template)?
-            }
-            _ => &self.definitions.called_definition(callee)?.scheme,
-        };
-        Some(&scheme.body)
     }
 
     pub fn opaque_result_captures(
@@ -130,19 +81,11 @@ impl<'p> ResultTies<'p> {
         callee: &TypedExpr,
         can_keep_a_closure: &impl Fn(&Type) -> bool,
     ) -> Option<&'p [Type]> {
-        let definition = self.definitions.called_definition(callee)?;
+        let definition = self.callees.definition(callee)?;
         let Type::Function(_, parameters, result) = &definition.value.ty else {
             return None;
         };
         can_keep_a_closure(result).then_some(parameters.as_slice())
-    }
-
-    fn called_function(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
@@ -157,30 +100,14 @@ impl<'p> ResultTies<'p> {
     }
 
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
-        let Some(result) = Self::tying_result(definition, lambda) else {
+        let Some(result) = CalleeSignatures::tying_result(definition, lambda) else {
             return TemplateTies::default();
         };
         let mut lent = self.signature_lent(lambda, result);
-        if Self::written_result(definition).is_none() {
+        if CalleeSignatures::written_result(definition).is_none() {
             lent.extend(self.sharing_positions(lambda, result));
         }
         TemplateTies::new(&lent, &[])
-    }
-
-    fn tying_result<'d>(
-        definition: &'d TypedDefinition,
-        lambda: &'d TypedLambda,
-    ) -> Option<&'d Type> {
-        Self::written_result(definition).or_else(|| lambda.body.tail().map(|tail| &tail.ty))
-    }
-
-    fn written_result(definition: &TypedDefinition) -> Option<&Type> {
-        let Type::Function(_, _, result) = &definition.value.ty else {
-            return None;
-        };
-        TypeLifetimes::of(result)
-            .names_written()
-            .then_some(result.as_ref())
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

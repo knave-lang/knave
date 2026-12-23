@@ -1,6 +1,5 @@
-use super::pattern_holdings::PatternHoldings;
 use super::type_memo::TypeMemo;
-use crate::ownership::loan_slots::FieldReads;
+use crate::ownership::loan_slots::{FieldReads, PatternLinks};
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{BorrowingTypes, CopyRules, Pipelines, Type, TypedProgram};
 
@@ -39,8 +38,8 @@ impl<'p> LoanRules<'p> {
         &self.fields
     }
 
-    pub fn pattern_holdings(&self) -> PatternHoldings<'_, 'p> {
-        PatternHoldings::new(self.program, self.fields.parts())
+    pub fn pattern_links(&self) -> PatternLinks<'_, 'p> {
+        PatternLinks::new(self.program, self.fields.parts())
     }
 
     pub fn holds_a_borrow(&self, ty: &Type) -> bool {

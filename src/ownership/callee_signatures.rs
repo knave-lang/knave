@@ -1,0 +1,119 @@
+use super::loan_slots::{
+    CompilerSignature, ElidedLifetimes, Signature, SignatureLinks, SlotLinks, TypeSlots,
+};
+use crate::types::{
+    DefinitionTable, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
+};
+
+pub struct CalleeSignatures<'p> {
+    program: &'p TypedProgram,
+    definitions: DefinitionTable<'p>,
+}
+
+impl<'p> CalleeSignatures<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            definitions: DefinitionTable::of(program),
+        }
+    }
+
+    pub fn links(&self, callee: &TypedExpr, position: usize) -> SlotLinks {
+        if let Some(known) = self.compiler_signature(callee) {
+            return self.links_of(&known.signature(), position);
+        }
+        self.signatures(callee)
+            .iter()
+            .map(|signature| self.links_of(signature, position))
+            .reduce(SlotLinks::merged)
+            .unwrap_or_else(SlotLinks::everywhere)
+    }
+
+    pub fn definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
+        self.definitions.called_definition(callee)
+    }
+
+    pub fn function(&self, callee: &TypedExpr) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
+        let definition = self.definition(callee)?;
+        Some((definition, definition.value.lambda_value()?))
+    }
+
+    fn links_of(&self, signature: &Signature, position: usize) -> SlotLinks {
+        SignatureLinks::new(signature, TypeSlots::new(self.program)).parameter_links(position)
+    }
+
+    fn compiler_signature(&self, callee: &TypedExpr) -> Option<CompilerSignature> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                CompilerSignature::of(&template.template, &callee.ty)
+            }
+            _ => None,
+        }
+    }
+
+    fn signatures<'s>(&self, callee: &'s TypedExpr) -> Vec<Signature<'s>>
+    where
+        'p: 's,
+    {
+        if let Some((definition, lambda)) = self.function(callee) {
+            return Self::function_signature(definition, lambda)
+                .into_iter()
+                .collect();
+        }
+        let declared = self.declared_types(callee);
+        if declared.is_empty() {
+            return Signature::of_template(&callee.ty).into_iter().collect();
+        }
+        declared
+            .into_iter()
+            .filter_map(Signature::of_template)
+            .collect()
+    }
+
+    fn function_signature<'d>(
+        definition: &'d TypedDefinition,
+        lambda: &'d TypedLambda,
+    ) -> Option<Signature<'d>> {
+        Some(Signature {
+            parameters: lambda
+                .params
+                .iter()
+                .map(|parameter| &parameter.ty)
+                .collect(),
+            result: Self::tying_result(definition, lambda)?,
+            elided: ElidedLifetimes::AreOne,
+        })
+    }
+
+    fn declared_types(&self, callee: &TypedExpr) -> Vec<&'p Type> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                let templates = self.program.template_borrows.inline();
+                let signatures = templates.signatures(template).iter();
+                signatures.map(|scheme| &scheme.body).collect()
+            }
+            _ => self
+                .definition(callee)
+                .map(|definition| &definition.scheme.body)
+                .into_iter()
+                .collect(),
+        }
+    }
+
+    pub fn tying_result<'d>(
+        definition: &'d TypedDefinition,
+        lambda: &'d TypedLambda,
+    ) -> Option<&'d Type> {
+        Self::written_result(definition).or_else(|| lambda.body.tail().map(|tail| &tail.ty))
+    }
+
+    pub fn written_result(definition: &TypedDefinition) -> Option<&Type> {
+        let Type::Function(_, _, result) = &definition.value.ty else {
+            return None;
+        };
+        TypeLifetimes::of(result)
+            .names_written()
+            .then_some(result.as_ref())
+    }
+}

@@ -3,19 +3,27 @@ use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::type_slots::TypeSlots;
-use crate::types::{GenericId, Type, TypeLifetimes};
+use crate::types::{GenericId, Lifetime, Type, TypeLifetimes};
 
 pub struct Signature<'t> {
     pub parameters: Vec<&'t Type>,
     pub result: &'t Type,
+    pub elided: ElidedLifetimes,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ElidedLifetimes {
+    AreOne,
+    MatchByDepth,
 }
 
 impl<'t> Signature<'t> {
-    pub fn of(function: &'t Type) -> Option<Self> {
+    pub fn of_template(function: &'t Type) -> Option<Self> {
         match function {
             Type::Function(_, parameters, result) => Some(Self {
                 parameters: parameters.iter().collect(),
                 result,
+                elided: ElidedLifetimes::MatchByDepth,
             }),
             _ => None,
         }
@@ -25,6 +33,7 @@ impl<'t> Signature<'t> {
 pub struct SignatureLinks<'t> {
     parameters: Vec<Vec<TypeSlot<'t>>>,
     result: Vec<TypeSlot<'t>>,
+    elided: ElidedLifetimes,
 }
 
 impl<'t> SignatureLinks<'t> {
@@ -36,6 +45,7 @@ impl<'t> SignatureLinks<'t> {
                 .map(|parameter| slots.of(parameter))
                 .collect(),
             result: slots.of(signature.result),
+            elided: signature.elided,
         }
     }
 
@@ -112,9 +122,9 @@ impl<'t> SignatureLinks<'t> {
             (_, SlotOrigin::Captures | SlotOrigin::Function(_)) => {
                 Some(Self::scattered(source, target))
             }
-            (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept)) => {
-                (held == kept).then(|| Self::landing(source, target))
-            }
+            (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept)) => (held == kept
+                && self.may_be_one(source, target))
+            .then(|| Self::landing(source, target)),
             (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) if held == kept => {
                 Some(Self::subtree(source, target))
             }
@@ -126,6 +136,16 @@ impl<'t> SignatureLinks<'t> {
             }
             _ => None,
         }
+    }
+
+    fn may_be_one(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
+        let depth = source.slot.path().references();
+        self.elided == ElidedLifetimes::AreOne
+            || source.origin != SlotOrigin::Lifetime(Lifetime::Elided)
+            || target.slot.path().references() == depth
+            || !self.result.iter().any(|other| {
+                other.origin == source.origin && other.slot.path().references() == depth
+            })
     }
 
     fn landing(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
@@ -160,7 +180,7 @@ impl<'t> SignatureLinks<'t> {
             .iter()
             .flatten()
             .filter_map(|slot| match slot.origin {
-                SlotOrigin::Function(function) => Signature::of(function),
+                SlotOrigin::Function(function) => Signature::of_template(function),
                 _ => None,
             })
             .any(|function| {
@@ -173,7 +193,7 @@ impl<'t> SignatureLinks<'t> {
     }
 
     fn returns(function: &Type, target: &TypeSlot) -> bool {
-        let Some(Signature { result, .. }) = Signature::of(function) else {
+        let Some(Signature { result, .. }) = Signature::of_template(function) else {
             return false;
         };
         match target.origin {
@@ -186,13 +206,46 @@ impl<'t> SignatureLinks<'t> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Signature, SignatureLinks};
+    use super::{ElidedLifetimes, Signature, SignatureLinks};
+    use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::{Slot, SlotPath, SlotStep, TypeSlots};
-    use crate::types::{Type, TypedExprKind, TypedLeaf};
+    use crate::types::{ClosureKind, GenericId, Lifetime, Type, TypedExprKind, TypedLeaf};
 
     struct SignatureFixture {
         source: LambdaSource,
+    }
+
+    struct BuiltSignature {
+        parameters: Vec<Type>,
+        result: Type,
+    }
+
+    impl BuiltSignature {
+        fn borrow(referent: Type) -> Type {
+            Type::Ref(Lifetime::Elided, Box::new(referent))
+        }
+
+        fn text() -> Type {
+            Type::unit()
+        }
+
+        fn holding(parts: Vec<Type>) -> Type {
+            Type::Named(BindingId::from_index(0), parts)
+        }
+
+        fn carried_from(&self, position: usize, steps: &[SlotStep]) -> Vec<Slot> {
+            let source = LambdaSource::new("(defn main ())");
+            let signature = Signature {
+                parameters: self.parameters.iter().collect(),
+                result: &self.result,
+                elided: ElidedLifetimes::MatchByDepth,
+            };
+            SignatureLinks::new(&signature, TypeSlots::new(source.program()))
+                .parameter_links(position)
+                .carry(SignatureFixture::slot(steps))
+                .collect()
+        }
     }
 
     impl SignatureFixture {
@@ -213,7 +266,7 @@ mod tests {
         fn carried_from(&self, position: usize, steps: &[SlotStep]) -> Vec<Slot> {
             let program = self.source.program();
             let signature =
-                Signature::of(self.function()).expect("the fixture names a function type");
+                Signature::of_template(self.function()).expect("the fixture names a function type");
             SignatureLinks::new(&signature, TypeSlots::new(program))
                 .parameter_links(position)
                 .carry(Self::slot(steps))
@@ -224,10 +277,10 @@ mod tests {
             let templates = self.source.program().template_borrows.inline();
             match &self.source.bound("f").kind {
                 TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                    &templates
-                        .signature(template)
-                        .expect("the template has one type")
-                        .body
+                    let [scheme] = templates.signatures(template) else {
+                        panic!("the template has one type");
+                    };
+                    &scheme.body
                 }
                 _ => panic!("`f` is a template"),
             }
@@ -288,5 +341,54 @@ mod tests {
         for half in [SignatureFixture::FIRST, SignatureFixture::SECOND] {
             assert!(iterator.carried(&[half]).contains(&captured), "{half:?}");
         }
+    }
+
+    #[test]
+    fn unnamed_borrows_link_at_the_same_depth() {
+        let text_borrow = BuiltSignature::borrow(BuiltSignature::text());
+        let read = BuiltSignature {
+            parameters: vec![BuiltSignature::borrow(BuiltSignature::holding(vec![
+                text_borrow.clone(),
+            ]))],
+            result: BuiltSignature::borrow(text_borrow),
+        };
+        let item = [SlotStep::Referent, SignatureFixture::FIRST];
+        let within = SignatureFixture::slot(&[SlotStep::Referent]);
+        assert_eq!(read.carried_from(0, &[]), [Slot::TOP]);
+        assert_eq!(read.carried_from(0, &item), [within]);
+    }
+
+    #[test]
+    fn an_unnamed_borrow_deeper_than_the_result_links_to_the_result_s_own() {
+        let text_borrow = BuiltSignature::borrow(BuiltSignature::text());
+        let read = BuiltSignature {
+            parameters: vec![BuiltSignature::borrow(BuiltSignature::holding(vec![
+                text_borrow.clone(),
+            ]))],
+            result: text_borrow,
+        };
+        let item = [SlotStep::Referent, SignatureFixture::FIRST];
+        assert!(read.carried_from(0, &item).contains(&Slot::TOP));
+    }
+
+    #[test]
+    fn a_function_parameter_links_what_it_takes_to_what_it_returns() {
+        let [taken, returned, beside] = [0, 1, 2].map(GenericId::new).map(Type::Generic);
+        let mapped = BuiltSignature {
+            parameters: vec![
+                BuiltSignature::holding(vec![taken.clone(), beside.clone()]),
+                Type::Function(ClosureKind::Fn, vec![taken], Box::new(returned.clone())),
+            ],
+            result: BuiltSignature::holding(vec![returned, beside]),
+        };
+        let first = [SignatureFixture::FIRST];
+        let second = [SignatureFixture::SECOND];
+        let turned = Slot::beneath(SignatureFixture::slot(&first).path());
+        assert_eq!(mapped.carried_from(0, &first), [turned]);
+        assert_eq!(
+            mapped.carried_from(0, &second),
+            [SignatureFixture::slot(&second)]
+        );
+        assert_eq!(mapped.carried_from(1, &[]), [turned]);
     }
 }

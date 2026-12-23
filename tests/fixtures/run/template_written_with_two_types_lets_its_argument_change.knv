@@ -1,0 +1,26 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local x (str "a"))
+  (local names (vec (as-str x)))
+  (local n (vec 1))
+  (local k
+    (deref ((rust "&{0}[0]"
+              (fn ((ref (vec i64))) (ref i64)))
+            n)))
+  (println k)
+  (local r
+    (deref ((rust "&{0}[0]"
+              (where (a) (fn ((ref (vec a))) (ref a))))
+            names)))
+  (push! names "z")
+  (println r))

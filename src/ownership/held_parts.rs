@@ -1,8 +1,12 @@
-use super::loan_slots::{FieldReads, SlotLinks, WantedSlots};
+use super::bound_locals::TakenPart;
+use super::loan_slots::{FieldReads, PatternLinks, SlotMove, WantedSlots};
 use crate::core::{BindingId, FieldLabel};
-use crate::types::{FieldOrder, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
+use crate::types::{
+    FieldOrder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+};
 
 pub struct HeldParts<'p> {
+    program: &'p TypedProgram,
     fields: FieldReads<'p>,
 }
 
@@ -11,6 +15,7 @@ type WantedPart<'e> = (&'e TypedExpr, WantedSlots);
 impl<'p> HeldParts<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
+            program,
             fields: FieldReads::new(program),
         }
     }
@@ -38,7 +43,10 @@ impl<'p> HeldParts<'p> {
             }
             TypedExprKind::Deref(reference) => vec![(reference, wanted.behind_references(1))],
             TypedExprKind::Try { value, .. } => {
-                vec![(value, wanted.reaching(&SlotLinks::unwrapping(0)))]
+                vec![(
+                    value,
+                    wanted.reaching(&SlotMove::out_of_the_first_argument().into()),
+                )]
             }
             _ => holder
                 .children()
@@ -46,6 +54,19 @@ impl<'p> HeldParts<'p> {
                 .map(|child| (child, WantedSlots::all()))
                 .collect(),
         }
+    }
+
+    pub fn of_the_match(
+        &self,
+        taken: TakenPart,
+        binder: &TypedExpr,
+        wanted: &WantedSlots,
+    ) -> WantedSlots {
+        let TypedExprKind::Leaf(TypedLeaf::Local(binder)) = binder.kind else {
+            return WantedSlots::all();
+        };
+        let patterns = PatternLinks::new(self.program, self.fields.parts());
+        wanted.reaching(&patterns.to_binder(taken, binder))
     }
 
     fn of_payloads<'e>(

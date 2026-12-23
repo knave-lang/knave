@@ -47,7 +47,6 @@ mod loop_heads;
 mod loop_scope;
 mod loop_walk;
 mod passed_holdings;
-mod pattern_holdings;
 mod place_access;
 mod place_holdings;
 mod place_walk;

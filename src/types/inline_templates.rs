@@ -53,11 +53,11 @@ impl InlineTemplates {
             .and_then(InlineScheme::single)
     }
 
-    pub fn signature(&self, template: &RustTemplate) -> Option<&Scheme> {
+    pub fn signatures(&self, template: &RustTemplate) -> &[Scheme] {
         self.written
             .get(&template.template)
-            .filter(|_| !Self::is_compiler(template))?
-            .signature()
+            .filter(|_| !Self::is_compiler(template))
+            .map_or(&[], RegisteredTemplate::signatures)
     }
 
     pub fn read<T>(

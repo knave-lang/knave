@@ -151,7 +151,7 @@ impl<'p> LentTemporary<'p> {
 
     fn moved_from<'e>(bound: &BoundLocals<'_, '_, 'e>, place: &TypedExpr) -> Option<&'e TypedExpr> {
         match bound.of(place) {
-            Some(BoundLocal::LoopBinder(_, start) | BoundLocal::Whole(start)) => Some(start),
+            Some(BoundLocal::LoopBinder(_, start) | BoundLocal::Whole(start, _)) => Some(start),
             _ => bound.owner(place),
         }
     }
@@ -226,7 +226,7 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
 
     fn matched_parameter(&self, value: &TypedExpr) -> Option<BindingId> {
         let matched = match self.bound.of(value) {
-            Some(BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee)) => scrutinee,
+            Some(BoundLocal::Whole(scrutinee, _) | BoundLocal::PartOf(scrutinee, _)) => scrutinee,
             _ => value,
         };
         let held = self.owned_parameters.hold(matched);
@@ -459,8 +459,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
                 Some(None)
             }
             BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start, wanted)),
-            BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee) => {
-                Some(self.held_in(scrutinee, &WantedSlots::all()))
+            BoundLocal::Whole(_, taken) | BoundLocal::PartOf(_, taken) => {
+                let wanted = self.lent.holders.of_the_match(taken, value, wanted);
+                Some(self.held_in(taken.matched, &wanted))
             }
             BoundLocal::Unresolved => Some(None),
         }

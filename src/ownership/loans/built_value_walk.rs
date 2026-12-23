@@ -39,9 +39,9 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
             TypedExprKind::Assoc(collection, keys, item) => {
                 self.updated(collection, (keys, item), at)
             }
-            TypedExprKind::Try { value, .. } => {
-                self.part(start, value, |_| Rc::new(SlotLinks::unwrapping(0)))
-            }
+            TypedExprKind::Try { value, .. } => self.part(start, value, |_| {
+                Rc::new(SlotMove::out_of_the_first_argument().into())
+            }),
             _ => built
                 .children()
                 .into_iter()

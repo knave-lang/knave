@@ -20,8 +20,8 @@ use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::SlotMove;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, Type, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -154,17 +154,28 @@ impl<'w> BodyWalk<'w> {
                         .lender(bound)
                         .move_out(place, matched.value.span);
                 }
-                let binders =
-                    self.rules
-                        .pattern_holdings()
-                        .of(&arm.pattern, &matched.value.ty, &value.held);
-                for (binder, held) in binders {
-                    self.builder.define(bound, binder, &held);
-                }
+                self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
                 self.block(&arm.body, bound)
             })
             .collect();
         self.joined(arms)
+    }
+
+    fn bind(
+        &mut self,
+        pattern: &'w TypedPattern,
+        (matched, held): (&Type, &Holdings),
+        at: PointId,
+    ) {
+        if held.is_empty() {
+            for binder in pattern.binders() {
+                self.builder.define(at, binder, held);
+            }
+            return;
+        }
+        for (binder, links) in self.rules.pattern_links().of(pattern, matched) {
+            self.builder.define(at, binder, &held.moved(&links));
+        }
     }
 
     fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {

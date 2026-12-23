@@ -27,6 +27,16 @@ impl SlotPath {
         self.length == 0
     }
 
+    pub fn references(self) -> usize {
+        (0..self.length)
+            .filter(|index| self.code_at(*index) == SlotStep::REFERENT)
+            .count()
+    }
+
+    fn code_at(self, index: u32) -> u64 {
+        (self.steps >> (index * SlotStep::BITS)) & ((1 << SlotStep::BITS) - 1)
+    }
+
     pub fn step(self, step: SlotStep) -> JoinedPath {
         match step.code() {
             Some(code) => self.join(Self {
@@ -79,7 +89,6 @@ impl SlotPath {
     }
 }
 
-#[cfg(test)]
 impl JoinedPath {
     pub fn path(self) -> SlotPath {
         match self {
@@ -148,5 +157,15 @@ mod tests {
             SlotPath::REFERENT.step(SlotStep::Argument(99)),
             JoinedPath::CutShort(SlotPath::REFERENT)
         );
+    }
+
+    #[test]
+    fn a_path_counts_only_its_references() {
+        let path = PathFixture::path(&[
+            SlotStep::Referent,
+            SlotStep::Argument(1),
+            SlotStep::Referent,
+        ]);
+        assert_eq!((SlotPath::TOP.references(), path.references()), (0, 2));
     }
 }

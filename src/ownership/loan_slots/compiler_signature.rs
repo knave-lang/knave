@@ -1,4 +1,4 @@
-use super::signature_links::Signature;
+use super::signature_links::{ElidedLifetimes, Signature};
 use crate::types::{GenericId, Lifetime, SyntheticTemplate, Type};
 
 pub struct CompilerSignature {
@@ -8,21 +8,30 @@ pub struct CompilerSignature {
 
 impl CompilerSignature {
     pub fn of(template: &str, function: &Type) -> Option<Self> {
-        let Signature { parameters, result } = Signature::of(function)?;
+        let Signature {
+            parameters, result, ..
+        } = Signature::of_template(function)?;
         let first = parameters.first()?;
-        if template == SyntheticTemplate::MAP_UPDATE.text() {
-            Self::updating(first)
-        } else if template == SyntheticTemplate::COPY_OUT_OF_OPTION.text() {
-            Self::copying_out(first)
-        } else if [
-            SyntheticTemplate::LOOK_UP.text(),
-            SyntheticTemplate::SLICE_LOOK_UP.text(),
-        ]
-        .contains(&template)
-        {
-            Self::looking_up(first, result)
-        } else {
-            None
+        match SyntheticTemplate::named(template)?.text() {
+            text if text == SyntheticTemplate::MAP_UPDATE.text() => Self::updating(first),
+            text if text == SyntheticTemplate::COPY_OUT_OF_OPTION.text() => {
+                Self::copying_out(first)
+            }
+            text if text == SyntheticTemplate::KEYS.text() => {
+                Self::reading(first, result, |parts| {
+                    parts.first().cloned().map(Self::shared)
+                })
+            }
+            text if text == SyntheticTemplate::ITERATE_COPIED.text() => {
+                Self::reading(first, result, |parts| parts.first().cloned())
+            }
+            text if text == SyntheticTemplate::ITERATE.text() => {
+                let item = Self::argument(result)?;
+                Self::reading(first, result, |parts| Self::iterated(item, parts))
+            }
+            _ => Self::reading(first, result, |parts| {
+                parts.last().cloned().map(Self::shared)
+            }),
         }
     }
 
@@ -30,18 +39,41 @@ impl CompilerSignature {
         Signature {
             parameters: self.parameters.iter().collect(),
             result: &self.result,
+            elided: ElidedLifetimes::MatchByDepth,
         }
     }
 
-    fn looking_up(collection: &Type, option: &Type) -> Option<Self> {
+    fn reading(
+        collection: &Type,
+        result: &Type,
+        read: impl FnOnce(&[Type]) -> Option<Type>,
+    ) -> Option<Self> {
         let Type::Ref(_, held) = collection else {
             return None;
         };
         let (held, parts) = Self::generalized(held)?;
         Some(Self {
-            result: Self::holding(option, Self::shared(parts.last()?.clone()))?,
+            result: Self::holding(result, read(&parts)?)?,
             parameters: vec![Self::shared(held)],
         })
+    }
+
+    fn iterated(item: &Type, parts: &[Type]) -> Option<Type> {
+        match (item, parts) {
+            (Type::Ref(..), [part]) => Some(Self::shared(part.clone())),
+            (Type::Named(entry, sides), [_, _]) if sides.len() == parts.len() => {
+                let sides = parts.iter().cloned().map(Self::shared).collect();
+                Some(Type::Named(*entry, sides))
+            }
+            _ => None,
+        }
+    }
+
+    fn argument(ty: &Type) -> Option<&Type> {
+        match ty {
+            Type::Named(_, arguments) => arguments.first(),
+            _ => None,
+        }
     }
 
     fn updating(map: &Type) -> Option<Self> {

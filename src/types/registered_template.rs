@@ -10,7 +10,7 @@ use crate::core::ParsedTemplate;
 pub struct RegisteredTemplate {
     text: Rc<str>,
     ties: Option<TemplateTies>,
-    signature: Option<InlineScheme>,
+    signatures: Vec<Scheme>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
 }
 
@@ -19,7 +19,7 @@ impl RegisteredTemplate {
         Self {
             text: Rc::clone(text),
             ties,
-            signature: None,
+            signatures: Vec::new(),
             parsed: OnceCell::new(),
         }
     }
@@ -32,24 +32,28 @@ impl RegisteredTemplate {
     }
 
     pub fn inline(text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) -> Self {
-        let signature = Self::ties_an_argument(ties.as_ref())
-            .then(|| InlineScheme::One(Rc::new(scheme.clone())));
-        Self {
-            signature,
-            ..Self::declared(text, ties)
-        }
+        let mut template = Self::declared(text, ties);
+        template.keep_signature(scheme);
+        template
     }
 
     pub fn widen(&mut self, scheme: &Scheme, ties: Option<TemplateTies>) {
-        self.signature = match self.signature.take() {
-            Some(known) => Some(known.widened(scheme)),
-            None => Self::ties_an_argument(ties.as_ref()).then_some(InlineScheme::Several),
-        };
         self.ties = TemplateTies::widened(self.ties.take(), ties);
+        self.keep_signature(scheme);
     }
 
-    pub fn signature(&self) -> Option<&Scheme> {
-        self.signature.as_ref()?.single()
+    pub fn signatures(&self) -> &[Scheme] {
+        &self.signatures
+    }
+
+    fn keep_signature(&mut self, scheme: &Scheme) {
+        let is_known = self
+            .signatures
+            .iter()
+            .any(|known| InlineScheme::is_same_type(known, scheme));
+        if !is_known && Self::ties_an_argument(self.ties.as_ref()) {
+            self.signatures.push(scheme.clone());
+        }
     }
 
     fn ties_an_argument(ties: Option<&TemplateTies>) -> bool {
@@ -139,26 +143,25 @@ mod tests {
     }
 
     #[test]
-    fn a_template_keeps_its_type_until_it_is_written_with_another() {
+    fn a_template_keeps_each_type_it_is_written_with_once() {
         let ties = || Some(TemplateTies::new(&[], &[0]));
-        let first = RegisteredFixture::returning_its(0);
+        let [first, second] = [0, 1].map(RegisteredFixture::returning_its);
         let mut template = RegisteredTemplate::inline(&Rc::from("{0}"), &first, ties());
         template.widen(&first, ties());
-        assert_eq!(
-            template.signature().map(|kept| &kept.body),
-            Some(&first.body)
-        );
-        template.widen(&RegisteredFixture::returning_its(1), ties());
-        assert!(template.signature().is_none());
+        template.widen(&second, ties());
+        let kept: Vec<&Type> = template
+            .signatures()
+            .iter()
+            .map(|kept| &kept.body)
+            .collect();
+        assert_eq!(kept, [&first.body, &second.body]);
     }
 
     #[test]
     fn a_template_that_ties_no_argument_keeps_no_type() {
         let scheme = RegisteredFixture::returning_its(0);
         let untied = Some(TemplateTies::default());
-        let mut template = RegisteredTemplate::inline(&Rc::from("{0}"), &scheme, untied);
-        assert!(template.signature().is_none());
-        template.widen(&scheme, Some(TemplateTies::new(&[], &[0])));
-        assert!(template.signature().is_none());
+        let template = RegisteredTemplate::inline(&Rc::from("{0}"), &scheme, untied);
+        assert!(template.signatures().is_empty());
     }
 }

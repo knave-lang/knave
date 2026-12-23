@@ -1,24 +1,25 @@
-use super::holdings::Holdings;
-use super::place_holdings::PlaceHoldings;
+use super::part_links::PartLinks;
+use super::place_links::PlaceLinks;
+use super::slot_links::SlotLinks;
 use crate::core::BindingId;
-use crate::ownership::loan_slots::{PartLinks, SlotLinks};
+use crate::ownership::bound_locals::TakenPart;
 use crate::types::{EnumCases, Type, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
 
-pub struct PatternHoldings<'r, 'p> {
+pub struct PatternLinks<'r, 'p> {
     program: &'p TypedProgram,
     cases: EnumCases<'p>,
     parts: &'r PartLinks<'p>,
 }
 
-type BoundHoldings<'w> = Vec<(&'w TypedBinder, Holdings)>;
+type BoundLinks<'w> = Vec<(&'w TypedBinder, SlotLinks)>;
 
 struct Matched {
     ty: Type,
-    held: PlaceHoldings,
+    links: PlaceLinks,
     behind_a_reference: bool,
 }
 
-impl<'r, 'p> PatternHoldings<'r, 'p> {
+impl<'r, 'p> PatternLinks<'r, 'p> {
     pub fn new(program: &'p TypedProgram, parts: &'r PartLinks<'p>) -> Self {
         Self {
             program,
@@ -27,28 +28,23 @@ impl<'r, 'p> PatternHoldings<'r, 'p> {
         }
     }
 
-    pub fn of<'w>(
-        &self,
-        pattern: &'w TypedPattern,
-        matched: &Type,
-        held: &Holdings,
-    ) -> BoundHoldings<'w> {
-        if held.is_empty() {
-            return pattern
-                .binders()
-                .into_iter()
-                .map(|binder| (binder, Holdings::default()))
-                .collect();
-        }
+    pub fn of<'w>(&self, pattern: &'w TypedPattern, matched: &Type) -> BoundLinks<'w> {
         let matched = Matched {
             ty: matched.clone(),
-            held: PlaceHoldings::from(held.clone()),
+            links: PlaceLinks::whole(),
             behind_a_reference: false,
         };
         self.bound(pattern, matched)
     }
 
-    fn bound<'w>(&self, pattern: &'w TypedPattern, matched: Matched) -> BoundHoldings<'w> {
+    pub fn to_binder(&self, taken: TakenPart, binder: BindingId) -> SlotLinks {
+        self.of(taken.pattern, &taken.matched.ty)
+            .into_iter()
+            .find(|(bound, _)| bound.binding == binder)
+            .map_or_else(SlotLinks::everywhere, |(_, links)| links)
+    }
+
+    fn bound<'w>(&self, pattern: &'w TypedPattern, matched: Matched) -> BoundLinks<'w> {
         match &pattern.kind {
             TypedPatternKind::Bind(binder) => vec![(binder, matched.bound_to(binder))],
             TypedPatternKind::Variant(variant, parts) => {
@@ -67,7 +63,7 @@ impl<'r, 'p> PatternHoldings<'r, 'p> {
         &self,
         parts: &'w [TypedPattern],
         part_at: impl Fn(usize) -> Matched,
-    ) -> BoundHoldings<'w> {
+    ) -> BoundLinks<'w> {
         parts
             .iter()
             .enumerate()
@@ -110,11 +106,11 @@ impl<'r, 'p> PatternHoldings<'r, 'p> {
 }
 
 impl Matched {
-    fn bound_to(self, binder: &TypedBinder) -> Holdings {
+    fn bound_to(self, binder: &TypedBinder) -> SlotLinks {
         if self.behind_a_reference && binder.ty.is_reference() {
-            self.held.borrowed()
+            self.links.borrowed()
         } else {
-            self.held.read()
+            self.links.read()
         }
     }
 
@@ -122,7 +118,7 @@ impl Matched {
         match self.ty {
             Type::Ref(_, referent) | Type::Mut(_, referent) => Self {
                 ty: *referent,
-                held: self.held.referent(),
+                links: self.links.referent(),
                 behind_a_reference: true,
             }
             .referent(),
@@ -140,7 +136,7 @@ impl Matched {
     fn part(&self, ty: Type, links: &SlotLinks) -> Self {
         Self {
             ty,
-            held: self.held.clone().part(links),
+            links: self.links.clone().part(links),
             behind_a_reference: self.behind_a_reference,
         }
     }

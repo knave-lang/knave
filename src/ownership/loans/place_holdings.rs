@@ -1,68 +1,55 @@
 use super::holdings::Holdings;
-use crate::ownership::loan_slots::{SlotLinks, SlotMove};
+use crate::ownership::loan_slots::{PlaceLinks, SlotLinks};
 
-#[derive(Clone)]
 pub struct PlaceHoldings {
-    through: Holdings,
-    stored: Holdings,
-    borrowed_when_read: bool,
+    root: Holdings,
+    links: PlaceLinks,
 }
 
 impl PlaceHoldings {
     pub fn is_empty(&self) -> bool {
-        self.through.is_empty() && self.stored.is_empty()
+        self.root.is_empty()
     }
 
     pub fn referent(self) -> Self {
         Self {
-            through: self
-                .through
-                .merged(self.stored.moved(&SlotMove::TOP_ONLY.into())),
-            stored: self.stored.moved(&SlotMove::TO_THE_REFERENT.into()),
+            links: self.links.referent(),
             ..self
         }
     }
 
     pub fn part(self, links: &SlotLinks) -> Self {
         Self {
-            stored: self.stored.moved(links),
-            borrowed_when_read: false,
+            links: self.links.part(links),
             ..self
         }
     }
 
     pub fn borrowed_when_read(self) -> Self {
         Self {
-            borrowed_when_read: true,
+            links: self.links.borrowed_when_read(),
             ..self
         }
     }
 
     pub fn read(self) -> Holdings {
-        self.stored
+        self.root.moved(&self.links.read())
     }
 
     pub fn reference(self) -> Holdings {
-        if self.borrowed_when_read {
-            self.borrowed()
-        } else {
-            self.stored.merged(self.through)
-        }
+        self.root.moved(&self.links.reference())
     }
 
     pub fn borrowed(self) -> Holdings {
-        self.stored
-            .moved(&SlotMove::INTO_A_REFERENCE.into())
-            .merged(self.through)
+        self.root.moved(&self.links.borrowed())
     }
 }
 
 impl From<Holdings> for PlaceHoldings {
-    fn from(stored: Holdings) -> Self {
+    fn from(root: Holdings) -> Self {
         Self {
-            through: Holdings::default(),
-            stored,
-            borrowed_when_read: false,
+            root,
+            links: PlaceLinks::whole(),
         }
     }
 }

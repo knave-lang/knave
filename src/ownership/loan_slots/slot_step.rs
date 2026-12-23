@@ -8,7 +8,7 @@ pub enum SlotStep {
 
 impl SlotStep {
     pub const BITS: u32 = 5;
-    const REFERENT: u64 = 0;
+    pub const REFERENT: u64 = 0;
     const UNNAMED: u64 = 1;
     const FIRST_ARGUMENT: u64 = 2;
     const FIRST_LIFETIME: u64 = 17;

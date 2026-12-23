@@ -1,0 +1,26 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(type show (fn () (result i64 string)))
+
+(defn show ()
+  (local s (str "a"))
+  (let (g (greeter (second (try (the (result (pair (ref str) (ref str))
+                                             string)
+                                     (ok (pair (as-str s)
+                                               (as-str (str "zz")))))))))
+    (g)
+    (ok 1)))
+
+(defn main ()
+  (println (match (show)
+             ((ok shown) shown)
+             ((err _) 0))))

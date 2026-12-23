@@ -1,9 +1,7 @@
 use super::slot::Slot;
 use super::slot_move::SlotMove;
-use super::slot_path::SlotPath;
-use super::slot_step::SlotStep;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct SlotLinks {
     moves: Vec<SlotMove>,
 }
@@ -11,15 +9,6 @@ pub struct SlotLinks {
 impl SlotLinks {
     pub fn everywhere() -> Self {
         SlotMove::ANYWHERE.into()
-    }
-
-    pub fn unwrapping(position: usize) -> Self {
-        let argument = Slot::TOP.step(SlotStep::Argument(position));
-        if argument.is_exact() {
-            SlotMove::subtree(argument.path(), SlotPath::TOP).into()
-        } else {
-            Self::everywhere()
-        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -32,6 +21,17 @@ impl SlotLinks {
 
     pub fn carry(&self, slot: Slot) -> impl Iterator<Item = Slot> + '_ {
         self.moves().filter_map(move |link| link.carry(slot))
+    }
+
+    pub fn then(&self, next: &Self) -> Self {
+        self.moves()
+            .flat_map(|first| next.moves().filter_map(move |second| first.then(second)))
+            .collect()
+    }
+
+    pub fn merged(mut self, other: Self) -> Self {
+        self.moves.extend(other.moves);
+        self
     }
 
     pub fn reversed(&self) -> Self {

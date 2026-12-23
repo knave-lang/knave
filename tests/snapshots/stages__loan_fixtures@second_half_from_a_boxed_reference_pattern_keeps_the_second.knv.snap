@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/second_half_from_a_boxed_reference_pattern_keeps_the_second.knv
+---
+main
+  8:26 borrow `x`: no live loan
+  8:37 borrow `y`: no live loan
+  11:22 borrow `q`: `x` lent at 8:26, held by `p`; `y` lent at 8:37, held by `p`
+  12:34 borrow `p`: no live loan
+  17:9 change `y`: `y` lent at 8:37, held by `r`
+  18:14 borrow `x`: `y` lent at 8:37, held by `r`; `y` lent at 18:16, passed to the call
+  18:16 borrow `y`: `y` lent at 8:37, held by `r`; `x` lent at 18:14, passed to the call

@@ -1,5 +1,6 @@
 use super::slot::Slot;
 use super::slot_path::{JoinedPath, SlotPath};
+use super::slot_step::SlotStep;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Landing {
@@ -45,6 +46,11 @@ impl SlotMove {
             to,
             landing: Landing::AnywhereBeneath,
         }
+    }
+
+    pub fn out_of_the_first_argument() -> Self {
+        let argument = SlotPath::TOP.step(SlotStep::Argument(0)).path();
+        Self::subtree(argument, SlotPath::TOP)
     }
 
     pub fn carry(self, slot: Slot) -> Option<Slot> {

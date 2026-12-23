@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/deferred_borrow_of_an_element_of_another_type.knv
+---
+error[L0401]: mismatched types
+ --> check/deferred_borrow_of_an_element_of_another_type.knv:5:26
+  |
+5 |     (fn (x) (push! names x)))
+  |                          ^ expected `str`, found an integer
+  |
+  = note: run `knave doc L0401` for an explanation

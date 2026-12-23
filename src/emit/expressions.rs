@@ -571,7 +571,7 @@ impl<'a> ExpressionEmitter<'a> {
             inner.push(Fragment::Text(",".to_string()));
             self.locals.leave();
         }
-        Self::add_fallback(&mut inner, matched.unguarded_exhaustive);
+        Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
         fragments.push(Fragment::Indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));

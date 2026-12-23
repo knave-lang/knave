@@ -117,7 +117,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn while_let_match(&mut self, matched: &TypedMatch) -> Option<Vec<Fragment>> {
-        if matched.arms.len() != 2 || !matched.unguarded_exhaustive {
+        if matched.arms.len() != 2 || !matched.coverage.exhaustive_without_guards {
             return None;
         }
         let repeating = self.repeating_arm(matched)?;
@@ -261,7 +261,7 @@ impl ExpressionEmitter<'_> {
             inner.push(Fragment::Text("}".to_string()));
             self.locals.leave();
         }
-        Self::add_fallback(&mut inner, matched.unguarded_exhaustive);
+        Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
         fragments.push(Fragment::Indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));

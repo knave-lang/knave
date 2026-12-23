@@ -4,8 +4,8 @@ use super::Type;
 use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::typed::{
-    LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -360,7 +360,25 @@ impl TypedLambda {
     }
 }
 
+impl TypedMatch {
+    pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
+        let unreachable = &self.coverage.unreachable_positions;
+        let arms = self.arms.iter().enumerate();
+        arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
+    }
+}
+
 impl TypedControl {
+    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Match(matched) => {
+                let arms = matched.reachable_arms();
+                arms.filter_map(|arm| arm.body.tail()).collect()
+            }
+            _ => self.results(),
+        }
+    }
+
     pub fn results(&self) -> Vec<&TypedExpr> {
         match self {
             TypedControl::Block(block) => block.tail().into_iter().collect(),

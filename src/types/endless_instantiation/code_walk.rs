@@ -121,7 +121,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             }
             TypedControl::Match(matched) => {
                 self.enter(&matched.value);
-                let arms = matched.arms.iter().map(|arm| &arm.body);
+                let arms = matched.reachable_arms().map(|arm| &arm.body);
                 self.enter_branches(arms, Self::enter_block);
             }
         }
@@ -176,7 +176,7 @@ impl<'w, 'p> CodeWalk<'w, 'p> {
             TypedExprKind::Fn(lambda) => self.run_lambda(lambda),
             TypedExprKind::Borrow(_, inner) | TypedExprKind::Deref(inner) => self.run(inner),
             TypedExprKind::Control(control) => {
-                (control.results().into_iter()).for_each(|result| self.run(result));
+                (control.reachable_results().into_iter()).for_each(|result| self.run(result));
             }
             TypedExprKind::Call(callee, _) => self.run_lazy(callee, function),
             _ => {}
@@ -253,6 +253,7 @@ mod tests {
             (defn call-it (f) (f))
             (defn pass-on (f) (call-it f))
             (defn call-local (f) (let (g f) (g)))
+            (defn call-in-a-dead-arm (f) (match 1 (n (str "end")) (_ (f))))
             (defn call-later (f) (fn () (f)))
             (defn call-after-many (f n) (if (= n 0) (f) (call-after-many f (- n 1))))
             (defn stop () (halt))
@@ -345,6 +346,27 @@ mod tests {
         ] {
             assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
         }
+    }
+
+    #[test]
+    fn an_arm_that_no_value_reaches_shows_no_use() {
+        for body in [
+            r#"(println (match 1 (n (str "end")) (_ (marked 1))))"#,
+            r#"(println (match flag (true (str "yes")) (false (str "no")) (_ (marked 1))))"#,
+            r#"(let (f (fn () (marked 1))) (println (match 1 (n (str "end")) (_ (f)))))"#,
+            r#"(println (call-in-a-dead-arm (fn () (marked 1))))"#,
+            r#"(println ((match 1 (n (fn () (str "end"))) (_ (fn () (marked 1))))))"#,
+        ] {
+            assert!(!WalkedBody::compiles_the_marked_call(body), "{body}");
+        }
+    }
+
+    #[test]
+    fn code_past_an_arm_that_no_value_reaches_is_judged_by_the_other_arms() {
+        let ends = r#"(println (match 1 (n (one 1)) (_ 2))) (println (marked 1))"#;
+        assert!(!WalkedBody::compiles_the_marked_call(ends));
+        let goes_on = r#"(println (match 1 (n 2) (_ (one 1)))) (println (marked 1))"#;
+        assert!(WalkedBody::compiles_the_marked_call(goes_on));
     }
 
     #[test]

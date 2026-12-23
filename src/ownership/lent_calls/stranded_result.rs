@@ -61,14 +61,7 @@ impl<'p> StrandedResult<'_, 'p> {
     ) -> bool {
         let regions = &self.program.ownership.regions;
         let named = regions.of(ParameterRole::FlowsToResult, lambda);
-        let is_unnamed = |root: &BindingId| {
-            !named.contains(root)
-                && (held.hides_its_borrow
-                    || lambda
-                        .params
-                        .iter()
-                        .any(|parameter| parameter.binding == *root))
-        };
+        let is_unnamed = |root: &BindingId| !named.contains(root);
         (held.arguments.iter()).any(|argument| self.roots.of(argument).iter().any(is_unnamed))
     }
 }

@@ -24,7 +24,7 @@ impl<'w> WalkedBody<'w> {
 
     pub fn named_closure(&self, name: &TypedExpr) -> Option<&NamedClosure<'w>> {
         let place = name.field_place()?;
-        (self.named.iter().rev()).find(|named| place.path.is_empty() && named.binding == place.root)
+        (self.named.iter().rev()).find(|named| named.binding == place.root)
     }
 
     pub fn passes_a_field(&self) -> bool {

@@ -102,9 +102,7 @@ impl<'t> StoredArguments<'t> {
             .filter(|(value, stored)| {
                 *value != target
                     && matches!(stored, Type::Named(..))
-                    && items
-                        .iter()
-                        .any(|item| stored.contains(item) && *item != *stored)
+                    && items.iter().any(|item| stored.contains(item))
             })
             .map(|(value, _)| Store { target, value })
             .collect()

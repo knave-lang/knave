@@ -3,19 +3,21 @@ use super::exit_status::ExitStatus;
 use super::loaded_programs::LoadedPrograms;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
+use super::project_roles::ProjectRoles;
 use super::terminal::Terminal;
 use super::trial_runs::TrialRuns;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::lint::{
-    LintedProgram, Linter, ProgramWarnings, ProjectWarnings, RuleFailure, RuleProgram,
-    TrialLintLevels, TrialLints,
+    LintedProgram, Linter, ProgramWarnings, ProjectFiles, ProjectReads, ProjectWarnings,
+    RuleFailure, RuleProgram, TestOnlyExports, TrialLintLevels, TrialLints,
 };
 use crate::types::TypedProgram;
 
 pub struct LintedPrograms {
     checked: Vec<CheckedProgram>,
     failure: Option<ExitStatus>,
+    roles: Option<ProjectRoles>,
 }
 
 struct CheckedProgram {
@@ -26,9 +28,14 @@ struct CheckedProgram {
 }
 
 impl LintedPrograms {
-    pub fn checked(terminal: &mut Terminal, loaded: LoadedPrograms) -> Self {
+    pub fn checked(terminal: &mut Terminal, mut loaded: LoadedPrograms) -> Self {
+        let roles = loaded.take_roles();
         let (checked, failure) = loaded.passing(|program| Self::check(terminal, program));
-        Self { checked, failure }
+        Self {
+            checked,
+            failure,
+            roles,
+        }
     }
 
     fn check(
@@ -66,14 +73,36 @@ impl LintedPrograms {
             ExitStatus::ProgramErrors
         };
         let mut rules = RuleProgram::expand_on(EmbeddedPrelude::state()).map_err(failed)?;
+        let files = self.files_of_whole_project(terminal);
+        let test_only = files
+            .as_ref()
+            .map(|files| self.test_only_exports(ProjectReads::new(files, &rules, report.sources())))
+            .transpose()
+            .map_err(failed)?;
         self.checked
             .iter()
             .map(|checked| {
                 Linter::new(&checked.program, report.sources())
+                    .with_test_only(test_only.as_ref())
                     .lint(&mut rules)
                     .map_err(failed)
             })
             .collect()
+    }
+
+    fn files_of_whole_project(&self, terminal: &Terminal) -> Option<ProjectFiles> {
+        let roles = self.roles.as_ref().filter(|_| self.failure.is_none())?;
+        Some(roles.files(terminal.source_report().sources()))
+    }
+
+    fn test_only_exports<'f>(
+        &self,
+        mut reads: ProjectReads<'f, '_>,
+    ) -> Result<TestOnlyExports<'f>, RuleFailure> {
+        for checked in &self.checked {
+            reads.add(&checked.program)?;
+        }
+        Ok(reads.into_test_only())
     }
 
     fn agreed_warnings(&self, terminal: &Terminal, lints: Vec<Diagnostics>) -> ProjectWarnings {

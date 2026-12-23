@@ -1,0 +1,6 @@
+(use price spare)
+
+(deftest spares
+  (assert (= (spare 1) 42)))
+
+(defn main () (run-tests))

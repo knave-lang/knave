@@ -1,0 +1,7 @@
+(export base-rate kept-rate unread)
+
+(defn base-rate () 7)
+
+(defn kept-rate () 9)
+
+(defn unread () 1)

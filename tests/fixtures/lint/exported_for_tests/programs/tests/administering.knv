@@ -1,0 +1,7 @@
+(use admin main)
+(use report summary)
+
+(deftest runs-admin (main))
+
+(deftest sums
+  (assert (= (summary 1) 42)))

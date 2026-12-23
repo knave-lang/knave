@@ -1,0 +1,4 @@
+(use steps alpha)
+
+(deftest steps-once
+  (assert (= (alpha 1) 2)))

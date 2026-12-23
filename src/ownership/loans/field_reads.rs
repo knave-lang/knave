@@ -25,11 +25,17 @@ impl<'c, 'w> FieldReads<'c, 'w> {
     }
 
     pub fn copied(&mut self, field: &TypedExpr, root: Holdings) -> Holdings {
+        if root == Holdings::default() {
+            return root;
+        }
         let left = self.path(field).layers_left_by_a_copy();
         CrossedLayers::from(left).dropped_from(self.along(field, root))
     }
 
     pub fn borrowed(&mut self, field: &TypedExpr, root: Holdings) -> Holdings {
+        if root == Holdings::default() {
+            return root;
+        }
         let path = self.path(field);
         let held = self.along(field, root);
         if path.crosses_a_reference() {

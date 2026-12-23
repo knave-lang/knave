@@ -78,6 +78,9 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     }
 
     fn changed(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {
+        if passed == Holdings::default() {
+            return passed;
+        }
         match returned.holder {
             ResultHolder::Iterator => self.iterated(passed, returned),
             ResultHolder::Value | ResultHolder::Items => self.moved(passed, returned),

@@ -1,21 +1,24 @@
 use rustc_hash::FxHashSet;
 
+use super::closure_passes::ClosurePasses;
 use super::owned_bindings::OwnedBindings;
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type};
+use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct BoundClosureKinds<'a> {
     copied: FxHashSet<BindingId>,
     once: FxHashSet<BindingId>,
     owned: OwnedBindings<'a>,
+    passes: ClosurePasses<'a>,
 }
 
 impl<'a> BoundClosureKinds<'a> {
-    pub(super) fn new(owned: OwnedBindings<'a>) -> Self {
+    pub(super) fn new(owned: OwnedBindings<'a>, passes: ClosurePasses<'a>) -> Self {
         Self {
             copied: FxHashSet::default(),
             once: FxHashSet::default(),
             owned,
+            passes,
         }
     }
 
@@ -26,12 +29,30 @@ impl<'a> BoundClosureKinds<'a> {
         }
     }
 
-    pub(super) fn record(&mut self, binding: BindingId, kind: Option<ClosureKind>) {
+    pub(super) fn record(
+        &mut self,
+        binding: BindingId,
+        kind: Option<ClosureKind>,
+        value: &TypedExpr,
+    ) {
+        self.passes.record(binding, value);
         match kind {
             Some(ClosureKind::Fn) => self.copied.insert(binding),
             Some(ClosureKind::FnOnce) => self.once.insert(binding),
             _ => false,
         };
+    }
+
+    pub(super) fn may_lend(
+        &self,
+        argument: &TypedExpr,
+        callee: &TypedExpr,
+        position: usize,
+    ) -> bool {
+        let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = argument.kind else {
+            return false;
+        };
+        self.copied.contains(&closure) && self.passes.may_lend(callee, position)
     }
 
     pub(super) fn owned(&self) -> &OwnedBindings<'a> {

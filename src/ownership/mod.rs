@@ -19,6 +19,7 @@ mod changes;
 mod checks;
 mod closure_arguments;
 mod closure_marks;
+mod closure_passes;
 mod closure_results;
 mod closure_sinking;
 mod closure_value;

@@ -4,6 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
+use super::closure_passes::ClosurePasses;
 use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
@@ -75,7 +76,10 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds: BoundClosureKinds::new(OwnedBindings::new(results)),
+            closure_kinds: BoundClosureKinds::new(
+                OwnedBindings::new(results),
+                ClosurePasses::new(program),
+            ),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -328,7 +332,7 @@ impl<'a> MoveChecker<'a> {
     fn bind(&mut self, binding: BindingId, value: &TypedExpr) {
         self.bound_field_moves.bind(value.span, binding);
         let kind = self.bound_function_kind(value);
-        self.closure_kinds.record(binding, kind);
+        self.closure_kinds.record(binding, kind, value);
         let captures = MovedCaptures::new(&self.copy, self.types);
         OwnedClosures::new(captures, self.closure_kinds.owned_mut()).record(binding, value);
     }
@@ -404,7 +408,9 @@ impl<'a> MoveChecker<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> ReadUsage {
-        if self.template_borrows.borrows(callee, position) {
+        if self.template_borrows.borrows(callee, position)
+            || (self.closure_kinds).may_lend(&argument.value, callee, position)
+        {
             ReadUsage::Borrow
         } else {
             ReadUsage::of_argument(argument)

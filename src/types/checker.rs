@@ -51,6 +51,7 @@ use super::generalization::{
 use super::generic_registry::GenericRegistry;
 use super::global_types::GlobalTypes;
 use super::graph::{Definition, DefinitionGraph};
+use super::group_recording::GroupRecording;
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
@@ -92,6 +93,7 @@ use super::reopened_positions::ReopenedPositions;
 use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::rust_definition::RustDefinition;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
@@ -112,11 +114,12 @@ use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
+use super::vector_parameters::VectorParameters;
 use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustClause, RustTemplate,
     TypeExprKind,
@@ -631,17 +634,22 @@ impl TypeChecker {
                 span,
                 written_result,
             };
-            (self.collected.body_held_types).record(&definition, &self.unifier);
             results.push((binding, definition));
         }
-        results.extend(
-            members
-                .iter()
-                .filter_map(|member| self.rust_definition(member)),
-        );
+        self.group_recording().record(&results);
+        let schemes = &self.schemes.schemes;
+        let rust_definitions =
+            (members.iter()).filter_map(|member| RustDefinition::typed_in(member, schemes));
+        results.extend(rust_definitions);
         self.schemes.component.clear();
         self.schemes.order.close_component();
         results
+    }
+
+    fn group_recording(&mut self) -> GroupRecording<'_> {
+        let rust_types = self.declarations.types().rust_types();
+        let vectors = VectorParameters::new(rust_types, &self.generics, &self.unifier);
+        GroupRecording::new(&mut self.collected, vectors, &self.unifier)
     }
 
     fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
@@ -704,28 +712,6 @@ impl TypeChecker {
             _ => ClauseTarget::Type(self.written_types().lower_without_generics(written)?),
         };
         Ok((target, Rc::clone(&clause.template)))
-    }
-
-    fn rust_definition(&self, member: &Definition) -> Option<(BindingId, TypedDefinition)> {
-        let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
-            return None;
-        };
-        let scheme = self.schemes.schemes.scheme(member.binding)?.clone();
-        let value = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(template.clone())),
-            ty: scheme.body.clone(),
-            span: member.value.span(),
-        };
-        Some((
-            member.binding,
-            TypedDefinition {
-                binding: member.binding,
-                scheme,
-                value,
-                span: member.span,
-                written_result: false,
-            },
-        ))
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/doc_function_pages.knv
+---
+(def identity-page "(identity value)\n\nReturns its argument.\n\nIt is for a call that needs a function where no change is wanted.\n\n(identity 3)\n=> 3\n\n(-> (range 0 3) (map identity) collect)\n=> (vec 0 1 2)")
+(def complement-page "(complement test)\n\nMakes a function that returns the opposite of a test of one argument.\n\nA keyword such as `:paid` tests that field. A `test` written as a call, as in\n`(complement (longer-than 3))`, runs that call each time the function runs,\nso bind its result with `let` when the call is costly or takes a value over.\n\n((complement even?) 3)\n=> true\n\n(-> (range 0 5)\n    (filter (complement even?))\n    collect)\n=> (vec 1 3)")

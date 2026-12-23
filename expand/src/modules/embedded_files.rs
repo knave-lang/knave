@@ -10,7 +10,7 @@ impl EmbeddedModules {
     pub const DOCSTRINGS: &str = "prelude/internal/docstrings";
     pub const LINT: &str = "prelude/lint";
     pub const TYPES: &str = "prelude/types";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 65] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 66] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -86,6 +86,10 @@ impl EmbeddedModules {
         ),
         ("prelude/macros", include_str!("../../prelude/macros.knv")),
         ("prelude/logic", include_str!("../../prelude/logic.knv")),
+        (
+            "prelude/function",
+            include_str!("../../prelude/function.knv"),
+        ),
         (
             "prelude/internal/syntax",
             include_str!("../../prelude/internal/syntax.knv"),

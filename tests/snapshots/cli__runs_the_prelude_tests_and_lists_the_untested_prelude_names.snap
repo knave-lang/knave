@@ -2,8 +2,12 @@
 source: tests/cli.rs
 expression: test.assert_silent_success().stdout()
 ---
-untested in prelude (61 of 265): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive destructor display drop duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source struct template text-view trait type unit use where with write-form
-running 242 tests
+untested in prelude (62 of 273): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive destructor display drop duration enum eprint eprintln eq exit export field floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module new number ord partial-eq partial-ord pattern quote run-tests rust-trait rust-type sequence show signed source spit struct template text-view trait type unit use where with write-form
+running 262 tests
+test function/identity-returns-its-argument ... ok
+test function/identity-is-a-value ... ok
+test function/complement-turns-a-test-around ... ok
+test function/complement-tests-the-items-of-an-iterator ... ok
 test number/inc-adds-one-to-any-number ... ok
 test number/dec-subtracts-one-from-any-number ... ok
 test number/inc-and-dec-are-values ... ok
@@ -15,6 +19,8 @@ test option/some-holds-a-value ... ok
 test option/none-holds-nothing ... ok
 test option/unwrap-takes-the-value ... ok
 test option/unwrap-or-falls-back-on-none ... ok
+test option/unwrap-or-else-calls-its-function-on-none ... ok
+test option/unwrap-or-else-skips-its-function-on-a-value ... ok
 test option/expect-takes-the-value ... ok
 test option/map-some-changes-the-value ... ok
 test option/then-some-chains-an-optional-step ... ok
@@ -24,9 +30,18 @@ test text/join-puts-the-separator-between-items ... ok
 test text/starts-with-tests-a-prefix ... ok
 test vec/first-and-second-read-a-pair ... ok
 test vec/first-and-second-read-a-slice ... ok
+test vec/retain-keeps-the-items-that-pass ... ok
+test vec/insert-at-moves-the-later-items-up ... ok
+test vec/insert-at-the-length-adds-at-the-end ... ok
+test vec/extend-appends-the-items-of-a-vector ... ok
+test vec/extend-appends-clones-of-owned-text ... ok
+test vec/chunks-yields-runs-that-do-not-overlap ... ok
+test vec/extend-fills-an-empty-vector ... ok
 test prelude/assoc/doc:assoc ... ok
 test prelude/assoc/doc:assoc-in ... ok
 test prelude/assoc/doc:update ... ok
+test prelude/function/doc:identity ... ok
+test prelude/function/doc:complement ... ok
 test prelude/io/doc:io-error ... ok
 test prelude/io/doc:stdin ... ok
 test prelude/io/doc:source ... ok
@@ -149,6 +164,7 @@ test prelude/option/doc:none ... ok
 test prelude/option/doc:some? ... ok
 test prelude/option/doc:none? ... ok
 test prelude/option/doc:unwrap-or ... ok
+test prelude/option/doc:unwrap-or-else ... ok
 test prelude/option/doc:unwrap ... ok
 test prelude/option/doc:expect ... ok
 test prelude/option/doc:map-some ... ok
@@ -255,9 +271,13 @@ test prelude/vec/doc:copied ... ok
 test prelude/vec/doc:collect ... ok
 test prelude/vec/doc:pop! ... ok
 test prelude/vec/doc:remove-at! ... ok
+test prelude/vec/doc:insert-at! ... ok
+test prelude/vec/doc:extend! ... ok
+test prelude/vec/doc:retain! ... ok
 test prelude/vec/doc:sort! ... ok
 test prelude/vec/doc:sort-by! ... ok
 test prelude/vec/doc:windows ... ok
+test prelude/vec/doc:chunks ... ok
 test prelude/vec/doc:at ... ok
 test prelude/vec/doc:first ... ok
 test prelude/vec/doc:second ... ok
@@ -265,4 +285,4 @@ test prelude/vec/doc:last ... ok
 test prelude/vec/doc:reverse ... ok
 test prelude/vec/doc:reverse! ... ok
 test prelude/vec/doc:dedup! ... ok
-242 passed, 0 failed
+262 passed, 0 failed

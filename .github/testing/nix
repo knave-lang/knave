@@ -12,10 +12,17 @@ set_version() {
   if [[ -n ${SET_VERSION_FAILS:-} ]]; then
     refuse "$@"
   fi
-  sed -i "s/^version = .*/version = \"$2\"/" "$1/Cargo.toml" "$1/Cargo.lock"
+  set_version_after '\[workspace\.package\]' "$2" "$1/Cargo.toml"
+  set_version_after '\[workspace\.dependencies\.knave-expand\]' "=$2" "$1/Cargo.toml"
+  set_version_after 'name = "knave"' "$2" "$1/Cargo.lock"
+  set_version_after 'name = "knave-expand"' "$2" "$1/Cargo.lock"
   if [[ -n ${AFTER_SET_VERSION:-} ]]; then
     bash -c "$AFTER_SET_VERSION"
   fi
+}
+
+set_version_after() {
+  sed -i "/^$1\$/,/^version = /s/^version = .*/version = \"$2\"/" "$3"
 }
 
 refuse() {

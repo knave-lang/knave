@@ -57,14 +57,13 @@ newest_passing_commit() {
 }
 
 require_unpublished_changes() {
-  local commit=$1 following changes newer
-  following=$(git rev-list --first-parent "$PUBLISHED..$commit")
-  if [[ -z $following ]]; then
+  local commit=$1 changes newer
+  if git merge-base --is-ancestor "$commit" "$PUBLISHED"; then
     refuse "$commit holds nothing since $PUBLISHED."
   fi
   changes=$(unpublished_changes "$commit")
   if [[ -z $changes ]]; then
-    newer=$(newer_changes_without_a_pass "$commit")
+    newer=$(newer_changes_without_a_pass)
     refuse "$commit holds the same files as $PUBLISHED, apart from the version.$newer"
   fi
 }
@@ -72,7 +71,7 @@ require_unpublished_changes() {
 newer_changes_without_a_pass() {
   local head changes unmet
   head=$(git rev-parse origin/main)
-  if [[ $head == "$1" ]] || is_release_commit "$head"; then
+  if is_release_commit "$head"; then
     return
   fi
   changes=$(unpublished_changes "$head")

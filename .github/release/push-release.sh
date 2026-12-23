@@ -26,7 +26,7 @@ remote_has_release() {
 }
 
 head_of_main() {
-  git fetch --quiet --no-tags "$REMOTE" refs/heads/main
+  git fetch --quiet "$REMOTE" refs/heads/main
   git rev-parse FETCH_HEAD
 }
 

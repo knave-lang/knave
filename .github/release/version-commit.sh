@@ -16,7 +16,7 @@ versioned_tree() {
 set_version() {
   local workspace=$1 changed
   nix develop .#ci -c cargo xtask set-version --workspace "$workspace" "${TAG#v}" >&2
-  changed=$(git -C "$workspace" diff --name-only | sort)
+  changed=$(git -C "$workspace" diff --name-only)
   if [[ $changed != "$VERSION_FILES" ]]; then
     refuse "set-version changed '${changed//$'\n'/ }' instead of Cargo.lock and Cargo.toml"
   fi

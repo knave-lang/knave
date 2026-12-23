@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-shopt -s inherit_errexit
 
 main() {
   local commits
-  commits=$(git rev-list --reverse --first-parent "$PUBLISHED..$COMMIT")
+  commits=$(git rev-list --first-parent "$PUBLISHED..$COMMIT")
   pull_requests_of "$commits" | jq -s 'unique_by(.number)' > "$PULL_REQUESTS"
   echo "labels=$(jq -r '[.[].labels[]] | unique | join(" ")' "$PULL_REQUESTS")" >> "$GITHUB_OUTPUT"
 }

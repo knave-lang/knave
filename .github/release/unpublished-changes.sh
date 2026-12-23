@@ -3,8 +3,8 @@
 unpublished_changes() {
   local commit=$1 version
   version=$(version_of "$commit")
-  git diff-tree -r --name-only "$PUBLISHED" "$commit" -- . ':!Cargo.toml' ':!Cargo.lock'
-  git diff-tree -p --unified=0 "$PUBLISHED" "$commit" -- Cargo.toml Cargo.lock |
+  git diff-tree --name-only "$PUBLISHED" "$commit" -- ':!Cargo.toml' ':!Cargo.lock'
+  git diff-tree -p "$PUBLISHED" "$commit" -- Cargo.toml Cargo.lock |
     changed_lines |
     without_version_change "${PUBLISHED#v}" "$version"
 }

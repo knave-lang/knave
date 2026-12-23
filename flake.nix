@@ -101,7 +101,9 @@
           }
           ''
             cp -r ${./.github} .github
-            chmod -R u+w .github
+            cp ${./Cargo.toml} Cargo.toml
+            cp ${./Cargo.lock} Cargo.lock
+            chmod -R u+w .
             patchShebangs .github/testing
             bash .github/${directory}/test.sh
             touch $out

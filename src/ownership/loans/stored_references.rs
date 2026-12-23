@@ -1,3 +1,5 @@
+use super::declared_parts::{DeclaredPart, DeclaredParts};
+use crate::core::BindingId;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 #[derive(Clone, Copy)]
@@ -32,6 +34,22 @@ impl<'p> StoredReferences<'p> {
                 self.are_stored_in(&owner.ty, &label.name)
             }
             _ => false,
+        }
+    }
+
+    pub fn part_read_by(&self, read: &TypedExpr) -> Option<DeclaredPart<'p>> {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &read.kind else {
+            return None;
+        };
+        let owner = Self::declared_type(&owner.ty)?;
+        DeclaredParts::new(self.program).of_field(owner, &label.name)
+    }
+
+    fn declared_type(ty: &Type) -> Option<BindingId> {
+        match ty {
+            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::declared_type(inner),
+            Type::Named(named, _) => Some(*named),
+            _ => None,
         }
     }
 

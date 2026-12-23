@@ -1,80 +1,72 @@
-use std::collections::BTreeSet;
-
 use super::body_facts::BodyFacts;
+use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
 use super::holdings::{Holdings, LentByPlaces};
+use super::item_moves::ItemMoves;
+use super::layer_changes::LayerChanges;
+use super::lender::Lender;
 use super::loan_depth::LoanDepth;
-use super::loan_id::LoanId;
 use super::recorded_loan::RecordedLoan;
 
 #[derive(Default)]
 pub struct ItemReads {
-    offsets: BTreeSet<isize>,
+    moves: ItemMoves,
     any_of_a_place: bool,
 }
 
 impl ItemReads {
-    const PROBE_LAYERS: usize = 7;
-
-    pub fn probing(probe: LoanId) -> Holdings {
-        (0..Self::PROBE_LAYERS).fold(Holdings::from(probe), |held, _| held.within())
+    pub fn probes(lender: &mut Lender<'_, '_>) -> Holdings {
+        (0..LoanDepth::LAYERS)
+            .map(|depth| {
+                let probe = lender.lend_probe(LoanDepth::at(depth));
+                (0..depth).fold(Holdings::from(probe), |held, _| held.within())
+            })
+            .fold(Holdings::default(), Holdings::merged)
     }
 
-    pub fn of_probe(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
-        let probed = LoanDepth::at(Self::PROBE_LAYERS);
+    pub fn of_probes(callback: &BodyFacts<'_>, calls: &FollowedCalls) -> Self {
         Self {
-            offsets: callback
+            moves: callback
                 .escapes()
                 .into_iter()
-                .filter(|(_, loan)| matches!(loan, RecordedLoan::Probe))
-                .map(|(depth, _)| depth.offset_from(probed))
+                .filter_map(|(layer, loan)| match loan {
+                    RecordedLoan::Probe(probed) => Some((*probed, layer.depths())),
+                    RecordedLoan::Place(_) | RecordedLoan::Temporary(_) => None,
+                })
+                .flat_map(|(probed, reached)| reached.depths().map(move |depth| (probed, depth)))
                 .collect(),
             any_of_a_place: calls.may_lose_the_item(),
         }
     }
 
-    pub fn beneath(self, layers: usize) -> Self {
-        Self {
-            offsets: self
-                .offsets
-                .into_iter()
-                .filter_map(|offset| offset.checked_sub_unsigned(layers))
-                .collect(),
-            ..self
-        }
-    }
-
     pub fn whole() -> Self {
         Self {
-            offsets: BTreeSet::from([0]),
+            moves: ItemMoves::in_place(),
             ..Self::default()
         }
     }
 
-    pub fn merged(mut self, other: Self) -> Self {
-        self.offsets.extend(other.offsets);
-        self.any_of_a_place |= other.any_of_a_place;
-        self
+    pub fn beneath(self, layers: isize) -> Self {
+        Self {
+            moves: self.moves.beneath(layers),
+            ..self
+        }
     }
 
-    pub fn of(&self, item: &Holdings) -> Holdings {
-        let unfollowed = self
-            .any_of_a_place
-            .then(|| Holdings::from(LentByPlaces { held: item.clone() }));
-        self.offsets
-            .iter()
-            .map(|offset| Self::moved(item.clone(), *offset))
-            .chain(unfollowed)
-            .fold(Holdings::default(), Holdings::merged)
+    pub fn merged(self, other: Self) -> Self {
+        Self {
+            moves: self.moves.merged(other.moves),
+            any_of_a_place: self.any_of_a_place || other.any_of_a_place,
+        }
     }
 
-    fn moved(item: Holdings, offset: isize) -> Holdings {
-        let step = if offset < 0 {
-            |held: Holdings| held.referent()
+    pub fn of(&self, item: &Holdings, changes: &mut LayerChanges<'_>) -> Holdings {
+        let read = ChangedHoldings::new(item.clone(), changes).by(self.moves.clone());
+        if self.any_of_a_place {
+            read.merged(Holdings::from(LentByPlaces { held: item.clone() }))
         } else {
-            Holdings::within
-        };
-        (0..offset.unsigned_abs()).fold(item, |held, _| step(held))
+            read
+        }
     }
 }
 
@@ -82,7 +74,10 @@ impl ItemReads {
 mod tests {
     use super::ItemReads;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::layer_changes::LayerChanges;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::loan_shapes::LoanShapes;
+    use crate::types::TypedSource;
 
     struct ReadsFixture;
 
@@ -96,25 +91,31 @@ mod tests {
                 .within()
                 .merged(Holdings::from(LoanId::new(2)))
         }
+
+        fn read_by(reads: &ItemReads) -> Holdings {
+            let program = TypedSource::expand("(defn main () (println 1))").typed();
+            let shapes = LoanShapes::new(&program);
+            reads.of(&Self::item(), &mut LayerChanges::new(&shapes))
+        }
     }
 
     #[test]
     fn a_callback_that_reads_nothing_of_its_item_holds_nothing_of_it() {
-        let held = ItemReads::default().of(&ReadsFixture::item());
+        let held = ReadsFixture::read_by(&ItemReads::default());
         assert_eq!(held, Holdings::default());
     }
 
     #[test]
     fn a_callback_that_reads_beneath_its_item_holds_only_what_the_item_holds() {
         let beneath = ItemReads::whole().beneath(1);
-        assert_eq!(beneath.of(&ReadsFixture::item()), ReadsFixture::contents());
+        assert_eq!(ReadsFixture::read_by(&beneath), ReadsFixture::contents());
     }
 
     #[test]
     fn merged_reads_hold_what_either_callback_holds() {
         let either = ItemReads::whole().merged(ItemReads::whole().beneath(1));
         assert_eq!(
-            either.of(&ReadsFixture::item()),
+            ReadsFixture::read_by(&either),
             ReadsFixture::item().merged(ReadsFixture::contents())
         );
     }

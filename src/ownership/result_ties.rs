@@ -6,7 +6,7 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -69,12 +69,23 @@ impl<'p> ResultTies<'p> {
         can_keep_a_closure(result).then_some(parameters.as_slice())
     }
 
-    pub fn called_function(
+    fn called_function(
         &self,
         callee: &TypedExpr,
     ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
         let definition = self.definitions.called_definition(callee)?;
         Some((definition, definition.value.lambda_value()?))
+    }
+
+    pub fn signature(&self, callee: &TypedExpr) -> Option<&'p Type> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
+                .program
+                .template_borrows
+                .inline_scheme(&template.template)
+                .map(|scheme| &scheme.body),
+            _ => Some(&self.definitions.called_definition(callee)?.value.ty),
+        }
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
@@ -118,6 +129,15 @@ impl<'p> ResultTies<'p> {
         let tied = TiedParts::of_result(result);
         lent.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
         TemplateTies::new(&lent, &[])
+    }
+
+    pub fn parameters_reaching_the_result(
+        &self,
+        lambda: &TypedLambda,
+    ) -> impl Iterator<Item = BindingId> {
+        self.regions()
+            .of(ParameterRole::FlowsToResult, lambda)
+            .into_iter()
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

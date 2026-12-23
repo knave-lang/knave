@@ -1,13 +1,15 @@
-use super::holdings::{Holdings, LazyItems};
-use super::item_reads::ItemReads;
+use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::returned_from::{AbsentGenerics, ReturnedFrom, UnnamedLoans};
+use super::returned_holdings::ReturnedHoldings;
 use crate::types::{
     PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
 };
 
 pub struct CallSite<'c> {
+    rules: &'c LoanRules<'c>,
     callee: &'c TypedExpr,
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
@@ -19,16 +21,19 @@ impl<'c> CallSite<'c> {
     pub fn new(
         callee: &'c TypedExpr,
         arguments: &'c [TypedArgument],
-        rules: &LoanRules<'_>,
+        rules: &'c LoanRules<'c>,
     ) -> Self {
-        let result_keeps_closures =
-            Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
+        let result_keeps_closures = Self::result_of(callee)
+            .is_some_and(|result| rules.pipelines().may_hold_a_closure(result));
         Self {
+            rules,
             callee,
             arguments,
-            ties: rules.ties(callee),
+            ties: rules.result_ties().of(callee),
             result_keeps_closures,
-            kept_arguments: rules.opaque_result_captures(callee),
+            kept_arguments: rules
+                .result_ties()
+                .opaque_result_captures(callee, |ty| rules.pipelines().may_hold_a_closure(ty)),
         }
     }
 
@@ -74,29 +79,54 @@ impl<'c> CallSite<'c> {
         &self,
         called: Holdings,
         passed: Vec<PassedHoldings>,
-        items: &ItemReads,
+        mut returned: ReturnedHoldings<'_, 'c>,
     ) -> Holdings {
-        let held =
-            passed
-                .into_iter()
-                .enumerate()
-                .fold(Holdings::default(), |held, (position, passed)| {
-                    match self.tie_at(position) {
-                        Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
-                        Some(PositionTie::Held) => held.merged(passed.all()),
-                        Some(PositionTie::HeldThroughCallbacks) => {
-                            let source = passed.all();
-                            let items = items.of(&source);
-                            held.merged(Holdings::from(LazyItems { source, items }))
-                        }
-                        None => held,
-                    }
-                });
+        let held = passed
+            .into_iter()
+            .enumerate()
+            .filter_map(|(position, passed)| {
+                let tie = self.tie_at(position)?;
+                let lent = if passed.is_empty() {
+                    None
+                } else {
+                    self.returned_from(position)
+                };
+                Some(returned.through(tie, passed, lent))
+            })
+            .fold(Holdings::default(), Holdings::merged);
         if self.result_keeps_closures {
             held.merged(called.narrowed(KeptCaptures::ResultCaptures))
         } else {
             held.narrowed(KeptCaptures::Nothing)
+        }
+    }
+
+    fn returned_from(&self, position: usize) -> Option<ReturnedFrom<'c>> {
+        if self.kept_arguments.contains(&position) {
+            return None;
+        }
+        let Type::Function(_, parameters, result) =
+            self.rules.result_ties().signature(self.callee)?
+        else {
+            return None;
+        };
+        Some(ReturnedFrom {
+            parameters,
+            parameter: parameters.get(position)?,
+            argument: self.parameter(position)?,
+            result,
+            unnamed: UnnamedLoans::Kept,
+            absent: self.absent_generics(),
+        })
+    }
+
+    fn absent_generics(&self) -> AbsentGenerics {
+        let returns_an_iterator = Self::result_of(self.callee)
+            .is_some_and(|result| self.rules.pipelines().holds_an_iterator(result));
+        if returns_an_iterator {
+            AbsentGenerics::Kept
+        } else {
+            AbsentGenerics::Dropped
         }
     }
 

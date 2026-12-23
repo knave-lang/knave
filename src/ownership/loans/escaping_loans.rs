@@ -46,7 +46,7 @@ impl<'b> EscapingLoans<'b> {
             .iter()
             .filter_map(|loan| match loan {
                 RecordedLoan::Temporary(value) => self.temporaries.lent_to_a_call(value),
-                RecordedLoan::Place(_) | RecordedLoan::Probe => None,
+                RecordedLoan::Place(_) | RecordedLoan::Probe(_) => None,
             })
             .collect()
     }

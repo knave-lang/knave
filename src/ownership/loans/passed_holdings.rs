@@ -21,6 +21,12 @@ impl PassedHoldings {
         &self.held
     }
 
+    pub fn is_empty(&self) -> bool {
+        [&self.held, &self.lent]
+            .into_iter()
+            .all(|held| held.loans().next().is_none() && held.values().next().is_none())
+    }
+
     pub fn all(&self) -> Holdings {
         self.held.clone().merged(self.lent.clone())
     }

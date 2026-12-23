@@ -37,6 +37,13 @@ impl Lifetime {
     pub fn written(binding: BindingId) -> Self {
         Self::Written(binding)
     }
+
+    pub fn or_elided(self, elided: Self) -> Self {
+        match self {
+            Self::Elided => elided,
+            Self::Written(_) => self,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

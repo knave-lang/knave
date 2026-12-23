@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_outlived_by_a_written_lifetime.knv
+---
+error[L0518]: `own` changes while `title` still borrows it
+  --> check/borrow_outlived_by_a_written_lifetime.knv:16:12
+   |
+10 |         kept (new view (text (as-str (at own 0))))
+   |                                          --- `title` borrows `own` here
+...
+16 |     (push! own (str "b"))
+   |            ^^^ `own` changes here
+17 |     (println title (len own))))
+   |              ----- `title` is used here, after the change
+   |
+   = help: finish using `title` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation

@@ -9,13 +9,14 @@ impl<'w> ItemCallback<'w> {
         Self { lambda }
     }
 
-    pub fn coerced_layers(&self) -> usize {
-        match self.lambda.wraps.as_ref().map(|wrapped| &wrapped.ty) {
+    pub fn coerced_layers(&self) -> isize {
+        let dropped = match self.lambda.wraps.as_ref().map(|wrapped| &wrapped.ty) {
             Some(Type::Function(_, parameters, _)) => {
                 Self::fewest_layers_dropped(&self.lambda.params, parameters)
             }
             _ => 0,
-        }
+        };
+        isize::try_from(dropped).expect("a type has few reference layers")
     }
 
     fn fewest_layers_dropped(passed: &[TypedBinder], parameters: &[Type]) -> usize {

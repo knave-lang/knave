@@ -4,6 +4,7 @@ use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::item_reads::ItemReads;
 use super::point_id::PointId;
+use super::returned_holdings::ReturnedHoldings;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {
@@ -31,11 +32,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let values = ArgumentValues::new(self.site.arguments(), passings);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        let held = values.collapsed(evaluated.held, self.walk.builder().changes());
+        let passed = values.pass(held, &mut self.walk.builder().lender(point));
         let items = self.item_reads();
+        let returned = ReturnedHoldings::new(&items, self.walk.builder().changes());
         Walked::holding(
             point,
-            self.site.result_holdings(called.held, passed, &items),
+            self.site.result_holdings(called.held, passed, returned),
         )
     }
 

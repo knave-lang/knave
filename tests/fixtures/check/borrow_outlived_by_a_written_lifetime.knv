@@ -1,0 +1,17 @@
+(struct view (text (ref str)))
+
+(struct (labels 'a 'b)
+        (own (ref 'a str))
+        (title (ref 'b str))
+        (kept (ref 'b view)))
+
+(defn main ()
+  (let (own (vec (str "k"))
+        kept (new view (text (as-str (at own 0))))
+        built (new labels
+                (own "own")
+                (title "title")
+                (kept (ref kept)))
+        title (:title built))
+    (push! own (str "b"))
+    (println title (len own))))

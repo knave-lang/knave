@@ -1,17 +1,37 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::known_closure::{KnownClosure, ParameterLifetimes};
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
+    parameters: ParameterLifetimes,
 }
 
 impl<'c, 'w> LoopWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
-        Self { walk }
+        Self {
+            walk,
+            parameters: ParameterLifetimes::Separate,
+        }
+    }
+
+    pub fn called(
+        self,
+        closure: KnownClosure<'w>,
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> Walked {
+        let entered = Self {
+            parameters: closure.parameters,
+            ..self
+        };
+        let kept = closure.kept_whole(entered.walk.rules().result_ties());
+        let body = entered.repeated(closure.lambda, arguments, at);
+        Walked::holding(body.end, body.held.merged(kept))
     }
 
     pub fn repeated(
@@ -53,9 +73,14 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut builder.lender(point));
-        for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+        let held = values.collapsed(evaluated.held.clone(), builder.changes());
+        let passed = values.pass(held, &mut builder.lender(point));
+        for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated.held) {
+            let taken = self.parameters.taken(passed.all(), evaluated);
+            let received = self
+                .parameters
+                .received(taken, parameter, builder.changes());
+            builder.define(point, parameter, &received);
         }
         point
     }

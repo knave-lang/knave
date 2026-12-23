@@ -1,0 +1,83 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_vector_of_borrows_read_through_a_bound_closure.knv
+---
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:9:12
+   |
+ 8 |                    (collect (map items (fn (item) (read item))))))
+   |                                  ----- `texts` borrows `items` here
+ 9 |     (push! items "b")
+   |            ^^^^^ `items` changes here
+10 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:18:12
+   |
+17 |                    (collect (map items read))))
+   |                                  ----- `texts` borrows `items` here
+18 |     (push! items "b")
+   |            ^^^^^ `items` changes here
+19 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:26:12
+   |
+25 |                    (collect (map items (fn (item) (read item))))))
+   |                                  ----- `texts` borrows `items` here
+26 |     (push! items "b")
+   |            ^^^^^ `items` changes here
+27 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:36:12
+   |
+32 |                    (collect (map items
+   |                                  ----- `texts` borrows `items` here
+...
+36 |     (push! items "b")
+   |            ^^^^^ `items` changes here
+37 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:44:12
+   |
+43 |                    (collect (map items read))))
+   |                                  ----- `texts` borrows `items` here
+44 |     (push! items (new view (text "b")))
+   |            ^^^^^ `items` changes here
+45 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `texts` still borrows it
+  --> check/changed_vector_of_borrows_read_through_a_bound_closure.knv:53:12
+   |
+52 |                    (collect (map items read))))
+   |                                  ----- `texts` borrows `items` here
+53 |     (push! items (some "b"))
+   |            ^^^^^ `items` changes here
+54 |     (println (len texts) (len items))))
+   |                   ----- `texts` is used here, after the change
+   |
+   = help: finish using `texts` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,7 +1,6 @@
 use super::bound_closures::BoundClosures;
-use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-};
+use super::known_closure::KnownClosure;
+use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Default)]
 pub struct FollowedCalls {
@@ -35,17 +34,17 @@ impl FollowedCalls {
         &mut self,
         callee: &'w TypedExpr,
         bound: &BoundClosures<'w>,
-    ) -> Vec<&'w TypedLambda> {
+    ) -> Vec<KnownClosure<'w>> {
         if Self::names_a_function(callee) {
             return Vec::new();
         }
-        let lambdas = bound.lambdas_of(callee).unwrap_or_default();
-        self.followed += lambdas.len();
-        if lambdas.is_empty() || self.followed > Self::MOST_FOLLOWED {
+        let closures = bound.closures_of(callee).unwrap_or_default();
+        self.followed += closures.len();
+        if closures.is_empty() || self.followed > Self::MOST_FOLLOWED {
             self.lost = true;
             return Vec::new();
         }
-        lambdas
+        closures
     }
 
     fn names_a_function(callee: &TypedExpr) -> bool {

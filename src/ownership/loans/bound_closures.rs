@@ -1,52 +1,66 @@
 use rustc_hash::FxHashMap;
 
+use super::known_closure::{KnownClosure, ParameterLifetimes};
 use crate::core::BindingId;
-use crate::types::{TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Default)]
 pub struct BoundClosures<'w> {
-    lambdas: FxHashMap<BindingId, Vec<&'w TypedLambda>>,
+    closures: FxHashMap<BindingId, Vec<KnownClosure<'w>>>,
 }
 
 impl<'w> BoundClosures<'w> {
     pub fn bind(&mut self, binding: BindingId, value: &'w TypedExpr) {
-        if let Some(lambdas) = self.lambdas_of(value) {
-            self.lambdas.insert(binding, lambdas);
+        if let Some(closures) = self.closures_of(value) {
+            self.closures.insert(binding, Self::shared(closures));
         }
     }
 
-    pub fn lambdas_of(&self, value: &'w TypedExpr) -> Option<Vec<&'w TypedLambda>> {
+    pub fn closures_of(&self, value: &'w TypedExpr) -> Option<Vec<KnownClosure<'w>>> {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => Some(vec![lambda.as_ref()]),
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.lambdas.get(binding).cloned(),
-            TypedExprKind::Control(control) => self.lambdas_chosen_by(control),
+            TypedExprKind::Fn(lambda) => Some(vec![KnownClosure {
+                lambda,
+                parameters: ParameterLifetimes::Separate,
+            }]),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.closures.get(binding).cloned(),
+            TypedExprKind::Control(control) => self.closures_chosen_by(control),
             _ => None,
         }
     }
 
-    fn lambdas_chosen_by(&self, control: &'w TypedControl) -> Option<Vec<&'w TypedLambda>> {
+    fn closures_chosen_by(&self, control: &'w TypedControl) -> Option<Vec<KnownClosure<'w>>> {
         match control {
-            TypedControl::Block(block) => self.lambdas_ending(block),
+            TypedControl::Block(block) => self.closures_ending(block),
             TypedControl::If(_, then, otherwise) => {
-                Self::all([self.lambdas_of(then), self.lambdas_of(otherwise)])
+                Self::chosen([self.closures_of(then), self.closures_of(otherwise)])
             }
-            TypedControl::Match(matched) => Self::all(
+            TypedControl::Match(matched) => Self::chosen(
                 matched
                     .arms
                     .iter()
-                    .map(|arm| self.lambdas_ending(&arm.body)),
+                    .map(|arm| self.closures_ending(&arm.body)),
             ),
         }
     }
 
-    fn lambdas_ending(&self, block: &'w TypedBlock) -> Option<Vec<&'w TypedLambda>> {
-        self.lambdas_of(block.tail()?)
+    fn closures_ending(&self, block: &'w TypedBlock) -> Option<Vec<KnownClosure<'w>>> {
+        self.closures_of(block.tail()?)
     }
 
-    fn all(
-        branches: impl IntoIterator<Item = Option<Vec<&'w TypedLambda>>>,
-    ) -> Option<Vec<&'w TypedLambda>> {
+    fn chosen(
+        branches: impl IntoIterator<Item = Option<Vec<KnownClosure<'w>>>>,
+    ) -> Option<Vec<KnownClosure<'w>>> {
         let known: Option<Vec<_>> = branches.into_iter().collect();
-        Some(known?.concat())
+        Some(Self::shared(known?.concat()))
+    }
+
+    fn shared(closures: Vec<KnownClosure<'w>>) -> Vec<KnownClosure<'w>> {
+        closures
+            .into_iter()
+            .map(|closure| KnownClosure {
+                parameters: ParameterLifetimes::Shared,
+                ..closure
+            })
+            .collect()
     }
 }

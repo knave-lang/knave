@@ -1,4 +1,4 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LoanDepth(usize);
 
 impl LoanDepth {
@@ -17,11 +17,6 @@ impl LoanDepth {
         }
     }
 
-    pub fn offset_from(self, other: Self) -> isize {
-        self.0 as isize - other.0 as isize
-    }
-
-    #[cfg(test)]
     pub fn index(self) -> usize {
         self.0
     }

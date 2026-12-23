@@ -1,5 +1,5 @@
 use super::holdings::Holdings;
-use super::loan_depth::LoanDepth;
+use super::lender::Lender;
 use super::point_id::PointId;
 use crate::types::TypedExpr;
 
@@ -28,8 +28,8 @@ impl Walked {
         }
     }
 
-    pub fn held_at_every_layer(self) -> Self {
-        let deepest = (0..LoanDepth::LAYERS).fold(self.held.clone(), |held, _| held.within());
-        Self::holding(self.end, self.held.merged(deepest))
+    pub fn lent_as_temporary<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {
+        let lent = lender.lend_temporary(value);
+        Self::holding(self.end, self.held.within().merged(lent))
     }
 }

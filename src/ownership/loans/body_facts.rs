@@ -5,9 +5,9 @@ use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
-use super::loan_depth::LoanDepth;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
+use super::loan_layer::LoanLayer;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
@@ -28,13 +28,13 @@ struct LiveLoanFinder<'b> {
 pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable<'w>,
-    regions: ValueRegions,
+    regions: ValueRegions<'w>,
     returned: Holdings,
     closures: Vec<Closure<'w>>,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, loans: LoanTable<'w>, regions: ValueRegions) -> Self {
+    pub fn new(graph: PointGraph, loans: LoanTable<'w>, regions: ValueRegions<'w>) -> Self {
         Self {
             graph,
             loans,
@@ -61,10 +61,10 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
-    pub fn escapes(&self) -> Vec<(LoanDepth, &RecordedLoan<'w>)> {
+    pub fn escapes(&self) -> Vec<(LoanLayer, &RecordedLoan<'w>)> {
         self.regions
             .layers_of_holdings(&self.returned)
-            .map(|(depth, loan)| (depth, self.loans.recorded(loan)))
+            .map(|(layer, loan)| (layer, self.loans.recorded(loan)))
             .collect()
     }
 

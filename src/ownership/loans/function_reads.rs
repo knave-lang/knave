@@ -1,0 +1,47 @@
+use super::body_builder::BodyBuilder;
+use super::call_site::CallSite;
+use super::followed_calls::FollowedCalls;
+use super::holdings::Holdings;
+use super::item_reads::ItemReads;
+use super::loan_rules::LoanRules;
+use super::passed_holdings::PassedHoldings;
+use super::point_id::PointId;
+use super::returned_holdings::ReturnedHoldings;
+use crate::types::{Type, TypedExpr};
+
+pub struct FunctionReads<'w> {
+    rules: &'w LoanRules<'w>,
+}
+
+impl<'w> FunctionReads<'w> {
+    pub fn new(rules: &'w LoanRules<'w>) -> Self {
+        Self { rules }
+    }
+
+    pub fn of(&self, callback: &'w TypedExpr) -> ItemReads {
+        match &callback.ty {
+            Type::Function(_, parameters, _) if self.has_known_ties(callback) => {
+                self.returned_by(callback, parameters.len())
+            }
+            _ => ItemReads::whole(),
+        }
+    }
+
+    fn has_known_ties(&self, callback: &TypedExpr) -> bool {
+        self.rules.result_ties().of(callback).is_some()
+    }
+
+    fn returned_by(&self, callback: &'w TypedExpr, parameters: usize) -> ItemReads {
+        let site = CallSite::new(callback, &[], self.rules);
+        let mut builder = BodyBuilder::from(self.rules.shapes());
+        let probes = ItemReads::probes(&mut builder.lender(PointId::ENTRY));
+        let passed = (0..parameters)
+            .map(|_| PassedHoldings::kept(probes.clone()))
+            .collect();
+        let items = ItemReads::whole();
+        let returned = ReturnedHoldings::new(&items, builder.changes());
+        let held = site.result_holdings(Holdings::default(), passed, returned);
+        let facts = builder.into_facts(held, Vec::new());
+        ItemReads::of_probes(&facts, &FollowedCalls::default())
+    }
+}

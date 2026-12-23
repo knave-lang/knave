@@ -3,8 +3,8 @@ use std::iter;
 use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
-use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
+use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
 use super::sorted_set::SortedSet;
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -26,6 +26,12 @@ pub struct LazyItems {
 
 pub struct LentByPlaces {
     pub held: Holdings,
+}
+
+pub struct HeldParts {
+    pub loans: LoanLayers,
+    pub captures: CaptureSets,
+    pub values: SortedSet<HeldValue>,
 }
 
 impl Holdings {
@@ -73,7 +79,7 @@ impl Holdings {
         Self {
             loans: self.loans.referent(),
             captures: self.captures.clone(),
-            values: self.values.iter().map(HeldValue::referent).collect(),
+            values: self.values.iter().map(|value| value.shifted(-1)).collect(),
         }
     }
 
@@ -81,7 +87,7 @@ impl Holdings {
         Self {
             loans: self.loans.within(),
             captures: self.captures,
-            values: self.values.iter().map(HeldValue::within).collect(),
+            values: self.values.iter().map(|value| value.shifted(1)).collect(),
         }
     }
 
@@ -89,12 +95,22 @@ impl Holdings {
         &self.captures
     }
 
-    pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
+    pub fn loans(&self) -> impl Iterator<Item = (LoanLayer, LoanId)> + '_ {
         self.loans.loans()
     }
 
     pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
         self.values.iter()
+    }
+}
+
+impl From<HeldParts> for Holdings {
+    fn from(parts: HeldParts) -> Self {
+        Self {
+            loans: parts.loans,
+            captures: parts.captures,
+            values: parts.values,
+        }
     }
 }
 
@@ -154,7 +170,7 @@ impl From<LazyItems> for Holdings {
 impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
-            loans: iter::once((LoanDepth::TOP, loan)).collect(),
+            loans: iter::once((LoanLayer::TOP, loan)).collect(),
             captures: CaptureSets::default(),
             values: SortedSet::default(),
         }
@@ -169,6 +185,7 @@ mod tests {
     use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::loan_layer::LoanLayer;
 
     struct HoldingsFixture;
 
@@ -176,7 +193,7 @@ mod tests {
         fn layer(holdings: &Holdings, depth: usize) -> Vec<LoanId> {
             holdings
                 .loans()
-                .filter(|(at, _)| *at == LoanDepth::at(depth))
+                .filter(|(at, _)| *at == LoanLayer::from(LoanDepth::at(depth)))
                 .map(|(_, loan)| loan)
                 .collect()
         }
@@ -203,7 +220,7 @@ mod tests {
         assert_eq!(referent.loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
-            [HeldValue::of(value).referent()]
+            [HeldValue::of(value).shifted(-1)]
         );
     }
 

@@ -1,5 +1,6 @@
 use super::lending::Lending;
 use super::loan::Loan;
+use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
 use super::recorded_loan::RecordedLoan;
@@ -22,8 +23,8 @@ impl<'w> LoanTable<'w> {
         id
     }
 
-    pub fn record_probe(&mut self) -> LoanId {
-        self.push(RecordedLoan::Probe)
+    pub fn record_probe(&mut self, depth: LoanDepth) -> LoanId {
+        self.push(RecordedLoan::Probe(depth))
     }
 
     fn push(&mut self, loan: RecordedLoan<'w>) -> LoanId {

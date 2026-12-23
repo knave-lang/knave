@@ -18,7 +18,6 @@ pub trait Passing {
 pub struct PassedArgument<'w> {
     value: &'w TypedExpr,
     held: Holdings,
-    collapsed_layers: usize,
 }
 
 pub struct Lends {
@@ -30,8 +29,6 @@ pub struct Moves;
 pub struct Copies;
 
 pub struct Holds;
-
-pub struct Collapses;
 
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
@@ -49,7 +46,7 @@ impl dyn Passing {
             Borrow::Mutable => &Lends::MUTABLE,
             Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
             Borrow::Deref(_) => &Copies,
-            Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
+            Borrow::Collapse(_) => &Holds,
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
             _ => <dyn Passing>::unadjusted(argument, rules),
         }
@@ -58,17 +55,6 @@ impl dyn Passing {
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
         if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
             &Moves
-        } else {
-            &Holds
-        }
-    }
-
-    fn collapsed(argument: &TypedArgument) -> &'static dyn Passing {
-        if argument
-            .layers_collapsed_onto_a_shared_reference()
-            .is_some()
-        {
-            &Collapses
         } else {
             &Holds
         }
@@ -104,9 +90,6 @@ impl<'w> PassedArgument<'w> {
         Self {
             value: &argument.value,
             held,
-            collapsed_layers: argument
-                .layers_collapsed_onto_a_shared_reference()
-                .unwrap_or_default(),
         }
     }
 }
@@ -157,21 +140,6 @@ impl Passing for Copies {
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
         PassedHoldings::kept(Holdings::default())
-    }
-}
-
-impl Passing for Collapses {
-    fn takes_the_place(&self) -> bool {
-        false
-    }
-
-    fn pass<'w>(
-        &self,
-        argument: PassedArgument<'w>,
-        _lender: &mut Lender<'_, 'w>,
-    ) -> PassedHoldings {
-        let layers = 0..argument.collapsed_layers;
-        PassedHoldings::kept(layers.fold(argument.held, |held, _| held.referent()))
     }
 }
 

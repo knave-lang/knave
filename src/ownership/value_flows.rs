@@ -26,7 +26,7 @@ impl<'p> ValueFlows<'p> {
         found
     }
 
-    pub fn into_holder(&self, holder: BindingId) -> impl Iterator<Item = &'p TypedExpr> {
+    pub fn values_reaching(&self, holder: BindingId) -> impl Iterator<Item = &'p TypedExpr> {
         self.takers_of(holder)
             .into_iter()
             .filter_map(|taker| self.values.get(&taker))

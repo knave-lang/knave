@@ -46,7 +46,7 @@ impl<'p, 'k> ReachableChanges<'p, 'k> {
 
     fn values_of(&self, holder: BindingId) -> impl Iterator<Item = &'p TypedExpr> {
         self.flows
-            .into_holder(holder)
+            .values_reaching(holder)
             .flat_map(|value| self.returned.of_value(value))
     }
 

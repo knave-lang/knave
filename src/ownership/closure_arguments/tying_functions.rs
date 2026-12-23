@@ -68,28 +68,6 @@ impl<'p> TyingFunctions<'p> {
         })
     }
 
-    fn tied_lifetime(&self, function: &Type) -> Option<TiedLifetime> {
-        if self.leaves_its_result_to_rust(function) {
-            None
-        } else if self.program.type_holds_borrow(function) {
-            Some(TiedLifetime::Enclosing)
-        } else {
-            self.program
-                .is_function_returning_borrow(function)
-                .then_some(TiedLifetime::EveryCaller)
-        }
-    }
-
-    fn leaves_its_result_to_rust(&self, function: &Type) -> bool {
-        matches!(function, Type::Function(_, _, result) if self.mentions_an_opaque_type(result))
-    }
-
-    fn mentions_an_opaque_type(&self, ty: &Type) -> bool {
-        let rust_types = self.program.declarations.types().rust_types();
-        matches!(ty, Type::Named(binding, _) if rust_types.is_opaque(*binding))
-            || (ty.parts().into_iter()).any(|part| self.mentions_an_opaque_type(part))
-    }
-
     fn definition_tie(&self, callee: &TypedExpr, position: usize) -> Option<ClosureTie> {
         let definition = self.definitions.called_definition(callee)?;
         let lambda = definition.value.lambda_value()?;
@@ -131,5 +109,27 @@ impl<'p> TyingFunctions<'p> {
                 .regions
                 .of(ParameterRole::HigherRanked, lambda)
                 .contains(&parameter.binding)
+    }
+
+    fn tied_lifetime(&self, function: &Type) -> Option<TiedLifetime> {
+        if self.leaves_its_result_to_rust(function) {
+            None
+        } else if self.program.type_holds_borrow(function) {
+            Some(TiedLifetime::Enclosing)
+        } else {
+            self.program
+                .is_function_returning_borrow(function)
+                .then_some(TiedLifetime::EveryCaller)
+        }
+    }
+
+    fn leaves_its_result_to_rust(&self, function: &Type) -> bool {
+        matches!(function, Type::Function(_, _, result) if self.mentions_an_opaque_type(result))
+    }
+
+    fn mentions_an_opaque_type(&self, ty: &Type) -> bool {
+        let rust_types = self.program.declarations.types().rust_types();
+        matches!(ty, Type::Named(binding, _) if rust_types.is_opaque(*binding))
+            || (ty.parts().into_iter()).any(|part| self.mentions_an_opaque_type(part))
     }
 }

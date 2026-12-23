@@ -993,7 +993,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn pass(&self, callee: &TypedExpr, position: usize, passed: BindingId) -> Received {
         let received = self.received(callee, position);
-        match self.target(callee, position) {
+        match self.function_parameters.target(callee, position) {
             Some(target) if self.passes.reaches(target, passed) => received.through_a_cycle(),
             _ => received,
         }

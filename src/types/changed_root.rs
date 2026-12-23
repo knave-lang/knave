@@ -9,18 +9,21 @@ impl ChangedRoot {
         Self::of_argument_to(argument, None)
     }
 
-    pub fn of_argument_to(argument: &TypedArgument, parameter: Option<&Type>) -> Option<BindingId> {
-        Self::of_new_loan(argument).or_else(|| Self::of_mutable_reborrow(argument, parameter))
+    fn of_argument_to(argument: &TypedArgument, parameter: Option<&Type>) -> Option<BindingId> {
+        Self::place_changed_by(argument, parameter)?.place_root()
+    }
+
+    pub fn place_changed_by<'e>(
+        argument: &'e TypedArgument,
+        parameter: Option<&Type>,
+    ) -> Option<&'e TypedExpr> {
+        Self::takes_mutably(argument, parameter).then(|| Self::loaned_place(&argument.value))
     }
 
     pub fn of_new_loan(argument: &TypedArgument) -> Option<BindingId> {
         Self::takes_new_loan(argument)
             .then(|| Self::loaned_place(&argument.value).place_root())
             .flatten()
-    }
-
-    pub fn of_borrow(expr: &TypedExpr) -> Option<BindingId> {
-        Self::written_loan(expr)?.place_root()
     }
 
     pub fn reborrow_kind(parameter: Option<&Type>) -> ReferenceKind {
@@ -56,7 +59,7 @@ impl ChangedRoot {
         Self::written_loan(expr).unwrap_or(expr)
     }
 
-    fn written_loan(expr: &TypedExpr) -> Option<&TypedExpr> {
+    pub fn written_loan(expr: &TypedExpr) -> Option<&TypedExpr> {
         match &expr.kind {
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => Some(place),
             _ => None,

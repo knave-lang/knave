@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::mutated_places::MutatedPlaces;
+use super::place_origins::PlaceOrigins;
 use super::subtree::Subtree;
 use crate::core::BindingId;
 use crate::types::{
@@ -95,7 +95,7 @@ impl<'p> ValueFlows<'p> {
 
     fn locals_lent_by(value: &TypedExpr) -> FxHashSet<BindingId> {
         (Subtree::of(value).into_iter())
-            .flat_map(MutatedPlaces::roots_in)
+            .flat_map(PlaceOrigins::changed_by)
             .chain(Self::locals_outside_closures(value))
             .collect()
     }

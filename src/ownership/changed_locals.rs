@@ -1,7 +1,8 @@
 use rustc_hash::FxHashSet;
 
+use super::changed_places::ChangedPlaces;
 use crate::core::BindingId;
-use crate::types::{ChangedRoot, PassedCall, TypedExpr};
+use crate::types::TypedExpr;
 
 pub struct ChangedLocals {
     changed: FxHashSet<BindingId>,
@@ -25,23 +26,11 @@ impl ChangedLocals {
     }
 
     fn collect(&mut self, expr: &TypedExpr) {
-        match &expr.kind {
-            _ if let Some(call) = PassedCall::of(expr) => self.collect_passed(&call),
-            _ => self.changed.extend(ChangedRoot::of_borrow(expr)),
-        }
+        let changed = ChangedPlaces::of(expr);
+        self.changed
+            .extend(changed.into_iter().filter_map(TypedExpr::place_root));
         for child in expr.children() {
             self.collect(child);
         }
-    }
-
-    fn collect_passed(&mut self, PassedCall { callee, arguments }: &PassedCall) {
-        let parameters = callee.ty.parameters().unwrap_or_default();
-        let changed = arguments
-            .iter()
-            .enumerate()
-            .filter_map(|(position, argument)| {
-                ChangedRoot::of_argument_to(argument, parameters.get(position))
-            });
-        self.changed.extend(changed);
     }
 }

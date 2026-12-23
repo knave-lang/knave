@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_copies_a_value_out_of_a_map.knv
+---
+4
+4
+5
+3
+3
+2020
+5
+5

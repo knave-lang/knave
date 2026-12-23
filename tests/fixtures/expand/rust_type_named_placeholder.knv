@@ -1,0 +1,1 @@
+(deftype (boxed item) (rust "Box<{name item}>"))

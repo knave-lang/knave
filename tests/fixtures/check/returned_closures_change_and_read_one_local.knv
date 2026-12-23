@@ -1,0 +1,7 @@
+(defn log-size ()
+  (let (log (vec 1)
+        add (fn (x) (push! log x))
+        size (fn () (len log)))
+    (fn (x) (add x) (size))))
+
+(defn main () (println ((log-size) 3)))

@@ -1,6 +1,7 @@
-(rust-type octal-out "std::fmt::Formatter<'_>")
+(deftype octal-out (rust "std::fmt::Formatter<'_>"))
 
-(rust-trait octal "std::fmt::Octal"
+(deftrait octal
+  (rust "std::fmt::Octal")
   (method fmt
     (fn ((ref self) (mut octal-out))
       (vec u32 u32)))

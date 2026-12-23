@@ -23,7 +23,7 @@ use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
     PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr, WrappedFunction,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -41,6 +41,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         function: BindingId,
     ) -> Self {
         let result = context
+            .scope()
             .program()
             .definition(function)
             .and_then(|definition| match &definition.value.ty {
@@ -66,7 +67,13 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
             self.owners.add_parameter(parameter.binding);
             let owner = SlotOwner::Parameter(parameter.binding);
             self.listing.list(&owner, &parameter.ty);
-            if !self.context.program().names().is_generated(self.function) {
+            if !self
+                .context
+                .scope()
+                .program()
+                .names()
+                .is_generated(self.function)
+            {
                 ParameterPins::new(&mut self.context).pin_written(owner, parameter);
             }
         }
@@ -133,7 +140,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         callee: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> TextValue {
-        let fixed = Callee::new(self.context.program()).closure_use(callee);
+        let fixed = Callee::new(self.context.scope().program()).closure_use(callee);
         let values: Vec<TextValue> = arguments
             .iter()
             .map(|argument| {
@@ -191,6 +198,9 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         expr: &TypedExpr,
         closure_use: ClosureUse,
     ) -> TextValue {
+        if let Some(wrapped) = &lambda.wraps {
+            return self.wrapped_function(wrapped, expr);
+        }
         let slots = ClosureSlots::new(lambda, expr, closure_use);
         slots.list(self.listing);
         self.owners.add_closure_parameters(slots.free_parameters());
@@ -201,6 +211,15 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         let body = self.block(&lambda.body);
         self.returns.leave();
         slots.close(&mut self.context, &body)
+    }
+
+    fn wrapped_function(&mut self, wrapped: &WrappedFunction, wrapper: &TypedExpr) -> TextValue {
+        let function = TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding)),
+            ty: wrapped.ty.clone(),
+            span: wrapper.span,
+        };
+        GlobalReads::new(&mut self.context, &function).value(wrapped.binding)
     }
 
     fn recur<'e>(&mut self, arguments: impl Iterator<Item = &'e TypedExpr>) -> TextValue {

@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/format_placeholder_past_the_arguments.knv
 ---
-error[L0603]: invalid Rust template: `{1}` has no matching argument
+error[L0603]: invalid Rust template: `{format 1}` has no matching argument
  --> emit/format_placeholder_past_the_arguments.knv:6:15
   |
 6 | (defn main () (show-both 1))

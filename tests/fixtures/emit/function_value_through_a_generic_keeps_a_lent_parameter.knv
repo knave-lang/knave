@@ -1,0 +1,12 @@
+(type plum? (fn ((ref string)) bool))
+
+(defn plum? (name) (= name "plum"))
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(defn main ()
+  (let (fruit (str "plum")
+        test (keep plum?))
+    (println (test (ref fruit)))))

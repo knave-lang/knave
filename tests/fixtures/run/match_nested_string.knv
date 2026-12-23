@@ -1,4 +1,6 @@
-(enum token (symbol string) (number string))
+(defenum token
+  (symbol string)
+  (number string))
 
 (defn classify (tokens position)
   (match (get tokens position)

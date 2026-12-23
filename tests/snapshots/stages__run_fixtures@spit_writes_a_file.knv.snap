@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/spit_writes_a_file.knv
+---
+(ok (do))
+(ok (do))
+(ok "line 1\n")
+(ok (do))
+(err (io-error "No such file or directory (os error 2)"))

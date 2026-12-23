@@ -1,0 +1,45 @@
+(defn plus ((a int) (b int)) (+ a b))
+
+(defmacro first-plus (xs d)
+  (template (plus (deref (unwrap-or (first (unquote xs))
+                                    (unquote d)))
+                  (unquote d))))
+
+(defmacro lent-first-plus (xs d)
+  (template (plus (unwrap-or (first (unquote xs))
+                             (unquote d))
+                  (unquote d))))
+
+(defmacro first-max (xs d)
+  (template (max (deref (unwrap-or (first (unquote xs))
+                                   (unquote d)))
+                 (unquote d))))
+
+(defmacro found-first (xs d)
+  (template (unwrap-or (first (unquote xs))
+                       (unquote d))))
+
+(defn add-default ((xs (ref (vec int))) (d int))
+  (first-plus xs d))
+
+(defn add-lent-default ((xs (ref (vec int))) (d int))
+  (lent-first-plus xs d))
+
+(defn largest-or-default ((xs (ref (vec int))) (d int))
+  (first-max xs d))
+
+(defn first-or (xs (d int))
+  (found-first xs d))
+
+(defn main ()
+  (let (years (vec 1 2)
+        add-to-first (fn ((d int)) (first-plus years d))
+        add-to-lent-first (fn ((d int)) (lent-first-plus years d))
+        first-year-or (fn ((d int)) (found-first years d)))
+    (println (add-default years 9))
+    (println (add-lent-default years 9))
+    (println (largest-or-default years 9))
+    (println (first-or years 9))
+    (println (add-to-first 9))
+    (println (add-to-lent-first 9))
+    (println (first-year-or 9))))

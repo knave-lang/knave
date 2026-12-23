@@ -21,8 +21,8 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
     FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SkillPage, StageRun,
-    StageTestSource,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes,
+    SkillPage, StageOutcome, StageRun, StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -135,7 +135,9 @@ fn expand_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).expand_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -151,7 +153,9 @@ fn check_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).check_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -197,7 +201,9 @@ fn emit_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).emit_report());
+    let reports = FixtureReports::compute(paths, |path| {
+        SharedOutcomes::of_process().stage_report(path)
+    });
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -213,7 +219,8 @@ fn run_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).run_report());
+    let reports =
+        FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -406,7 +413,8 @@ fn corpus_fixtures() {
     let mut paths = Vec::new();
     insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).run_report());
+    let reports =
+        FixtureReports::compute(paths, |path| SharedOutcomes::of_process().run_report(path));
     insta::glob!(fixtures, |path| {
         if let Some(report) = reports.report(path) {
             insta::assert_snapshot!(report);
@@ -457,7 +465,7 @@ fn saved_prelude_expand_fixtures() {
     insta::glob!("fixtures/expand/*.knv", |path| paths
         .push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -468,7 +476,7 @@ fn saved_prelude_check_fixtures() {
     insta::glob!("fixtures/check/*.knv", |path| paths
         .push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -479,7 +487,7 @@ fn saved_prelude_emit_fixtures() {
     insta::glob!("fixtures/emit/*.knv", |path| paths
         .push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -489,7 +497,7 @@ fn saved_prelude_run_fixtures() {
     let mut paths = Vec::new();
     insta::glob!("fixtures/run/*.knv", |path| paths.push(PathBuf::from(path)));
     glob.assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
 }
 
 #[test]
@@ -499,7 +507,41 @@ fn saved_prelude_corpus_fixtures() {
     insta::glob!("fixtures/corpus/*.knv", |path| paths
         .push(PathBuf::from(path)));
     FixtureGlob::from_environment().assert_kept(&paths);
-    SavedPreludeAgreement::of(paths).assert_loaded_prelude_agrees();
+    SavedPreludeAgreement::of(paths, SharedOutcomes::of_process()).assert_loaded_prelude_agrees();
+}
+
+#[test]
+#[should_panic(expected = "a loaded prelude changes")]
+fn a_shared_report_that_differs_from_the_loaded_prelude_fails_the_agreement() {
+    static DIFFERING: SharedOutcomes = SharedOutcomes::new();
+    let path = Fixture::path_of("check/malformed_enum.knv");
+    DIFFERING.get_or_compute(&path, || StageOutcome::Reported("differs".to_string()));
+    SavedPreludeAgreement::of(vec![path], &DIFFERING).assert_loaded_prelude_agrees();
+}
+
+#[test]
+fn tests_that_ask_for_one_outcome_at_once_compute_it_once() {
+    let outcomes = SharedOutcomes::new();
+    let computed = AtomicUsize::new(0);
+    let compute = || {
+        computed.fetch_add(1, Ordering::SeqCst);
+        thread::sleep(SHORT_DEADLINE);
+        StageOutcome::Reported("shared".to_string())
+    };
+    thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| outcomes.get_or_compute(Path::new("shared.knv"), compute));
+        }
+    });
+    assert_eq!(computed.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_run_report_starts_from_the_shared_outcome() {
+    let outcomes = SharedOutcomes::new();
+    let path = Fixture::path_of("run/exit_ending_main.knv");
+    outcomes.get_or_compute(&path, || StageOutcome::Reported("shared".to_string()));
+    assert_eq!(outcomes.run_report(&path), "shared");
 }
 
 const SHORT_DEADLINE: Duration = Duration::from_millis(50);
@@ -627,11 +669,9 @@ fn exactly_one_check_fixture_is_left_out_as_slow() {
 #[test]
 fn each_explanation_erroneous_example_reports_its_code_first() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let shown = ExplanationExamples::written()
-        .into_iter()
-        .filter(|explanation| !explanation.is_described());
-    for explanation in shown {
-        let first_codes = explanation.erroneous_first_codes();
+    let shown = ExplanationExamples::check_written(ExplanationExamples::erroneous_first_codes)
+        .filter(|(explanation, _)| !explanation.is_described());
+    for (explanation, first_codes) in shown {
         assert!(
             !first_codes.is_empty(),
             "{} has no erroneous example",
@@ -646,13 +686,15 @@ fn each_explanation_erroneous_example_reports_its_code_first() {
 #[test]
 fn each_explanation_fix_builds_and_runs() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, failures) in
+        ExplanationExamples::check_written(ExplanationExamples::fix_failures)
+    {
         assert!(
             explanation.fix_count() > 0 || explanation.is_described(),
             "{} has no fix",
             explanation.code()
         );
-        assert_eq!(explanation.fix_failures(), Vec::<String>::new());
+        assert_eq!(failures, Vec::<String>::new());
     }
 }
 
@@ -670,9 +712,11 @@ fn a_code_outside_the_lints_needs_no_error_page_docstring() {
 #[test]
 fn each_explanation_holds_one_example_heading() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, headings) in
+        ExplanationExamples::check_written(ExplanationExamples::example_heading_count)
+    {
         assert_eq!(
-            explanation.example_heading_count(),
+            headings,
             1,
             "{} must hold exactly one of `## Erroneous example` and `## Described example`",
             explanation.code()
@@ -690,9 +734,11 @@ fn an_explanation_with_both_example_headings_counts_two() {
 #[test]
 fn each_explanation_that_describes_holds_no_runnable_example() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, fences) in
+        ExplanationExamples::check_written(ExplanationExamples::described_fence_count)
+    {
         assert_eq!(
-            explanation.described_fence_count(),
+            fences,
             0,
             "{} describes its example, so the tests do not run it: tag its fences `text`",
             explanation.code()
@@ -711,8 +757,7 @@ fn a_knave_fence_under_a_described_example_counts_as_runnable() {
 fn each_explanation_example_is_laid_out() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let mut mislaid = Vec::new();
-    for explanation in ExplanationExamples::written() {
-        let layouts = explanation.layouts();
+    for (_, layouts) in ExplanationExamples::check_written(ExplanationExamples::layouts) {
         for skipped in layouts.skipped {
             eprintln!("not laid out, because `knave fmt` refuses it: {skipped}");
         }
@@ -812,6 +857,47 @@ fn an_explanation_example_with_text_above_its_first_file_label_is_refused() {
 }
 
 #[test]
+fn a_panicking_check_fails_only_when_its_explanation_is_reached() {
+    let explanations = [REPL_EXAMPLE, TEXT_ABOVE_FILES_EXAMPLE]
+        .map(|text| ExplanationExamples::new("L0701", text))
+        .into();
+    let mut checked =
+        ExplanationExamples::check_each(explanations, ExplanationExamples::erroneous_first_codes);
+    assert!(checked.next().is_some());
+    let payload = panic::catch_unwind(AssertUnwindSafe(|| checked.next().is_some()))
+        .expect_err("the check of the second explanation panics");
+    let report = payload
+        .downcast_ref::<String>()
+        .expect("the panic has a message");
+    assert!(report.contains("text above its first file label"));
+}
+
+#[test]
+fn a_panicking_check_prints_its_report_once() {
+    let output = RunEnvironment::cleared_test_binary()
+        .args([
+            "a_panicking_check_fails_only_when_its_explanation_is_reached",
+            "--exact",
+            "--nocapture",
+        ])
+        .output()
+        .expect("the test binary starts");
+    let errors = String::from_utf8_lossy(&output.stderr);
+    let reports = errors.matches("text above its first file label").count();
+    assert_eq!(reports, 1, "{errors}");
+}
+
+#[test]
+fn explanations_are_checked_off_the_calling_thread() {
+    let explanations = vec![ExplanationExamples::new("L0249", REPL_EXAMPLE)];
+    let checking_threads: Vec<_> =
+        ExplanationExamples::check_each(explanations, |_| thread::current().id())
+            .map(|(_, checking_thread)| checking_thread)
+            .collect();
+    assert!(!checking_threads.contains(&thread::current().id()));
+}
+
+#[test]
 fn an_explanation_example_with_ordinary_comments_reads_as_one_file() {
     let explanation = ExplanationExamples::new("L0201", COMMENTED_EXAMPLE);
     assert_eq!(
@@ -835,9 +921,11 @@ fn an_explanation_fix_that_exits_nonzero_fails_its_run() {
 #[test]
 fn each_explanation_leaves_the_diagnostic_wording_to_its_problems_type() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    for explanation in ExplanationExamples::written() {
+    for (explanation, titles) in
+        ExplanationExamples::check_written(ExplanationExamples::restated_titles)
+    {
         assert_eq!(
-            explanation.restated_titles(),
+            titles,
             Vec::<String>::new(),
             "{} restates its diagnostic",
             explanation.code()

@@ -1,0 +1,5 @@
+(defn third (sizes) (at sizes 2))
+
+(defn main ()
+  (let (sizes (vec 1 2))
+    (println (third sizes))))

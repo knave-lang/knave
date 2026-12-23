@@ -1,45 +1,18 @@
 (use prelude/macros defmacro defrule document module)
-
-(use prelude/internal/text-chunks joined-chunks
-                                  text-chunk-pieces)
-
+(use prelude/internal/text-chunks element-placeholders)
 (use prelude/types iterator option slice vec)
 (use prelude/number < > ord partial-eq)
 (use prelude/ownership copy)
 
-(use code concat empty? len list number-add number-lt
-          number-sub prepend rest string symbol?)
+(use code concat empty? len list number-lt number-sub
+          prepend rest string symbol?)
 
 (module
   "Builds, reads and reorders vectors.")
 
-(export at collect copied dedup! first iter last pop! push!
-        remove-at! reverse reverse! second sort! sort-by!
-        vec windows)
-
-(def element-placeholders
-  (fn (count)
-    (placeholder-groups-onto (list) 0 count)))
-
-(def placeholder-groups-onto
-  (fn (chunks index count)
-    (if (number-lt (number-add index text-chunk-pieces) count)
-      (recur (concat chunks
-                     (list (element-placeholders-onto
-                             "" index
-                             (number-add index text-chunk-pieces))))
-             (number-add index text-chunk-pieces)
-             count)
-      (joined-chunks chunks
-                     (element-placeholders-onto "" index count)))))
-
-(def element-placeholders-onto
-  (fn (text index count)
-    (if (number-lt index count)
-      (recur (string text (if (number-lt 0 index) ", " "") "{" index "}")
-             (number-add index 1)
-             count)
-      text)))
+(export at chunks collect copied dedup! extend! first
+        insert-at! iter last pop! push! remove-at! retain!
+        reverse reverse! second sort! sort-by! vec windows)
 
 (def repeated-item
   (fn (count)
@@ -128,6 +101,22 @@
   (rust "{0}.remove({index 1})"
     (where (a) (fn ((mut (vec a)) int) a))))
 
+(def insert-at!
+  (rust "{0}.insert({index 1}, {2})"
+    (where (a)
+      (fn ((mut (vec a)) int a) unit))))
+
+(def extend!
+  (rust "{0}.extend({1})"
+    (where (a)
+      (fn ((mut (vec a)) (iterator a)) unit))))
+
+(def retain!
+  (rust "{0}.retain({1})"
+    (where (a)
+      (fn ((mut (vec a)) (fn-mut ((ref a)) bool))
+        unit))))
+
 (def sort-ascending!
   (rust "{0}.sort()"
     (where ((a ord))
@@ -154,6 +143,12 @@
 
 (def windows
   (rust "{0}.windows({index 1})"
+    (where (a)
+      (fn ((ref (slice a)) int)
+        (iterator (ref (slice a)))))))
+
+(def chunks
+  (rust "{0}.chunks({index 1})"
     (where (a)
       (fn ((ref (slice a)) int)
         (iterator (ref (slice a)))))))
@@ -269,6 +264,48 @@
     items)
   => (vec 2 3)")
 
+(document (insert-at! items index item)
+  "Puts an item into a vector at an index.
+
+  The item at the index and each later item move up by one. An index equal to
+  the vector's length adds the item at the end. It panics when `index` is
+  negative or above the length.
+
+  (let (items (vec 1 2))
+    (insert-at! items 0 9)
+    items)
+  => (vec 9 1 2)")
+
+(document (extend! items more)
+  "Adds each item of an iterator to the end of a vector.
+
+  A vector passes as `more` when its items implement [copy], and yields copies
+  of them. For other items, write the copies, as in
+  `(extend! names (map more-names clone))`. An empty vector of unknown items
+  takes borrows of them instead.
+
+  (let (items (vec 1 2 3))
+    (extend! items (vec 4 5))
+    items)
+  => (vec 1 2 3 4 5)
+
+  (let (items (vec 1))
+    (extend! items (range 7 9))
+    items)
+  => (vec 1 7 8)")
+
+(document (retain! items test)
+  "Removes from a vector each item that fails a test.
+
+  `test` takes a `(ref a)`, and the items that pass keep their order. A
+  keyword such as `:paid` reads that field. `filter` tests the items of an
+  iterator in place of changing a vector.
+
+  (let (items (vec 1 5 2 7))
+    (retain! items (fn (x) (> (deref x) 2)))
+    items)
+  => (vec 5 7)")
+
 (document (sort! items)
   "Sorts a vector in place, in ascending order.
 
@@ -314,6 +351,20 @@
 
   (-> (vec 1) (windows 2) count)
   => 0")
+
+(document (chunks items size)
+  "Returns an iterator over a slice's items in runs of `size`.
+
+  Each run is a `(ref (slice a))` that starts where the one before it ends,
+  and the last run is shorter when the items run out. [windows] gives runs
+  that overlap. It panics when `size` is zero or negative. A vector passes as
+  its slice.
+
+  (-> (vec 1 2 3)
+      (chunks 2)
+      (map len)
+      collect)
+  => (vec 2 1)")
 
 (document (at items index)
   "Returns a borrow of the item at an index.

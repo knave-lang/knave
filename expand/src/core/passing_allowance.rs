@@ -3,26 +3,26 @@ use super::passing_relaxation::PassingRelaxation;
 
 pub struct PassingAllowance {
     shared_references: ArgumentPositions,
-    copied: ArgumentPositions,
+    operands: ArgumentPositions,
 }
 
 impl PassingAllowance {
-    pub fn new(shared_references: ArgumentPositions, copied: ArgumentPositions) -> Self {
+    pub fn new(shared_references: ArgumentPositions, operands: ArgumentPositions) -> Self {
         Self {
             shared_references,
-            copied,
+            operands,
         }
     }
 
     pub fn exact(&self) -> Self {
         Self {
             shared_references: self.shared_references.clone(),
-            copied: ArgumentPositions::default(),
+            operands: ArgumentPositions::default(),
         }
     }
 
-    pub fn copies(&self, argument: usize) -> bool {
-        self.copied.holds(argument)
+    pub fn may_differ_as_operand(&self, argument: usize) -> bool {
+        self.operands.holds(argument)
     }
 
     pub fn passes_shared_reference(&self, argument: usize) -> bool {
@@ -30,9 +30,12 @@ impl PassingAllowance {
     }
 
     pub fn relaxation(&self, argument: usize) -> PassingRelaxation {
-        if self.copied.holds(argument) {
-            PassingRelaxation::Copied
-        } else if self.shared_references.holds(argument) {
+        let shared_reference = self.shared_references.holds(argument);
+        if self.operands.holds(argument) && shared_reference {
+            PassingRelaxation::OperandSharedReference
+        } else if self.operands.holds(argument) {
+            PassingRelaxation::Operand
+        } else if shared_reference {
             PassingRelaxation::SharedReference
         } else {
             PassingRelaxation::Exact

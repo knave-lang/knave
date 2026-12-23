@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_parameter_compared_with_a_lent_field.knv
+---
+true
+false

@@ -1,0 +1,10 @@
+(type missing (fn () (option string)))
+
+(defn missing () none)
+
+(type shown (fn ((ref string)) int))
+
+(defn shown (text) 1)
+
+(defn main ()
+  (println (shown (ref (unwrap (missing))))))

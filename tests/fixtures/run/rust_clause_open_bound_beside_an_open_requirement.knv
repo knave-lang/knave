@@ -1,0 +1,22 @@
+(defstruct tick
+  :count i64)
+
+(defstruct tock
+  :count string)
+
+(deftrait joins
+  (rust "crate::Joins")
+  (where ((left display) right)
+    (with (ref tick) (pair left right))))
+
+(def size-of
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (joins (pair (vec (fn () b)) b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(defn main ()
+  (let (counted (->tick :count 1))
+    (println (size-of (ref counted)))))

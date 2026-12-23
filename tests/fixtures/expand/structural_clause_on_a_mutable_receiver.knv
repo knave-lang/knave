@@ -1,8 +1,9 @@
-(rust-type out "std::fmt::Formatter<'_>")
+(deftype out (rust "std::fmt::Formatter<'_>"))
 
-(rust-type written "std::fmt::Result")
+(deftype written (rust "std::fmt::Result"))
 
-(rust-trait mutable-receiver "std::fmt::UpperHex"
+(deftrait mutable-receiver
+  (rust "std::fmt::UpperHex")
   (method write-mutable-receiver
     (fn ((mut self) (mut out)) written))
   (structural :struct "" :field "" :case "" :part "" :bare ""))

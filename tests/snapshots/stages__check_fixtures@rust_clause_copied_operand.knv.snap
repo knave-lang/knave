@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_copied_operand.knv
+---
+(type ->point (fn (int) point))
+(type same? (where ((a partial-eq)) (fn (a a) bool)))
+(type plus (where ((n integer)) (fn (n int) int)))
+(type total (where ((n clone)) (fn (n n) n)))
+(type reflexive? (where ((a partial-eq)) (fn (a) bool)))
+(type main (fn () unit))

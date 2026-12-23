@@ -5,7 +5,7 @@
 (defstruct depot
   :size u16)
 
-(trait garage
+(deftrait garage
   (park (fn ((ref self) (fn ((ref str) u16) car))
           u16)
     (local make (str "Nissan"))

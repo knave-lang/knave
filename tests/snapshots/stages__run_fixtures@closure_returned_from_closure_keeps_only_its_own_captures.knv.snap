@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_returned_from_closure_keeps_only_its_own_captures.knv
+---
+0
+9

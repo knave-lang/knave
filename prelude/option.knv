@@ -7,7 +7,7 @@
   An [option] holds a value as [some] or no value as [none].")
 
 (export expect map-some none none? some some? then-some
-        unwrap unwrap-or)
+        unwrap unwrap-or unwrap-or-else)
 
 (defrule-with-value some (fn (value) (option/some value))
   ((value) (option/some value)))
@@ -26,6 +26,11 @@
 (def unwrap-or
   (rust "{0}.unwrap_or({1})"
     (where (a) (fn ((option a) a) a))))
+
+(def unwrap-or-else
+  (rust "{0}.unwrap_or_else({1})"
+    (where (a)
+      (fn ((option a) (fn-once () a)) a))))
 
 (def unwrap
   (rust "{0}.unwrap()"
@@ -110,6 +115,20 @@
 
   (unwrap-or (the (option int) none) 7)
   => 7")
+
+(document (unwrap-or-else option function)
+  "Returns an [option]'s value, or calls a function for one when it holds none.
+
+  The function takes no argument and runs only for [none], so use it in place
+  of [unwrap-or] when the default is costly to build. The call moves an option
+  that is not `copy`.
+
+  (unwrap-or-else (some 3) (fn () 9))
+  => 3
+
+  (unwrap-or-else (the (option int) none)
+    (fn () 9))
+  => 9")
 
 (document (unwrap option)
   "Returns an [option]'s value.

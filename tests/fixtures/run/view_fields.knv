@@ -2,7 +2,9 @@
   :name str
   :scores (slice i64))
 
-(enum label (named str) blank)
+(defenum label
+  (named str)
+  blank)
 
 (defn describe (item)
   (match item

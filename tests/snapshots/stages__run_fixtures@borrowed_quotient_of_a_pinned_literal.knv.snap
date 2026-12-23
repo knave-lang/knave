@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_quotient_of_a_pinned_literal.knv
+---
+inf

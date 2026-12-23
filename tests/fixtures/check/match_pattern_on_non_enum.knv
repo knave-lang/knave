@@ -1,6 +1,6 @@
-(enum shape (circle f64))
+(defenum shape (circle f64))
 
-(enum kind (point))
+(defenum kind (point))
 
 (type measure (fn (i64) i64))
 

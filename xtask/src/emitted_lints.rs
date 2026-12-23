@@ -1,6 +1,8 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use knave_agree::ParallelMap;
 
 use crate::failure::TaskFailure;
 
@@ -27,12 +29,13 @@ impl<'a> EmittedLints<'a> {
     const CONFIG_DIRECTORY_VARIABLE: &'static str = "CLIPPY_CONF_DIR";
     const DEFAULT_CONFIG: &'static str = "clippy.toml";
     const EDITION: &'static str = "2024";
-    const PROGRAM_CHOICES: [&'static str; 10] = [
+    const PROGRAM_CHOICES: [&'static str; 11] = [
         "unused_parens",
         "unused_variables",
         "clippy::double_parens",
         "clippy::if_same_then_else",
         "clippy::len_zero",
+        "clippy::op_ref",
         "clippy::print_literal",
         "clippy::redundant_closure_call",
         "clippy::unnecessary_fold",
@@ -53,13 +56,13 @@ impl<'a> EmittedLints<'a> {
         fs::create_dir_all(&directory)
             .map_err(|error| TaskFailure::unwritable(&directory, error))?;
         Self::write_default_config(&directory)?;
-        let mut linted = Vec::new();
-        for (fixture, program) in self.emitted_programs()? {
-            if let Some(warnings) = Self::lint(&directory, &fixture, &program)? {
-                linted.push(LintedProgram { fixture, warnings });
-            }
-        }
-        Ok(linted)
+        ParallelMap::on_every_core()
+            .outcomes_in_order(&self.emitted_programs()?, |(fixture, program)| {
+                Self::lint(&directory, fixture, program)
+            })
+            .into_iter()
+            .filter_map(Result::transpose)
+            .collect()
     }
 
     fn write_default_config(directory: &Path) -> Result<(), TaskFailure> {
@@ -106,7 +109,11 @@ impl<'a> EmittedLints<'a> {
             .filter(|body| !body.starts_with(Self::DIAGNOSTIC_START))
     }
 
-    fn lint(directory: &Path, fixture: &str, program: &str) -> Result<Option<String>, TaskFailure> {
+    fn lint(
+        directory: &Path,
+        fixture: &str,
+        program: &str,
+    ) -> Result<Option<LintedProgram>, TaskFailure> {
         let source = directory.join(format!("{fixture}.rs"));
         fs::write(&source, program).map_err(|error| TaskFailure::unwritable(&source, error))?;
         let output = Self::clippy(directory, &source)
@@ -115,7 +122,10 @@ impl<'a> EmittedLints<'a> {
         if output.status.success() {
             return Ok(None);
         }
-        Ok(Some(String::from_utf8_lossy(&output.stderr).into_owned()))
+        Ok(Some(LintedProgram {
+            fixture: fixture.to_string(),
+            warnings: String::from_utf8_lossy(&output.stderr).into_owned(),
+        }))
     }
 
     fn clippy(directory: &Path, source: &Path) -> Command {
@@ -132,9 +142,13 @@ impl<'a> EmittedLints<'a> {
             )
             .env(Self::CONFIG_DIRECTORY_VARIABLE, directory)
             .arg("--out-dir")
-            .arg(directory)
+            .arg(Self::own_output_directory(source))
             .arg(source);
         command
+    }
+
+    fn own_output_directory(source: &Path) -> PathBuf {
+        source.with_extension("")
     }
 }
 
@@ -144,6 +158,7 @@ mod tests {
     use std::path::Path;
 
     use super::EmittedLints;
+    use crate::temporary_repository::TemporaryRepository;
 
     struct EmittedLintsFixture;
 
@@ -153,6 +168,25 @@ mod tests {
 
         fn ledger() -> EmittedLints<'static> {
             EmittedLints::new(Path::new(Self::ROOT), Self::EXTENSION)
+        }
+
+        fn warned_fixtures(checkout: &TemporaryRepository) -> Vec<String> {
+            EmittedLints::new(checkout.root(), Self::EXTENSION)
+                .run()
+                .expect("the emitted programs are linted")
+                .into_iter()
+                .map(|linted| linted.fixture)
+                .collect()
+        }
+
+        fn write_snapshot(checkout: &TemporaryRepository, fixture: &str, program: &str) {
+            checkout.write(
+                &format!(
+                    "tests/snapshots/stages__emit_fixtures@{fixture}.{}.snap",
+                    Self::EXTENSION
+                ),
+                &format!("---\nsource: tests/stages.rs\n---\n{program}\n"),
+            );
         }
     }
 
@@ -200,6 +234,36 @@ mod tests {
     fn a_diagnostic_snapshot_holds_no_program() {
         let snapshot = "---\nsource: tests/stages.rs\n---\nerror[L0401]: mismatched types\n";
         assert_eq!(EmittedLints::program(snapshot), None);
+    }
+
+    #[test]
+    fn names_each_warned_program_in_the_order_of_the_fixtures() {
+        const WARNED: &str = "fn main() { let mut total = 1; println!(\"{total}\"); }";
+        const CLEAN: &str = "fn main() {}";
+        let checkout = TemporaryRepository::outside_git("emitted-lints");
+        for (fixture, program) in [
+            ("delta", WARNED),
+            ("bravo", CLEAN),
+            ("alpha", WARNED),
+            ("charlie", WARNED),
+        ] {
+            EmittedLintsFixture::write_snapshot(&checkout, fixture, program);
+        }
+        assert_eq!(
+            EmittedLintsFixture::warned_fixtures(&checkout),
+            ["alpha", "charlie", "delta"]
+        );
+    }
+
+    #[test]
+    fn each_program_has_its_own_output_directory() {
+        let directory = Path::new("/checkout/target/emitted-lints");
+        let command = EmittedLints::clippy(directory, &directory.join("person.rs"));
+        assert!(
+            command
+                .get_args()
+                .any(|argument| argument == "/checkout/target/emitted-lints/person")
+        );
     }
 
     #[test]

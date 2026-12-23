@@ -1,4 +1,4 @@
-(trait tagged
+(deftrait tagged
   (tag (fn ((ref self)) i64)
     (do (quote hello) 1)))
 

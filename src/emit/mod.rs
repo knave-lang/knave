@@ -1,24 +1,34 @@
+mod argument_place;
 mod argument_role;
 mod argument_start;
 mod assigned_in_place;
 mod bound_before;
 mod bound_literal;
+mod bound_value;
 mod call_order;
+mod called_templates;
 mod callee_definitions;
+mod cast_array;
 mod coerced_parameters;
 mod conflicting_arguments;
+mod constructed_types;
+mod constructor_template;
 mod converted_argument;
+mod declared_payloads;
 mod destructured_wrapper;
 mod double_negation;
 mod emitted_code;
 mod emitted_types;
 mod emitted_value;
 mod entry_point;
+mod expected_types;
 mod expression_statement;
 mod expressions;
 mod field_getter;
 mod field_trait_items;
 mod field_trait_path;
+mod fixed_result_call;
+mod form_scan;
 mod format_arguments;
 mod format_string;
 mod fragment;
@@ -29,6 +39,7 @@ mod generic_function_local;
 mod generic_positions;
 mod global_paths;
 mod identifier;
+mod indented_source;
 mod inlined_lambda;
 mod item_info;
 mod item_kind;
@@ -39,6 +50,7 @@ mod lender_lifetimes;
 mod lent_locals;
 mod lent_temporaries;
 mod let_annotation;
+mod let_binder;
 mod let_statement;
 mod lift_placement;
 mod lifted_statement_writer;
@@ -49,21 +61,27 @@ mod literal_generics;
 mod local_closures;
 mod locals;
 mod macro_call;
+mod main_start;
 mod map_update_block;
 mod memo;
-mod method_elisions;
 mod module_declarations;
 mod module_index;
 mod module_items;
+mod module_name;
 mod module_tree;
 mod mutable_locals;
 mod nesting;
 mod number_literal;
-mod opaque_borrows;
 mod open_calls;
 mod open_delimiter;
 mod open_literals;
 mod operator;
+mod panic_hook;
+mod panic_kinds;
+mod panic_locations;
+mod panic_range;
+mod panic_span_encoding;
+mod panic_span_table;
 mod plan;
 mod planned_definitions;
 mod planned_items;
@@ -73,25 +91,34 @@ mod problems;
 mod result_capture;
 mod reused_locals;
 mod runtime;
+mod runtime_callee;
 mod runtime_function;
 mod runtime_part;
+mod runtime_signature;
 mod runtime_source;
+mod runtime_supertraits;
 mod rust_fallback;
+mod rust_positions;
+mod rust_template_local;
 mod scanned_part;
 mod short_form;
-mod signature_borrows;
+mod slice_coercions;
+mod slice_place;
 mod stored_functions;
 mod structural_impls;
 mod substitution;
 mod template;
 mod template_arguments;
 mod template_call_layouts;
+mod template_error;
+mod template_problems;
 #[cfg(test)]
 mod test_program;
 mod trait_use_search;
 mod tree_position;
 mod try_scope;
 mod type_anchor;
+mod type_arguments;
 mod type_context;
 mod types;
 mod unlent_parameters;
@@ -99,17 +126,22 @@ mod unsized_parameters;
 mod untied_borrows;
 mod update_argument;
 mod visibility;
+mod wrapped_call;
 mod writer;
+mod written_callee;
+mod written_type_call;
 
 pub use runtime::RuntimeModule;
 pub use writer::SpanMap;
 
 use crate::diagnostic::Diagnostics;
 use crate::ownership::ReachSearch;
-use crate::source::Span;
+use crate::source::{SourceMap, Span};
 use crate::types::{DefinitionTable, TypedProgram};
 use emitted_types::EmittedTypes;
 use items::ItemEmitter;
+use panic_hook::PanicHook;
+use panic_span_table::PanicSpanTable;
 use plan::EmitPlan;
 use problems::EmitProblems;
 use unsized_parameters::UnsizedParameters;
@@ -121,6 +153,16 @@ pub struct EmittedCrate {
     pub names: Vec<(String, String)>,
     pub emission: EmissionWork,
     pub formatting: Option<FormattingWork>,
+}
+
+impl EmittedCrate {
+    #[inline(never)]
+    pub fn with_panic_report(mut self, sources: &SourceMap) -> Self {
+        let table = PanicSpanTable::new(&self.code, sources).line_of(&self.span_map);
+        PanicHook::write_at_the_end_of_the_runtime(&mut self.code);
+        self.code.push_str(&table);
+        self
+    }
 }
 
 #[derive(Clone, Copy, Default)]

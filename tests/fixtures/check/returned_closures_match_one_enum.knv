@@ -1,0 +1,13 @@
+(defenum shape
+  (circle int)
+  (square string))
+
+(defn g (p)
+  (let (c (shape/square (str p))
+        size (fn ()
+               (match c ((square _) 1) ((circle n) n)))
+        other (fn () (match c ((circle n) n) (_ 3))))
+    (println (size))
+    (fn () (+ (size) (other)))))
+
+(defn main () (println ((g "a"))))

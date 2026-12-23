@@ -17,6 +17,8 @@
 
 **A merge to `main` releases nothing.** The project owner cuts a release with the Release workflow's `Run workflow` button on `main`.
 
+**The Release workflow refuses a commit unless CI and the `macOS checks` workflow both passed on it.** The macOS checks section says how to start the missing macOS run.
+
 **The release takes the largest bump among the labels of the pull requests merged since the last version on crates.io.**
 
 | Label | The change | Example |
@@ -27,15 +29,29 @@
 
 **If a fix changes emitted Rust that rustc refused, leave the label off.** That fix is a patch.
 
-**The person who merges the pull request applies the release label.** NEVER apply a release label to a pull request you do not merge.
+**The behavior reviewer sets the release label for each head it reviews.** The behavior reviewer is the reviewer that judges what a head's change does. The design reviewer is the reviewer that judges a head's design.
+
+- If the head's change takes `release:minor` by the table above, the behavior reviewer adds `release:minor`.
+- Otherwise, the behavior reviewer removes `release:minor`.
+
+**Each behavior review overwrites the release label that the last behavior review set.** The behavior reviewer NEVER applies `release:major`. The design reviewer NEVER adds or removes a release label.
 
 ## CI failures
 
 **The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth` and `Check instruction growth`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
+**The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
+
+**The `front-end base counts` job measures the base only when it finds no saved counts of the base commit.** It looks in this order:
+
+1. The history in `refs/notes/bench`. The `Front-end instruction history` workflow saves the counts of each `main` commit there, except a release commit's.
+2. The `front-end-counts-<tree>` artifact of the pull request that merged as the base commit. `<tree>` is the hash of the tree that the pull request's run measured, so the job finds the artifact only if the base commit has the same tree. The job takes no counts from a fork.
+
+If the base commit is a release commit with no saved counts, the job looks for its parent's counts in the same way. The job refuses counts that another method measured. The counts comment says where the base counts come from.
+
 **If the job fails on allocation growth, stop and report the programs and counters it names to the project owner.** NEVER add a `Counters-Accepted:` trailer before the project owner approves the rise.
 
-**The job fails when any stage of any corpus program rises more than 1% in instructions against the base counts.** The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
+**The job fails when a stage of a corpus program rises in instructions by more than 1% of the stage and by more than 0.01% of the program's total.** Both percentages are of the base counts. The second bound changes the result only for a stage smaller than 1% of its program: the job gates that stage as if it were 1% of the program. A rise that the job lets pass still shows in the full table of the run summary, and in the counts comment when it is one of the 20 largest changes. The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage that the base counts measured. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise and a removed stage. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
 
 **If the job fails on instruction growth, stop and report each line of its message to the project owner.** Only the project owner approves an `Instructions-Accepted:` trailer. NEVER add an `Instructions-Accepted:` trailer before the project owner approves the rise.
 
@@ -53,7 +69,7 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 15 minutes.** The `knave-unit-tests` shard runs the unit tests of the `knave` package, and the `unit-tests` shard runs those of every other package. The `explanations` shard runs the `each_explanation_` tests, and the `stages` shard runs each test of `tests/stages.rs` that no shard names. The `rest` shard runs every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -64,6 +80,8 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 **NEVER reproduce a CI failure with a command that `AGENTS.md` bans locally.**
 
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
+
+**If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each warning.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
 **If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken.
 
@@ -76,9 +94,55 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 3. Run `gh run view <id> --json jobs --jq '.jobs[] | {name, conclusion}'` on that run.
 4. If the job that failed on the pull request shows `failure` there, `main` fails the same check.
 
+If the job is missing there or shows `skipped`, read the section "Repeated checks on `main`". If the job is `lint` or `coverage (rest)`, read that section too.
+
+## Repeated checks on `main`
+
+**If a pull request run already passed on the same tree, the run on `main` skips the Ubuntu checks.** The `push scope` job decides this. The run skips the checks when all of these conditions hold:
+
+- The pushed commit is a merge commit of two parents.
+- A CI run of the pull request tested a tree equal to the merge commit's tree.
+- That run tested the head that the merge commit merged.
+- That run ended in success.
+- The pull request does not come from a fork.
+
+**If a condition fails or the job cannot check it, the run on `main` runs every check.**
+
+**A pull request run tests GitHub's test merge commit and not the head.** The `agreement` job records the tree of that commit as an artifact named `tested-tree-<tree>`. GitHub keeps the artifact for 30 days.
+
+**A skipped check counts as passing on `main`.** The pull request run passed that check on the same tree. The log of the `push scope` job names that run. A skipped shard does not appear in the run on `main`.
+
+**These jobs run on `main` in both cases:**
+
+- `front-end instruction history`
+- `test build cache`
+- `lint` and `coverage (rest)`, which save the build caches
+
+**On a repeat, `lint` and `coverage (rest)` skip their check steps when their build cache is already saved.** Both jobs still show `success`. Otherwise, they run every step and save the cache.
+
+**The `File sizes` and `Design rules` steps of `lint` run on `main` in both cases.** A pull request run measures them on the head and not on the merged tree.
+
+## macOS checks
+
+**The `macOS checks` workflow holds every check that runs on macOS.** CI runs none of them. The workflow runs at these times:
+
+- once a day at 06:17 UTC, on the head of `main`
+- on demand, when someone dispatches it
+- before each release, when the person who cuts the release dispatches it on the commit to release
+
+**A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
+
+**To start a run on the head of `main`, run `gh workflow run macos.yml --ref main`.** To check a pull request on macOS, give `--ref` its head branch.
+
+**Before a release, start a run unless one already passed on the head of `main`.** If `main` moves before the release, the new head needs its own run.
+
+**If GitHub assigns no Mac to a job, the run tries that job again, up to three attempts in all.** The `macOS checks retry` workflow starts each new attempt. A new attempt also reruns each job that failed. The run's summary says which jobs never ran because GitHub assigned no Mac, apart from the jobs that failed on a Mac. If the third attempt gets no Mac either, the summary says so, and the run ends as failed.
+
+**The `macOS checks` GitHub issue reports each failed check of a scheduled run.** The manager reads that issue. A failed scheduled run opens the issue and adds the run's link to it. The next scheduled run that passes closes the issue. A run that only got no Mac leaves the issue alone, and so does a run that someone dispatched.
+
 ## Probe binaries
 
-**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
+**The `flake` job pushes the compiler of each ready pull request and each `main` commit except a release commit to the project's Cachix.** If a run on `main` skips the repeated checks, the pull request run already pushed the same binary. A pull request's binary holds the pull request merged into its base. A release commit changes only the version, so the block below takes a release's first parent as the base.
 
 **If you probe a pull request's unedited code, download the binaries of the pull request and its base with this block:**
 
@@ -174,9 +238,23 @@ run=$(gh run list --branch <branch> --workflow CI --event pull_request --limit 1
 gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 ```
 
-**Read a downloaded profile with `callgrind_annotate <profile>`.**
+**Read a downloaded profile with `callgrind_annotate <profile>`.** The profiles of `knave lint` are in the `lint` directory of the artifact.
 
 **If `gh run download` finds no artifact, run `gh pr checks <number> --watch --interval 60`, then rerun the block.** If the second run finds no artifact, stop and report the pull request to the project owner.
+
+## Agent job slots
+
+**The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
+
+**A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
+
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+
+**At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
+
+**A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
+
+**The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
 
 ## CRAP forecast
 
@@ -214,7 +292,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run's ID with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run on the branch replaced it.** Find the newer run with `gh run list --workflow crap-forecast.yml --branch <branch> --limit 1 --json databaseId --jq '.[0].databaseId'`, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the forecast stopped before its verdict, read why at the end of `output.txt`.** If `output.txt` does not say why, read the failure with `gh run view <run id> --log-failed`. The forecast stops in each of these cases:
 
@@ -261,7 +339,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **If `gh workflow run` prints no run URL, find the run by its inputs.** If the command prints nothing, rerun it after 60 seconds, at most six times. If the sixth run prints nothing, report the branch to the project owner.
 
-**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3.
+**If `gh run watch` reports the run cancelled, a newer run with the same target, filter and glob replaced it.** Find the newer run by its inputs, then watch it from step 3. If the newest run is the cancelled run, follow the Agent job slots section.
 
 **If the download finds no `heavy-tests` artifact, read the failure with `gh run view <run id> --log-failed`.**
 
@@ -327,6 +405,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - `test-seconds` is less than 1.
 - The manifest is not a gzip compressed, base64 encoded JSON array.
 - The manifest is empty, or an entry breaks the manifest format.
+
+**If GitHub cancelled the run or a shard, follow the Agent job slots section.**
 
 **The run fails when a mutant is missed, unapplied or invalid, or when a shard does not finish.** Act on each verdict:
 

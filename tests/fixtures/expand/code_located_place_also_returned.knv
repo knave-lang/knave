@@ -1,0 +1,12 @@
+(use code list located)
+
+(defmacro define-both (name place)
+  (template (defmacro (unquote name) ()
+              (list (quote do)
+                    (located (quote (unquote place))
+                             (quote 1))
+                    (quote (unquote place))))))
+
+(define-both both-at (if))
+
+(def value (both-at))

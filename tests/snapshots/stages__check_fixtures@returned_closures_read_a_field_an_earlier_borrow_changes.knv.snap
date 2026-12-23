@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closures_read_a_field_an_earlier_borrow_changes.knv
+---
+error[L0501]: use of moved value `name`
+  --> check/returned_closures_read_a_field_an_earlier_borrow_changes.knv:10:28
+   |
+ 9 |         a (fn () (+ (:year c) (len name)))
+   |                                    ---- value moved here
+10 |         b (fn () (* 2 (len name))))
+   |                            ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = help: bind `(clone name)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

@@ -238,6 +238,26 @@ impl TypedExprKind {
 }
 
 impl TypedControl {
+    pub fn tails(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => (matched.arms.iter())
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
+    }
+
+    pub fn tails_mut(&mut self) -> Vec<&mut TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail_mut().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then.as_mut(), otherwise.as_mut()],
+            TypedControl::Match(matched) => (matched.arms.iter_mut())
+                .filter_map(|arm| arm.body.tail_mut())
+                .collect(),
+        }
+    }
+
     fn children(&self) -> Vec<&TypedExpr> {
         match self {
             TypedControl::Block(block) => block.expressions().collect(),
@@ -340,7 +360,29 @@ impl TypedLambda {
     }
 }
 
+impl TypedControl {
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
+    }
+}
+
 impl TypedBlock {
+    pub fn let_bindings(&self) -> LetBindings<'_> {
+        let mut bindings = LetBindings {
+            pending: Vec::new(),
+        };
+        bindings.visit_block(self);
+        bindings
+    }
+
     pub fn contains_try(&self) -> bool {
         self.expressions().any(Self::expression_contains_try)
     }
@@ -366,6 +408,13 @@ impl TypedBlock {
 
     pub fn tail(&self) -> Option<&TypedExpr> {
         match self.items.last() {
+            Some(TypedBodyItem::Expr(tail)) => Some(tail),
+            _ => None,
+        }
+    }
+
+    pub fn tail_mut(&mut self) -> Option<&mut TypedExpr> {
+        match self.items.last_mut() {
             Some(TypedBodyItem::Expr(tail)) => Some(tail),
             _ => None,
         }
@@ -413,7 +462,7 @@ impl TypedBodyItem {
         }
     }
 
-    fn expr_mut(&mut self) -> &mut TypedExpr {
+    pub fn expr_mut(&mut self) -> &mut TypedExpr {
         match self {
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
         }

@@ -1,10 +1,13 @@
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::TextDecisions;
 use super::lent_text_parameters::LentTextParameters;
+use super::view_nodes::ViewNodes;
 use super::viewed_literal_arguments::ViewedLiteralArguments;
+use super::wrapped_text_slots::WrappedTextSlots;
 use crate::core::BindingId;
 use crate::types::{
     Type, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -12,6 +15,7 @@ use crate::types::{
 
 pub struct TextRewrite {
     viewed: FxHashSet<BindingId>,
+    nodes: ViewNodes,
 }
 
 impl TextRewrite {
@@ -20,9 +24,15 @@ impl TextRewrite {
         let viewed = if lent.is_empty() {
             FxHashSet::default()
         } else {
-            TextDecisions::of(program).viewed_parameters(&lent)
+            let wrapped = WrappedTextSlots::of(program);
+            TextDecisions::of(program).viewed_parameters(&lent, &wrapped)
         };
-        Self { viewed }
+        let nodes = if viewed.is_empty() {
+            ViewNodes::default()
+        } else {
+            ViewNodes::planned(program)
+        };
+        Self { viewed, nodes }
     }
 
     pub fn apply(&self, program: &mut TypedProgram) {
@@ -30,11 +40,49 @@ impl TextRewrite {
             return;
         }
         let arguments = ViewedLiteralArguments::new(self.viewed_positions(program));
+        let types = program.declarations.types();
+        let mut placement = self.nodes.placement(&self.viewed, types.text_views());
         let definitions = (program.modules.iter_mut()).flat_map(|module| &mut module.definitions);
         for definition in definitions {
             self.rewrite_definition(definition);
             arguments.rewrite(&mut definition.value);
+            placement.place(&mut definition.value);
         }
+        placement.register(&mut program.template_borrows, types.rust_types());
+    }
+
+    pub fn viewed_parameter_modes<'m>(
+        &self,
+        program: &TypedProgram,
+        modes: &'m FxHashMap<BindingId, Vec<Type>>,
+    ) -> Cow<'m, FxHashMap<BindingId, Vec<Type>>> {
+        if self.viewed.is_empty() {
+            return Cow::Borrowed(modes);
+        }
+        let mut viewed_modes = modes.clone();
+        for (function, position, view) in self.viewed_signatures(program) {
+            if let Some(parameters) = viewed_modes.get_mut(&function) {
+                parameters[position] = view.clone();
+            }
+        }
+        Cow::Owned(viewed_modes)
+    }
+
+    fn viewed_signatures<'p>(
+        &'p self,
+        program: &'p TypedProgram,
+    ) -> impl Iterator<Item = (BindingId, usize, &'p Type)> {
+        (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| match &definition.value.kind {
+                TypedExprKind::Fn(lambda) => Some((definition.binding, lambda)),
+                _ => None,
+            })
+            .flat_map(|(function, lambda)| {
+                (lambda.params.iter().enumerate())
+                    .filter(|(_, parameter)| self.viewed.contains(&parameter.binding))
+                    .map(move |(position, parameter)| (function, position, &parameter.ty))
+            })
     }
 
     fn viewed_positions(&self, program: &TypedProgram) -> FxHashMap<BindingId, Vec<usize>> {

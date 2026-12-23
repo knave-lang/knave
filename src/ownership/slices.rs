@@ -504,18 +504,19 @@ impl<'a, 'b> BodyUses<'a, 'b> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::{FxHashMap, FxHashSet};
+    use rustc_hash::FxHashSet;
 
     use super::ShrinkSelection;
     use crate::core::BindingId;
-    use crate::ownership::functions::{FunctionTable, ParamMode};
+    use crate::ownership::functions::FunctionTable;
+    use crate::ownership::inferred_modes::InferredModes;
     use crate::ownership::modes::ModeInference;
     use crate::types::{CopyRules, TypedProgram, TypedSource};
 
     struct SelectionFixture {
         program: TypedProgram,
         functions: FunctionTable,
-        modes: FxHashMap<BindingId, ParamMode>,
+        inferred: InferredModes,
     }
 
     impl SelectionFixture {
@@ -554,16 +555,16 @@ mod tests {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
             let copy = CopyRules::new(&program.declarations, &program.generics);
-            let modes = ModeInference::new(&functions, copy).run();
+            let inferred = ModeInference::new(&functions, copy).run();
             Self {
                 program,
                 functions,
-                modes,
+                inferred,
             }
         }
 
         fn selection(&self) -> ShrinkSelection<'_> {
-            ShrinkSelection::of(&self.program, &self.functions, &self.modes)
+            ShrinkSelection::of(&self.program, &self.functions, self.inferred.modes())
                 .expect("the prelude defines slices")
         }
 

@@ -2,8 +2,7 @@ use super::associated::AssociatedValueCheck;
 use super::bounds::BoundOriginProblems;
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
-use super::field_bound_problems::FieldBoundProblems;
-use super::field_read_selection::FieldReadSelection;
+use super::fields::{FieldBoundProblems, FieldReadSelection};
 use super::forms::{TypeUnification, UnknownResolution};
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
@@ -56,11 +55,11 @@ where
     }
 
     pub(super) fn report_open_items(&mut self, parameters: &GeneralizedParameters<'_>) {
-        for obligation in self.context.take_obligations() {
+        for obligation in self.context.obligations().take() {
             let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
             match explained {
                 Some(diagnostic) => self.context.report(diagnostic),
-                None => self.context.defer(obligation),
+                None => self.context.obligations().defer(obligation),
             }
         }
     }

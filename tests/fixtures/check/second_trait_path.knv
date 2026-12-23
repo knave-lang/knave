@@ -1,3 +1,5 @@
-(rust-trait shows "std::fmt::Display" i64)
+(deftrait shows
+  (rust "std::fmt::Display")
+  i64)
 
 (defn main () (println 1))

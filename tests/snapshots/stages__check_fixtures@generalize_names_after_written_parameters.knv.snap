@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generalize_names_after_written_parameters.knv
+---
+(type ping (where (a) (fn (bool a) a)))
+(type pong (where (a b) (fn (bool a (ref (option b))) a)))
+(type main (fn () unit))

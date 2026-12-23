@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mutual_recursion_names_the_owning_use.knv
+---
+error[L0501]: use of moved value `cars`
+  --> check/mutual_recursion_names_the_owning_use.knv:16:8
+   |
+ 7 |     (->garage :cars cars)))
+   |                     ---- `pong` owns `cars` because of this use
+...
+15 |   (println (len (:cars (pong 2 cars))))
+   |                                ---- value moved here
+16 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+15 -   (println (len (:cars (pong 2 cars))))
+15 +   (println (len (:cars (pong 2 (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `cars`
+  --> check/mutual_recursion_names_the_owning_use.knv:20:8
+   |
+11 |     (pong (- count 1) cars)
+   |                       ---- `ping` owns `cars` because of this use
+...
+19 |   (println (len (:cars (ping 2 cars))))
+   |                                ---- value moved here
+20 |   (len cars))
+   |        ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+19 -   (println (len (:cars (ping 2 cars))))
+19 +   (println (len (:cars (ping 2 (clone cars)))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `rename` owns `text`
+  --> check/mutual_recursion_names_the_owning_use.knv:39:31
+   |
+28 |     (->user :name text)))
+   |                   ---- `rename` owns `text` because of this use
+...
+39 |     (println (:name (rename 2 (:name ana))))
+   |                               ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name ana)` is a reference to `ana`'s text, but `retry` owns `text`
+  --> check/mutual_recursion_names_the_owning_use.knv:40:30
+   |
+32 |     (rename (- count 1) text)
+   |                         ---- `retry` owns `text` because of this use
+...
+40 |     (println (:name (retry 2 (:name ana))))))
+   |                              ^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name ana))`
+   = note: run `knave doc L0503` for an explanation

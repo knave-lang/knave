@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod agent_job_slots;
 mod agree;
 mod badge;
 mod base_revision;
@@ -47,7 +49,6 @@ mod test_shard;
 mod test_timings;
 mod verdict;
 mod workspace;
-mod workspace_tests;
 
 use std::path::Path;
 use std::process::ExitCode;

@@ -1,7 +1,7 @@
 (defstruct car
   :year i64)
 
-(trait garage
+(deftrait garage
   (type item)
   (score (fn (item) i64)))
 

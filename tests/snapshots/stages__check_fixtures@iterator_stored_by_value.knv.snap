@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/iterator_stored_by_value.knv
 ---
 error[L0458]: Rust cannot name the type `(iterator int)` here
@@ -24,10 +24,10 @@ error[L0458]: Rust cannot name the type `(iterator int)` here
   = note: run `knave doc L0458` for an explanation
 
 error[L0458]: Rust cannot name the type `(iterator int)` here
- --> check/iterator_stored_by_value.knv:8:22
+ --> check/iterator_stored_by_value.knv:9:11
   |
-8 | (enum source (stream (iterator i64)) empty)
-  |                      ^^^^^^^^^^^^^^ this stores `(iterator int)`
+9 |   (stream (iterator i64))
+  |           ^^^^^^^^^^^^^^ this stores `(iterator int)`
   |
   = note: Rust names this type only as the type of a function's own parameter or result
   = help: store the collection the items come from instead, and call `iter` on it where the items are used

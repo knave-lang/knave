@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/rust_clause_bound_cyclic_row_beside_a_met_row.knv
+---
+(type widen? (where ((a (wider int))) (fn (a int) bool)))
+(type main (fn () unit))

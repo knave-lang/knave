@@ -3,7 +3,9 @@
 
 (struct holder (value (where (t) t)))
 
-(rust-trait shape "Shape" holder)
+(deftrait shape
+  (rust "Shape")
+  holder)
 
 (type unit-of
   (where ((t shape)) (fn () t)))

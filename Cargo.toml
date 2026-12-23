@@ -13,10 +13,10 @@ readme = "README.md"
 include = ["/build.rs", "/src/", "/prelude/runtime/", "/docs/reference/", "/skills/", "/README.md", "/LICENSE"]
 
 [workspace]
-members = ["expand", "xtask", "xtask/agree"]
+members = ["expand", "xtask", "xtask/agree", "xtask/counting-compiler"]
 
 [workspace.package]
-version = "0.23.1"
+version = "0.24.0"
 repository = "https://github.com/knave-lang/knave"
 rust-version = "1.88"
 
@@ -25,7 +25,7 @@ rustc-hash = "2.1"
 
 [workspace.dependencies.knave-expand]
 path = "expand"
-version = "=0.23.1"
+version = "=0.24.0"
 
 [dependencies]
 anstream = "1.0.0"

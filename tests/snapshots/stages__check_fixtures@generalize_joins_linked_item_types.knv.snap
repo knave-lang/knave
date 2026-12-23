@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generalize_joins_linked_item_types.knv
+---
+(type same-items? (where ((a (partial-eq b)) b) (fn ((ref (slice a)) (ref (slice b))) bool)))
+(type agrees? (where ((a partial-eq)) (fn ((ref (slice a)) (ref (slice a))) bool)))
+(type main (fn () unit))

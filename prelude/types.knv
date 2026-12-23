@@ -1,4 +1,5 @@
 (use prelude/macros document module)
+(use prelude/definers defenum deftrait deftype)
 
 (module
   "Names the prelude's generic types, such as [option], [result] and [vec].")
@@ -6,35 +7,37 @@
 (export box hash-map iterator option result sequence slice
         sorted-map vec)
 
-(rust-type (vec item) "Vec<{0}>")
+(deftype (vec item) (rust "Vec<{0}>"))
 
-(rust-type (sorted-map key value)
-  "std::collections::BTreeMap<{0}, {1}>")
+(deftype (sorted-map key value)
+  (rust "std::collections::BTreeMap<{0}, {1}>"))
 
-(rust-type (hash-map key value)
-  "std::collections::HashMap<{0}, {1}>")
+(deftype (hash-map key value)
+  (rust "std::collections::HashMap<{0}, {1}>"))
 
-(rust-type (box (item unsized)) "Box<{0}>")
+(deftype (box (item unsized))
+  (rust "Box<{0}>"))
 
 (def box
   (rust "Box::new({0})"
     (where (a) (fn (a) (box a)))))
 
-(enum (option value)
+(defenum (option value)
   (rust "Option" bare)
   (some value)
   none)
 
-(enum (result value error)
+(defenum (result value error)
   (rust "Result" bare)
   (ok value)
   (err error))
 
-(rust-type (iterator item) "impl Iterator<Item = {0}>")
+(deftype (iterator item) (rust "impl Iterator<Item = {0}>"))
 
-(rust-type (slice item) "[{0}]")
+(deftype (slice item) (rust "[{0}]"))
 
-(rust-trait sequence "crate::rt::Sequence"
+(deftrait sequence
+  (rust "crate::rt::Sequence")
   str string
   (where ((item sequence)) (ref item))
   (where (item) (vec item))

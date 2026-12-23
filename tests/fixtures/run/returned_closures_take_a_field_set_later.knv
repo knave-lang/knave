@@ -1,0 +1,43 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct listing
+  :car car
+  :tag string)
+
+(defn sets-the-field (x)
+  (let (c (->car :make (str x) :year 1)
+        size (fn () (len (:make c))))
+    (set! (:make c) (str "Leaf"))
+    (println (:make c))
+    size))
+
+(defn sets-the-owner (x)
+  (let (item (->listing :car (->car :make (str x) :year 1)
+                        :tag (str "new"))
+        size (fn () (len (:make (:car item)))))
+    (set! (:car item)
+          (->car :make (str "Leaf") :year 3))
+    (println (:make (:car item)))
+    (println (:tag item))
+    size))
+
+(defn sets-a-pair-part (x)
+  (let (p (pair (str x) 1)
+        size (fn () (len (first p))))
+    (set! (first p) (str "Leaf"))
+    (println (first p))
+    size))
+
+(defn takes-the-new-value (x)
+  (let (c (->car :make (str x) :year 1)
+        size (fn () (len (:make c))))
+    (set! (:make c) (str "Leaf"))
+    (fn () (+ (size) (len (:make c))))))
+
+(defn main ()
+  (println ((sets-the-field "abc")))
+  (println ((sets-the-owner "abc")))
+  (println ((sets-a-pair-part "abc")))
+  (println ((takes-the-new-value "abc"))))

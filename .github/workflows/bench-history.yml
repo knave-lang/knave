@@ -1,0 +1,106 @@
+name: Front-end instruction history
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CACHIX_CACHE: rslisp
+  BASELINE: bench-baseline
+  NOTES: refs/notes/bench
+  ACCEPTED_TAG: bench-baseline
+
+jobs:
+  release-check:
+    name: release check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.subject.outputs.release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release
+      - name: Read whether the pushed commit is a release
+        id: subject
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash .github/release/report-release.sh
+
+  bench-history:
+    name: front-end instruction history
+    needs: release-check
+    if: ${{ !cancelled() && needs.release-check.outputs.release != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      HEAD_RESULTS: target/bench/head.tsv
+      ACCEPTED_RESULTS: target/bench/accepted.tsv
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/dev-shell
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          build-cache: bench
+          save-build-cache: true
+      - name: Fetch the history and the accepted baseline
+        shell: bash
+        run: |
+          fetch_when_present() {
+            local status=0
+            git ls-remote --exit-code origin "$1" > /dev/null || status=$?
+            case "$status" in
+              0) git fetch --no-tags "${@:2}" origin "+$1:$1" ;;
+              2) echo "::notice::Origin has no $1." ;;
+              *) exit "$status" ;;
+            esac
+          }
+          fetch_when_present "$NOTES"
+          fetch_when_present "refs/tags/$ACCEPTED_TAG" --depth=1
+      - name: Write notes as the bot
+        run: bash .github/bot/configure-identity.sh
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: ${{ env.BASELINE }}
+      - name: Record the counts of this commit
+        run: |
+          nix develop .#ci -c cargo xtask bench measure --workspace "$BASELINE" --save "$HEAD_RESULTS"
+          git notes --ref="$NOTES" add -f -F "$HEAD_RESULTS" HEAD
+      - name: Recall the accepted baseline
+        id: accepted
+        shell: bash
+        run: |
+          if ! sha=$(git rev-parse -q --verify "refs/tags/$ACCEPTED_TAG^{commit}"); then
+            echo "No tag \`$ACCEPTED_TAG\` names an accepted baseline."
+            echo "measure=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if nix develop .#ci -c cargo xtask bench recall --notes-ref "$NOTES" "$sha" --save target/bench/accepted-recalled.tsv; then
+            echo "measure=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "measure=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.accepted.outputs.measure == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ steps.accepted.outputs.sha }}
+          path: ${{ env.BASELINE }}
+      - name: Record the counts of the accepted baseline
+        if: steps.accepted.outputs.measure == 'true'
+        env:
+          ACCEPTED_SHA: ${{ steps.accepted.outputs.sha }}
+        run: |
+          nix develop .#ci -c cargo xtask bench measure --workspace "$BASELINE" --save "$ACCEPTED_RESULTS"
+          git notes --ref="$NOTES" add -f -F "$ACCEPTED_RESULTS" "$ACCEPTED_SHA"
+      - name: Push the notes
+        run: bash .github/bench/push-notes.sh

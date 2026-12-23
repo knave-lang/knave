@@ -5,13 +5,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closure_facts::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::field_order::FieldOrder;
-use super::field_place::FieldPlace;
+use super::fields::{FieldOrder, FieldPlace};
 use super::ownership_facts::OwnershipFacts;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses};
@@ -251,6 +251,7 @@ pub struct TypedDefinition {
     pub written_result: bool,
 }
 
+#[derive(Clone)]
 pub struct TypedModule {
     pub id: ModuleId,
     pub path: ModulePath,
@@ -259,13 +260,6 @@ pub struct TypedModule {
     pub structs: Vec<BindingId>,
     pub enums: Vec<BindingId>,
     pub exports: Vec<BindingId>,
-}
-
-#[derive(Clone)]
-pub struct TypedConversion {
-    pub enum_binding: BindingId,
-    pub variant: usize,
-    pub error: Type,
 }
 
 pub struct TypedProgram {
@@ -563,8 +557,7 @@ impl TypedProgram {
     }
 
     fn type_display(&self) -> TypeDisplay<'_> {
-        TypeDisplay::new(&self.bindings, &self.generics)
-            .with_projections(self.declarations.traits().table().projections())
+        TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {

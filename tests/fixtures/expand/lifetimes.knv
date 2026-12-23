@@ -7,4 +7,5 @@
 
 (struct (label 'a) (text (ref 'a str)))
 
-(enum (tagged 'a) (value (ref 'a str)))
+(defenum (tagged 'a)
+  (value (ref 'a str)))

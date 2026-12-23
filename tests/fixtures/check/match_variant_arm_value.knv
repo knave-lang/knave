@@ -1,4 +1,4 @@
-(enum shape (point))
+(defenum shape (point))
 
 (defn describe (s)
   (match s (point point)))

@@ -1,4 +1,7 @@
-(enum token (number i64) (word string) end)
+(defenum token
+  (number i64)
+  (word string)
+  end)
 
 (display token (t)
   (match t

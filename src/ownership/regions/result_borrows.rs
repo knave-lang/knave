@@ -12,8 +12,9 @@ use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSites;
 use crate::core::BindingId;
-use crate::ownership::TailCalls;
-use crate::types::{DefinitionTable, StoredFlows, Type, TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::{
+    DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
+};
 
 pub(super) struct ResultBorrows<'a> {
     program: &'a TypedProgram,

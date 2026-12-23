@@ -1,0 +1,15 @@
+(def taken-with
+  (rust "std::convert::identity({0})({1})"
+    (fn ((fn (int) int) int) int)))
+
+(defn double ((i int)) (* 2 i))
+
+(defn main ()
+  (let (step 2
+        add (fn ((i int)) (+ i step))
+        same add
+        twice double)
+    (println (taken-with same 1))
+    (println (taken-with same 2))
+    (println (taken-with twice 1))
+    (println (taken-with twice 2))))

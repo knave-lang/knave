@@ -27,7 +27,8 @@ impl<'a> Emission<'a> {
     }
 
     pub fn emit(&mut self, program: &TypedProgram) -> Result<EmittedCrate, ExitStatus> {
-        self.write(RustEmitter::emit(program, EntrySpan::start()))
+        let emitted = self.write(RustEmitter::emit(program, EntrySpan::start()))?;
+        Ok(emitted.with_panic_report(self.report.sources()))
     }
 
     pub fn emit_library(&mut self, program: &TypedProgram) -> Result<EmittedCrate, ExitStatus> {
@@ -72,9 +73,9 @@ mod tests {
     }
 
     impl EmissionFixture {
-        fn new() -> Self {
+        fn new(sources: SourceMap) -> Self {
             Self {
-                sources: SourceMap::default(),
+                sources,
                 work: StageWork::default(),
                 output: RecordedOutput::default(),
                 levels: LintLevels::default(),
@@ -94,8 +95,8 @@ mod tests {
 
     #[test]
     fn emits_formatted_rust_and_records_its_work() {
-        let mut fixture = EmissionFixture::new();
-        let program = FakeStages::checked(FakePrograms::PRINTS_A_SUM);
+        let (program, sources) = FakeStages::checked(FakePrograms::PRINTS_A_SUM);
+        let mut fixture = EmissionFixture::new(sources);
         let emitted = fixture.emission().emit(&program);
         assert!(emitted.is_ok_and(|emitted| emitted.formatting.is_some()));
         assert!(
@@ -109,8 +110,8 @@ mod tests {
 
     #[test]
     fn reports_a_program_that_does_not_emit() {
-        let mut fixture = EmissionFixture::new();
-        let program = FakeStages::checked(FakePrograms::WITHOUT_MAIN);
+        let (program, sources) = FakeStages::checked(FakePrograms::WITHOUT_MAIN);
+        let mut fixture = EmissionFixture::new(sources);
         let status = fixture.emission().emit(&program).err();
         assert_eq!(status, Some(ExitStatus::ProgramErrors));
         assert_eq!(fixture.output.writes(), ["1 diagnostics"]);

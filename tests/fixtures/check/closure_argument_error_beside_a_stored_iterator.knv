@@ -1,0 +1,12 @@
+(defstruct feed
+  :items (iterator i64)
+  :label str)
+
+(defn size-of-a-local ()
+  (let (name (str "Leaf")
+        size (fn (make) (len (make))))
+    (size (fn () (as-str name)))))
+
+(defn main ()
+  (println (:label (->feed (range 2019 2025) "Leaf")))
+  (println (size-of-a-local)))

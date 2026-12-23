@@ -244,6 +244,9 @@ cargo test <narrowest test>
 | a page of `docs/reference/` or its checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
+| `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
+| the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/macos/test.sh`, then `bash .github/mutation/test.sh`, in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
@@ -267,11 +270,13 @@ cargo test <narrowest test>
 - `nix flake check`
 - `nix build`, except the command below
 
-**If a change touches what a small flake check checks, build that check alone with `nix build --no-link .#checks.<system>.<name>`.** Every flake check except `default`, `installed-tools` and `source-format`, which build `default`, is small.
+**If a change touches what a small flake check checks, build that check alone with `nix build --no-link .#checks.<system>.<name>`.** Every flake check is small except `default` and the `installed-tools`, `lint-clean` and `source-format` checks, which build `default`.
 
 **The `source-format` flake check fails on any `.knv` file that `knave fmt --check` would change.** It checks each file under a `check` directory of `xtask/source-format-paths.txt`, except a file under a `skip` directory.
 
-**A change is done when CI passes on its pull request.** The `cargo (macos-latest)` job runs only on pushes to `main`.
+**The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/` or `examples/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself.
+
+**A change is done when CI passes on its pull request.** CI runs no check on macOS. The `macOS checks` workflow runs the macOS checks once a day on the head of `main`, on demand, and before each release, as `docs/pull-requests.md` says.
 
 ## Reference files
 

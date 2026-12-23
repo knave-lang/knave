@@ -1,15 +1,19 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/tail_loop_rebuilt_parameter_used_after_call.knv
 ---
 error[L0501]: use of moved value `start`
   --> check/tail_loop_rebuilt_parameter_used_after_call.knv:15:20
    |
-14 |   (println (count-up 3 start))
-   |                        ----- value moved here
-15 |   (println (:label start)))
-   |                    ^^^^^ value used here after it moved
+ 9 | /               (->counter :label (str "c")
+10 | |                          :count (+ (:count state) 1)))))
+   | |_____________________________________________________- `count-up` owns `state` because this gives it a new value
+...
+14 |     (println (count-up 3 start))
+   |                          ----- value moved here
+15 |     (println (:label start)))
+   |                      ^^^^^ value used here after it moved
    |
 help: clone the value if both places need it
    |

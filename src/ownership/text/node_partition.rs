@@ -6,7 +6,7 @@ use super::need::Need;
 use super::node_id::NodeId;
 use super::settled_classes::SettledClasses;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct NodePartition {
     parents: Vec<NodeId>,
     needs: FxHashMap<NodeId, Need>,

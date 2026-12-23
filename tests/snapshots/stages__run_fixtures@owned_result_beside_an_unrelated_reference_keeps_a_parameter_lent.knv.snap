@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/owned_result_beside_an_unrelated_reference_keeps_a_parameter_lent.knv
+---
+b
+true
+false

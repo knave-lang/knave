@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/inferred_blocked_enum.knv
 ---
 error[L0404]: `value` does not implement `clone`
- --> check/inferred_blocked_enum.knv:8:10
-  |
-8 |   (clone (value/file f)))
-  |          ^^^^^^^^^^^^^^ this needs `clone`
-  |
-  = note: `value` cannot derive `clone`: case `file` holds `file`
-  = note: run `knave doc L0404` for an explanation
+  --> check/inferred_blocked_enum.knv:10:10
+   |
+10 |   (clone (value/file f)))
+   |          ^^^^^^^^^^^^^^ this needs `clone`
+   |
+   = note: `value` cannot derive `clone`: case `file` holds `file`
+   = note: run `knave doc L0404` for an explanation

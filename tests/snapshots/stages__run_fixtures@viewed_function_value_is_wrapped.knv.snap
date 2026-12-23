@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/viewed_function_value_is_wrapped.knv
+---
+true

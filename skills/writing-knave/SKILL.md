@@ -67,6 +67,7 @@ metadata:
 - End the name of a predicate with `?`, such as `admin?`, `empty?` or `paid?`.
 - End the name of a function that mutates its argument with `!`, such as `push!`, `sort!` or `reverse!`.
 - Name a conversion `a->b`, such as `text->number` or `order->json`. A conversion returns the same information in another type.
+- To go through every case of an enum, write `(cases name)`. NEVER write out every case by hand; a hand-written list is for a chosen subset or order.
 - Return a `result` for a failure the caller can expect, such as bad input. Give each such failure its own case of one error enum.
 - `try` converts a failure of another type to the enum case that holds that type. If `try` converts a failure in a function, give that function a `type` signature that names the error enum.
 - A `loop` body is a function of its own, so `try` converts no failure inside it. Inside a `loop`, call a function whose `type` signature names the error enum.
@@ -86,6 +87,7 @@ metadata:
 | build a struct | `(->name :field value ...)` |
 | read a field | `(:field value)` |
 | write an enum case | `enum/case` or `(enum/case value)` |
+| list every enum case | `(cases enum)` |
 | choose by enum case | `(match value (case body ...) ((case name) body ...))` |
 | bind names | `(let (a 1 b 2) body ...)` |
 | branch on tests | `(cond (test body ...) (else body ...))` |
@@ -95,6 +97,7 @@ metadata:
 | read the arguments | `(command-line-args)` |
 | read a line of input | `(read-line)` |
 | read all of standard input | `(slurp stdin)` |
+| write a file | `(spit path text)` |
 | print text or a value | `(println text)` or `(prn value)` |
 
 ## Examples

@@ -1,6 +1,10 @@
-(enum side left right)
+(defenum side
+  left
+  right)
 
-(enum wrap (single bool) (double side bool))
+(defenum wrap
+  (single bool)
+  (double side bool))
 
 (defstruct pick
   :wrap wrap

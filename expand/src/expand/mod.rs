@@ -1,4 +1,5 @@
 mod binder_form;
+mod binder_introductions;
 mod binder_reach;
 mod binder_site;
 mod bindings;
@@ -12,7 +13,6 @@ mod clause_passing_problems;
 mod compile_time_check;
 mod context;
 mod conversion_problems;
-mod copy_implementors;
 mod declared_rows;
 mod declared_trait;
 mod def_parts;
@@ -26,6 +26,7 @@ mod evaluated_forms;
 mod expanded_call;
 #[cfg(test)]
 pub(crate) mod expanded_module;
+mod expansion;
 mod expansion_limit;
 mod expression;
 mod failed_definition;
@@ -48,6 +49,7 @@ mod lint_records;
 mod load_order;
 mod loaded_text_modules;
 mod local_file_diagnosis;
+mod located_places;
 mod macro_call;
 mod macro_call_lookup;
 mod macro_function;
@@ -86,6 +88,7 @@ mod rejected_definitions;
 mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
+mod running_calls;
 mod rust_clauses;
 mod rust_type;
 mod saved_call_origins;
@@ -119,6 +122,7 @@ mod trait_methods;
 mod try_check;
 mod type_expr;
 mod type_note;
+mod type_parameter_problems;
 mod type_parameters;
 mod type_placeholder_problems;
 
@@ -133,7 +137,7 @@ use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
-use crate::scope::{BindingTable, Phase, Scope, ScopeSupply, Scopes};
+use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
 use crate::source::{SourceId, SourceMap, Span};
 use bindings::Bindings;
 use budget_arena::BudgetArena;
@@ -166,7 +170,7 @@ use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
-pub use saved_prelude::SavedPrelude;
+pub use saved_prelude::{RuleEntries, RuleGlobal, SavedPrelude, SavedRules};
 use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
@@ -197,7 +201,7 @@ pub struct ExpansionWork {
 }
 
 impl Program {
-    pub(super) const WRITTEN_ENTRY_FUNCTION: &str = "main";
+    pub const WRITTEN_ENTRY_FUNCTION: &str = "main";
 
     pub fn project_modules(&self) -> impl Iterator<Item = &CoreModule> {
         self.modules.iter().filter(|module| {
@@ -273,7 +277,7 @@ pub struct Expander<'s> {
     recorded_inputs: RecordedInputs,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
-    introductions: Vec<Scope>,
+    running_calls: running_calls::RunningCalls,
     duplicate_definitions: DuplicateDefinitions,
 }
 
@@ -348,7 +352,7 @@ impl<'s> Expander<'s> {
             recorded_inputs: RecordedInputs::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
-            introductions: Vec::new(),
+            running_calls: running_calls::RunningCalls::default(),
             duplicate_definitions: DuplicateDefinitions::default(),
         }
     }
@@ -413,7 +417,7 @@ impl<'s> Expander<'s> {
                 function: None,
             },
             bindings: self.tables.bindings,
-            scopes: self.tables.scopes.into_supply(),
+            scopes: self.tables.scopes.supply(),
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/clone_of_a_borrow_of_a_field_borrow_is_a_string.knv
+---
+pear pear

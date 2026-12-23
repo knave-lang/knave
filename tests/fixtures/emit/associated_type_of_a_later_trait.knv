@@ -1,8 +1,8 @@
-(trait container
+(deftrait container
   (type item)
   (size (fn ((ref self)) usize)))
 
-(trait producer
+(deftrait producer
   (type output)
   (produce (fn ((ref self)) usize)))
 

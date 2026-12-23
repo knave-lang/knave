@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_with_open_items_added_to_a_vector_of_text.knv
+---
+error[L0401]: mismatched types
+ --> check/vector_with_open_items_added_to_a_vector_of_text.knv:3:18
+  |
+3 |   (extend! names (vec none)))
+  |                  ^^^^^^^^^^ expected `(iterator (option str))`, found `(iterator (ref (option _)))`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+ --> check/vector_with_open_items_added_to_a_vector_of_text.knv:7:18
+  |
+7 |   (extend! names (vec (some (str "ana")))))
+  |                  ^^^^^^^^^^^^^^^^^^^^^^^^ expected `(iterator (option _))`, found `(iterator (ref (option str)))`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/vector_with_open_items_added_to_a_vector_of_text.knv:11:20
+   |
+11 |   (extend! missing (vec none))
+   |                    ^^^^^^^^^^ expected `(iterator (option _))`, found `(iterator (ref (option _)))`
+   |
+   = note: run `knave doc L0401` for an explanation

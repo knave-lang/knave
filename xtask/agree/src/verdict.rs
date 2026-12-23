@@ -55,7 +55,7 @@ pub struct RunOutcome {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExitKind {
     Code(i32),
-    Panic(String),
+    Panic { first_line: String, message: String },
     StackOverflow,
     Signal(i32),
     TimedOut,

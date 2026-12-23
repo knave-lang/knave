@@ -1,6 +1,10 @@
-(enum inner (deep bool) flat)
+(defenum inner
+  (deep bool)
+  flat)
 
-(enum outer (yes inner bool) no)
+(defenum outer
+  (yes inner bool)
+  no)
 
 (defstruct wide
   :f0 outer

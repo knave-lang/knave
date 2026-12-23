@@ -49,6 +49,7 @@ mod tests {
     use crate::core::{Expr, Literal, PairPosition};
     use crate::diagnostic::Diagnostic;
     use crate::types::collection_assumption::CollectionAssumption;
+    use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -140,7 +141,7 @@ mod tests {
         fn type_arguments(
             &mut self,
             _callee: Option<&TypedExpr>,
-            _parameters: &[Type],
+            _expected: &ExpectedCall<'_>,
             _arguments: &[Expr],
         ) -> Result<Vec<TypedArgument>, Diagnostic> {
             unreachable!("a pair part passes its pair, already typed")

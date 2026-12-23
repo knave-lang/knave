@@ -6,7 +6,7 @@ use super::traits::TraitTable;
 use super::ty::{Bound, GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
 use crate::source::Span;
-use crate::types::GenericAnswer;
+use crate::types::{CandidateAnswer, GenericAnswer};
 
 #[derive(Clone, Default)]
 pub struct InferredCopies {
@@ -55,21 +55,28 @@ impl<'a> CopyRules<'a> {
     }
 
     pub fn copy_trait_name<'b>(&self, bindings: &'b BindingArena) -> &'b str {
-        let binding = self
+        bindings.get(self.copy_trait()).name()
+    }
+
+    pub fn copy_trait(&self) -> BindingId {
+        *self
             .copy_traits
             .first()
-            .expect("the prelude defines a copy trait");
-        bindings.get(*binding).name()
+            .expect("the prelude defines a copy trait")
     }
 
     pub fn is_copy(&self, value: &Type) -> bool {
-        self.copy_traits.iter().any(|copy| {
-            self.traits.satisfies(
-                &Bound::plain(*copy),
-                value,
-                &GenericAnswer::new(|generic, _| self.generic_is_copy(generic)),
-            )
-        })
+        self.is_copy_when(value, |_| None)
+    }
+
+    pub fn is_copy_when(&self, value: &Type, known: impl Fn(&Type) -> Option<bool>) -> bool {
+        let generics = GenericAnswer::new(|generic, _| self.generic_is_copy(generic));
+        let answer = |candidate: &Type, required: &Bound| {
+            known(candidate).or_else(|| generics.answer(candidate, required))
+        };
+        self.copy_traits
+            .iter()
+            .any(|copy| (self.traits).satisfies(&Bound::plain(*copy), value, &answer))
     }
 
     pub fn is_small_copy(&self, value: &Type) -> bool {

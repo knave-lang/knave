@@ -1,0 +1,10 @@
+(defn main ()
+  (local x 0)
+  (local factor 3)
+  (local mk
+    (fn ()
+      (println x)
+      (fn (y) (* y factor))))
+  (local g (mk))
+  (set! x 5)
+  (println (g 3)))

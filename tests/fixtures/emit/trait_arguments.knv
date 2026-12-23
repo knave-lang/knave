@@ -1,4 +1,7 @@
-(rust-trait comparable "PartialEq" i64 (with i64 i64))
+(deftrait comparable
+  (rust "PartialEq")
+  i64
+  (with i64 i64))
 
 (def equal-with
   (rust "{&0} == {&1}"

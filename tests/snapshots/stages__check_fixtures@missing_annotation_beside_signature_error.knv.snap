@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/missing_annotation_beside_signature_error.knv
+---
+error[L0415]: `vec` takes 1 type argument but 2 were given
+ --> check/missing_annotation_beside_signature_error.knv:2:8
+  |
+2 |   (fn ((vec int int)) int))
+  |        ^^^^^^^^^^^^^ expected 1 type argument
+  |
+  = note: run `knave doc L0415` for an explanation
+
+error[L0407]: type annotations needed
+ --> check/missing_annotation_beside_signature_error.knv:9:15
+  |
+9 |   (local seen (vec))
+  |               ^^^^^ cannot infer the type `(vec _)` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+9 |   (local seen (the (vec _) (vec)))
+  |               ++++++++++++      +
+  = note: run `knave doc L0407` for an explanation

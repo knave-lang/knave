@@ -1,0 +1,113 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_borrows_beside_a_stored_borrow.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:20:11
+   |
+17 |   (let (car (->car (str "Leaf") "new")
+   |         --- this local is dropped when the function returns
+18 |         borrowed (ref car)
+19 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+20 |     (size (fn () (as-str (:make borrowed))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:25:11
+   |
+23 |   (let (cars (vec (->car (str "Leaf") "new"))
+   |         ---- this local is dropped when the function returns
+24 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+25 |     (size (fn () (as-str (:make (at cars 0)))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:30:11
+   |
+28 |     (let (lots (vec (->lot (->car (str "Leaf") "new") "Micra"))
+   |           ---- this local is dropped when the function returns
+29 |           size (fn (make) (len (make))))
+   |                     ---- `size` needs a closure whose result outlives the function that calls it
+30 |       (size (fn ()
+   |  ___________^
+31 | |             (as-str (:make (:car (at lots 0))))))))
+   | |________________________________________________^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:36:11
+   |
+34 |   (let (pairs (vec (pair (str "Leaf") "new"))
+   |         ----- this local is dropped when the function returns
+35 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+36 |     (size (fn () (as-str (first (at pairs 0)))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:43:15
+   |
+39 |   (let (cars (vec (->car (str "Leaf") "new"))
+   |         ---- this local is dropped when the function returns
+40 |         show (fn (make) (println (len (make)))))
+   |                   ---- `show` needs a closure whose result outlives the function that calls it
+...
+43 |         (show (fn () (as-str (:make car))))))))
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:47:11
+   |
+45 | (defn field-of-a-parameter ((car (ref car)))
+   |                             --------------- the borrow in this parameter may not live long enough
+46 |   (let (size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+47 |     (size (fn () (as-str (:make car))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:52:11
+   |
+50 |   (let (car (->car (str "Leaf") "new")
+   |         --- this local is dropped when the function returns
+51 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+52 |     (size (fn () (make-of (ref car))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_borrows_beside_a_stored_borrow.knv:58:11
+   |
+55 |   (let (name (str "Ariya")
+   |         ---- this local is dropped when the function returns
+56 |         make (as-str name)
+57 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+58 |     (size (fn () (copy-of (ref make))))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

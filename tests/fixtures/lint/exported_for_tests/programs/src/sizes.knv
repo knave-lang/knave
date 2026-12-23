@@ -1,0 +1,9 @@
+(use shapes implement-sizes size-of sized)
+(use util ->box ->lid box lid)
+(use measure first-measure second-measure)
+
+(implement-sizes box first-measure lid second-measure)
+
+(defn main ()
+  (println (size-of (->box 3)))
+  (println (size-of (->lid 3))))

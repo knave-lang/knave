@@ -1,0 +1,11 @@
+(defstruct (kept a)
+  :value (ref a))
+
+(defn element-returned ()
+  (let (makes (vec "Leaf")
+        inner (->kept (ref makes))
+        outer (->kept (ref inner)))
+    (deref (at (:value (:value outer)) 0))))
+
+(defn main ()
+  (println (element-returned)))

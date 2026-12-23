@@ -1,0 +1,5 @@
+(defn half (number)
+  (/ 10 number)
+  (println "halved"))
+
+(defn main () (half 0))

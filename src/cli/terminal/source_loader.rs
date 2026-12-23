@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::io;
 use std::path::Path;
 
 use super::ProjectLoader;
@@ -21,10 +22,13 @@ impl<'a> SourceLoader<'a> {
     }
 
     pub fn load(&mut self, path: &Path) -> Result<SourceId, ExitStatus> {
-        match ModuleSources::read_file(path) {
-            Ok(text) => Ok(self.add(path.display(), text)),
-            Err(error) => Err(UnreadableFile::new(path, &error).report_to(self.output)),
-        }
+        self.load_unreported(path)
+            .map_err(|error| UnreadableFile::new(path, &error).report_to(self.output))
+    }
+
+    pub fn load_unreported(&mut self, path: &Path) -> io::Result<SourceId> {
+        let text = ModuleSources::read_file(path)?;
+        Ok(self.add(path.display(), text))
     }
 
     pub fn projects(self) -> ProjectLoader<'a> {
@@ -134,6 +138,16 @@ mod tests {
         assert_eq!(status.err(), Some(ExitStatus::UsageError));
         let [report] = fixture.reports().try_into().expect("one report");
         assert!(report.starts_with("error: cannot read `no-such-directory/missing.knv`: "));
+    }
+
+    #[test]
+    fn leaves_a_missing_file_for_its_caller_to_report() {
+        let mut fixture = LoaderFixture::default();
+        let loaded = fixture
+            .loader()
+            .load_unreported(Path::new(LoaderFixture::MISSING));
+        assert!(loaded.is_err());
+        assert!(fixture.reports().is_empty());
     }
 
     #[test]

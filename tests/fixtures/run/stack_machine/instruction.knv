@@ -1,6 +1,6 @@
 (export instruction)
 
-(enum instruction
+(defenum instruction
   (push i64)
   add
   sub

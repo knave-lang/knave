@@ -2,7 +2,6 @@ use super::access_facts::AccessFacts;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
-use super::lent_place::LentPlace;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -14,6 +13,7 @@ use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
+use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 
 struct LiveLoanFinder<'b> {
@@ -60,12 +60,8 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
-    pub fn escapes(&self) -> Vec<LentPlace<'_>> {
-        self.regions
-            .of_holdings(&self.returned)
-            .into_iter()
-            .map(|loan| self.loans.loan(loan).lending().lent())
-            .collect()
+    pub fn origins(&self) -> ValueOrigins<'_> {
+        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {

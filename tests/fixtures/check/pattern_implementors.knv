@@ -1,4 +1,5 @@
-(rust-trait shown "std::fmt::Display"
+(deftrait shown
+  (rust "std::fmt::Display")
   i64 string
   (where ((a shown)) (ref a)))
 

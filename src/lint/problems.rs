@@ -45,18 +45,10 @@ impl LintProblems {
         .with_suggestion("remove the form", Suggestion::new(span, ""))
     }
 
-    pub fn outside_rules(name: &str, span: Span) -> Diagnostic {
+    pub fn malformed_names(entry: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::COMPILE_TIME_ERROR,
-            format!("`{name}` is not a definition of the lint rules"),
-            Label::new(span, "a lint rule reached it here"),
-        )
-    }
-
-    pub fn malformed_rule_names(entry: &str, span: Span) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::COMPILE_TIME_ERROR,
-            format!("`{entry}` of the lint rules is not a list of rule names"),
+            format!("`{entry}` of the lint rules is not a list of names"),
             Label::new(span, "the lint rules were read for this definition"),
         )
     }

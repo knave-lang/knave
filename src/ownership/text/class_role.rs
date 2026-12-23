@@ -2,6 +2,7 @@ use super::node_id::NodeId;
 use super::reaching_text::ReachingText;
 use super::representation::Representation;
 use super::slot::Slot;
+use super::variable_text::VariableText;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClassRole {
@@ -11,6 +12,7 @@ pub enum ClassRole {
     Lendable,
     Stored,
     Parameter { tied: Option<NodeId> },
+    ViewCandidate { tied: Option<NodeId> },
     Local,
     ParameterElement,
     Held,
@@ -29,13 +31,18 @@ impl ClassRole {
     pub fn decide(
         self,
         reaching: ReachingText,
-        reaching_at: impl Fn(NodeId) -> ReachingText,
+        variable_text: impl Fn(NodeId) -> VariableText,
     ) -> Representation {
         match self {
             Self::NeedsOwned => Representation::Owned,
             Self::KeepsView => Representation::View,
             Self::KeepsLent => Representation::Lent,
-            Self::Parameter { tied } => Self::parameter(tied, reaching_at),
+            Self::Parameter { tied } => {
+                Self::parameter(tied, |variable| variable_text(variable).reaching)
+            }
+            Self::ViewCandidate { tied } => {
+                Self::parameter(tied, |variable| variable_text(variable).moved_onward)
+            }
             Self::Lendable
             | Self::Stored
             | Self::Local
@@ -53,7 +60,11 @@ impl ClassRole {
             Self::ParameterElement | Self::Held | Self::Passing => {
                 Representation::of_held(reaching)
             }
-            Self::NeedsOwned | Self::KeepsView | Self::KeepsLent | Self::Parameter { .. } => {
+            Self::NeedsOwned
+            | Self::KeepsView
+            | Self::KeepsLent
+            | Self::Parameter { .. }
+            | Self::ViewCandidate { .. } => {
                 unreachable!("`decide` settles a role that reaching text does not decide")
             }
         }
@@ -86,14 +97,14 @@ impl ClassRole {
 
 #[cfg(test)]
 mod tests {
-    use super::{ClassRole, ReachingText, Representation};
+    use super::{ClassRole, ReachingText, Representation, VariableText};
     use crate::ownership::text::node_id::NodeId;
 
     struct Reaching;
 
     impl Reaching {
-        fn nothing(_: NodeId) -> ReachingText {
-            ReachingText::NOTHING
+        fn nothing(_: NodeId) -> VariableText {
+            VariableText::default()
         }
     }
 

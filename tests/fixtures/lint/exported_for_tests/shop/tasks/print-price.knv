@@ -1,0 +1,5 @@
+(use price tasked)
+
+(deftask print-price ()
+  "Prints a price."
+  (println (tasked 1)))

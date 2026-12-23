@@ -2,7 +2,7 @@
   :model str
   :year i64)
 
-(trait garage
+(deftrait garage
   (newer (fn (self car) self))
 
   (relabel

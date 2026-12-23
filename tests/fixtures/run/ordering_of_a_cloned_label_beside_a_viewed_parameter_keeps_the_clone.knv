@@ -1,0 +1,16 @@
+(defstruct tag
+  :label string)
+
+(type compare
+  (fn ((ref tag) (ref string)) unit))
+
+(defn compare (t second)
+  (local copied
+    (clone (ref (ref (:label t)))))
+  (println (< copied second))
+  (println copied))
+
+(defn main ()
+  (local pear (->tag (str "pear")))
+  (local plum (str "plum"))
+  (compare (ref pear) (ref plum)))

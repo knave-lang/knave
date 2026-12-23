@@ -1,0 +1,43 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn printed-beside (car note)
+  (println note)
+  (:make car))
+
+(defn measured-beside (car note)
+  (println (len note))
+  (:make car))
+
+(defn unused-beside (car note) (:make car))
+
+(defn annotated-beside ((car car) (note (ref str)))
+  (println note)
+  (:make car))
+
+(defn with-a-local (make)
+  (let (name (str "Micra"))
+    (len (make (as-str name)))))
+
+(defn main ()
+  (let (note (str "sold")
+        years (vec 2019 2022)
+        size (fn (make) (len (make))))
+    (println (size (fn ()
+                     (printed-beside (->car "Leaf" 2019) (as-str note)))))
+    (println (size (fn ()
+                     (measured-beside (->car "Leaf" 2019) (as-str note)))))
+    (println (size (fn ()
+                     (measured-beside (->car "Leaf" 2019) years))))
+    (println (size (fn ()
+                     (unused-beside (->car "Leaf" 2019) (ref note)))))
+    (println (size (fn ()
+                     (annotated-beside (->car "Leaf" 2019) (as-str note)))))
+    (println (size (fn ()
+                     (let (make (printed-beside (->car "Leaf" 2019)
+                                                (as-str note)))
+                       make))))
+    (println (with-a-local (fn (_)
+                             (printed-beside (->car "Leaf" 2019)
+                                             (as-str note)))))))

@@ -1,0 +1,11 @@
+(type between?
+  (fn ((ref string) (ref string)) bool))
+
+(defn between? (first second)
+  (local copied (clone (ref first)))
+  (and (< copied second) (> copied second)))
+
+(defn main ()
+  (local pear (str "pear"))
+  (local plum (str "plum"))
+  (println (between? (ref pear) (ref plum))))

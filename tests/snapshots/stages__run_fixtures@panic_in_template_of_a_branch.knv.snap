@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_template_of_a_branch.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_template_of_a_branch.knv:6:5:
+index out of bounds: 5
+exit code: 101

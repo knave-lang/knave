@@ -1,0 +1,8 @@
+(type increment! (fn ((mut int)) int))
+
+(defn increment! (n)
+  (set! n (+ n 1))
+  n)
+
+(defn main ()
+  (let (total 1) (prn (increment! total))))

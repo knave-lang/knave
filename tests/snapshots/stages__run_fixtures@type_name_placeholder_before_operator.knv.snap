@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_name_placeholder_before_operator.knv
+---
+true
+true
+false

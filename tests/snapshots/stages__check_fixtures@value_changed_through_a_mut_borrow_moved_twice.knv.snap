@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_changed_through_a_mut_borrow_moved_twice.knv
+---
+error[L0501]: use of moved value `numbers`
+ --> check/value_changed_through_a_mut_borrow_moved_twice.knv:9:25
+  |
+8 |     (println (len (keep numbers)))
+  |                         ------- value moved here
+9 |     (println (len (keep numbers)))))
+  |                         ^^^^^^^ value used here after it moved
+  |
+  = help: change the value in place instead of moving it, so both uses see the change
+  = note: run `knave doc L0501` for an explanation

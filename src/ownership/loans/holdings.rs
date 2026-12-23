@@ -1,46 +1,58 @@
 use std::iter;
 
+use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
+use super::kept_captures::KeptCaptures;
+use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
 use super::sorted_set::SortedSet;
+
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
     loans: LoanLayers,
-    captures: SortedSet<LoanId>,
+    captures: CaptureSets,
     values: SortedSet<HeldValue>,
 }
 
-pub struct CaptureLoans(pub Holdings);
+pub struct CaptureLoans {
+    pub result_captures: Holdings,
+    pub others: Holdings,
+}
+
+pub struct OutermostLayer<'h>(pub &'h Holdings);
 
 impl Holdings {
-    pub fn without_captures(self) -> Self {
+    pub fn narrowed(self, kept: KeptCaptures) -> Self {
+        if self.captures.is_empty() && self.values.is_empty() {
+            return self;
+        }
         let Self {
             loans,
             captures,
             values,
         } = self;
         Self {
-            loans: Self::loans_without(loans, &captures),
-            captures: SortedSet::default(),
-            values: values.iter().map(HeldValue::without_captures).collect(),
+            loans: Self::loans_kept(loans, &captures, kept),
+            captures: captures.narrowed(kept),
+            values: values.iter().map(|value| value.narrowed(kept)).collect(),
         }
     }
 
-    fn loans_without(loans: LoanLayers, captures: &SortedSet<LoanId>) -> LoanLayers {
-        if captures.iter().next().is_none() {
+    fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
+        if captures.is_empty() {
             return loans;
         }
         loans
             .loans()
-            .filter(|(_, loan)| !captures.contains(loan))
+            .filter(|(_, loan)| captures.keeps(kept, *loan))
             .collect()
     }
 
     pub fn merged(mut self, other: Self) -> Self {
         self.loans.extend(other.loans.loans());
-        self.captures.extend(other.captures.iter());
+        self.captures.extend(&other.captures);
         self.values.extend(other.values.iter());
         self
     }
@@ -49,20 +61,20 @@ impl Holdings {
         Self {
             loans: self.loans.referent(),
             captures: self.captures.clone(),
-            values: self.values.iter().map(HeldValue::referent).collect(),
+            values: self.moved_values(LayerPlacement::referent),
         }
     }
 
     pub fn within(self) -> Self {
         Self {
             loans: self.loans.within(),
+            values: self.moved_values(|placement| Some(placement.within())),
             captures: self.captures,
-            values: self.values.iter().map(HeldValue::within).collect(),
         }
     }
 
-    pub fn captures(&self) -> impl Iterator<Item = LoanId> + '_ {
-        self.captures.iter()
+    pub fn captures(&self) -> &CaptureSets {
+        &self.captures
     }
 
     pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
@@ -72,23 +84,50 @@ impl Holdings {
     pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
         self.values.iter()
     }
+
+    fn moved_values(
+        &self,
+        moved: impl Fn(LayerPlacement) -> Option<LayerPlacement>,
+    ) -> SortedSet<HeldValue> {
+        self.values
+            .iter()
+            .filter_map(|value| Some(value.moved_to(moved(value.placement())?)))
+            .collect()
+    }
 }
 
 impl From<HeldValue> for Holdings {
     fn from(value: HeldValue) -> Self {
         Self {
             loans: LoanLayers::default(),
-            captures: SortedSet::default(),
+            captures: CaptureSets::default(),
             values: iter::once(value).collect(),
         }
     }
 }
 
 impl From<CaptureLoans> for Holdings {
-    fn from(CaptureLoans(held): CaptureLoans) -> Self {
+    fn from(loans: CaptureLoans) -> Self {
+        let result_captures = loans
+            .result_captures
+            .loans()
+            .map(|(_, loan)| loan)
+            .collect();
+        let held = loans.result_captures.merged(loans.others);
+        let all = held.loans().map(|(_, loan)| loan).collect();
         Self {
-            captures: held.loans().map(|(_, loan)| loan).collect(),
+            captures: CaptureSets::new(all, result_captures),
             ..held
+        }
+    }
+}
+
+impl From<OutermostLayer<'_>> for Holdings {
+    fn from(OutermostLayer(held): OutermostLayer<'_>) -> Self {
+        Self {
+            loans: held.loans.outermost(),
+            captures: held.captures.clone(),
+            values: held.moved_values(LayerPlacement::outermost),
         }
     }
 }
@@ -97,7 +136,7 @@ impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
             loans: iter::once((LoanDepth::TOP, loan)).collect(),
-            captures: SortedSet::default(),
+            captures: CaptureSets::default(),
             values: SortedSet::default(),
         }
     }
@@ -105,9 +144,11 @@ impl From<LoanId> for Holdings {
 
 #[cfg(test)]
 mod tests {
-    use super::{CaptureLoans, Holdings};
+    use super::{CaptureLoans, Holdings, OutermostLayer};
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
+    use crate::ownership::loans::kept_captures::KeptCaptures;
+    use crate::ownership::loans::layer_placement::LayerPlacement;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
 
@@ -144,7 +185,33 @@ mod tests {
         assert_eq!(referent.loans().count(), 0);
         assert_eq!(
             HoldingsFixture::values(&referent),
-            [HeldValue::of(value).referent()]
+            LayerPlacement::UNMOVED
+                .referent()
+                .map(|placement| HeldValue::of(value).moved_to(placement))
+                .into_iter()
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn the_outermost_keeps_only_what_the_top_layer_holds() {
+        let top = BindingId::from_index(2);
+        let beneath = BindingId::from_index(3);
+        let held = Holdings::from(LoanId::new(1))
+            .merged(Holdings::from(HeldValue::of(beneath)))
+            .within()
+            .merged(Holdings::from(LoanId::new(2)))
+            .merged(Holdings::from(HeldValue::of(top)));
+        let outermost = Holdings::from(OutermostLayer(&held));
+        assert_eq!(HoldingsFixture::layer(&outermost, 0), [LoanId::new(2)]);
+        assert_eq!(outermost.loans().count(), 1);
+        assert_eq!(
+            HoldingsFixture::values(&outermost),
+            LayerPlacement::UNMOVED
+                .outermost()
+                .map(|placement| HeldValue::of(top).moved_to(placement))
+                .into_iter()
+                .collect::<Vec<_>>()
         );
     }
 
@@ -163,16 +230,43 @@ mod tests {
     }
 
     #[test]
-    fn without_captures_drops_capture_loans_and_marks_each_value() {
+    fn narrowing_to_nothing_drops_capture_loans_and_marks_each_value() {
         let value = BindingId::from_index(2);
-        let held = Holdings::from(CaptureLoans(Holdings::from(LoanId::new(1))))
-            .merged(Holdings::from(LoanId::new(3)))
-            .merged(Holdings::from(HeldValue::of(value)))
-            .without_captures();
+        let held = Holdings::from(CaptureLoans {
+            result_captures: Holdings::default(),
+            others: Holdings::from(LoanId::new(1)),
+        })
+        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(HeldValue::of(value)))
+        .narrowed(KeptCaptures::Nothing);
         assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::new(3)]);
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).without_captures()]
+            [HeldValue::of(value).narrowed(KeptCaptures::Nothing)]
+        );
+    }
+
+    #[test]
+    fn narrowing_to_a_result_drops_the_capture_loans_no_returned_closure_keeps() {
+        let value = BindingId::from_index(2);
+        let held = Holdings::from(CaptureLoans {
+            result_captures: Holdings::from(LoanId::new(1)),
+            others: Holdings::from(LoanId::new(2)),
+        })
+        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(HeldValue::of(value)))
+        .narrowed(KeptCaptures::ResultCaptures);
+        assert_eq!(
+            HoldingsFixture::layer(&held, 0),
+            [LoanId::new(1), LoanId::new(3)]
+        );
+        assert_eq!(
+            HoldingsFixture::layer(&held.clone().narrowed(KeptCaptures::Nothing), 0),
+            [LoanId::new(3)]
+        );
+        assert_eq!(
+            HoldingsFixture::values(&held),
+            [HeldValue::of(value).narrowed(KeptCaptures::ResultCaptures)]
         );
     }
 }

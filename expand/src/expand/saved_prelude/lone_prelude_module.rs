@@ -3,12 +3,13 @@ use std::path::PathBuf;
 use rustc_hash::FxHashSet;
 
 use super::super::{Expander, ExpansionTables, MacroCallLookup};
-use crate::core::{BindingKind, ModuleId, ModulePath};
+use super::entry_source::EntrySource;
+use crate::core::{BindingKind, CoreModule, ModuleId, ModulePath};
 use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::modules::ModuleSources;
 use crate::project::WrittenEntries;
 use crate::reader::Form;
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceMap, SourceNumbering, Span};
 
 pub(super) struct LonePreludeModule {
     tables: ExpansionTables,
@@ -17,11 +18,12 @@ pub(super) struct LonePreludeModule {
 }
 
 impl LonePreludeModule {
-    const ENTRY: &str = "lone-prelude-module-entry";
-
     pub(super) fn expanded(path: &ModulePath) -> Self {
-        let mut sources = SourceMap::default();
-        let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
+        Self::expanded_from(ModuleSources::new(PathBuf::new(), PathBuf::new()), path)
+    }
+
+    pub(super) fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
+        let mut sources = SourceMap::from(SourceNumbering::set_apart());
         Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
             panic!(
                 "{path} expands without problems, but it reports:\n{}",
@@ -48,7 +50,7 @@ impl LonePreludeModule {
         module_sources: ModuleSources,
         path: &ModulePath,
     ) -> Result<(ExpansionTables, ModuleId), Diagnostics> {
-        let entry = sources.add(Self::ENTRY, "");
+        let entry = EntrySource::add_to(sources);
         let mut expander = Expander::new(sources, module_sources);
         let loaded = expander.load_module(path, Span::new(entry, 0..0));
         let mut problems = expander.take_diagnostics();
@@ -61,6 +63,18 @@ impl LonePreludeModule {
             }
         };
         problems.into_result((std::mem::take(&mut expander.tables), module))
+    }
+
+    pub(super) fn sources(&self) -> &SourceMap {
+        &self.sources
+    }
+
+    pub(super) fn tables(&self) -> &ExpansionTables {
+        &self.tables
+    }
+
+    pub(super) fn core_module(&self) -> &CoreModule {
+        &self.tables.expanded[&self.module]
     }
 
     pub(super) fn notes(&self, key: &str) -> Vec<Form> {
@@ -131,10 +145,14 @@ mod tests {
         }
 
         fn expanding(module: &str) -> Result<LonePreludeModule, Diagnostics> {
-            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
-            let module_sources = ModuleSources::new(root.clone(), root);
             let mut sources = SourceMap::default();
-            LonePreludeModule::expanding(&mut sources, module_sources, &ModulePath::new(module))
+            let path = ModulePath::new(module);
+            LonePreludeModule::expanding(&mut sources, Self::broken_sources(), &path)
+        }
+
+        fn broken_sources() -> ModuleSources {
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
+            ModuleSources::new(root, PathBuf::new())
         }
 
         fn codes(failure: Result<LonePreludeModule, Diagnostics>) -> Vec<DiagnosticCode> {
@@ -155,7 +173,7 @@ mod tests {
         let quoted = lint.quoted_call(LonePreludeFixture::first_default_lint(&lint));
         assert_eq!(
             quoted,
-            "prelude/lint.knv:24:1: `(lint-default needless-type allow)`"
+            "prelude/lint.knv:26:1: `(lint-default needless-type allow)`"
         );
     }
 
@@ -163,7 +181,7 @@ mod tests {
     fn a_location_is_the_start_of_the_written_call() {
         let lint = LonePreludeFixture::lint();
         let location = lint.location(LonePreludeFixture::first_default_lint(&lint));
-        assert_eq!(location, "prelude/lint.knv:24:1");
+        assert_eq!(location, "prelude/lint.knv:26:1");
     }
 
     #[test]
@@ -178,6 +196,13 @@ mod tests {
     fn a_lone_prelude_module_with_an_error_fails() {
         let codes = LonePreludeFixture::codes(LonePreludeFixture::expanding("project-file"));
         assert_eq!(codes, [DiagnosticCode::UNBOUND_NAME]);
+    }
+
+    #[test]
+    #[should_panic(expected = "--> project-file.knv:1:2")]
+    fn a_lone_prelude_module_with_an_error_stops_the_build_at_its_source_position() {
+        let path = ModulePath::new("project-file");
+        LonePreludeModule::expanded_from(LonePreludeFixture::broken_sources(), &path);
     }
 
     #[test]

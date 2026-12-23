@@ -2,7 +2,7 @@
 
 (struct holder (name string))
 
-(trait picker
+(deftrait picker
   (label
     (fn ((ref self)) (ref string)))
 

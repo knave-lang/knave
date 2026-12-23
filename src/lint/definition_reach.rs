@@ -1,12 +1,13 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::linted_modules::LintedModules;
+use super::reference_graph::ReferenceGraph;
+use super::rule_failure::RuleFailure;
 use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, References};
-use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
 use crate::source::Span;
 
-pub type KeptTest<'k> = dyn FnMut(BindingId, Span) -> Result<bool, Diagnostic> + 'k;
+pub type KeptTest<'k> = dyn FnMut(BindingId, Span) -> Result<bool, RuleFailure> + 'k;
 
 pub struct DefinitionReach {
     unreached: FxHashMap<ModuleId, Vec<UnreachedDefinition>>,
@@ -17,29 +18,22 @@ pub struct UnreachedDefinition {
     pub readers: Vec<BindingId>,
 }
 
-struct ReferenceGraph {
-    reads: FxHashMap<BindingId, Vec<BindingId>>,
-    readers: FxHashMap<BindingId, Vec<BindingId>>,
-    homes: FxHashMap<BindingId, ModuleId>,
-}
-
 impl DefinitionReach {
     pub fn of(
         program: &Program,
         linted: &LintedModules<'_>,
         kept: &mut KeptTest<'_>,
-    ) -> Result<Self, Diagnostic> {
+    ) -> Result<Self, RuleFailure> {
         let candidates = Self::unkept_candidates(program, linted, kept)?;
-        let graph = ReferenceGraph::of(program, linted);
-        let roots =
-            graph.reads.keys().copied().filter(|binding| {
-                !candidates.contains_key(binding) || graph.read_elsewhere(*binding)
-            });
+        let graph = Self::graph(program, linted);
+        let roots = graph.definitions().copied().filter(|binding| {
+            !candidates.contains_key(binding) || graph.outside_readers(binding).next().is_some()
+        });
         let reached = graph.reached_from(roots);
         let mut unreached: FxHashMap<ModuleId, Vec<UnreachedDefinition>> = FxHashMap::default();
         for (binding, module) in &candidates {
             if !reached.contains(binding) {
-                let readers = graph.readers_of(*binding);
+                let readers = graph.readers_of(binding);
                 let definition = UnreachedDefinition {
                     binding: *binding,
                     readers,
@@ -58,7 +52,7 @@ impl DefinitionReach {
         program: &Program,
         linted: &LintedModules<'_>,
         kept: &mut KeptTest<'_>,
-    ) -> Result<FxHashMap<BindingId, ModuleId>, Diagnostic> {
+    ) -> Result<FxHashMap<BindingId, ModuleId>, RuleFailure> {
         let mut unkept = FxHashMap::default();
         for module in linted.iter() {
             for item in &module.items {
@@ -87,55 +81,16 @@ impl DefinitionReach {
             && !program.compile_time_roots.contains(binding);
         (private && written).then_some(binding)
     }
-}
 
-impl ReferenceGraph {
-    fn of(program: &Program, linted: &LintedModules<'_>) -> Self {
-        let mut graph = Self {
-            reads: FxHashMap::default(),
-            readers: FxHashMap::default(),
-            homes: FxHashMap::default(),
-        };
+    fn graph(program: &Program, linted: &LintedModules<'_>) -> ReferenceGraph<BindingId, ModuleId> {
+        let mut graph = ReferenceGraph::default();
         for module in linted.iter() {
             for (binding, value) in module.definitions() {
                 let reads = References::of(value, &program.bindings).into_globals();
-                for read in &reads {
-                    graph.readers.entry(*read).or_default().push(binding);
-                }
-                graph.reads.insert(binding, reads);
-                graph.homes.insert(binding, module.id);
+                graph.add(binding, module.id, reads);
             }
         }
         graph
-    }
-
-    fn read_elsewhere(&self, binding: BindingId) -> bool {
-        let home = self.homes.get(&binding);
-        self.readers
-            .get(&binding)
-            .into_iter()
-            .flatten()
-            .any(|reader| self.homes.get(reader) != home)
-    }
-
-    fn reached_from(&self, roots: impl Iterator<Item = BindingId>) -> FxHashSet<BindingId> {
-        let mut reached: FxHashSet<BindingId> = FxHashSet::default();
-        let mut waiting: Vec<BindingId> = roots.collect();
-        while let Some(binding) = waiting.pop() {
-            if reached.insert(binding) {
-                waiting.extend(self.reads.get(&binding).into_iter().flatten());
-            }
-        }
-        reached
-    }
-
-    fn readers_of(&self, binding: BindingId) -> Vec<BindingId> {
-        let mut seen: FxHashSet<BindingId> = FxHashSet::from_iter([binding]);
-        let direct = self.readers.get(&binding).into_iter().flatten();
-        direct
-            .copied()
-            .filter(|reader| seen.insert(*reader))
-            .collect()
     }
 }
 
@@ -146,6 +101,7 @@ mod tests {
     use crate::expand::Program;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::linted_modules::LintedModules;
+    use crate::lint::rule_failure::RuleFailure;
 
     struct ReachFixture;
 
@@ -210,10 +166,8 @@ mod tests {
             source.program(),
             &LintedModules::of_project(source.program()),
             &mut |_, span| {
-                Err(Diagnostic::note(
-                    "the kept test failed",
-                    Label::new(span, "here"),
-                ))
+                let failure = Diagnostic::note("the kept test failed", Label::new(span, "here"));
+                Err(RuleFailure::of(failure, source.sources()))
             },
         );
         assert!(reach.is_err());

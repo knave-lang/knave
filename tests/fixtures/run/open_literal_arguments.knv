@@ -20,7 +20,7 @@
   (wrap b)
   a)
 
-(trait weighed
+(deftrait weighed
   (weight-of (fn ((ref self)) i64)))
 
 (struct crate (weight i64))

@@ -1,0 +1,60 @@
+(defstruct tick
+  :count i64)
+
+(defstruct tock
+  :count string)
+
+(deftrait first
+  (rust "crate::First")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait second
+  (rust "crate::Second")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait third
+  (rust "crate::Third")
+  (with i64 bool)
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (vec item) bool)))
+
+(deftrait wide
+  (rust "crate::Wide")
+  (where ((item (first bool)
+                (second bool)
+                (third bool)))
+    (with (ref tick) item)))
+
+(deftrait twins
+  (rust "crate::Twins")
+  (with (ref tick) (pair i64 str))
+
+  (with (ref tick) (pair bool str)))
+
+(deftrait settles
+  (rust "crate::Settles")
+  (with (ref tick) i64))
+
+(def searched
+  (rust "searched({0})"
+    (where ((a (has :count (option b))
+               (wide (vec (vec (vec (vec i64)))))
+               (wide (vec (vec (vec i64))))
+               (wide (vec (vec i64)))
+               (settles b)
+               (twins (pair b b)))
+            b)
+      (fn (a) i64))
+    ((ref tick) "first({0})")))
+
+(defn main () (println "unreachable"))

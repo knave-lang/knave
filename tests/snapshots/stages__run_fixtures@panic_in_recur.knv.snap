@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_recur.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_recur.knv:2:24:
+attempt to subtract with overflow
+exit code: 101

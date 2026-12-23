@@ -1,0 +1,19 @@
+(defstruct (cell a)
+  :held (vec a)
+  :size int)
+
+(defn show-held (x)
+  (let (c (->cell :held (vec x) :size 3)
+        show (fn () (println (len (:held c)))))
+    (println (len (:held c)))
+    show))
+
+(defn used-twice ()
+  (let (text (str "a")
+        moved text)
+    (println text)
+    moved))
+
+(defn main ()
+  ((show-held 5))
+  (println (used-twice)))

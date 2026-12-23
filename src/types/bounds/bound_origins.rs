@@ -50,10 +50,11 @@ impl BoundOrigins {
         self.0.extend(required.0.iter().copied());
     }
 
-    pub fn is_needed_by_impl_body(&self) -> bool {
-        self.0
-            .iter()
-            .any(|origin| matches!(origin, BoundOrigin::ImplBody(_)))
+    pub fn needed_in_impl_body(&self) -> Option<Span> {
+        self.0.iter().find_map(|origin| match origin {
+            BoundOrigin::ImplBody(needed) => Some(*needed),
+            _ => None,
+        })
     }
 
     pub fn generalize(&mut self) {

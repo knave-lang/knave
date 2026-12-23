@@ -1,0 +1,80 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct garage
+  :car car
+  :tag string)
+
+(impl destructor car
+  (drop (self)
+    (println "drop" (:make self))))
+
+(defn leaf ()
+  (->car :make (str "Leaf") :year 2019))
+
+(defn home ()
+  (->garage :car (leaf) :tag (str "home")))
+
+(defn read-copy ()
+  (let (c (leaf)
+        year (fn () (:year c)))
+    (println (:make c) (:year c))
+    year))
+
+(defn matched-copy ()
+  (let (c (leaf)
+        year (fn ()
+               (match c ((car :year y) (+ y 1)))))
+    (println (:make c))
+    year))
+
+(defn two-copies ()
+  (let (c (leaf))
+    (pair (fn () (:year c))
+      (fn () (+ (:year c) 1)))))
+
+(defn copy-before-the-rest ()
+  (let (c (leaf))
+    (pair (fn () (:year c))
+      (fn () (len (:make c))))))
+
+(defn beside-the-value ()
+  (let (g (home)
+        size (fn () (len (:make (:car g)))))
+    (println (:tag g))
+    size))
+
+(defn beside-the-tag ()
+  (let (g (home)
+        size (fn () (len (:tag g))))
+    (println (:year (:car g)))
+    size))
+
+(defn set-again ()
+  (let (g (home)
+        size (fn () (len (:make (:car g)))))
+    (set! (:car g)
+          (->car :make (str "Zoe") :year 2022))
+    (println (:year (:car g)))
+    size))
+
+(defn helper-inside ()
+  (let (c (leaf)
+        size (fn () (len (:make c))))
+    (println (:year c))
+    (fn () (+ (size) (:year c)))))
+
+(defn main ()
+  (println ((read-copy)))
+  (println ((matched-copy)))
+  (let (copies (two-copies))
+    (println ((first copies))
+             ((second copies))))
+  (let (parts (copy-before-the-rest))
+    (println ((first parts))
+             ((second parts))))
+  (println ((beside-the-value)))
+  (println ((beside-the-tag)))
+  (println ((set-again)))
+  (println ((helper-inside))))

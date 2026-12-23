@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_boxed_part_patterns.knv
+---
+5
+tree
+tree
+tree
+4
+tree
+tree
+8
+tree
+tree
+tree
+tree
+6
+tree
+tree
+tree
+6
+root
+5
+12
+tree
+tree
+tree

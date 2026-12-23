@@ -1,0 +1,67 @@
+(defenum hold
+  (one (mut (vec int)))
+  nothing)
+
+(defenum slot
+  (full (vec int))
+  empty)
+
+(defenum lender
+  (lending (mut slot))
+  idle)
+
+(defstruct held
+  :items (mut (vec int))
+  :id int)
+
+(impl destructor hold
+  (drop (self) (println "hold")))
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(impl destructor lender
+  (drop (self) (println "lender")))
+
+(impl destructor held
+  (drop (self) (println "held")))
+
+(defn grow-hold! (from)
+  (let (value from)
+    (match (mut value)
+      ((one items) (push! items 3))
+      (nothing (do)))))
+
+(defn grow-slot! ((from (mut slot)))
+  (match from
+    ((full items) (push! items 3))
+    (empty (do))))
+
+(defn grow-lent! (from)
+  (match from
+    ((lending (full items)) (push! items 3))
+    (_ (do))))
+
+(defn renumber! (from)
+  (let (value from)
+    (set! (:id value) 2)
+    (println (:id value))))
+
+(defn main ()
+  (let (items (vec 1 2)
+        kept (slot/full (vec 1)))
+    (grow-hold! (hold/one (mut items)))
+    (let (local (hold/one (mut items)))
+      (match (mut local)
+        ((one items) (push! items 4))
+        (nothing (do))))
+    (renumber! (->held :items (mut items) :id 1))
+    (println (len items))
+    (grow-slot! (mut kept))
+    (match (some (mut kept))
+      ((some (full items)) (push! items 5))
+      (_ (do)))
+    (grow-lent! (lender/lending (mut kept)))
+    (match (ref kept)
+      ((full items) (println (len items)))
+      (empty (do)))))

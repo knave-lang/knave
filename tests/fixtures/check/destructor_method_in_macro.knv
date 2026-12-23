@@ -1,0 +1,3 @@
+(defmacro tail-of (form ...) (drop form 1))
+
+(defn main () (do))

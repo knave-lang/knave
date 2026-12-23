@@ -1,0 +1,11 @@
+(trait sized
+  (size-of (fn ((ref self)) int)))
+
+(defmacro size-now (form) (size-of form))
+
+(defmacro size-twice (form)
+  (size-of (size-of form)))
+
+(defmacro shown (form) (fmt form form))
+
+(defn main () (do))

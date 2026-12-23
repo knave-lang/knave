@@ -1,0 +1,70 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_mut_borrow_part_moved.knv
+---
+warning[L0804]: `make-held` changes an argument, so its name should end with `!`
+  --> check/destructor_mut_borrow_part_moved.knv:9:1
+   |
+ 9 | / (defstruct held
+10 | |   :name string
+11 | |   :items (mut (vec int))
+12 | |   :id int)
+   | |__________^ this function changes an argument
+   |
+   = help: rename it `make-held!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0522]: cannot move `items` out of `hold`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:40:11
+   |
+40 |     ((one items) (push! items 3))
+   |           ^^^^^ this takes `items` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `items` out of `lent`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:45:15
+   |
+45 |     ((some-of items) (push! items 3))
+   |               ^^^^^ this takes `items` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `items` out of `held`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:50:19
+   |
+50 |     ((held :items items) (push! items 3))))
+   |                   ^^^^^ this takes `items` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `held`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:54:18
+   |
+54 |     ((held :name name :items items)
+   |                  ^^^^ this takes `name` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `items` out of `hold`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:60:18
+   |
+60 |     ((inner (one items)) (push! items 3))
+   |                  ^^^^^ this takes `items` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `items` out of `trunk`, which has a destructor
+  --> check/destructor_mut_borrow_part_moved.knv:65:26
+   |
+65 |     ((root (node (node _ items) _)) (push! items 3))
+   |                          ^^^^^ this takes `items` out of the value
+   |
+   = help: match a `mut` borrow of a name, `(let (value from) (match (mut value) ...))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation

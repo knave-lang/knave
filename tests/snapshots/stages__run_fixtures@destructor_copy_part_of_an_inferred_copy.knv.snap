@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_copy_part_of_an_inferred_copy.knv
+---
+1 2
+cell
+true false
+cell
+6
+labeled
+labeled
+labeled
+2 2
+6
+labeled
+labeled
+labeled
+false false
+2
+labeled
+labeled
+labeled
+2 2
+2
+labeled
+labeled
+labeled
+false false

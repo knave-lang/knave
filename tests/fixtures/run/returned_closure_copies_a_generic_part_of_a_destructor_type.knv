@@ -1,0 +1,54 @@
+(defstruct (cell a)
+  :held a
+  :size int)
+
+(defstruct (maybe a)
+  :held (option a)
+  :size int)
+
+(impl destructor (cell a)
+  (drop (self) (println "drop cell")))
+
+(impl destructor (maybe a)
+  (drop (self) (println "drop maybe")))
+
+(defn read-later (x)
+  (let (c (->cell :held x :size 3)
+        show (fn () (println (:held c))))
+    (println (:size c))
+    show))
+
+(defn compared (x y)
+  (let (c (->cell :held x :size 3)
+        same (fn () (= (:held c) y)))
+    (println (:size c))
+    same))
+
+(defn matched-later (x)
+  (let (c (->cell :held x :size 3)
+        show (fn () (println (:held c))))
+    (println (match c ((cell :size n) n)))
+    show))
+
+(defn two-closures (x)
+  (let (c (->cell :held x :size 3))
+    (pair (fn () (println (:held c)))
+      (fn () (println (:size c))))))
+
+(defn matched-option (x)
+  (let (m (->maybe :held (some x) :size 3)
+        show (fn ()
+               (match (:held m)
+                 ((some v) (println v))
+                 (none (println "no")))))
+    (println (:size m))
+    show))
+
+(defn main ()
+  ((read-later 5))
+  (println ((compared 5 5)))
+  ((matched-later 6))
+  (let (closures (two-closures 7))
+    ((first closures))
+    ((second closures)))
+  ((matched-option 8)))

@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
@@ -7,6 +5,7 @@ use crate::types::{
     TypedProgram, TypedTraitMethod,
 };
 
+use super::method_definitions::MethodDefinitions;
 use super::problems::OwnershipProblems;
 use super::whole_value_changes::WholeValueChanges;
 
@@ -14,17 +13,14 @@ pub struct ChangingFunctionNames;
 
 impl ChangingFunctionNames {
     pub fn check(program: &TypedProgram) -> Diagnostics {
-        let impl_methods = Self::impl_methods(program);
-        let default_methods = Self::default_methods(program);
+        let trait_methods = MethodDefinitions::of(program);
         let mut warnings = Diagnostics::default();
         for definition in program
             .modules
             .iter()
             .flat_map(|module| &module.definitions)
         {
-            if impl_methods.contains(&definition.binding)
-                || default_methods.contains(&definition.binding)
-            {
+            if trait_methods.contains(definition.binding) {
                 continue;
             }
             if let Some(warning) = Self::function_warning(program, definition) {
@@ -43,28 +39,6 @@ impl ChangingFunctionNames {
             }
         }
         warnings
-    }
-
-    pub(super) fn impl_methods(program: &TypedProgram) -> FxHashSet<BindingId> {
-        program
-            .declarations
-            .traits()
-            .impls()
-            .iter()
-            .flat_map(|implementation| implementation.methods.iter())
-            .map(|method| method.binding)
-            .collect()
-    }
-
-    pub(super) fn default_methods(program: &TypedProgram) -> FxHashSet<BindingId> {
-        program
-            .declarations
-            .traits()
-            .definitions()
-            .iter()
-            .flat_map(|definition| definition.methods.iter())
-            .filter_map(|method| method.default)
-            .collect()
     }
 
     fn function_warning(

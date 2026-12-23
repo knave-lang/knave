@@ -1,0 +1,51 @@
+(defstruct session
+  :name string
+  :id int)
+
+(defenum slot
+  (full string)
+  empty)
+
+(defenum outer
+  (inner session)
+  none)
+
+(impl destructor session
+  (drop (self)
+    (println "session " (:id self))))
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(defn text-of (from)
+  (match from
+    ((full text) text)
+    (empty (str ""))))
+
+(defn name-of (from)
+  (match from ((session :name name) name)))
+
+(defn inner-name-of (from)
+  (match from
+    ((inner (session :name name)) name)
+    (none (str ""))))
+
+(defn make ()
+  (->session :name (str "a") :id 1))
+
+(defn main ()
+  (println (text-of (slot/full (str "a")))
+           (name-of (make))
+           (inner-name-of (outer/inner (make))))
+  (let (read (make))
+    (match read
+      ((session :name name) (println name)))
+    (println (:id read)))
+  (let (captured (make)
+        name-once (fn ()
+                    (match captured ((session :name name) name))))
+    (println (name-once)))
+  (let (old (make)
+        new (update old :id inc))
+    (println (:id new)))
+  (println (:id (assoc (make) :id 4))))

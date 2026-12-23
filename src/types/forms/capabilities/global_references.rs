@@ -5,7 +5,7 @@ use crate::types::ty::Type;
 
 pub(in crate::types) trait GlobalReferences {
     fn is_unchecked(&self, binding: BindingId) -> bool;
-    fn selfless_method_problem(
+    fn uncallable_method_problem(
         &self,
         binding: BindingId,
         name: &str,

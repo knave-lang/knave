@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_of_a_copy_type.knv
+---
+error[L0478]: `ticket` cannot be `copy`, because it has a destructor
+  --> check/destructor_of_a_copy_type.knv:14:1
+   |
+14 | (derive ticket copy clone)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ this makes `ticket` `copy`
+...
+20 | (impl destructor ticket
+   |                  ------ the destructor is here
+   |
+   = help: remove `copy` and write `(clone ...)` where two places need the value, or remove the `destructor` impl
+   = note: run `knave doc L0478` for an explanation
+
+error[L0478]: `light` cannot be `copy`, because it has a destructor
+  --> check/destructor_of_a_copy_type.knv:16:1
+   |
+16 | (derive light copy clone)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^ this makes `light` `copy`
+...
+23 | (impl destructor light
+   |                  ----- the destructor is here
+   |
+   = help: remove `copy` and write `(clone ...)` where two places need the value, or remove the `destructor` impl
+   = note: run `knave doc L0478` for an explanation
+
+error[L0478]: `counter` cannot be `copy`, because it has a destructor
+  --> check/destructor_of_a_copy_type.knv:26:12
+   |
+26 | (impl copy counter)
+   |            ^^^^^^^ this makes `counter` `copy`
+27 |
+28 | (impl destructor counter
+   |                  ------- the destructor is here
+   |
+   = help: remove `copy` and write `(clone ...)` where two places need the value, or remove the `destructor` impl
+   = note: run `knave doc L0478` for an explanation

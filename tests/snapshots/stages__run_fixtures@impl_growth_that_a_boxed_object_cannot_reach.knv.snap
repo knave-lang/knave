@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_that_a_boxed_object_cannot_reach.knv
+---
+1

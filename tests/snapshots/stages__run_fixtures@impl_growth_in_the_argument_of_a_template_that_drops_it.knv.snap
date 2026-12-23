@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_in_the_argument_of_a_template_that_drops_it.knv
+---
+1
+end

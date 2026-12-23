@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_that_holds_text.knv
+---
+error[L0473]: this call needs `display` for infinitely many types
+ --> check/impl_grows_its_type_that_holds_text.knv:8:10
+  |
+8 |     (str (->tag (:value t) 0))))
+  |          ^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+  |
+  = note: `display` is compiled once for each type it is used with: `(tag (ref (own str)))`, then `(tag (ref (ref (own str))))`, and so on without end
+  = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
+  = note: run `knave doc L0473` for an explanation

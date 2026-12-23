@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use super::Expander;
+use super::rust_form::TemplateOrigin;
 use super::shape::Shape;
 use crate::core::{
     ClosureKind, CoreModule, DefinitionForm, Item, ItemKind, KernelForm, RustTemplate, TextView,
@@ -36,6 +37,7 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
             template: shape.string(template)?.into(),
             type_expr: scheme,
             clauses: Vec::new(),
+            origin: TemplateOrigin::new(self.expander).in_module(),
         });
         core.items.push(Item {
             kind: ItemKind::TextView(TextView { template }),

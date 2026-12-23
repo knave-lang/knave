@@ -39,8 +39,7 @@ impl ArgumentRole {
     }
 
     pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
-        matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
-            && !self.borrowed_already(argument)
+        argument.lends_its_value() && !self.borrows_by_itself(argument.borrow)
     }
 
     pub(super) fn borrow_prefix(self, argument: &TypedArgument) -> Option<String> {
@@ -51,10 +50,10 @@ impl ArgumentRole {
     }
 
     fn written_prefix(self, argument: &TypedArgument) -> Option<String> {
-        let borrowed_already = self.borrowed_already(argument);
+        let writes_borrow = self.writes_borrow_prefix(argument);
         match argument.borrow {
-            Borrow::Shared if !borrowed_already => Some("&".to_string()),
-            Borrow::Mutable if !borrowed_already => Some("&mut ".to_string()),
+            Borrow::Shared if writes_borrow => Some("&".to_string()),
+            Borrow::Mutable if writes_borrow => Some("&mut ".to_string()),
             Borrow::Deref(_) | Borrow::Collapse(_) => self
                 .dereferenced_layers(argument)
                 .map(|levels| "*".repeat(levels)),
@@ -86,10 +85,6 @@ impl ArgumentRole {
             }
             _ => None,
         }
-    }
-
-    fn borrowed_already(self, argument: &TypedArgument) -> bool {
-        argument.value.ty.is_reference() || self.borrows_by_itself(argument.borrow)
     }
 
     fn borrows_by_itself(self, borrow: Borrow) -> bool {

@@ -1,0 +1,15 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (rank (fn (int (ref self)) int))
+
+  (large (fn ((ref self)) int)))
+
+(impl growing (tag a)
+  (rank (n t) n)
+
+  (large (t) (large (->tag (:value t)))))
+
+(defn main ()
+  (println (rank 3 (->tag 1))))

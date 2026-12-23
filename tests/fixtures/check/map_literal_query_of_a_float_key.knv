@@ -1,0 +1,10 @@
+(defn look ((heights (ref (hash-map float i64))))
+  (get heights 1))
+
+(defn look-by-pair ((heights (ref (hash-map (pair float i64) i64))))
+  (get heights (pair 1 "a")))
+
+(defn main ()
+  (let (heights (hash-map 1.0 2))
+    (prn (get heights 1))
+    (prn (get heights 1.0))))

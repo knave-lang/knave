@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_copies_a_part_of_an_associated_type.knv
+---
+true
+true

@@ -1,0 +1,55 @@
+(defenum tree
+  (node tree int)
+  (tagged tree string)
+  leaf)
+
+(defenum branch
+  (fork branch branch int)
+  tip)
+
+(defenum root
+  (top branch)
+  bare)
+
+(impl destructor tree
+  (drop (self) (println "tree")))
+
+(impl destructor root
+  (drop (self) (println "root")))
+
+(defn two-nodes ()
+  (tree/node (tree/node tree/leaf 2) 3))
+
+(defn sum (from)
+  (match from
+    ((node (node leaf inner) outer) (+ inner outer))
+    ((node leaf only) only)
+    (_ 0)))
+
+(defn fork (label)
+  (branch/fork branch/tip branch/tip label))
+
+(defn main ()
+  (println (match (two-nodes)
+             ((node (node _ inner) outer) (+ inner outer))
+             ((node leaf only) only)
+             (_ 0)))
+  (println (match (tree/node tree/leaf 4)
+             ((node leaf only) only)
+             (_ 0)))
+  (println (match (tree/node (two-nodes) 5)
+             ((node (node (node _ 2) middle) outer) (+ middle outer))
+             (_ 0)))
+  (println (match (tree/node (tree/tagged tree/leaf (str "a")) 6)
+             ((node (tagged _ "a") outer) outer)
+             (_ 0)))
+  (println (match (root/top (branch/fork (fork 1) (fork 2) 3))
+             ((top (fork (fork _ _ left) (fork tip _ right) both))
+              (+ left right both))
+             (_ 0)))
+  (let (kept (two-nodes))
+    (println (sum kept))
+    (match (mut kept)
+      ((node (node _ inner) _) (set! inner 9))
+      (_ (do)))
+    (println (sum kept))))

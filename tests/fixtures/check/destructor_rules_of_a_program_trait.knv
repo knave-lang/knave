@@ -1,0 +1,26 @@
+(deftrait releaser
+  (rust "std::ops::Drop")
+  (method release (fn ((mut self)) unit)))
+
+(defstruct (labeled item)
+  :item item)
+
+(defstruct (shown item)
+  :item item)
+
+(defstruct ticket
+  :id int)
+
+(derive ticket copy clone)
+
+(impl releaser (labeled int)
+  (release (self) (println "closed")))
+
+(impl releaser (shown item)
+  (release (self)
+    (println "closed " (:item self))))
+
+(impl releaser ticket
+  (release (self) (println "closed")))
+
+(defn main () (do))

@@ -57,6 +57,7 @@ impl BoundFieldMoves {
             None => PendingDiagnostic::Final(MoveProblem {
                 diagnostic: offered,
                 moved: Some(site.read()),
+                is_decided: site.is_decided(),
             }),
         }
     }

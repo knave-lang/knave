@@ -1,9 +1,9 @@
 use rustc_hash::FxHashSet;
 
+use super::deferred_borrows::DeferredBorrows;
 use super::open_annotations::OpenAnnotations;
 use super::open_write::OpenWrite;
 use super::passing::ParameterCallRequest;
-use super::pending::PendingBorrow;
 use super::projection_check::ProjectionCheck;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
@@ -12,7 +12,7 @@ use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct DeferredDecisions {
-    pub(super) borrows: Vec<PendingBorrow>,
+    pub(super) borrows: DeferredBorrows,
     pub(super) open_writes: Vec<OpenWrite>,
     pub(super) unsettled_collections: Vec<(Type, Span)>,
     pub(super) reopened_positions: Vec<ReopenedPosition>,

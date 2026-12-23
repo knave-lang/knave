@@ -1,0 +1,87 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_field_updated.knv
+---
+warning[L0804]: `make-lender` changes an argument, so its name should end with `!`
+  --> check/destructor_field_updated.knv:15:1
+   |
+15 | / (defstruct lender
+16 | |   :lent (mut (vec int))
+17 | |   :id int)
+   | |__________^ this function changes an argument
+   |
+   = help: rename it `make-lender!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0522]: cannot move `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:37:26
+   |
+37 |     (println (len (assoc (:items kept) 0 9))))
+   |                          ^^^^^^^^^^^^^ this update takes `:items` out of the value
+   |
+   = help: update a `clone`, `(clone (:items kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:39:25
+   |
+39 |     (println (:x (assoc (:start kept) :x 3))))
+   |                         ^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: update a `clone`, `(clone (:start kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:start` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:41:26
+   |
+41 |     (println (:x (update (:start kept) :x inc))))
+   |                          ^^^^^^^^^^^^^ this update takes `:start` out of the value
+   |
+   = help: update a `clone`, `(clone (:start kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:rows` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:43:29
+   |
+43 |     (println (len (assoc-in (:rows kept) (0 0) 7))))
+   |                             ^^^^^^^^^^^^ this update takes `:rows` out of the value
+   |
+   = help: update a `clone`, `(clone (:rows kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:45:26
+   |
+45 |     (println (len (assoc (:items (:line drawn)) 0 9))))
+   |                          ^^^^^^^^^^^^^^^^^^^^^^ this update takes `:items` out of the value
+   |
+   = help: update a `clone`, `(clone (:items (:line drawn)))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:items` out of `line`, which has a destructor
+  --> check/destructor_field_updated.knv:47:31
+   |
+47 |         changed (fn () (assoc (:items kept) 0 9)))
+   |                               ^^^^^^^^^^^^^ this update takes `:items` out of the value
+   |
+   = help: update a `clone`, `(clone (:items kept))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:lender` out of `shelf`, which has a destructor
+  --> check/destructor_field_updated.knv:52:26
+   |
+52 |     (println (:id (assoc (:lender kept) :id 2))))
+   |                          ^^^^^^^^^^^^^^ this update takes `:lender` out of the value
+   |
+   = help: change `(:lender kept)` in place with `set!`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:books` out of `shelf`, which has a destructor
+  --> check/destructor_field_updated.knv:56:26
+   |
+56 |     (println (len (assoc (first (:books kept)) 0 2)))))
+   |                          ^^^^^^^^^^^^^^^^^^^^^ this update takes `:books` out of the value
+   |
+   = help: update a `clone`, `(clone (first (:books kept)))`, which leaves the value whole
+   = note: run `knave doc L0522` for an explanation

@@ -13,25 +13,27 @@ use crate::types::expectation::Expectation;
 use crate::types::form_selection::FormSelection;
 use crate::types::forms::{
     AnnotationLowering, Bindings, ChildTyping, CollectionAssumptions, CollectionItems,
-    CollectionLookups, ExpectedBorrows, ExpectedChild, ExpectedChildTyping, FieldMoves,
-    FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument, IteratorShapes,
-    KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope, LocalTypes, MacroOriginLookups,
-    MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping, OptionShapes, PairParts,
-    PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets, ReferentCollections,
-    SchemeInstantiation, SliceShapes, StructBases, SyntheticCall, SyntheticCalls, TemplateSchemes,
-    TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnknownResolution,
-    Unknowns, VariantArms, VectorShapes,
+    CollectionLookups, DeferredKeyBorrows, ExpectedBorrows, ExpectedChild, ExpectedChildTyping,
+    FieldMoves, FunctionFrames, GlobalReferences, GuidedChildTyping, IteratedArgument,
+    IteratorShapes, KeyBorrowCheck, KeyBorrows, LiteralChecks, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
+    OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
+    ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
+    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
+    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
+use crate::types::key_borrow::KeyBorrow;
 use crate::types::positional_read::{PairPart, PositionalRead};
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_reopening::ResultReopening;
 use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
 use crate::types::unifier::{LiteralKind, UnifyError};
+use crate::types::unsized_arguments::UnsizedArguments;
 use crate::types::variant_arm_reference::VariantArmReference;
 
 impl ChildTyping for TypeChecker {
@@ -141,7 +143,9 @@ impl TypeTextRecords for TypeChecker {
 
 impl AnnotationLowering for TypeChecker {
     fn lower_annotation(&mut self, annotation: &TypeExpr) -> Result<Type, Diagnostic> {
-        self.written_types().lower_without_generics(annotation)
+        let lowered = self.written_types().lower_without_generics(annotation)?;
+        UnsizedArguments::new(&self.bindings, &self.declarations).check(annotation)?;
+        Ok(lowered)
     }
 }
 
@@ -206,8 +210,18 @@ impl MapKeys for TypeChecker {
 }
 
 impl KeyBorrows for TypeChecker {
-    fn require_key_borrow(&mut self, map: &Collection, query: &Type, span: Span) {
-        MapKeyRules::new(self).check_borrow(map, query, span);
+    fn require_key_borrow(&mut self, map: &Collection, argument: &Type, span: Span) {
+        KeyBorrowCheck::new(self).check(&KeyBorrow {
+            key: map.key().clone(),
+            argument: argument.clone(),
+            span,
+        });
+    }
+}
+
+impl DeferredKeyBorrows for TypeChecker {
+    fn defer_key_borrow(&mut self, borrow: KeyBorrow) {
+        self.deferred.borrows.of_keys.push(borrow);
     }
 }
 
@@ -276,12 +290,17 @@ impl GlobalReferences for TypeChecker {
         self.schemes.order.is_unchecked(binding)
     }
 
-    fn selfless_method_problem(
+    fn uncallable_method_problem(
         &self,
         binding: BindingId,
         name: &str,
         span: Span,
     ) -> Option<Diagnostic> {
+        let traits = self.declarations.traits();
+        let defining_trait = traits.methods().trait_defining(binding);
+        if defining_trait.is_some_and(|defining| traits.rust_paths().is_destructor(defining)) {
+            return Some(DestructorProblems::called(name, span));
+        }
         let method = self
             .collected
             .checking_facts

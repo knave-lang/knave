@@ -4,10 +4,10 @@
 (deftype (ledger key value)
   (rust "std::collections::BTreeMap<{0}, {1}>"))
 
-(defn tally-count ((counts (ref (tally str i64))))
+(defn tally-count ((counts (ref (tally string i64))))
   (get counts "ash"))
 
-(defn ledger-count ((entries (ref (ledger str i64))))
+(defn ledger-count ((entries (ref (ledger string i64))))
   (get entries "elm"))
 
 (defn main ())

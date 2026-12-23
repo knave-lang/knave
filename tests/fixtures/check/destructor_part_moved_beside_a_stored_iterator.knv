@@ -1,0 +1,28 @@
+(defstruct feed
+  :items (iterator int))
+
+(defenum slot
+  (full string)
+  empty)
+
+(defenum (cell item)
+  (has item)
+  no)
+
+(impl destructor slot
+  (drop (self) (println "slot")))
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(defn text-of (from)
+  (match from
+    ((full text) text)
+    (empty (str ""))))
+
+(defn item-or (from fallback)
+  (match from ((has x) x) (no fallback)))
+
+(defn main ()
+  (println (text-of (slot/full (str "a")))
+           (item-or (cell/has 1) 2)))

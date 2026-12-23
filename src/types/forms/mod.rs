@@ -30,6 +30,9 @@ mod inline_rust;
 mod iterated_argument;
 #[cfg(test)]
 mod iteration_fixture;
+mod key_borrow_check;
+mod key_match;
+mod key_match_trial;
 mod labeled_variant_construction;
 mod literal_value;
 mod local_binding;
@@ -39,9 +42,11 @@ mod map_lookup;
 mod map_update;
 mod map_write;
 mod matched_text;
+mod open_query_types;
 mod open_set_at;
 mod pair_part_read;
 mod passed_argument;
+mod passed_query;
 mod pattern_match;
 mod propagation;
 mod recurrence;
@@ -74,24 +79,25 @@ pub(super) use capabilities::{
     ClosureArguments, ClosureResultViewing, CollectionAssumptions, CollectionItemLookups,
     CollectionItems, CollectionIterationTyping, CollectionLookups, CopiedOptionTyping,
     CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, DeclaredFieldReads,
-    DeferredCallChecks, ExpectedBorrows, ExpectedChildTyping, FieldAccessTyping, FieldMoves,
-    FieldOwnerTyping, FieldReadSources, FunctionFrames, FunctionValueWrappers, FunctionValues,
-    GlobalReferences, GuidedChildTyping, IteratedArgumentTyping, IteratedArguments, IteratorShapes,
-    KeyBorrows, LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults,
-    LiteralUnknowns, LocalScope, LocalTypes, MacroFieldReads, MacroOriginLookups,
-    MapIterationTyping, MapKeys, MapLookupTyping, MapWriteTyping, MatchJudging,
-    MissingTraitReports, Obligations, OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns,
-    OpenWrites, OperandTyping, OptionShapes, PairPartTyping, PairParts, PairShapes,
-    ParameterSharing, PastedTypes, PatternLowering, PipelineShapes, PlaceReads, PlaceWrites,
-    PlainTypeDisplays, RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections,
-    ReportedErrors, SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
+    DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows, ExpectedChildTyping,
+    FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources, FunctionFrames,
+    FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
+    IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
+    LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
+    LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeys, MapLookupTyping,
+    MapWriteTyping, MatchJudging, MissingTraitReports, Obligations, OpenSetAtSelection,
+    OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes, PairPartTyping,
+    PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering, PipelineShapes,
+    PlaceReads, PlaceWrites, PlainTypeDisplays, ProgramRustTypeLookups, RecurTargets,
+    RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
+    SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
     SliceIterationTyping, SliceShapes, SmallCopies, StringPushTyping, StringViewRules, StructBases,
     StructConstructionTyping, StructDeclarations, StructUpdateTyping, SyntheticCallSteps,
     SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources,
     TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, UpdateBounds, VariableTyping, VariantArms,
-    VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes, VectorWriteTyping,
-    WholePlaceWriteTyping, WriteCollectionTyping,
+    TypeUnification, UnificationTrials, UnknownResolution, Unknowns, UpdateBounds, VariableTyping,
+    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
+    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
@@ -107,6 +113,7 @@ pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
 pub(super) use iterated_argument::IteratedArgument;
+pub(super) use key_borrow_check::KeyBorrowCheck;
 pub(super) use labeled_variant_construction::LabeledVariantConstruction;
 pub(super) use literal_value::LiteralValue;
 pub(super) use map_iteration::MapIteration;

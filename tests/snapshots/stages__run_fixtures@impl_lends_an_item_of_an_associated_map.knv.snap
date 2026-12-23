@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_lends_an_item_of_an_associated_map.knv
+---
+end

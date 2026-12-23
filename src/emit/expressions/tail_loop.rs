@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
+use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
@@ -117,7 +117,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn while_let_match(&mut self, matched: &TypedMatch) -> Option<Vec<Fragment>> {
-        if matched.arms.len() != 2 || !matched.unguarded_exhaustive {
+        if matched.arms.len() != 2 || !matched.coverage.exhaustive_without_guards {
             return None;
         }
         let repeating = self.repeating_arm(matched)?;
@@ -129,10 +129,10 @@ impl ExpressionEmitter<'_> {
             return None;
         }
         let arm = &matched.arms[repeating];
-        let position = BoxPosition::of(&matched.value.ty);
+        let place = PatternPlace::of(&matched.value.ty);
         let value = self.expr(&matched.value).into_head();
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, position);
+        let pattern = self.pattern(&arm.pattern, place);
         if !pattern.guards.is_empty() || !pattern.prologue.is_empty() {
             self.locals.leave();
             return None;
@@ -247,12 +247,12 @@ impl ExpressionEmitter<'_> {
         let mut fragments = vec![Fragment::Text("match ".to_string())];
         fragments.extend(value.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
-        let position = BoxPosition::of(&matched.value.ty);
+        let place = PatternPlace::of(&matched.value.ty);
         let mut inner = Vec::new();
         for arm in &matched.arms {
             inner.push(Fragment::Newline);
             self.locals.enter();
-            let (head, prologue) = self.arm_head(&arm.pattern, position);
+            let (head, prologue) = self.arm_head(&arm.pattern, place);
             inner.extend(head);
             inner.push(Fragment::Text(" => {".to_string()));
             let body = self.loop_block(&arm.body);
@@ -261,7 +261,7 @@ impl ExpressionEmitter<'_> {
             inner.push(Fragment::Text("}".to_string()));
             self.locals.leave();
         }
-        Self::add_fallback(&mut inner, matched.unguarded_exhaustive);
+        Self::add_fallback(&mut inner, matched.coverage.exhaustive_without_guards);
         fragments.push(Fragment::Indented(inner));
         fragments.push(Fragment::Newline);
         fragments.push(Fragment::Text("}".to_string()));
@@ -269,10 +269,10 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let position = BoxPosition::of(&value.ty);
+        let place = PatternPlace::of(&value.ty);
         let value = self.expr(value);
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, position);
+        let pattern = self.pattern(&arm.pattern, place);
         let mut fragments = vec![Fragment::Text("let ".to_string())];
         fragments.extend(pattern.code.fragments);
         fragments.push(Fragment::Text(" = ".to_string()));

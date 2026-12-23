@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_text_literal_patterns.knv
+---
+x
+slot
+5
+slot
+1
+session
+1
+session
+b
+session
+slot
+1
+4
+1
+slot

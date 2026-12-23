@@ -1,0 +1,18 @@
+(defstruct car
+  :make string
+  :year int)
+
+(deftrait releaser
+  (rust "Drop")
+  (method drop (fn ((mut self)) unit)))
+
+(impl releaser car
+  (drop (self) (println "drop car")))
+
+(defn f ()
+  (let (c (->car :make (str "Leaf") :year 2019)
+        size (fn () (len (:make c))))
+    (println (:year c))
+    size))
+
+(defn main () (println ((f))))

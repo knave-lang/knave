@@ -1,0 +1,33 @@
+(defstruct failure
+  :cause io-error
+  :count int)
+
+(defstruct attempt
+  :failure failure
+  :id int)
+
+(defenum outcome
+  (failed failure)
+  passed)
+
+(impl destructor attempt
+  (drop (self) (println "attempt")))
+
+(impl destructor outcome
+  (drop (self) (println "outcome")))
+
+(defn recounted (from)
+  (:count (assoc (:failure from) :count 2)))
+
+(type renumbered (fn (attempt) attempt))
+
+(defn renumbered (from) (assoc from :id 2))
+
+(type count-of (fn (outcome) int))
+
+(defn count-of (from)
+  (match from
+    ((failed failure) (:count failure))
+    (passed 0)))
+
+(defn main () (do))

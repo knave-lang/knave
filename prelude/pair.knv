@@ -7,7 +7,7 @@
 (export pair)
 
 (defenum (pair a b)
-  (rust "({0}, {1})")
+  (rust "({0}, {1})" (drop none))
   (pair a b))
 
 (def pair

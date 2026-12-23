@@ -1,3 +1,4 @@
+use super::written_root::WrittenRoot;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling};
 use crate::types::ty::Type;
 
@@ -35,26 +36,10 @@ impl<'a> FieldPlace<'a> {
     }
 
     pub fn written(&self, bindings: &BindingArena) -> String {
-        self.written_from(bindings.get(self.root).name().to_string())
+        WrittenRoot::named(bindings.get(self.root).name()).with_fields(&self.path)
     }
 
     pub fn written_borrowed(&self, bindings: &BindingArena) -> String {
-        self.written_from(Self::borrowed_root(bindings.get(self.root).name()))
-    }
-
-    pub fn borrowed_root(name: &str) -> String {
-        format!("(ref {name})")
-    }
-
-    fn written_from(&self, root: String) -> String {
-        self.path.iter().fold(root, Self::field_text)
-    }
-
-    fn field_text(owner: String, label: &&FieldLabel) -> String {
-        let field = label.spelled(&label.name);
-        match label.spelling {
-            FieldSpelling::Keyword | FieldSpelling::Pair(_) => format!("({field} {owner})"),
-            FieldSpelling::Bare => format!("(field {owner} {field})"),
-        }
+        WrittenRoot::borrowed(bindings.get(self.root).name()).with_fields(&self.path)
     }
 }

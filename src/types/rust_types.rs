@@ -5,7 +5,7 @@ use super::collection_kind::CollectionKind;
 use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
-use crate::core::{BindingId, ParsedTemplate, PrintFormat};
+use crate::core::{BindingId, ParsedTemplate, PrintFormat, RustDrop};
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,
@@ -13,6 +13,7 @@ pub struct RustType {
     pub params: Vec<Rc<str>>,
     pub unsized_parameters: Vec<usize>,
     pub format: PrintFormat,
+    pub drop: RustDrop,
 }
 
 impl RustType {
@@ -21,6 +22,7 @@ impl RustType {
     pub const BOX_TEMPLATE: &'static str = "Box<{0}>";
     pub const ITERATOR_TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
     const PAIR_TEMPLATE: &'static str = "({0}, {1})";
+    const UNINHABITED_TEMPLATE: &'static str = "std::convert::Infallible";
     const OPAQUE_PREFIX: &'static str = "impl ";
 
     #[cfg(test)]
@@ -43,6 +45,7 @@ impl RustType {
             params: Vec::new(),
             unsized_parameters: Vec::new(),
             format: PrintFormat::default(),
+            drop: RustDrop::default(),
         }
     }
 
@@ -59,6 +62,10 @@ impl RustType {
 
     pub fn is_opaque(&self) -> bool {
         self.template.text().starts_with(Self::OPAQUE_PREFIX)
+    }
+
+    pub fn is_uninhabited(&self) -> bool {
+        self.has_template(Self::UNINHABITED_TEMPLATE)
     }
 
     pub fn has_template(&self, template: &str) -> bool {

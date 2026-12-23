@@ -10,6 +10,7 @@ use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
+use super::rust_form::TemplateOrigin;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;
 use super::spliced_forms::{SplicedForm, SplicedForms};
@@ -731,7 +732,7 @@ impl Expander<'_> {
         else {
             return Ok(None);
         };
-        let rust = Self::enum_rust(shape, clause, binders.len())?;
+        let rust = self.enum_rust(shape, clause, binders.len())?;
         if rust.template_clause {
             let template_form = clause
                 .as_list()
@@ -1114,15 +1115,10 @@ impl Expander<'_> {
             &signature,
             method.span(),
         );
-        let template = RustTemplate {
-            template: Rc::from(format!(
-                "{}::{}",
-                lowering.rust_name,
-                NameMangler::value(symbol.name())
-            )),
-            type_expr: scheme.clone(),
-            clauses: Vec::new(),
-        };
+        let name = NameMangler::value(symbol.name());
+        let path = format!("{}::{name}", lowering.rust_name);
+        let origin = TemplateOrigin::new(self).in_module();
+        let template = RustTemplate::without_clauses(&path, scheme.clone(), origin);
         let value = Expr::new(
             ExprKind::Leaf(Leaf::Rust(Rc::new(template))),
             signature_form.span(),

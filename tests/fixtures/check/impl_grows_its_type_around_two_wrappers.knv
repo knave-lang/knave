@@ -1,0 +1,15 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct (wrap a)
+  :inner a)
+
+(defn show-it (x) (str x))
+
+(display (wrap a) (w)
+  (show-it (:inner w)))
+
+(display (tag a) (t)
+  (show-it (->wrap (->wrap (->tag (vec (clone (:value t))))))))
+
+(defn main () (println (->tag 1)))

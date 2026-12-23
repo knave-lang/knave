@@ -1,0 +1,21 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn pick (left right) (if true left right))
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->tag (clone value) (- depth 1)))))
+
+(impl shown (tag a)
+  (shown (t)
+    (again (pick (:value t) (:value t))
+           (:depth t))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

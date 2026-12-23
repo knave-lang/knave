@@ -76,6 +76,8 @@ mod origin_tables;
 mod origins_fixture;
 mod own_call_origins;
 mod own_introductions;
+#[cfg(test)]
+mod prelude_drop_audit;
 mod prelude_state;
 mod problem_mark;
 mod problem_report;
@@ -89,7 +91,7 @@ mod rest_of_body;
 mod result_printer;
 mod returned_arguments;
 mod running_calls;
-mod rust_clauses;
+mod rust_form;
 mod rust_type;
 mod saved_call_origins;
 mod saved_definitions;

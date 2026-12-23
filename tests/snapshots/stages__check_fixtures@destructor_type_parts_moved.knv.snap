@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_type_parts_moved.knv
+---
+error[L0522]: cannot move `text` out of `slot`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:22:12
+   |
+22 |     ((full text) text)
+   |            ^^^^ this takes `text` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:26:31
+   |
+26 |   (match from ((session :name name) name)))
+   |                               ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:30:28
+   |
+30 |     ((inner (session :name name)) name)
+   |                            ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref from)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:42:23
+   |
+42 |       ((session :name name) (println name)))
+   |                       ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref read)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:46:53
+   |
+46 |                     (match captured ((session :name name) name))))
+   |                                                     ^^^^ this takes `name` out of the value
+   |
+   = help: match a borrow, `(ref captured)`, which leaves the value whole, and `clone` a part that must be owned
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:49:13
+   |
+49 |         new (update old :id inc))
+   |             ^^^^^^^^^^^^^^^^^^^^ this update takes `:name` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation
+
+error[L0522]: cannot move `:name` out of `session`, which has a destructor
+  --> check/destructor_type_parts_moved.knv:51:17
+   |
+51 |   (println (:id (assoc (make) :id 4))))
+   |                 ^^^^^^^^^^^^^^^^^^^^ this update takes `:name` out of the value
+   |
+   = help: bind the old value with `let` and change its fields in place with `set!`, which leaves it whole
+   = note: run `knave doc L0522` for an explanation

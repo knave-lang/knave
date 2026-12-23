@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/program_destructor_hidden_bindings.knv
+---
+1
+released
+5
+released
+released

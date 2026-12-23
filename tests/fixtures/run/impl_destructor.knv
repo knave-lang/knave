@@ -1,0 +1,19 @@
+(defstruct session
+  :name string)
+
+(defstruct (labeled item)
+  :label string
+  :item item)
+
+(impl destructor session
+  (drop (self)
+    (println "closed " (:name self))))
+
+(impl destructor (labeled item)
+  (drop (self)
+    (println "released " (:label self))))
+
+(defn main ()
+  (let (first-session (->session :name (str "first"))
+        second-session (->labeled :label (str "second") :item 2))
+    (println "both open")))

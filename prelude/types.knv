@@ -7,34 +7,41 @@
 (export box hash-map iterator option result sequence slice
         sorted-map vec)
 
-(deftype (vec item) (rust "Vec<{0}>"))
+(deftype (vec item)
+  (rust "Vec<{0}>")
+  (drop none))
 
 (deftype (sorted-map key value)
-  (rust "std::collections::BTreeMap<{0}, {1}>"))
+  (rust "std::collections::BTreeMap<{0}, {1}>")
+  (drop none))
 
 (deftype (hash-map key value)
-  (rust "std::collections::HashMap<{0}, {1}>"))
+  (rust "std::collections::HashMap<{0}, {1}>")
+  (drop none))
 
 (deftype (box (item unsized))
-  (rust "Box<{0}>"))
+  (rust "Box<{0}>")
+  (drop none))
 
 (def box
   (rust "Box::new({0})"
     (where (a) (fn (a) (box a)))))
 
 (defenum (option value)
-  (rust "Option" bare)
+  (rust "Option" bare (drop none))
   (some value)
   none)
 
 (defenum (result value error)
-  (rust "Result" bare)
+  (rust "Result" bare (drop none))
   (ok value)
   (err error))
 
 (deftype (iterator item) (rust "impl Iterator<Item = {0}>"))
 
-(deftype (slice item) (rust "[{0}]"))
+(deftype (slice item)
+  (rust "[{0}]")
+  (drop none))
 
 (deftrait sequence
   (rust "crate::rt::Sequence")

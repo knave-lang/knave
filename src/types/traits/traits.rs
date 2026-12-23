@@ -107,7 +107,8 @@ impl TraitTable {
             Selection::Implemented { requirements, .. } => requirements.iter().all(|requirement| {
                 self.satisfies(&requirement.bound, &requirement.implementor, answer)
             }),
-            Selection::Undecided | Selection::Missing => false,
+            Selection::Undecided => answer.accepts_an_undecided_row(),
+            Selection::Missing => false,
         }
     }
 
@@ -228,6 +229,17 @@ impl<'t> TraitRows<'t> {
     pub fn fitting_rows(&self, bound: &Bound, target: &Type) -> Vec<FittingRow<'t>> {
         let normalized = self.normalized(target);
         self.fitting(bound, &normalized).collect()
+    }
+
+    pub fn required_traits(&self) -> impl Iterator<Item = BindingId> {
+        let rows = self
+            .rust_trait
+            .and_then(|rust_trait| rust_trait.rows().get());
+        rows.into_iter()
+            .flat_map(|rows| rows.implementors().iter())
+            .flat_map(|row| &row.scheme.params)
+            .flat_map(|param| &param.bounds)
+            .map(|bound| bound.binding)
     }
 
     pub fn fits_subject(&self, target: &Type) -> bool {

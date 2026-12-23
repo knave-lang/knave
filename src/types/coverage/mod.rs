@@ -63,6 +63,7 @@ impl<'a> MatchCoverage<'a> {
                 matrix.push(pattern);
             } else {
                 unreachable_arms.push(UnreachableArm {
+                    position,
                     pattern: arm.pattern.span,
                     covered_by: self.covering_arm(&arms[..position], &pattern, &scrutinee),
                 });

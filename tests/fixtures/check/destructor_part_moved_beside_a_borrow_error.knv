@@ -1,0 +1,15 @@
+(defstruct view
+  :shown (ref string)
+  :name string
+  :id int)
+
+(impl destructor view
+  (drop (self) (println "view")))
+
+(defn renumbered ()
+  (let (shown (str "a"))
+    (assoc (->view :shown (ref shown) :name (str "b") :id 1)
+           :id 2)))
+
+(defn main ()
+  (println (:id (renumbered))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_destructor.knv
+---
+both open
+released second
+closed first

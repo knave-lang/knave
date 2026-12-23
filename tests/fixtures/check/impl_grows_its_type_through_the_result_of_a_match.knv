@@ -1,0 +1,18 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(impl shown (tag a)
+  (shown (t)
+    (if (= (:depth t) 0)
+      (str "end")
+      (shown (->tag (match (:depth t)
+                      (1 (:value t))
+                      (_ (:value t)))
+                    (- (:depth t) 1))))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/map_literal_query_of_a_float_key.knv
+---
+error[L0404]: `float` does not implement `hash`
+ --> check/map_literal_query_of_a_float_key.knv:2:8
+  |
+2 |   (get heights 1))
+  |        ^^^^^^^ this needs `hash`
+  |
+  = note: `hash` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, infallible, duration, instant, (where ((a hash)) (ref a)), (where ((a hash)) (vec a)), (where ((a hash)) (option a)), (where ((a hash) (b hash)) (result a b)), (where ((a hash)) (box a)), (where ((a hash) (b hash)) (pair a b))
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `float` does not implement `eq`
+ --> check/map_literal_query_of_a_float_key.knv:2:8
+  |
+2 |   (get heights 1))
+  |        ^^^^^^^ this needs `eq`
+  |
+  = note: `eq` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where ((a eq)) (ref a)), (where ((a eq)) (vec a)), (where ((a eq)) (option a)), (where ((a eq) (b eq)) (result a b)), (where ((a eq)) (box a)), (where ((a eq) (b eq)) (pair a b))
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair float int)` does not implement `hash`
+ --> check/map_literal_query_of_a_float_key.knv:5:8
+  |
+5 |   (get heights (pair 1 "a")))
+  |        ^^^^^^^ this needs `hash`
+  |
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair float int)` does not implement `eq`
+ --> check/map_literal_query_of_a_float_key.knv:5:8
+  |
+5 |   (get heights (pair 1 "a")))
+  |        ^^^^^^^ this needs `eq`
+  |
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `(pair float int)` does not implement `(borrow (pair float (ref str)))`
+ --> check/map_literal_query_of_a_float_key.knv:5:16
+  |
+5 |   (get heights (pair 1 "a")))
+  |                ^^^^^^^^^^^^ this needs `(borrow (pair float (ref str)))`
+  |
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `float` does not implement `hash`
+ --> check/map_literal_query_of_a_float_key.knv:8:17
+  |
+8 |   (let (heights (hash-map 1.0 2))
+  |                 ^^^^^^^^^^^^^^^^ this needs `hash`
+  |
+  = note: `hash` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, infallible, duration, instant, (where ((a hash)) (ref a)), (where ((a hash)) (vec a)), (where ((a hash)) (option a)), (where ((a hash) (b hash)) (result a b)), (where ((a hash)) (box a)), (where ((a hash) (b hash)) (pair a b))
+  = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `float` does not implement `eq`
+ --> check/map_literal_query_of_a_float_key.knv:8:17
+  |
+8 |   (let (heights (hash-map 1.0 2))
+  |                 ^^^^^^^^^^^^^^^^ this needs `eq`
+  |
+  = note: `eq` is implemented for: bool, char, str, (own str), (ref str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where ((a eq)) (ref a)), (where ((a eq)) (vec a)), (where ((a eq)) (option a)), (where ((a eq) (b eq)) (result a b)), (where ((a eq)) (box a)), (where ((a eq) (b eq)) (pair a b))
+  = note: run `knave doc L0404` for an explanation

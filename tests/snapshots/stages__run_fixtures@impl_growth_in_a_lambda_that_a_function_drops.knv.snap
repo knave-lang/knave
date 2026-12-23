@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_growth_in_a_lambda_that_a_function_drops.knv
+---
+1
+1
+end

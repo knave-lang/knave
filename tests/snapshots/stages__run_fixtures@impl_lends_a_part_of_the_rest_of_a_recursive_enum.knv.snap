@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_lends_a_part_of_the_rest_of_a_recursive_enum.knv
+---
+end

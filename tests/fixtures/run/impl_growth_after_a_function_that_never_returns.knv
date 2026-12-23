@@ -1,0 +1,25 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(deftype never (rust "std::convert::Infallible"))
+
+(def halt
+  (rust "{{ println!(\"halted\"); std::process::exit(0) }}"
+    (fn () never)))
+
+(type stop (fn () never))
+
+(defn stop () (halt))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (let (n (stop))
+      (shown (->tag (:value t) 1)))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

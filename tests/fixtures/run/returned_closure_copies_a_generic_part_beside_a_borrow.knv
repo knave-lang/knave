@@ -1,0 +1,15 @@
+(defstruct (holder a)
+  :parts (pair a (ref (vec int)))
+  :size int)
+
+(defn show-parts (x (items (ref (vec int))))
+  (let (h (->holder :parts (pair x items) :size 4)
+        show (fn ()
+               (let (parts (:parts h))
+                 (println (first parts)))))
+    (println (first (:parts h)))
+    show))
+
+(defn main ()
+  (let (items (vec 1 2))
+    ((show-parts 5 (ref items)))))

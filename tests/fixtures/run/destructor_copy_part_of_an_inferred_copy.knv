@@ -1,0 +1,45 @@
+(defenum (cell item)
+  (has item)
+  no)
+
+(defstruct (labeled item)
+  :item item
+  :id int)
+
+(impl destructor (cell item)
+  (drop (self) (println "cell")))
+
+(impl destructor (labeled item)
+  (drop (self) (println "labeled")))
+
+(defn both-of (from fallback)
+  (let (both (pair fallback fallback))
+    (match from
+      ((has x) (pair x fallback))
+      (no both))))
+
+(defn assoc-id (from other)
+  (let (both (pair other other)
+        changed (assoc from :item other :id 5)
+        again (assoc changed :id 6))
+    (println (:id again))
+    both))
+
+(defn update-id (from other)
+  (let (both (pair other other)
+        changed (assoc from :item other)
+        again (update changed :id inc))
+    (println (:id again))
+    both))
+
+(defn print-pair (both)
+  (match both
+    ((pair left right) (println left " " right))))
+
+(defn main ()
+  (print-pair (both-of (cell/has 1) 2))
+  (print-pair (both-of (cell/has true) false))
+  (print-pair (assoc-id (->labeled :item 1 :id 1) 2))
+  (print-pair (assoc-id (->labeled :item true :id 1) false))
+  (print-pair (update-id (->labeled :item 1 :id 1) 2))
+  (print-pair (update-id (->labeled :item true :id 1) false)))

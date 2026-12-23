@@ -5,7 +5,7 @@
   (println (len counts)))
 
 (type tally!
-  (fn ((mut (hash-map str i64))) unit))
+  (fn ((mut (hash-map string i64))) unit))
 
 (defn tally! (tallies)
   (println (len tallies)))

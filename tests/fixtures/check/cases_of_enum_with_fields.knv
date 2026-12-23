@@ -19,7 +19,9 @@
 
 (defmacro two-enums (first-name second-name)
   (template (do
-              (defenum (unquote first-name) (held string))
+              (defenum (unquote first-name)
+                bare
+                (held int))
               (defenum (unquote second-name)
                 bare
                 (held int)))))

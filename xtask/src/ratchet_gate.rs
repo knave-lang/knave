@@ -7,6 +7,7 @@ use crate::checks::Check;
 use crate::failure::TaskFailure;
 use crate::fork_point::ForkPoint;
 use crate::git::Git;
+use crate::limit_guard::LimitGuard;
 use crate::ratchet::{Comparison, Counts, Measurement, Ratchet};
 use crate::renames::Renames;
 use crate::revision_tree::RevisionTree;
@@ -37,8 +38,14 @@ impl RatchetGate {
         let mut checks = Vec::new();
         for census in censuses {
             checks.extend(comparison.ratchets(*census)?);
+            checks.push(self.limit_guard(*census)?);
         }
         Ok(checks)
+    }
+
+    fn limit_guard(&self, census: &dyn Census) -> Result<Box<dyn Check>, TaskFailure> {
+        let guard = LimitGuard::compare(&self.root, &self.fork_point, census.limits_file())?;
+        Ok(Box::new(guard))
     }
 
     fn comparison(&self) -> Result<BaseComparison<'_>, TaskFailure> {
@@ -116,9 +123,14 @@ mod tests {
 
     impl CountsFile {
         const PATH: &str = "counts.txt";
+        const LIMITS: &str = "limits.rs";
     }
 
     impl Census for CountsFile {
+        fn limits_file(&self) -> &'static str {
+            Self::LIMITS
+        }
+
         fn measure(&self, root: &Path) -> Result<Vec<Measurement>, TaskFailure> {
             let text = fs::read_to_string(root.join(Self::PATH)).unwrap_or_default();
             let counts = text
@@ -143,6 +155,7 @@ mod tests {
         fn forked_with(name: &str, counts: &str) -> Self {
             let repository = TemporaryRepository::initialized(name);
             repository.write(CountsFile::PATH, counts);
+            repository.write(CountsFile::LIMITS, "const MAXIMUM_LINES: usize = 300;\n");
             repository.commit_all();
             repository.git(&["branch", Self::BASE]);
             Self { repository }
@@ -178,7 +191,8 @@ mod tests {
         assert_eq!(
             branch.details(),
             [
-                "  src/a.rs has 901 production lines, over the limit of 300, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
+                "  src/a.rs has 901 production lines, over the limit of 300, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n",
+                "",
             ]
         );
     }
@@ -190,7 +204,7 @@ mod tests {
             "src/a.rs 901\n",
             "grow\n\nRise-Accepted: production_lines src/a.rs",
         );
-        assert_eq!(branch.details(), [""]);
+        assert_eq!(branch.details(), ["", ""]);
     }
 
     #[test]
@@ -205,7 +219,16 @@ mod tests {
     fn a_fall_and_a_deletion_pass() {
         let branch = Branch::forked_with("gate-fall", "src/a.rs 900\nsrc/b.rs 700\n");
         branch.commit("src/a.rs 899\n", "shrink");
-        assert_eq!(branch.details(), [""]);
+        assert_eq!(branch.details(), ["", ""]);
+    }
+
+    #[test]
+    fn a_loosened_limit_of_the_census_is_refused() {
+        let branch = Branch::forked_with("gate-limit", "");
+        branch
+            .repository
+            .write(CountsFile::LIMITS, "const MAXIMUM_LINES: usize = 301;\n");
+        assert!(branch.details()[1].contains("MAXIMUM_LINES is 301, and was 300 at the base"));
     }
 
     struct MovedCrate {
@@ -225,6 +248,8 @@ mod tests {
                 "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
             );
             repository.write("src/lib.rs", "mod area;\n");
+            repository.write(DesignRules::FILE, "");
+            repository.write(ProductionLineCensus::FILE, "");
             repository.write(
                 Self::OLD_FILE,
                 &Self::source(Self::BASE_ARGUMENTS, Self::BASE_LINES),

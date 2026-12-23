@@ -49,6 +49,21 @@ impl<'a> Git<'a> {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
 
+    pub fn trailers_since(&self, key: &str, base: &str) -> Result<String, TaskFailure> {
+        let format = format!("--format=%(trailers:key={key},valueonly)");
+        let log = self.succeed(&["log", &format, &format!("{base}..HEAD")])?;
+        Ok(String::from_utf8_lossy(&log).into_owned())
+    }
+
+    pub fn file_at(&self, revision: &str, file: &str) -> Result<Option<String>, TaskFailure> {
+        let listed = self.succeed(&["ls-tree", "--name-only", revision, "--", file])?;
+        if listed.is_empty() {
+            return Ok(None);
+        }
+        let text = self.succeed(&["show", &format!("{revision}:{file}")])?;
+        Ok(Some(String::from_utf8_lossy(&text).into_owned()))
+    }
+
     fn standard_output(output: Output, arguments: &[&str]) -> Result<Vec<u8>, TaskFailure> {
         if output.status.success() {
             Ok(output.stdout)

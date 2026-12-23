@@ -26,6 +26,10 @@ mod git;
 mod instrumented_tests;
 mod language;
 mod lcov;
+mod limit_approvals;
+mod limit_constants;
+mod limit_guard;
+mod loosened_limit;
 mod outlook;
 mod parsed_source;
 mod prepush;
@@ -84,19 +88,19 @@ enum Task {
     )]
     Agree(AgreeTask),
     #[command(
-        about = "Run the tests with coverage, then check the coverage floor, the CRAP limit, the README badge and the emitted Rust's lints"
+        about = "Run the tests with coverage, then check the coverage floor, the CRAP limit, the README badge and the emitted Rust's lints, and refuse a loosened floor or limit without its `Limit-Raised:` trailer"
     )]
     Coverage(CoverageTask),
     #[command(
-        about = "Check that no Rust file over the production line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject"
+        about = "Check that no Rust file over the production line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no commit raised the limit without a `Limit-Raised:` trailer"
     )]
     FileSizes(RatchetTask),
     #[command(
-        about = "Check that no type, function or module over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject"
+        about = "Check that no type, function or module over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no commit raised a limit without a `Limit-Raised:` trailer"
     )]
     DesignRules(RatchetTask),
     #[command(
-        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes and design rules"
+        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and raised limits"
     )]
     Prepush(PrepushTask),
     #[command(
@@ -127,7 +131,10 @@ struct RatchetTask {
 }
 
 #[derive(Args)]
+#[command(args_conflicts_with_subcommands = true)]
 struct CoverageTask {
+    #[command(flatten)]
+    base: BaseRevision,
     #[command(subcommand)]
     part: Option<CoveragePart>,
 }
@@ -136,10 +143,18 @@ struct CoverageTask {
 enum CoveragePart {
     #[command(about = "Run one shard of the tests with coverage and write its report")]
     Shard { shard: TestShard },
-    #[command(about = "Check the floor, the CRAP limit and the badge against the shards' reports")]
-    Gate,
+    #[command(
+        about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened floor or limit without its `Limit-Raised:` trailer"
+    )]
+    Gate(CoverageGateTask),
     #[command(about = "Check the emitted Rust's lints")]
     EmittedLints,
+}
+
+#[derive(Args)]
+struct CoverageGateTask {
+    #[command(flatten)]
+    base: BaseRevision,
 }
 
 impl RatchetTask {
@@ -166,9 +181,11 @@ impl CoverageTask {
     fn attempt(self, workspace_root: &Path) -> Result<ExitCode, TaskFailure> {
         let gate = QualityGate::new(workspace_root);
         match self.part {
-            None => gate.run(),
+            None => gate.run(&self.base.fork_point(workspace_root)?),
             Some(CoveragePart::Shard { shard }) => Self::run_shard(workspace_root, shard),
-            Some(CoveragePart::Gate) => gate.run_on_shards(),
+            Some(CoveragePart::Gate(task)) => {
+                gate.run_on_shards(&task.base.fork_point(workspace_root)?)
+            }
             Some(CoveragePart::EmittedLints) => gate.run_emitted_lints(),
         }
     }
@@ -209,18 +226,15 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use clap::Parser;
 
-    use super::{BaseRevision, CoveragePart, CoverageTask, Task, Tasks};
+    use super::{BaseRevision, CoveragePart, CoverageTask, QualityGate, Task, Tasks};
+    use crate::temporary_repository::TemporaryRepository;
     use crate::test_shard::TestShard;
 
     struct CommandLine;
 
     impl CommandLine {
-        const WORKSPACE_THAT_IS_A_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
-
         fn coverage(arguments: &[&str]) -> CoverageTask {
             let command_line = [&["xtask", "coverage"], arguments].concat();
             match Tasks::try_parse_from(command_line)
@@ -236,9 +250,13 @@ mod tests {
             Self::coverage(arguments).part
         }
 
-        fn failure_in_file_workspace(arguments: &[&str]) -> String {
-            match Self::coverage(arguments).attempt(Path::new(Self::WORKSPACE_THAT_IS_A_FILE)) {
-                Ok(_) => panic!("the task finished in a workspace that is a file"),
+        fn failure_without_target_directory(name: &str, arguments: &[&str]) -> String {
+            let repository = TemporaryRepository::initialized(name);
+            repository.write(QualityGate::FILE, "const MAXIMUM_CRAP: f64 = 8.0;\n");
+            repository.write("target", "a file where the target directory belongs");
+            repository.commit_all();
+            match Self::coverage(arguments).attempt(repository.root()) {
+                Ok(_) => panic!("the task finished without a target directory"),
                 Err(failure) => failure.to_string(),
             }
         }
@@ -312,13 +330,17 @@ mod tests {
 
     #[test]
     fn coverage_alone_writes_the_single_report_first() {
-        let failure = CommandLine::failure_in_file_workspace(&[]);
+        let failure =
+            CommandLine::failure_without_target_directory("coverage-alone", &["--base", "HEAD"]);
         assert!(failure.contains("target/coverage`"), "{failure}");
     }
 
     #[test]
     fn coverage_gate_reads_the_shard_reports_first() {
-        let failure = CommandLine::failure_in_file_workspace(&["gate"]);
+        let failure = CommandLine::failure_without_target_directory(
+            "coverage-gate",
+            &["gate", "--base", "HEAD"],
+        );
         assert!(failure.contains("shards/"), "{failure}");
     }
 
@@ -336,7 +358,7 @@ mod tests {
     fn coverage_gate_judges_the_shards() {
         assert!(matches!(
             CommandLine::coverage_part(&["gate"]),
-            Some(CoveragePart::Gate)
+            Some(CoveragePart::Gate(_))
         ));
     }
 

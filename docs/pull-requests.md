@@ -78,11 +78,28 @@ If the base commit is a release commit with no saved counts, the job looks for i
 - it was within the limit at the merge base
 - it did not exist at the merge base
 
-**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
+**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
 
 A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request lets the subject pass. One trailer MAY list several subjects of one limit. The step's message names `<limit>` and gives the trailer line. If the step fails on a subject, stop and report the subject to the project owner. NEVER add a `Rise-Accepted:` trailer before the project owner approves the rise.
 
-**NEVER squash-merge a pull request whose `Rise-Accepted:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the rise.
+**CI compares each quality limit with its value at the merge base.** `AGENTS.md` defines a quality limit. A quality limit fails in each of these cases:
+
+- it is a maximum that rose
+- it is a minimum that fell
+- its constant is gone, which includes a renamed constant
+- its file did not exist at the merge base, and git detects no rename to that file
+
+**Each of these checks compares the quality limits of one file:**
+
+| CI step | Command | File |
+| --- | --- | --- |
+| `Design rules` | `cargo xtask design-rules` | `xtask/src/design.rs` |
+| `File sizes` | `cargo xtask file-sizes` | `xtask/src/production_lines.rs` |
+| `Check coverage` | `cargo xtask coverage gate` | `xtask/src/gate.rs` |
+
+A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets the change pass. For a file that did not exist at the merge base, the trailer names the path of the file. One trailer MAY list several names. Only the project owner adds a `Limit-Raised:` trailer. If a check refuses a quality limit, restore the limit. If the change needs the looser limit, stop and report the refusal to the project owner. NEVER add a `Limit-Raised:` trailer.
+
+**NEVER squash-merge a pull request whose `Rise-Accepted:` or `Limit-Raised:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the change.
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 

@@ -11,9 +11,7 @@ impl RiseApprovals {
     pub const TRAILER: &str = "Rise-Accepted";
 
     pub fn since(git: &Git, base: &str) -> Result<Self, TaskFailure> {
-        let format = format!("--format=%(trailers:key={},valueonly)", Self::TRAILER);
-        let log = git.succeed(&["log", &format, &format!("{base}..HEAD")])?;
-        Ok(Self::parse(&String::from_utf8_lossy(&log)))
+        Ok(Self::parse(&git.trailers_since(Self::TRAILER, base)?))
     }
 
     pub fn parse(log: &str) -> Self {

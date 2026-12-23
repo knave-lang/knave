@@ -23,6 +23,7 @@ use crate::ratchet::{Limit, Measurement, Unit};
 pub struct DesignRules;
 
 impl DesignRules {
+    pub const FILE: &str = "xtask/src/design.rs";
     const MAXIMUM_METHODS_PER_TYPE: usize = 20;
     const MAXIMUM_NON_PRIVATE_METHODS_PER_TYPE: usize = 7;
     const MAXIMUM_FIELDS_PER_STRUCT: usize = 10;
@@ -162,6 +163,10 @@ impl DesignRules {
 }
 
 impl Census for DesignRules {
+    fn limits_file(&self) -> &'static str {
+        Self::FILE
+    }
+
     fn measure(&self, root: &Path) -> Result<Vec<Measurement>, TaskFailure> {
         let sources = ProductionSources::new(root).parsed()?;
         Ok(Self::measured(&sources).into())

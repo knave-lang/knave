@@ -1,9 +1,9 @@
 use super::plan::EmitPlan;
-use crate::core::{BindingId, BindingKind, VariantInfo};
+use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
 use crate::ownership::UntiedArguments;
 use crate::types::{
-    GenericParam, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern,
-    TypedPatternKind, TypedProgram, TypedStructExpr,
+    GenericParam, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -110,39 +110,49 @@ impl<'r, 'p> PatternReach<'r, 'p> {
     fn carrying_parameters(self, value: &TypedExpr, child: &TypedExpr) -> Option<Vec<usize>> {
         match &value.kind {
             TypedExprKind::Variant(variant, values, order) => {
-                self.variant_parameter(*variant, order.field_of(Self::position_of(values, child)?))
+                let written = Self::position_of(values, child);
+                self.variant_parameter(*variant, written.map(|written| order.field_of(written)))
             }
             TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                let values = fields.iter().map(|(_, field)| field);
-                let label = &fields[Self::position_of(values, child)?].0;
-                self.field_parameter(*owner, &label.name)
+                self.field_parameter(*owner, fields, child)
             }
             TypedExprKind::Call(callee, arguments) => {
-                let values = arguments.iter().map(|argument| &argument.value);
-                self.called_parameters(callee, Self::position_of(values, child)?)
+                self.called_parameters(callee, arguments, child)
             }
             _ => None,
         }
     }
 
-    fn variant_parameter(self, variant: BindingId, field: usize) -> Option<Vec<usize>> {
-        let parameter = self.variant_parts(variant)?.parameter_of(field)?;
+    fn variant_parameter(self, variant: BindingId, field: Option<usize>) -> Option<Vec<usize>> {
+        let parameter = self.variant_parts(variant)?.parameter_of(field?)?;
         Some(vec![parameter])
     }
 
-    fn field_parameter(self, owner: BindingId, label: &str) -> Option<Vec<usize>> {
+    fn field_parameter(
+        self,
+        owner: BindingId,
+        fields: &[(FieldLabel, TypedExpr)],
+        child: &TypedExpr,
+    ) -> Option<Vec<usize>> {
+        let (label, _) = (fields.iter()).find(|(_, value)| std::ptr::eq(value, child))?;
         let definition = self.program.declarations.types().structs().get(owner)?;
-        let field = (definition.fields.iter()).position(|(name, _)| name.as_ref() == label)?;
+        let field = (definition.fields.iter()).position(|(name, _)| *name == label.name)?;
         let parameter = self.struct_parts(owner)?.parameter_of(field)?;
         Some(vec![parameter])
     }
 
-    fn called_parameters(self, callee: &TypedExpr, position: usize) -> Option<Vec<usize>> {
+    fn called_parameters(
+        self,
+        callee: &TypedExpr,
+        arguments: &[TypedArgument],
+        child: &TypedExpr,
+    ) -> Option<Vec<usize>> {
         let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = &callee.kind else {
             return None;
         };
+        let values = arguments.iter().map(|argument| &argument.value);
         let scheme = &self.plan.definition(*callee)?.scheme;
-        UntiedArguments::result_parts_that_carry(scheme, position)
+        UntiedArguments::result_parts_that_carry(scheme, Self::position_of(values, child)?)
     }
 
     fn position_of<'e>(

@@ -437,6 +437,15 @@ impl Unifier {
     }
 }
 
+impl From<Rc<ProjectionTable>> for Unifier {
+    fn from(projections: Rc<ProjectionTable>) -> Self {
+        Self {
+            projections,
+            ..Self::default()
+        }
+    }
+}
+
 impl LinkSources for Unifier {
     fn variable_bounds(&self) -> impl Iterator<Item = (Type, &Bound)> {
         let variables = self.vars.iter().enumerate();
@@ -465,9 +474,13 @@ impl ResultReopening for Unifier {
         };
         let reopened = self.fresh_literal(literal);
         if let Type::Var(var) = reopened {
-            self.vars[var.index()].defaulted_result = Some(DefaultedResult { function, default });
+            self.note_defaulted_result(var, DefaultedResult { function, default });
         }
         Type::Function(kind, parameters, Box::new(reopened))
+    }
+
+    fn note_defaulted_result(&mut self, var: TypeVar, result: DefaultedResult) {
+        self.vars[var.index()].defaulted_result = Some(result);
     }
 
     fn defaulted_result(&self, var: TypeVar) -> Option<DefaultedResult> {

@@ -1,0 +1,26 @@
+(defstruct point
+  :x f64
+  :y f64)
+
+(defenum shape
+  (circle f64)
+  dot)
+
+(defstruct (holder a)
+  :item a)
+
+(rust-trait plus "std::ops::Add"
+  (with (ref point) point)
+  (with shape shape)
+  (with (ref shape) shape)
+  (with (pair i64 (vec point)) i64)
+  (with (option i64) point)
+  (where (a) (with (holder a) a))
+  (where (a)
+    (with (vec a) (pair a point))))
+
+(rust-trait copied "std::clone::Clone"
+  (vec point)
+  (box shape))
+
+(defn main () (do))

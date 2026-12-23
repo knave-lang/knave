@@ -12,7 +12,9 @@ mod open_item_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 mod result_literal_default_problems;
+mod trait_claim_problems;
 mod trait_needed_by_body;
+mod unsized_argument_problems;
 
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
@@ -27,4 +29,6 @@ pub(super) use mut_borrow_problems::MutBorrowProblems;
 pub(super) use open_item_problems::OpenItemProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;
+pub(super) use trait_claim_problems::TraitClaimProblems;
 pub(super) use trait_needed_by_body::TraitNeededByBody;
+pub(super) use unsized_argument_problems::UnsizedArgumentProblems;

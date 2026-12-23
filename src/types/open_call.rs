@@ -26,8 +26,7 @@ impl<'c> OpenCall<'c> {
     pub(super) const DEFERRING_PASSES_OF_A_COMPONENT: usize = 2;
 
     pub(super) fn new(declarations: &'c Declarations, scheme: &Scheme, span: Span) -> Self {
-        let mut unifier = Unifier::default();
-        unifier.adopt_projections(Rc::clone(declarations.traits().table.projections()));
+        let mut unifier = Unifier::from(Rc::clone(declarations.traits().table.projections()));
         let solved = (scheme.params.iter())
             .map(|param| (param.id, unifier.fresh()))
             .collect();

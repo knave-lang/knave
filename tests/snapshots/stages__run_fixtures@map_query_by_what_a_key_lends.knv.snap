@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/map_query_by_what_a_key_lends.knv
+---
+30
+41
+(some 4)
+(some 4)
+(some 5)
+(some 36)
+(some "stairs")
+(some "lobby")
+none
+(some "attic")
+(some "attic")
+(some "attic")

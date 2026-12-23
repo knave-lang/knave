@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/cannot_infer_value_typed_by_a_later_branch.knv
+---
+error[L0407]: type annotations needed
+ --> check/cannot_infer_value_typed_by_a_later_branch.knv:2:17
+  |
+2 |   (str (if true none (some (vec)))))
+  |                 ^^^^ cannot infer the type `(option (vec _))` of this value
+  |
+help: write the type with `the`, and replace each `_` with a type
+  |
+2 |   (str (if true (the (option (vec _)) none) (some (vec)))))
+  |                 +++++++++++++++++++++     +
+  = note: run `knave doc L0407` for an explanation

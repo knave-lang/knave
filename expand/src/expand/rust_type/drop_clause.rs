@@ -1,5 +1,6 @@
 use super::drop_clause_problems::DropClauseProblems;
-use super::word_clauses::{WordClause, WordClauses};
+use super::word_clause::WordClause;
+use super::word_clauses::WordClauses;
 use crate::core::{ModuleId, RustDrop};
 use crate::diagnostic::Diagnostic;
 use crate::expand::shape::Shape;
@@ -21,10 +22,10 @@ impl DropClause {
     ) -> Result<(Self, Vec<Form>), Diagnostic> {
         let clauses = WordClauses::read(items, RustDrop::CLAUSE, parts);
         let mut clause = Self::default();
-        for written in &clauses.written {
+        for written in clauses.written() {
             clause = Self::stated_by(shape, written)?;
         }
-        Ok((clause, clauses.kept))
+        Ok((clause, clauses.into_kept()))
     }
 
     pub(super) fn stated_in(

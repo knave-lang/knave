@@ -1,13 +1,9 @@
+use super::word_clause::WordClause;
 use crate::reader::Form;
 
 pub(super) struct WordClauses<'f> {
-    pub(super) written: Vec<WordClause<'f>>,
-    pub(super) kept: Vec<Form>,
-}
-
-pub(super) struct WordClause<'f> {
-    pub(super) form: &'f Form,
-    pub(super) word: &'f str,
+    written: Vec<WordClause<'f>>,
+    kept: Vec<Form>,
 }
 
 impl<'f> WordClauses<'f> {
@@ -24,6 +20,14 @@ impl<'f> WordClauses<'f> {
             }
         }
         clauses
+    }
+
+    pub(super) fn written(&self) -> &[WordClause<'f>] {
+        &self.written
+    }
+
+    pub(super) fn into_kept(self) -> Vec<Form> {
+        self.kept
     }
 
     fn word(clause: &'f Form, name: &str) -> Option<&'f str> {

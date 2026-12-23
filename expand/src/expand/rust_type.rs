@@ -2,6 +2,7 @@ mod drop_clause;
 mod drop_clause_problems;
 mod print_format_clause;
 mod stated_clauses;
+mod word_clause;
 mod word_clauses;
 
 use std::rc::Rc;
@@ -35,7 +36,7 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         let shape = self.definition_shape(DefinitionForm::RustType, form);
         let stated = StatedClauses::split(&shape, self.current_module, &self.modules)?;
-        let items = stated.items.as_slice();
+        let items = stated.items();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
         let (head, unsized_parameters) = Self::mark_unsized_parameters(&items[1]);
@@ -65,8 +66,8 @@ impl Expander<'_> {
                 unsized_parameters,
                 template: Rc::new(template),
                 clauses,
-                format: stated.format,
-                drop: stated.drop,
+                format: stated.format(),
+                drop: stated.drop(),
             }),
             span: form.span(),
             hidden: false,

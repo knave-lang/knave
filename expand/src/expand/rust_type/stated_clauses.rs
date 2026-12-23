@@ -7,9 +7,9 @@ use crate::modules::ModuleRegistry;
 use crate::reader::Form;
 
 pub(super) struct StatedClauses {
-    pub(super) format: PrintFormat,
-    pub(super) drop: RustDrop,
-    pub(super) items: Vec<Form>,
+    format: PrintFormat,
+    drop: RustDrop,
+    items: Vec<Form>,
 }
 
 impl StatedClauses {
@@ -28,5 +28,17 @@ impl StatedClauses {
             drop,
             items,
         })
+    }
+
+    pub(super) fn format(&self) -> PrintFormat {
+        self.format
+    }
+
+    pub(super) fn drop(&self) -> RustDrop {
+        self.drop
+    }
+
+    pub(super) fn items(&self) -> &[Form] {
+        &self.items
     }
 }

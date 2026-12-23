@@ -1,4 +1,5 @@
-use super::word_clauses::{WordClause, WordClauses};
+use super::word_clause::WordClause;
+use super::word_clauses::WordClauses;
 use crate::core::PrintFormat;
 use crate::diagnostic::Diagnostic;
 use crate::expand::shape::Shape;
@@ -16,10 +17,10 @@ impl PrintFormatClause {
         let items = shape.at_least(parts)?;
         let clauses = WordClauses::read(items, PrintFormat::CLAUSE, parts);
         let mut format = PrintFormat::default();
-        for written in &clauses.written {
+        for written in clauses.written() {
             format = Self::stated_by(shape, written)?;
         }
-        Ok((format, clauses.kept))
+        Ok((format, clauses.into_kept()))
     }
 
     fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<PrintFormat, Diagnostic> {

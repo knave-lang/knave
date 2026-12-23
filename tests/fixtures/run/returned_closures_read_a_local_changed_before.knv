@@ -1,0 +1,30 @@
+(defn increment! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn by-a-closure-that-reads-a-borrow ((label (ref str)) x)
+  (let (count 1
+        name (str x)
+        bump (fn ()
+               (println label)
+               (set! count (+ count 1)))
+        _ (bump)
+        low (fn () (+ count (len name)))
+        high (fn () (* 2 (len name))))
+    (println label)
+    (fn () (+ (low) (high)))))
+
+(defn in-a-loop-that-binds-a-borrow (x)
+  (let (other 1
+        count 1
+        name (str x))
+    (loop ((cell (mut int)) (mut other)
+           i 0)
+      (set! count (+ count 1))
+      (let (low (fn () (+ count (len name)))
+            high (fn () (* 2 (len name))))
+        (increment! cell)
+        (fn () (+ (low) (high)))))))
+
+(defn main ()
+  (println ((by-a-closure-that-reads-a-borrow "label" "abc")))
+  (println ((in-a-loop-that-binds-a-borrow "abc"))))

@@ -1,0 +1,87 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defenum label (only string int))
+
+(defenum wrap (only int string))
+
+(defn part-of-the-only-variant (p)
+  (let (c (label/only (str p) 3)
+        known (fn () (match c ((only "a" n) n) (_ 0))))
+    (println (match c ((only _ n) n)))
+    known))
+
+(defn number-of-the-only-variant (p)
+  (let (c (wrap/only 3 (str p))
+        known (fn () (match c ((only 3 _) 1) (_ 0))))
+    (println (match c ((only _ text) (len text))))
+    known))
+
+(defn number-in-a-pair ((p (pair int string)))
+  (let (known (fn () (match p ((pair 1 _) 10) (_ 20))))
+    (println (second p))
+    known))
+
+(defn option-in-a-pair ((p (pair (option int) string)))
+  (let (known (fn ()
+                (match p ((pair (some n) _) n) (_ 20))))
+    (println (second p))
+    known))
+
+(defn text-in-a-pair ((p (pair string string)))
+  (let (known (fn ()
+                (match p ((pair "a" _) 10) (_ 20))))
+    (println (second p))
+    (println (match p ((pair _ "ab") 1) (_ 2)))
+    known))
+
+(defn nested-pair ((p (pair string (pair int string))))
+  (let (known (fn ()
+                (match p
+                  ((pair _ (pair 1 _)) 10)
+                  (_ 20))))
+    (println (first p))
+    (println (second (second p)))
+    known))
+
+(defn struct-in-a-pair ((p (pair car string)))
+  (let (known (fn ()
+                (match p
+                  ((pair (car :year 3) _) 10)
+                  (_ 20))))
+    (println (:make (first p)))
+    (println (second p))
+    known))
+
+(defn pair-that-a-later-match-takes ((p (pair int string)))
+  (let (known (fn () (match p ((pair 1 _) 10) (_ 20))))
+    (println (match p ((pair _ text) text)))
+    known))
+
+(defn part-of-a-pair-part ((p (pair (pair string int) string)))
+  (let (known (fn ()
+                (match (first p)
+                  ((pair "x" _) 10)
+                  (_ 20))))
+    (println (match (first p) ((pair _ n) n)))
+    (println (second p))
+    known))
+
+(defn two-helpers ((p (pair int string)))
+  (let (known (fn () (match p ((pair 1 _) 10) (_ 20)))
+        size (fn () (len (second p))))
+    (fn () (+ (known) (size)))))
+
+(defn main ()
+  (println ((part-of-the-only-variant "a")))
+  (println ((number-of-the-only-variant "ab")))
+  (println ((number-in-a-pair (pair 1 (str "ab")))))
+  (println ((option-in-a-pair (pair (some 3) (str "ab")))))
+  (println ((text-in-a-pair (pair (str "a") (str "ab")))))
+  (println ((nested-pair (pair (str "a") (pair 1 (str "ab"))))))
+  (println ((struct-in-a-pair (pair (->car :make (str "a") :year 3)
+                                    (str "ab")))))
+  (println ((pair-that-a-later-match-takes (pair 1 (str "ab")))))
+  (println ((part-of-a-pair-part (pair (pair (str "x") 1) (str "ab")))))
+  (println ((two-helpers (pair 1 (str "ab"))))))

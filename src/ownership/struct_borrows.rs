@@ -24,7 +24,7 @@ impl<'a> StructBorrows<'a> {
     ) -> Self {
         Self {
             program,
-            parts: StoredParts::new(program.declarations.types().structs()),
+            parts: StoredParts::new(program.declarations.types()),
             lenders,
             references: FxHashSet::from_iter([parameter]),
             holders: FxHashSet::from_iter([parameter]),

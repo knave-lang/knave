@@ -73,6 +73,7 @@ mod walked;
 
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;
+pub use borrow_holding_types::BorrowHoldingTypes;
 pub use borrow_origin::BorrowOrigin;
 pub use capture_uses::CaptureUses;
 pub use held_value::{HeldRole, HeldValue};

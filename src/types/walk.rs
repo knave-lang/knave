@@ -375,6 +375,14 @@ impl TypedControl {
 }
 
 impl TypedBlock {
+    pub fn let_bindings(&self) -> LetBindings<'_> {
+        let mut bindings = LetBindings {
+            pending: Vec::new(),
+        };
+        bindings.visit_block(self);
+        bindings
+    }
+
     pub fn contains_try(&self) -> bool {
         self.expressions().any(Self::expression_contains_try)
     }
@@ -454,7 +462,7 @@ impl TypedBodyItem {
         }
     }
 
-    fn expr_mut(&mut self) -> &mut TypedExpr {
+    pub fn expr_mut(&mut self) -> &mut TypedExpr {
         match self {
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
         }

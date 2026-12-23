@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_with_two_names_that_moves_its_capture_called_twice.knv
+---
+error[L0501]: use of moved value `same`
+ --> check/closure_with_two_names_that_moves_its_capture_called_twice.knv:6:15
+  |
+5 |     (println (same))
+  |               ---- value moved here
+6 |     (println (same))))
+  |               ^^^^ value used here after it moved
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

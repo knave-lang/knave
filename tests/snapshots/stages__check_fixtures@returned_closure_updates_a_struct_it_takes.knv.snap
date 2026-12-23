@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_updates_a_struct_it_takes.knv
+---
+error[L0501]: use of moved value `(:make c)`
+ --> check/returned_closure_updates_a_struct_it_takes.knv:8:28
+  |
+7 |         size (fn () (len (:make c)))
+  |                          --------- value moved here
+8 |         next (fn () (assoc c :year 2020)))
+  |                            ^ value used here after it moved
+  |
+  = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `(:make c)` when it is made
+  = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

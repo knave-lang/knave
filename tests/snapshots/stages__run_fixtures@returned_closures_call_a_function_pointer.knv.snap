@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_call_a_function_pointer.knv
+---
+3
+12
+122
+3
+12
+2
+8
+3
+12
+3
+12
+3
+12
+2
+8
+3
+12
+3
+12
+7
+3
+12
+2
+8
+abc
+2
+8
+88

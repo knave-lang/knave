@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closures_take_a_field_set_later.knv
+---
+Leaf
+3
+Leaf
+new
+3
+Leaf
+3
+7

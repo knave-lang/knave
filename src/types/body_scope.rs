@@ -35,7 +35,7 @@ impl BodyScope {
         self.frame = enclosing;
     }
 
-    pub(super) fn enclosing(&self) -> Option<Span> {
+    pub(super) fn innermost_span(&self) -> Option<Span> {
         self.inferring.innermost()
     }
 }

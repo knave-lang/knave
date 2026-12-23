@@ -358,7 +358,7 @@ impl TypeChecker {
             bindings: &self.bindings,
             generics: self.generics.params(),
             collected: &self.collected,
-            enclosing: self.scope.enclosing(),
+            enclosing: self.scope.innermost_span(),
         };
         (
             tables,
@@ -399,7 +399,7 @@ impl TypeChecker {
             bindings: &self.bindings,
             generics: self.generics.params(),
             collected: &self.collected,
-            enclosing: self.scope.enclosing(),
+            enclosing: self.scope.innermost_span(),
         }
     }
 

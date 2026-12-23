@@ -11,5 +11,5 @@ error[L0520]: `makes` keeps a borrow of a closure's argument
    |          |
    |          the closure borrows this argument only while it runs
    |
-   = help: store a copy with `(clone ...)`, so `makes` owns its values
+   = help: store an owned copy, with `(str ...)` for text or `(clone ...)` for another value, so `makes` owns its values
    = note: run `knave doc L0520` for an explanation

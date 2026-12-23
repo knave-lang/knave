@@ -77,7 +77,7 @@ impl<'b> OutlivedValueProblems<'b> {
             "the closure borrows this argument only while it runs",
         ))
         .with_help(format!(
-            "store a copy with `(clone ...)`, so {keeper} owns its values"
+            "store an owned copy, with `(str ...)` for text or `(clone ...)` for another value, so {keeper} owns its values"
         ))
     }
 

@@ -83,13 +83,17 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
                 self.value(reference, ReferenceLayers::beneath(depth, 1))
             }
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.field(value, depth),
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).any(|result| self.value(result, depth))
-            }
-            _ => match PassedCall::of(value) {
-                Some(call) => self.call(call, depth),
-                None => (value.children().into_iter()).any(|child| self.value(child, depth)),
+            _ => match self.borrows.values.chosen_values(value) {
+                Some(chosen) => (chosen.into_iter()).any(|value| self.value(value, depth)),
+                None => self.call_or_parts(value, depth),
             },
+        }
+    }
+
+    fn call_or_parts(&mut self, value: &'e TypedExpr, depth: usize) -> bool {
+        match PassedCall::of(value) {
+            Some(call) => self.call(call, depth),
+            None => (value.children().into_iter()).any(|child| self.value(child, depth)),
         }
     }
 
@@ -108,9 +112,6 @@ impl<'s, 'e> ShortBorrows<'s, 'e> {
 
     fn call(&mut self, call: PassedCall<'e>, depth: usize) -> bool {
         match &call.callee.kind {
-            TypedExprKind::Fn(repeated) => {
-                (repeated.body.tail()).is_some_and(|tail| self.value(tail, depth))
-            }
             TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.local(*closure, depth),
             _ => {
                 let borrowing = self.borrows.calls.held_by_result(call, depth);

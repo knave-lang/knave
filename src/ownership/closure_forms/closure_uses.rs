@@ -2,8 +2,8 @@ use super::call_borrows::CallBorrows;
 use crate::core::FieldLabel;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, ReturnedValues, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 
 pub(super) enum ClosureUse<'e> {
@@ -18,14 +18,20 @@ pub(super) enum ClosureUse<'e> {
 pub(super) struct ClosureUses<'c, 'e> {
     aliases: &'c LetAliases<'e>,
     calls: &'c CallBorrows<'e>,
+    values: &'c ReturnedValues<'e>,
     uses: Vec<ClosureUse<'e>>,
 }
 
 impl<'c, 'e> ClosureUses<'c, 'e> {
-    pub(super) fn new(aliases: &'c LetAliases<'e>, calls: &'c CallBorrows<'e>) -> Self {
+    pub(super) fn new(
+        aliases: &'c LetAliases<'e>,
+        calls: &'c CallBorrows<'e>,
+        values: &'c ReturnedValues<'e>,
+    ) -> Self {
         Self {
             aliases,
             calls,
+            values,
             uses: Vec::new(),
         }
     }
@@ -39,14 +45,9 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
     }
 
     fn returned(&mut self, value: &'e TypedExpr) {
-        if let TypedExprKind::Control(control) = &value.kind {
-            for result in control.results() {
-                self.returned(result);
-            }
-            return;
-        }
-        let closure = self.closure(value);
-        self.uses.extend(closure.map(ClosureUse::Returned));
+        let values = self.values.of_value(value).into_iter();
+        let closures: Vec<_> = values.filter_map(|value| self.closure(value)).collect();
+        (self.uses).extend(closures.into_iter().map(ClosureUse::Returned));
     }
 
     fn closure(&self, value: &'e TypedExpr) -> Option<&'e TypedLambda> {

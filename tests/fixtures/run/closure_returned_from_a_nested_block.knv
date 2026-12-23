@@ -14,8 +14,22 @@
       (local same (fn ((s (ref str))) s))
       same)))
 
+(defn from-an-applied-function ()
+  ((fn ()
+     (println "applied")
+     (local same (fn ((s (ref str))) s))
+     same)))
+
+(defn from-a-loop ()
+  (loop (turns 0)
+    (println turns)
+    (local same (fn ((s (ref str))) s))
+    same))
+
 (defn main ()
   (local own (str "Leaf"))
   (println ((from-a-let) (as-str own)))
   (println ((from-a-do) (as-str own)))
-  (println ((from-a-do-in-a-let) (as-str own))))
+  (println ((from-a-do-in-a-let) (as-str own)))
+  (println ((from-an-applied-function) (as-str own)))
+  (println ((from-a-loop) (as-str own))))

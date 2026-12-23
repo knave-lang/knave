@@ -16,8 +16,8 @@ use super::regions::LendingClosures;
 use super::signatures::SharedParameters;
 use crate::core::BindingId;
 use crate::types::{
-    ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, TypedDefinition,
-    TypedExprKind, TypedLambda, TypedProgram,
+    ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, ReturnedValues,
+    TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
 use borrow_sources::BorrowSources;
 use call_borrows::CallBorrows;
@@ -62,6 +62,7 @@ impl ClosureFormChoice<'_> {
         let borrows = DefinitionBorrows {
             sources: BorrowSources::in_definition(&definition.value),
             calls: &self.calls,
+            values: ReturnedValues::new(self.program),
             layers: ReferenceLayers::new(self.program),
             constants: PromotedConstants::new(self.program),
             shares_a_lifetime: !enclosing.is_empty(),
@@ -70,7 +71,8 @@ impl ClosureFormChoice<'_> {
                 .chain(self.lending_in(&aliases))
                 .collect(),
         };
-        let mut uses = ClosureUses::new(&aliases, &self.calls).in_definition(definition);
+        let mut uses =
+            ClosureUses::new(&aliases, &self.calls, &borrows.values).in_definition(definition);
         uses.extend(self.mixing_lifetimes(&aliases));
         let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses).settled();
         if !refused.is_empty() {

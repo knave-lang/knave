@@ -4,11 +4,12 @@ use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
 use super::lent_at_every_layer::LentAtEveryLayer;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{TypedBinder, TypedLambda};
+use crate::types::{Type, TypedBinder, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub struct KnownClosure<'w> {
     pub lambda: &'w TypedLambda,
+    pub ty: &'w Type,
     pub parameters: ParameterLifetimes,
 }
 
@@ -23,7 +24,7 @@ impl KnownClosure<'_> {
         match self.parameters {
             ParameterLifetimes::Separate => Holdings::default(),
             ParameterLifetimes::Shared => ties
-                .parameters_reaching_the_result(self.lambda)
+                .closure_parameters_reaching_the_result(self.lambda, self.ty)
                 .map(|parameter| Holdings::from(HeldValue::of(parameter)))
                 .fold(Holdings::default(), Holdings::merged),
         }

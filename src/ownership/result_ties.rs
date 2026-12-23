@@ -6,9 +6,9 @@ use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, Pipelines, Regions, ResultRegions, TemplateTies,
-    Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, LifetimeTies, ParameterRole, Pipelines, RecordedClosures, Regions,
+    ResultRegions, TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -133,13 +133,16 @@ impl<'p> ResultTies<'p> {
         TemplateTies::new(&lent, &[])
     }
 
-    pub fn parameters_reaching_the_result(
+    pub fn closure_parameters_reaching_the_result(
         &self,
         lambda: &TypedLambda,
+        closure_type: &Type,
     ) -> impl Iterator<Item = BindingId> {
-        self.regions()
-            .of(ParameterRole::FlowsToResult, lambda)
+        RecordedClosures::new(self.program)
+            .includes(closure_type)
+            .then(|| self.regions().of(ParameterRole::FlowsToResult, lambda))
             .into_iter()
+            .flatten()
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

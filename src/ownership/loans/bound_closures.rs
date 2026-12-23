@@ -20,6 +20,7 @@ impl<'w> BoundClosures<'w> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => Some(vec![KnownClosure {
                 lambda,
+                ty: &value.ty,
                 parameters: ParameterLifetimes::Separate,
             }]),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.closures.get(binding).cloned(),

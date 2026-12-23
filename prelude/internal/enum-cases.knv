@@ -87,8 +87,14 @@
 
 (def defines?
   (fn (form definition)
-    (if (headed-by? form "enum")
+    (if (names-an-enum? form)
       (value-eq (enum-definition-of form) definition)
+      false)))
+
+(def names-an-enum?
+  (fn (form)
+    (if (headed-by? form "enum")
+      (number-lt 1 (len form))
       false)))
 
 (def enum-definition-of

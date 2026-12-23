@@ -57,6 +57,20 @@
 
 (expands-once ticket)
 
+(defmacro enum (& _forms)
+  (template (do)))
+
+(defmacro after-short-enums (name)
+  (template (do
+              (enum)
+              (enum ())
+              (enum bare)
+              (enum bare (rust))
+              (enum bare ())
+              (defenum (unquote name) (held int)))))
+
+(after-short-enums crate-count)
+
 (defn main ()
   (println (len (cases shape)))
   (println (len (cases lamp)))
@@ -65,4 +79,5 @@
   (println (len (cases box-of)))
   (println (len (cases shelf)))
   (println (len (cases token)))
-  (println (len (cases ticket))))
+  (println (len (cases ticket)))
+  (println (len (cases crate-count))))

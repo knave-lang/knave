@@ -25,12 +25,12 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     ) -> Holdings {
         match tie {
             PositionTie::Lent | PositionTie::LentOutermost | PositionTie::Held => match returned {
-                Some(returned) => self.changed(passed.all(), returned),
-                None => passed.all(),
+                Some(returned) => self.changed(passed.into_all(), returned),
+                None => passed.into_all(),
             },
             PositionTie::HeldBeneath => match returned {
                 Some(returned) => self.changed(
-                    passed.held().clone(),
+                    passed.into_held(),
                     ReturnedFrom {
                         unnamed: UnnamedLoans::KeptBeneath,
                         ..returned
@@ -39,7 +39,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
                 None => passed.held().referent(),
             },
             PositionTie::HeldThroughCallbacks => {
-                let source = passed.all();
+                let source = passed.into_all();
                 let held_by_items = source.clone().narrowed(KeptCaptures::Nothing);
                 let items = self.items.of(&held_by_items, self.changes);
                 Holdings::from(LazyItems { source, items })

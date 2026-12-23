@@ -5,6 +5,7 @@ use super::lending::Lending;
 use super::loan_depth::LoanDepth;
 use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
+use super::passed_holdings::PassedHoldings;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::probed_value::{ProbedLayer, ProbedValue};
@@ -67,10 +68,9 @@ impl<'l, 'w> Lender<'l, 'w> {
         self.graph.access(self.point, access);
     }
 
-    pub fn receive(&mut self, passed: &Holdings, span: Span) {
+    pub fn receive(&mut self, passed: &PassedHoldings, span: Span) {
         let point = self.point;
-        self.graph
-            .receive(point, passed.loans().map(|(_, loan)| loan));
+        self.graph.receive(point, passed.loans());
         for value in passed.values() {
             self.graph.using(point, value.binding(), span);
         }

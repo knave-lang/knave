@@ -1,4 +1,6 @@
+use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::loan_id::LoanId;
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -26,9 +28,26 @@ impl PassedHoldings {
     }
 
     pub fn is_empty(&self) -> bool {
-        [&self.held, &self.lent]
-            .into_iter()
-            .all(|held| held.loans().next().is_none() && held.values().next().is_none())
+        self.loans().next().is_none() && self.values().next().is_none()
+    }
+
+    pub fn loans(&self) -> impl Iterator<Item = LoanId> + '_ {
+        self.held
+            .loans()
+            .chain(self.lent.loans())
+            .map(|(_, loan)| loan)
+    }
+
+    pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
+        self.held.values().chain(self.lent.values())
+    }
+
+    pub fn into_held(self) -> Holdings {
+        self.held
+    }
+
+    pub fn into_all(self) -> Holdings {
+        self.held.merged(self.lent)
     }
 
     pub fn all(&self) -> Holdings {

@@ -13,6 +13,10 @@ impl LoanLayers {
         self.loans.insert((layer, loan));
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.loans.is_empty()
+    }
+
     pub fn holds(&self, layer: LoanLayer, loan: LoanId) -> bool {
         self.loans.contains(&(layer, loan))
     }

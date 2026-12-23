@@ -111,6 +111,7 @@ mod read_from;
 mod recorded_loan;
 mod remembered_reads;
 mod result_loans;
+mod returned;
 mod returned_from;
 mod returned_holdings;
 mod shape_id;

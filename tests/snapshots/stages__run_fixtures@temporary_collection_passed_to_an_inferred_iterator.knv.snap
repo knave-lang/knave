@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/temporary_collection_passed_to_an_inferred_iterator.knv
+---
+a

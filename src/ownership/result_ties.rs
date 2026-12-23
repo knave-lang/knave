@@ -7,8 +7,8 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, LifetimeTies, ParameterRole, Pipelines, RecordedClosures, Regions,
-    ResultRegions, TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedProgram,
+    ResultRegions, SyntheticTemplate, TemplateTies, Type, TypeLifetimes, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -88,6 +88,14 @@ impl<'p> ResultTies<'p> {
                 .map(|scheme| &scheme.body),
             _ => Some(&self.definitions.called_definition(callee)?.value.ty),
         }
+    }
+
+    pub fn copies_the_items(&self, callee: &TypedExpr) -> bool {
+        matches!(
+            &callee.kind,
+            TypedExprKind::Leaf(TypedLeaf::Rust(template))
+                if SyntheticTemplate::ITERATE_COPIED.wrote(template)
+        )
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {

@@ -6,6 +6,7 @@ use super::item_reads::ItemReads;
 use super::layer_changes::LayerChanges;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::returned::Returned;
 use super::returned_from::{ResultHolder, ReturnedFrom, UnnamedLoans};
 use super::returned_holdings::ReturnedHoldings;
 use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
@@ -55,14 +56,26 @@ impl<'c, 'w> CallResult<'c, 'w> {
             .enumerate()
             .filter_map(|(position, passed)| {
                 let tie = self.tie_at(position)?;
-                let lent = if passed.is_empty() {
-                    None
+                let part = if passed.is_empty() {
+                    Returned::Whole
                 } else {
-                    self.returned_from(position)
+                    self.returned_part(position)
                 };
-                Some(returned.through(tie, passed, lent))
+                Some(returned.through(tie, passed, part))
             })
             .fold(Holdings::default(), Holdings::merged)
+    }
+
+    fn returned_part(&self, position: usize) -> Returned<'w> {
+        if self
+            .rules
+            .result_ties()
+            .copies_the_items(self.site.callee())
+        {
+            return Returned::CopiedItems;
+        }
+        self.returned_from(position)
+            .map_or(Returned::Whole, Returned::Declared)
     }
 
     fn returned_from(&self, position: usize) -> Option<ReturnedFrom<'w>> {

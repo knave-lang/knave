@@ -1,0 +1,13 @@
+(defn pick ((words (iterator (ref str))))
+  (unwrap (find words
+            (fn (word) (> (len word) 1)))))
+
+(defn from-a-vector (s)
+  (pick (vec "z" (trim s))))
+
+(defn from-a-split (s)
+  (pick (the (vec (ref str))
+             (collect (split s ",")))))
+
+(defn main ()
+  (println (from-a-vector " ab") (from-a-split "a,bc")))

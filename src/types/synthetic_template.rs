@@ -84,11 +84,46 @@ impl SyntheticTemplate {
         Self::ALL.into_iter().find(|template| template.text == text)
     }
 
+    pub fn wrote(&self, template: &RustTemplate) -> bool {
+        !template.has_written_type() && *template.template == *self.text
+    }
+
     pub fn text(&self) -> &'static str {
         self.text
     }
 
     pub fn ties(&self) -> TemplateTies {
         TemplateTies::new(self.lifetime, self.held).beneath(self.beneath)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::SyntheticTemplate;
+    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+
+    struct TemplateFixture;
+
+    impl TemplateFixture {
+        fn template(text: &str, kind: TypeExprKind) -> RustTemplate {
+            RustTemplate {
+                template: Rc::from(text),
+                type_expr: TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0)),
+                clauses: Vec::new(),
+            }
+        }
+    }
+
+    #[test]
+    fn the_compiler_wrote_a_template_of_its_text_that_has_no_written_type() {
+        let copied = SyntheticTemplate::ITERATE_COPIED;
+        let typed = TypeExprKind::Primitive(PrimitiveType::I64);
+        let hole = |text| TemplateFixture::template(text, TypeExprKind::Hole);
+        assert!(copied.wrote(&hole(copied.text())));
+        assert!(!copied.wrote(&hole(SyntheticTemplate::ITERATE.text())));
+        assert!(!copied.wrote(&TemplateFixture::template(copied.text(), typed)));
     }
 }

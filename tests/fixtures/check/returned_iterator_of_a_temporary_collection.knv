@@ -1,0 +1,9 @@
+(defn long-words ((words (iterator (ref str))))
+  (filter words
+    (fn (word) (> (len word) 1))))
+
+(defn from-a-temporary (text)
+  (long-words (vec (trim text) "z")))
+
+(defn main ()
+  (println (count (from-a-temporary " ab"))))

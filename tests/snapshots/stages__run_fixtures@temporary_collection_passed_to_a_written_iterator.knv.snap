@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/temporary_collection_passed_to_a_written_iterator.knv
+---
+abbc

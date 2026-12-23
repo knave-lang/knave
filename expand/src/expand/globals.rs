@@ -163,10 +163,6 @@ impl Expander<'_> {
         span: Span,
     ) -> Result<Rc<Expr>, Diagnostic> {
         self.decode_saved_global(binding);
-        if !self.tables.globals.states.contains_key(&binding) {
-            let method = self.tables.bindings.get(binding);
-            return Err(ProgramOnlyProblems::trait_method(method, span));
-        }
         match self
             .tables
             .globals
@@ -190,10 +186,15 @@ impl Expander<'_> {
                     span,
                 ))
             }
-            Some(GlobalState::Lowering) | None => Err(ExpandProblems::compile_time_cycle(
+            Some(GlobalState::Lowering) => Err(ExpandProblems::compile_time_cycle(
                 self.tables.bindings.get(binding).name(),
                 span,
             )),
+            None => {
+                self.tables.globals.states.remove(&binding);
+                let method = self.tables.bindings.get(binding);
+                Err(ProgramOnlyProblems::trait_method(method, span))
+            }
         }
     }
 

@@ -92,7 +92,6 @@ impl<'p> LoanShapes<'p> {
 
     fn lent_at(&self, depth: LoanDepth, ty: &Type) -> Option<LoanShape> {
         match ty {
-            _ if depth == LoanDepth::DEEPEST => None,
             Type::Ref(..) | Type::Mut(..) if depth == LoanDepth::TOP => {
                 Some(LoanShape::reference(ReferenceLoan::Lent, LoanShape::Free))
             }
@@ -195,5 +194,49 @@ impl ShapeDepths<'_, '_> {
             .map(|part| self.shapes.of_part(part, shape))
             .collect();
         self.within_each(&parts, depth)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LoanShapes;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::lent_lifetimes::LentLifetimes;
+    use crate::ownership::loans::lent_positions::LentPositions;
+    use crate::ownership::loans::loan_depth::LoanDepth;
+    use crate::types::Lifetime;
+
+    struct ShapesFixture {
+        source: LambdaSource,
+    }
+
+    impl ShapesFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    "(struct view (text (ref str)))\n(defn main ()\n  (local v (new view (text \"a\")))\n  (println (:text v)))",
+                ),
+            }
+        }
+
+        fn depths_of_a_view_lent_at_every_lifetime(&self) -> Vec<LoanDepth> {
+            let shapes = LoanShapes::new(self.source.program());
+            let every = LentPositions::of_lifetimes(LentLifetimes::Every, Lifetime::Elided);
+            let shape = shapes.of_type(&self.source.binder("v").ty, &every);
+            shapes
+                .layer_of(shape)
+                .into_iter()
+                .flat_map(|layer| layer.depths().depths().collect::<Vec<_>>())
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_loan_in_a_declared_type_lies_only_where_a_field_holds_a_reference() {
+        let fixture = ShapesFixture::new();
+        assert_eq!(
+            fixture.depths_of_a_view_lent_at_every_lifetime(),
+            [LoanDepth::TOP]
+        );
     }
 }

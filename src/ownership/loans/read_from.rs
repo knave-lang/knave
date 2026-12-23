@@ -31,7 +31,6 @@ impl ReadFrom<'_> {
 
     fn read_out_of(&self, shape: &LoanShape, shapes: &LoanShapes<'_>) -> Option<LoanShape> {
         match shape {
-            LoanShape::Free => None,
             LoanShape::Reference(loan, referent) => {
                 let read = self.read_out_of(referent, shapes)?;
                 Some(LoanShape::reference(*loan, read))
@@ -39,7 +38,7 @@ impl ReadFrom<'_> {
             LoanShape::Declared(declared) if declared.owner == self.part.owner => {
                 Some(shapes.of_part(self.part, declared))
             }
-            LoanShape::Declared(declared) => self.read_out_of_each(&declared.arguments, shapes),
+            LoanShape::Free | LoanShape::Declared(_) => None,
             LoanShape::Contained(parts) => self.read_out_of_each(parts, shapes),
         }
     }

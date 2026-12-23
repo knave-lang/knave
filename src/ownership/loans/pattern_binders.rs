@@ -47,14 +47,12 @@ impl<'c, 'w> PatternBinders<'c, 'w> {
         parts: &[DeclaredPart<'w>],
         held: &Holdings,
     ) {
-        for (position, pattern) in patterns.iter().enumerate() {
-            let read = match parts.get(position) {
-                Some(part) => ChangedHoldings::new(held.clone(), self.changes).by(ReadFrom {
-                    part: *part,
-                    absent_references: 0,
-                }),
-                None => held.clone(),
+        for (pattern, part) in patterns.iter().zip(parts) {
+            let change = ReadFrom {
+                part: *part,
+                absent_references: 0,
             };
+            let read = ChangedHoldings::new(held.clone(), self.changes).by(change);
             self.bind(pattern, &read);
         }
     }

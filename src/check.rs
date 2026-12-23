@@ -9,8 +9,8 @@ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, Postpone
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, MainResult, OpenProgram,
-    ParameterBorrows, Pinning, SignatureTrial, SingleInstantiations, Type, TypeChecker,
-    TypedProgram,
+    ParameterBorrows, Pinning, RefusedSignatures, SignatureTrial, SingleInstantiations, Type,
+    TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -18,7 +18,7 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        let mut runs = CheckRuns::<Gate>::new(program, FxHashSet::default());
+        let mut runs = CheckRuns::<Gate>::new(program, RefusedSignatures::default());
         let errors = match runs.typed() {
             Ok(typed) => return MainResult::check(typed),
             Err(errors) => errors,
@@ -33,17 +33,18 @@ impl ProgramChecker {
     fn refused_signatures<Gate: OwnershipGate>(
         runs: &CheckRuns<'_, Gate>,
         errors: &Diagnostics,
-    ) -> FxHashSet<BindingId> {
+    ) -> RefusedSignatures {
         let trial = SignatureTrial::new(runs.program, errors);
-        let suggested =
-            (runs.literal_defaults).schemes_suggested_in(errors, &runs.program.bindings);
-        (suggested.iter())
-            .filter(|(function, scheme)| {
-                trial.adds_an_error(**function, scheme, |signed| {
-                    CheckRuns::<Gate>::new(signed, FxHashSet::default()).errors()
-                })
+        let shown = (runs.literal_defaults).advice_shown_in(errors, &runs.program.bindings);
+        (shown.into_iter())
+            .map(|(place, advice)| {
+                let refused = advice.count_refused(|signature| {
+                    trial.adds_an_error(place.function, signature, |signed| {
+                        CheckRuns::<Gate>::new(signed, RefusedSignatures::default()).errors()
+                    })
+                });
+                (place, refused)
             })
-            .map(|(function, _)| *function)
             .collect()
     }
 
@@ -78,7 +79,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     postponed: PostponedErrors,
     part_moves: Diagnostics,
     pinning: Pinning,
-    refused_signatures: FxHashSet<BindingId>,
+    refused_signatures: RefusedSignatures,
     literal_defaults: LiteralDefaults,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -104,7 +105,7 @@ impl CheckedProgram {
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program, refused_signatures: FxHashSet<BindingId>) -> Self {
+    fn new(program: &'a Program, refused_signatures: RefusedSignatures) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
@@ -342,12 +343,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashSet;
-
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LiteralDefaults, TypedSource};
+    use crate::types::{LiteralDefaults, RefusedSignatures, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -464,7 +463,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program(), FxHashSet::default())
+            CheckRuns::new(self.source.program(), RefusedSignatures::default())
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {
@@ -556,7 +555,7 @@ mod tests {
             runs.literal_defaults = LiteralDefaults::of(
                 open.open_program(),
                 open.open_program(),
-                &FxHashSet::default(),
+                &RefusedSignatures::default(),
             );
             let defaulted = runs.defaulting_run().expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)

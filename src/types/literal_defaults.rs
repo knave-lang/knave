@@ -5,7 +5,9 @@ use super::lazy_literal_flow::LazyLiteralFlow;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
+use super::parameter_place::ParameterPlace;
 use super::problems::{LiteralDefaultProblems, ResultLiteralDefaultProblems};
+use super::refused_signatures::RefusedSignatures;
 use super::result_literal_default::ResultLiteralDefault;
 use super::shown_program::ShownProgram;
 use super::signature_advice::SignatureAdvice;
@@ -20,7 +22,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Help};
 
 #[derive(Clone, Default)]
 pub struct LiteralDefaults {
-    entries: FxHashMap<(BindingId, usize), LiteralDefault>,
+    entries: FxHashMap<ParameterPlace, LiteralDefault>,
     results: FxHashMap<BindingId, ResultLiteralDefault>,
 }
 
@@ -28,7 +30,7 @@ impl LiteralDefaults {
     pub fn of(
         latest: OpenProgram<'_>,
         unpinned: OpenProgram<'_>,
-        refused: &FxHashSet<BindingId>,
+        refused: &RefusedSignatures,
     ) -> Self {
         let typed = latest.typed();
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
@@ -49,26 +51,25 @@ impl LiteralDefaults {
         defaults
     }
 
-    pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {
-        self.entries.get(&(binding, position))
+    pub fn get(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
+        self.entries.get(&ParameterPlace { function, position })
     }
 
-    pub fn schemes_suggested_in(
+    pub fn advice_shown_in(
         &self,
         errors: &Diagnostics,
         bindings: &BindingArena,
-    ) -> FxHashMap<BindingId, SuggestedScheme> {
+    ) -> Vec<(ParameterPlace, &SignatureAdvice)> {
         let helps: FxHashSet<&str> = (errors.into_iter())
             .flat_map(|error| error.helps().iter().map(Help::message))
             .collect();
         (self.entries.iter())
-            .filter_map(|((function, _), default)| {
-                let SignatureAdvice::TypeParameter(suggested) = &default.advice else {
-                    return None;
-                };
-                let help = LiteralDefaultProblems::help(default, bindings.get(*function).name());
-                (helps.contains(help.as_str())).then(|| (*function, suggested.clone()))
+            .filter(|(place, default)| {
+                let help =
+                    LiteralDefaultProblems::help(default, bindings.get(place.function).name());
+                helps.contains(help.as_str())
             })
+            .map(|(place, default)| (*place, &default.advice))
             .collect()
     }
 
@@ -93,12 +94,13 @@ impl LiteralDefaults {
     }
 
     fn collect(&mut self, signature: &LiteralSignature<'_>) {
-        let binding = signature.definition.binding;
+        let function = signature.definition.binding;
         for (position, default) in signature.parameter_defaults() {
-            self.entries.insert((binding, position), default);
+            let place = ParameterPlace { function, position };
+            self.entries.insert(place, default);
         }
         if let Some(default) = signature.result_default() {
-            self.results.insert(binding, default);
+            self.results.insert(function, default);
         }
     }
 }
@@ -146,27 +148,39 @@ impl<'a> LiteralSignature<'a> {
             default: literal.default_type().names().shown().to_string(),
             calls: self.uses.shown_of_kind(generic, UseKind::Call),
             values: self.uses.shown_of_kind(generic, UseKind::Value),
-            advice: self.advice(generic),
+            advice: self.advice(generic, position),
         })
     }
 
-    fn advice(&self, generic: GenericId) -> SignatureAdvice {
-        let suggested = self.suggested_signature();
-        let type_parameter = (self.needs_type_parameter(generic) && !self.is_refused())
-            .then(|| suggested.with_type_parameter(generic))
-            .flatten();
-        match type_parameter {
-            Some(signature) => SignatureAdvice::TypeParameter(signature),
-            None => SignatureAdvice::OneType(suggested.with_one_type()),
+    fn advice(&self, generic: GenericId, position: usize) -> SignatureAdvice {
+        let mut signatures = self.untried_signatures(generic, position);
+        match signatures.next() {
+            Some(shown) => SignatureAdvice::TypeParameter {
+                shown,
+                narrower: signatures.next(),
+            },
+            None => SignatureAdvice::OneType(self.suggested_signature().with_one_type()),
         }
+    }
+
+    fn untried_signatures(
+        &self,
+        generic: GenericId,
+        position: usize,
+    ) -> impl Iterator<Item = SuggestedScheme> {
+        let place = ParameterPlace {
+            function: self.definition.binding,
+            position,
+        };
+        (self.needs_type_parameter(generic))
+            .then(|| self.suggested_signature().with_type_parameters(generic))
+            .into_iter()
+            .flatten()
+            .skip(self.program.refused.count_at(place))
     }
 
     fn needs_type_parameter(&self, generic: GenericId) -> bool {
         self.uses.pass_as_value(generic) || self.uses.pass_type_parameter(generic)
-    }
-
-    fn is_refused(&self) -> bool {
-        self.program.refused.contains(&self.definition.binding)
     }
 
     fn result_default(&self) -> Option<ResultLiteralDefault> {

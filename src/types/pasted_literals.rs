@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::literal_flow::LiteralFlow;
 use super::open_program::OpenProgram;
 use super::open_use::OpenUse;
+use super::shown_program::ShownProgram;
 use super::ty::{GenericId, Type};
 use super::unifier::LiteralKind;
 use crate::core::{BindingId, PrimitiveType};
@@ -15,11 +16,9 @@ pub(super) struct PastedLiterals<'a> {
 }
 
 impl<'a> PastedLiterals<'a> {
-    pub(super) fn of(
-        pasted: BindingId,
-        program: OpenProgram<'a>,
-        flow: &'a LiteralFlow<'a>,
-    ) -> Self {
+    pub(super) fn of(pasted: BindingId, shown: ShownProgram<'a>) -> Self {
+        let program = shown.unpinned;
+        let flow = shown.unpinned_flow.get();
         let written: FxHashSet<GenericId> = (program.uses_of(pasted).into_iter())
             .flat_map(|entry| entry.target().literals().iter())
             .collect();

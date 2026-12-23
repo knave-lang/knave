@@ -4,5 +4,19 @@ use super::suggested_scheme::SuggestedScheme;
 #[derive(Clone)]
 pub enum SignatureAdvice {
     OneType(PastedType),
-    TypeParameter(SuggestedScheme),
+    TypeParameter {
+        shown: SuggestedScheme,
+        narrower: Option<SuggestedScheme>,
+    },
+}
+
+impl SignatureAdvice {
+    pub fn count_refused(&self, refuses: impl Fn(&SuggestedScheme) -> bool) -> usize {
+        match self {
+            Self::OneType(_) => 0,
+            Self::TypeParameter { shown, narrower } => (std::iter::once(shown).chain(narrower))
+                .take_while(|signature| refuses(signature))
+                .count(),
+        }
+    }
 }

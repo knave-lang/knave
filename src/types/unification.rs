@@ -224,7 +224,7 @@ impl<'a> Unification<'a> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::{FxHashMap, FxHashSet};
+    use rustc_hash::FxHashMap;
 
     use super::Unification;
     use crate::core::{BindingId, ClosureKind, PrimitiveType};
@@ -236,6 +236,7 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
     use crate::types::open_program::OpenProgram;
+    use crate::types::refused_signatures::RefusedSignatures;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::typed::TypedDefinition;
     use crate::types::unifier::{LiteralKind, Unifier};
@@ -612,7 +613,7 @@ mod tests {
             let graph = DefinitionGraph::of(source.program());
             let report = InstantiationReport::of(source.program(), &graph, &program);
             let open = OpenProgram::new(&report, &program);
-            let defaults = LiteralDefaults::of(open, open, &FxHashSet::default());
+            let defaults = LiteralDefaults::of(open, open, &RefusedSignatures::default());
             let types = program.declarations.take_types();
             Self {
                 program,

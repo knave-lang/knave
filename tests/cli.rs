@@ -454,6 +454,26 @@ exit 101
         self
     }
 
+    fn with_library_example_check_over_modules(
+        self,
+        module_count: usize,
+        step_limit: usize,
+    ) -> Self {
+        let uses: String = (0..module_count)
+            .map(|index| format!("(use part{index} value{index})\n"))
+            .collect();
+        let main = format!(
+            "(use prelude/test check-library-examples)\n{uses}(defn main ())\n\
+             (with-macro-steps {step_limit} (check-library-examples))\n"
+        );
+        (0..module_count).fold(self.with_file("main.knv", &main), |sandbox, index| {
+            sandbox.with_file(
+                &format!("part{index}.knv"),
+                &format!("(export value{index})\n(def value{index} {index})\n"),
+            )
+        })
+    }
+
     fn without_file(self, name: &str) -> Self {
         fs::remove_file(self.directory.join(name)).expect("the sandbox removes files");
         self
@@ -12360,6 +12380,22 @@ fn library_examples_check_without_emitting_or_checking_the_project() {
         .expect("the program carries the runtime");
     assert!(!emitted.contains("check_equal"), "{emitted}");
     assert!(!program.contains("|| {"), "{emitted}");
+}
+
+#[test]
+fn library_examples_take_steps_in_proportion_to_the_modules_of_the_project() {
+    const MODULES: usize = 200;
+    const STEPS_PER_MODULE: usize = 100;
+    let sandbox = Sandbox::admitted("library_examples_steps")
+        .with_library_example_check_over_modules(MODULES, MODULES * STEPS_PER_MODULE);
+    sandbox.compiler(&["check", "main.knv"]).assert_exit_code(0);
+}
+
+#[test]
+fn project_modules_keep_the_order_of_program_modules_around_a_library() {
+    let sandbox = Sandbox::admitted("module_order").with_fixture_tree("libraries");
+    let run = sandbox.compiler_in("module-order-app", &["run"]);
+    insta::assert_snapshot!(run.assert_exit_code(0).stdout());
 }
 
 #[test]

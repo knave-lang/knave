@@ -12,6 +12,7 @@ mod borrowed_index;
 mod borrowed_items;
 mod borrowed_items_sources;
 mod borrowing_types;
+mod bound_arguments;
 mod bound_links;
 mod bound_search;
 mod bounds;

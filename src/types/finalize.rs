@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
+use super::bound_arguments::BoundArguments;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
@@ -112,6 +113,7 @@ impl<'c> Finalizer<'c> {
             &mut definition.scheme.body,
             OpenSite::Elsewhere(definition.span),
         );
+        BoundArguments::new(&self.checker.unifier).resolve(&mut definition.scheme.params);
         let closures = self.recorded.take_closure_types(definition.binding);
         self.checker.records.closure_types.extend(closures);
         if self.checker.records.holds_infer_forms {

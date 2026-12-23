@@ -71,15 +71,8 @@ impl LonePreludeModule {
     }
 
     #[cfg(test)]
-    pub(super) fn source_names(&self) -> Vec<String> {
-        Self::names_in(&self.sources)
-    }
-
-    #[cfg(test)]
-    pub(super) fn names_in(sources: &SourceMap) -> Vec<String> {
-        (0..sources.next_id().index())
-            .map(|index| sources.file(SourceId::new(index)).name().to_string())
-            .collect()
+    pub(super) fn sources(&self) -> &SourceMap {
+        &self.sources
     }
 
     pub(super) fn into_tables(self) -> (ExpansionTables, ModuleId) {

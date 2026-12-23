@@ -72,6 +72,7 @@ mod tests {
     use super::{LonePreludeModule, RuleGlobal, SavedRules};
     use crate::core::{BindingId, ModulePath};
     use crate::modules::EmbeddedModules;
+    use crate::source::{SourceId, SourceMap};
 
     struct SavedRulesFixture;
 
@@ -81,7 +82,13 @@ mod tests {
         }
 
         fn source_names() -> Vec<String> {
-            LonePreludeModule::names_in(&Self::load().sources())
+            Self::names_in(&Self::load().sources())
+        }
+
+        fn names_in(sources: &SourceMap) -> Vec<String> {
+            (0..sources.next_id().index())
+                .map(|index| sources.file(SourceId::new(index)).name().to_string())
+                .collect()
         }
     }
 
@@ -101,7 +108,7 @@ mod tests {
     #[test]
     fn the_saved_sources_are_those_the_lint_module_expanded_from() {
         let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
-        let expanded = lint.source_names();
+        let expanded = SavedRulesFixture::names_in(lint.sources());
         assert_eq!(SavedRulesFixture::source_names(), expanded);
     }
 

@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use super::output_group::OutputGroup;
 use super::output_name::OutputName;
@@ -11,6 +12,7 @@ pub struct OutputInventory {
     groups: BTreeMap<String, OutputGroup>,
     keys_by_program: BTreeMap<String, BTreeSet<String>>,
     keys_by_package: BTreeMap<String, BTreeSet<String>>,
+    temporary_keys: BTreeSet<String>,
 }
 
 impl OutputInventory {
@@ -53,6 +55,14 @@ impl OutputInventory {
             .collect()
     }
 
+    pub fn temporary_keys_younger_than(&self, age: Duration) -> BTreeSet<String> {
+        self.temporary_keys
+            .iter()
+            .filter(|key| !self.groups[*key].is_older_than(age))
+            .cloned()
+            .collect()
+    }
+
     pub fn bytes<'k>(&self, keys: impl IntoIterator<Item = &'k String>) -> u64 {
         keys.into_iter()
             .filter_map(|key| self.groups.get(key))
@@ -67,6 +77,9 @@ impl OutputInventory {
         }
         for path in profile.copied_files() {
             self.add_copied_file(&profile_name, path);
+        }
+        for path in profile.compiler_temporaries() {
+            self.add_temporary(path);
         }
         for path in profile.incremental_data() {
             let key = path.to_string_lossy().into_owned();
@@ -93,6 +106,12 @@ impl OutputInventory {
             self.claim(programs, &key);
             self.group(&key).add_whole(path);
         }
+    }
+
+    fn add_temporary(&mut self, path: PathBuf) {
+        let key = path.to_string_lossy().into_owned();
+        self.group(&key).add_whole(path);
+        self.temporary_keys.insert(key);
     }
 
     fn claim(&mut self, programs: Vec<String>, key: &str) {

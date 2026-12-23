@@ -393,3 +393,27 @@ fn a_program_that_passes_the_limit_alone_stays_while_it_is_built_next() {
     assert!(fixture.holds_first());
     assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
 }
+
+#[test]
+fn an_old_temporary_directory_of_the_compiler_goes_and_a_new_one_stays() {
+    let fixture = SharedTargetFixture::new("temporary");
+    fixture.write_long_ago("deps/rustcDnDbc2/symbols.o");
+    File::open(fixture.output("deps/rustcDnDbc2"))
+        .and_then(|directory| {
+            directory.set_modified(SystemTime::now() - SharedTargetFixture::LONG_AGO)
+        })
+        .expect("the directory takes a time");
+    fixture.write("deps/rmetaSRcF0H/full.rmeta");
+    fixture.sweep();
+    assert!(!fixture.output("deps/rustcDnDbc2").exists());
+    assert!(fixture.output("deps/rmetaSRcF0H").exists());
+}
+
+#[test]
+fn a_temporary_directory_of_the_compiler_counts_toward_the_limit() {
+    let fixture = SharedTargetFixture::new("temporary_counted");
+    fixture.build(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.write("deps/rmetaSRcF0H/full.rmeta");
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
+    assert!(!fixture.holds_first());
+}

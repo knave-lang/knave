@@ -9,6 +9,8 @@ impl<'n> OutputName<'n> {
     const UNIT_DIGITS: usize = 16;
     const DIRECTORY_DIGITS: usize = 8;
     const LIBRARY_PREFIX: &'static str = "lib";
+    const TEMPORARY_PREFIXES: [&'static str; 2] = ["rustc", "rmeta"];
+    const TEMPORARY_CHARACTERS: usize = 6;
 
     pub fn parse(file_name: &'n str) -> Option<Self> {
         let (stem, unit) = Self::without_extensions(file_name).rsplit_once('-')?;
@@ -21,6 +23,16 @@ impl<'n> OutputName<'n> {
             .filter_map(|part| part.to_str())
             .find_map(Self::parse)
             .map(|name| name.unit)
+    }
+
+    pub fn is_compiler_temporary(file_name: &str) -> bool {
+        Self::TEMPORARY_PREFIXES
+            .iter()
+            .filter_map(|prefix| file_name.strip_prefix(prefix))
+            .any(|random| {
+                random.len() == Self::TEMPORARY_CHARACTERS
+                    && random.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            })
     }
 
     pub fn unit(&self) -> &'n str {
@@ -86,6 +98,15 @@ mod tests {
     fn a_name_without_a_whole_hash_has_no_unit() {
         for file_name in ["rmetaAbCd", "app-1437e349", "app-3dw4fop5ncnlsaaa"] {
             assert!(OutputName::parse(file_name).is_none(), "{file_name}");
+        }
+    }
+
+    #[test]
+    fn a_compiler_temporary_has_a_known_prefix_and_six_random_characters() {
+        assert!(OutputName::is_compiler_temporary("rustcDnDbc2"));
+        assert!(OutputName::is_compiler_temporary("rmetaSRcF0H"));
+        for file_name in ["rustcDnDbc", "rustc-nDbc2", "otherDnDbc2"] {
+            assert!(!OutputName::is_compiler_temporary(file_name), "{file_name}");
         }
     }
 

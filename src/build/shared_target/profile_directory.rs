@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::output_name::OutputName;
 use crate::build::file_lock::FileLock;
 
 pub struct ProfileDirectory {
@@ -9,7 +10,8 @@ pub struct ProfileDirectory {
 
 impl ProfileDirectory {
     const FINGERPRINTS: &str = ".fingerprint";
-    const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, "deps", "build"];
+    const CRATES: &str = "deps";
+    const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, Self::CRATES, "build"];
     const INCREMENTAL_DATA: &str = "incremental";
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
 
@@ -40,6 +42,14 @@ impl ProfileDirectory {
             .iter()
             .flat_map(|directory| Self::entries(&self.path.join(directory)))
             .collect()
+    }
+
+    pub fn compiler_temporaries(&self) -> Vec<PathBuf> {
+        let mut directories = Self::entries(&self.path.join(Self::CRATES));
+        directories.retain(|path| {
+            path.is_dir() && OutputName::is_compiler_temporary(&Self::file_name(path))
+        });
+        directories
     }
 
     pub fn copied_files(&self) -> Vec<PathBuf> {

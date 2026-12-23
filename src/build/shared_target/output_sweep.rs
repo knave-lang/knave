@@ -32,6 +32,10 @@ impl OutputSweep {
     }
 
     pub fn run_before_building(mut self, program: &str) {
+        let temporaries = self
+            .inventory
+            .temporary_keys_younger_than(Self::UNRECORDED_OUTPUT_AGE);
+        self.keep(temporaries);
         let (next, others): (Vec<_>, Vec<_>) = self
             .records
             .newest_first()

@@ -387,6 +387,8 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - The manifest is not a gzip compressed, base64 encoded JSON array.
 - The manifest is empty, or an entry breaks the manifest format.
 
+**If GitHub cancelled the run or a shard, follow the Agent job slots section.**
+
 **The run fails when a mutant is missed, unapplied or invalid, or when a shard does not finish.** Act on each verdict:
 
 | Verdict | Meaning | Action |

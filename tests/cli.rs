@@ -1043,6 +1043,24 @@ exit 101
         assert_ne!(second_data, first_data);
     }
 
+    fn shared_directory_named(&self, parent: &str, prefix: &str) -> PathBuf {
+        let mut names = self.shared_names(parent);
+        names.retain(|name| name.starts_with(prefix));
+        assert_eq!(names.len(), 1, "{names:?}");
+        self.shared_target().join(parent).join(&names[0])
+    }
+
+    fn bytes_of(path: &Path) -> u64 {
+        let metadata = fs::symlink_metadata(path).expect("the sandbox reads sizes");
+        if !metadata.is_dir() {
+            return metadata.len();
+        }
+        fs::read_dir(path)
+            .expect("the sandbox lists directories")
+            .map(|entry| Self::bytes_of(&entry.expect("the sandbox lists its entries").path()))
+            .sum()
+    }
+
     fn delete_directory(&self, name: &str) {
         fs::remove_dir_all(self.directory.join(name)).expect("the sandbox removes directories");
     }
@@ -12652,6 +12670,27 @@ fn an_old_dependency_whose_files_have_no_hash_stays_while_a_project_uses_it() {
             &manifest.replace("[lib]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"),
         )
         .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn a_build_that_passes_the_limit_removes_the_other_profile_of_its_project() {
+    let sandbox = Sandbox::admitted("crate_other_profile");
+    sandbox
+        .build_in_a_copy_of_the_crates_with("copy", &["build", "--release"], &[])
+        .assert_exit_code(0);
+    let program = sandbox.shared_directory_named(
+        "release/.fingerprint",
+        &format!("{}-program-", Language::NAME),
+    );
+    let release_bytes = Sandbox::bytes_of(&sandbox.shared_target());
+    let bytes_left = 100_000;
+    fs::File::create(program.join("large-output"))
+        .and_then(|file| file.set_len(10_000_000_000 - release_bytes - bytes_left))
+        .expect("the sandbox accepts files");
+    sandbox
+        .build_in_a_copy_of_the_crates("copy")
+        .assert_exit_code(0);
+    assert!(!program.exists());
 }
 
 #[test]

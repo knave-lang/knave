@@ -78,6 +78,19 @@ impl<'w> CargoCompiler<'w> {
         entry: Span,
     ) -> Result<(), BuildError> {
         self.remove_unused_output(target);
+        let result = self.compile_alone(emitted, target, entry);
+        if !matches!(result, Err(BuildError::Interrupted)) {
+            self.remove_unused_output(target);
+        }
+        result
+    }
+
+    fn compile_alone(
+        &self,
+        emitted: &EmittedCrate,
+        target: &CargoTarget<'_>,
+        entry: Span,
+    ) -> Result<(), BuildError> {
         let _lock = self.lock_crate(&target.directory)?;
         let record = self.start_record(target)?;
         self.write_crate(emitted, target)
@@ -93,7 +106,6 @@ impl<'w> CargoCompiler<'w> {
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
-        self.remove_unused_output(target);
         match (&report.built, output.status.success()) {
             (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),

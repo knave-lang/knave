@@ -1,5 +1,6 @@
 use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Fragment, Precedence};
+use super::slice_place::SlicePlace;
 use crate::core::{ParsedTemplate, Piece};
 
 pub struct BorrowedArray<'a> {
@@ -10,36 +11,38 @@ impl<'a> BorrowedArray<'a> {
     const BORROWING_METHODS: [&'static str; 9] = [
         "contains", "first", "get", "is_empty", "iter", "join", "last", "len", "windows",
     ];
-    const FULL_RANGE_INDEX: &'static str = "[..]";
+    const INDEX_OPENER: char = '[';
     const ITERATING_METHOD: &'static str = "into_iter";
 
     pub fn new(code: &'a Code) -> Self {
         Self { code }
     }
 
-    pub fn serves_as_slice_in(template: &ParsedTemplate, argument: usize) -> bool {
+    pub fn place_in(template: &ParsedTemplate, argument: usize) -> SlicePlace {
         let pieces = template.pieces();
-        template.indexes(argument)
-            || pieces
-                .iter()
-                .enumerate()
-                .filter(|(_, piece)| piece.is_placeholder_of(argument))
-                .all(|(position, _)| Self::is_received_as_slice(pieces.get(position + 1)))
+        pieces
+            .iter()
+            .enumerate()
+            .filter(|(_, piece)| piece.is_placeholder_of(argument))
+            .map(|(position, _)| Self::place_before(pieces.get(position + 1)))
+            .max()
+            .unwrap_or(SlicePlace::Inferred)
     }
 
-    fn is_received_as_slice(next: Option<&Piece>) -> bool {
+    fn place_before(next: Option<&Piece>) -> SlicePlace {
         let Some(Piece::Literal(member)) = next else {
-            return false;
+            return SlicePlace::Inferred;
         };
-        ArgumentRole::method_name(member.trim_start())
-            .is_some_and(|name| name == Self::ITERATING_METHOD || Self::is_borrowing(name))
+        let member = member.trim_start();
+        match ArgumentRole::method_name(member) {
+            Some(name) if Self::BORROWING_METHODS.contains(&name) => SlicePlace::BorrowingReceiver,
+            Some(Self::ITERATING_METHOD) => SlicePlace::Read,
+            None if member.starts_with(Self::INDEX_OPENER) => SlicePlace::Read,
+            _ => SlicePlace::Inferred,
+        }
     }
 
-    pub fn as_receiver_of(&self, member: &str) -> Option<Code> {
-        let borrows = ArgumentRole::method_name(member).is_some_and(Self::is_borrowing);
-        if !borrows || !self.is_one_borrow() {
-            return None;
-        }
+    pub fn unborrowed(&self) -> Option<Code> {
         Some(Code {
             fragments: Fragment::without_prefix(&self.code.fragments, Self::without_borrow)?,
             precedence: Precedence::Atom,
@@ -48,33 +51,10 @@ impl<'a> BorrowedArray<'a> {
     }
 
     pub fn cast_to(&self, slice: &str) -> Code {
-        self.followed_by(&format!(" as {slice}"), Precedence::Operator)
-    }
-
-    pub fn sliced(&self) -> Code {
-        self.followed_by(Self::FULL_RANGE_INDEX, Precedence::Prefix)
-    }
-
-    fn followed_by(&self, suffix: &str, precedence: Precedence) -> Code {
         Code::joined_outside_delimiters(
-            vec![self.code.clone(), Code::atom(suffix.to_string())],
-            precedence,
+            vec![self.code.clone(), Code::atom(format!(" as {slice}"))],
+            Precedence::Operator,
         )
-    }
-
-    pub fn is_array(&self) -> bool {
-        let text = self.code.text();
-        self.is_one_borrow()
-            && !text.ends_with(Self::FULL_RANGE_INDEX)
-            && Self::without_borrow(&text).is_some()
-    }
-
-    fn is_one_borrow(&self) -> bool {
-        self.code.precedence == Precedence::Prefix && self.code.text().ends_with(']')
-    }
-
-    fn is_borrowing(method: &str) -> bool {
-        Self::BORROWING_METHODS.contains(&method)
     }
 
     fn without_borrow(text: &str) -> Option<&str> {
@@ -88,100 +68,36 @@ mod tests {
     use super::BorrowedArray;
     use crate::core::ParsedTemplate;
     use crate::emit::fragment::{Code, Precedence};
+    use crate::emit::slice_place::SlicePlace;
 
     struct ArrayFixture;
 
     impl ArrayFixture {
-        fn receiver(text: &str, member: &str) -> Option<String> {
+        fn unborrowed(text: &str) -> Option<String> {
             BorrowedArray::new(&Code::with(text, Precedence::Prefix))
-                .as_receiver_of(member)
+                .unborrowed()
                 .map(|code| code.text())
         }
 
-        fn is_array(text: &str, precedence: Precedence) -> bool {
-            BorrowedArray::new(&Code::with(text, precedence)).is_array()
-        }
-
-        fn serves_as_slice_in(template: &str) -> bool {
+        fn place_in(template: &str) -> SlicePlace {
             let template = ParsedTemplate::parse(template).expect("the template parses");
-            BorrowedArray::serves_as_slice_in(&template, 0)
+            BorrowedArray::place_in(&template, 0)
         }
     }
 
     #[test]
-    fn a_method_that_borrows_takes_the_array_itself() {
+    fn a_method_that_borrows_is_a_borrowing_receiver() {
         for method in BorrowedArray::BORROWING_METHODS {
-            assert_eq!(
-                ArrayFixture::receiver("&[a, b]", &format!(".{method}()")),
-                Some("[a, b]".into()),
-                "{method}"
-            );
+            let place = ArrayFixture::place_in(&format!("{{0}} .{method}()"));
+            assert_eq!(place, SlicePlace::BorrowingReceiver, "{method}");
         }
     }
 
     #[test]
-    fn a_method_not_known_to_borrow_takes_the_borrow() {
-        for member in [
-            ".into_iter()",
-            ".into()",
-            ".max(",
-            ".min(",
-            ".clamp(",
-            ".clone()",
-        ] {
-            assert_eq!(ArrayFixture::receiver("&[a, b]", member), None, "{member}");
-        }
-    }
-
-    #[test]
-    fn a_method_whose_name_only_starts_like_a_borrowing_one_takes_the_borrow() {
-        for member in [".iter_owned()", ".length()", ".get_all()"] {
-            assert_eq!(ArrayFixture::receiver("&[a, b]", member), None, "{member}");
-        }
-    }
-
-    #[test]
-    fn a_cast_of_a_borrowed_array_keeps_its_borrow() {
-        let cast = Code::with("&[] as &[Never]", Precedence::Operator);
-        assert!(BorrowedArray::new(&cast).as_receiver_of(".len()").is_none());
-    }
-
-    #[test]
-    fn an_index_takes_the_borrow() {
-        assert_eq!(ArrayFixture::receiver("&[a, b]", "[0]"), None);
-    }
-
-    #[test]
-    fn only_a_borrowed_array_loses_its_borrow() {
-        for text in ["&a", "*[a]", "&[a].len()", "&a[0]"] {
-            assert_eq!(ArrayFixture::receiver(text, ".len()"), None, "{text}");
-        }
-    }
-
-    #[test]
-    fn a_borrowed_array_becomes_a_slice_by_a_cast_or_an_index() {
-        let code = Code::with("&[a, b]", Precedence::Prefix);
-        let array = BorrowedArray::new(&code);
-        assert!(array.is_array());
-        assert_eq!(array.cast_to("&[Light]").text(), "&[a, b] as &[Light]");
-        assert_eq!(array.sliced().text(), "&[a, b][..]");
-    }
-
-    #[test]
-    fn code_that_is_no_borrowed_array_is_not_one() {
-        for text in ["&a", "&a[0]", "&[a].len()", "*[a]", "&[a, b][..]"] {
-            assert!(!ArrayFixture::is_array(text, Precedence::Prefix), "{text}");
-        }
-        assert!(!ArrayFixture::is_array(
-            "&[] as &[Never]",
-            Precedence::Operator
-        ));
-    }
-
-    #[test]
-    fn an_index_or_a_method_that_reads_items_takes_an_array_for_its_slice() {
-        for template in ["{0}[{1}]", "{0}.len()", "{0} .iter()", "{0}.into_iter()"] {
-            assert!(ArrayFixture::serves_as_slice_in(template), "{template}");
+    fn an_index_or_an_iteration_reads_the_borrowed_array() {
+        for template in ["{0}[{1}]", "{0}.into_iter()", "({0}[0], {0}.len())"] {
+            let place = ArrayFixture::place_in(template);
+            assert_eq!(place, SlicePlace::Read, "{template}");
         }
     }
 
@@ -190,11 +106,32 @@ mod tests {
         for template in [
             "{0}",
             "Some({0})",
+            "{0}{1}",
             "{0}.max({1})",
+            "{0}.clone()",
+            "{0}.iter_owned()",
             "{0} == {1}",
             "({0}.len(), {0})",
+            "none()",
         ] {
-            assert!(!ArrayFixture::serves_as_slice_in(template), "{template}");
+            let place = ArrayFixture::place_in(template);
+            assert_eq!(place, SlicePlace::Inferred, "{template}");
         }
+    }
+
+    #[test]
+    fn only_a_borrowed_array_loses_its_borrow() {
+        assert_eq!(ArrayFixture::unborrowed("&[a, b]"), Some("[a, b]".into()));
+        for text in ["&a", "*[a]", "[a]"] {
+            assert_eq!(ArrayFixture::unborrowed(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_borrowed_array_becomes_a_slice_by_a_cast() {
+        let code = Code::with("&[a, b]", Precedence::Prefix);
+        let cast = BorrowedArray::new(&code).cast_to("&[Light]");
+        assert_eq!(cast.text(), "&[a, b] as &[Light]");
+        assert_eq!(cast.precedence, Precedence::Operator);
     }
 }

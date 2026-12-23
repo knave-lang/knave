@@ -13,9 +13,9 @@
   amber
   green)
 
-(derive light partial-ord ord)
+(derive light show partial-ord ord)
 
 (defn main ()
   (prn (len (bigger (pick 1 2) (pick 3 4))))
-  (prn (bigger (pick 1 2) (pick 3 4)))
+  (prn (bigger (cases light) (cases light)))
   (prn (len (bigger (cases light) (cases light)))))

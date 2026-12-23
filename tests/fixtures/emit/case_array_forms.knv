@@ -1,0 +1,126 @@
+(defenum light
+  red
+  green)
+
+(defenum shape
+  (circle int)
+  empty)
+
+(defenum (held a)
+  (kept a)
+  missing)
+
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def swapped
+  (rust "&[{1}, {0}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def miscounted
+  (rust "&[{0}]"
+    (fn (light) (ref (slice int)))))
+
+(def none-of
+  (rust "&[]"
+    (where ('a a)
+      (fn () (ref 'a (slice a))))))
+
+(def bigger
+  (rust "{0}.max({1})"
+    (where ('a (t ord))
+      (fn ((ref 'a (slice t)) (ref 'a (slice t)))
+        (ref 'a (slice t))))))
+
+(derive light show partial-ord ord clone copy)
+
+(type size
+  (fn ((ref (slice light))) int))
+
+(defn size (lights) (len lights))
+
+(type size-of
+  (where (a) (fn ((ref (slice a))) int)))
+
+(defn size-of (items) (len items))
+
+(type size-with
+  (fn ((pair (ref (slice light)) int))
+    int))
+
+(defn size-with (counted)
+  (match counted
+    ((pair lights count) (+ (len lights) count))))
+
+(type size-within
+  (fn ((ref (option (ref (slice light)))))
+    int))
+
+(defn size-within (lights)
+  (match lights
+    ((some listed) (len listed))
+    (none 0)))
+
+(defstruct shown-board
+  :lights (ref (slice light)))
+
+(defstruct (labelled a)
+  :item a)
+
+(type stays-an-array (fn (light) unit))
+
+(defn stays-an-array (shown)
+  (let (local (one shown)
+        fields (pick (shape/circle 1) shape/empty)
+        generic (pick (held/kept 1) held/missing)
+        only-generic (one held/missing)
+        kept (pick only-generic (one (held/kept 2)))
+        numbers (miscounted light/red)
+        nothing (none-of))
+    (println (+ (len local)
+                (len fields)
+                (len generic)
+                (len kept)
+                (len numbers)
+                (size nothing)))))
+
+(type beside-other-arrays (fn (light) unit))
+
+(defn beside-other-arrays (shown)
+  (let (other (one shown)
+        longer (pick light/green light/red)
+        numbers (one 1))
+    (prn longer)
+    (println (+ (len other) (len numbers))))
+  (println (size (pick shown shown)))
+  (println (size (swapped shown shown)))
+  (prn (one shape/empty))
+  (prn (cases light)))
+
+(defn main ()
+  (prn (pick light/red light/red))
+  (prn (one shape/empty))
+  (println (len (pick light/red light/green)))
+  (prn (len (bigger (cases light) (cases light))))
+  (for-each (iter (cases light)) prn)
+  (println (len (do (println "lights") (cases light))))
+  (println (len (if (= (size (cases light)) 2)
+                  (cases light)
+                  (one light/red))))
+  (println (size-of (cases light)))
+  (println (size-with (pair (cases light) 1)))
+  (println (size-within (some (cases light))))
+  (let (held (new labelled (:item (cases light)))
+        board (new shown-board (:lights (cases light))))
+    (prn (:item held))
+    (prn (:lights board)))
+  (stays-an-array light/red)
+  (beside-other-arrays light/red))

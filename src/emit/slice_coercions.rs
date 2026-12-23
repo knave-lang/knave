@@ -1,32 +1,31 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::FxHashMap;
 
 use super::borrowed_array::BorrowedArray;
 use super::called_templates::CalledTemplates;
-use super::constructed_values::ConstructedValues;
 use super::declared_payloads::DeclaredPayloads;
 use super::fragment::Code;
 use super::let_annotation::LetAnnotation;
 use super::plain_arrays::PlainArrays;
 use super::plan::EmitPlan;
-use super::slice_form::{SliceForm, SliceForms};
 use super::slice_place::SlicePlace;
 use super::slice_types::SliceTypes;
+use super::template_arrays::TemplateArrays;
 use super::types::{RustTypes, TypePosition};
 use crate::core::{ParsedTemplate, RustTemplate};
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct SliceCoercions<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     item: &'a TypedExpr,
-    places: OnceCell<SlicePlaces<'a>>,
+    places: OnceCell<SlicePlaces>,
 }
 
 impl<'a> SliceCoercions<'a> {
@@ -43,90 +42,41 @@ impl<'a> SliceCoercions<'a> {
         }
     }
 
-    pub(super) fn cast_unless_coerced(
-        &self,
-        expr: &TypedExpr,
-        types: &RustTypes<'_>,
-        code: Code,
-    ) -> Code {
-        let Some(slice) = SliceTypes::new(self.program).borrowed(&expr.ty) else {
+    pub(super) fn slice(&self, expr: &TypedExpr, types: &RustTypes<'_>, code: Code) -> Code {
+        let Some(array) = TemplateArrays::new(self.program, self.plan).of_cases(expr) else {
             return code;
         };
-        let array = BorrowedArray::new(&code);
-        if !array.is_array() || self.places().coerce(expr.span) {
-            return code;
-        }
-        match self.places().form(expr) {
-            SliceForm::Cast => {
-                array.cast_to(&types.show(&Type::shared(slice.clone()), TypePosition::Value))
+        match self.places().of(expr) {
+            SlicePlace::BorrowingReceiver => BorrowedArray::new(&code).unborrowed().unwrap_or(code),
+            SlicePlace::Inferred if !self.places().plain.can_meet(&array) => {
+                let slice = Type::shared(array.slice().clone());
+                BorrowedArray::new(&code).cast_to(&types.show(&slice, TypePosition::Value))
             }
-            SliceForm::Index => array.sliced(),
-            SliceForm::Array => code,
+            SlicePlace::Read | SlicePlace::Expected | SlicePlace::Inferred => code,
         }
     }
 
-    fn places(&self) -> &SlicePlaces<'a> {
+    fn places(&self) -> &SlicePlaces {
         self.places
-            .get_or_init(|| self.settled(SliceForms::of(self.program, self.plan, self.item)))
-    }
-
-    fn settled(&self, forms: SliceForms<'a>) -> SlicePlaces<'a> {
-        let places = SlicePlaceSearch::new(self.program, self.plan, forms).of_item(self.item);
-        if places.are_settled() {
-            places
-        } else {
-            self.settled(places.forms.keeping(places.plain))
-        }
+            .get_or_init(|| SlicePlaceSearch::new(self.program, self.plan).of_item(self.item))
     }
 }
 
-struct SlicePlaces<'a> {
-    forms: SliceForms<'a>,
-    coerced: FxHashSet<Span>,
-    inferred: FxHashSet<Span>,
-    lent: FxHashSet<Span>,
+#[derive(Default)]
+struct SlicePlaces {
+    places: FxHashMap<Span, SlicePlace>,
     plain: PlainArrays,
 }
 
-impl<'a> SlicePlaces<'a> {
-    fn new(forms: SliceForms<'a>) -> Self {
-        Self {
-            plain: forms.plain().clone(),
-            forms,
-            coerced: FxHashSet::default(),
-            inferred: FxHashSet::default(),
-            lent: FxHashSet::default(),
-        }
+impl SlicePlaces {
+    fn of(&self, array: &TypedExpr) -> SlicePlace {
+        let place = self.places.get(&array.span);
+        place.copied().unwrap_or(SlicePlace::Inferred)
     }
 
-    fn are_settled(&self) -> bool {
-        self.plain == *self.forms.plain()
-    }
-
-    fn form(&self, array: &TypedExpr) -> SliceForm {
-        match self.forms.form(array) {
-            SliceForm::Index if self.lent.contains(&array.span) => SliceForm::Array,
-            form => form,
-        }
-    }
-
-    fn coerce(&self, span: Span) -> bool {
-        self.coerced.contains(&span) && !self.inferred.contains(&span)
-    }
-
-    fn add(&mut self, span: Span, place: SlicePlace) {
-        match place {
-            SlicePlace::Expected | SlicePlace::Read | SlicePlace::Unsliced => {
-                self.coerced.insert(span);
-            }
-            SlicePlace::Inferred => {
-                self.inferred.insert(span);
-            }
-            SlicePlace::Lent => {
-                self.inferred.insert(span);
-                self.lent.insert(span);
-            }
-        }
+    fn add(&mut self, array: &TypedExpr, place: SlicePlace) {
+        let strictest = self.places.entry(array.span).or_insert(place);
+        *strictest = place.max(*strictest);
     }
 }
 
@@ -134,22 +84,22 @@ struct SlicePlaceSearch<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     types: SliceTypes<'a>,
-    values: ConstructedValues<'a>,
-    places: SlicePlaces<'a>,
+    arrays: TemplateArrays<'a>,
+    places: SlicePlaces,
 }
 
 impl<'a> SlicePlaceSearch<'a> {
-    fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, forms: SliceForms<'a>) -> Self {
+    fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             program,
             plan,
             types: SliceTypes::new(program),
-            values: ConstructedValues::new(program, plan),
-            places: SlicePlaces::new(forms),
+            arrays: TemplateArrays::new(program, plan),
+            places: SlicePlaces::default(),
         }
     }
 
-    fn of_item(mut self, item: &TypedExpr) -> SlicePlaces<'a> {
+    fn of_item(mut self, item: &TypedExpr) -> SlicePlaces {
         match &item.kind {
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, SlicePlace::Expected),
             _ => self.expr(item, SlicePlace::Expected),
@@ -158,37 +108,26 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn expr(&mut self, expr: &TypedExpr, place: SlicePlace) {
-        if self.types.borrowed(&expr.ty).is_some() {
-            self.places.add(expr.span, place);
-            self.keep_if_plain(expr, place);
-        }
+        self.record(expr, place);
         match &expr.kind {
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, SlicePlace::Inferred),
             TypedExprKind::Control(control) => self.control(control, place),
-            _ if self.stays_an_array(expr) => self.children(expr, SlicePlace::Unsliced),
-            _ if let Some(call) = PassedCall::of(expr) => self.call(expr, &call, place),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(&call, place),
             _ => self.value(expr, place),
         }
     }
 
-    fn keep_if_plain(&mut self, array: &TypedExpr, place: SlicePlace) {
-        let is_plain = match place {
-            SlicePlace::Unsliced => true,
-            SlicePlace::Inferred | SlicePlace::Lent => self.stays_an_array(array),
-            SlicePlace::Expected | SlicePlace::Read => false,
-        };
-        if is_plain {
-            self.places.plain.add(&self.values, array);
+    fn record(&mut self, expr: &TypedExpr, place: SlicePlace) {
+        if self.arrays.of_cases(expr).is_some() {
+            self.places.add(expr, place);
+        } else if place == SlicePlace::Inferred {
+            self.places.plain.add(self.arrays.kinds(expr));
         }
     }
 
-    fn stays_an_array(&self, expr: &TypedExpr) -> bool {
-        self.values.array_length(expr).is_some() && self.places.form(expr) == SliceForm::Array
-    }
-
-    fn children(&mut self, expr: &TypedExpr, place: SlicePlace) {
+    fn children(&mut self, expr: &TypedExpr) {
         for child in expr.children() {
-            self.expr(child, place);
+            self.expr(child, SlicePlace::Inferred);
         }
     }
 
@@ -231,16 +170,13 @@ impl<'a> SlicePlaceSearch<'a> {
         }
     }
 
-    fn call(&mut self, expr: &TypedExpr, call: &PassedCall<'_>, place: SlicePlace) {
+    fn call(&mut self, call: &PassedCall<'_>, place: SlicePlace) {
         self.expr(call.callee, SlicePlace::Inferred);
         let constructs = self.calls_a_constructor(call.callee);
-        let result_borrows = !self.types.holds_no_borrow(&expr.ty);
         for (position, argument) in call.arguments.iter().enumerate() {
             let declared = self.argument_place(call.callee, position);
             let argument_place = if constructs {
                 place.of_a_part(declared)
-            } else if result_borrows && self.may_lend(call.callee, argument) {
-                declared.lent()
             } else {
                 declared
             };
@@ -248,13 +184,9 @@ impl<'a> SlicePlaceSearch<'a> {
         }
     }
 
-    fn may_lend(&self, callee: &TypedExpr, argument: &TypedArgument) -> bool {
-        argument.borrow != Borrow::None || self.called_template(callee).is_some()
-    }
-
     fn calls_a_constructor(&self, callee: &TypedExpr) -> bool {
         self.called_template(callee)
-            .is_some_and(|template| ConstructedValues::is_constructor(&template.template))
+            .is_some_and(|template| TemplateArrays::is_constructor(&template.template))
     }
 
     fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
@@ -279,11 +211,7 @@ impl<'a> SlicePlaceSearch<'a> {
     fn template_place(template: &str, argument: usize) -> SlicePlace {
         let parsed =
             ParsedTemplate::parse(template).expect("the expansion stage checked the template");
-        if BorrowedArray::serves_as_slice_in(&parsed, argument) {
-            SlicePlace::Read
-        } else {
-            SlicePlace::Inferred
-        }
+        BorrowedArray::place_in(&parsed, argument)
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
@@ -320,8 +248,7 @@ impl<'a> SlicePlaceSearch<'a> {
                 let values = order.in_field_order(payloads).into_iter();
                 self.payloads(values.zip(declared.types()), place);
             }
-            TypedExprKind::Borrow(..) => self.children(expr, place.of_a_borrowed_place()),
-            _ => self.children(expr, SlicePlace::Lent),
+            _ => self.children(expr),
         }
     }
 

@@ -1,6 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::array_numbers::ArrayNumbers;
 use super::bound_literal::BoundLiteral;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
@@ -56,8 +55,7 @@ impl OpenLiteralSearch<'_> {
             }
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, context),
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(callee, arguments, context);
-                self.array_numbers(expr);
+                self.call(callee, arguments, context)
             }
             TypedExprKind::Control(control) => self.controlled(expr, control, context),
             TypedExprKind::Struct(structure) => self.structure(structure, context),
@@ -83,12 +81,6 @@ impl OpenLiteralSearch<'_> {
     fn literal(&mut self, literal: &TypedExpr, number: &Number, context: TypeContext) {
         if context == TypeContext::Unknown && !RustFallback::gives(number, &literal.ty) {
             self.spans.insert(literal.span);
-        }
-    }
-
-    fn array_numbers(&mut self, call: &TypedExpr) {
-        for number in ArrayNumbers::new(self.program, self.callees.plan()).of(call) {
-            self.expr(number, TypeContext::Unknown);
         }
     }
 

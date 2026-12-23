@@ -27,4 +27,4 @@
         locals (one (one held))
         borrowed (one (ref text)))
     (println (+ (len locals) (len borrowed))))
-  (println (len (if (= (len "ab") 2) (one 1) (pick 1 2)))))
+  (println (len (if (= (len "ab") 2) (one 1) (one 2)))))

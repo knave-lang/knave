@@ -423,7 +423,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => self.value(expr, context),
         };
-        (self.expected_types).cast_unless_coerced(expr, &self.types(), code)
+        self.expected_types.slice(expr, &self.types(), code)
     }
 
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, context: TypeContext) -> Code {

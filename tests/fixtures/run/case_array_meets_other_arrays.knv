@@ -1,0 +1,104 @@
+(defenum light
+  red
+  green)
+
+(def one
+  (rust "&[{0}]"
+    (where ('a a)
+      (fn (a) (ref 'a (slice a))))))
+
+(def pick
+  (rust "&[{0}, {1}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def swapped
+  (rust "&[{1}, {0}]"
+    (where ('a a)
+      (fn (a a) (ref 'a (slice a))))))
+
+(def nested
+  (rust "&[&[{0}]]"
+    (where ('a a)
+      (fn (a)
+        (ref 'a (slice (ref 'a (slice a))))))))
+
+(def written
+  (rust "&[crate::Light::Red, crate::Light::Green]"
+    (ref (slice light))))
+
+(type first (where (a) (fn (a a) a)))
+
+(defn first (left right) left)
+
+(type in-if (fn (bool light) int))
+
+(defn in-if (on shown)
+  (let (lights (if on (pick shown shown) (cases light)))
+    (len lights)))
+
+(type in-match (fn (int light) int))
+
+(defn in-match (level shown)
+  (let (lights (match level
+                 (0 (cases light))
+                 (1 (pick shown shown))
+                 (_ (cases light))))
+    (len lights)))
+
+(type in-arguments (fn (light) int))
+
+(defn in-arguments (shown)
+  (len (first (pick shown shown) (cases light))))
+
+(type in-locals (fn (bool light) int))
+
+(defn in-locals (on shown)
+  (let (left (pick shown shown)
+        right (cases light))
+    (len (if on left right))))
+
+(type in-pairs (fn (bool light) int))
+
+(defn in-pairs (on shown)
+  (let (counted (if on
+                  (pair (pick shown shown) 1)
+                  (pair (cases light) 2)))
+    (match counted
+      ((pair lights count) (+ (len lights) count)))))
+
+(type in-items (fn (light) int))
+
+(defn in-items (shown)
+  (len (pick (one shown) (one light/red))))
+
+(type swapped-items (fn (bool light) int))
+
+(defn swapped-items (on shown)
+  (let (lights (if on (swapped shown shown) (cases light)))
+    (len lights)))
+
+(type nested-items (fn (bool light) int))
+
+(defn nested-items (on shown)
+  (let (rows (if on
+               (nested shown)
+               (one (one light/red))))
+    (len rows)))
+
+(type written-constant (fn (bool) int))
+
+(defn written-constant (on)
+  (let (lights (if on written (cases light)))
+    (len lights)))
+
+(defn main ()
+  (println (in-if true light/red))
+  (println (in-match 1 light/red))
+  (println (in-arguments light/red))
+  (println (in-locals true light/red))
+  (println (in-pairs true light/red))
+  (println (in-items light/red))
+  (println (swapped-items true light/red))
+  (println (nested-items true light/red))
+  (println (written-constant true)))

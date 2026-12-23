@@ -1,91 +1,59 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/borrowed_array_item_shapes.knv
+input_file: tests/fixtures/emit/borrowed_array_stays_array.knv
 ---
-fn same<A>(value: A) -> A {
-    value
-}
-
-fn next(n: i64) -> i64 {
-    n + 1
-}
-
-fn held<A>(value: A) -> Option<A> {
-    Some(value)
-}
-
-fn of_names(on: bool, n: i64) -> i64 {
-    let parameters = &[n] as &[i64];
-    let calls = &[next(n)] as &[i64];
-    let branches = &[if on { n } else { next(n) }] as &[i64];
-    let arms = &[match n {
-        1 => Some(n),
-        _ => None,
-    }] as &[Option<i64>];
-    let blocks = &[{
-        let after: i64 = next(n);
-        Some(after)
-    }] as &[Option<i64>];
-    crate::rt::length(parameters.len())
-        + crate::rt::length(calls.len())
-        + crate::rt::length(branches.len())
-        + crate::rt::length(arms.len())
-        + crate::rt::length(blocks.len())
-}
-
-fn of_functions(on: bool, n: i64) -> i64 {
-    let add = |value: i64| value + n;
-    let locals = &[add][..];
-    let branches = &[if on { add } else { add }][..];
-    let arms = &[match n {
-        1 => Some(add),
-        _ => None,
-    }][..];
-    let generic_calls = &[held(add)][..];
-    let computed = &[Some(1).or(None)][..];
-    crate::rt::length(locals.len())
-        + crate::rt::length(branches.len())
-        + crate::rt::length(arms.len())
-        + crate::rt::length(generic_calls.len())
-        + crate::rt::length(computed.len())
-}
-
-fn of_borrows(n: i64) -> i64 {
-    let add = |value: i64| value + n;
-    let borrows = &[&add][..];
-    crate::rt::length(borrows.len()) + add(n)
-}
-
-fn of_temporaries(on: bool, n: i64) -> i64 {
-    let branches = &[if on { &[n] as &[i64] } else { &[n] as &[i64] }] as &[&[i64]];
-    let add = |value: i64| value + n;
-    let function_branches = &[if on { &[add] } else { &[add] }];
-    let pairs = &[(&[add], 1_i64)];
-    let texts = &[&[format!("a{}", n)]];
-    let borrowed = &&[add];
-    let lent = Some(&&[add]);
-    crate::rt::length(branches.len())
-        + crate::rt::length(function_branches.len())
-        + crate::rt::length(pairs.len())
-        + crate::rt::length(texts.len())
-        + crate::rt::length((*borrowed).len())
-        + (match lent {
-            Some(functions) => crate::rt::length((*functions).len()),
-            None => 0,
-        })
+fn counts() -> Vec<i64> {
+    vec![1_i64, 2_i64]
 }
 
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", of_names(true, 1));
-    println!("{}", of_functions(true, 1));
-    println!("{}", of_borrows(1));
-    println!("{}", of_temporaries(true, 1));
+    {
+        let named = &[Some(1), None];
+        let mixed = &[(1_i64, None), (2, Some(3))];
+        let texts = &[&["a"]];
+        println!(
+            "{}",
+            crate::rt::length(named.len())
+                + crate::rt::length(mixed.len())
+                + crate::rt::length(texts.len())
+        )
+    }
+    {
+        let amount: i64 = 1;
+        let unnamed = &[|value: i64| value + amount];
+        let owner = counts();
+        let iterators = &[owner.iter()];
+        let kept = &[&[|value: i64| value + amount]];
+        println!(
+            "{}",
+            crate::rt::length(unnamed.len())
+                + crate::rt::length(iterators.len())
+                + crate::rt::length(kept.len())
+        )
+    }
+    {
+        let held: Option<i64> = Some(1);
+        let text = format!("a{}", crate::rt::length("bc".len()));
+        let locals = &[&[held]];
+        let borrowed = &[&text];
+        println!(
+            "{}",
+            crate::rt::length(locals.len()) + crate::rt::length(borrowed.len())
+        )
+    }
     println!(
         "{}",
-        crate::rt::length(same(&[|value: i64| value + 1][..]).len())
+        crate::rt::length(
+            (if crate::rt::length("ab".len()) == 2 {
+                &[1_i64]
+            } else {
+                &[2_i64]
+            })
+            .len()
+        )
     )
 }
 
@@ -264,4 +232,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_array_item_shapes.knv"]; const ENCODED: &'static str = r"'$#(-#;7'$%$%#;$'&#()#?6'##,-#?8$##(-#?3'$%$%#?$'&#-2#D$='##(3#D$7'$%$%#D$$'&#;<#I$<'##9G$#I$7'$#6:#J$8'##;<#J$='##6=#J$7'##4H$#J$2'$#<>#K$>'##AB#K$A'##L$P$#K$D$'##Q$R$#K$I$'##L$S$#K$C$'##9U$#K$:'##7`$#K$5'$#;<#L$='$#67#L$H$'##18#L$B'$#15#L$O$'$&5)#L$6'#&3<#L$1'%#=A#M$E$'##BC$#M$J$'##=D$#M$D$'$#16#M$T$'##,7#M$N$'$&7)#M$8'#&5<#M$3'$#:D$#N$0'##(K$#N$+'$#@E$#O$0'##.L$#O$+$#$(L$#N$('$#@H$#P$0'##.O$#P$+$#%(O$#N$('$#@D$#Q$0'##.K$#Q$+$#&(K$#N$('$#@F$#R$0'##.M$#R$+$#'(M$#N$('$4$%#H$$'&#?D$#W$?'##G$H$#W$E$$##?H$#W$<'##2H$#W$0'$#7:#X$8)##5?#X$3'$#<>#Y$>'##AD$#Y$A'##N$Q$#Y$E$'##9S$#Y$:)##7X$#Y$5'$#;<#Z$='$#69#Z$H$'##1:#Z$B'$#15#Z$Q$'$&5)#Z$6)#&3.#Z$1'$#>B#[$@'##C$F$#[$E$'##>G$#[$?)##<L$#[$:'$#>?#\$H$'##9@#\$B'##D$H$#\$K$###9I$#\$:)##7N$#\$5'$#:@#]$0'##(G$#]$+'$#@H$#^$0'##.O$#^$+$#$(O$#]$('$#@D$#_$0'##.K$#_$+$#%(K$#]$('$#@M$#`$0'##.T$#`$+$#&(T$#]$('$#@H$#a$0'##.O$#a$+$#'(O$#]$('$2$%#V$$'&#?D$#F%?'##G$H$#F%E$$##?H$#F%<'##2H$#F%0'$#8<#G%9)##6A#G%4'$#:A#H%0'##(H$#H%+'##K$N$#H%:'##O$P$#H%>'##K$Q$#H%9$##(Q$#H%('$'$%#E%$'&#<>#M%>'##C$D$#M%F$'##AO$#M%A'##[$\$#M%N$'##Y$G%#M%I$'##9I%#M%:'##7W%#M%5'$#?D$#N%?'##G$H$#N%E$$##?H$#N%<'##2H$#N%0'$#E$G$#O%G$'##L$O$#O%O$'##J$P$#O%J$'##\$_$#O%Y$'##Z$`$#O%T$'##Bb$#O%C$'##@C%#O%>'$#9<#P%B'##7=#P%='##?D$#P%G$###6E$#P%7'##4F$#P%2'$#G$H$#Q%A'##8I$#Q%8'##4K$#Q%2'$#:=#R%?'##8>#R%:'##7>#R%5'$#;>#S%?'##9?#S%:'##3@#S%1'$#:B#T%0'##(I$#T%+'$#@Q$#U%0'##.X$#U%+$#$(X$#T%('$#@E$#V%0'##.L$#V%+$#%(L$#T%('$#@E$#W%0'##.L$#W%+$#&(L$#T%('$#@K$#X%0'##.R$#X%+$#'(R$#T%('$#59#Y%2'$#U$a$#Z%D$'##C$H%#Z%?'$#89#[%3'$&..#Y%+$#+(.#T%('$4$%#L%$'(#7?#^%0'##@D$#^%9'##F$G$#^%>'##7H$#^%/'##(I$#^%&'$#7C$#_%0'##D$H$#_%='##J$K$#_%B'##7L$#_%/'##(M$#_%&'$#7A#`%0'##BC$#`%;'##7D$#`%/'##(E$#`%&'$#7E$#a%0'##F$J$#a%?'##L$M$#a%D$'##7N$#a%/'##(O$#a%&'&#>B#b%5'##R$W$#b%N$'##Z$[$#b%T$$##R$[$#b%K$'##E$[$#b%?)##C$`$#b%:'##>a$#b%4'$$,(#b%/'#&()#b%&'$.$%#]%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_array_stays_array.knv"]; const ENCODED: &'static str = r"'$#-2#.9'##49#.;'##(:#.4'$%$%#.$')#?@#1>'##:A#18'##C$G$#1A'##8H$#12'$#;@#2>'##BF$#2@###:G$#28'##J$K$#2L$'##R$S$#2T$'##M$T$#2N$###I$U$#2F$'##8V$#22'$#<?#3<'##:@#37'##8A#32'&#BG$#49'##0N$#44'$#H$M$#4E$'##6T$#4@$#$0T$#41'$#H$M$#4Q$'$$6,#4L$$#&0,#41'#(,-#4('$-()#1&'%#>?#53'$#I$N$#6H$'##Q$W$#6N$$##I$W$#6E$'##<W$#69'##:X$#64'$#8>#7B'##8@#7A'$#>C$#7A###>J$#7;'##<K$#76'$#H$M$#8J$'##P$V$#8P$$##H$V$#8G$'##;V$#8;'##9W$#86'##7X$#81'&#BI$#99'##0P$#94'$#H$Q$#:9'##6X$#:4$#$0X$#91'$#H$L$#;9'$$6,#;4$#&0,#91'#(,-#9('$/()#5&'%#I$J$#<7'##D$K$#<1'$#X$\$#=?'##F$C%#=:'##7D%#=1'$#=A#>='##;B#>8'##9C$#>3'$#=B#?:'##;C$#?5'&#BH$#@9'##0O$#@4'##D%L%#@F$'$$R$,#@A$#$0,#@1'#&,-#@('$,()#<&''#F$J$#A@'##4Q$#A;'##U$V$#AF$###4V$#A8'$#6;#AN$'##4<#AI$'%#6;#AV$'##4<#AQ$'$'02#A4'&+,(#A/'#-()#A&'$S$$%#0$"; }

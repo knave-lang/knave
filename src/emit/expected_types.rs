@@ -35,14 +35,9 @@ impl<'a> ExpectedTypes<'a> {
         }
     }
 
-    pub(super) fn cast_unless_coerced(
-        &self,
-        expr: &TypedExpr,
-        types: &RustTypes<'_>,
-        code: Code,
-    ) -> Code {
+    pub(super) fn slice(&self, expr: &TypedExpr, types: &RustTypes<'_>, code: Code) -> Code {
         match &self.slice_coercions {
-            Some(coercions) => coercions.cast_unless_coerced(expr, types, code),
+            Some(coercions) => coercions.slice(expr, types, code),
             None => code,
         }
     }

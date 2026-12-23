@@ -4,5 +4,5 @@ expression: report
 input_file: tests/fixtures/run/owning_method_on_borrowed_array.knv
 ---
 2
-(vec 3 4)
+(vec light/red light/amber light/green)
 3

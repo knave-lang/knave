@@ -1,6 +1,6 @@
 use super::borrow_depth::BorrowDepth;
 use crate::core::BindingId;
-use crate::types::{Type, TypedProgram};
+use crate::types::{Type, TypedProgram, Unborrowed};
 
 #[derive(Clone, Copy)]
 pub(super) struct BorrowLayers<'p> {
@@ -75,7 +75,7 @@ impl<'p> BorrowLayers<'p> {
             Some(found) => (found.definition)
                 .instantiated_field(field, found.arguments)
                 .is_some_and(|stored| stored == *read),
-            None => matches!(owner.innermost_referent(), Type::Named(_, parts)
+            None => matches!(Unborrowed::of(owner), Type::Named(_, parts)
                 if parts.contains(read)),
         }
     }

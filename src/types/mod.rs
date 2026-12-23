@@ -244,6 +244,8 @@ mod round_failure;
 mod row_settlement;
 mod rust_definition;
 mod rust_leaf;
+mod rust_scheme_assignment;
+mod rust_scheme_context;
 mod rust_types;
 mod scheme_bindings;
 mod scheme_environment;

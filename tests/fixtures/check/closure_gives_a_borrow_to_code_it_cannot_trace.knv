@@ -55,6 +55,10 @@
 
 (defn keep-in (kept text) (put kept text))
 
+(def say
+  (rust "println!(\"{{}}\", {0})"
+    (fn ((ref str)) unit)))
+
 (defstruct bag
   :items (mut (vec (ref str))))
 
@@ -130,6 +134,16 @@
   (local through-a-function-over-a-cell
     (fn ((s (ref str))) (keep-in last s) s))
   (println (through-a-function-over-a-cell (as-str own)))
+  (local through-a-template
+    (fn ((s (ref str))) (say s) s))
+  (println (through-a-template (as-str own)))
+  (local through-a-matched-function
+    (fn ((s (ref str)))
+      (match (some show)
+        ((some change) (change s))
+        (none (println "none")))
+      s))
+  (println (through-a-matched-function (as-str own)))
   (local tell
     (fn ((t (ref str)))
       (show-it (box (->tag t)))))

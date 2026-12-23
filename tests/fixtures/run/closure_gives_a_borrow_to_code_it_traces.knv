@@ -13,6 +13,20 @@
 (impl shape square
   (area (s) (* (:side s) (:side s))))
 
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def got
+  (rust "{0}.get()"
+    (where ((a copy))
+      (fn ((ref (cell a))) a))))
+
+(defn print-held ((held (ref (cell (ref str)))))
+  (println (got held)))
+
 (defn show ((text (ref str)))
   (println text))
 
@@ -69,6 +83,10 @@
       (println (len seen))
       s))
   (println (through-a-vec-of-its-own (as-str own)))
+  (local last (cell-of "x"))
+  (local beside-a-cell
+    (fn ((s (ref str))) (print-held last) s))
+  (println (beside-a-cell (as-str own)))
   (local beside-a-trait-object
     (fn ((s (ref str)))
       (show-it (box (->square (len s))))

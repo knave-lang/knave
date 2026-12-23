@@ -92,7 +92,7 @@ impl<'h> RuleHost<'h> {
 
     fn evaluate(&mut self, binding: BindingId, span: Span) -> Result<Value, Diagnostic> {
         let rules = self.rules;
-        let value = match rules.global(binding, span)? {
+        let value = match rules.global(binding) {
             RuleGlobal::Builtin(builtin) => Value::Builtin(builtin),
             RuleGlobal::Definition(definition) => {
                 Interpreter::new(self, span, StepBudget::full()).evaluate(&definition)?

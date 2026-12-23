@@ -6,7 +6,9 @@ use rustc_hash::FxHashMap;
 use super::super::ExpansionTables;
 use super::rule_entries::RuleEntries;
 use super::rule_global::RuleGlobal;
-use crate::core::{BindingArena, BindingId, BindingKind, CoreModule, Expr, References};
+use super::undefined_read::UndefinedRead;
+use crate::core::{BindingArena, BindingId, BindingKind, CoreModule, Expr, ExprKind, Leaf};
+use crate::source::Span;
 
 pub(super) struct ReachedRules<'t> {
     bindings: &'t BindingArena,
@@ -14,14 +16,19 @@ pub(super) struct ReachedRules<'t> {
     reached: BTreeMap<BindingId, RuleGlobal>,
 }
 
+struct GlobalRead {
+    binding: BindingId,
+    span: Span,
+}
+
 impl<'t> ReachedRules<'t> {
     pub(super) fn from_entries(
         entries: RuleEntries,
         tables: &'t ExpansionTables,
-    ) -> BTreeMap<BindingId, RuleGlobal> {
+    ) -> Result<BTreeMap<BindingId, RuleGlobal>, UndefinedRead> {
         let mut rules = Self::with_builtins(tables);
-        rules.reach_from(entries.bindings().to_vec());
-        rules.reached
+        rules.reach_from(rules.entry_reads(entries))?;
+        Ok(rules.reached)
     }
 
     fn with_builtins(tables: &'t ExpansionTables) -> Self {
@@ -43,22 +50,59 @@ impl<'t> ReachedRules<'t> {
             })
     }
 
-    fn reach_from(&mut self, mut pending: Vec<BindingId>) {
-        while let Some(binding) = pending.pop() {
-            pending.extend(self.newly_read_by(binding));
+    fn entry_reads(&self, entries: RuleEntries) -> Vec<GlobalRead> {
+        let read = |binding| GlobalRead {
+            binding,
+            span: self
+                .bindings
+                .get(binding)
+                .span()
+                .expect("the lint module writes the name of each entry"),
+        };
+        entries.bindings().map(read).into()
+    }
+
+    fn reach_from(&mut self, mut pending: Vec<GlobalRead>) -> Result<(), UndefinedRead> {
+        while let Some(read) = pending.pop() {
+            if !self.reached.contains_key(&read.binding) {
+                pending.extend(self.reach(&read)?);
+            }
+        }
+        Ok(())
+    }
+
+    fn reach(&mut self, read: &GlobalRead) -> Result<Vec<GlobalRead>, UndefinedRead> {
+        let definition = *self
+            .definitions
+            .get(&read.binding)
+            .ok_or_else(|| self.undefined(read))?;
+        let global = RuleGlobal::Definition(Rc::clone(definition));
+        self.reached.insert(read.binding, global);
+        Ok(self.reads_in(definition))
+    }
+
+    fn undefined(&self, read: &GlobalRead) -> UndefinedRead {
+        UndefinedRead {
+            name: self.bindings.get(read.binding).name().to_string(),
+            span: read.span,
         }
     }
 
-    fn newly_read_by(&mut self, binding: BindingId) -> Vec<BindingId> {
-        if self.reached.contains_key(&binding) {
-            return Vec::new();
+    fn reads_in(&self, value: &Expr) -> Vec<GlobalRead> {
+        match value.kind() {
+            ExprKind::Leaf(Leaf::Var(binding)) if !self.is_local(*binding) => vec![GlobalRead {
+                binding: *binding,
+                span: value.span(),
+            }],
+            _ => value
+                .children()
+                .into_iter()
+                .flat_map(|child| self.reads_in(child))
+                .collect(),
         }
-        let value = self
-            .definitions
-            .get(&binding)
-            .expect("each global that a lint rule reads has a definition");
-        self.reached
-            .insert(binding, RuleGlobal::Definition(Rc::clone(value)));
-        References::of(value, self.bindings).into_globals()
+    }
+
+    fn is_local(&self, binding: BindingId) -> bool {
+        matches!(self.bindings.get(binding).kind(), BindingKind::Local)
     }
 }

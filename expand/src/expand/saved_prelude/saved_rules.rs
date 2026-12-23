@@ -27,13 +27,15 @@ pub struct SavedRules {
 
 impl RuleTables {
     pub(super) fn of(lint: LonePreludeModule) -> Self {
-        let (tables, lint) = lint.into_tables();
-        let entries = RuleEntries::exported_by(&tables.expanded[&lint], &tables.bindings);
+        let tables = lint.tables();
+        let entries = RuleEntries::exported_by(lint.core_module(), &tables.bindings);
+        let globals = ReachedRules::from_entries(entries, tables)
+            .unwrap_or_else(|undefined| panic!("{}", undefined.message(lint.sources())));
         Self {
             entries,
             sources: Self::sources(tables.expanded.values()),
-            globals: ValueTables::of(ReachedRules::from_entries(entries, &tables)),
-            scopes: tables.scopes.into_supply(),
+            globals: ValueTables::of(globals),
+            scopes: lint.into_scopes(),
         }
     }
 
@@ -68,15 +70,19 @@ impl SavedRules {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::super::SavedPrelude;
-    use super::{LonePreludeModule, RuleGlobal, SavedRules};
+    use super::{LonePreludeModule, RuleGlobal, RuleTables, SavedRules};
     use crate::core::{BindingId, ModulePath};
-    use crate::modules::EmbeddedModules;
+    use crate::modules::{EmbeddedModules, ModuleSources};
     use crate::source::{SourceId, SourceMap};
 
     struct SavedRulesFixture;
 
     impl SavedRulesFixture {
+        const BROKEN: &str = "../tests/fixtures/expand/broken_lint_rules";
+
         fn load() -> SavedRules {
             SavedPrelude::rules(SavedPrelude::build().leak()).expect("the saved lint rules load")
         }
@@ -89,6 +95,12 @@ mod tests {
             (0..sources.next_id().index())
                 .map(|index| sources.file(SourceId::new(index)).name().to_string())
                 .collect()
+        }
+
+        fn broken_rules() -> LonePreludeModule {
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
+            let module_sources = ModuleSources::new(root, PathBuf::new());
+            LonePreludeModule::expanded_from(module_sources, &ModulePath::new("undefined-read"))
         }
     }
 
@@ -110,6 +122,14 @@ mod tests {
         let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
         let expanded = SavedRulesFixture::names_in(lint.sources());
         assert_eq!(SavedRulesFixture::source_names(), expanded);
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "undefined-read.knv:14:21: a lint rule reads `total`, which has no definition"
+    )]
+    fn a_rule_that_reads_a_name_without_a_definition_stops_the_build_where_it_reads_it() {
+        RuleTables::of(SavedRulesFixture::broken_rules());
     }
 
     #[test]

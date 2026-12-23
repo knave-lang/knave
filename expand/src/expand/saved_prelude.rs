@@ -4,6 +4,7 @@ mod reached_rules;
 mod rule_entries;
 mod rule_global;
 mod saved_rules;
+mod undefined_read;
 
 use super::prelude_state::{PreludeState, UnreadablePrelude};
 use crate::core::ModulePath;

@@ -4,7 +4,6 @@ use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
-use super::problems::LintProblems;
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
 use crate::core::{BindingArena, BindingId};
@@ -12,7 +11,7 @@ use crate::diagnostic::Diagnostic;
 #[cfg(test)]
 use crate::expand::SavedPrelude;
 use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
-use crate::source::{SourceMap, Span};
+use crate::source::SourceMap;
 
 pub struct RuleProgram {
     saved: SavedRules,
@@ -43,16 +42,14 @@ impl RuleProgram {
         }
     }
 
-    pub fn global(&self, binding: BindingId, span: Span) -> Result<RuleGlobal, Diagnostic> {
-        if let Some(global) = self.decoded.borrow().get(&binding) {
-            return Ok(global.clone());
-        }
-        let global = self
-            .saved
-            .global(binding)
-            .ok_or_else(|| LintProblems::outside_rules(span))?;
-        self.decoded.borrow_mut().insert(binding, global.clone());
-        Ok(global)
+    pub fn global(&self, binding: BindingId) -> RuleGlobal {
+        let mut decoded = self.decoded.borrow_mut();
+        let global = decoded.entry(binding).or_insert_with(|| {
+            self.saved
+                .global(binding)
+                .expect("the saved rules hold each global that a rule reads")
+        });
+        global.clone()
     }
 }
 
@@ -79,16 +76,15 @@ mod tests {
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
     use crate::lint::spanned_forms::SpannedForms;
     use crate::reader::{Form, Symbol};
-    use crate::source::{SourceId, SourceMap, Span};
+    use crate::source::Span;
 
     struct RuleProgramFixture;
 
     impl RuleProgramFixture {
         fn definition(rules: &RuleProgram, binding: BindingId) -> Rc<Expr> {
-            let span = Span::new(SourceId::new(0), 0..0);
-            match rules.global(binding, span) {
-                Ok(RuleGlobal::Definition(definition)) => definition,
-                _ => panic!("the binding is a definition of the lint rules"),
+            match rules.global(binding) {
+                RuleGlobal::Definition(definition) => definition,
+                RuleGlobal::Builtin(_) => panic!("the binding is a definition of the lint rules"),
             }
         }
     }
@@ -203,22 +199,6 @@ mod tests {
         let first = RuleProgramFixture::definition(&rules, check);
         let second = RuleProgramFixture::definition(&rules, check);
         assert!(Rc::ptr_eq(&first, &second));
-    }
-
-    #[test]
-    fn a_name_outside_the_rules_is_refused_where_the_rule_reads_it() {
-        let rules = RuleProgram::of_built_prelude();
-        let entry = RuleProgramFixture::definition(&rules, rules.entries().check());
-        let outside = BindingId::from_index(u32::MAX);
-        let Err(problem) = rules.global(outside, entry.span()) else {
-            panic!("no rule defines the binding");
-        };
-        let failure = rules.failure(problem, &SourceMap::default());
-        assert!(
-            failure.report().contains("--> prelude/lint.knv:"),
-            "{}",
-            failure.report()
-        );
     }
 
     #[test]

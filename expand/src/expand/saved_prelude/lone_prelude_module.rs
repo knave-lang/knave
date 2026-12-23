@@ -3,11 +3,12 @@ use std::path::PathBuf;
 use rustc_hash::FxHashSet;
 
 use super::super::{Expander, ExpansionTables, MacroCallLookup};
-use crate::core::{BindingKind, ModuleId, ModulePath};
+use crate::core::{BindingKind, CoreModule, ModuleId, ModulePath};
 use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::modules::ModuleSources;
 use crate::project::WrittenEntries;
 use crate::reader::Form;
+use crate::scope::ScopeSupply;
 use crate::source::{SourceId, SourceMap, Span};
 
 pub(super) struct LonePreludeModule {
@@ -23,7 +24,7 @@ impl LonePreludeModule {
         Self::expanded_from(ModuleSources::new(PathBuf::new(), PathBuf::new()), path)
     }
 
-    fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
+    pub(super) fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
         let mut sources = SourceMap::set_apart();
         Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
             panic!(
@@ -70,13 +71,20 @@ impl LonePreludeModule {
         sources.add(Self::ENTRY, "")
     }
 
-    #[cfg(test)]
     pub(super) fn sources(&self) -> &SourceMap {
         &self.sources
     }
 
-    pub(super) fn into_tables(self) -> (ExpansionTables, ModuleId) {
-        (self.tables, self.module)
+    pub(super) fn tables(&self) -> &ExpansionTables {
+        &self.tables
+    }
+
+    pub(super) fn core_module(&self) -> &CoreModule {
+        &self.tables.expanded[&self.module]
+    }
+
+    pub(super) fn into_scopes(self) -> ScopeSupply {
+        self.tables.scopes.into_supply()
     }
 
     pub(super) fn notes(&self, key: &str) -> Vec<Form> {

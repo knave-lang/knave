@@ -1,4 +1,4 @@
-use super::{CollectionItemLookups, IteratedArgumentTyping, SyntheticCall};
+use super::{CollectionItemLookups, CopiedItems, IteratedArgumentTyping, SyntheticCall};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_item::CollectionItem;
@@ -30,7 +30,8 @@ impl<'a> IteratedArgument<'a> {
         let Some(collection_item) = Self::collection_item(context, &value.ty) else {
             return Ok(value);
         };
-        let (template, item) = Self::iteration(context, &expected, collection_item.item);
+        let copied = CopiedItems::new(&expected, self.site);
+        let (template, item) = Self::iteration(context, &copied, collection_item.item);
         let result = context.iterator_of(item);
         let span = value.span;
         let call = context.type_synthetic_call(SyntheticCall {
@@ -53,49 +54,14 @@ impl<'a> IteratedArgument<'a> {
 
     fn iteration<C: IteratedArgumentTyping>(
         context: &C,
-        expected: &Type,
+        copied: &CopiedItems<'_>,
         item: Type,
     ) -> (&'static str, Type) {
         match item {
-            Type::Ref(_, element) if Self::expects_copied_items(context, expected, &element) => {
+            Type::Ref(_, element) if copied.are_expected(context, &element) => {
                 (SyntheticTemplate::ITERATE_COPIED.text(), *element)
             }
             item => (SyntheticTemplate::ITERATE.text(), item),
-        }
-    }
-
-    fn expects_copied_items<C: IteratedArgumentTyping>(
-        context: &C,
-        expected: &Type,
-        element: &Type,
-    ) -> bool {
-        let Type::Named(_, arguments) = expected else {
-            return false;
-        };
-        let [item] = arguments.as_slice() else {
-            return false;
-        };
-        match context.shallow(item) {
-            Type::Var(var) => context.allows_only_copy_values(var),
-            item => Self::is_copy_element(context, &item, element),
-        }
-    }
-
-    fn is_copy_element<C: IteratedArgumentTyping>(
-        context: &C,
-        item: &Type,
-        element: &Type,
-    ) -> bool {
-        let item = context.resolve(item).without_written_lifetimes();
-        context.is_copy(&item) && Self::element_is(context, element, &item)
-    }
-
-    fn element_is<C: IteratedArgumentTyping>(context: &C, element: &Type, item: &Type) -> bool {
-        match (context.shallow(element), item) {
-            (Type::Var(var), Type::Primitive(primitive)) => context
-                .literal_kind(var)
-                .is_some_and(|kind| kind.accepts(*primitive)),
-            (element, item) => &context.resolve(&element).without_written_lifetimes() == item,
         }
     }
 

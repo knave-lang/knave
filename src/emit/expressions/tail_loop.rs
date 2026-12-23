@@ -4,9 +4,8 @@ use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::type_context::TypeContext;
-use crate::ownership::TailCalls;
 use crate::types::{
-    Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 

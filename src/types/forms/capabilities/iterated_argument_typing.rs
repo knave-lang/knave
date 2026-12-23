@@ -1,6 +1,7 @@
 use super::{
-    BorrowedItemsExplanations, CollectionItemLookups, CopyOnlyUnknowns, CopyTypes, IteratorShapes,
-    LiteralKinds, PipelineShapes, ShallowResolution, SyntheticCalls, TypeFitting,
+    BorrowedItemsExplanations, ChangedArguments, CollectionItemLookups, CopyOnlyUnknowns,
+    CopyTypes, IteratorShapes, LiteralKinds, PipelineShapes, ShallowResolution, SyntheticCalls,
+    TypeFitting,
 };
 
 pub(in crate::types) trait IteratedArgumentTyping:
@@ -14,6 +15,7 @@ pub(in crate::types) trait IteratedArgumentTyping:
     + SyntheticCalls
     + TypeFitting
     + BorrowedItemsExplanations
+    + ChangedArguments
 {
 }
 
@@ -28,5 +30,6 @@ impl<C> IteratedArgumentTyping for C where
         + SyntheticCalls
         + TypeFitting
         + BorrowedItemsExplanations
+        + ChangedArguments
 {
 }

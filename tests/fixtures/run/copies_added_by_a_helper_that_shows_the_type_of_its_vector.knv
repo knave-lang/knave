@@ -1,0 +1,10 @@
+(defn add-years! (years more)
+  (extend! years more)
+  (println (infer years)))
+
+(defn main ()
+  (local years (vec))
+  (local more (vec 2020 2021))
+  (add-years! years more)
+  (push! years 2022)
+  (prn years more))

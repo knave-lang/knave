@@ -32,7 +32,9 @@
   (template (do
               (defn held (count) (+ count 1))
               (def held-count (held 1))
-              (defenum (unquote name) (held int)))))
+              (defenum (unquote name)
+                "Holds a count."
+                (held int)))))
 
 (after-a-call shelf)
 

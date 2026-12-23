@@ -5,12 +5,11 @@ use rustc_hash::FxHashMap;
 use super::bound_names::BoundNames;
 use super::listed_names::ListedNames;
 use super::rule_call::RuleCall;
-use super::rule_global::RuleGlobal;
 use super::rule_program::RuleProgram;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
-use crate::expand::MacroCallLookup;
+use crate::expand::{MacroCallLookup, RuleEntries, RuleGlobal};
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
     ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
@@ -49,14 +48,14 @@ impl<'h> RuleHost<'h> {
 
     pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let names = self.global_value(self.rules.entries().names, span)?;
-        ListedNames::of_entry(RuleProgram::RULES, &names, span)
+        ListedNames::of_entry(RuleEntries::NAMES, &names, span)
     }
 
     pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
         let tests = self.global_value(self.rules.entries().tests, span)?;
         let functions =
             Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
-        ListedNames::of_entry(RuleProgram::TESTS, &functions, span)
+        ListedNames::of_entry(RuleEntries::TESTS, &functions, span)
     }
 
     pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
@@ -96,7 +95,7 @@ impl<'h> RuleHost<'h> {
         let value = match rules.global(binding, span)? {
             RuleGlobal::Builtin(builtin) => Value::Builtin(builtin),
             RuleGlobal::Definition(definition) => {
-                Interpreter::new(self, span, StepBudget::full()).evaluate(definition)?
+                Interpreter::new(self, span, StepBudget::full()).evaluate(&definition)?
             }
         };
         self.values.insert(binding, value.clone());
@@ -239,7 +238,7 @@ mod tests {
                 .collect();
             let names = symbols.into_names();
             Self {
-                rules: RuleProgram::expand_from_sources().expect("the lint rules expand"),
+                rules: RuleProgram::of_built_prelude(),
                 source,
                 arena,
                 names,

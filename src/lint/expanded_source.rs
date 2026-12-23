@@ -118,7 +118,7 @@ impl ExpandedSource {
     }
 
     fn warnings_within(&self, step_limit: u64) -> Vec<Diagnostic> {
-        let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let mut rules = RuleProgram::of_built_prelude();
         Linter::new(&self.program, &self.sources)
             .with_step_limit(step_limit)
             .lint(&mut rules)

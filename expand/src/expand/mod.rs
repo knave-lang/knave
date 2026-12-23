@@ -170,7 +170,7 @@ use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
 pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
-pub use saved_prelude::SavedPrelude;
+pub use saved_prelude::{RuleEntries, RuleGlobal, SavedPrelude, SavedRules};
 use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;

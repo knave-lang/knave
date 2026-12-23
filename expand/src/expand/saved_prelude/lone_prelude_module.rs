@@ -8,7 +8,7 @@ use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
 use crate::modules::ModuleSources;
 use crate::project::WrittenEntries;
 use crate::reader::Form;
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceId, SourceMap, Span};
 
 pub(super) struct LonePreludeModule {
     tables: ExpansionTables,
@@ -20,8 +20,11 @@ impl LonePreludeModule {
     const ENTRY: &str = "lone-prelude-module-entry";
 
     pub(super) fn expanded(path: &ModulePath) -> Self {
+        Self::expanded_from(ModuleSources::new(PathBuf::new(), PathBuf::new()), path)
+    }
+
+    fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
         let mut sources = SourceMap::default();
-        let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
         Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
             panic!(
                 "{path} expands without problems, but it reports:\n{}",
@@ -48,7 +51,7 @@ impl LonePreludeModule {
         module_sources: ModuleSources,
         path: &ModulePath,
     ) -> Result<(ExpansionTables, ModuleId), Diagnostics> {
-        let entry = sources.add(Self::ENTRY, "");
+        let entry = Self::add_entry(sources);
         let mut expander = Expander::new(sources, module_sources);
         let loaded = expander.load_module(path, Span::new(entry, 0..0));
         let mut problems = expander.take_diagnostics();
@@ -61,6 +64,26 @@ impl LonePreludeModule {
             }
         };
         problems.into_result((std::mem::take(&mut expander.tables), module))
+    }
+
+    pub(super) fn add_entry(sources: &mut SourceMap) -> SourceId {
+        sources.add(Self::ENTRY, "")
+    }
+
+    #[cfg(test)]
+    pub(super) fn source_names(&self) -> Vec<String> {
+        Self::names_in(&self.sources)
+    }
+
+    #[cfg(test)]
+    pub(super) fn names_in(sources: &SourceMap) -> Vec<String> {
+        (0..sources.next_id().index())
+            .map(|index| sources.file(SourceId::new(index)).name().to_string())
+            .collect()
+    }
+
+    pub(super) fn into_tables(self) -> (ExpansionTables, ModuleId) {
+        (self.tables, self.module)
     }
 
     pub(super) fn notes(&self, key: &str) -> Vec<Form> {
@@ -131,10 +154,14 @@ mod tests {
         }
 
         fn expanding(module: &str) -> Result<LonePreludeModule, Diagnostics> {
-            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
-            let module_sources = ModuleSources::new(root.clone(), root);
             let mut sources = SourceMap::default();
-            LonePreludeModule::expanding(&mut sources, module_sources, &ModulePath::new(module))
+            let path = ModulePath::new(module);
+            LonePreludeModule::expanding(&mut sources, Self::broken_sources(), &path)
+        }
+
+        fn broken_sources() -> ModuleSources {
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
+            ModuleSources::new(root, PathBuf::new())
         }
 
         fn codes(failure: Result<LonePreludeModule, Diagnostics>) -> Vec<DiagnosticCode> {
@@ -178,6 +205,13 @@ mod tests {
     fn a_lone_prelude_module_with_an_error_fails() {
         let codes = LonePreludeFixture::codes(LonePreludeFixture::expanding("project-file"));
         assert_eq!(codes, [DiagnosticCode::UNBOUND_NAME]);
+    }
+
+    #[test]
+    #[should_panic(expected = "--> project-file.knv:1:2")]
+    fn a_lone_prelude_module_with_an_error_stops_the_build_at_its_source_position() {
+        let path = ModulePath::new("project-file");
+        LonePreludeModule::expanded_from(LonePreludeFixture::broken_sources(), &path);
     }
 
     #[test]

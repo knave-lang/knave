@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::rule_call::RuleCall;
-use super::rule_entries::RuleEntries;
+use crate::expand::RuleEntries;
 use crate::interpret::Value;
 use crate::reader::Form;
 use crate::source::Span;

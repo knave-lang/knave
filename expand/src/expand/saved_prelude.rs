@@ -1,5 +1,9 @@
 mod lone_prelude_module;
 mod project_file_module;
+mod reached_rules;
+mod rule_entries;
+mod rule_global;
+mod saved_rules;
 
 use super::prelude_state::{PreludeState, UnreadablePrelude};
 use crate::core::ModulePath;
@@ -7,48 +11,58 @@ use crate::modules::EmbeddedModules;
 use crate::project::{LintDefaults, ProjectVocabulary};
 use lone_prelude_module::LonePreludeModule;
 use project_file_module::ProjectFileModule;
+pub use rule_entries::RuleEntries;
+pub use rule_global::RuleGlobal;
+use saved_rules::RuleTables;
+pub use saved_rules::SavedRules;
 
 pub struct SavedPrelude;
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct SavedSections<'s> {
+    vocabulary: &'s [u8],
+    rules: &'s [u8],
+    state: &'s [u8],
+}
+
 impl SavedPrelude {
     pub fn build() -> Vec<u8> {
-        Self::write(&PreludeState::build(), &Self::vocabulary_with_defaults())
+        let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
+        let sections = SavedSections {
+            vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(&lint)),
+            rules: &Self::encoded(&RuleTables::of(lint)),
+            state: &PreludeState::build().save(),
+        };
+        Self::encoded(&sections)
     }
 
-    fn vocabulary_with_defaults() -> ProjectVocabulary {
-        let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
+    fn vocabulary_with_defaults(lint: &LonePreludeModule) -> ProjectVocabulary {
         ProjectFileModule::expanded()
             .vocabulary()
             .with_lint_defaults(&lint.notes(LintDefaults::NOTE))
-            .unwrap_or_else(|problem| panic!("{}", problem.message(&lint)))
+            .unwrap_or_else(|problem| panic!("{}", problem.message(lint)))
+    }
+
+    fn encoded(section: &impl serde::Serialize) -> Vec<u8> {
+        postcard::to_allocvec(section).expect("a section of the saved prelude serializes")
     }
 
     pub fn state(saved: &'static [u8]) -> Result<PreludeState, UnreadablePrelude> {
-        let (_, state) = Self::split(saved)?;
-        PreludeState::load(state)
+        PreludeState::load(Self::sections(saved)?.state)
     }
 
-    pub fn project_vocabulary(saved: &'static [u8]) -> ProjectVocabulary {
-        let vocabulary =
-            Self::vocabulary(saved).expect("the saved prelude opens with its project vocabulary");
-        postcard::from_bytes(vocabulary).expect("the saved project vocabulary decodes")
+    pub fn project_vocabulary(
+        saved: &'static [u8],
+    ) -> Result<ProjectVocabulary, UnreadablePrelude> {
+        postcard::from_bytes(Self::sections(saved)?.vocabulary).map_err(UnreadablePrelude)
     }
 
-    fn write(state: &PreludeState, vocabulary: &ProjectVocabulary) -> Vec<u8> {
-        let encoded = postcard::to_allocvec(vocabulary).expect("the project vocabulary serializes");
-        let mut saved =
-            postcard::to_allocvec(&encoded).expect("the project vocabulary's bytes serialize");
-        saved.extend(state.save());
-        saved
+    pub fn rules(saved: &'static [u8]) -> Result<SavedRules, UnreadablePrelude> {
+        postcard::from_bytes(Self::sections(saved)?.rules).map_err(UnreadablePrelude)
     }
 
-    fn vocabulary(saved: &'static [u8]) -> Result<&'static [u8], UnreadablePrelude> {
-        let (vocabulary, _) = Self::split(saved)?;
-        Ok(vocabulary)
-    }
-
-    fn split(saved: &'static [u8]) -> Result<(&'static [u8], &'static [u8]), UnreadablePrelude> {
-        postcard::take_from_bytes(saved).map_err(UnreadablePrelude)
+    fn sections(saved: &'static [u8]) -> Result<SavedSections<'static>, UnreadablePrelude> {
+        postcard::from_bytes(saved).map_err(UnreadablePrelude)
     }
 }
 
@@ -57,13 +71,13 @@ mod tests {
     use super::SavedPrelude;
     use super::project_file_module::ProjectFileModule;
     use crate::diagnostic::DiagnosticCode;
-    use crate::expand::PreludeState;
     use crate::project::{DependencySection, LintLevel, Section};
 
     #[test]
     fn the_saved_vocabulary_holds_the_default_level_that_prelude_lint_states() {
         let saved = SavedPrelude::build().leak();
-        let vocabulary = SavedPrelude::project_vocabulary(saved);
+        let vocabulary =
+            SavedPrelude::project_vocabulary(saved).expect("the saved vocabulary loads");
         assert_eq!(
             vocabulary
                 .lints()
@@ -73,17 +87,27 @@ mod tests {
     }
 
     #[test]
-    fn the_saved_prelude_reads_back_its_vocabulary_and_its_state() {
-        let vocabulary = ProjectFileModule::expanded().vocabulary();
-        let saved = SavedPrelude::write(&PreludeState::build(), &vocabulary).leak();
-        assert_eq!(SavedPrelude::project_vocabulary(saved), vocabulary);
-        assert!(SavedPrelude::state(saved).is_ok());
-    }
-
-    #[test]
     fn a_garbled_saved_prelude_is_unreadable() {
         let garbled: &'static [u8] = vec![0xff; 4].leak();
         assert!(SavedPrelude::state(garbled).is_err());
+        assert!(SavedPrelude::project_vocabulary(garbled).is_err());
+        assert!(SavedPrelude::rules(garbled).is_err());
+    }
+
+    #[test]
+    fn the_saved_prelude_reads_back_each_section() {
+        let saved = SavedPrelude::build().leak();
+        assert!(SavedPrelude::state(saved).is_ok());
+        assert!(SavedPrelude::project_vocabulary(saved).is_ok());
+        assert!(SavedPrelude::rules(saved).is_ok());
+    }
+
+    #[test]
+    fn two_builds_of_the_saved_prelude_match() {
+        assert!(
+            SavedPrelude::build() == SavedPrelude::build(),
+            "the two builds differ"
+        );
     }
 
     #[test]

@@ -187,7 +187,7 @@ mod tests {
         fn is_helper_kept(step_limit: u64) -> Result<bool, Diagnostic> {
             let source = ExpandedSource::expand("(defn helper () 1)\n(defn main () (println 1))");
             let program = source.program();
-            let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+            let mut rules = RuleProgram::of_built_prelude();
             let names = rules.read_back(&program.bindings).into_names();
             let linter = Linter::new(program, source.sources()).with_step_limit(step_limit);
             let mut host = RuleHost::new(&rules, linter.facts(&names));
@@ -245,7 +245,7 @@ mod tests {
         }
 
         fn prelude_warnings(programs: &[ExpandedSource]) -> String {
-            let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+            let mut rules = RuleProgram::of_built_prelude();
             let rendered: BTreeSet<String> = programs
                 .iter()
                 .flat_map(|source| Self::rendered_prelude_warnings(source, &mut rules))
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn only_the_prelude_is_linted_over_the_prelude() {
         let source = ExpandedSource::expand("(defn main ())");
-        let mut rules = RuleProgram::expand_from_sources().expect("the lint rules expand");
+        let mut rules = RuleProgram::of_built_prelude();
         let warnings =
             LinterFixture::lint_prelude(&source, &mut rules, LinterFixture::TINY_STEP_LIMIT);
         let spans: Vec<_> = warnings

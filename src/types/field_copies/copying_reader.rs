@@ -173,7 +173,7 @@ impl<'p> CopyingReader<'p> {
         let declarations = &self.program.declarations;
         let definition = declarations.types().structs().get(*binding)?;
         OpenRead::new(CopyRules::new(declarations, &self.program.generics))
-            .through_bound(definition, field, arguments)
+            .instantiated(definition, field, arguments)
             .map(|found| found.read)
     }
 

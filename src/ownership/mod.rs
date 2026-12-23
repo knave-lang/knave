@@ -162,7 +162,6 @@ mod view_passing;
 mod whole_value_changes;
 mod worklist;
 mod written_functions;
-mod yielded_parameters;
 
 use rustc_hash::FxHashMap;
 

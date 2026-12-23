@@ -6,8 +6,8 @@ use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
-    ClauseChoice, PassedCall, StoredLenders, Type, TypedArgument, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -28,10 +28,6 @@ impl<'p> PromotedConstants<'p> {
             divisions: PromotedDivisions::new(program),
             types: OperandTypes::new(program),
         }
-    }
-
-    pub fn stored_lenders(&self) -> &'p StoredLenders {
-        &self.program.ownership.stored_lenders
     }
 
     pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {

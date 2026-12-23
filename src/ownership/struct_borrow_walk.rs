@@ -62,7 +62,7 @@ impl<'a> StructBorrowWalk<'a> {
 
     fn matched(&mut self, matched: &TypedMatch) {
         self.expr(&matched.value);
-        let lent = self.borrows.matched(&matched.value);
+        let lent = self.borrows.value(&matched.value);
         for arm in &matched.arms {
             if lent {
                 for binder in arm.pattern.binders() {

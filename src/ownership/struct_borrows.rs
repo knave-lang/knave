@@ -3,9 +3,9 @@ use rustc_hash::FxHashSet;
 use super::loans::StoredParts;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    Borrow, CopyRules, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders,
-    TemplateTies, Type, TypedArgument, TypedBinder, TypedBlock, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    Borrow, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
+    TypedArgument, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 pub(super) struct StructBorrows<'a> {
@@ -50,11 +50,6 @@ impl<'a> StructBorrows<'a> {
         block.tail().is_some_and(|tail| self.value(tail))
     }
 
-    pub(super) fn matched(&self, matched: &TypedExpr) -> bool {
-        let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-        self.value(matched) || (!copy.is_copy(&matched.ty) && self.place(matched))
-    }
-
     pub(super) fn passed(&self, argument: &TypedArgument) -> bool {
         match argument.borrow {
             Borrow::Shared | Borrow::Mutable => self.place(&argument.value),
@@ -67,7 +62,7 @@ impl<'a> StructBorrows<'a> {
             || Pipelines::new(self.program.declarations.types().rust_types()).may_hold_a_closure(ty)
     }
 
-    fn value(&self, expr: &TypedExpr) -> bool {
+    pub(super) fn value(&self, expr: &TypedExpr) -> bool {
         match &expr.kind {
             TypedExprKind::Fn(_) => self.captured_by(expr),
             _ => self.may_carry(&expr.ty) && self.carried_by(expr),

@@ -49,6 +49,7 @@ struct HostSearch<'p, 'a> {
     helpers: Vec<HelperClosure<'p>>,
     captures: MovedCaptures<'a>,
     consumed: ConsumedCaptures<'a>,
+    generic_results: &'a FxHashSet<BindingId>,
 }
 
 impl<'p, 'a> HostSearch<'p, 'a> {
@@ -72,6 +73,7 @@ impl<'p, 'a> HostSearch<'p, 'a> {
             closures,
             captures,
             consumed: ConsumedCaptures::new(program),
+            generic_results: &program.ownership.generic_results,
         }
     }
 
@@ -90,8 +92,8 @@ impl<'p, 'a> HostSearch<'p, 'a> {
         hosts
     }
 
-    fn owned_helpers(&self) -> BoundClosureKinds {
-        let mut bound = BoundClosureKinds::default();
+    fn owned_helpers(&self) -> BoundClosureKinds<'a> {
+        let mut bound = BoundClosureKinds::new(self.generic_results);
         for helper in &self.helpers {
             let moved = self.captures.when_moved_into(helper.closure, &bound);
             if !moved.is_empty() {

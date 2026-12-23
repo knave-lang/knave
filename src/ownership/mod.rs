@@ -36,6 +36,7 @@ mod function_value;
 mod function_values;
 mod functions;
 mod gate;
+mod generic_results;
 mod held;
 mod held_types;
 mod held_view_arguments;
@@ -87,6 +88,7 @@ mod needs_ownership_problems;
 mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
+mod owned_closures;
 mod owned_functions;
 mod owned_parameters;
 mod owned_values;
@@ -167,6 +169,7 @@ use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
+use generic_results::GenericResults;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
@@ -300,6 +303,7 @@ impl OwnershipChecker {
         FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        program.ownership.generic_results = GenericResults::in_program(program);
         ClosureMarks::mark(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         StoredClosures::check(program)

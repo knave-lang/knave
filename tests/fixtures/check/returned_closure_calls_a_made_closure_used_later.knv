@@ -1,0 +1,37 @@
+(deftrait maker
+  (make
+    (fn ((ref self)) (fn (int) int))))
+
+(defstruct step
+  :size int)
+
+(impl maker step
+  (make (self)
+    (let (size (:size self))
+      (fn (x) (+ x size)))))
+
+(defn from-a-method ()
+  (let (next (make (->step :size 3))
+        low (fn () (next 1)))
+    (println (next 2))
+    low))
+
+(defn make-size (x)
+  (let (name (str x)) (fn () (len name))))
+
+(defn from-a-function (x)
+  (let (size (make-size x)
+        low (fn () (size)))
+    (println (size))
+    low))
+
+(defn from-a-mapped-option ((n (option int)))
+  (let (size (unwrap (map-some n (fn (i) (make-size i))))
+        low (fn () (size)))
+    (println (size))
+    low))
+
+(defn main ()
+  (println ((from-a-mapped-option (some 12))))
+  (println ((from-a-method)))
+  (println ((from-a-function "abc"))))

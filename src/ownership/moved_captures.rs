@@ -7,9 +7,7 @@ use super::held_types::HeldTypes;
 use super::matched_place::MatchedPlace;
 use super::moved_capture::MovedCapture;
 use super::moved_values::FieldPath;
-use crate::types::{
-    CopyRules, Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-};
+use crate::types::{CopyRules, Type, TypeDeclarations, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub(super) struct MovedCaptures<'a> {
@@ -72,15 +70,6 @@ impl<'a> MovedCaptures<'a> {
             CapturedExtent::Matched(matched) => {
                 MatchedPlace::new(self.types, self.copy).tested_by(matched)
             }
-        }
-    }
-
-    pub(super) fn is_owned(&self, value: &TypedExpr, bound: &BoundClosureKinds) -> bool {
-        match &value.kind {
-            TypedExprKind::Fn(closure) => !self.when_made(closure, bound).is_empty(),
-            TypedExprKind::Leaf(TypedLeaf::Local(other)) => bound.is_owned(*other),
-            TypedExprKind::Call(..) => matches!(value.ty, Type::Function(..)),
-            _ => false,
         }
     }
 

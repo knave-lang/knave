@@ -16,6 +16,7 @@ use super::moved_value_problems::{CopyBound, MovedValueProblems};
 use super::moved_values::{FieldPath, MoveSite, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
+use super::owned_closures::OwnedClosures;
 use super::pending_diagnostic::PendingDiagnostic;
 use super::problems::OwnershipProblems;
 use super::read_usage::ReadUsage;
@@ -45,7 +46,7 @@ pub struct MoveChecker<'a> {
     moved: MovedValues,
     repeating: Option<RepeatingBody>,
     moved_by_earlier_pass: MovedValues,
-    closure_kinds: BoundClosureKinds,
+    closure_kinds: BoundClosureKinds<'a>,
     deferred_locals: DeferredClosureLocals,
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
@@ -69,7 +70,7 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds: BoundClosureKinds::default(),
+            closure_kinds: BoundClosureKinds::new(&program.ownership.generic_results),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -328,9 +329,8 @@ impl<'a> MoveChecker<'a> {
         self.bound_field_moves.bind(value.span, binding);
         let kind = self.bound_function_kind(value);
         self.closure_kinds.record(binding, kind);
-        if MovedCaptures::new(&self.copy, self.types).is_owned(value, &self.closure_kinds) {
-            self.closure_kinds.record_owned(binding);
-        }
+        let captures = MovedCaptures::new(&self.copy, self.types);
+        OwnedClosures::new(captures, self.types, &mut self.closure_kinds).record(binding, value);
     }
 
     fn bound_function_kind(&mut self, value: &TypedExpr) -> Option<ClosureKind> {

@@ -1,5 +1,6 @@
 use super::emitted_code::EmittedCode;
-use super::panic_locations::{PanicLocations, PanicRange};
+use super::panic_locations::PanicLocations;
+use super::panic_range::PanicRange;
 use super::rust_positions::RustPositions;
 use super::writer::SpanMap;
 use crate::source::{LineStarts, SourceId, SourceMap, Span};

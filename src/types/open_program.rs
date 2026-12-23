@@ -1,12 +1,11 @@
 use rustc_hash::FxHashMap;
 
+use super::GenericAnswer;
 use super::function_uses::FunctionUses;
 use super::pinning::InstantiationReport;
-
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedProgram};
 use crate::core::BindingId;
-use crate::types::GenericAnswer;
 
 #[derive(Clone, Copy)]
 pub struct OpenProgram<'a> {

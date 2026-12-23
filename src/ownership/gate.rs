@@ -16,7 +16,7 @@ pub struct WaivedOwnership;
 pub struct TextReportOwnership;
 
 impl OwnershipGate for EnforcedOwnership {
-    type Schemes = KeptInlineSchemes;
+    type Schemes = DroppedInlineSchemes;
 
     fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         OwnershipChecker::check(program)

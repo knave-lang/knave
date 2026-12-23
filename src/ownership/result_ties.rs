@@ -97,8 +97,8 @@ impl<'p> ResultTies<'p> {
     }
 
     fn written_type(&self, template: &RustTemplate) -> Option<&'p Type> {
-        let templates = &self.program.template_borrows;
-        let scheme = templates.inline_scheme(&template.template)?;
+        let templates = self.program.template_borrows.inline();
+        let scheme = templates.tied_scheme(&template.template)?;
         Some(&scheme.body)
     }
 

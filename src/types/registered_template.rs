@@ -1,13 +1,16 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use super::inline_scheme::InlineScheme;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_ties::TemplateTies;
+use super::ty::Scheme;
 use crate::core::ParsedTemplate;
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
     ties: Option<TemplateTies>,
+    tied_scheme: Option<InlineScheme>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
 }
 
@@ -16,7 +19,16 @@ impl RegisteredTemplate {
         Self {
             text: Rc::clone(text),
             ties,
+            tied_scheme: None,
             parsed: OnceCell::new(),
+        }
+    }
+
+    pub fn inline(text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) -> Self {
+        let is_tied = Self::ties_a_position(ties.as_ref());
+        Self {
+            tied_scheme: is_tied.then(|| InlineScheme::One(Rc::new(scheme.clone()))),
+            ..Self::declared(text, ties)
         }
     }
 
@@ -27,9 +39,19 @@ impl RegisteredTemplate {
         )
     }
 
-    pub fn widen(&mut self, ties: Option<TemplateTies>) {
+    pub fn widen(&mut self, scheme: &Scheme, ties: Option<TemplateTies>) {
+        let known = self.tied_scheme.take();
+        self.tied_scheme = known.map(|known| known.widened(scheme));
         let known = self.ties.take();
         self.ties = known.zip(ties).map(|(known, ties)| known | ties);
+    }
+
+    fn ties_a_position(ties: Option<&TemplateTies>) -> bool {
+        ties.is_some_and(|ties| *ties != TemplateTies::default())
+    }
+
+    pub fn tied_scheme(&self) -> Option<&Scheme> {
+        self.tied_scheme.as_ref()?.single()
     }
 
     pub fn read<T>(
@@ -62,10 +84,27 @@ mod tests {
     use super::RegisteredTemplate;
     use crate::types::SyntheticTemplate;
     use crate::types::template_ties::TemplateTies;
+    use crate::types::ty::{Scheme, Type};
 
     struct RegisteredFixture;
 
     impl RegisteredFixture {
+        fn scheme(body: Type) -> Scheme {
+            Scheme {
+                lifetimes: Vec::new(),
+                params: Vec::new(),
+                body,
+            }
+        }
+
+        fn inline(body: Type, ties: TemplateTies) -> RegisteredTemplate {
+            RegisteredTemplate::inline(&Rc::from("{0}"), &Self::scheme(body), Some(ties))
+        }
+
+        fn tied() -> TemplateTies {
+            TemplateTies::new(&[], &[0])
+        }
+
         fn ties_read(template: &RegisteredTemplate) -> Option<Option<TemplateTies>> {
             template.read(None, |_, ties| Some(ties.cloned()))
         }
@@ -92,7 +131,10 @@ mod tests {
     fn widening_a_template_keeps_the_ties_of_both_types() {
         let mut template =
             RegisteredTemplate::declared(&Rc::from("{0}"), Some(TemplateTies::new(&[0], &[])));
-        template.widen(Some(TemplateTies::new(&[], &[0])));
+        template.widen(
+            &RegisteredFixture::scheme(Type::unit()),
+            Some(TemplateTies::new(&[], &[0])),
+        );
         assert_eq!(template.ties(), Some(&TemplateTies::new(&[0], &[0])));
     }
 
@@ -100,7 +142,38 @@ mod tests {
     fn a_template_unsettled_at_one_type_is_unsettled() {
         let mut template =
             RegisteredTemplate::synthetic(&Rc::from(SyntheticTemplate::LOOK_UP.text()));
-        template.widen(None);
+        template.widen(&RegisteredFixture::scheme(Type::unit()), None);
         assert_eq!(RegisteredFixture::ties_read(&template), Some(None));
+    }
+
+    #[test]
+    fn a_template_keeps_its_scheme_only_when_it_ties_a_parameter() {
+        let tied = RegisteredFixture::inline(Type::bool(), RegisteredFixture::tied());
+        let untied = RegisteredFixture::inline(Type::bool(), TemplateTies::default());
+        assert_eq!(
+            tied.tied_scheme().map(|scheme| &scheme.body),
+            Some(&Type::bool())
+        );
+        assert!(untied.tied_scheme().is_none());
+    }
+
+    #[test]
+    fn a_template_widened_by_another_type_keeps_no_scheme() {
+        let tied = RegisteredFixture::tied;
+        for (first, second) in [(tied(), tied()), (TemplateTies::default(), tied())] {
+            let mut template = RegisteredFixture::inline(Type::bool(), first);
+            template.widen(&RegisteredFixture::scheme(Type::unit()), Some(second));
+            assert!(template.tied_scheme().is_none());
+        }
+    }
+
+    #[test]
+    fn a_template_widened_by_its_own_type_keeps_its_scheme() {
+        let mut template = RegisteredFixture::inline(Type::bool(), RegisteredFixture::tied());
+        template.widen(
+            &RegisteredFixture::scheme(Type::bool()),
+            Some(RegisteredFixture::tied()),
+        );
+        assert!(template.tied_scheme().is_some());
     }
 }

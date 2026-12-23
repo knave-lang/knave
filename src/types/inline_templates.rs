@@ -33,14 +33,14 @@ impl InlineTemplates {
             };
             schemes.insert(Rc::clone(text), widened);
         }
-        self.widen_ties(text, ties);
+        self.register_tied(text, scheme, ties);
     }
 
-    fn widen_ties(&mut self, text: &Rc<str>, ties: Option<TemplateTies>) {
+    fn register_tied(&mut self, text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) {
         match self.written.get_mut(text) {
-            Some(known) => known.widen(ties),
+            Some(known) => known.widen(scheme, ties),
             None => {
-                let template = RegisteredTemplate::declared(text, ties);
+                let template = RegisteredTemplate::inline(text, scheme, ties);
                 self.written.insert(Rc::clone(text), template);
             }
         }
@@ -51,6 +51,10 @@ impl InlineTemplates {
             .as_ref()?
             .get(text)
             .and_then(InlineScheme::single)
+    }
+
+    pub fn tied_scheme(&self, text: &str) -> Option<&Scheme> {
+        self.written.get(text)?.tied_scheme()
     }
 
     pub fn read<T>(

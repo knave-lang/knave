@@ -8,7 +8,7 @@ use super::traced_source::TracedSource;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    Borrow, ChangedArgument, Parameterized, PassedCall, Pipelines, SoughtLocals, Type,
+    ArgumentChange, Borrow, Parameterized, PassedCall, Pipelines, SoughtLocals, Type,
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedMatch,
 };
@@ -300,7 +300,7 @@ impl<'r> SourceHolders<'r> {
         }
         let changed = arguments
             .iter()
-            .filter_map(ChangedArgument::of)
+            .filter_map(ArgumentChange::of)
             .filter_map(|changed| changed.root());
         self.reach.holders.extend(changed);
     }

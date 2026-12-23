@@ -1,9 +1,12 @@
+use super::borrow_depth::BorrowDepth;
+use super::borrow_layers::BorrowLayers;
 use super::borrowing_argument::BorrowingArgument;
 use super::callback_input::CallbackInput;
+use super::input_borrow::InputBorrow;
 use super::instantiated_reach::InstantiatedReach;
 use super::kept_parts::KeptParts;
+use super::lending_arguments::LendingArguments;
 use super::passage::Passage;
-use super::reference_layers::ReferenceLayers;
 use super::signature_reach::SignatureReach;
 use super::stored_argument::StoredArgument;
 use crate::core::BindingId;
@@ -16,37 +19,11 @@ use crate::types::{
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
-pub(super) struct HeldBorrows {
-    pub arguments: Vec<BorrowingArgument>,
-    pub may_hold_a_long_one: bool,
-}
-
-impl HeldBorrows {
-    fn of(arguments: Vec<BorrowingArgument>) -> Self {
-        Self {
-            arguments,
-            may_hold_a_long_one: false,
-        }
-    }
-
-    fn unknown() -> Self {
-        Self {
-            arguments: Vec::new(),
-            may_hold_a_long_one: true,
-        }
-    }
-}
-
-pub(super) enum InputBorrow {
-    OfTheCall,
-    Of(HeldBorrows),
-}
-
 pub(super) struct CallBorrows<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     ties: ResultTies<'p>,
-    layers: ReferenceLayers<'p>,
+    layers: BorrowLayers<'p>,
 }
 
 impl<'p> CallBorrows<'p> {
@@ -55,21 +32,21 @@ impl<'p> CallBorrows<'p> {
             program,
             definitions,
             ties: ResultTies::new(program),
-            layers: ReferenceLayers::new(program),
+            layers: BorrowLayers::new(program),
         }
     }
 
-    pub(super) fn held_by_result(&self, call: PassedCall, depth: usize) -> HeldBorrows {
+    pub(super) fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
         match self.declared_type(call.callee) {
-            _ if self.user_rust().implements(call.callee) => HeldBorrows::unknown(),
+            _ if self.user_rust().implements(call.callee) => LendingArguments::unknown(),
             Some(Type::Function(_, parameters, result)) => {
                 self.held_by_declared_result(call, (parameters, result), depth)
             }
-            _ => HeldBorrows::of(self.held_by_undeclared_result(call, depth)),
+            _ => LendingArguments::of(self.held_by_undeclared_result(call, depth)),
         }
     }
 
-    pub(super) fn held_by_input(&self, passed: CallbackInput, depth: usize) -> InputBorrow {
+    pub(super) fn held_by_input(&self, passed: CallbackInput, depth: BorrowDepth) -> InputBorrow {
         let Some((parameters, input)) = self.declared_input(passed) else {
             return self.held_by_undeclared_input(passed, depth);
         };
@@ -80,46 +57,39 @@ impl<'p> CallBorrows<'p> {
             return InputBorrow::Of(self.given_by(passed.call, arguments));
         }
         match self.sharing_the_lifetime_of(passed) {
-            Some(arguments) => InputBorrow::Of(HeldBorrows::of(arguments)),
+            Some(arguments) => InputBorrow::Of(LendingArguments::of(arguments)),
             None => InputBorrow::OfTheCall,
         }
     }
 
     pub(super) fn passage_of_stored(&self, stored: StoredArgument) -> Passage {
-        let StoredArgument {
-            call,
-            changed,
-            position,
-        } = stored;
-        if self.user_rust().implements(call.callee) {
+        let callee = stored.callee();
+        if self.user_rust().implements(callee) {
             return Passage::Possible;
         }
-        match self.declared_type(call.callee).and_then(Type::parameters) {
-            Some(parameters) => {
-                let signature = (parameters, &parameters[changed]);
-                SignatureReach::new(signature, &call.callee.ty, self.layers).passage(position, 0)
-            }
+        let passage = match self.declared_type(callee).and_then(Type::parameters) {
+            Some(parameters) => (stored.target_among(parameters)).map(|target| {
+                SignatureReach::new((parameters, target), &callee.ty, self.layers)
+                    .passage(stored.position(), BorrowDepth::OUTERMOST)
+            }),
             None => self.undeclared_store(stored),
-        }
+        };
+        passage.unwrap_or(Passage::Possible)
     }
 
-    fn undeclared_store(&self, stored: StoredArgument) -> Passage {
-        let callee = stored.call.callee;
-        let parameters = callee.ty.parameters().unwrap_or_default();
-        (parameters
-            .get(stored.changed)
-            .zip(parameters.get(stored.position)))
-        .map_or(Passage::Possible, |(target, parameter)| {
-            InstantiatedReach::new(callee, target, self.layers).whole(parameter)
-        })
+    fn undeclared_store(&self, stored: StoredArgument) -> Option<Passage> {
+        let parameters = stored.callee().ty.parameters()?;
+        let target = stored.target_among(parameters)?;
+        let parameter = parameters.get(stored.position())?;
+        Some(InstantiatedReach::new(stored.callee(), target, self.layers).whole(parameter))
     }
 
     fn held_by_declared_result(
         &self,
         call: PassedCall,
         (parameters, result): (&'p [Type], &'p Type),
-        depth: usize,
-    ) -> HeldBorrows {
+        depth: BorrowDepth,
+    ) -> LendingArguments {
         let ties = self.ties.of(call);
         let lending: Vec<usize> = (0..call.arguments.len())
             .filter(|position| {
@@ -128,13 +98,15 @@ impl<'p> CallBorrows<'p> {
             .collect();
         let holds_its_own = self.layers.hold_a_borrow(result, depth);
         let reach = SignatureReach::new((parameters, result), &call.callee.ty, self.layers);
-        let mut arguments = reach.through_generics(depth);
-        if holds_its_own {
-            arguments.extend(lending.iter().map(|position| reach.lent(*position)));
+        let through_generics = LendingArguments::of(reach.through_generics(depth));
+        if !holds_its_own {
+            return through_generics;
         }
-        HeldBorrows {
-            arguments,
-            may_hold_a_long_one: holds_its_own && reach.has_an_untied_borrow(&lending),
+        let lent = through_generics.and(lending.iter().map(|position| reach.lent(*position)));
+        if reach.has_an_untied_borrow(&lending) {
+            lent.and_maybe_a_long_one()
+        } else {
+            lent
         }
     }
 
@@ -164,7 +136,11 @@ impl<'p> CallBorrows<'p> {
         self.definitions.called_definition(callee)
     }
 
-    fn held_by_undeclared_result(&self, call: PassedCall, depth: usize) -> Vec<BorrowingArgument> {
+    fn held_by_undeclared_result(
+        &self,
+        call: PassedCall,
+        depth: BorrowDepth,
+    ) -> Vec<BorrowingArgument> {
         let Type::Function(_, parameters, result) = &call.callee.ty else {
             return Vec::new();
         };
@@ -177,7 +153,7 @@ impl<'p> CallBorrows<'p> {
                     None => PositionTie::Held,
                 };
                 let layers = usize::from(tie == PositionTie::HeldBeneath);
-                let depth = ReferenceLayers::beneath(depth, layers);
+                let depth = depth.beneath(layers);
                 Some(BorrowingArgument {
                     position,
                     depth,
@@ -187,7 +163,7 @@ impl<'p> CallBorrows<'p> {
             .collect()
     }
 
-    fn held_by_undeclared_input(&self, passed: CallbackInput, depth: usize) -> InputBorrow {
+    fn held_by_undeclared_input(&self, passed: CallbackInput, depth: BorrowDepth) -> InputBorrow {
         let CallbackInput {
             call,
             callback,
@@ -217,11 +193,11 @@ impl<'p> CallBorrows<'p> {
         }
     }
 
-    fn given_by(&self, call: PassedCall, arguments: Vec<BorrowingArgument>) -> HeldBorrows {
+    fn given_by(&self, call: PassedCall, arguments: Vec<BorrowingArgument>) -> LendingArguments {
         if self.user_rust().implements(call.callee) {
-            HeldBorrows::unknown()
+            LendingArguments::unknown()
         } else {
-            HeldBorrows::of(arguments)
+            LendingArguments::of(arguments)
         }
     }
 
@@ -299,7 +275,7 @@ impl<'p> CallBorrows<'p> {
             }
             None => BorrowingArgument {
                 position,
-                depth: 0,
+                depth: BorrowDepth::OUTERMOST,
                 passage: Passage::Possible,
             },
         }

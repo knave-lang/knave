@@ -4,7 +4,7 @@ use super::lending_closures::LendingClosures;
 use super::storing_types::StoringTypes;
 use super::traced_uses::TracedUses;
 use crate::types::{
-    ChangedArgument, Parameterized, PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    ArgumentChange, Parameterized, PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
 pub(super) struct EscapingBorrows<'r> {
@@ -54,12 +54,12 @@ impl<'r> EscapingBorrows<'r> {
     fn stores_outside(&self, call: &PassedCall, closure: &TypedLambda) -> bool {
         call.arguments.iter().enumerate().any(|(target, argument)| {
             self.storing.may_receive_a_borrow(target, call)
-                && ChangedArgument::of(argument)
+                && ArgumentChange::of(argument)
                     .is_some_and(|changed| self.is_outside(&changed, closure))
         })
     }
 
-    fn is_outside(&self, changed: &ChangedArgument, closure: &TypedLambda) -> bool {
+    fn is_outside(&self, changed: &ArgumentChange, closure: &TypedLambda) -> bool {
         changed.root().is_none_or(|root| {
             self.captures.may_hold_the_source(root)
                 || closure.parameter_bindings().any(|param| param == root)

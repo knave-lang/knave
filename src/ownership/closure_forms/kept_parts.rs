@@ -1,15 +1,15 @@
+use super::borrow_layers::BorrowLayers;
 use super::passage::Passage;
-use super::reference_layers::ReferenceLayers;
 use super::sought_borrow::SoughtBorrow;
 use crate::types::Type;
 
 #[derive(Clone, Copy)]
 pub(super) struct KeptParts<'p> {
-    layers: ReferenceLayers<'p>,
+    layers: BorrowLayers<'p>,
 }
 
 impl<'p> KeptParts<'p> {
-    pub(super) fn new(layers: ReferenceLayers<'p>) -> Self {
+    pub(super) fn new(layers: BorrowLayers<'p>) -> Self {
         Self { layers }
     }
 
@@ -19,7 +19,7 @@ impl<'p> KeptParts<'p> {
         part: &Type,
         sought: SoughtBorrow,
     ) -> SoughtBorrow {
-        sought.passed_by(self.passage(owner, part))
+        sought.passed_at(sought.depth(), self.passage(owner, part))
     }
 
     pub(super) fn passage(&self, owner: &Type, part: &Type) -> Passage {

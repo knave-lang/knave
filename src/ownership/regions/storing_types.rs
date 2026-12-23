@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::region_rules::RegionRules;
 use super::user_rust::UserRust;
 use crate::core::BindingId;
-use crate::types::{ChangedArgument, PassedCall, Pipelines, Type};
+use crate::types::{ArgumentChange, PassedCall, Pipelines, Type};
 
 pub(super) struct StoringTypes<'r> {
     rules: &'r dyn RegionRules,
@@ -40,7 +40,7 @@ impl<'r> StoringTypes<'r> {
 
     pub(super) fn may_receive_a_borrow(&self, target: usize, call: &PassedCall) -> bool {
         let is_store = (call.arguments.get(target))
-            .and_then(ChangedArgument::of)
+            .and_then(ArgumentChange::of)
             .is_some_and(|changed| self.may_keep_a_borrow(changed.ty()));
         is_store
             && (call.arguments.iter().enumerate()).any(|(position, argument)| {

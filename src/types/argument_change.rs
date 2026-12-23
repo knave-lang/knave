@@ -2,11 +2,11 @@ use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
 use crate::core::BindingId;
 
-pub struct ChangedArgument<'t> {
+pub struct ArgumentChange<'t> {
     value: &'t TypedExpr,
 }
 
-impl<'t> ChangedArgument<'t> {
+impl<'t> ArgumentChange<'t> {
     pub fn of(argument: &'t TypedArgument) -> Option<Self> {
         let is_changed =
             argument.borrow == Borrow::Mutable || matches!(argument.value.ty, Type::Mut(..));

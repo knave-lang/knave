@@ -1,21 +1,16 @@
 use super::definition_borrows::DefinitionBorrows;
 use super::kept_parts::KeptParts;
+use super::lending_value::LendingValue;
 use super::passage::Passage;
 use super::sought_borrow::SoughtBorrow;
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
-pub(super) struct PassedValue<'e> {
-    pub value: &'e TypedExpr,
-    pub sought: SoughtBorrow,
-    pub passage: Passage,
-}
-
-pub(super) struct ValueParts<'s, 'e> {
+pub(super) struct ValueLenders<'s, 'e> {
     borrows: &'s DefinitionBorrows<'e>,
     sought: SoughtBorrow,
 }
 
-impl<'s, 'e> ValueParts<'s, 'e> {
+impl<'s, 'e> ValueLenders<'s, 'e> {
     pub(super) fn new(borrows: &'s DefinitionBorrows<'e>, sought: SoughtBorrow) -> Self {
         Self { borrows, sought }
     }
@@ -24,7 +19,7 @@ impl<'s, 'e> ValueParts<'s, 'e> {
         PassedCall::of(value).filter(|call| !matches!(call.callee.kind, TypedExprKind::Fn(_)))
     }
 
-    pub(super) fn of(&self, value: &'e TypedExpr) -> Vec<PassedValue<'e>> {
+    pub(super) fn of(&self, value: &'e TypedExpr) -> Vec<LendingValue<'e>> {
         match &value.kind {
             TypedExprKind::Try { value: tried, .. } => vec![self.owner(tried, &value.ty)],
             TypedExprKind::Assoc(collection, keys, item) => {
@@ -43,16 +38,30 @@ impl<'s, 'e> ValueParts<'s, 'e> {
         }
     }
 
-    pub(super) fn owner(&self, owner: &'e TypedExpr, part: &Type) -> PassedValue<'e> {
+    pub(super) fn owner(&self, owner: &'e TypedExpr, part: &Type) -> LendingValue<'e> {
         let sought = KeptParts::new(self.borrows.layers).sought_in(&owner.ty, part, self.sought);
-        PassedValue {
+        LendingValue {
             value: owner,
             sought: sought.beneath(owner.ty.reference_depth()),
             passage: Passage::Certain,
         }
     }
 
-    fn updated(&self, base: &'e TypedExpr, fields: Vec<&'e TypedExpr>) -> Vec<PassedValue<'e>> {
+    pub(super) fn stored(&self, owner: &'e TypedExpr, stored: &Type) -> Option<LendingValue<'e>> {
+        self.holds_the_sought_borrow(stored)
+            .then(|| self.owner(owner, stored))
+    }
+
+    pub(super) fn whole(&self, value: &'e TypedExpr) -> Option<LendingValue<'e>> {
+        self.holds_the_sought_borrow(&value.ty)
+            .then_some(LendingValue {
+                value,
+                sought: self.sought,
+                passage: Passage::Certain,
+            })
+    }
+
+    fn updated(&self, base: &'e TypedExpr, fields: Vec<&'e TypedExpr>) -> Vec<LendingValue<'e>> {
         let mut parts = self.passed([base], Passage::Possible);
         parts.extend(self.passed(fields, Passage::Certain));
         parts
@@ -62,18 +71,14 @@ impl<'s, 'e> ValueParts<'s, 'e> {
         &self,
         values: impl IntoIterator<Item = &'e TypedExpr>,
         passage: Passage,
-    ) -> Vec<PassedValue<'e>> {
+    ) -> Vec<LendingValue<'e>> {
         (values.into_iter())
-            .filter(|value| {
-                self.borrows
-                    .layers
-                    .hold_a_borrow(&value.ty, self.sought.depth)
-            })
-            .map(|value| PassedValue {
-                value,
-                sought: self.sought,
-                passage,
-            })
+            .filter_map(|value| self.whole(value))
+            .map(|whole| LendingValue { passage, ..whole })
             .collect()
+    }
+
+    fn holds_the_sought_borrow(&self, ty: &Type) -> bool {
+        (self.borrows.layers).hold_a_borrow(ty, self.sought.depth())
     }
 }

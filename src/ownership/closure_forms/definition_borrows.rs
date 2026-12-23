@@ -1,17 +1,17 @@
 use rustc_hash::FxHashSet;
 
-use super::borrow_sources::BorrowSources;
+use super::borrow_layers::BorrowLayers;
 use super::call_borrows::CallBorrows;
-use super::reference_layers::ReferenceLayers;
+use super::local_sources::LocalSources;
 use crate::core::BindingId;
 use crate::ownership::promoted_constants::PromotedConstants;
 use crate::types::ReturnedValues;
 
 pub(super) struct DefinitionBorrows<'e> {
-    pub sources: BorrowSources<'e>,
+    pub sources: LocalSources<'e>,
     pub calls: &'e CallBorrows<'e>,
     pub values: ReturnedValues<'e>,
-    pub layers: ReferenceLayers<'e>,
+    pub layers: BorrowLayers<'e>,
     pub constants: PromotedConstants<'e>,
     pub shares_a_lifetime: bool,
     pub long_lived: FxHashSet<BindingId>,

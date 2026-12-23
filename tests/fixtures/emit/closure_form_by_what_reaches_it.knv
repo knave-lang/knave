@@ -157,6 +157,19 @@
   (local same (fn ((s (ref str))) s))
   (println (through (as-str own) same)))
 
+(defenum shape (named string))
+
+(defstruct holder
+  :kind shape)
+
+(defn matched-in-a-field-of-a-borrow ()
+  (local own
+    (->holder (shape/named (str "n"))))
+  (local lent (ref own))
+  (local same (fn ((s (ref string))) s))
+  (match (:kind lent)
+    ((named text) (println (same text)))))
+
 (defn main ()
   (given-beside-its-borrow)
   (short-in-every-part)
@@ -173,4 +186,5 @@
   (read-by-a-number)
   (paired-in-a-map)
   (behind-the-borrow-of-a-map)
-  (written-by-a-key))
+  (written-by-a-key)
+  (matched-in-a-field-of-a-borrow))

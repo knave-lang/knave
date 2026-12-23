@@ -1,20 +1,17 @@
+use super::borrow_depth::BorrowDepth;
+use super::borrow_layers::BorrowLayers;
 use super::passage::Passage;
-use super::reference_layers::ReferenceLayers;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
 pub(super) struct InstantiatedReach<'t> {
     callee: &'t TypedExpr,
     target: &'t Type,
-    layers: ReferenceLayers<'t>,
+    layers: BorrowLayers<'t>,
 }
 
 impl<'t> InstantiatedReach<'t> {
-    pub(super) fn new(
-        callee: &'t TypedExpr,
-        target: &'t Type,
-        layers: ReferenceLayers<'t>,
-    ) -> Self {
+    pub(super) fn new(callee: &'t TypedExpr, target: &'t Type, layers: BorrowLayers<'t>) -> Self {
         Self {
             callee,
             target,
@@ -22,8 +19,8 @@ impl<'t> InstantiatedReach<'t> {
         }
     }
 
-    pub(super) fn passage(&self, parameter: &Type, depth: usize) -> Passage {
-        if depth == 0 && parameter.is_reference() && self.is_a_template() {
+    pub(super) fn passage(&self, parameter: &Type, depth: BorrowDepth) -> Passage {
+        if depth.is_outermost() && parameter.is_reference() && self.is_a_template() {
             Passage::Certain
         } else {
             self.whole(parameter)
@@ -49,9 +46,10 @@ impl<'t> InstantiatedReach<'t> {
 
     fn behind<'p>(&self, parameter: &'p Type) -> Option<&'p Type> {
         match parameter {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => {
-                self.layers.hold_a_borrow(inner, 0).then_some(inner)
-            }
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self
+                .layers
+                .hold_a_borrow(inner, BorrowDepth::OUTERMOST)
+                .then_some(inner),
             owned => self.layers.only_part_with_a_borrow(owned),
         }
     }

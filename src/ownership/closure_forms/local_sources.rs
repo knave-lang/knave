@@ -1,51 +1,22 @@
 use rustc_hash::FxHashMap;
 
-use super::call_borrows::CallBorrows;
+use super::borrow_source::BorrowSource;
 use super::callback_input::CallbackInput;
-use super::passage::Passage;
-use super::reference_layers::ReferenceLayers;
 use super::stored_argument::StoredArgument;
 use crate::core::BindingId;
 use crate::types::{
-    ChangedArgument, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
+    ArgumentChange, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch,
 };
 
-#[derive(Clone, Copy)]
-pub(super) enum BorrowSource<'e> {
-    Definition,
-    Value(&'e TypedExpr, &'e Type),
-    Argument(&'e TypedArgument, &'e Type),
-    Stored(StoredArgument<'e>),
-    Callback(CallbackInput<'e>),
-    Closure,
-    AnyCaller,
-}
-
-impl BorrowSource<'_> {
-    pub(super) fn may_lend(&self, depth: usize, layers: ReferenceLayers) -> bool {
-        match self {
-            Self::Stored(stored) => layers.hold_a_borrow_as_passed(stored.argument(), depth),
-            _ => true,
-        }
-    }
-
-    pub(super) fn passage(&self, calls: &CallBorrows) -> Passage {
-        match self {
-            Self::Stored(stored) => calls.passage_of_stored(*stored),
-            _ => Passage::Certain,
-        }
-    }
-}
-
 #[derive(Default)]
-pub(super) struct BorrowSources<'e> {
+pub(super) struct LocalSources<'e> {
     types: FxHashMap<BindingId, &'e Type>,
     sources: FxHashMap<BindingId, Vec<BorrowSource<'e>>>,
     repeated: Vec<&'e [TypedBinder]>,
 }
 
-impl<'e> BorrowSources<'e> {
+impl<'e> LocalSources<'e> {
     pub(super) fn in_definition(value: &'e TypedExpr) -> Self {
         let mut sources = Self::default();
         match &value.kind {
@@ -183,16 +154,12 @@ impl<'e> BorrowSources<'e> {
     }
 
     fn stores(&mut self, position: usize, call: PassedCall<'e>) {
-        let changed = ChangedArgument::of(&call.arguments[position]);
+        let changed = ArgumentChange::of(&call.arguments[position]);
         let Some(target) = changed.and_then(|changed| changed.root()) else {
             return;
         };
         for other in (0..call.arguments.len()).filter(|other| *other != position) {
-            let stored = StoredArgument {
-                call,
-                changed: position,
-                position: other,
-            };
+            let stored = StoredArgument::new(call, other, position);
             self.flow_into(target, BorrowSource::Stored(stored));
         }
     }

@@ -1,6 +1,7 @@
+use super::borrow_depth::BorrowDepth;
+use super::borrow_layers::BorrowLayers;
 use super::borrowing_argument::BorrowingArgument;
 use super::passage::Passage;
-use super::reference_layers::ReferenceLayers;
 use crate::types::{GenericId, Lifetime, MentionedGenerics, Type, TypeLifetimes};
 
 #[derive(Clone, Copy)]
@@ -8,7 +9,7 @@ pub(super) struct SignatureReach<'t> {
     parameters: &'t [Type],
     target: &'t Type,
     instantiated: &'t [Type],
-    layers: ReferenceLayers<'t>,
+    layers: BorrowLayers<'t>,
     is_lent: bool,
 }
 
@@ -16,7 +17,7 @@ impl<'t> SignatureReach<'t> {
     pub(super) fn new(
         (parameters, target): (&'t [Type], &'t Type),
         callee: &'t Type,
-        layers: ReferenceLayers<'t>,
+        layers: BorrowLayers<'t>,
     ) -> Self {
         Self {
             parameters,
@@ -32,27 +33,29 @@ impl<'t> SignatureReach<'t> {
             is_lent: true,
             ..*self
         };
-        lending.borrowing(position, 0)
+        lending.borrowing(position, BorrowDepth::OUTERMOST)
     }
 
-    pub(super) fn through_generics(&self, depth: usize) -> Vec<BorrowingArgument> {
+    pub(super) fn through_generics(&self, depth: BorrowDepth) -> Vec<BorrowingArgument> {
         MentionedGenerics::of(self.target)
             .into_ids()
             .into_iter()
             .flat_map(|generic| {
                 let layers = Self::layers_above(self.target, generic).unwrap_or_default();
-                let inside = depth.saturating_sub(layers);
+                let inside = depth.inside(layers);
                 (self.parameters.iter().enumerate()).filter_map(move |(position, parameter)| {
                     let layers = Self::layers_above(parameter, generic)?;
-                    Some(self.borrowing(position, ReferenceLayers::beneath(inside, layers)))
+                    Some(self.borrowing(position, inside.beneath(layers)))
                 })
             })
             .collect()
     }
 
     pub(super) fn has_an_untied_borrow(&self, lending: &[usize]) -> bool {
-        let has_no_source = !(lending.iter())
-            .any(|position| self.layers.hold_a_borrow(&self.parameters[*position], 0));
+        let has_no_source = !(lending.iter()).any(|position| {
+            self.layers
+                .hold_a_borrow(&self.parameters[*position], BorrowDepth::OUTERMOST)
+        });
         has_no_source
             || (TypeLifetimes::of(self.target).all().into_iter())
                 .filter(|lifetime| *lifetime != Lifetime::Elided)
@@ -64,7 +67,7 @@ impl<'t> SignatureReach<'t> {
             .any(|parameter| TypeLifetimes::of(parameter).all().contains(&written))
     }
 
-    fn borrowing(&self, position: usize, depth: usize) -> BorrowingArgument {
+    fn borrowing(&self, position: usize, depth: BorrowDepth) -> BorrowingArgument {
         BorrowingArgument {
             position,
             depth,
@@ -72,7 +75,7 @@ impl<'t> SignatureReach<'t> {
         }
     }
 
-    pub(super) fn passage(&self, position: usize, depth: usize) -> Passage {
+    pub(super) fn passage(&self, position: usize, depth: BorrowDepth) -> Passage {
         let parameter = self.parameters.get(position);
         let is_whole = (parameter.zip(self.instantiated.get(position))).is_some_and(
             |(parameter, instantiated)| self.takes_every_borrow(parameter, instantiated, depth),
@@ -98,7 +101,12 @@ impl<'t> SignatureReach<'t> {
         }
     }
 
-    fn takes_every_borrow(&self, parameter: &Type, instantiated: &Type, depth: usize) -> bool {
+    fn takes_every_borrow(
+        &self,
+        parameter: &Type,
+        instantiated: &Type,
+        depth: BorrowDepth,
+    ) -> bool {
         if !self.layers.hold_a_borrow(instantiated, depth) {
             return true;
         }
@@ -111,7 +119,7 @@ impl<'t> SignatureReach<'t> {
         }
     }
 
-    fn takes_every_part(&self, parameter: &Type, instantiated: &Type, depth: usize) -> bool {
+    fn takes_every_part(&self, parameter: &Type, instantiated: &Type, depth: BorrowDepth) -> bool {
         let takes_its_own =
             !self.layers.hold_a_borrow(parameter, depth) || self.takes_the_borrow_of(parameter);
         takes_its_own
@@ -119,13 +127,15 @@ impl<'t> SignatureReach<'t> {
                 .all(|(part, instantiated)| self.takes_every_borrow(part, instantiated, depth))
     }
 
-    fn takes_every_layer(&self, parameter: &Type, instantiated: &Type, depth: usize) -> bool {
+    fn takes_every_layer(&self, parameter: &Type, instantiated: &Type, depth: BorrowDepth) -> bool {
         match (parameter, instantiated) {
-            (Type::Ref(..) | Type::Mut(..), _) if depth == 0 => self.takes_the_borrow_of(parameter),
+            (Type::Ref(..) | Type::Mut(..), _) if depth.is_outermost() => {
+                self.takes_the_borrow_of(parameter)
+            }
             (
                 Type::Ref(_, inner) | Type::Mut(_, inner),
                 Type::Ref(_, instantiated) | Type::Mut(_, instantiated),
-            ) => self.takes_every_borrow(inner, instantiated, depth - 1),
+            ) => self.takes_every_borrow(inner, instantiated, depth.inside(1)),
             (Type::Function(_, _, result), Type::Function(_, _, instantiated)) => {
                 self.takes_every_borrow(result, instantiated, depth)
             }
@@ -134,6 +144,9 @@ impl<'t> SignatureReach<'t> {
     }
 
     fn takes_the_borrow_of(&self, parameter: &Type) -> bool {
-        self.is_lent && self.layers.hold_one_borrow(parameter, 0)
+        self.is_lent
+            && self
+                .layers
+                .hold_one_borrow(parameter, BorrowDepth::OUTERMOST)
     }
 }

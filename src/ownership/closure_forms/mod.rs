@@ -1,4 +1,8 @@
-mod borrow_sources;
+mod borrow_depth;
+mod borrow_layers;
+mod borrow_site;
+mod borrow_source;
+mod borrow_verdicts;
 mod borrowing_argument;
 mod call_borrows;
 mod callback_input;
@@ -6,16 +10,24 @@ mod closure_needs;
 mod closure_uses;
 mod definition_borrows;
 mod found_borrow;
+mod input_borrow;
 mod instantiated_reach;
+mod judgement;
 mod kept_parts;
-mod local_verdicts;
+mod lending_arguments;
+mod lending_closure_use;
+mod lending_value;
+mod local_sources;
 mod passage;
-mod reference_layers;
-mod short_borrows;
+mod searched_borrow;
+mod short_borrow_search;
+mod shortness_decision;
 mod signature_reach;
 mod sought_borrow;
 mod stored_argument;
-mod value_parts;
+mod tie_search;
+mod value_lenders;
+mod verdict_search;
 
 use rustc_hash::FxHashSet;
 
@@ -29,12 +41,13 @@ use crate::types::{
     ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, ReturnedValues,
     TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
-use borrow_sources::BorrowSources;
+use borrow_layers::BorrowLayers;
 use call_borrows::CallBorrows;
 use closure_needs::ClosureNeeds;
-use closure_uses::{ClosureUse, ClosureUses};
+use closure_uses::ClosureUses;
 use definition_borrows::DefinitionBorrows;
-use reference_layers::ReferenceLayers;
+use lending_closure_use::LendingClosureUse;
+use local_sources::LocalSources;
 
 pub(super) struct ClosureFormChoice<'p> {
     program: &'p TypedProgram,
@@ -70,10 +83,10 @@ impl ClosureFormChoice<'_> {
         let aliases = LetAliases::unannotated_in(&definition.value);
         let enclosing = self.enclosing.of(definition);
         let borrows = DefinitionBorrows {
-            sources: BorrowSources::in_definition(&definition.value),
+            sources: LocalSources::in_definition(&definition.value),
             calls: &self.calls,
             values: ReturnedValues::new(self.program),
-            layers: ReferenceLayers::new(self.program),
+            layers: BorrowLayers::new(self.program),
             constants: PromotedConstants::new(self.program),
             shares_a_lifetime: !enclosing.is_empty(),
             long_lived: enclosing
@@ -99,13 +112,13 @@ impl ClosureFormChoice<'_> {
         forms
     }
 
-    fn mixing_lifetimes<'e>(&self, aliases: &LetAliases<'e>) -> Vec<ClosureUse<'e>> {
+    fn mixing_lifetimes<'e>(&self, aliases: &LetAliases<'e>) -> Vec<LendingClosureUse<'e>> {
         (aliases.closures())
             .filter(|closure| {
                 let written = self.lending_parameters(closure);
                 !(self.lending.parameters_of(closure.lambda)).is_subset(&written)
             })
-            .map(|closure| ClosureUse::NeedsAnyLength(closure.lambda))
+            .map(|closure| LendingClosureUse::NeedsAnyLength(closure.lambda))
             .collect()
     }
 

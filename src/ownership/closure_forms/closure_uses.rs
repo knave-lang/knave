@@ -1,25 +1,17 @@
 use super::call_borrows::CallBorrows;
+use super::lending_closure_use::LendingClosureUse;
 use crate::core::FieldLabel;
 use crate::ownership::aliases::LetAliases;
 use crate::types::{
-    PassedCall, ReturnedValues, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, ReturnedValues, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
-
-pub(super) enum ClosureUse<'e> {
-    Called(&'e TypedLambda, &'e [TypedArgument]),
-    PassedToCall(&'e TypedLambda, PassedCall<'e>, usize),
-    Returned(&'e TypedLambda),
-    NeedsAnyLength(&'e TypedLambda),
-    Held(&'e TypedLambda),
-    HeldFunctionCalled(PassedCall<'e>),
-}
 
 pub(super) struct ClosureUses<'c, 'e> {
     aliases: &'c LetAliases<'e>,
     calls: &'c CallBorrows<'e>,
     values: &'c ReturnedValues<'e>,
-    uses: Vec<ClosureUse<'e>>,
+    uses: Vec<LendingClosureUse<'e>>,
 }
 
 impl<'c, 'e> ClosureUses<'c, 'e> {
@@ -36,7 +28,10 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
         }
     }
 
-    pub(super) fn in_definition(mut self, definition: &'e TypedDefinition) -> Vec<ClosureUse<'e>> {
+    pub(super) fn in_definition(
+        mut self,
+        definition: &'e TypedDefinition,
+    ) -> Vec<LendingClosureUse<'e>> {
         if let Some(tail) = (definition.value.lambda_value()).and_then(|value| value.body.tail()) {
             self.returned(tail);
         }
@@ -47,7 +42,7 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
     fn returned(&mut self, value: &'e TypedExpr) {
         let values = self.values.of_value(value).into_iter();
         let closures: Vec<_> = values.filter_map(|value| self.closure(value)).collect();
-        (self.uses).extend(closures.into_iter().map(ClosureUse::Returned));
+        (self.uses).extend(closures.into_iter().map(LendingClosureUse::Returned));
     }
 
     fn closure(&self, value: &'e TypedExpr) -> Option<&'e TypedLambda> {
@@ -62,7 +57,7 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
 
     fn expression(&mut self, expr: &'e TypedExpr) {
         if let Some(closure) = self.closure(expr) {
-            self.uses.push(ClosureUse::Held(closure));
+            self.uses.push(LendingClosureUse::Held(closure));
             return;
         }
         match &expr.kind {
@@ -79,7 +74,7 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
 
     fn stored_in_fields(&mut self, fields: &'e [(FieldLabel, TypedExpr)]) {
         let stored = fields.iter().filter_map(|(_, value)| self.closure(value));
-        let stored: Vec<_> = stored.map(ClosureUse::NeedsAnyLength).collect();
+        let stored: Vec<_> = stored.map(LendingClosureUse::NeedsAnyLength).collect();
         self.uses.extend(stored);
     }
 
@@ -118,10 +113,10 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
         for (position, argument) in call.arguments.iter().enumerate() {
             match self.closure(&argument.value) {
                 Some(closure) if Self::calls_a_local(call) => {
-                    self.uses.push(ClosureUse::NeedsAnyLength(closure));
+                    self.uses.push(LendingClosureUse::NeedsAnyLength(closure));
                 }
                 Some(closure) if self.calls.declares_a_function(call, position) => {
-                    (self.uses).push(ClosureUse::PassedToCall(closure, call, position));
+                    (self.uses).push(LendingClosureUse::PassedToCall(closure, call, position));
                 }
                 _ => self.expression(&argument.value),
             }
@@ -134,14 +129,15 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
 
     fn callee(&mut self, call: PassedCall<'e>) {
         if let Some(closure) = self.closure(call.callee) {
-            self.uses.push(ClosureUse::Called(closure, call.arguments));
+            self.uses
+                .push(LendingClosureUse::Called(closure, call.arguments));
             return;
         }
         if !matches!(
             call.callee.kind,
             TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_))
         ) {
-            self.uses.push(ClosureUse::HeldFunctionCalled(call));
+            self.uses.push(LendingClosureUse::HeldFunctionCalled(call));
         }
         self.expression(call.callee);
     }

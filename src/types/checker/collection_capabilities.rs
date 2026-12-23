@@ -62,11 +62,11 @@ impl CollectedRecords for TypeChecker {
 
 impl CollectionReports for TypeChecker {
     fn report(&mut self, diagnostic: Diagnostic) {
-        self.diagnostics.push(diagnostic);
+        self.reports.diagnostics.push(diagnostic);
     }
 
     fn report_all(&mut self, diagnostics: Diagnostics) {
-        self.diagnostics.extend(diagnostics);
+        self.reports.diagnostics.extend(diagnostics);
     }
 
     fn fail_definitions(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
@@ -77,12 +77,12 @@ impl CollectionReports for TypeChecker {
 impl DeclarationEntries for TypeChecker {
     fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct) {
         let types = self.declarations.builder().types();
-        types.enter_struct(binding, collected, &mut self.diagnostics);
+        types.enter_struct(binding, collected, &mut self.reports.diagnostics);
     }
 
     fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum) {
         let types = self.declarations.builder().types();
-        types.enter_enum(binding, collected, &mut self.diagnostics);
+        types.enter_enum(binding, collected, &mut self.reports.diagnostics);
     }
 
     fn add_rust_type(&mut self, binding: BindingId, rust_type: RustType) {

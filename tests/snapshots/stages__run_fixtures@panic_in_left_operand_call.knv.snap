@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_left_operand_call.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_left_operand_call.knv:4:17:
+called unwrap-ok on (err "not a number")
+exit code: 101

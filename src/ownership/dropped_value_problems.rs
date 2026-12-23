@@ -1,75 +1,49 @@
 use super::dropped_value::DroppedValue;
-use super::loans::{KeptLoan, LentTemporaryValue, LoanHolder, StoredPlace};
-use crate::core::BindingArena;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::diagnostic::Label;
 
-pub struct DroppedValueProblems<'b> {
-    bindings: &'b BindingArena,
-}
+pub struct DroppedValueProblems;
 
-impl<'b> DroppedValueProblems<'b> {
-    pub fn new(bindings: &'b BindingArena) -> Self {
-        Self { bindings }
-    }
-
-    pub fn returned(&self, temporary: LentTemporaryValue) -> Diagnostic {
-        let title = "cannot return a borrow of a temporary value";
-        let label = "this temporary value is dropped when the function returns";
-        let error = Diagnostic::error(
-            DiagnosticCode::LOCAL_BORROW,
-            title,
-            Label::new(temporary.built, label),
-        );
-        Self::explained(error, temporary)
-    }
-
-    pub fn kept(&self, kept: &KeptLoan) -> Diagnostic {
-        let keeper = self.keeper(kept.holder);
-        let error = Diagnostic::error(
-            DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
-            format!("{keeper} keeps a borrow of a temporary"),
-            Label::new(
-                kept.temporary.built,
-                format!("this temporary is dropped while {keeper} still borrows it"),
-            ),
-        );
-        Self::explained(error, kept.temporary)
-    }
-
-    pub fn stored(&self, stored: &StoredPlace<'_>, dropped: &DroppedValue) -> Diagnostic {
-        let target = self.bindings.get(stored.target).name();
-        Diagnostic::error(
-            DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
-            format!("`{target}` keeps a borrow of a local value"),
-            Label::new(
-                stored.place.span(),
-                format!("this value is dropped while `{target}` still borrows it"),
-            ),
-        )
-        .with_label(Label::new(dropped.span(), "this owns the value"))
-        .with_help(format!(
-            "store a copy with `(clone ...)`, so `{target}` owns its values"
-        ))
-    }
-
-    fn keeper(&self, holder: LoanHolder) -> String {
-        match holder.value() {
-            Some(value) => format!("`{}`", self.bindings.get(value).name()),
-            None => "the loop's result".to_string(),
+impl DroppedValueProblems {
+    pub fn noun(dropped: &DroppedValue) -> &'static str {
+        match dropped {
+            DroppedValue::Temporary(_) | DroppedValue::InlinedTemplate(_) => "a temporary value",
+            DroppedValue::Local(_)
+            | DroppedValue::FunctionParameter(_)
+            | DroppedValue::ClosureParameter(_) => "a local value",
         }
     }
 
-    fn explained(error: Diagnostic, temporary: LentTemporaryValue) -> Diagnostic {
-        let help = if temporary.result_is_a_reference {
-            "copy the result of the call with `(clone ...)`, so it owns its value"
-        } else {
-            "pass a copy of each borrowed argument with `(clone ...)`, so the result owns its values"
-        };
-        error
-            .with_label(Label::new(
-                temporary.borrower,
-                "the result of this call borrows the temporary",
-            ))
-            .with_help(help)
+    pub fn label(dropped: &DroppedValue) -> Label {
+        match dropped {
+            DroppedValue::Local(defined) => {
+                Label::new(*defined, "this local is dropped when the function returns")
+            }
+            DroppedValue::Temporary(built) => Label::new(
+                *built,
+                "this temporary value is dropped when the function returns",
+            ),
+            DroppedValue::InlinedTemplate(built) => Label::new(
+                *built,
+                "this `def` is a `rust` template, so this use builds a temporary value that is dropped when the function returns",
+            ),
+            DroppedValue::FunctionParameter(defined) | DroppedValue::ClosureParameter(defined) => {
+                Label::new(
+                    *defined,
+                    "this parameter owns its value, which is dropped when the function returns",
+                )
+            }
+        }
+    }
+
+    pub fn lent_label(dropped: &DroppedValue) -> Label {
+        match dropped {
+            DroppedValue::Temporary(built) | DroppedValue::InlinedTemplate(built) => Label::new(
+                *built,
+                "this temporary value is dropped at the end of the statement",
+            ),
+            DroppedValue::Local(_)
+            | DroppedValue::FunctionParameter(_)
+            | DroppedValue::ClosureParameter(_) => Self::label(dropped),
+        }
     }
 }

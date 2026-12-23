@@ -1,0 +1,21 @@
+(defstruct car
+  :make str
+  :year int)
+
+(defn make-of-a-borrowed-local ()
+  (let (leaf (->car "Leaf" 2019)
+        borrowed (ref leaf))
+    (:make borrowed)))
+
+(defn make-of-a-borrowed-element ()
+  (let (cars (vec (->car "Micra" 2010)))
+    (:make (at cars 0))))
+
+(defn main ()
+  (println (make-of-a-borrowed-element))
+  (println (make-of-a-borrowed-local))
+  (let (leaf (->car "Leaf" 2019)
+        borrowed (ref leaf)
+        make (:make borrowed))
+    (set! leaf (->car "Ariya" 2022))
+    (println make (:make leaf))))

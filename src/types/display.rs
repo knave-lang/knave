@@ -42,7 +42,7 @@ impl<'a> TypeDisplay<'a> {
         Self { text, ..self }
     }
 
-    pub(super) fn of_declarations(
+    pub fn of_declarations(
         bindings: &'a BindingArena,
         generics: &'a FxHashMap<GenericId, GenericParam>,
         declarations: &'a Declarations,

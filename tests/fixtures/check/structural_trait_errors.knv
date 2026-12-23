@@ -1,8 +1,9 @@
-(rust-type octal-out "std::fmt::Formatter<'_>")
+(deftype octal-out (rust "std::fmt::Formatter<'_>"))
 
-(rust-type octal-result "std::fmt::Result")
+(deftype octal-result (rust "std::fmt::Result"))
 
-(rust-trait octal "std::fmt::Octal"
+(deftrait octal
+  (rust "std::fmt::Octal")
   (method fmt
     (fn ((ref self) (mut octal-out))
       octal-result))

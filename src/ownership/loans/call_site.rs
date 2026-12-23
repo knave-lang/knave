@@ -1,10 +1,13 @@
-use super::holdings::Holdings;
+use super::held_value::HeldRole;
+use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::lent_temporary_value::LentTemporaryValue;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use crate::ownership::kept_by_result::KeptByResult;
 use crate::types::{
-    PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
+    PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLambda,
 };
 
 pub struct CallSite<'c> {
@@ -12,7 +15,7 @@ pub struct CallSite<'c> {
     arguments: &'c [TypedArgument],
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
-    kept_arguments: Vec<usize>,
+    kept: KeptByResult,
 }
 
 impl<'c> CallSite<'c> {
@@ -21,15 +24,14 @@ impl<'c> CallSite<'c> {
         arguments: &'c [TypedArgument],
         rules: &LoanRules<'_>,
     ) -> Self {
-        let result_keeps_closures =
-            Self::result_of(callee).is_some_and(|result| rules.can_keep_a_closure(result));
+        let result_keeps_closures = Self::result_of(callee)
+            .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
         Self {
             callee,
             arguments,
-            ties: rules.result_ties().of(callee),
+            ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
-            kept_arguments: (rules.result_ties())
-                .opaque_result_captures(callee, |ty| rules.can_keep_a_closure(ty)),
+            kept: rules.ties().kept_by_the_result_of(callee),
         }
     }
 
@@ -40,16 +42,13 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn lent_temporary(
+    pub fn lent_to_the_result(
         &self,
-        argument: &TypedArgument,
+        temporary: &TypedExpr,
         rules: &LoanRules<'_>,
     ) -> Option<LentTemporaryValue> {
-        if self.arguments.len() < 2 {
-            return None;
-        }
-        let temporary = rules.temporary_lent_by(argument)?;
-        let result = Self::result_of(self.callee).filter(|result| rules.holds_a_borrow(result))?;
+        let result = Self::result_of(self.callee)
+            .filter(|result| rules.borrow_holding_types().include(result))?;
         Some(LentTemporaryValue {
             built: temporary.span,
             borrower: self.callee.span,
@@ -80,14 +79,20 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+        let traced = (self.kept.traced_closures().iter())
+            .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
+            .fold(Holdings::default(), Holdings::merged);
         let held =
             passed
                 .into_iter()
                 .enumerate()
-                .fold(Holdings::default(), |held, (position, passed)| {
+                .fold(traced, |held, (position, passed)| {
                     match self.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.held().referent()),
+                        Some(PositionTie::LentOutermost) => {
+                            held.merged(Holdings::from(OutermostLayer(&passed.all())))
+                        }
+                        Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
                         Some(PositionTie::Held) => held.merged(passed.all()),
                         None => held,
                     }
@@ -100,7 +105,7 @@ impl<'c> CallSite<'c> {
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept_arguments.contains(&position) {
+        if self.kept.includes_argument(position) {
             return Some(PositionTie::Held);
         }
         self.ties.as_ref()?.tie_at(position)
@@ -110,8 +115,10 @@ impl<'c> CallSite<'c> {
 #[cfg(test)]
 mod tests {
     use super::CallSite;
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::result_ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;
@@ -136,7 +143,11 @@ mod tests {
         let source = LambdaSource::new(
             "(defn main ()\n  (local v (vec 1))\n  (local r (at v 0))\n  (local n (len v))\n  (println r n))",
         );
-        let rules = LoanRules::of(source.program());
+        let rules = LoanRules::new(
+            source.program(),
+            ResultTies::new(source.program()),
+            EveryBorrowKept,
+        );
         SiteFixture::with_site(source.bound("r"), &rules, |site| {
             assert!(
                 site.parameter(0)

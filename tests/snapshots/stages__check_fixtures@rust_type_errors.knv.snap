@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/rust_type_errors.knv
 ---
 error[L0417]: the type parameter `item` cannot require traits here
- --> check/rust_type_errors.knv:3:24
+ --> check/rust_type_errors.knv:3:22
   |
-3 | (rust-type (sorted-set (item partial-ord))
-  |                        ^^^^^^^^^^^^^^^^^^ traits given here
+3 | (deftype (sorted-set (item partial-ord))
+  |                      ^^^^^^^^^^^^^^^^^^ traits given here
   |
   = help: write `item` alone, and require the traits in the `where` of each function that needs them
   = note: run `knave doc L0417` for an explanation

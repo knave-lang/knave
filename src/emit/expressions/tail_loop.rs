@@ -2,11 +2,10 @@ use rustc_hash::FxHashSet;
 
 use super::{ArgumentRole, BoxPosition, ExpressionEmitter, LoopExit};
 use crate::core::BindingId;
-use crate::emit::fragment::{Code, Fragment};
+use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
-use crate::ownership::TailCalls;
 use crate::types::{
-    Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
@@ -363,15 +362,18 @@ impl ExpressionEmitter<'_> {
 
     fn single_assignment(&mut self, param: BindingId, argument: &TypedArgument) -> Vec<Fragment> {
         let name = self.assignment_target(param, argument);
-        let (operator, value) = match self.compound_operand(param, argument) {
-            Some((operator, operand)) => (format!("{operator}="), operand),
-            None => ("=".to_string(), argument),
-        };
-        let mut fragments = vec![
-            Fragment::Newline,
-            Fragment::Text(format!("{name} {operator} ")),
-        ];
-        fragments.extend(self.next_value(param, value).fragments);
+        let compound = self.compound_operand(param, argument);
+        let (operator, value) = compound.unwrap_or(("", argument));
+        let target = Code::atom(format!("{name} {operator}= "));
+        let mut assignment = Code::joined(
+            vec![target, self.next_value(param, value)],
+            Precedence::Operator,
+        );
+        if compound.is_some() {
+            assignment = assignment.spanned(argument.value.span);
+        }
+        let mut fragments = vec![Fragment::Newline];
+        fragments.extend(assignment.fragments);
         fragments.push(Fragment::Text(";".to_string()));
         fragments
     }

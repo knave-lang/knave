@@ -8,9 +8,11 @@ use super::loan_reports::LoanReports;
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
-use crate::ownership::dropped_value_problems::DroppedValueProblems;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
+use crate::ownership::outlived_value_problems::OutlivedValueProblems;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
+use crate::ownership::result_ties::ResultTies;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
@@ -22,7 +24,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::of(program),
+            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
         }
     }
 
@@ -72,7 +74,7 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn dropped_values(&self, facts: &BodyFacts<'_>, owned: OwnedValues<'_>) -> Vec<Diagnostic> {
-        let problems = DroppedValueProblems::new(&self.program.bindings);
+        let problems = OutlivedValueProblems::new(&self.program.bindings);
         let outliving = facts.outliving();
         let returned = outliving.returned_temporaries().into_iter();
         let kept = outliving.kept_temporaries().into_iter();

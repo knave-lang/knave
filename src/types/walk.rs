@@ -347,6 +347,20 @@ impl TypedLambda {
     }
 }
 
+impl TypedControl {
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
+    }
+}
+
 impl TypedBlock {
     pub fn contains_try(&self) -> bool {
         self.expressions().any(Self::expression_contains_try)

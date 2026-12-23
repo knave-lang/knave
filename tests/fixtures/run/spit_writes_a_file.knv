@@ -1,0 +1,15 @@
+(type remove-file
+  (fn ((ref str)) (result unit io-error)))
+
+(def remove-file
+  (rust "std::fs::remove_file({0})"
+    (fn ((ref str)) (result unit io-error))))
+
+(defn main ()
+  (local path "spit_writes_a_file.txt")
+  (local text (str "line " 1 "\n"))
+  (prn (spit path "a longer text that the next call replaces"))
+  (prn (spit path (as-str text)))
+  (prn (slurp path))
+  (prn (remove-file path))
+  (prn (spit "missing_folder/out.txt" "lost")))

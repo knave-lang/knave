@@ -1,13 +1,13 @@
 use super::access_facts::AccessFacts;
 use super::body_record::BodyRecord;
 use super::closure::Closure;
-use super::lent_place::LentPlace;
 use super::live_loan::LiveLoan;
 use super::live_loan_finder::LiveLoanFinder;
 use super::loan_conflict::LoanConflict;
 use super::outliving_loans::OutlivingLoans;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
+use super::value_origins::ValueOrigins;
 
 pub struct BodyFacts<'w> {
     record: BodyRecord<'w>,
@@ -27,13 +27,12 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
-    pub fn escapes(&self) -> Vec<LentPlace<'_>> {
-        self.record
-            .regions
-            .of_holdings(&self.record.returned)
-            .into_iter()
-            .filter_map(|loan| Some(self.record.loans.loan(loan).lending()?.lent()))
-            .collect()
+    pub fn origins(&self) -> ValueOrigins<'_> {
+        ValueOrigins::new(
+            &self.record.loans,
+            &self.record.regions,
+            &self.record.returned,
+        )
     }
 
     pub fn outliving(&self) -> OutlivingLoans<'_> {

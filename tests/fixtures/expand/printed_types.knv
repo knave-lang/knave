@@ -1,4 +1,6 @@
-(rust-trait shape "Shape" i64 f64)
+(deftrait shape
+  (rust "Shape")
+  i64 f64)
 
 (type pick
   (where (a (b shape)) (fn (a b) _)))

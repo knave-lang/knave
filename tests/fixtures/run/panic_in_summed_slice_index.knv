@@ -1,0 +1,6 @@
+(defn next-to (sizes index)
+  (+ (at sizes index) 1))
+
+(defn main ()
+  (let (sizes (vec 1 2))
+    (println (next-to sizes 5))))

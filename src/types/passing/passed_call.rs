@@ -1,5 +1,6 @@
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
+#[derive(Clone, Copy)]
 pub struct PassedCall<'e> {
     pub callee: &'e TypedExpr,
     pub arguments: &'e [TypedArgument],

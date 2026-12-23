@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_copies_a_text_out_of_a_slice.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+  --> check/closure_argument_copies_a_text_out_of_a_slice.knv:10:20
+   |
+ 7 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+ 8 |         makes (vec (as-str name))
+ 9 |         size (fn (make) (len (make))))
+   |                   ---- `size` needs a closure whose result outlives the function that calls it
+10 |     (println (size (fn () (first-of makes))))))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

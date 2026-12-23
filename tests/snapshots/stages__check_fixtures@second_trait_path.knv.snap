@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/second_trait_path.knv
 ---
 warning[L0217]: `shows` binds the Rust trait that `display` already binds
- --> check/second_trait_path.knv:1:13
+ --> check/second_trait_path.knv:1:11
   |
-1 | (rust-trait shows "std::fmt::Display" i64)
-  |             ^^^^^ this also binds `std::fmt::Display`
+1 | (deftrait shows
+  |           ^^^^^ this also binds `std::fmt::Display`
   |
   = note: two traits that bind one Rust trait can disagree about its implementors
   = help: use `display`, or give `shows` a different Rust trait

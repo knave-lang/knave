@@ -1,0 +1,4 @@
+(defn main ()
+  (local years (vec 2020))
+  (extend! years (vec (str "2021")))
+  (println (len years)))

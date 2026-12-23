@@ -1,10 +1,11 @@
 (export ->p p)
 
-(rust-type octal-out "std::fmt::Formatter<'_>")
+(deftype octal-out (rust "std::fmt::Formatter<'_>"))
 
-(rust-type octal-result "std::fmt::Result")
+(deftype octal-result (rust "std::fmt::Result"))
 
-(rust-trait octal2 "core::fmt::Octal"
+(deftrait octal2
+  (rust "core::fmt::Octal")
   (method fmt
     (fn ((ref self) (mut octal-out))
       octal-result)))

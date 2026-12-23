@@ -1,0 +1,9 @@
+(def fail-with
+  (rust "panic!(\"{{}}\", {0})" (fn (string) unit)))
+
+(defn pick (index)
+  (if (> index 3)
+    (fail-with (str "index out of bounds: " index))
+    (println "picked")))
+
+(defn main () (pick 5))

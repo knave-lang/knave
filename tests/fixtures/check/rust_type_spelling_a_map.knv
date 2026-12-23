@@ -1,8 +1,8 @@
-(rust-type (tally key value)
-  "std::collections::HashMap<{0}, {1}>")
+(deftype (tally key value)
+  (rust "std::collections::HashMap<{0}, {1}>"))
 
-(rust-type (ledger key value)
-  "std::collections::BTreeMap<{0}, {1}>")
+(deftype (ledger key value)
+  (rust "std::collections::BTreeMap<{0}, {1}>"))
 
 (defn tally-count ((counts (ref (tally str i64))))
   (get counts "ash"))

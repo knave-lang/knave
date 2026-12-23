@@ -39,7 +39,9 @@
     (ord "first({0})")
     (ticket "second({0})")))
 
-(rust-type (wrapped item) "Vec<{0}>" (ord "Vec<{0}>"))
+(deftype (wrapped item)
+  (rust "Vec<{0}>")
+  (ord "Vec<{0}>"))
 
 (def kept-order
   (rust "measure({0})"

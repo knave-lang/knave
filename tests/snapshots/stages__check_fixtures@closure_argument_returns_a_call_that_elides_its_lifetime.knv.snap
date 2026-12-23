@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_argument_returns_a_call_that_elides_its_lifetime.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
+ --> check/closure_argument_returns_a_call_that_elides_its_lifetime.knv:8:20
+  |
+6 |   (let (note (str "sold")
+  |         ---- this local is dropped when the function returns
+7 |         size (fn (make) (len (make))))
+  |                   ---- `size` needs a closure whose result outlives the function that calls it
+8 |     (println (size (fn () (labeled (as-str note)))))))
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+  |
+  = help: define `size` with `defn`, where the closure's result can borrow from a captured value
+  = note: run `knave doc L0512` for an explanation

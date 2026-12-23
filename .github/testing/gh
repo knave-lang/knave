@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  case "$*" in
+    "${REFUSED_CALL:-no call}"*) refuse "$@" ;;
+    *"/jobs?per_page=100"*) answer "$JOBS" "$@" ;;
+    *"/issues "*) answer "$ISSUES" "$@" ;;
+    *"/actions/runs/"*) next_status ;;
+    "run list --workflow macos.yml --commit $COMMIT_UNDER_TEST "*) cat "$RUNS" ;;
+    "run list"*) refuse "$@" ;;
+    "issue create"*) record "$@" && echo "https://github.com/$GITHUB_REPOSITORY/issues/$CREATED_ISSUE_NUMBER" ;;
+    *) record "$@" ;;
+  esac
+}
+
+refuse() {
+  echo "the stub refuses: gh $*" >&2
+  exit 1
+}
+
+record() {
+  echo "gh $*" >> "$CALLS"
+}
+
+next_status() {
+  record read status
+  head -n 1 "$STATUSES"
+  sed -i 1d "$STATUSES"
+}
+
+answer() {
+  local response=$1
+  while [[ $1 != --jq ]]; do
+    shift
+  done
+  jq -r "$2" "$response"
+}
+
+main "$@"

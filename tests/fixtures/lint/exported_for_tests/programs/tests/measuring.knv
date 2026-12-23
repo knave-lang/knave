@@ -1,0 +1,13 @@
+(use factors first-factor second-factor)
+(use util ->box ->lid)
+(use measure first-measure second-measure)
+
+(deftest doubles-a-side
+  (assert (= (first-measure (->box 1)) 2)))
+
+(deftest triples-a-side
+  (assert (= (second-measure (->lid 1)) 3)))
+
+(deftest gives-each-factor
+  (assert (= (first-factor) 2))
+  (assert (= (second-factor) 3)))

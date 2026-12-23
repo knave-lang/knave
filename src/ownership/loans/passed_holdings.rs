@@ -15,8 +15,8 @@ impl PassedHoldings {
         }
     }
 
-    pub fn lending(held: Holdings, lent: Holdings) -> Self {
-        Self { held, lent }
+    pub fn lending(self, lent: Holdings) -> Self {
+        Self { lent, ..self }
     }
 
     pub fn lend(&mut self, lent: Holdings) {
@@ -27,8 +27,8 @@ impl PassedHoldings {
         self.held == Holdings::default() && self.lent == Holdings::default()
     }
 
-    pub fn held(&self) -> &Holdings {
-        &self.held
+    pub fn beneath(&self) -> Holdings {
+        self.held.referent()
     }
 
     pub fn all(&self) -> Holdings {

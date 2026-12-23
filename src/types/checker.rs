@@ -17,6 +17,7 @@ use super::callee_borrows::CalleeBorrows;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
+use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
@@ -50,6 +51,7 @@ use super::generalization::{
 use super::generic_registry::GenericRegistry;
 use super::global_types::GlobalTypes;
 use super::graph::{Definition, DefinitionGraph};
+use super::group_recording::GroupRecording;
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
@@ -91,6 +93,7 @@ use super::reopened_positions::ReopenedPositions;
 use super::round_errors::RoundErrors;
 use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::rust_definition::RustDefinition;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
 use super::signature_names::SignatureNames;
@@ -111,13 +114,14 @@ use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
+use super::vector_parameters::VectorParameters;
 use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{
-    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustTemplate, TypeExpr,
+    BindingArena, BindingId, ClosureKind, Expr, ExprKind, Leaf, RustClause, RustTemplate,
     TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -271,7 +275,8 @@ impl TypeChecker {
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
         let open = self.unifier.fresh();
-        ClauseCheck::new(&self.declarations, self.display(), open)
+        let chooser_bounds = ChooserBounds::new(&self.declarations, open);
+        ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
     }
 
     pub(super) fn index_checks(&self) -> IndexChecks<'_> {
@@ -629,17 +634,22 @@ impl TypeChecker {
                 span,
                 written_result,
             };
-            (self.collected.body_held_types).record(&definition, &self.unifier);
             results.push((binding, definition));
         }
-        results.extend(
-            members
-                .iter()
-                .filter_map(|member| self.rust_definition(member)),
-        );
+        self.group_recording().record(&results);
+        let schemes = &self.schemes.schemes;
+        let rust_definitions =
+            (members.iter()).filter_map(|member| RustDefinition::typed_in(member, schemes));
+        results.extend(rust_definitions);
         self.schemes.component.clear();
         self.schemes.order.close_component();
         results
+    }
+
+    fn group_recording(&mut self) -> GroupRecording<'_> {
+        let rust_types = self.declarations.types().rust_types();
+        let vectors = VectorParameters::new(rust_types, &self.generics, &self.unifier);
+        GroupRecording::new(&mut self.collected, vectors, &self.unifier)
     }
 
     fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
@@ -680,52 +690,28 @@ impl TypeChecker {
         let lowered = template
             .clauses
             .iter()
-            .map(|clause| {
-                let target = self.clause_target(&clause.target)?;
-                Ok((target, Rc::clone(&clause.template)))
-            })
+            .map(|clause| self.lowered_clause(clause))
             .collect::<Result<Vec<_>, Diagnostic>>();
         match lowered {
             Ok(clauses) => {
-                for problem in self.clause_check().problems(scheme, template, &clauses) {
-                    self.diagnostics.push(problem);
-                }
+                let problems = self.clause_check().problems(scheme, template, &clauses);
+                self.diagnostics.extend(problems);
                 self.records.template_clauses.add(binding, clauses);
             }
             Err(diagnostic) => self.diagnostics.push(diagnostic),
         }
     }
 
-    fn clause_target(&mut self, target: &TypeExpr) -> Result<ClauseTarget, Diagnostic> {
-        match target.kind() {
-            TypeExprKind::Trait(binding) => Ok(ClauseTarget::Trait(Bound::plain(*binding))),
-            _ => self
-                .written_types()
-                .lower_without_generics(target)
-                .map(ClauseTarget::Type),
-        }
-    }
-
-    fn rust_definition(&self, member: &Definition) -> Option<(BindingId, TypedDefinition)> {
-        let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
-            return None;
+    fn lowered_clause(
+        &mut self,
+        clause: &RustClause,
+    ) -> Result<(ClauseTarget, Rc<str>), Diagnostic> {
+        let written = &clause.target;
+        let target = match written.kind() {
+            TypeExprKind::Trait(binding) => ClauseTarget::Trait(Bound::plain(*binding)),
+            _ => ClauseTarget::Type(self.written_types().lower_without_generics(written)?),
         };
-        let scheme = self.schemes.schemes.scheme(member.binding)?.clone();
-        let value = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Rust(template.clone())),
-            ty: scheme.body.clone(),
-            span: member.value.span(),
-        };
-        Some((
-            member.binding,
-            TypedDefinition {
-                binding: member.binding,
-                scheme,
-                value,
-                span: member.span,
-                written_result: false,
-            },
-        ))
+        Ok((target, Rc::clone(&clause.template)))
     }
 
     fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {

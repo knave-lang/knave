@@ -141,6 +141,7 @@ impl<'t> TemplateShape<'t> {
                     .get(*index)
                     .is_some_and(|argument| ShortForm::is_literal(&argument.value)),
                 Piece::TypePlaceholder { .. }
+                | Piece::TypeNamePlaceholder { .. }
                 | Piece::BinderPlaceholder { .. }
                 | Piece::FormatPlaceholder { .. } => true,
             })

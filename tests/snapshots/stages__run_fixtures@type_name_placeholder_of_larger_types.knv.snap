@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_name_placeholder_of_larger_types.knv
+---
+(iterator (ref item))
+(iterator (ref item))
+(vec (iterator (ref item)))
+(ref (ref item))
+(ref item)
+(vec item)
+int
+fixture::Point

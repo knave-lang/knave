@@ -40,7 +40,7 @@ impl<'a> GenericFunctionLocal<'a> {
 
     fn borrows_type_parameter(parameter: &Type) -> bool {
         match parameter {
-            Type::Ref(_, referent) => referent.is_generic_behind_shared_references(),
+            Type::Ref(_, referent) => matches!(referent.innermost_referent(), Type::Generic(_)),
             _ => false,
         }
     }

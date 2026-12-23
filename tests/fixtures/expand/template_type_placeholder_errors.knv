@@ -7,3 +7,7 @@
     (where ((item from-str))
       (fn ((ref str))
         (result item (parse-error item))))))
+
+(def wrong-shown-name
+  (rust "crate::shown({0}, {name target})"
+    (where (item) (fn (item) (ref str)))))

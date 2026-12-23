@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/empty_vector_lent_before_it_gains_owned_items.knv
+---
+0
+1
+0
+1
+(vec 2020)

@@ -17,4 +17,5 @@
 
 (defn main ()
   (prn (len (bigger (pick 1 2) (pick 3 4))))
+  (prn (bigger (pick 1 2) (pick 3 4)))
   (prn (len (bigger (cases light) (cases light)))))

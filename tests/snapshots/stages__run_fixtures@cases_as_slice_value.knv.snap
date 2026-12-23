@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/cases_as_slice_value.knv
+---
+(vec light/red light/amber light/green)
+(vec light/red light/amber light/green)
+(vec light/red light/amber light/green)
+3
+(some (vec light/red light/amber light/green))
+(pair (vec light/red light/amber light/green) 1)
+(vec (vec light/red light/amber light/green))
+(vec light/red light/amber light/green)
+(vec light/red light/amber light/green)
+(vec light/red light/amber light/green)
+3
+6
+(vec light/red light/amber light/green)
+3

@@ -27,17 +27,14 @@ impl HoldingRules for PossibleHoldings {
         borrowed: BorrowedValue<'w>,
         at: PointId,
     ) -> Walked {
+        let root = walk.place_root(borrowed.value, at);
+        let held = self.lent(borrowed.value, root.held, walk.builder().changes());
+        let read = Walked::holding(root.end, held);
         match borrowed.lending() {
-            Some(lending) => {
-                let root = walk.place_root(borrowed.value, at);
-                let held = self.lent(borrowed.value, root.held, walk.builder().changes());
-                walk.lend_after(Walked::holding(root.end, held), lending)
-            }
+            Some(lending) => walk.lend_after(read, lending),
             None => {
-                let read = walk.expr(borrowed.value, at);
                 let lender = walk.builder().lender(read.end);
-                Walked::holding(read.end, read.held.within())
-                    .beside_a_loan_of(borrowed.value, lender)
+                read.beside_a_loan_of(borrowed.value, lender)
             }
         }
     }

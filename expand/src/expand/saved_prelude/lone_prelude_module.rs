@@ -9,7 +9,7 @@ use crate::modules::ModuleSources;
 use crate::project::WrittenEntries;
 use crate::reader::Form;
 use crate::scope::ScopeSupply;
-use crate::source::{SourceId, SourceMap, Span};
+use crate::source::{SourceId, SourceMap, SourceNumbering, Span};
 
 pub(super) struct LonePreludeModule {
     tables: ExpansionTables,
@@ -25,7 +25,7 @@ impl LonePreludeModule {
     }
 
     pub(super) fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
-        let mut sources = SourceMap::set_apart();
+        let mut sources = SourceMap::from(SourceNumbering::set_apart());
         Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
             panic!(
                 "{path} expands without problems, but it reports:\n{}",

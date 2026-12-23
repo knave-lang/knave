@@ -6,7 +6,7 @@ use super::rule_global::RuleGlobal;
 use crate::core::{BindingId, CoreModule};
 use crate::modules::{EmbeddedSourceList, PreludeSourceFiles};
 use crate::scope::ScopeSupply;
-use crate::source::SourceMap;
+use crate::source::{SourceMap, SourceNumbering};
 
 #[derive(serde::Serialize)]
 pub(super) struct RuleTables {
@@ -61,7 +61,7 @@ impl SavedRules {
     }
 
     pub fn sources(&self) -> SourceMap {
-        let mut sources = SourceMap::set_apart();
+        let mut sources = SourceMap::from(SourceNumbering::set_apart());
         LonePreludeModule::add_entry(&mut sources);
         sources.add_embedded(Box::new(self.sources));
         sources

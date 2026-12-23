@@ -2,7 +2,9 @@ use rustc_hash::FxHashMap;
 use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 
-use super::{EmbeddedSources, LineStarts, SourceFile, SourceId, Span, TextPosition};
+use super::{
+    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceNumbering, Span, TextPosition,
+};
 use crate::spliced_list::SplicedList;
 
 #[derive(Default)]
@@ -10,7 +12,7 @@ pub struct SourceMap {
     files: SplicedList<OnceCell<SourceFile>>,
     line_starts: RefCell<FxHashMap<SourceId, LineStarts>>,
     embedded: Option<EmbeddedRange>,
-    first: SourceId,
+    numbering: SourceNumbering,
 }
 
 struct EmbeddedRange {
@@ -18,14 +20,16 @@ struct EmbeddedRange {
     sources: Box<dyn EmbeddedSources>,
 }
 
-impl SourceMap {
-    pub fn set_apart() -> Self {
+impl From<SourceNumbering> for SourceMap {
+    fn from(numbering: SourceNumbering) -> Self {
         Self {
-            first: SourceId::new(0).set_apart(),
+            numbering,
             ..Self::default()
         }
     }
+}
 
+impl SourceMap {
     pub fn add(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
         let id = self.next_id();
         let text: String = text.into();
@@ -57,7 +61,7 @@ impl SourceMap {
     }
 
     pub fn next_id(&self) -> SourceId {
-        self.first.advanced_by(self.files.len())
+        self.numbering.id_at(self.files.len())
     }
 
     pub fn file(&self, id: SourceId) -> &SourceFile {
@@ -109,7 +113,7 @@ impl SourceMap {
 #[cfg(test)]
 mod tests {
     use super::SourceMap;
-    use crate::source::{EmbeddedSources, SourceId, Span, TextPosition};
+    use crate::source::{EmbeddedSources, SourceId, SourceNumbering, Span, TextPosition};
 
     struct TwoEmbeddedFiles;
 
@@ -227,7 +231,7 @@ mod tests {
     #[test]
     fn a_map_set_apart_shares_no_id_with_another_map() {
         let id = SourceMap::default().add("geometry.knv", "(area 2 3)");
-        let mut apart = SourceMap::set_apart();
+        let mut apart = SourceMap::from(SourceNumbering::set_apart());
         let first = apart.add("rules.knv", "(check)");
         let second = apart.add("more-rules.knv", "(check)");
         assert!(!id.is_set_apart());

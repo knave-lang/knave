@@ -102,11 +102,11 @@ record_pull_request() {
     > "$PULLS/$1.json"
 }
 
-moving_main_once() {
-  echo "[[ -e $scratch/late ]] || { $(moving_main); }"
+command_that_moves_main_once() {
+  echo "[[ -e $scratch/late ]] || { $(command_that_moves_main); }"
 }
 
-moving_main() {
+command_that_moves_main() {
   echo "git -C $REMOTE rev-parse main > $scratch/late
     late=\$(git -C $REMOTE -c user.name=tester -c user.email=tester@example.com commit-tree main^{tree} -p main -m 'Late merge')
     git -C $REMOTE update-ref refs/heads/main \$late

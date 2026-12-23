@@ -12,7 +12,7 @@ readonly START_HINT="To run the macOS checks, which take only the head of main, 
 main() {
   local commit
   if [[ -n $NAMED_COMMIT ]]; then
-    commit=$(named_commit)
+    commit=$(named_passing_commit)
   else
     commit=$(newest_passing_commit)
   fi
@@ -21,7 +21,7 @@ main() {
   echo "Releases commit $commit: $(git log -1 --format=%s "$commit")" >> "$GITHUB_STEP_SUMMARY"
 }
 
-named_commit() {
+named_passing_commit() {
   local commit unmet
   commit=$(commit_of_main "$NAMED_COMMIT")
   if is_release_commit "$commit"; then
@@ -29,7 +29,7 @@ named_commit() {
   fi
   unmet=$(unmet_checks "$commit")
   if [[ -n $unmet ]]; then
-    refuse "$commit is not ready to release: ${unmet//$'\n'/ } $START_HINT"
+    refuse "$(reason_not_to_release "$commit" "$unmet")"
   fi
   echo "$commit"
 }
@@ -78,8 +78,12 @@ hint_at_newer_changes() {
   changes=$(unpublished_changes "$head")
   unmet=$(unmet_checks "$head")
   if [[ -n $changes && -n $unmet ]]; then
-    echo " Newer commits of main hold more, but $head is not ready to release: ${unmet//$'\n'/ } $START_HINT"
+    echo " Newer commits of main hold more, but $(reason_not_to_release "$head" "$unmet")"
   fi
+}
+
+reason_not_to_release() {
+  echo "$1 is not ready to release: ${2//$'\n'/ } $START_HINT"
 }
 
 is_release_commit() {

@@ -23,7 +23,7 @@ a_release_behind_main_brings_only_the_version_to_main() {
 a_merge_during_the_push_keeps_the_version_and_the_merge() {
   local late
   cut "$released"
-  AFTER_SET_VERSION="$(moving_main_once)" push "$released" 2> /dev/null
+  AFTER_SET_VERSION="$(command_that_moves_main_once)" push "$released" 2> /dev/null
   late=$(cat "$scratch/late")
   expect_only_the_version_changed "$late" "$(remote_head)"
   [[ $(git rev-parse "$(remote_head)^1") == "$late" ]] || fail "main lost the late merge"
@@ -32,7 +32,7 @@ a_merge_during_the_push_keeps_the_version_and_the_merge() {
 
 a_main_that_moves_at_each_push_gets_no_tag() {
   cut "$released"
-  AFTER_SET_VERSION="$(moving_main)" expect_refusal 'main moved during each of 5 pushes' push "$released"
+  AFTER_SET_VERSION="$(command_that_moves_main)" expect_refusal 'main moved during each of 5 pushes' push "$released"
   [[ $(git -C "$REMOTE" rev-list --count "$newer..main") -eq 5 ]] || fail "the push did not run five times"
   expect_no_release
 }

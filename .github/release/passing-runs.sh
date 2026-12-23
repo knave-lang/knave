@@ -11,7 +11,7 @@ unmet_checks() {
 unmet_check() {
   local name=$1 runs=$2
   if ! some_run_passed "$runs"; then
-    echo "$name did not pass: $(newest_run "$runs")."
+    echo "$name did not pass: $(state_of_newest_run "$runs")."
   fi
 }
 
@@ -19,7 +19,7 @@ some_run_passed() {
   jq -e 'any(.conclusion == "success")' <<< "$1" > /dev/null
 }
 
-newest_run() {
+state_of_newest_run() {
   jq -r 'if . == [] then "no run exists"
     elif .[0].status == "completed" then "the newest run ended with \(.[0].conclusion)"
     else "the newest run is \(.[0].status)" end' <<< "$1"

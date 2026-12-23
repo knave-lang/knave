@@ -19,9 +19,7 @@ impl LiteralDefaultProblems {
             SignatureAdvice::OneType(signature) => format!(
                 "give `{function}` one parameter type with a `type` signature, such as `(type {function} {signature})`, and pass that type at every call"
             ),
-            SignatureAdvice::TypeParameter {
-                shown: signature, ..
-            } => format!(
+            SignatureAdvice::TypeParameter(signature) => format!(
                 "give `{function}` a type parameter with a `type` signature, such as `(type {function} {signature})`, so that each use takes its own type"
             ),
         }

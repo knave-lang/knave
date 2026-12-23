@@ -10,7 +10,7 @@ error[L0401]: mismatched types
   |                        ^^^^^^^^^^ expected `int`, found `u8`
   |
   = note: `x` defaulted to `int`, because `total` is called with `u8` and with `u16`
-  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u8) u8))`, and pass that type at every call
+  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u16) u16))`, and pass that type at every call
   = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
@@ -20,5 +20,5 @@ error[L0401]: mismatched types
   |                        ^ expected `int`, found `u16`
   |
   = note: `x` defaulted to `int`, because `total` is called with `u8` and with `u16`
-  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u8) u8))`, and pass that type at every call
+  = help: give `total` one parameter type with a `type` signature, such as `(type total (fn (u16) u16))`, and pass that type at every call
   = note: run `knave doc L0401` for an explanation

@@ -7,11 +7,10 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, LiteralRule,
-    MainResult, OpenProgram, OpenSchemes, ParameterBorrows, Pinning, Refusals, RefusedSignatures,
-    RefusedTypes, SignatureTrial, SingleInstantiations, SuggestedScheme, Type, TypeChecker,
-    TypedProgram,
+    CheckMode, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
+    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
+    LiteralDefaults, LiteralRule, MainResult, OpenProgram, ParameterBorrows, Pinning,
+    SignatureTrial, SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -19,86 +18,13 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        let mut runs = CheckRuns::<Gate>::new(program, LiteralAssumptions::default());
-        match runs.typed() {
-            Ok(typed) => Self::whole_program(typed),
-            Err(errors) => Err(Self::with_tried_signatures(runs, errors)),
-        }
+        CheckRuns::<Gate>::new(program, CheckMode::Program)
+            .typed()
+            .and_then(Self::whole_program)
     }
 
     fn whole_program(typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
         MainResult::check(typed).and_then(EndlessInstantiationCheck::check)
-    }
-
-    fn with_tried_signatures<Gate: OwnershipGate>(
-        mut runs: CheckRuns<'_, Gate>,
-        mut errors: Diagnostics,
-    ) -> Diagnostics {
-        let refused_types = Self::refused_types(&runs, &errors);
-        if !refused_types.is_empty() {
-            runs = CheckRuns::new(
-                runs.program,
-                LiteralAssumptions::refusing_types(refused_types),
-            );
-            errors = runs.typed().err().unwrap_or_default();
-        }
-        let refused = Self::refused_signatures(&runs, &errors);
-        if refused.is_empty() {
-            return errors;
-        }
-        let assumptions = runs.assumptions.refusing(refused);
-        CheckRuns::<Gate>::new(runs.program, assumptions).errors()
-    }
-
-    fn refused_types<Gate: OwnershipGate>(
-        runs: &CheckRuns<'_, Gate>,
-        errors: &Diagnostics,
-    ) -> RefusedTypes {
-        let trial = Self::signature_trial(runs, errors);
-        let shown = (runs.literal_defaults).type_trials_shown_in(errors, &runs.program.bindings);
-        (shown.into_iter())
-            .map(|trials| {
-                let place = trials.place();
-                let refused = trials.count_refused(|signature| {
-                    Self::adds_an_error::<Gate>(&trial, place.function, signature)
-                });
-                (place, refused)
-            })
-            .collect()
-    }
-
-    fn refused_signatures<Gate: OwnershipGate>(
-        runs: &CheckRuns<'_, Gate>,
-        errors: &Diagnostics,
-    ) -> RefusedSignatures {
-        let trial = Self::signature_trial(runs, errors);
-        let shown = (runs.literal_defaults).advice_shown_in(errors, &runs.program.bindings);
-        (shown.into_iter())
-            .map(|(place, advice)| {
-                let refused = advice.count_refused(|signature| {
-                    Self::adds_an_error::<Gate>(&trial, place.function, signature)
-                });
-                (place, refused)
-            })
-            .collect()
-    }
-
-    fn signature_trial<'a, Gate: OwnershipGate>(
-        runs: &CheckRuns<'a, Gate>,
-        errors: &Diagnostics,
-    ) -> SignatureTrial<'a> {
-        let open_schemes = runs.literal_defaults.open_schemes().clone();
-        SignatureTrial::new(runs.program, open_schemes, errors)
-    }
-
-    fn adds_an_error<Gate: OwnershipGate>(
-        trial: &SignatureTrial<'_>,
-        function: BindingId,
-        signature: &SuggestedScheme,
-    ) -> bool {
-        trial.adds_an_error(function, signature, |tried, open_schemes| {
-            CheckRuns::<Gate>::new(tried, LiteralAssumptions::opening(open_schemes)).errors()
-        })
     }
 
     pub fn form_results(
@@ -112,7 +38,7 @@ impl ProgramChecker {
             &InferredCopies::default(),
             &FxHashMap::default(),
             LiteralRule::default(),
-            &OpenSchemes::default(),
+            &CheckMode::Program,
         )
         .map_err(Self::errors_only)?;
         Ok(FormResults::of(&typed, printer))
@@ -124,37 +50,7 @@ impl ProgramChecker {
     }
 }
 
-#[derive(Default)]
-struct LiteralAssumptions {
-    open_schemes: OpenSchemes,
-    refusals: Refusals,
-}
-
-impl LiteralAssumptions {
-    fn opening(open_schemes: OpenSchemes) -> Self {
-        Self {
-            open_schemes,
-            ..Self::default()
-        }
-    }
-
-    fn refusing_types(types: RefusedTypes) -> Self {
-        Self {
-            refusals: Refusals {
-                types,
-                ..Refusals::default()
-            },
-            ..Self::default()
-        }
-    }
-
-    fn refusing(mut self, signatures: RefusedSignatures) -> Self {
-        self.refusals.signatures = signatures;
-        self
-    }
-}
-
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct HeldErrors {
     postponed: PostponedErrors,
     part_moves: Diagnostics,
@@ -191,7 +87,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     inferred_copies: InferredCopies,
     held_errors: HeldErrors,
     pinning: Pinning,
-    assumptions: LiteralAssumptions,
+    mode: CheckMode,
     literal_defaults: LiteralDefaults,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
@@ -205,13 +101,57 @@ struct CheckedProgram {
 }
 
 impl CheckedProgram {
+    fn owned<Gate: OwnershipGate>(
+        mut typed: TypedProgram,
+        instantiations: InstantiationReport,
+        literals: LiteralRule,
+    ) -> Result<Self, Diagnostics> {
+        typed.ownership.single_instantiations =
+            Self::single_instantiations(&instantiations, &typed);
+        let ownership = Self::check_ownership::<Gate>(&mut typed)?;
+        Ok(Self {
+            program: typed,
+            ownership,
+            instantiations,
+            literals,
+        })
+    }
+
+    fn single_instantiations(
+        report: &InstantiationReport,
+        typed: &TypedProgram,
+    ) -> SingleInstantiations {
+        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
+        let substitution = definitions
+            .filter_map(|definition| report.one_type(definition.binding))
+            .flatten()
+            .collect();
+        SingleInstantiations::new(substitution)
+    }
+
+    fn check_ownership<Gate: OwnershipGate>(
+        typed: &mut TypedProgram,
+    ) -> Result<OwnershipVerdict, Diagnostics> {
+        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
+        match Gate::verdict(typed) {
+            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+            Ok(verdict) => {
+                diagnostics.extend(verdict.postponed);
+                diagnostics.extend(verdict.part_moves.into_decided());
+            }
+            Err(ownership_errors) => diagnostics.extend(ownership_errors),
+        }
+        diagnostics.extend(std::mem::take(&mut typed.warnings));
+        Err(diagnostics)
+    }
+
     fn open_program(&self) -> OpenProgram<'_> {
         OpenProgram::new(&self.instantiations, &self.program)
     }
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program, assumptions: LiteralAssumptions) -> Self {
+    fn new(program: &'a Program, mode: CheckMode) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
@@ -219,7 +159,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             inferred_copies: InferredCopies::default(),
             held_errors: HeldErrors::default(),
             pinning: Pinning::default(),
-            assumptions,
+            mode,
             literal_defaults: LiteralDefaults::default(),
             inferred_expressions: 0,
             gate: PhantomData,
@@ -275,13 +215,45 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Some(pinned) if pinned.program.literal_generics.is_empty() => return Ok(pinned),
             pinned => pinned,
         };
-        let latest = pinned.as_ref().unwrap_or(&first);
-        self.literal_defaults = LiteralDefaults::of(
-            latest.open_program(),
-            first.open_program(),
-            &self.assumptions.refusals,
-        );
+        let latest = pinned.as_ref().unwrap_or(&first).open_program();
+        self.settle_literals(latest, first.open_program())
+    }
+
+    fn settle_literals(
+        &mut self,
+        latest: OpenProgram<'_>,
+        unpinned: OpenProgram<'_>,
+    ) -> Result<CheckedProgram, Diagnostics> {
+        self.literal_defaults = LiteralDefaults::of(latest, unpinned);
+        let held_errors = self.held_errors.clone();
+        let settled = self.pin_until_stable();
+        let Some(tried) = (settled.as_ref().err())
+            .and_then(|errors| self.tried_defaults(errors, latest, unpinned))
+        else {
+            return settled;
+        };
+        self.literal_defaults = tried;
+        self.held_errors = held_errors;
         self.pin_until_stable()
+    }
+
+    fn tried_defaults(
+        &self,
+        errors: &Diagnostics,
+        latest: OpenProgram<'_>,
+        unpinned: OpenProgram<'_>,
+    ) -> Option<LiteralDefaults> {
+        if self.mode.is_trial() {
+            return None;
+        }
+        let errors_of =
+            |program: &Program, mode: CheckMode| CheckRuns::<Gate>::new(program, mode).errors();
+        let trial = (self.literal_defaults).trial_of_shown(SignatureTrial::new(
+            self.program,
+            errors,
+            &errors_of,
+        ))?;
+        Some(LiteralDefaults::tried(latest, unpinned, &trial))
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -357,27 +329,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let mut typed = self.check_types(self.pinning.pins(), literals.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
-        typed.ownership.single_instantiations =
-            Self::single_instantiations(&instantiations, &typed);
-        let ownership = Self::check_ownership(&mut typed)?;
-        Ok(CheckedProgram {
-            program: typed,
-            ownership,
-            instantiations,
-            literals,
-        })
-    }
-
-    fn single_instantiations(
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-    ) -> SingleInstantiations {
-        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitution = definitions
-            .filter_map(|definition| report.one_type(definition.binding))
-            .flatten()
-            .collect();
-        SingleInstantiations::new(substitution)
+        CheckedProgram::owned::<Gate>(typed, instantiations, literals)
     }
 
     fn check_types(
@@ -392,22 +344,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             &self.inferred_copies,
             pins,
             literals,
-            &self.assumptions.open_schemes,
+            &self.mode,
         )
-    }
-
-    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::verdict(typed) {
-            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => {
-                diagnostics.extend(verdict.postponed);
-                diagnostics.extend(verdict.part_moves.into_decided());
-            }
-            Err(ownership_errors) => diagnostics.extend(ownership_errors),
-        }
-        diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(diagnostics)
     }
 
     fn inferred_copy_changed(typed: &TypedProgram) -> FxHashSet<BindingId> {
@@ -439,10 +377,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CheckRuns, CheckedProgram, LiteralAssumptions, ProgramChecker};
+    use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LiteralDefaults, Refusals, TypedSource};
+    use crate::types::{CheckMode, LiteralDefaults, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -559,7 +497,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program(), LiteralAssumptions::default())
+            CheckRuns::new(self.source.program(), CheckMode::Program)
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {
@@ -648,11 +586,7 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            runs.literal_defaults = LiteralDefaults::of(
-                open.open_program(),
-                open.open_program(),
-                &Refusals::default(),
-            );
+            runs.literal_defaults = LiteralDefaults::of(open.open_program(), open.open_program());
             let defaulted = runs.defaulting_run().expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }

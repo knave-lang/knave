@@ -4,7 +4,6 @@ use rustc_hash::FxHashMap;
 
 use super::literal_kind::LiteralKind;
 use super::open_use::OpenUse;
-use super::written_number::WrittenNumber;
 use crate::types::ty::{GenericId, Type, TypeVar};
 use crate::types::unifier::Unifier;
 
@@ -12,7 +11,7 @@ use crate::types::unifier::Unifier;
 pub struct SchemeLiterals {
     kinds: FxHashMap<GenericId, LiteralKind>,
     instances: Vec<(GenericId, TypeVar)>,
-    numbers: Vec<(TypeVar, WrittenNumber)>,
+    numbers: Vec<(TypeVar, LiteralKind)>,
     open_uses: Vec<OpenUse>,
 }
 
@@ -44,9 +43,9 @@ impl SchemeLiterals {
         instance
     }
 
-    pub(in crate::types) fn record_number(&mut self, ty: &Type, number: WrittenNumber) {
-        if let Type::Var(var) = ty {
-            self.numbers.push((*var, number));
+    pub(in crate::types) fn record_number(&mut self, number: &Type, kind: LiteralKind) {
+        if let Type::Var(var) = number {
+            self.numbers.push((*var, kind));
         }
     }
 
@@ -57,11 +56,11 @@ impl SchemeLiterals {
             return;
         }
         let mut open_uses = Self::uses_by_open_type(instances, unifier);
-        for (var, number) in numbers {
-            if let Type::Var(open) = unifier.shallow(&Type::Var(var))
+        for (number, kind) in numbers {
+            if let Type::Var(open) = unifier.shallow(&Type::Var(number))
                 && let Some(open_use) = open_uses.get_mut(&open)
             {
-                open_use.meet_number(number);
+                open_use.meet_number(kind);
             }
         }
         self.open_uses = open_uses.into_values().collect();
@@ -91,7 +90,6 @@ mod tests {
     use crate::core::PrimitiveType;
     use crate::source::{SourceId, Span};
     use crate::types::open_literals::LiteralKind;
-    use crate::types::open_literals::WrittenNumber;
     use crate::types::unifier::Unifier;
     use crate::types::{GenericId, Type};
 
@@ -133,10 +131,7 @@ mod tests {
         fn number_met_by_a_use_of(kind: LiteralKind) -> Option<LiteralKind> {
             let mut fixture = Self::new();
             let number = fixture.unifier.fresh_literal(kind);
-            let span = Span::new(SourceId::new(0), 0..1);
-            fixture
-                .literals
-                .record_number(&number, WrittenNumber { kind, span });
+            fixture.literals.record_number(&number, kind);
             fixture.use_literal_as(&number);
             fixture.literals.settle_open_uses(&fixture.unifier);
             fixture.literals.open_uses()[0].number()

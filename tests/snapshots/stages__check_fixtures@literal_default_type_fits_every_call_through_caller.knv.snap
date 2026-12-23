@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_type_fits_every_call_through_caller.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_type_fits_every_call_through_caller.knv:3:25
+  |
+3 | (defn relay (x) (+ (dec x) 1))
+  |                         ^ expected `int`, found `u8`
+  |
+  = note: `x` defaulted to `int`, because `dec` is called with `u8` and with `int`
+  = help: give `dec` one parameter type with a `type` signature, such as `(type dec (fn (u8) u8))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

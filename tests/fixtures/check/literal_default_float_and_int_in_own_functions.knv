@@ -1,0 +1,14 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn whole ()
+  (println (size (the int 5))))
+
+(defn narrow ()
+  (println (size (the u16 5))))
+
+(defn part () (println (size 2.5)))
+
+(defn main ()
+  (whole)
+  (narrow)
+  (part))

@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                  ^^^^^^^^^^^ expected `int`, found `u16`
   |
   = note: `x` defaulted to `int`, because `size` is called with `u16` and with `float` and with `int`
-  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float) int))`, and pass that type at every call
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (int) int))`, and pass that type at every call
   = note: run `knave doc L0401` for an explanation

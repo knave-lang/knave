@@ -1,0 +1,6 @@
+(defn bar (x) (+ 1 2 3 x))
+
+(defn main ()
+  (println (bar (the int 5)))
+  (println (bar (the u16 5)))
+  (println (bar 2.5)))

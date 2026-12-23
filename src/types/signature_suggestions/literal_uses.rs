@@ -82,8 +82,8 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::function_uses::FunctionUsesFixture;
     use crate::types::signature_suggestions::LazyLiteralFlow;
-    use crate::types::signature_suggestions::Refusals;
     use crate::types::signature_suggestions::ShownProgram;
+    use crate::types::signature_suggestions::UntriedSignatures;
     use crate::types::{GenericId, Type, TypeVar};
 
     struct UsesFixture;
@@ -99,7 +99,7 @@ mod tests {
                 unpinned: open,
                 unpinned_flow: &LazyLiteralFlow::new(open),
                 display: &TypeDisplay::new(&open.typed().bindings, &open.typed().generics),
-                refusals: &Refusals::default(),
+                judge: &UntriedSignatures,
             };
             !LiteralUses::new(&entry, program).shown(literal).is_empty()
         }

@@ -1,9 +1,8 @@
+mod error_place;
 mod lazy_literal_flow;
 mod literal_bounds;
 mod literal_flow;
 mod literal_hold;
-mod literal_place;
-mod literal_trials;
 mod literal_uses;
 mod one_type_choice;
 mod open_body;
@@ -11,28 +10,23 @@ mod open_number;
 mod open_numbers;
 mod passed_literal;
 mod pasted_literals;
-mod refusals;
-mod refused_signatures;
-mod refused_types;
+mod pinned_signature;
 mod shown_program;
 mod signature_advice;
+mod signature_judge;
+mod signature_search;
 mod signature_trial;
 mod signature_writer;
 mod suggested_scheme;
 mod suggested_signature;
-mod type_trials;
+mod type_combinations;
 
 pub(super) use lazy_literal_flow::LazyLiteralFlow;
-#[cfg(test)]
-pub(super) use literal_place::LiteralPlace;
-pub(super) use literal_trials::LiteralTrials;
 pub(super) use literal_uses::LiteralUses;
-pub use refusals::Refusals;
-pub use refused_signatures::RefusedSignatures;
-pub use refused_types::RefusedTypes;
 pub(super) use shown_program::ShownProgram;
 pub(super) use signature_advice::SignatureAdvice;
+pub(super) use signature_judge::{SignatureJudge, UntriedSignatures};
 pub use signature_trial::SignatureTrial;
-pub use suggested_scheme::SuggestedScheme;
+#[cfg(test)]
+pub(super) use suggested_scheme::SuggestedScheme;
 pub(super) use suggested_signature::SuggestedSignature;
-pub use type_trials::TypeTrials;

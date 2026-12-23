@@ -15,13 +15,11 @@ impl OpenSchemes {
         self.by_function.get(&function)
     }
 
-    pub(in crate::types) fn with(&self, function: BindingId, scheme: Option<&OpenScheme>) -> Self {
-        let mut by_function = FxHashMap::clone(&self.by_function);
-        by_function.remove(&function);
-        by_function.extend(scheme.map(|scheme| (function, scheme.clone())));
-        Self {
-            by_function: Rc::new(by_function),
-        }
+    pub(in crate::types) fn only(&self, function: BindingId) -> Self {
+        (self.of(function).cloned())
+            .map(|scheme| (function, scheme))
+            .into_iter()
+            .collect()
     }
 }
 

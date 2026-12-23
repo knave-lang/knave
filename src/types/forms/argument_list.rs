@@ -59,7 +59,9 @@ impl<'a> ArgumentList<'a> {
     ) -> Result<Vec<TypedArgument>, Diagnostic> {
         let shared = context.shared_variables(self.expected.parameters());
         let mut typed_arguments = self.infer_arguments(context, &shared)?;
-        SharedArguments::new(context, self.callee).pass(shared.groups(), &mut typed_arguments)?;
+        SharedArguments::new(context, self.callee)
+            .pass(shared.groups(), &mut typed_arguments)
+            .or_else(|diagnostic| context.continue_after(diagnostic))?;
         Ok(typed_arguments)
     }
 
@@ -75,11 +77,21 @@ impl<'a> ArgumentList<'a> {
             let borrow = if shared.contains(position) {
                 Borrow::None
             } else {
-                self.passed_at(position).pass(context, &value)?
+                self.pass_or_continue(context, position, &value)?
             };
             typed_arguments.push(TypedArgument { value, borrow });
         }
         Ok(typed_arguments)
+    }
+
+    fn pass_or_continue<C: ArgumentListTyping>(
+        &self,
+        context: &mut C,
+        position: usize,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        (self.passed_at(position).pass(context, value))
+            .or_else(|diagnostic| context.continue_after(diagnostic).map(|()| Borrow::None))
     }
 
     fn passed_at(&self, position: usize) -> PassedArgument<'a> {

@@ -24,18 +24,6 @@ impl DefinitionOutcomes {
         self.failed.extend(bindings);
     }
 
-    pub(super) fn fail_when_blocked(
-        &mut self,
-        dependencies: &DependencyGraph,
-        group: &[BindingId],
-    ) -> bool {
-        let blocked = self.is_blocked(dependencies, group);
-        if blocked {
-            self.fail(group.iter().copied());
-        }
-        blocked
-    }
-
     pub(super) fn finish_group(
         &mut self,
         dependencies: &DependencyGraph,
@@ -54,7 +42,7 @@ impl DefinitionOutcomes {
         self.unreached.contains(&binding)
     }
 
-    fn is_blocked(&self, dependencies: &DependencyGraph, group: &[BindingId]) -> bool {
+    pub(super) fn is_blocked(&self, dependencies: &DependencyGraph, group: &[BindingId]) -> bool {
         self.has_failed_member(group) || dependencies.directly_depends_on_any(group, &self.failed)
     }
 
@@ -100,9 +88,7 @@ mod tests {
                               (defn middle-step () (last-step))\n\
                               (defn first-step () (middle-step))\n\
                               (defn even-step (n) (if (= n 0) (last-step) (odd-step (- n 1))))\n\
-                              (defn odd-step (n) (even-step (- n 1)))\n\
-                              (defn calls-even () (even-step 2))\n\
-                              (defn calls-odd () (odd-step 3))\n";
+                              (defn odd-step (n) (even-step (- n 1)))\n";
         const NO_ERRORS: usize = 0;
         const ONE_ERROR: usize = 1;
 
@@ -133,13 +119,12 @@ mod tests {
         }
 
         fn is_blocked(&self, binding: BindingId) -> bool {
-            let graph = DefinitionGraph::of(self.source.program());
-            self.outcomes.is_blocked(graph.dependencies(), &[binding])
+            self.is_group_blocked(&[binding])
         }
 
-        fn fail_when_blocked(&mut self, group: &[BindingId]) -> bool {
+        fn is_group_blocked(&self, group: &[BindingId]) -> bool {
             let graph = DefinitionGraph::of(self.source.program());
-            self.outcomes.fail_when_blocked(graph.dependencies(), group)
+            self.outcomes.is_blocked(graph.dependencies(), group)
         }
 
         fn finish(&mut self, group: &[BindingId], reported_errors: usize) {
@@ -171,27 +156,16 @@ mod tests {
     }
 
     #[test]
-    fn a_blocked_group_fails_and_blocks_its_own_callers() {
+    fn a_group_with_one_blocked_member_is_blocked() {
         let mut chain = CallChain::new();
         chain.outcomes.fail([chain.last()]);
-        assert!(chain.fail_when_blocked(&[chain.middle()]));
-        assert!(chain.is_blocked(chain.first()));
+        assert!(chain.is_group_blocked(&chain.recursive_pair()));
     }
 
     #[test]
-    fn a_blocked_group_fails_every_member() {
-        let mut chain = CallChain::new();
-        chain.outcomes.fail([chain.last()]);
-        assert!(chain.fail_when_blocked(&chain.recursive_pair()));
-        assert!(chain.is_blocked(chain.source.binding_named("calls-even")));
-        assert!(chain.is_blocked(chain.source.binding_named("calls-odd")));
-    }
-
-    #[test]
-    fn a_group_that_is_not_blocked_does_not_fail() {
-        let mut chain = CallChain::new();
-        assert!(!chain.fail_when_blocked(&[chain.middle()]));
-        assert!(!chain.is_blocked(chain.first()));
+    fn a_group_without_a_failure_is_not_blocked() {
+        let chain = CallChain::new();
+        assert!(!chain.is_group_blocked(&[chain.middle()]));
     }
 
     #[test]

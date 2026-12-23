@@ -1,0 +1,12 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn grow (x) (if (= x 1) (size x) 3))
+
+(defn pick (x) (+ (grow x) 1))
+
+(defn relay ()
+  (+ (grow (the float 5.0)) 1))
+
+(defn main ()
+  (println (+ (size (the float 5.0)) 300))
+  (println (+ (pick (the i32 7)) (the i32 1))))

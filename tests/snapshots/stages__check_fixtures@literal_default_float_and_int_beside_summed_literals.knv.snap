@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_float_and_int_beside_summed_literals.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_float_and_int_beside_summed_literals.knv:5:17
+  |
+5 |   (println (bar (the u16 5)))
+  |                 ^^^^^^^^^^^ expected `int`, found `u16`
+  |
+  = note: `x` defaulted to `int`, because `bar` is called with `int` and with `u16` and with `float`
+  = help: give `bar` one parameter type with a `type` signature, such as `(type bar (fn (int) int))`, and pass that type at every call
+  = note: run `knave doc L0401` for an explanation

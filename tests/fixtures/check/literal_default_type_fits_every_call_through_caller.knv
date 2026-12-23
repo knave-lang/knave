@@ -1,0 +1,7 @@
+(defn dec (x) (- x 7))
+
+(defn relay (x) (+ (dec x) 1))
+
+(defn main ()
+  (println (relay (the u8 9)))
+  (println (dec 9)))

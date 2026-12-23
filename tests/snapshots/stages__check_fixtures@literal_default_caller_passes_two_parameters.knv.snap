@@ -10,7 +10,7 @@ error[L0401]: mismatched types
   |            ^ expected `int`, found `float`
   |
   = note: `x` defaulted to `int`, because `size` is called with `float` and with `int` and with `u8` and with `i32`
-  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float float) float))`, and pass that type at every call
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float int) int))`, and pass that type at every call
   = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
@@ -20,5 +20,5 @@ error[L0401]: mismatched types
   |                  ^^^^^^^^^^ expected `int`, found `u8`
   |
   = note: `x` defaulted to `int`, because `size` is called with `float` and with `int` and with `u8` and with `i32`
-  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float float) float))`, and pass that type at every call
+  = help: give `size` one parameter type with a `type` signature, such as `(type size (fn (float int) int))`, and pass that type at every call
   = note: run `knave doc L0401` for an explanation

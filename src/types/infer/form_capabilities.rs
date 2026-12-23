@@ -25,7 +25,7 @@ use crate::types::forms::{
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
 use crate::types::key_borrow::KeyBorrow;
-use crate::types::open_literals::WrittenNumber;
+use crate::types::open_literals::LiteralKind;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
@@ -239,10 +239,10 @@ impl FieldMoves for TypeChecker {
 }
 
 impl LiteralUnknowns for TypeChecker {
-    fn fresh_literal(&mut self, number: WrittenNumber) -> Type {
-        let ty = self.unifier.fresh_literal(number.kind);
-        self.generics.literals_mut().record_number(&ty, number);
-        ty
+    fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
+        let number = self.unifier.fresh_literal(kind);
+        self.generics.literals_mut().record_number(&number, kind);
+        number
     }
 }
 

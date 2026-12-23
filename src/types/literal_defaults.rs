@@ -11,14 +11,13 @@ use super::parameter_place::ParameterPlace;
 use super::problems::{LiteralDefaultProblems, ResultLiteralDefaultProblems};
 use super::result_literal_default::ResultLiteralDefault;
 use super::signature_suggestions::LazyLiteralFlow;
-use super::signature_suggestions::LiteralTrials;
 use super::signature_suggestions::LiteralUses;
-use super::signature_suggestions::Refusals;
 use super::signature_suggestions::ShownProgram;
 use super::signature_suggestions::SignatureAdvice;
-use super::signature_suggestions::SuggestedScheme;
+use super::signature_suggestions::SignatureJudge;
+use super::signature_suggestions::SignatureTrial;
 use super::signature_suggestions::SuggestedSignature;
-use super::signature_suggestions::TypeTrials;
+use super::signature_suggestions::UntriedSignatures;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
 use crate::core::{BindingArena, BindingId};
@@ -28,12 +27,27 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Help};
 pub struct LiteralDefaults {
     entries: FxHashMap<ParameterPlace, LiteralDefault>,
     results: FxHashMap<BindingId, ResultLiteralDefault>,
-    type_trials: FxHashMap<BindingId, Vec<TypeTrials>>,
     open_schemes: OpenSchemes,
 }
 
 impl LiteralDefaults {
-    pub fn of(latest: OpenProgram<'_>, unpinned: OpenProgram<'_>, refusals: &Refusals) -> Self {
+    pub fn of(latest: OpenProgram<'_>, unpinned: OpenProgram<'_>) -> Self {
+        Self::judged_by(&UntriedSignatures, latest, unpinned)
+    }
+
+    pub fn tried(
+        latest: OpenProgram<'_>,
+        unpinned: OpenProgram<'_>,
+        trial: &SignatureTrial<'_>,
+    ) -> Self {
+        Self::judged_by(trial, latest, unpinned)
+    }
+
+    fn judged_by(
+        judge: &dyn SignatureJudge,
+        latest: OpenProgram<'_>,
+        unpinned: OpenProgram<'_>,
+    ) -> Self {
         let typed = latest.typed();
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
@@ -42,7 +56,7 @@ impl LiteralDefaults {
             unpinned,
             unpinned_flow: &LazyLiteralFlow::new(unpinned),
             display: &display,
-            refusals,
+            judge,
         };
         let signatures: Vec<LiteralSignature<'_>> = (typed.modules.iter())
             .flat_map(|module| &module.definitions)
@@ -61,51 +75,31 @@ impl LiteralDefaults {
         defaults
     }
 
-    pub fn open_schemes(&self) -> &OpenSchemes {
-        &self.open_schemes
-    }
-
     pub fn get(&self, function: BindingId, position: usize) -> Option<&LiteralDefault> {
         self.entries.get(&ParameterPlace { function, position })
     }
 
-    pub fn advice_shown_in(
+    pub fn trial_of_shown<'a>(&self, trial: SignatureTrial<'a>) -> Option<SignatureTrial<'a>> {
+        let helped = self.functions_helped_in(trial.errors(), trial.bindings());
+        (!helped.is_empty()).then(|| trial.helping(helped, self.open_schemes.clone()))
+    }
+
+    fn functions_helped_in(
         &self,
         errors: &Diagnostics,
         bindings: &BindingArena,
-    ) -> Vec<(ParameterPlace, &SignatureAdvice)> {
+    ) -> FxHashSet<BindingId> {
         let helps = Self::helps_of(errors);
-        (self.entries.iter())
-            .filter(|(place, default)| {
-                let help =
-                    LiteralDefaultProblems::help(default, bindings.get(place.function).name());
-                helps.contains(help.as_str())
-            })
-            .map(|(place, default)| (*place, &default.advice))
+        let parameters = (self.entries.iter()).filter(|(place, default)| {
+            let help = LiteralDefaultProblems::help(default, bindings.get(place.function).name());
+            helps.contains(help.as_str())
+        });
+        let results = (self.results.iter()).filter(|(_, default)| {
+            helps.contains(ResultLiteralDefaultProblems::help(default).as_str())
+        });
+        (parameters.map(|(place, _)| place.function))
+            .chain(results.map(|(function, _)| *function))
             .collect()
-    }
-
-    pub fn type_trials_shown_in(
-        &self,
-        errors: &Diagnostics,
-        bindings: &BindingArena,
-    ) -> Vec<&TypeTrials> {
-        let parameters =
-            (self.advice_shown_in(errors, bindings).into_iter()).map(|(place, _)| place.function);
-        let shown: FxHashSet<BindingId> = parameters.chain(self.results_shown_in(errors)).collect();
-        (self.type_trials.iter())
-            .filter(|(function, _)| shown.contains(function))
-            .flat_map(|(_, trials)| trials)
-            .collect()
-    }
-
-    fn results_shown_in(&self, errors: &Diagnostics) -> impl Iterator<Item = BindingId> {
-        let helps = Self::helps_of(errors);
-        (self.results.iter())
-            .filter(move |(_, default)| {
-                helps.contains(ResultLiteralDefaultProblems::help(default).as_str())
-            })
-            .map(|(function, _)| *function)
     }
 
     fn helps_of(errors: &Diagnostics) -> FxHashSet<&str> {
@@ -142,10 +136,6 @@ impl LiteralDefaults {
         }
         if let Some(default) = signature.result_default() {
             self.results.insert(function, default);
-        }
-        if signature.open_scheme().is_some() {
-            let trials = signature.type_trials();
-            self.type_trials.insert(function, trials);
         }
     }
 }
@@ -198,35 +188,19 @@ impl<'a> LiteralSignature<'a> {
             default: literal.default_type().names().shown().to_string(),
             calls: self.uses.shown_of_kind(generic, UseKind::Call),
             values: self.uses.shown_of_kind(generic, UseKind::Value),
-            advice: self.advice(generic, position),
+            advice: self.advice(generic),
         })
     }
 
-    fn advice(&self, generic: GenericId, position: usize) -> SignatureAdvice {
-        let mut signatures = self.untried_signatures(generic, position);
-        match signatures.next() {
-            Some(shown) => SignatureAdvice::TypeParameter {
-                shown,
-                narrower: signatures.next().map(Box::new),
-            },
-            None => SignatureAdvice::OneType(self.suggested_signature().with_one_type()),
-        }
-    }
-
-    fn untried_signatures(
-        &self,
-        generic: GenericId,
-        position: usize,
-    ) -> impl Iterator<Item = SuggestedScheme> {
-        let place = ParameterPlace {
-            function: self.definition.binding,
-            position,
-        };
+    fn advice(&self, generic: GenericId) -> SignatureAdvice {
+        let suggested = self.suggested_signature();
         (self.needs_type_parameter(generic))
-            .then(|| self.suggested_signature().with_type_parameters(generic))
-            .into_iter()
+            .then(|| suggested.with_type_parameter(generic))
             .flatten()
-            .skip(self.program.refusals.signatures.count_at(place))
+            .map_or_else(
+                || SignatureAdvice::OneType(suggested.with_one_type()),
+                SignatureAdvice::TypeParameter,
+            )
     }
 
     fn needs_type_parameter(&self, generic: GenericId) -> bool {
@@ -256,10 +230,6 @@ impl<'a> LiteralSignature<'a> {
         SuggestedSignature::new(self.definition, &self.uses, self.program)
     }
 
-    fn type_trials(&self) -> Vec<TypeTrials> {
-        LiteralTrials::new(self.definition, &self.uses, self.program).of_each_literal()
-    }
-
     fn disagreeing_literal(&self, position: &Type) -> Option<(GenericId, LiteralKind)> {
         let Type::Generic(generic) = position else {
             return None;
@@ -280,7 +250,6 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::pasted_type::PastedType;
     use crate::types::result_literal_default::ResultLiteralDefault;
-    use crate::types::signature_suggestions::{LiteralPlace, TypeTrials};
     use crate::types::type_paster::TypePaster;
     use crate::types::{GenericId, GenericParam, Type};
 
@@ -306,19 +275,14 @@ mod tests {
                 signature: PastedType::function(&[], &int),
             };
             defaults.results.insert(Self::ZERO, zero);
-            let place = LiteralPlace {
-                function: Self::ZERO,
-                type_parameter: 0,
-            };
-            let trials = vec![TypeTrials::new(place, Vec::new())];
-            defaults.type_trials.insert(Self::ZERO, trials);
             Self { defaults }
         }
 
-        fn shows_trials_for(&self, error: Diagnostic) -> bool {
+        fn helps_a_function_in(&self, error: Diagnostic) -> bool {
             let errors = [error].into_iter().collect();
-            let shown = (self.defaults).type_trials_shown_in(&errors, &BindingArena::default());
-            !shown.is_empty()
+            !(self.defaults)
+                .functions_helped_in(&errors, &BindingArena::default())
+                .is_empty()
         }
 
         fn explained(&self, result_of: Option<BindingId>, code: DiagnosticCode) -> Diagnostic {
@@ -353,17 +317,17 @@ mod tests {
     }
 
     #[test]
-    fn an_error_with_the_help_of_a_result_shows_its_type_trials() {
+    fn an_error_with_the_help_of_a_result_helps_its_function() {
         let fixture = ResultDefaultFixture::new();
         let zero = Some(ResultDefaultFixture::ZERO);
         let explained = fixture.explained(zero, DiagnosticCode::MISMATCHED_TYPES);
-        assert!(fixture.shows_trials_for(explained));
+        assert!(fixture.helps_a_function_in(explained));
     }
 
     #[test]
-    fn an_error_without_the_help_of_a_result_shows_no_type_trials() {
+    fn an_error_without_the_help_of_a_result_helps_no_function() {
         let fixture = ResultDefaultFixture::new();
         let unexplained = fixture.explained(None, DiagnosticCode::MISMATCHED_TYPES);
-        assert!(!fixture.shows_trials_for(unexplained));
+        assert!(!fixture.helps_a_function_in(unexplained));
     }
 }

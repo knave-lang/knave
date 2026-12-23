@@ -5,14 +5,15 @@ use super::literal_uses::LiteralUses;
 use super::one_type_choice::OneTypeChoice;
 use super::open_body::OpenBody;
 use super::pasted_literals::PastedLiterals;
+use super::pinned_signature::PinnedSignature;
 use super::shown_program::ShownProgram;
+use super::signature_search::SignatureSearch;
 use super::suggested_scheme::SuggestedScheme;
 use crate::types::admissible_types::AdmissibleTypes;
 use crate::types::open_literals::LiteralKind;
 use crate::types::open_literals::OpenScheme;
 use crate::types::pasted_type::PastedType;
-use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
-use crate::types::type_paster::TypePaster;
+use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedDefinition;
 
 pub(in crate::types) struct SuggestedSignature<'u, 'a> {
@@ -35,24 +36,32 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     pub(in crate::types) fn with_one_type(&self) -> PastedType {
-        let every_literal = self.one_type_choice().one_types(|_| true);
-        self.pasted(&self.scheme_with(&every_literal))
+        (self.search())
+            .best_keeping(&FxHashSet::default())
+            .into_text()
     }
 
-    pub(in crate::types) fn with_type_parameters(
-        &self,
-        disputed: GenericId,
-    ) -> Vec<SuggestedScheme> {
+    pub(in crate::types) fn with_type_parameter(&self, disputed: GenericId) -> Option<PastedType> {
         let kept: FxHashSet<GenericId> = (self.definition.scheme.params.iter())
             .map(|param| param.id)
             .filter(|generic| self.may_stay_generic(*generic) && self.body_accepts(*generic))
             .collect();
         if !kept.contains(&disputed) {
-            return Vec::new();
+            return None;
         }
-        let widest = self.keeping(&kept);
-        let narrower = (kept.len() > 1).then(|| self.keeping(&FxHashSet::from_iter([disputed])));
-        std::iter::once(widest).chain(narrower).collect()
+        let only_disputed = FxHashSet::from_iter([disputed]);
+        [kept, only_disputed]
+            .iter()
+            .find_map(|kept| self.search().fault_free_keeping(kept))
+            .map(SuggestedScheme::into_text)
+    }
+
+    fn search(&self) -> SignatureSearch<'u, 'a> {
+        SignatureSearch::new(
+            self.pinned_signature(),
+            self.one_type_choice(),
+            self.program.judge,
+        )
     }
 
     pub(in crate::types) fn open_scheme(&self) -> Option<OpenScheme> {
@@ -63,38 +72,13 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         let defaults = (self.literals(|id| !self.uses.disagree(id)).into_iter())
             .map(|(id, literal)| (id, Type::Primitive(literal.default_type())))
             .collect();
-        Some(OpenScheme::inferred(self.scheme_with(&defaults), disputed))
+        Some(OpenScheme::inferred(
+            self.pinned_signature().scheme_with(&defaults),
+            disputed,
+        ))
     }
 
-    fn keeping(&self, kept: &FxHashSet<GenericId>) -> SuggestedScheme {
-        let one_types = (self.one_type_choice()).one_types(|generic| !kept.contains(&generic));
-        let left_open =
-            self.literals(|id| one_types.contains_key(&id) && self.a_parameter_mentions(id));
-        self.giving(one_types, left_open)
-    }
-
-    pub(super) fn giving(
-        &self,
-        mut one_types: FxHashMap<GenericId, Type>,
-        left_open: FxHashMap<GenericId, LiteralKind>,
-    ) -> SuggestedScheme {
-        let suggested = self.suggested(self.bounded_scheme(&one_types));
-        if left_open.is_empty() {
-            return suggested;
-        }
-        one_types.retain(|generic, _| !left_open.contains_key(generic));
-        let for_callers = self.bounded_scheme(&one_types);
-        suggested.open_to_callers(OpenScheme::written(for_callers, left_open))
-    }
-
-    fn bounded_scheme(&self, one_types: &FxHashMap<GenericId, Type>) -> Scheme {
-        self.literal_bounds().added_to(self.scheme_with(one_types))
-    }
-
-    pub(super) fn literals(
-        &self,
-        includes: impl Fn(GenericId) -> bool,
-    ) -> FxHashMap<GenericId, LiteralKind> {
+    fn literals(&self, includes: impl Fn(GenericId) -> bool) -> FxHashMap<GenericId, LiteralKind> {
         (self.definition.scheme.params.iter())
             .filter(|param| includes(param.id))
             .filter_map(|param| Some((param.id, self.program.latest.literal_kind(param.id)?)))
@@ -112,8 +96,8 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     fn body_accepts(&self, literal: GenericId) -> bool {
         let decided = self
             .one_type_choice()
-            .one_types(|generic| generic != literal);
-        let scheme = self.literal_bounds().added_to(self.scheme_with(&decided));
+            .preferred_types(|generic| generic != literal);
+        let scheme = self.pinned_signature().bounded_scheme(&decided);
         let generics = (scheme.params.iter())
             .map(|param| (param.id, param.clone()))
             .collect();
@@ -154,40 +138,15 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
             .collect()
     }
 
-    fn scheme_with(&self, one_types: &FxHashMap<GenericId, Type>) -> Scheme {
-        let scheme = &self.definition.scheme;
-        let params = (scheme.params.iter())
-            .filter(|param| !one_types.contains_key(&param.id))
-            .map(|param| GenericParam {
-                bounds: (param.bounds.iter())
-                    .map(|bound| bound.substituted(one_types))
-                    .collect(),
-                ..param.clone()
-            })
-            .collect();
-        Scheme {
-            lifetimes: scheme.lifetimes.clone(),
-            params,
-            body: scheme.body.substitute(one_types),
-        }
-    }
-
     fn one_type_choice(&self) -> OneTypeChoice<'u, 'a> {
         OneTypeChoice::new(self.definition, self.uses, self.program)
     }
 
+    fn pinned_signature(&self) -> PinnedSignature<'a> {
+        PinnedSignature::new(self.definition, self.program)
+    }
+
     fn literal_bounds(&self) -> LiteralBounds<'a> {
         LiteralBounds::new(self.program.latest)
-    }
-
-    fn suggested(&self, scheme: Scheme) -> SuggestedScheme {
-        let traits = self.program.latest.typed().declarations.traits();
-        let fields = traits.rust_paths().field_traits().bindings();
-        let text = self.pasted(&scheme);
-        SuggestedScheme::new(scheme, text, fields)
-    }
-
-    fn pasted(&self, scheme: &Scheme) -> PastedType {
-        TypePaster::paste_scheme(self.program.display, scheme)
     }
 }

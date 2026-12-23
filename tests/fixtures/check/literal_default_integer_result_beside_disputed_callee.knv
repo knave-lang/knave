@@ -1,0 +1,11 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn grow (x) (+ (size x) 1))
+
+(defn relay ()
+  (println (+ (grow (the u8 1)) (the u16 1))))
+
+(defn main ()
+  (println (grow (the i32 5)))
+  (relay)
+  (println (size 2.5)))

@@ -15,6 +15,7 @@ use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
 use super::bounds::{BoundOrigins, ImplBounds};
 use super::callee_borrows::CalleeBorrows;
+use super::check_mode::CheckMode;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
@@ -72,7 +73,6 @@ use super::obligations::{
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
 use super::open_literals::LiteralKind;
-use super::open_literals::OpenSchemes;
 use super::open_read_settlement::OpenReadSettlement;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
@@ -178,8 +178,8 @@ impl TypeChecker {
                 .map(|binding| by_binding[binding])
                 .collect();
             let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-            let outcomes = &mut self.schemes.outcomes;
-            if outcomes.fail_when_blocked(dependencies, &bindings) {
+            if self.schemes.is_blocked(dependencies, &bindings) {
+                self.schemes.outcomes.fail(bindings);
                 continue;
             }
             let reported_before = self.reports.diagnostics.len();
@@ -804,13 +804,13 @@ impl TypeChecker {
         inferred_copies: &InferredCopies,
         pinned: &FxHashMap<BindingId, Type>,
         literals: LiteralRule,
-        open_schemes: &OpenSchemes,
+        mode: &CheckMode,
     ) -> Result<TypedProgram, Diagnostics> {
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.records.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone(), open_schemes.clone());
+            checker.schemes = SchemeEnvironment::new(pinned.clone(), mode.clone());
             checker.collected.literals =
                 LiteralState::new(literals.clone(), inferred_copies.clone());
             checker.deferred.vector_bases = facts.vector_bases().clone();

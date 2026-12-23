@@ -2,7 +2,7 @@ use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
 use super::locals::Locals;
-use super::open_literals::WrittenNumber;
+use super::open_literals::LiteralKind;
 use super::passing::PassingTables;
 use super::peeling::ReferencePeeling;
 use super::short_pattern::ShortPattern;
@@ -413,8 +413,8 @@ impl<'a> PatternTyping<'a> {
 }
 
 impl LiteralUnknowns for PatternTyping<'_> {
-    fn fresh_literal(&mut self, number: WrittenNumber) -> Type {
-        self.unifier.fresh_literal(number.kind)
+    fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
+        self.unifier.fresh_literal(kind)
     }
 }
 

@@ -27,8 +27,13 @@ impl<'p> UnplacedLoans<'p> {
             .iter()
             .filter(|argument| self.program.type_holds_borrow(argument))
             .count();
-        let lifetimes = DeclaredParts::new(self.program).lifetimes(owner);
-        lifetimes.count() + borrowing_arguments > 1
+        let parts = DeclaredParts::new(self.program);
+        let written_lifetimes = parts.lifetimes(owner).written.len();
+        match written_lifetimes + borrowing_arguments {
+            0 => false,
+            1 => written_lifetimes == 0 && parts.hides_a_lifetime(owner),
+            _ => true,
+        }
     }
 }
 

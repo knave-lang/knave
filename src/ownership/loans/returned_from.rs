@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use super::absorbed_loans::AbsorbedLoans;
 use super::certainty::Certainty;
@@ -15,7 +16,7 @@ use crate::types::{GenericId, Lifetime, Type};
 
 #[derive(Clone)]
 pub struct ReturnedFrom<'w> {
-    pub function: Cow<'w, Type>,
+    pub function: Rc<Cow<'w, Type>>,
     pub position: usize,
     pub argument: &'w Type,
     pub passed: PassedPart,
@@ -90,7 +91,7 @@ impl ReturnedFrom<'_> {
     }
 
     fn returned(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Option<Vec<LoanLayer>> {
-        let Type::Function(_, parameters, result) = self.function.as_ref() else {
+        let Type::Function(_, parameters, result) = self.function.as_ref().as_ref() else {
             return None;
         };
         let parameter = parameters.get(self.position)?;
@@ -138,7 +139,7 @@ impl ReturnedFrom<'_> {
     }
 
     fn named(&self, lent: &LentPositions, shapes: &LoanShapes<'_>) -> Option<LoanLayer> {
-        let Type::Function(_, _, result) = self.function.as_ref() else {
+        let Type::Function(_, _, result) = self.function.as_ref().as_ref() else {
             return None;
         };
         shapes.layer_of(shapes.of_type(result, lent))

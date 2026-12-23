@@ -23,6 +23,9 @@ impl<'w> FunctionReads<'w> {
 
     pub fn of(&self, callback: &'w TypedExpr) -> ItemReads {
         match &callback.ty {
+            Type::Function(_, _, result) if !self.rules.borrow_holding_types().include(result) => {
+                ItemReads::default()
+            }
             Type::Function(_, parameters, _) if self.has_known_ties(callback) => {
                 self.returned_by(callback, parameters.len())
             }

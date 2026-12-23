@@ -91,7 +91,6 @@ impl<'p> DeclaredParts<'p> {
             });
         DeclaredLifetimes {
             written: written.unwrap_or_default(),
-            hides_one: self.hides_a_lifetime(owner),
         }
     }
 

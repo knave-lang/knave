@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::call_site::CallSite;
 use super::callback_items::CallbackItems;
 use super::expression_walk::ExpressionWalk;
@@ -79,7 +81,7 @@ impl<'c, 'w> CallResult<'c, 'w> {
         let function = self.rules.result_ties().declared_type(self.site.callee())?;
         function.parameters()?.get(position)?;
         Some(ReturnedFrom {
-            function,
+            function: Rc::new(function),
             position,
             argument: self.site.parameter(position)?,
             passed: PassedPart::Held,

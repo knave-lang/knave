@@ -11,14 +11,14 @@ pub struct LayerProbes {
 impl LayerProbes {
     pub fn held(&self, lender: &mut Lender<'_, '_>) -> Holdings {
         (0..LoanDepth::LAYERS)
-            .map(|index| {
+            .rev()
+            .fold(Holdings::default(), |deeper, index| {
                 let probed = ProbedLayer {
                     value: self.value,
                     depth: LoanDepth::at(index),
                 };
                 let probe = lender.hold(RecordedLoan::Probe(probed));
-                (0..index).fold(probe, |held, _| held.within())
+                deeper.within().merged(probe)
             })
-            .fold(Holdings::default(), Holdings::merged)
     }
 }

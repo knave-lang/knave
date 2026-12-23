@@ -1,12 +1,13 @@
+mod rust_clauses;
 mod template_origin;
 
 use std::rc::Rc;
 
 use super::Expander;
-use super::rust_clauses::ClausedTemplate;
 use super::shape::Shape;
 use crate::core::{ExprKind, Leaf, RustTemplate};
 use crate::diagnostic::Diagnostic;
+use rust_clauses::ClausedTemplate;
 pub(super) use template_origin::TemplateOrigin;
 
 pub(super) struct RustForm<'e, 'x, 's, 'f> {

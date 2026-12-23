@@ -157,7 +157,7 @@ impl<'a> LiteralSignature<'a> {
         match signatures.next() {
             Some(shown) => SignatureAdvice::TypeParameter {
                 shown,
-                narrower: signatures.next(),
+                narrower: signatures.next().map(Box::new),
             },
             None => SignatureAdvice::OneType(self.suggested_signature().with_one_type()),
         }

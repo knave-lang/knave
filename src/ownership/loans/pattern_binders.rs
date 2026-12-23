@@ -30,6 +30,12 @@ impl<'c, 'w> PatternBinders<'c, 'w> {
     }
 
     fn bind(&mut self, pattern: &'w TypedPattern, matched: MatchedValue<'_>) {
+        if matched.holds_nothing() {
+            let binders = pattern.binders().into_iter();
+            self.bound
+                .extend(binders.map(|binder| (binder, Holdings::default())));
+            return;
+        }
         let parts = self.changes.shapes().parts();
         match &pattern.kind {
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}

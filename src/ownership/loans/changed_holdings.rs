@@ -18,6 +18,9 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
 
     pub fn by(self, change: impl LayerChange + 'w) -> Holdings {
         let Self { held, changes } = self;
+        if held == Holdings::default() {
+            return held;
+        }
         let shapes = changes.shapes();
         let change: Rc<dyn LayerChange + 'w> = Rc::new(change);
         let loans = held

@@ -60,6 +60,9 @@ impl<'c, 'w> FieldReads<'c, 'w> {
     }
 
     fn read(&mut self, field: &TypedExpr, owner: MatchedValue<'_>) -> Holdings {
+        if owner.holds_nothing() {
+            return Holdings::default();
+        }
         let references = FieldReferences::new(self.program());
         match references.part_read_by(field) {
             Some(part) => {

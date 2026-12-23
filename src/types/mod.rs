@@ -469,3 +469,4 @@ pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;
 pub use wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 pub use written_borrows::WrittenBorrows;
+pub use written_signatures::WrittenSignatures;

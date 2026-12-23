@@ -52,6 +52,7 @@ mod lambda_parameters;
 mod lambda_source;
 mod later_change_reads;
 mod lent_borrows;
+mod lent_calls;
 mod lent_temporary;
 mod lent_text;
 mod lent_text_origin;
@@ -89,6 +90,7 @@ mod parameter_uses;
 mod pending_diagnostic;
 mod place_arguments;
 mod place_read;
+mod place_reads;
 mod place_text;
 mod postponed_errors;
 mod problems;
@@ -159,6 +161,7 @@ use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
+use lent_calls::StrandedLends;
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_report::MoveReport;
@@ -369,6 +372,10 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         loans
             .unreported_dropped_values(&LabeledSpans::of(&diagnostics))
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        StrandedLends::new(program)
+            .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         OwnershipFindings {

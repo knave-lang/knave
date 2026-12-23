@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_field_of_a_generic_box_over_a_generic_call.knv
+---
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_field_of_a_generic_box_over_a_generic_call.knv:11:27
+   |
+11 |   (:in (->box :in (larger (:make c) (:make c)))))
+   |                           ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_field_of_a_generic_box_over_a_generic_call.knv:11:37
+   |
+11 |   (:in (->box :in (larger (:make c) (:make c)))))
+   |                                     ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation

@@ -146,6 +146,10 @@ impl PrimitiveType {
         self.row().integer_range
     }
 
+    pub fn is_text(self) -> bool {
+        matches!(self, Self::String | Self::Str)
+    }
+
     pub fn is_integer(self) -> bool {
         self.integer_range().is_some()
     }

@@ -1,0 +1,94 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_generic_call_has_no_signature.knv
+---
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:12:30
+   |
+12 |              (fn (_) (larger (:make c) (:make d))))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make d)` is a reference to `d`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:12:40
+   |
+12 |              (fn (_) (larger (:make c) (:make d))))))
+   |                                        ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make d))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:17:30
+   |
+17 |              (fn (_) (larger (:make c) own)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make other)` is a reference to `other`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:23:24
+   |
+23 |                (larger (:make other) (:make d))))))
+   |                        ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make other))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make d)` is a reference to `d`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:23:38
+   |
+23 |                (larger (:make other) (:make d))))))
+   |                                      ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make d))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:28:20
+   |
+28 |     (fn () (larger (:make c) own)))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:32:32
+   |
+32 |   (vec (:in (->box :in (larger (:make c) (:make c))))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:32:42
+   |
+32 |   (vec (:in (->box :in (larger (:make c) (:make c))))))
+   |                                          ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:36:20
+   |
+36 |     (fn () (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_borrow_of_a_generic_call_has_no_signature.knv:36:30
+   |
+36 |     (fn () (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation

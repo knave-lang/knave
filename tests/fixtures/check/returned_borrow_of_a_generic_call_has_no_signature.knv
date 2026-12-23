@@ -1,0 +1,45 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct (box a)
+  :in a)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn collected (c d)
+  (collect (map (vec 1 2)
+             (fn (_) (larger (:make c) (:make d))))))
+
+(defn collected-over-a-local (c)
+  (local own (str "Zed"))
+  (collect (map (vec 1 2)
+             (fn (_) (larger (:make c) own)))))
+
+(defn collected-through-a-local (c d)
+  (local other (ref c))
+  (collect (map (vec 1 2)
+             (fn (_)
+               (larger (:make other) (:make d))))))
+
+(defn called (c)
+  (local own (str "Zed"))
+  (local choose
+    (fn () (larger (:make c) own)))
+  (choose))
+
+(defn read-from-a-box (c)
+  (vec (:in (->box :in (larger (:make c) (:make c))))))
+
+(defn nested (c)
+  (fn ()
+    (fn () (larger (:make c) (:make c)))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (len (collected c c))
+           (len (collected-over-a-local c)))
+  (println (len (collected-through-a-local c c)))
+  (println (called c))
+  (println (len (read-from-a-box c)))
+  (println (((nested c)))))

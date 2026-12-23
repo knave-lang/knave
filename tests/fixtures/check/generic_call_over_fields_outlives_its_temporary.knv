@@ -1,0 +1,50 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defstruct (box a)
+  :in a)
+
+(defn block-result (c)
+  (local kept
+    (let (other (str "Zed"))
+      (collect (map (vec 1 2)
+                 (fn (_) (larger (:make c) other))))))
+  (println (len kept)))
+
+(defn stored-box-read (c)
+  (local kept (vec))
+  (push! kept
+         (:in (->box :in (larger (:make c) (:make c)))))
+  (println (len kept)))
+
+(defn assigned-box-read (c)
+  (local kept (max (:make c) (str "Zed")))
+  (set! kept
+        (:in (->box :in (max (:make c) (str "Zed")))))
+  (println kept))
+
+(defn extended (c)
+  (local kept (vec))
+  (extend! kept
+           (vec (fn ()
+                  (len (larger (:make c) (:make c))))))
+  (println (len kept)))
+
+(defn extended-with-a-local (c)
+  (local read
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (local kept (vec))
+  (extend! kept (vec read))
+  (println (len kept)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (block-result c)
+  (stored-box-read c)
+  (assigned-box-read c)
+  (extended c)
+  (extended-with-a-local c))

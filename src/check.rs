@@ -9,7 +9,7 @@ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, Postpone
 use crate::types::{
     DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
     InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
-    SingleInstantiations, Type, TypeChecker, TypedProgram,
+    SingleInstantiations, Type, TypeChecker, TypedProgram, WrittenSignatures,
 };
 
 pub struct ProgramChecker;
@@ -216,6 +216,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         typed.ownership.single_instantiations =
             Self::single_instantiations(&instantiations, &typed);
+        typed.ownership.written_signatures = WrittenSignatures::of(self.program);
         let ownership = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,

@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn readers (c)
+  (local best
+    (larger (:make c) (:make c)))
+  (local kept (vec))
+  (push! kept (fn () (len best)))
+  kept)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (len (readers c))))

@@ -1,0 +1,12 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn chooser (c)
+  (fn () (larger (:make c) (:make c))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println ((chooser c))))

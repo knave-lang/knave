@@ -103,3 +103,4 @@ pub use loan_depth::LoanDepth;
 pub use loan_facts::LoanFacts;
 pub use loan_rules::LoanRules;
 pub use scope_end::YieldingForm;
+pub use stored_parts::StoredParts;

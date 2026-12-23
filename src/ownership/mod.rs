@@ -122,6 +122,7 @@ mod slots;
 mod stored;
 mod stored_definitions;
 mod subtree;
+mod taken_parts;
 mod text;
 mod tied_parts;
 mod trait_slices;

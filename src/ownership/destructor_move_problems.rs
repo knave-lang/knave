@@ -11,6 +11,7 @@ pub struct BoundPart<'n> {
     pub name: &'n str,
     pub owner: &'n str,
     pub span: Span,
+    pub is_beside_mut_borrow: bool,
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
@@ -18,6 +19,7 @@ pub struct CarriedFields<'n> {
     pub names: &'n [Rc<str>],
     pub owner: &'n str,
     pub span: Span,
+    pub hold_mut_borrow: bool,
     pub copy_bounds: &'n [CopyBound<'n>],
 }
 
@@ -27,18 +29,24 @@ impl DestructorMoveProblems {
             name,
             owner,
             span,
+            is_beside_mut_borrow,
             copy_bounds,
         } = part;
+        let form = Help::QUOTED_FORM;
+        let borrow = if *is_beside_mut_borrow {
+            format!(
+                "match a `mut` borrow of a name, `(let (value {form}) (match (mut value) ...))`"
+            )
+        } else {
+            format!("match a borrow, `(ref {form})`")
+        };
         let diagnostic = Diagnostic::error(
             DiagnosticCode::MOVED_OUT_OF_DESTRUCTOR_TYPE,
             Self::title(&format!("`{name}`"), owner),
             Label::new(*span, format!("this takes `{name}` out of the value")),
         )
         .with_help(Help::quoting(
-            format!(
-                "match a borrow, `(ref {})`, which leaves the value whole",
-                Help::QUOTED_FORM
-            ),
+            format!("{borrow}, which leaves the value whole"),
             matched,
         ));
         Self::with_copy_help(diagnostic, copy_bounds)
@@ -57,9 +65,11 @@ impl DestructorMoveProblems {
                 format!("the new value takes {names} from the old one"),
             ),
         )
-        .with_help(format!(
-            "set {names} with `assoc` too, for example to a `clone` of the old value"
-        ));
+        .with_help(if carried.hold_mut_borrow {
+            "bind the old value with `let` and change its fields in place with `set!`, which leaves it whole".to_owned()
+        } else {
+            format!("set {names} with `assoc` too, for example to a `clone` of the old value")
+        });
         Self::with_copy_help(diagnostic, carried.copy_bounds)
     }
 

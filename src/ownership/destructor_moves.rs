@@ -6,12 +6,13 @@ use super::destructor_move_problems::{BoundPart, CarriedFields, DestructorMovePr
 use super::move_problem::MoveProblem;
 use super::moved_value_problems::CopyBound;
 use super::names::ChangingFunctionNames;
+use super::taken_parts::TakenParts;
 use super::update_bases::UpdateBases;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, Destructors, EnumCases, GenericId, Type, TypedBinder, TypedControl, TypedExpr,
-    TypedExprKind, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    CopyRules, Destructors, GenericId, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+    TypedProgram, TypedStructExpr,
 };
 
 pub struct DestructorMoves<'p> {
@@ -31,11 +32,6 @@ struct Update<'p> {
     owner: BindingId,
     base: &'p TypedExpr,
     fields: &'p [(FieldLabel, TypedExpr)],
-}
-
-struct TakenPart<'t> {
-    binder: &'t TypedBinder,
-    owner: BindingId,
 }
 
 impl DestructorMove<'_> {
@@ -91,11 +87,13 @@ impl<'p> DestructorMoves<'p> {
     }
 
     fn matched_part(&self, matched: &'p TypedMatch) -> Option<DestructorMove<'p>> {
-        let taken = (matched.arms.iter()).find_map(|arm| self.taken_part(&arm.pattern))?;
+        let parts = TakenParts::new(self.program, &self.copy, &self.destroyed).of(matched);
+        let taken = parts.first()?;
         let part = BoundPart {
             name: self.name(taken.binder.binding),
             owner: self.name(taken.owner),
             span: taken.binder.span,
+            is_beside_mut_borrow: (parts.iter()).any(|part| Self::is_mut_borrow(&part.binder.ty)),
             copy_bounds: &self.copy_bounds(&[&taken.binder.ty]),
         };
         let diagnostic = DestructorMoveProblems::bound_part(&part, matched.value.span);
@@ -104,26 +102,6 @@ impl<'p> DestructorMoves<'p> {
             moved: &matched.value,
             is_decided: taken.binder.ty.is_concrete(),
         })
-    }
-
-    fn taken_part<'t>(&self, pattern: &'t TypedPattern) -> Option<TakenPart<'t>> {
-        let (owner, parts) = match &pattern.kind {
-            TypedPatternKind::Struct(owner, parts) => (Some(*owner), parts),
-            TypedPatternKind::Variant(variant, parts) => {
-                (EnumCases::new(self.program).owner_of(*variant), parts)
-            }
-            _ => return None,
-        };
-        match owner.filter(|owner| self.destroyed.contains(owner)) {
-            Some(owner) => (pattern.binders().into_iter())
-                .find(|binder| self.moves(&binder.ty))
-                .map(|binder| TakenPart { binder, owner }),
-            None => parts.iter().find_map(|part| self.taken_part(part)),
-        }
-    }
-
-    fn moves(&self, ty: &Type) -> bool {
-        !ty.is_reference() && !self.copy.is_copy(ty)
     }
 
     fn carried_fields(&self, update: &Update<'p>) -> Option<DestructorMove<'p>> {
@@ -140,6 +118,7 @@ impl<'p> DestructorMoves<'p> {
             names: &names,
             owner: self.name(update.owner),
             span: update.expr.span,
+            hold_mut_borrow: types.iter().any(Self::is_mut_borrow),
             copy_bounds: &self.copy_bounds(&types.iter().collect::<Vec<_>>()),
         };
         (!names.is_empty()).then(|| DestructorMove {
@@ -147,6 +126,10 @@ impl<'p> DestructorMoves<'p> {
             moved: update.base,
             is_decided: types.iter().all(Type::is_concrete),
         })
+    }
+
+    fn is_mut_borrow(ty: &Type) -> bool {
+        matches!(ty, Type::Mut(..))
     }
 
     fn copy_bounds(&self, moved: &[&Type]) -> Vec<CopyBound<'_>> {

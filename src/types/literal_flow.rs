@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::function_uses::UseKind;
-use super::open_numbers::{OpenNumber, OpenNumbers};
+use super::open_number::OpenNumber;
+use super::open_numbers::OpenNumbers;
 use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -31,7 +31,7 @@ impl<'a> LiteralFlow<'a> {
             numbers: Vec::new(),
             passes: Vec::new(),
         };
-        let typed = program.typed;
+        let typed = program.typed();
         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
             for expr in typed.type_texts.value_and_operands_of(definition) {
                 flow.collect(expr);
@@ -83,15 +83,11 @@ impl<'a> LiteralFlow<'a> {
 
     fn open_passes(&self) -> impl Iterator<Item = (GenericId, GenericId)> {
         self.passes.iter().filter_map(|pass| match pass.passed {
-            Some(Type::Generic(caller)) if self.is_open_literal(caller) => {
+            Some(Type::Generic(caller)) if self.program.is_open_literal(caller) => {
                 Some((caller, pass.receiver))
             }
             _ => None,
         })
-    }
-
-    fn is_open_literal(&self, generic: GenericId) -> bool {
-        self.program.typed.literal_generics.contains_key(&generic)
     }
 
     fn collect(&mut self, expr: &'a TypedExpr) {
@@ -105,13 +101,17 @@ impl<'a> LiteralFlow<'a> {
     }
 
     fn collect_passes(&mut self, function: BindingId, actual: &Type) {
-        let Some(entry) = self.program.report.uses_of(function) else {
+        let Some(entry) = self.program.uses_of(function) else {
             return;
         };
-        let given = entry.types_given(actual, UseKind::Call);
-        let received = (entry.params.iter().copied().zip(given.types))
-            .filter(|(param, _)| entry.is_literal(*param))
-            .map(|(receiver, passed)| PassedLiteral { receiver, passed });
+        let target = entry.target();
+        let given = target.types_given(actual);
+        let received = given
+            .given_to_each(target.literals())
+            .map(|(receiver, passed)| PassedLiteral {
+                receiver,
+                passed: passed.cloned(),
+            });
         self.passes.extend(received);
     }
 }

@@ -1,7 +1,6 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
-use super::function_uses::UseKind;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
 use super::open_program::OpenProgram;
@@ -13,6 +12,7 @@ use super::suggested_signature::SuggestedSignature;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda};
 use super::unifier::LiteralKind;
+use super::use_kind::UseKind;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
@@ -24,12 +24,11 @@ pub struct LiteralDefaults {
 
 impl LiteralDefaults {
     pub fn of(latest: OpenProgram<'_>, unpinned: OpenProgram<'_>) -> Self {
-        let OpenProgram { report, typed } = latest;
+        let typed = latest.typed();
         let display = TypeDisplay::new(&typed.bindings, &typed.generics)
             .with_projections(typed.declarations.traits().table().projections());
         let program = ShownProgram {
-            report,
-            typed,
+            latest,
             unpinned,
             display: &display,
         };
@@ -102,8 +101,8 @@ impl<'a> LiteralSignature<'a> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             return None;
         };
-        let entry = program.report.uses_of(definition.binding)?;
-        (!entry.written).then_some(Self {
+        let entry = program.latest.uses_of(definition.binding)?;
+        (!entry.target().is_written()).then_some(Self {
             definition,
             lambda,
             parameters,
@@ -124,13 +123,7 @@ impl<'a> LiteralSignature<'a> {
         let (generic, literal) = self.disagreeing_literal(&self.parameters[position])?;
         let binder = self.lambda.params.get(position)?;
         Some(LiteralDefault {
-            parameter: self
-                .program
-                .typed
-                .bindings
-                .get(binder.binding)
-                .name()
-                .to_string(),
+            parameter: self.name_of(binder.binding),
             default: literal.default_type().names().shown().to_string(),
             calls: self.uses.shown_of_kind(generic, UseKind::Call),
             values: self.uses.shown_of_kind(generic, UseKind::Value),
@@ -158,18 +151,17 @@ impl<'a> LiteralSignature<'a> {
         if follows_parameter {
             return None;
         }
-        let function = self
-            .program
-            .typed
-            .bindings
-            .get(self.definition.binding)
-            .name();
         Some(ResultLiteralDefault {
-            function: function.to_string(),
+            function: self.name_of(self.definition.binding),
             default: literal.default_type().names().shown().to_string(),
             signature: self.suggested_signature().with_one_type(),
             use_types: self.uses.shown(generic),
         })
+    }
+
+    fn name_of(&self, binding: BindingId) -> String {
+        let bindings = &self.program.latest.typed().bindings;
+        bindings.get(binding).name().to_string()
     }
 
     fn suggested_signature(&self) -> SuggestedSignature<'_> {
@@ -180,7 +172,7 @@ impl<'a> LiteralSignature<'a> {
         let Type::Generic(generic) = position else {
             return None;
         };
-        let literal = self.program.typed.literal_generics.get(generic)?;
+        let literal = self.program.latest.typed().literal_generics.get(generic)?;
         (self.uses.shown(*generic).len() >= 2).then_some((*generic, *literal))
     }
 }

@@ -2,8 +2,11 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::function_uses::{FunctionUses, UseSite, UseTypes};
+use super::function_uses::FunctionUses;
+use super::instantiation_target::InstantiationTarget;
 use super::ty::{GenericId, Type};
+use super::use_site::UseSite;
+use super::use_types::UseTypes;
 use crate::core::BindingId;
 
 type Substitution = FxHashMap<GenericId, Type>;
@@ -19,19 +22,12 @@ impl CallerTypes {
         self.one_types
     }
 
-    pub(super) fn use_at(&self, site: &UseSite, entry: &FunctionUses) -> UseTypes {
+    pub(super) fn use_at(&self, site: &UseSite, target: &InstantiationTarget) -> UseTypes {
         let own = match self.one_types.get(&site.enclosing) {
-            Some(caller) => entry.types_given(&site.actual.substitute(caller), site.kind),
-            None => entry.types_given(&site.actual, site.kind),
+            Some(caller) => target.types_given(&site.actual.substitute(caller)),
+            None => target.types_given(&site.actual),
         };
-        let through_caller = (entry.params.iter().zip(&own.types).enumerate())
-            .filter(|(_, (param, _))| entry.is_literal(**param))
-            .filter_map(|(index, (_, ty))| Some((index, self.open_types_of(ty.as_ref()?)?)))
-            .collect();
-        UseTypes {
-            through_caller,
-            ..own
-        }
+        own.traced_through_caller(target.literals(), |passed| self.open_types_of(passed))
     }
 
     fn open_types_of(&self, passed: &Type) -> Option<Rc<[Type]>> {
@@ -43,10 +39,10 @@ impl CallerTypes {
 
     pub(super) fn record(&mut self, group: &[(BindingId, &FunctionUses)], agreed: &Substitution) {
         for (member, entry) in group {
-            for (literal, _) in &entry.literal {
-                if !agreed.contains_key(literal) {
-                    let passed = Self::passed_types(group, *literal);
-                    self.open_literals.insert(*literal, passed.into());
+            for literal in entry.target().literals().iter() {
+                if !agreed.contains_key(&literal) {
+                    let passed = Self::passed_types(group, literal);
+                    self.open_literals.insert(literal, passed.into());
                 }
             }
             if !agreed.is_empty() {
@@ -59,11 +55,8 @@ impl CallerTypes {
         let mut passed = Vec::new();
         let unknown = [Type::Generic(literal)];
         for (_, entry) in group {
-            let Some(index) = entry.index_of(literal) else {
-                continue;
-            };
-            for used in &entry.uses {
-                for ty in used.traced(index).unwrap_or(&unknown) {
+            for (_, used) in entry.uses_of(literal) {
+                for ty in used.traced(literal).unwrap_or(&unknown) {
                     if !passed.contains(ty) {
                         passed.push(ty.clone());
                     }

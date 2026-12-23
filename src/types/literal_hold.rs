@@ -1,10 +1,9 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::literal_fit::LiteralFit;
 use super::literal_flow::LiteralFlow;
 use super::open_program::OpenProgram;
 use super::ty::{GenericId, Type};
-use crate::types::GenericAnswer;
 
 pub(super) struct LiteralHold<'a> {
     program: OpenProgram<'a>,
@@ -35,22 +34,7 @@ impl<'a> LiteralHold<'a> {
     }
 
     fn meets_every_bound(&self, ty: &Type) -> bool {
-        (self.joined.iter()).all(|generic| self.meets_bounds_of(*generic, ty))
-    }
-
-    fn meets_bounds_of(&self, generic: GenericId, ty: &Type) -> bool {
-        let typed = self.program.typed;
-        let traits = typed.declarations.traits().table();
-        let replacement = FxHashMap::from_iter([(generic, ty.clone())]);
-        (typed.generics.get(&generic).into_iter())
-            .flat_map(|param| &param.bounds)
-            .all(|bound| {
-                traits.satisfies(
-                    &bound.substituted(&replacement),
-                    ty,
-                    &GenericAnswer::never(),
-                )
-            })
+        (self.joined.iter()).all(|generic| self.program.meets_bounds_of(*generic, ty))
     }
 
     fn every_callee_takes(&self, ty: &Type) -> bool {

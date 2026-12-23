@@ -9,23 +9,25 @@ use super::ty::{GenericId, Type};
 use super::use_agreement::UseAgreement;
 use crate::core::BindingId;
 
-pub(super) struct UseResolution<'e> {
-    entries: &'e mut BTreeMap<BindingId, FunctionUses>,
+type Substitutions = FxHashMap<BindingId, FxHashMap<GenericId, Type>>;
+
+pub(super) struct UseResolution {
+    entries: BTreeMap<BindingId, FunctionUses>,
     callers: CallerTypes,
 }
 
-impl<'e> UseResolution<'e> {
-    pub(super) fn new(entries: &'e mut BTreeMap<BindingId, FunctionUses>) -> Self {
+impl UseResolution {
+    pub(super) fn new(entries: BTreeMap<BindingId, FunctionUses>) -> Self {
         Self {
             entries,
             callers: CallerTypes::default(),
         }
     }
 
-    pub(super) fn one_types(
+    pub(super) fn resolve(
         mut self,
         graph: &DefinitionGraph,
-    ) -> FxHashMap<BindingId, FxHashMap<GenericId, Type>> {
+    ) -> (BTreeMap<BindingId, FunctionUses>, Substitutions) {
         for component in graph.components().iter().rev() {
             let members: Vec<BindingId> = component
                 .iter()
@@ -35,15 +37,14 @@ impl<'e> UseResolution<'e> {
             self.resolve_uses(&members);
             self.settle(&members);
         }
-        self.callers.into_one_types()
+        (self.entries, self.callers.into_one_types())
     }
 
     fn resolve_uses(&mut self, members: &[BindingId]) {
+        let callers = &self.callers;
         for member in members {
             let entry = (self.entries.get_mut(member)).expect("every member has an entry");
-            entry.uses = (entry.sites.iter())
-                .map(|site| self.callers.use_at(site, entry))
-                .collect();
+            entry.resolve(|site, target| callers.use_at(site, target));
         }
     }
 
@@ -64,8 +65,7 @@ impl<'e> UseResolution<'e> {
         agreed: &FxHashMap<GenericId, Type>,
     ) -> bool {
         agreed.iter().all(|(generic, ty)| {
-            (group.iter().flat_map(|(_, entry)| &entry.literal))
-                .any(|(id, primitive)| id == generic && *ty == Type::Primitive(*primitive))
+            (group.iter()).any(|(_, entry)| entry.target().literals().defaults_to(*generic, ty))
         })
     }
 }

@@ -1,12 +1,17 @@
-use super::function_uses::UseKind;
+use rustc_hash::FxHashMap;
+
+use super::function_uses::FunctionUses;
 use super::pinning::InstantiationReport;
+
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedProgram};
+use crate::core::BindingId;
+use crate::types::GenericAnswer;
 
 #[derive(Clone, Copy)]
 pub struct OpenProgram<'a> {
-    pub(super) report: &'a InstantiationReport,
-    pub(super) typed: &'a TypedProgram,
+    report: &'a InstantiationReport,
+    typed: &'a TypedProgram,
 }
 
 impl<'a> OpenProgram<'a> {
@@ -14,15 +19,38 @@ impl<'a> OpenProgram<'a> {
         Self { report, typed }
     }
 
+    pub(super) fn typed(&self) -> &'a TypedProgram {
+        self.typed
+    }
+
+    pub(super) fn uses_of(&self, function: BindingId) -> Option<&'a FunctionUses> {
+        self.report.uses_of(function)
+    }
+
+    pub(super) fn is_open_literal(&self, generic: GenericId) -> bool {
+        self.typed.literal_generics.contains_key(&generic)
+    }
+
     pub(super) fn literal_for(
         &self,
         generic: GenericId,
         later: &TypedDefinition,
     ) -> Option<GenericId> {
-        let entry = self.report.uses_of(later.binding)?;
-        let given = entry.types_given(&later.scheme.body, UseKind::Call);
-        (entry.params.iter().zip(&given.types))
-            .find(|(_, ty)| **ty == Some(Type::Generic(generic)))
-            .map(|(param, _)| *param)
+        let target = self.uses_of(later.binding)?.target();
+        (target.types_given(&later.scheme.body)).param_given(&Type::Generic(generic))
+    }
+
+    pub(super) fn meets_bounds_of(&self, generic: GenericId, ty: &Type) -> bool {
+        let traits = self.typed.declarations.traits().table();
+        let replacement = FxHashMap::from_iter([(generic, ty.clone())]);
+        (self.typed.generics.get(&generic).into_iter())
+            .flat_map(|param| &param.bounds)
+            .all(|bound| {
+                traits.satisfies(
+                    &bound.substituted(&replacement),
+                    ty,
+                    &GenericAnswer::never(),
+                )
+            })
     }
 }

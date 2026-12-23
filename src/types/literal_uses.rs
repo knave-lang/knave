@@ -1,8 +1,9 @@
-use super::function_uses::{FunctionUses, UseKind, UseTypes};
+use super::function_uses::FunctionUses;
 use super::pasted_type::PastedType;
 use super::shown_program::ShownProgram;
 use super::ty::{GenericId, Type};
 use super::type_paster::TypePaster;
+use super::use_kind::UseKind;
 
 pub(super) struct LiteralUses<'a> {
     entry: &'a FunctionUses,
@@ -25,15 +26,13 @@ impl<'a> LiteralUses<'a> {
     }
 
     pub(super) fn shown_of_kind(&self, generic: GenericId, kind: UseKind) -> Vec<PastedType> {
-        let of_kind = self
-            .known_types(generic)
-            .filter(|(used, _)| used.kind == kind);
+        let of_kind = (self.known_types(generic)).filter(|(used_as, _)| *used_as == kind);
         self.distinct(of_kind.map(|(_, ty)| ty))
     }
 
     pub(super) fn pass_as_value(&self, generic: GenericId) -> bool {
         self.known_types(generic)
-            .any(|(used, _)| used.kind == UseKind::Value)
+            .any(|(used_as, _)| used_as == UseKind::Value)
     }
 
     pub(super) fn pass_type_parameter(&self, generic: GenericId) -> bool {
@@ -41,18 +40,17 @@ impl<'a> LiteralUses<'a> {
             .any(|(_, ty)| matches!(ty, Type::Generic(_)))
     }
 
-    fn known_types(&self, generic: GenericId) -> impl Iterator<Item = (&'a UseTypes, &'a Type)> {
-        let index = self.entry.index_of(generic);
-        let traced =
-            (self.entry.uses.iter()).filter_map(move |used| Some((used, used.traced(index?)?)));
+    fn known_types(&self, generic: GenericId) -> impl Iterator<Item = (UseKind, &'a Type)> {
+        let traced = (self.entry.uses_of(generic))
+            .filter_map(move |(kind, used)| Some((kind, used.traced(generic)?)));
         traced
-            .flat_map(|(used, types)| types.iter().map(move |ty| (used, ty)))
+            .flat_map(|(kind, types)| types.iter().map(move |ty| (kind, ty)))
             .filter(|(_, ty)| self.is_known(ty))
     }
 
     fn is_known(&self, ty: &Type) -> bool {
         match ty {
-            Type::Generic(generic) => !self.program.typed.literal_generics.contains_key(generic),
+            Type::Generic(generic) => !self.program.latest.is_open_literal(*generic),
             _ => ty.is_concrete(),
         }
     }
@@ -74,45 +72,24 @@ mod tests {
     use super::LiteralUses;
     use crate::core::PrimitiveType;
     use crate::types::display::TypeDisplay;
-    use crate::types::function_uses::{FunctionUses, UseKind, UseTypes};
-    use crate::types::open_program::OpenProgram;
-    use crate::types::pinning::InstantiationReport;
+    use crate::types::function_uses_fixture::FunctionUsesFixture;
     use crate::types::shown_program::ShownProgram;
-    use crate::types::{DefinitionGraph, GenericId, Type, TypeVar, TypedSource};
+    use crate::types::{GenericId, Type, TypeVar};
 
     struct UsesFixture;
 
     impl UsesFixture {
         fn shows_use_of(passed: impl Fn(GenericId) -> Type) -> bool {
-            let source = TypedSource::expand("(defn total (x) (+ x 1))");
-            let graph = DefinitionGraph::of(source.program());
-            let typed = source.check(&graph);
-            let literal = *(typed.literal_generics.keys().next()).expect("`x` is a literal");
-            let report = InstantiationReport::of(source.program(), &graph, &typed);
-            let entry = Self::used_with(literal, passed(literal));
+            let fixture = FunctionUsesFixture::new();
+            let literal = fixture.literal();
+            let entry = fixture.called_with(passed(literal));
+            let open = fixture.open_program();
             let program = ShownProgram {
-                report: &report,
-                unpinned: OpenProgram::new(&report, &typed),
-                typed: &typed,
-                display: &TypeDisplay::new(&typed.bindings, &typed.generics),
+                latest: open,
+                unpinned: open,
+                display: &TypeDisplay::new(&open.typed().bindings, &open.typed().generics),
             };
             !LiteralUses::new(&entry, program).shown(literal).is_empty()
-        }
-
-        fn used_with(literal: GenericId, ty: Type) -> FunctionUses {
-            FunctionUses {
-                params: vec![literal],
-                literal: vec![(literal, PrimitiveType::I64)],
-                body: Type::Generic(literal),
-                sites: Vec::new(),
-                uses: vec![UseTypes {
-                    types: vec![Some(ty)],
-                    through_caller: Box::default(),
-                    matched: true,
-                    kind: UseKind::Call,
-                }],
-                written: false,
-            }
         }
     }
 

@@ -52,7 +52,7 @@ impl<'a> SuggestedSignature<'a> {
     }
 
     fn one_type(&self, generic: GenericId) -> Option<Type> {
-        let literal = self.program.typed.literal_generics.get(&generic)?;
+        let literal = self.program.latest.typed().literal_generics.get(&generic)?;
         let default = Type::Primitive(literal.default_type());
         if self.uses.concrete(generic).any(|used| *used == default) {
             return Some(default);
@@ -62,7 +62,8 @@ impl<'a> SuggestedSignature<'a> {
 
     fn fitting_use(&self, generic: GenericId) -> Option<&'a Type> {
         let unpinned = self.program.unpinned;
-        let hold = LiteralHold::of(unpinned.literal_for(generic, self.definition)?, unpinned);
+        let literal = unpinned.literal_for(generic, self.definition)?;
+        let hold = LiteralHold::of(literal, unpinned);
         (self.uses.concrete(generic)).find(|used| hold.fits(used))
     }
 
@@ -74,15 +75,11 @@ impl<'a> SuggestedSignature<'a> {
         let generics = (params.iter())
             .map(|param| (param.id, param.clone()))
             .collect();
-        let traits = self.program.typed.declarations.traits().table();
-        let admissible = AdmissibleTypes::new(&generics, traits);
-        (self
-            .program
-            .typed
-            .type_texts
-            .value_and_operands_of(self.definition))
-        .all(|expr| self.accepts_type_parameters(expr, &admissible))
-        .then(|| self.pasted(params, scheme.body.clone()))
+        let typed = self.program.latest.typed();
+        let admissible = AdmissibleTypes::new(&generics, typed.declarations.traits().table());
+        (typed.type_texts.value_and_operands_of(self.definition))
+            .all(|expr| self.accepts_type_parameters(expr, &admissible))
+            .then(|| self.pasted(params, scheme.body.clone()))
     }
 
     fn pasted(&self, params: Vec<GenericParam>, body: Type) -> PastedType {
@@ -107,12 +104,12 @@ impl<'a> SuggestedSignature<'a> {
     }
 
     fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
-        let literal = self.program.typed.literal_generics.get(&generic)?;
+        let literal = self.program.latest.typed().literal_generics.get(&generic)?;
         let accepted: Vec<Type> = PrimitiveType::all()
             .filter(|primitive| literal.accepts(*primitive))
             .map(Type::Primitive)
             .collect();
-        let traits = self.program.typed.declarations.traits().table();
+        let traits = self.program.latest.typed().declarations.traits().table();
         traits.implemented_exactly_by(&accepted).map(Bound::plain)
     }
 
@@ -136,8 +133,8 @@ impl<'a> SuggestedSignature<'a> {
     }
 
     fn passes_literal_on(&self, function: BindingId, actual: &Type) -> bool {
-        (self.program.report.uses_of(function))
-            .is_some_and(|entry| entry.takes_open_literal(actual))
+        (self.program.latest.uses_of(function))
+            .is_some_and(|entry| entry.target().gives_literal_a_type_parameter(actual))
     }
 
     fn fits_every_type(number: &NumberValue, admissible: &Admissible) -> bool {

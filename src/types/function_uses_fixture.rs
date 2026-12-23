@@ -1,0 +1,62 @@
+use super::function_uses::FunctionUses;
+use super::instantiation_target::InstantiationTarget;
+use super::open_program::OpenProgram;
+use super::pinning::InstantiationReport;
+use super::ty::{GenericId, Type};
+use super::use_kind::UseKind;
+use super::use_site::UseSite;
+use super::written_signatures::WrittenSignatures;
+use super::{DefinitionGraph, TypedProgram, TypedSource};
+use crate::core::{BindingId, ClosureKind, PrimitiveType};
+
+pub(super) struct FunctionUsesFixture {
+    source: TypedSource,
+    typed: TypedProgram,
+    report: InstantiationReport,
+}
+
+impl FunctionUsesFixture {
+    const LITERAL_FUNCTION: &str = "(defn is-one (x) (= x 1))";
+
+    pub(super) fn new() -> Self {
+        let source = TypedSource::expand(Self::LITERAL_FUNCTION);
+        let graph = DefinitionGraph::of(source.program());
+        let typed = source.check(&graph);
+        let report = InstantiationReport::of(source.program(), &graph, &typed);
+        Self {
+            source,
+            typed,
+            report,
+        }
+    }
+
+    pub(super) fn open_program(&self) -> OpenProgram<'_> {
+        OpenProgram::new(&self.report, &self.typed)
+    }
+
+    pub(super) fn literal(&self) -> GenericId {
+        *(self.typed.literal_generics.keys().next()).expect("`x` is a literal")
+    }
+
+    pub(super) fn called_with(&self, passed: Type) -> FunctionUses {
+        self.called_as(passed, Type::Primitive(PrimitiveType::Bool))
+    }
+
+    pub(super) fn called_as(&self, passed: Type, result: Type) -> FunctionUses {
+        let site = UseSite {
+            enclosing: BindingId::from_index(0),
+            actual: Type::Function(ClosureKind::Fn, vec![passed], Box::new(result)),
+            kind: UseKind::Call,
+        };
+        let mut uses = FunctionUses::new(self.target(), vec![site]);
+        uses.resolve(|site, target| target.types_given(&site.actual));
+        uses
+    }
+
+    fn target(&self) -> InstantiationTarget {
+        let written = WrittenSignatures::of(self.source.program());
+        (InstantiationTarget::all_of(&self.typed, &written).into_values())
+            .find(|target| target.literals().contains(self.literal()))
+            .expect("the function takes a literal")
+    }
+}

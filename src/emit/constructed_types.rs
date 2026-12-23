@@ -2,11 +2,11 @@ use super::constructor_template::ConstructorTemplate;
 use crate::types::{RustTypeTable, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
-pub(super) struct ExpectedParts<'a> {
+pub(super) struct ConstructedTypes<'a> {
     rust_types: &'a RustTypeTable,
 }
 
-impl<'a> ExpectedParts<'a> {
+impl<'a> ConstructedTypes<'a> {
     pub(super) fn new(program: &'a TypedProgram) -> Self {
         Self {
             rust_types: program.declarations.types().rust_types(),
@@ -17,7 +17,7 @@ impl<'a> ExpectedParts<'a> {
         self.borrowed_item(ty).is_some()
     }
 
-    pub(super) fn holds(
+    pub(super) fn holds_argument(
         &self,
         constructed: &Type,
         constructor: &ConstructorTemplate,

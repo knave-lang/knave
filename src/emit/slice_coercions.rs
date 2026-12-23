@@ -6,9 +6,10 @@ use rustc_hash::FxHashMap;
 use super::argument_place::ArgumentPlace;
 use super::called_templates::CalledTemplates;
 use super::cast_array::CastArray;
+use super::coerced_parameters::CoercedParameters;
+use super::constructed_types::ConstructedTypes;
 use super::constructor_template::ConstructorTemplate;
 use super::declared_payloads::DeclaredPayloads;
-use super::expected_parts::ExpectedParts;
 use super::let_annotation::LetAnnotation;
 use super::plan::EmitPlan;
 use super::slice_place::SlicePlace;
@@ -60,7 +61,7 @@ type SlicePlaces = FxHashMap<Span, SlicePlace>;
 struct SlicePlaceSearch<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    types: ExpectedParts<'a>,
+    constructed_types: ConstructedTypes<'a>,
     places: SlicePlaces,
 }
 
@@ -69,7 +70,7 @@ impl<'a> SlicePlaceSearch<'a> {
         Self {
             program,
             plan,
-            types: ExpectedParts::new(program),
+            constructed_types: ConstructedTypes::new(program),
             places: SlicePlaces::default(),
         }
     }
@@ -94,7 +95,7 @@ impl<'a> SlicePlaceSearch<'a> {
 
     fn record(&mut self, expr: &TypedExpr, place: SlicePlace) {
         if self.is_cast_array(expr) {
-            let place = if self.types.is_borrowed_slice(&expr.ty) {
+            let place = if self.constructed_types.is_borrowed_slice(&expr.ty) {
                 place
             } else {
                 SlicePlace::Inferred
@@ -165,7 +166,8 @@ impl<'a> SlicePlaceSearch<'a> {
             let declared = self.argument_place(call.callee, position);
             let is_part = constructor.as_ref().is_some_and(|constructor| {
                 let part = (position, &argument.value.ty);
-                self.types.holds(result, constructor, part)
+                self.constructed_types
+                    .holds_argument(result, constructor, part)
             });
             let argument_place = if is_part {
                 place.of_a_part(declared)
@@ -202,18 +204,11 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
-        self.global_type(callee)
-            .and_then(Type::parameters)
-            .and_then(|parameters| parameters.get(position))
-            .map_or(SlicePlace::Inferred, SlicePlace::declared_as)
-    }
-
-    fn global_type(&self, callee: &TypedExpr) -> Option<&'a Type> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
-            return None;
-        };
-        let definition = self.plan.definition(*binding)?;
-        Some(&definition.scheme.body)
+        if CoercedParameters::new(self.plan).declares_concrete_parameter(callee, position) {
+            SlicePlace::Expected
+        } else {
+            SlicePlace::Inferred
+        }
     }
 
     fn value(&mut self, expr: &TypedExpr, place: SlicePlace) {

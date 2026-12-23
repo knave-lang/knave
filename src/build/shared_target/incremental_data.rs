@@ -11,6 +11,7 @@ pub struct IncrementalData {
 
 impl IncrementalData {
     const DIRECTORY: &str = "incremental";
+    const OBJECT_EXTENSION: &str = "o";
 
     pub fn all_in(profile_directory: &Path) -> Vec<Self> {
         DirectoryEntries::of(&Self::directory_in(profile_directory))
@@ -38,6 +39,17 @@ impl IncrementalData {
         self.name
             .rsplit_once('-')
             .map_or(&self.name, |(crate_name, _)| crate_name)
+    }
+
+    pub fn object_name(&self) -> Option<String> {
+        DirectoryEntries::of(&self.path)
+            .iter()
+            .flat_map(|session| DirectoryEntries::of(session))
+            .filter(|file| {
+                file.extension()
+                    .is_some_and(|it| it == Self::OBJECT_EXTENSION)
+            })
+            .find_map(|file| Some(file.file_stem()?.to_str()?.to_string()))
     }
 
     pub fn programs(&self, profile: &str) -> Vec<String> {

@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::time::SystemTime;
 
 use super::crate_fingerprint::CrateFingerprint;
+use super::crate_output::CrateOutput;
 use super::directory_entries::DirectoryEntries;
 use super::incremental_data::IncrementalData;
 use super::profile_directory::ProfileDirectory;
@@ -31,21 +32,39 @@ impl<'u> UsedIncrementalData<'u> {
 
     fn names_in_profile(&self, profile: &ProfileDirectory) -> Vec<String> {
         let fingerprints = CrateFingerprint::all_in(profile.path());
-        let mut writers: Vec<&CrateFingerprint> = fingerprints.iter().collect();
-        writers.retain(|fingerprint| {
-            self.path_packages.contains(fingerprint.package())
-                && self.units.contains(fingerprint.unit())
-        });
-        let mut data = IncrementalData::all_in(profile.path());
-        data.retain(|data| {
-            writers
-                .iter()
-                .any(|writer| Self::has_written(writer, data, &fingerprints))
-        });
-        data.iter().map(|data| data.name().to_string()).collect()
+        let data = IncrementalData::all_in(profile.path());
+        fingerprints
+            .iter()
+            .filter(|fingerprint| self.is_writer(fingerprint))
+            .flat_map(|writer| {
+                let mut written: Vec<&IncrementalData> = data.iter().collect();
+                written.retain(|data| Self::may_have_written(writer, data, &fingerprints));
+                Self::data_of(writer, written, profile)
+            })
+            .map(|data| data.name().to_string())
+            .collect()
     }
 
-    fn has_written(
+    fn is_writer(&self, fingerprint: &CrateFingerprint) -> bool {
+        self.path_packages.contains(fingerprint.package())
+            && self.units.contains(fingerprint.unit())
+    }
+
+    fn data_of<'d>(
+        writer: &CrateFingerprint,
+        written: Vec<&'d IncrementalData>,
+        profile: &ProfileDirectory,
+    ) -> Vec<&'d IncrementalData> {
+        if written.len() <= 1 {
+            return written;
+        }
+        let output = CrateOutput::of(profile, writer.unit());
+        let mut linked = written.clone();
+        linked.retain(|data| output.holds_an_object_of(data));
+        if linked.is_empty() { written } else { linked }
+    }
+
+    fn may_have_written(
         writer: &CrateFingerprint,
         data: &IncrementalData,
         fingerprints: &[CrateFingerprint],

@@ -228,6 +228,20 @@ impl SharedTargetFixture {
         self.wait_for_a_later_time();
     }
 
+    fn compile_at_once_with(&self, unit: &str, crate_file: &str, other_data: &str) {
+        let (crate_data, _) = other_data.rsplit_once('-').expect("the data has a hash");
+        self.write(&format!(".fingerprint/answer-{unit}/invoked.timestamp"));
+        self.write(&format!(".fingerprint/answer-{unit}/{crate_file}"));
+        self.wait_for_a_later_time();
+        for data in [other_data, &format!("{crate_data}-1own")] {
+            let (_, hash) = data.rsplit_once('-').expect("the data has a hash");
+            self.write(&format!("{data}/s-1/{hash}-object.o"));
+        }
+        self.wait_for_a_later_time();
+        self.write_text(&format!(".fingerprint/answer-{unit}/lib-answer"), unit);
+        self.wait_for_a_later_time();
+    }
+
     fn link(&self, package: &str, unit: &str, dependency: &str) {
         let hash = u64::from_str_radix(dependency, 16)
             .expect("a unit is a number")
@@ -835,6 +849,39 @@ fn a_crate_that_did_not_finish_takes_no_data_of_a_crate_that_started_later() {
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
         ["cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_record_names_the_data_of_only_its_own_build_script_when_two_compiled_at_once() {
+    let fixture = SharedTargetFixture::new("scripts_at_once");
+    let script = "dep-build-script-build-script-build";
+    let (own, other) = ("cccccccccccccccc", "dddddddddddddddd");
+    fixture.write(&format!(".fingerprint/other-{other}/invoked.timestamp"));
+    fixture.write(&format!(".fingerprint/other-{other}/{script}"));
+    fixture.compile_at_once_with(own, script, "incremental/build_script_build-1other");
+    fixture.write_text(
+        &format!("build/answer-{own}/build-script-build"),
+        "ELF 1own-object 1other",
+    );
+    let reported = SharedTargetFixture::path_crate(&[own]);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["build_script_build-1own", own]
+    );
+}
+
+#[test]
+fn a_record_names_the_data_of_both_crates_when_no_output_tells_them_apart() {
+    let fixture = SharedTargetFixture::new("no_output");
+    let own = "cccccccccccccccc";
+    fixture.compile_at_once_with(own, "dep-lib-answer", "incremental/answer-1other");
+    let reported = SharedTargetFixture::path_crate(&[own]);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-1other", "answer-1own", own]
     );
 }
 

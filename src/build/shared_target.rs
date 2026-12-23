@@ -2,6 +2,7 @@ mod built_program;
 mod compile_time;
 mod compiler_temporary;
 mod crate_fingerprint;
+mod crate_output;
 mod directory_entries;
 mod fingerprint_hash;
 mod incremental_data;

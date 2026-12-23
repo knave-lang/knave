@@ -10,7 +10,7 @@ pub enum BoundNames<'b> {
 }
 
 impl BoundNames<'_> {
-    pub fn leave_constants_in_place(self) -> bool {
+    pub fn leave_lasting_values_in_place(self) -> bool {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 }

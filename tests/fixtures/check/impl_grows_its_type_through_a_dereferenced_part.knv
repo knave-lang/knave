@@ -1,0 +1,26 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defenum (holder a)
+  (held a)
+  empty)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->tag (clone value) (- depth 1)))))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (local h (holder/held (:value t)))
+    (match (mut h)
+      ((holder/held v) (again (ref (deref v)) (:depth t)))
+      (holder/empty (str "")))))
+
+(defn main ()
+  (println (shown (->tag 1 3))))

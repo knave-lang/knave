@@ -1,0 +1,89 @@
+use super::{
+    DeclaredMethod, Implementations, Instance, Need, NeedTarget, RequiredInstances, TemplateBounds,
+};
+use crate::core::{BindingId, RustTemplate};
+use crate::source::Span;
+use crate::types::ty::Type;
+use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};
+
+pub(super) struct NeededInstance {
+    pub(super) instance: Instance,
+    pub(super) site: Span,
+}
+
+pub(super) struct NeededInstances<'p> {
+    program: &'p TypedProgram,
+    implementations: &'p Implementations<'p>,
+}
+
+impl<'p> NeededInstances<'p> {
+    pub(super) fn new(program: &'p TypedProgram, implementations: &'p Implementations<'p>) -> Self {
+        Self {
+            program,
+            implementations,
+        }
+    }
+
+    pub(super) fn by(&self, need: &Need) -> Vec<NeededInstance> {
+        match need.target() {
+            NeedTarget::Definition(binding) => self.of_definition(*binding, need),
+            NeedTarget::Template(template) => self.of_template(template, need),
+            NeedTarget::Trait(binding) => {
+                let boxed = need.ty().parts().into_iter();
+                let instances = boxed.flat_map(|held| self.required().of_object(*binding, held));
+                Self::at(need.site(), instances.collect())
+            }
+        }
+    }
+
+    fn of_definition(&self, binding: BindingId, need: &Need) -> Vec<NeededInstance> {
+        let Some(definition) = self.implementations.definition(binding) else {
+            return Vec::new();
+        };
+        if let Some(method) = self.implementations.declared_method(binding) {
+            let compiled = self.of_method(&method, definition, need.ty());
+            return Self::at(need.site(), compiled.into_iter().collect());
+        }
+        match &definition.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(template, need),
+            _ => Self::at(need.site(), vec![Instance::of(definition, need.ty())]),
+        }
+    }
+
+    fn of_method(
+        &self,
+        method: &DeclaredMethod<'_>,
+        definition: &TypedDefinition,
+        called: &Type,
+    ) -> Option<Instance> {
+        let implementor = method.implementor(definition, called)?;
+        let implementations = self.implementations;
+        let selected = implementations.selected(method.trait_binding(), &implementor)?;
+        selected.compiled(method.declaration())
+    }
+
+    fn of_template(&self, template: &RustTemplate, need: &Need) -> Vec<NeededInstance> {
+        let Some(bounds) = TemplateBounds::of(template) else {
+            return Vec::new();
+        };
+        let met = bounds.met_by(need.ty().parameters().unwrap_or_default());
+        met.iter()
+            .flat_map(|bound| {
+                let required = self.required();
+                let instances = required.of_trait(bound.trait_binding, &bound.implementor);
+                Self::at(need.site_of_argument(bound.position), instances)
+            })
+            .collect()
+    }
+
+    fn required(&self) -> RequiredInstances<'p> {
+        RequiredInstances::new(self.program, self.implementations)
+    }
+
+    fn at(site: Span, instances: Vec<Instance>) -> Vec<NeededInstance> {
+        let needed = instances.into_iter();
+        needed
+            .map(|instance| NeededInstance { instance, site })
+            .collect()
+    }
+}

@@ -1,0 +1,13 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct holder
+  :inner (tag int))
+
+(impl show (tag a)
+  (write-form (self out)
+    (write-form (pr-str (->tag (:value self)))
+                out)))
+
+(defn main ()
+  (prn (->holder (->tag 1))))

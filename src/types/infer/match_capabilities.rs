@@ -3,6 +3,7 @@ use std::rc::Rc;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::arm_coverage::ArmCoverage;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     MatchJudging, PatternLowering, SmallCopies, TypeArguments, VariantOwners,
@@ -21,14 +22,14 @@ impl PatternLowering for TypeChecker {
 }
 
 impl MatchJudging for TypeChecker {
-    fn report_coverage(&mut self, matched: &Type, arms: &[TypedArm], span: Span) -> bool {
+    fn report_coverage(&mut self, matched: &Type, arms: &[TypedArm], span: Span) -> ArmCoverage {
         let verdict = self.match_coverage().judge(matched, arms);
         verdict.report(
             span,
             &mut self.reports.diagnostics,
             &mut self.reports.warnings,
         );
-        verdict.is_exhaustive_without_guards()
+        verdict.arm_coverage()
     }
 }
 

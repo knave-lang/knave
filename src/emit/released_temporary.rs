@@ -1,12 +1,13 @@
 use super::borrow_reach::BorrowReach;
 use super::bound_names::BoundNames;
+use super::called_templates::CalledTemplates;
 use super::owner_rules::OwnerRules;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::PromotedConstants;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedMatch,
+    BorrowedIndex, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedMatch,
 };
 
 #[derive(Clone, Copy)]
@@ -48,7 +49,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let Some(temporary) = path.last() else {
             return false;
         };
-        if self.leaves_constants_in_place() && self.is_constant(temporary) {
+        if self.leaves_lasting_values_in_place() && self.outlasts_its_borrow(temporary, path) {
             return true;
         }
         let is_spared =
@@ -56,8 +57,24 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         !is_spared && self.borrow_ends_along(path)
     }
 
-    fn leaves_constants_in_place(self) -> bool {
-        self.spared == SparedTemporaries::None || self.names.leave_constants_in_place()
+    fn leaves_lasting_values_in_place(self) -> bool {
+        self.spared == SparedTemporaries::None || self.names.leave_lasting_values_in_place()
+    }
+
+    fn outlasts_its_borrow(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        self.is_constant(temporary) || self.is_an_item_lent_in_place(temporary, path)
+    }
+
+    fn is_an_item_lent_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        let TypedExprKind::Call(callee, _) = &temporary.kind else {
+            return false;
+        };
+        let templates = CalledTemplates::new(self.rules.program(), self.rules.plan());
+        let is_borrowed =
+            matches!(path, [.., lender, _] if matches!(lender.kind, TypedExprKind::Borrow(..)));
+        is_borrowed
+            && (templates.of(callee))
+                .is_some_and(|template| BorrowedIndex::place(&template.template).is_some())
     }
 
     fn is_constant(self, temporary: &TypedExpr) -> bool {
@@ -249,6 +266,12 @@ mod tests {
             (defn dropping-constant () (local x (loud-of (->loud :size 1))) (:size x))
             (defn written-block ()
               (local x (the (ref file) (peek (make-file)))) (free x))
+            (type pages (fn () (vec string)))
+            (defn pages () (vec (str \"a\")))
+            (type same (where (t) (fn ((ref t)) (ref t))))
+            (defn same (t) t)
+            (defn item () (local x (same (ref (at (pages) 0)))) 1)
+            (defn read-item () (local x (same (at (pages) 0))) 1)
             (defn unreached-local ()
               (local x (do (local f (peek (make-file))) (println (free f)) \"s\")) (len x))
             (defn reached-local ()
@@ -291,12 +314,12 @@ mod tests {
             &lambda.expect("the callee is a literal").params[0]
         }
 
-        fn releases_constant(&self, function: &str, constant: &str, names: BoundNames<'_>) -> bool {
+        fn releases_value(&self, function: &str, temporary: &str, names: BoundNames<'_>) -> bool {
             let call = self.program.last_let_value("used-argument");
             let plan = self.program.plan();
             let rules = OwnerRules::new(self.program.program(), &plan, call);
             let value = self.program.last_let_value(function);
-            let path = self.path_to(value, constant);
+            let path = self.path_to(value, temporary);
             ReleasedTemporary::new(&rules, names).is_last_of(&path)
         }
 
@@ -426,7 +449,7 @@ mod tests {
     fn a_constant_stays_in_place_for_a_parameter() {
         let fixture = ReleaseFixture::new();
         let names = BoundNames::Parameter(fixture.used_binder());
-        let released = fixture.releases_constant("constant", "(->point :x 1)", names);
+        let released = fixture.releases_value("constant", "(->point :x 1)", names);
         assert!(released);
     }
 
@@ -434,7 +457,7 @@ mod tests {
     fn a_constant_that_a_local_borrows_gets_an_owner() {
         let fixture = ReleaseFixture::new();
         let names = BoundNames::Local(fixture.used_binder());
-        let released = fixture.releases_constant("constant", "(->point :x 1)", names);
+        let released = fixture.releases_value("constant", "(->point :x 1)", names);
         assert!(!released);
     }
 
@@ -450,9 +473,18 @@ mod tests {
     }
 
     #[test]
+    fn an_item_that_a_borrow_reads_in_place_stays_and_its_vector_does_not() {
+        let fixture = ReleaseFixture::new();
+        let names = || BoundNames::Parameter(fixture.used_binder());
+        assert!(fixture.releases_value("item", "(at (pages) 0)", names()));
+        assert!(!fixture.releases_value("item", "(pages)", names()));
+        assert!(!fixture.releases_value("read-item", "(at (pages) 0)", names()));
+    }
+
+    #[test]
     fn a_constant_that_drops_with_effect_gets_an_owner() {
         let fixture = ReleaseFixture::new();
         let names = BoundNames::Parameter(fixture.used_binder());
-        assert!(!fixture.releases_constant("dropping-constant", "(->loud :size 1)", names));
+        assert!(!fixture.releases_value("dropping-constant", "(->loud :size 1)", names));
     }
 }

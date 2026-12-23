@@ -1,0 +1,14 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "")
+    (str (->tag (clone value) (- depth 1)))))
+
+(display (tag a) (t)
+  (let (value (:value t))
+    (again value (:depth t))))
+
+(defn main () (println (->tag 1 3)))

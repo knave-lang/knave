@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_copies_a_written_borrow_with_a_function_that_an_if_chooses.knv
+---
+end
+end

@@ -1,4 +1,6 @@
-use super::{TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedProgram, TypedSource};
+use super::{
+    TypedBlock, TypedBodyItem, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedSource,
+};
 
 pub struct TypedProgramFixture {
     program: TypedProgram,
@@ -32,12 +34,15 @@ impl TypedProgramFixture {
     }
 
     pub fn definition_value(&self, name: &str) -> &TypedExpr {
+        &self.definition(name).value
+    }
+
+    pub fn definition(&self, name: &str) -> &TypedDefinition {
         self.program
             .modules
             .iter()
             .flat_map(|module| &module.definitions)
             .find(|definition| self.program.bindings.get(definition.binding).name() == name)
-            .map(|definition| &definition.value)
             .expect("the source defines the name")
     }
 

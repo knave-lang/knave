@@ -8,8 +8,10 @@
   (rust "std::convert::identity({0})"
     (fn ((ref file)) (ref file))))
 
+(type matched (fn ((ref str)) unit))
+
 (defn matched (s)
-  (let-match ((pair a b) (pair (as-str (str "zz")) (as-str s)))
+  (let-match ((pair a b) (pair (as-str (str "zz")) s))
     (println a b)))
 
 (defn looped ()
@@ -23,9 +25,12 @@
   ((fn (p) (println p))
    (as-str (str "zz"))))
 
+(type matched-in-a-loop
+  (fn ((ref str)) unit))
+
 (defn matched-in-a-loop (s)
   (loop (i 0)
-    (let-match ((pair a b) (pair (as-str (str "zz" i)) (as-str s)))
+    (let-match ((pair a b) (pair (as-str (str "zz" i)) s))
       (println a b)
       (if (< i 2)
         (recur (+ i 1))
@@ -41,9 +46,9 @@
     (println "unused")))
 
 (defn main ()
-  (matched (str "a"))
+  (matched "a")
   (looped)
   (called)
-  (matched-in-a-loop (str "a"))
+  (matched-in-a-loop "a")
   (given-out)
   (unused))

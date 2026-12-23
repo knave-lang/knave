@@ -3,9 +3,9 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/borrowed_temporary_in_each_binding_form.knv
 ---
-fn matched(s: &String) {
+fn matched(s: &str) {
     let owner = "zz".to_string();
-    let (a, b) = (owner.as_str(), s.as_str());
+    let (a, b) = (owner.as_str(), s);
     println!("{}{}", a, b)
 }
 
@@ -30,11 +30,11 @@ fn called() {
     println!("{}", p)
 }
 
-fn matched_in_a_loop(s: &String) {
+fn matched_in_a_loop(s: &str) {
     let mut i: i64 = 0;
     loop {
         let owner = format!("zz{}", i);
-        let (a, b) = (owner.as_str(), s.as_str());
+        let (a, b) = (owner.as_str(), s);
         println!("{}{}", a, b);
         if i < 2 {
             i += 1;
@@ -73,10 +73,10 @@ fn unused() {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    matched(&"a".to_string());
+    matched("a");
     looped();
     called();
-    matched_in_a_loop(&"a".to_string());
+    matched_in_a_loop("a");
     given_out();
     unused()
 }
@@ -240,4 +240,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_each_binding_form.knv"]; const ENCODED: &'static str = r"'$#4D$#/K$'$#6;#/K$###6D$#/C$'##F$G$#/_$###F$P$#/W$###5Q$#/='$#9:#01'##<=#03'##(>#0('$'$%#.$'&#4D$#37'$#6;#37###6D$#3/'$#9:#4/'%#/0#5/'##34#51###/4#5,'$#56#68(##06#63'&#?@#73'##0A#7*''0$%#2$'&#4D$#;/'$#6;#;/###6D$#;''$#78#:8'##(9#:/'$'$%#9$'&#9:#>/'%#H$I$#?W$'##8J$#?M$'$#:?#?M$###:H$#?E$'##J$K$#?C%###J$T$#?[$###9U$#??'$#=>#@3'##@A#@5'##,B#@*'$#/0#A1'##34#A3###/4#A.'$#56#B8(##06#B3'&#0?#C$,''1$%#=$')#8H$#F$@'&':,#F$@##':5#F$8'$#,-#F$M$'$*7)#F$/'#*(*#F$&'$-$%#E$$'(#\$_$#I$T$'##H$I%#I$I$'##G$I%#I$I$'##0J%#I$C$'%$0,#I$Z$'#&9-#I$='$#;<#J$1'##,=#J$('$)()#I$&'$#\$_$#K$?'##H$I%#K$4'##G$I%#K$4'##0J%#K$.'$#(:#L$('$-$%#H$$'(#(/#O$''##1@#O$/'##0@#O$/'##(A#O$&'$#(.#P$''##(0#P$&'$#(.#Q$''##(0#Q$&'$#(9#R$''##;J$#R$9'##:J$#R$9'##(K$#R$&'$#(1#S$''##(3#S$&'$#(.#T$''##(0#T$&'$,$%#N$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_each_binding_form.knv"]; const ENCODED: &'static str = r"'$#4D$#1K$'$#6;#1K$###6D$#1C$'##F$G$#1W$###5H$#1='$#9:#21'##<=#23'##(>#2('$'$%#0$'&#4D$#57'$#6;#57###6D$#5/'$#9:#6/'%#/0#7/'##34#71###/4#7,'$#56#88(##06#83'&#?@#93'##0A#9*''0$%#4$'&#4D$#=/'$#6;#=/###6D$#=''$#78#<8'##(9#</'$'$%#;$'&#9:#C$/'%#H$I$#D$W$'##8J$#D$M$'$#:?#D$M$###:H$#D$E$'##J$K$#D$[$###9L$#D$?'$#=>#E$3'##@A#E$5'##,B#E$*'$#/0#F$1'##34#F$3###/4#F$.'$#56#G$8(##06#G$3'&#0?#H$,''1$%#B$')#8H$#K$@'&':,#K$@##':5#K$8'$#,-#K$M$'$*7)#K$/'#*(*#K$&'$-$%#J$$'(#\$_$#N$T$'##H$I%#N$I$'##G$I%#N$I$'##0J%#N$C$'%$0,#N$Z$'#&9-#N$='$#;<#O$1'##,=#O$('$)()#N$&'$#\$_$#P$?'##H$I%#P$4'##G$I%#P$4'##0J%#P$.'$#(:#Q$('$-$%#M$$'(#(/#T$''##03#T$/'##(4#T$&'$#(.#U$''##(0#U$&'$#(.#V$''##(0#V$&'$#(9#W$''##:=#W$9'##(>#W$&'$#(1#X$''##(3#X$&'$#(.#Y$''##(0#Y$&'$,$%#S$$"; }

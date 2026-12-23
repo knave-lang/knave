@@ -1,0 +1,14 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct (node a)
+  :label (tag a)
+  :children (vec (node a)))
+
+(impl show (tag a)
+  (write-form (self out)
+    (write-form (pr-str (:value self)) out)))
+
+(defn main ()
+  (prn (->node (->tag 1)
+               (vec (->node (->tag 2) (vec))))))

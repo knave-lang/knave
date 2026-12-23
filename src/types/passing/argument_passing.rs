@@ -291,7 +291,7 @@ impl<'a> ArgumentPassing<'a> {
 mod tests {
     use std::rc::Rc;
 
-    use crate::core::{PrimitiveType, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::types::passing::PassingFixture;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
     use crate::types::{ClosureKind, Type};
@@ -331,6 +331,7 @@ mod tests {
                     PassingFixture::span(),
                 ),
                 clauses: Vec::new(),
+                origin: TextOrigin::Written,
             }))
         }
 

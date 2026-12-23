@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/impl_grows_its_type_through_an_updated_struct.knv
+---
+error[L0473]: this call needs `again` for infinitely many types
+  --> check/impl_grows_its_type_through_an_updated_struct.knv:17:7
+   |
+11 |     (shown (->tag (clone value) (- depth 1)))))
+   |     ----------------------------------------- this leads back to that call
+...
+17 |       (again (ref (:value u)) (:depth t)))))
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+   |
+   = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end
+   = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
+   = note: run `knave doc L0473` for an explanation

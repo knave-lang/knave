@@ -1,0 +1,5 @@
+(defn count-down (n)
+  (if (= n 0) n (recur (- n 1))))
+
+(defn main ()
+  (println (count-down -9223372036854775807)))

@@ -56,6 +56,7 @@ impl DeferredPlaceholders {
             }
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
+            | Piece::TypeNamePlaceholder { .. }
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => {}
         }

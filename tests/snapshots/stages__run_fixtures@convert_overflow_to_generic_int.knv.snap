@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/convert_overflow_to_generic_int.knv
+---
+200
+stderr:
+thread 'main' panicked at run/convert_overflow_to_generic_int.knv:5:20:
+attempt to convert 18446744073709551615 to `int` with overflow
+exit code: 101

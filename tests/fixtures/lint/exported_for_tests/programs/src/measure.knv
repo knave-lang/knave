@@ -1,0 +1,14 @@
+(use factors first-factor second-factor)
+(use util box lid)
+
+(export first-measure second-measure)
+
+(type first-measure (fn (box) i64))
+
+(defn first-measure (b)
+  (* (first-factor) (:side b)))
+
+(type second-measure (fn (lid) i64))
+
+(defn second-measure (b)
+  (* (second-factor) (:side b)))

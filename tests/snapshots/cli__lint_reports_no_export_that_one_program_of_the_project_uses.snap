@@ -1,0 +1,12 @@
+---
+source: tests/cli.rs
+expression: lint.assert_exit_code(1).stderr()
+---
+warning[L0812]: `spare` is used only by tests
+ --> src/price.knv:3:7
+  |
+3 | (defn spare (n) (+ n 41))
+  |       ^^^^^ used only by tests
+  |
+  = help: remove the definition and its tests
+  = note: run `knave doc L0812` for an explanation

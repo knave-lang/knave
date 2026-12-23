@@ -1,0 +1,3 @@
+(use panic_in_imported_module/remainders seven-over)
+
+(defn main () (println (seven-over 0)))

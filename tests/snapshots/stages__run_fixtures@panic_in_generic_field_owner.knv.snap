@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/panic_in_generic_field_owner.knv
+---
+stderr:
+thread 'main' panicked at run/panic_in_generic_field_owner.knv:7:26:
+index out of bounds: the len is 1 but the index is 7
+exit code: 101

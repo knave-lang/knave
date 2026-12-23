@@ -1,3 +1,4 @@
+use super::hidden_calls::HiddenCalls;
 use super::slot::Slot;
 use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::slot_path::SlotPath;
@@ -19,6 +20,10 @@ impl<'p> TypeSlots<'p> {
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             declared: DeclaredTypes::new(program.declarations.types()),
         }
+    }
+
+    pub fn hidden_calls(&self) -> HiddenCalls<'p> {
+        HiddenCalls::new(self.program.declarations.types())
     }
 
     pub fn of<'t>(&self, ty: &'t Type) -> Vec<TypeSlot<'t>> {

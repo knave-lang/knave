@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_beside_a_function_after_another_function.knv
+---
+bcb

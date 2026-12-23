@@ -1,0 +1,20 @@
+(defstruct (turner a b)
+  :turn (fn (a) b))
+
+(type id-of (fn ((ref str)) (ref str)))
+
+(defn id-of (s) s)
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local r
+    ((rust "match {0} {{ (left, right) => (({1}.turn)(left), right) }}"
+       (where (a b c)
+         (fn ((pair a c) (turner a b))
+           (pair b c))))
+     (pair (as-str y) (as-str x))
+     (->turner id-of)))
+  (local q (first r))
+  (set! y (str "c"))
+  (println q x y))

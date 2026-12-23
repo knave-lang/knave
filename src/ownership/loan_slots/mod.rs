@@ -1,5 +1,7 @@
 mod compiler_signature;
 mod field_reads;
+mod function_flows;
+mod hidden_calls;
 mod part_links;
 mod pattern_links;
 mod place_links;

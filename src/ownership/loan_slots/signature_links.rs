@@ -1,9 +1,12 @@
+use std::cell::OnceCell;
+
+use super::function_flows::FunctionFlows;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::type_slots::TypeSlots;
-use crate::types::{GenericId, Lifetime, Type, TypeLifetimes};
+use crate::types::{Lifetime, Type};
 
 pub struct Signature<'t> {
     pub parameters: Vec<&'t Type>,
@@ -35,6 +38,7 @@ pub struct SignatureLinks<'t, 'p> {
     parameters: Vec<&'t Type>,
     result: Vec<TypeSlot<'t>>,
     elided: ElidedLifetimes,
+    functions: OnceCell<FunctionFlows<'t>>,
 }
 
 impl<'t, 'p> SignatureLinks<'t, 'p> {
@@ -44,6 +48,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             parameters: signature.parameters.clone(),
             result: slots.of(signature.result),
             elided: signature.elided,
+            functions: OnceCell::new(),
         }
     }
 
@@ -119,20 +124,24 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             (_, SlotOrigin::Captures | SlotOrigin::Function(_)) => {
                 Some(Self::scattered(source, target))
             }
-            (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept)) => (held == kept
-                && self.may_be_one(source, target))
-            .then(|| Self::landing(source, target)),
+            (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept))
+                if held == kept && self.may_be_one(source, target) =>
+            {
+                Some(Self::landing(source, target))
+            }
             (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) if held == kept => {
                 Some(Self::subtree(source, target))
             }
-            (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) => self
-                .a_function_turns(held, kept)
+            _ => (self.functions())
+                .may_turn(source.origin, target.origin, self.slots)
                 .then(|| Self::scattered(source, target)),
-            (SlotOrigin::Function(function), _) => {
-                Self::returns(function, target).then(|| Self::scattered(source, target))
-            }
-            _ => None,
         }
+    }
+
+    fn functions(&self) -> &FunctionFlows<'t> {
+        self.functions.get_or_init(|| {
+            FunctionFlows::of(&self.parameters, self.slots, &self.slots.hidden_calls())
+        })
     }
 
     fn may_be_one(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
@@ -171,34 +180,6 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             _ => Slot::beneath(source.slot.path()),
         }
     }
-
-    fn a_function_turns(&self, held: GenericId, kept: GenericId) -> bool {
-        self.parameters
-            .iter()
-            .flat_map(|parameter| self.slots.of(parameter))
-            .filter_map(|slot| match slot.origin {
-                SlotOrigin::Function(function) => Signature::of_template(function),
-                _ => None,
-            })
-            .any(|function| {
-                function.result.mentions(kept)
-                    && function
-                        .parameters
-                        .iter()
-                        .any(|parameter| parameter.mentions(held))
-            })
-    }
-
-    fn returns(function: &Type, target: &TypeSlot) -> bool {
-        let Some(Signature { result, .. }) = Signature::of_template(function) else {
-            return false;
-        };
-        match target.origin {
-            SlotOrigin::Generic(generic) => result.mentions(generic),
-            SlotOrigin::Lifetime(lifetime) => TypeLifetimes::of(result).all().contains(&lifetime),
-            SlotOrigin::Function(_) | SlotOrigin::Captures => true,
-        }
-    }
 }
 
 #[cfg(test)]
@@ -229,6 +210,19 @@ mod tests {
 
         fn holding(parts: Vec<Type>) -> Type {
             Type::Named(BindingId::from_index(0), parts)
+        }
+
+        fn generics() -> [Type; 4] {
+            [0, 1, 2, 3].map(|index| Type::Generic(GenericId::new(index)))
+        }
+
+        fn function(parameters: Vec<Type>, result: Type) -> Type {
+            Type::Function(ClosureKind::Fn, parameters, Box::new(result))
+        }
+
+        fn paths_from(&self, half: SlotStep) -> Vec<SlotPath> {
+            let carried = self.carried_from(0, &[half]);
+            carried.into_iter().map(Slot::path).collect()
         }
 
         fn carried_from(&self, position: usize, steps: &[SlotStep]) -> Vec<Slot> {
@@ -308,6 +302,45 @@ mod tests {
         let second = [SignatureFixture::SECOND];
         assert_eq!(swapped.carried(&first), [SignatureFixture::slot(&second)]);
         assert_eq!(swapped.carried(&second), [SignatureFixture::slot(&first)]);
+    }
+
+    #[test]
+    fn a_chain_of_functions_takes_a_borrow_to_what_the_last_one_gives() {
+        let [held, turned, kept, beside] = BuiltSignature::generics();
+        let signature = BuiltSignature {
+            parameters: vec![
+                BuiltSignature::holding(vec![held.clone(), beside.clone()]),
+                BuiltSignature::function(vec![turned.clone()], kept.clone()),
+                BuiltSignature::function(vec![held], turned),
+            ],
+            result: BuiltSignature::holding(vec![kept, beside]),
+        };
+        for half in [SignatureFixture::FIRST, SignatureFixture::SECOND] {
+            assert_eq!(
+                signature.paths_from(half),
+                [SignatureFixture::slot(&[half]).path()]
+            );
+        }
+    }
+
+    #[test]
+    fn a_function_hands_what_it_takes_to_the_function_it_takes() {
+        let [held, turned, kept, beside] = BuiltSignature::generics();
+        let callback = BuiltSignature::function(vec![turned.clone()], BuiltSignature::text());
+        let signature = BuiltSignature {
+            parameters: vec![
+                BuiltSignature::holding(vec![held.clone(), beside.clone()]),
+                BuiltSignature::function(vec![held, callback], BuiltSignature::text()),
+                BuiltSignature::function(vec![turned], kept.clone()),
+            ],
+            result: BuiltSignature::holding(vec![kept, beside]),
+        };
+        for half in [SignatureFixture::FIRST, SignatureFixture::SECOND] {
+            assert_eq!(
+                signature.paths_from(half),
+                [SignatureFixture::slot(&[half]).path()]
+            );
+        }
     }
 
     #[test]

@@ -1,14 +1,13 @@
 use super::closure_hold::ClosureHold;
-use super::declared_holders::DeclaredHolders;
+use super::held_arguments::HeldArguments;
 use super::held_closures::HeldClosures;
 use super::local_holds::LocalHolds;
-use super::passed_closures::PassedClosures;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::Subtree;
 use crate::types::{
-    ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern,
-    TypedProgram, TypedStructExpr,
+    DeclaredHolders, ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedPattern, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ClosureHolds<'a> {
@@ -20,11 +19,12 @@ pub(super) struct ClosureHolds<'a> {
 
 impl<'a> ClosureHolds<'a> {
     pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+        let holders = DeclaredHolders::new(program.declarations.types(), &program.bindings);
         Self {
             program,
             plan,
-            holders: DeclaredHolders::new(program),
-            locals: LocalHolds::new(program),
+            holders,
+            locals: LocalHolds::new(program, holders),
         }
     }
 
@@ -43,26 +43,27 @@ impl<'a> ClosureHolds<'a> {
         }
         (ReturnedValues::new(self.program).of_value(value))
             .into_iter()
-            .fold(unknown, |held, chosen| {
-                held.joined(self.of_chosen(chosen).marked())
-            })
+            .fold(unknown, |held, chosen| held.joined(&self.of_chosen(chosen)))
     }
 
     fn of_chosen(&self, value: &TypedExpr) -> HeldClosures {
         match &value.kind {
             TypedExprKind::Fn(_) => HeldClosures::all(&value.ty, Self::of_closure(value)),
             TypedExprKind::Leaf(leaf) => self.of_leaf(leaf, &value.ty),
-            TypedExprKind::Call(callee, arguments) => self.of_called(callee, arguments),
-            TypedExprKind::Variant(variant, payloads, _) => self.of_variant(*variant, payloads),
+            TypedExprKind::Call(callee, arguments) => self.of_call(callee, arguments).taken_out(),
+            TypedExprKind::Variant(variant, payloads, order) => {
+                self.of_variant(*variant, &order.in_field_order(payloads))
+            }
             TypedExprKind::Struct(built) => self.of_struct(built),
-            _ => self.of_existing(value),
-        }
-    }
-
-    fn of_called(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> HeldClosures {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(_)) => self.of_inline_call(&callee.ty, arguments),
-            _ => self.of_call(callee, arguments).taken_out(),
+            TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Try { .. }
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => self.of_existing(value),
         }
     }
 
@@ -71,7 +72,17 @@ impl<'a> ClosureHolds<'a> {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
             TypedExprKind::Assoc(base, ..) => self.of(base).moved_whole(),
-            _ => HeldClosures::all(&value.ty, ClosureHold::Unknown),
+            TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Call(..)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Try { .. }
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => HeldClosures::all(&value.ty, ClosureHold::Unknown),
         }
     }
 
@@ -98,30 +109,20 @@ impl<'a> ClosureHolds<'a> {
         }
     }
 
-    fn of_inline_call(&self, called: &Type, arguments: &[TypedArgument]) -> HeldClosures {
-        let Type::Function(_, parameters, result) = called else {
-            unreachable!("a called template has a function type");
-        };
-        let unknown = HeldClosures::all(result, ClosureHold::Unknown);
-        (arguments.iter().zip(parameters)).fold(unknown, |held, (argument, parameter)| {
-            let passed = PassedClosures::new(parameter, self.of(&argument.value));
-            held.joined(&passed.wherever_named_in(result))
-        })
-    }
-
     fn of_call(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> HeldClosures {
         let Some(Type::Function(_, parameters, result)) = self.signature(callee) else {
-            return HeldClosures::all(&Type::unit(), ClosureHold::Unknown);
+            return HeldClosures::None;
         };
-        let passed = (arguments.iter().zip(parameters).enumerate()).flat_map(
-            |(position, (argument, parameter))| {
-                let held = self.of_argument(callee, position, &argument.value);
-                let returned = self.returned_by(&argument.value, parameter);
-                (returned.into_iter()).chain([PassedClosures::new(parameter, held)])
-            },
-        );
-        let result = HeldClosures::all(result, self.of_result(callee, arguments));
-        Self::built(&result, passed)
+        let mut passed = HeldArguments::default();
+        for (position, (argument, parameter)) in arguments.iter().zip(parameters).enumerate() {
+            passed.bind(
+                parameter,
+                &self.of_argument(callee, position, &argument.value),
+            );
+            self.bind_returned(&mut passed, &argument.value, parameter);
+        }
+        HeldClosures::all(result, self.of_result(callee, arguments))
+            .joined(&passed.reaching(result))
     }
 
     fn of_result(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> ClosureHold {
@@ -135,10 +136,16 @@ impl<'a> ClosureHolds<'a> {
     }
 
     fn signature(&self, callee: &TypedExpr) -> Option<&Type> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
-            return None;
-        };
-        Some(&self.plan.definition(*function)?.scheme.body)
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                Some(&self.plan.definition(*function)?.scheme.body)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                let templates = self.program.template_borrows.inline();
+                Some(&templates.lowered_scheme(template)?.body)
+            }
+            _ => None,
+        }
     }
 
     fn of_argument(&self, callee: &TypedExpr, position: usize, value: &TypedExpr) -> HeldClosures {
@@ -150,49 +157,48 @@ impl<'a> ClosureHolds<'a> {
         }
     }
 
-    fn returned_by<'t>(
-        &self,
-        argument: &TypedExpr,
-        parameter: &'t Type,
-    ) -> Option<PassedClosures<'t>> {
-        let Type::Function(_, _, declared) = parameter else {
-            return None;
-        };
-        let TypedExprKind::Fn(lambda) = &argument.kind else {
-            return None;
-        };
-        let returned = self.of(lambda.body.tail()?);
-        Some(PassedClosures::new(declared, returned))
+    fn bind_returned(&self, passed: &mut HeldArguments, argument: &TypedExpr, parameter: &Type) {
+        if let Type::Function(_, _, declared) = parameter
+            && let TypedExprKind::Fn(lambda) = &argument.kind
+            && let Some(returned) = lambda.body.tail()
+        {
+            passed.bind(declared, &self.of(returned));
+        }
     }
 
-    fn of_variant(&self, variant: BindingId, payloads: &[TypedExpr]) -> HeldClosures {
-        let (holder, declared) = self.holders.variant(variant);
-        let parts = (declared.into_iter().zip(payloads))
-            .map(|(declared, payload)| PassedClosures::new(declared, self.of(payload)));
-        Self::built(&holder, parts)
+    fn of_variant(&self, variant: BindingId, payloads: &[&TypedExpr]) -> HeldClosures {
+        let Some(declared) = self.holders.payloads(variant) else {
+            return HeldClosures::None;
+        };
+        let mut held = HeldArguments::default();
+        for (part, payload) in declared.types().iter().zip(payloads) {
+            held.bind(part, &self.of(payload));
+        }
+        held.reaching(&declared.holder())
     }
 
     fn of_new(&self, owner: BindingId, fields: &[(FieldLabel, TypedExpr)]) -> HeldClosures {
-        let definition = self.holders.structure(owner);
-        let parts = fields.iter().filter_map(|(label, field)| {
-            let declared = definition.field(&label.name)?;
-            Some(PassedClosures::new(declared, self.of(field)))
-        });
-        Self::built(&DeclaredHolders::generic(owner, &definition.params), parts)
+        let Some(structure) = self.holders.fields(owner) else {
+            return HeldClosures::None;
+        };
+        let mut held = HeldArguments::default();
+        for (label, field) in fields {
+            let declared = self.holders.field(owner, label);
+            for part in declared.iter().flat_map(|declared| declared.types()) {
+                held.bind(part, &self.of(field));
+            }
+        }
+        held.reaching(&structure.holder())
     }
 
     fn of_field(&self, owner: &TypedExpr, label: &FieldLabel) -> HeldClosures {
-        let held = self.of(owner).moved_whole();
-        let field = (self.holders.field_of(label, held.marked())).unwrap_or_else(Type::unit);
-        HeldClosures::in_parts_of(&field, &field)
-    }
-
-    fn built<'t>(
-        holder: &HeldClosures,
-        parts: impl Iterator<Item = PassedClosures<'t>>,
-    ) -> HeldClosures {
-        parts.fold(holder.clone(), |built, part| {
-            built.joined(&part.reaching(holder))
-        })
+        let Type::Named(holder, _) = owner.ty.referent() else {
+            return HeldClosures::None;
+        };
+        (self.holders.field(*holder, label))
+            .and_then(|declared| {
+                HeldArguments::parts_of(&declared, &self.of(owner).moved_whole()).pop()
+            })
+            .unwrap_or(HeldClosures::None)
     }
 }

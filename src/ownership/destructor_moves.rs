@@ -8,10 +8,10 @@ use super::destructor_move::DestructorMove;
 use super::destructor_move_problems::DestructorMoveProblems;
 use super::destructor_rules::DestructorRules;
 use super::found_move::FoundMove;
+use super::method_definitions::MethodDefinitions;
 use super::moved_value_problems::CopyBound;
 use super::part_borrow::PartBorrow;
 use super::taken_parts::TakenParts;
-use super::trait_methods::TraitMethods;
 use super::update_moves::UpdateMoves;
 use super::updated_value::UpdatedValue;
 use super::written_update::WrittenUpdate;
@@ -144,7 +144,7 @@ impl<'p> DestructorMoves<'p> {
     fn is_of_a_method(&self, generic: GenericId) -> bool {
         let program = self.rules.program;
         (self.method_parameters)
-            .get_or_init(|| TraitMethods::of(program).type_parameters(program))
+            .get_or_init(|| MethodDefinitions::of(program).type_parameters(program))
             .contains(&generic)
     }
 

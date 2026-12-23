@@ -5,15 +5,15 @@ use crate::types::{
     TypedProgram, TypedTraitMethod,
 };
 
+use super::method_definitions::MethodDefinitions;
 use super::problems::OwnershipProblems;
-use super::trait_methods::TraitMethods;
 use super::whole_value_changes::WholeValueChanges;
 
 pub struct ChangingFunctionNames;
 
 impl ChangingFunctionNames {
     pub fn check(program: &TypedProgram) -> Diagnostics {
-        let trait_methods = TraitMethods::of(program);
+        let trait_methods = MethodDefinitions::of(program);
         let mut warnings = Diagnostics::default();
         for definition in program
             .modules

@@ -3,11 +3,11 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::types::{GenericId, TypedProgram};
 
-pub struct TraitMethods {
+pub struct MethodDefinitions {
     bindings: FxHashSet<BindingId>,
 }
 
-impl TraitMethods {
+impl MethodDefinitions {
     pub fn of(program: &TypedProgram) -> Self {
         let traits = program.declarations.traits();
         let implemented = (traits.impls().iter())

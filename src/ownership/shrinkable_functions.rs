@@ -1,14 +1,14 @@
 use rustc_hash::FxHashSet;
 
 use super::functions::FunctionTable;
-use super::trait_methods::TraitMethods;
+use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct ShrinkableFunctions<'a> {
     functions: &'a FunctionTable,
     fixed_signatures: FxHashSet<BindingId>,
-    trait_methods: TraitMethods,
+    trait_methods: MethodDefinitions,
 }
 
 impl<'a> ShrinkableFunctions<'a> {
@@ -24,7 +24,7 @@ impl<'a> ShrinkableFunctions<'a> {
         Self {
             functions,
             fixed_signatures,
-            trait_methods: TraitMethods::of(program),
+            trait_methods: MethodDefinitions::of(program),
         }
     }
 

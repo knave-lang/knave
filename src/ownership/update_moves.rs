@@ -15,7 +15,7 @@ pub struct UpdateMoves<'r, 'p> {
     rules: &'r DestructorRules<'p>,
 }
 
-struct StructUpdate<'p> {
+struct UpdatedStruct<'p> {
     expr: &'p TypedExpr,
     owner: BindingId,
     base: &'p TypedExpr,
@@ -30,7 +30,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
     pub fn of(&self, expr: &'p TypedExpr) -> Option<UpdateMove<'p>> {
         match &expr.kind {
             TypedExprKind::Struct(TypedStructExpr::Update(owner, base, fields)) => self
-                .struct_update(&StructUpdate {
+                .struct_update(&UpdatedStruct {
                     expr,
                     owner: *owner,
                     base,
@@ -41,7 +41,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
         }
     }
 
-    fn struct_update(&self, update: &StructUpdate<'p>) -> Option<UpdateMove<'p>> {
+    fn struct_update(&self, update: &UpdatedStruct<'p>) -> Option<UpdateMove<'p>> {
         let bases = UpdateBases::new(
             self.rules.program.declarations.types().structs(),
             &self.rules.copy,
@@ -70,7 +70,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
 
     fn carried_fix(
         &self,
-        update: &StructUpdate<'p>,
+        update: &UpdatedStruct<'p>,
         names: &[Rc<str>],
         types: &[Type],
     ) -> UpdateFix {

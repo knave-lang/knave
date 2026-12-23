@@ -43,13 +43,16 @@ impl<'w> ClosureCaptures<'w> {
 
     fn held_by(&self, captured: &CaptureUse<'_>) -> Holdings {
         let holding = self.rules.borrow_holding_types();
+        let stored = self.rules.stored_references();
         let reads_a_part_that_holds_nothing = (captured.reader)
             .is_some_and(|reader| self.reads_a_field(reader) && !holding.include(&reader.ty));
-        if reads_a_part_that_holds_nothing || !holding.include(&captured.read.ty) {
+        if reads_a_part_that_holds_nothing
+            || !holding.include(stored.type_of_the_place(captured.read))
+        {
             return Holdings::default();
         }
         let root = Holdings::from(HeldValue::of(captured.place.root()));
-        self.rules.stored_references().held_by(captured.read, root)
+        stored.held_by(captured.read, root)
     }
 
     fn reborrows(&self, captured: &CaptureUse<'_>) -> bool {

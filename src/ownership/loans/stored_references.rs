@@ -39,6 +39,17 @@ impl<'r> StoredReferences<'r> {
         }
     }
 
+    pub fn type_of_the_place<'e>(&self, place: &'e TypedExpr) -> &'e Type {
+        match &place.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if !self.are_read_through(owner) =>
+            {
+                self.part_read_by(place)
+            }
+            _ => &place.ty,
+        }
+    }
+
     pub fn held_by(&self, read: &TypedExpr, held: Holdings) -> Holdings {
         if self.are_borrowed_by(read) {
             self.owner_lending(read, held).held()

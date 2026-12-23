@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_reads_a_field_that_borrows_nothing.knv
+---
+5
+2
+4
+3

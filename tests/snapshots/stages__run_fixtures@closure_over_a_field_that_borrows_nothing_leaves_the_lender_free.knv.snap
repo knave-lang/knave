@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_over_a_field_that_borrows_nothing_leaves_the_lender_free.knv
+---
+x
+5
+x
+2
+x
+4
+x
+3

@@ -120,8 +120,8 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
         host: &mut RuleHost<'_>,
     ) -> Result<(), Diagnostic> {
         self.add_definitions(read);
-        self.add_test_code(read);
         if self.files.role(read.span.source()) == FileRole::Test {
+            self.add_test_file(read);
             return Ok(());
         }
         self.add_main(read);
@@ -143,25 +143,15 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
         }
     }
 
-    fn add_test_code(&mut self, read: &ReadModule<'_>) {
+    fn add_test_file(&mut self, read: &ReadModule<'_>) {
         for binding in read.definitions() {
-            if self.is_in_test_file(read.program, binding) {
-                let key = self.key(read.program, binding);
-                self.tests.extend(key);
-            }
+            let key = self.key(read.program, binding);
+            self.tests.extend(key);
         }
     }
 
-    fn is_in_test_file(&self, program: &Program, binding: BindingId) -> bool {
-        let span = program.bindings.get(binding).span();
-        span.is_some_and(|span| self.files.role(span.source()) == FileRole::Test)
-    }
-
     fn add_main(&mut self, read: &ReadModule<'_>) {
-        let main = read
-            .main()
-            .filter(|main| !self.is_in_test_file(read.program, *main));
-        let key = main.and_then(|main| self.key(read.program, main));
+        let key = read.main().and_then(|main| self.key(read.program, main));
         self.used_unseen.extend(key);
     }
 

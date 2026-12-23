@@ -71,8 +71,10 @@ impl<'w> EnclosingBodies<'w> {
             .iter()
             .find_map(|body| Some((body.entry, body.parameter(binding)?)));
         match found {
-            Some((BodyEntry::Named, parameter)) => BindingSource::Parameter(parameter.span),
-            Some((BodyEntry::Unnamed, _)) => BindingSource::Unknown,
+            Some((BodyEntry::ParameterIsTheSource, parameter)) => {
+                BindingSource::Parameter(parameter.span)
+            }
+            Some((BodyEntry::SourceIsUnknown, _)) => BindingSource::Unknown,
             Some((BodyEntry::Passed(call, position), parameter)) => {
                 self.source_beside(call, position, parameter)
             }

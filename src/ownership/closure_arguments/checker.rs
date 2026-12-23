@@ -82,16 +82,16 @@ impl<'p> ClosureArguments<'p> {
 
 impl<'c> DefinitionCheck<'c> {
     fn diagnostics(mut self) -> Vec<Diagnostic> {
-        self.body(&self.definition.value, BodyEntry::Named);
+        self.body(&self.definition.value, BodyEntry::ParameterIsTheSource);
         self.diagnostics
     }
 
     fn expr(&mut self, expr: &'c TypedExpr) {
         if let TypedExprKind::Fn(lambda) = &expr.kind {
             let entry = if self.lets.names(lambda) {
-                BodyEntry::Named
+                BodyEntry::ParameterIsTheSource
             } else {
-                BodyEntry::Unnamed
+                BodyEntry::SourceIsUnknown
             };
             self.body(expr, entry);
         } else if let Some(call) = PassedCall::of(expr) {
@@ -132,7 +132,7 @@ impl<'c> DefinitionCheck<'c> {
     fn argument(&mut self, call: PassedCall<'c>, position: usize, value: &'c TypedExpr) {
         match &value.kind {
             TypedExprKind::Fn(_) if self.tying.lends_briefly(call.callee, position) => {
-                self.body(value, BodyEntry::Named);
+                self.body(value, BodyEntry::ParameterIsTheSource);
             }
             TypedExprKind::Fn(lambda)
                 if lambda.params.len() == 1 && self.passes_only_items(call, position) =>

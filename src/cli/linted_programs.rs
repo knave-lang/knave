@@ -72,7 +72,7 @@ impl LintedPrograms {
             report.note(failure.report());
             ExitStatus::ProgramErrors
         };
-        let mut rules = RuleProgram::expand_on(EmbeddedPrelude::state()).map_err(failed)?;
+        let mut rules = RuleProgram::new(EmbeddedPrelude::lint_rules());
         let files = self.files_of_whole_project(terminal);
         let test_only = files
             .as_ref()

@@ -1,10 +1,10 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::program_records::ProgramRecords;
-use super::{ReportedUnits, SharedTarget};
+use super::{ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
 use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
 use crate::language::Language;
@@ -102,9 +102,8 @@ impl SharedTargetFixture {
     fn reported(hashed: BTreeSet<String>, built: Option<PathBuf>) -> ReportedUnits {
         ReportedUnits {
             hashed,
-            unhashed_packages: BTreeSet::new(),
-            path_packages: BTreeSet::new(),
             built,
+            ..ReportedUnits::default()
         }
     }
 
@@ -158,15 +157,23 @@ impl SharedTargetFixture {
     }
 
     fn record_build(&self, target_name: &str, reported: ReportedUnits, run_cargo: impl FnOnce()) {
+        let record = self.start_build(target_name);
+        run_cargo();
+        self.finish_build(record, reported);
+    }
+
+    fn start_build(&self, target_name: &str) -> ProgramRecord {
         let directory = self.directory_of(target_name);
         fs::create_dir_all(&directory).expect("the project is writable");
-        let shared = SharedTarget::new(self.target());
-        let record = shared
+        let record = SharedTarget::new(self.target())
             .start_record(Self::PROFILE, target_name, &directory)
             .expect("the record is writable");
         self.wait_for_a_later_time();
-        run_cargo();
-        shared
+        record
+    }
+
+    fn finish_build(&self, record: ProgramRecord, reported: ReportedUnits) {
+        SharedTarget::new(self.target())
             .finish_record(record, reported)
             .expect("the record is writable");
         self.wait_for_a_later_time();
@@ -175,29 +182,49 @@ impl SharedTargetFixture {
     fn path_crate(units: &[&str]) -> ReportedUnits {
         ReportedUnits {
             hashed: units.iter().map(|unit| unit.to_string()).collect(),
-            unhashed_packages: BTreeSet::new(),
             path_packages: BTreeSet::from(["answer".to_string()]),
             built: Some(PathBuf::from("app")),
+            ..ReportedUnits::default()
         }
     }
 
-    fn unhashed_crate(built: Option<PathBuf>) -> ReportedUnits {
+    fn fresh_unhashed_crate(built: Option<PathBuf>) -> ReportedUnits {
+        Self::unhashed_crate_compiled(0, built)
+    }
+
+    fn unhashed_crate_compiled(times: usize, built: Option<PathBuf>) -> ReportedUnits {
         ReportedUnits {
-            unhashed_packages: BTreeSet::from(["answer".to_string()]),
+            compile_counts: BTreeMap::from([(UnhashedCrate::new("answer", "answer"), times)]),
             built,
             ..Self::path_crate(&[])
         }
+    }
+
+    fn start_program(&self, target_name: &str) {
+        let crate_name = target_name.replace('-', "_");
+        let unit = Self::FIRST_UNIT;
+        self.write(&format!("deps/{crate_name}-{unit}.d"));
+        self.write(&format!(".fingerprint/program-{unit}/invoked.timestamp"));
+        self.wait_for_a_later_time();
+    }
+
+    fn compile_two_copies(&self) {
+        self.compile(
+            "dddddddddddddddd",
+            "dep-lib-answer",
+            "incremental/answer-1other",
+        );
+        self.compile("cccccccccccccccc", "dep-lib-answer", Self::INCREMENTAL_DATA);
     }
 
     fn compile(&self, unit: &str, crate_file: &str, data: &str) {
         let fingerprint = format!(".fingerprint/answer-{unit}");
         self.write(&format!("{fingerprint}/invoked.timestamp"));
         self.write(&format!("{fingerprint}/{crate_file}"));
-        self.write_text(&format!("{fingerprint}/lib-answer"), unit);
         self.wait_for_a_later_time();
         self.write(&format!("{data}/dep-graph.bin"));
         self.wait_for_a_later_time();
-        self.write(&format!("{fingerprint}/output"));
+        self.write_text(&format!("{fingerprint}/lib-answer"), unit);
         self.wait_for_a_later_time();
     }
 
@@ -717,6 +744,101 @@ fn a_record_names_the_data_of_a_crate_that_did_not_finish() {
 }
 
 #[test]
+fn a_build_that_waited_names_only_the_data_of_its_own_crate() {
+    let fixture = SharedTargetFixture::new("waited_hashed");
+    let reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.compile_two_copies();
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_failed_build_that_waited_names_only_its_own_crate_without_a_hash() {
+    let fixture = SharedTargetFixture::new("waited_unhashed");
+    let reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.compile_two_copies();
+        fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_failed_build_names_each_unit_of_a_crate_that_it_compiled_twice() {
+    let fixture = SharedTargetFixture::new("unhashed_twice");
+    let reported = SharedTargetFixture::unhashed_crate_compiled(2, None);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.compile_two_copies();
+        fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        [
+            "answer-0gqmmxg59a61m",
+            "answer-1other",
+            "cccccccccccccccc",
+            "dddddddddddddddd"
+        ]
+    );
+}
+
+#[test]
+fn a_failed_build_names_no_crate_that_another_build_compiled_after_its_program_started() {
+    let fixture = SharedTargetFixture::new("later_build");
+    let record = fixture.start_build(SharedTargetFixture::FIRST);
+    let data = SharedTargetFixture::INCREMENTAL_DATA;
+    fixture.compile("cccccccccccccccc", "dep-lib-answer", data);
+    fixture.start_program(SharedTargetFixture::FIRST);
+    fixture.compile("dddddddddddddddd", "dep-lib-answer", "incremental/answer-1");
+    let reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    fixture.finish_build(record, reported);
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_failed_build_that_did_not_reach_its_program_names_no_crate_of_another_build() {
+    let fixture = SharedTargetFixture::new("earlier_build");
+    fixture.compile_two_copies();
+    fixture.start_program(SharedTargetFixture::FIRST);
+    let reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.write("deps/app_22222222-bbbbbbbbbbbbbbbb.d");
+        fixture.write(".fingerprint/program-bbbbbbbbbbbbbbbb/invoked.timestamp");
+    });
+    assert!(
+        fixture
+            .recorded_names(SharedTargetFixture::FIRST)
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_crate_that_did_not_finish_takes_no_data_of_a_crate_that_started_later() {
+    let fixture = SharedTargetFixture::new("unfinished_then_other");
+    let reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.write(".fingerprint/answer-cccccccccccccccc/invoked.timestamp");
+        fixture.write(".fingerprint/answer-cccccccccccccccc/dep-lib-answer");
+        fixture.wait_for_a_later_time();
+        fixture.compile("dddddddddddddddd", "dep-lib-answer", "incremental/answer-1");
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["cccccccccccccccc"]
+    );
+}
+
+#[test]
 fn incremental_data_stays_when_another_program_compiles_the_same_crate_with_other_settings() {
     let fixture = SharedTargetFixture::new("data_settings");
     fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
@@ -754,7 +876,7 @@ fn a_record_names_the_unit_of_a_crate_without_a_hash_that_its_program_links() {
     );
     let built =
         fixture.write_copied_program(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
-    let reported = SharedTargetFixture::unhashed_crate(Some(built));
+    let reported = SharedTargetFixture::fresh_unhashed_crate(Some(built));
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -770,7 +892,7 @@ fn a_crate_without_a_hash_is_found_through_each_kind_of_crate_that_links_it() {
     }
     fixture.link("hashed", "ffffffffffffffff", "cccccccccccccccc");
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
-    let mut reported = SharedTargetFixture::unhashed_crate(None);
+    let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
     reported.hashed.insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
@@ -798,7 +920,7 @@ fn a_program_that_was_built_with_other_settings_before_names_no_crate() {
     fixture.wait_for_a_later_time();
     let built =
         fixture.write_copied_program(SharedTargetFixture::FIRST, SharedTargetFixture::SECOND_UNIT);
-    let reported = SharedTargetFixture::unhashed_crate(Some(built));
+    let reported = SharedTargetFixture::fresh_unhashed_crate(Some(built));
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -822,7 +944,7 @@ fn a_program_whose_copy_has_another_time_names_the_crates_of_each_of_its_builds(
     ));
     fixture.wait_for_a_later_time();
     let built = fixture.write(SharedTargetFixture::FIRST);
-    let reported = SharedTargetFixture::unhashed_crate(Some(built));
+    let reported = SharedTargetFixture::fresh_unhashed_crate(Some(built));
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -839,20 +961,21 @@ fn a_failed_build_names_the_crate_without_a_hash_that_it_compiled() {
         "incremental/answer-1other",
     );
     fixture.wait_for_a_later_time();
-    let reported = SharedTargetFixture::unhashed_crate(None);
+    let reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {
         fixture.compile(
             "cccccccccccccccc",
             "dep-lib-answer",
             "incremental/answer-1used",
         );
+        fixture.start_program(SharedTargetFixture::FIRST);
     });
     fixture.compile(
         "eeeeeeeeeeeeeeee",
         "dep-lib-answer",
         "incremental/answer-1later",
     );
-    let reported = SharedTargetFixture::unhashed_crate(None);
+    let reported = SharedTargetFixture::fresh_unhashed_crate(None);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -865,7 +988,7 @@ fn a_crate_without_a_hash_that_no_source_names_claims_no_unit_of_its_package() {
     let fixture = SharedTargetFixture::new("unhashed_unknown");
     fixture.write(".fingerprint/answer-cccccccccccccccc/unknown");
     fixture.write(".fingerprint/answer-dddddddddddddddd/unknown");
-    let reported = SharedTargetFixture::unhashed_crate(None);
+    let reported = SharedTargetFixture::fresh_unhashed_crate(None);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert!(
         fixture
@@ -915,7 +1038,7 @@ fn crates_without_a_hash_that_link_each_other_end_the_search() {
     fixture.link("hashed", "ffffffffffffffff", "cccccccccccccccc");
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
     fixture.link("answer", "dddddddddddddddd", "cccccccccccccccc");
-    let mut reported = SharedTargetFixture::unhashed_crate(None);
+    let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
     reported.hashed.insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(

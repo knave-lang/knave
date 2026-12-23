@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use serde_json::Value;
 
+use super::compile_time::CompileTime;
 use super::directory_entries::DirectoryEntries;
+use super::fingerprint_hash::FingerprintHash;
 use super::output_name::OutputName;
 
 pub struct CrateFingerprint {
@@ -17,12 +17,10 @@ pub struct CrateFingerprint {
 
 impl CrateFingerprint {
     pub const DIRECTORY: &str = ".fingerprint";
-    const START_MARK: &str = "invoked.timestamp";
     const CRATE_FILE_PREFIXES: [&str; 2] = ["dep-lib-", "dep-build-script-"];
     const DETAILS_EXTENSION: &str = "json";
     const DEPENDENCIES: &str = "deps";
     const HASH_OF_DEPENDENCY: usize = 3;
-    const HEXADECIMAL: u32 = 16;
 
     pub fn all_in(profile_directory: &Path) -> Vec<Self> {
         DirectoryEntries::of(&profile_directory.join(Self::DIRECTORY))
@@ -49,13 +47,8 @@ impl CrateFingerprint {
         &self.unit
     }
 
-    pub fn compile_time(&self) -> Option<RangeInclusive<SystemTime>> {
-        let started = DirectoryEntries::modified(&self.path.join(Self::START_MARK))?;
-        let finished = DirectoryEntries::of(&self.path)
-            .iter()
-            .filter_map(|file| DirectoryEntries::modified(file))
-            .max()?;
-        Some(started..=finished)
+    pub fn compile_time(&self) -> Option<CompileTime<'_>> {
+        CompileTime::in_fingerprint(&self.path)
     }
 
     pub fn compiles(&self, crate_name: &str) -> bool {
@@ -73,8 +66,7 @@ impl CrateFingerprint {
     pub fn has_hash_in(&self, hashes: &BTreeSet<u64>) -> bool {
         DirectoryEntries::of(&self.path)
             .iter()
-            .filter_map(|file| fs::read_to_string(file).ok())
-            .filter_map(|text| Self::parse_hash(&text))
+            .filter_map(|file| FingerprintHash::in_file(file))
             .any(|hash| hashes.contains(&hash))
     }
 
@@ -96,11 +88,5 @@ impl CrateFingerprint {
         dependencies
             .filter_map(|dependency| dependency[Self::HASH_OF_DEPENDENCY].as_u64())
             .collect()
-    }
-
-    fn parse_hash(little_endian: &str) -> Option<u64> {
-        u64::from_str_radix(little_endian, Self::HEXADECIMAL)
-            .ok()
-            .map(u64::swap_bytes)
     }
 }

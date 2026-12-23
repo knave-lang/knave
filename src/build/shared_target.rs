@@ -1,7 +1,9 @@
 mod built_program;
+mod compile_time;
 mod compiler_temporary;
 mod crate_fingerprint;
 mod directory_entries;
+mod fingerprint_hash;
 mod incremental_data;
 mod last_change;
 mod output_group;
@@ -9,26 +11,29 @@ mod output_inventory;
 mod output_name;
 mod output_sweep;
 mod profile_directory;
+mod program_compile;
 mod program_name;
 mod program_record;
 mod program_records;
 mod reported_units;
 mod sweep_mark;
+mod unhashed_crate;
 mod used_incremental_data;
 mod used_units;
 
 use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 pub use output_name::OutputName;
 use output_sweep::OutputSweep;
 use profile_directory::ProfileDirectory;
+use program_compile::ProgramCompile;
 use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
 pub use reported_units::ReportedUnits;
+pub use unhashed_crate::UnhashedCrate;
 use used_incremental_data::UsedIncrementalData;
 use used_units::UsedUnits;
 
@@ -81,14 +86,13 @@ impl SharedTarget {
         record: &ProgramRecord,
         reported: &ReportedUnits,
     ) -> BTreeSet<String> {
-        let now = SystemTime::now();
-        let build_time = self.records().time_of(record).unwrap_or(now)..=now;
+        let build_start = self.records().time_of(record);
+        let program_compile = ProgramCompile::new(record.program(), build_start);
         let mut profiles = ProfileDirectory::under(&self.root);
         profiles.retain(|profile| profile.name() == ProgramName::profile_of(record.program()));
         let mut names =
-            UsedUnits::new(reported, record.output_names(), &build_time).names_in(&profiles);
-        let data = UsedIncrementalData::new(&reported.path_packages, &names, &build_time)
-            .names_in(&profiles);
+            UsedUnits::new(reported, record.output_names(), program_compile).names_in(&profiles);
+        let data = UsedIncrementalData::new(&reported.path_packages, &names).names_in(&profiles);
         names.extend(data);
         names
     }

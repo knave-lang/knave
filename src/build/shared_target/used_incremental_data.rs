@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::ops::RangeInclusive;
 use std::time::SystemTime;
 
 use super::crate_fingerprint::CrateFingerprint;
@@ -10,19 +9,13 @@ use super::profile_directory::ProfileDirectory;
 pub struct UsedIncrementalData<'u> {
     path_packages: &'u BTreeSet<String>,
     units: &'u BTreeSet<String>,
-    build_time: &'u RangeInclusive<SystemTime>,
 }
 
 impl<'u> UsedIncrementalData<'u> {
-    pub fn new(
-        path_packages: &'u BTreeSet<String>,
-        units: &'u BTreeSet<String>,
-        build_time: &'u RangeInclusive<SystemTime>,
-    ) -> Self {
+    pub fn new(path_packages: &'u BTreeSet<String>, units: &'u BTreeSet<String>) -> Self {
         Self {
             path_packages,
             units,
-            build_time,
         }
     }
 
@@ -37,26 +30,51 @@ impl<'u> UsedIncrementalData<'u> {
     }
 
     fn names_in_profile(&self, profile: &ProfileDirectory) -> Vec<String> {
-        let mut writers = CrateFingerprint::all_in(profile.path());
+        let fingerprints = CrateFingerprint::all_in(profile.path());
+        let mut writers: Vec<&CrateFingerprint> = fingerprints.iter().collect();
         writers.retain(|fingerprint| {
             self.path_packages.contains(fingerprint.package())
                 && self.units.contains(fingerprint.unit())
         });
         let mut data = IncrementalData::all_in(profile.path());
-        data.retain(|data| writers.iter().any(|writer| self.has_written(writer, data)));
+        data.retain(|data| {
+            writers
+                .iter()
+                .any(|writer| Self::has_written(writer, data, &fingerprints))
+        });
         data.iter().map(|data| data.name().to_string()).collect()
     }
 
-    fn has_written(&self, writer: &CrateFingerprint, data: &IncrementalData) -> bool {
-        let Some(written) = DirectoryEntries::modified(data.path()) else {
+    fn has_written(
+        writer: &CrateFingerprint,
+        data: &IncrementalData,
+        fingerprints: &[CrateFingerprint],
+    ) -> bool {
+        if !writer.compiles(data.crate_name()) {
             return false;
-        };
-        let was_compiling = || {
-            writer
-                .compile_time()
-                .is_some_and(|time| time.contains(&written))
-        };
-        writer.compiles(data.crate_name())
-            && (self.build_time.contains(&written) || was_compiling())
+        }
+        let times = writer
+            .compile_time()
+            .zip(DirectoryEntries::modified(data.path()));
+        times.is_some_and(|(time, written)| {
+            let end = time
+                .finish()
+                .or_else(|| Self::next_start(data.crate_name(), time.start(), fingerprints));
+            time.start() <= written && end.is_none_or(|end| written <= end)
+        })
+    }
+
+    fn next_start(
+        crate_name: &str,
+        start: SystemTime,
+        fingerprints: &[CrateFingerprint],
+    ) -> Option<SystemTime> {
+        fingerprints
+            .iter()
+            .filter(|fingerprint| fingerprint.compiles(crate_name))
+            .filter_map(CrateFingerprint::compile_time)
+            .map(|time| time.start())
+            .filter(|other| *other > start)
+            .min()
     }
 }

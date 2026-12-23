@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::io;
@@ -16,7 +16,7 @@ use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
 use super::library_file::LibraryFile;
 use super::rustc_errors::RustcDiagnosticMapper;
-use super::shared_target::{OutputName, ProgramRecord, ReportedUnits, SharedTarget};
+use super::shared_target::{OutputName, ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
 use crate::source::Span;
@@ -40,7 +40,7 @@ struct CargoReport<'m> {
     program_messages: Vec<String>,
     dependency_errors: Vec<String>,
     hashed_units: BTreeSet<String>,
-    unhashed_packages: BTreeSet<String>,
+    compile_counts: BTreeMap<UnhashedCrate, usize>,
     path_packages: BTreeSet<String>,
     built: Option<PathBuf>,
 }
@@ -278,7 +278,7 @@ impl<'m> CargoReport<'m> {
             program_messages: Vec::new(),
             dependency_errors: Vec::new(),
             hashed_units: BTreeSet::new(),
-            unhashed_packages: BTreeSet::new(),
+            compile_counts: BTreeMap::new(),
             path_packages: BTreeSet::new(),
             built: None,
         };
@@ -332,12 +332,21 @@ impl<'m> CargoReport<'m> {
             .map(str::to_string)
             .collect();
         if hashes.is_empty() {
-            self.unhashed_packages.extend(Self::package_name(record));
+            self.add_unhashed_crate(record);
         }
         if Self::is_path_crate(record) {
             self.path_packages.extend(Self::package_name(record));
         }
         self.hashed_units.extend(hashes);
+    }
+
+    fn add_unhashed_crate(&mut self, record: &Value) {
+        let target = record["target"]["name"].as_str();
+        if let Some((package, target)) = Self::package_name(record).zip(target) {
+            let is_compiled = record["fresh"].as_bool() == Some(false);
+            let unhashed_crate = UnhashedCrate::new(&package, target);
+            *self.compile_counts.entry(unhashed_crate).or_default() += usize::from(is_compiled);
+        }
     }
 
     fn is_path_crate(record: &Value) -> bool {
@@ -370,7 +379,7 @@ impl<'m> CargoReport<'m> {
     fn reported_units(&self) -> ReportedUnits {
         ReportedUnits {
             hashed: self.hashed_units.clone(),
-            unhashed_packages: self.unhashed_packages.clone(),
+            compile_counts: self.compile_counts.clone(),
             path_packages: self.path_packages.clone(),
             built: self.built.clone(),
         }
@@ -417,7 +426,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{CargoCompiler, CargoReport};
-    use crate::build::shared_target::ReportedUnits;
+    use crate::build::shared_target::{ReportedUnits, UnhashedCrate};
     use crate::build::{CargoManifest, CargoTargetKind};
 
     struct ReportFixture;
@@ -426,8 +435,8 @@ mod tests {
         const ROOT: &str = "/cache-0123456789abcdef/target";
         const CRATE_IN_A_USER_DIRECTORY: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/user-build/debug/deps/libanswer-cccccccccccccccc.rlib"],"executable":null}"#;
         const HASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#fake-json@1.0.0","target":{"name":"fake_json"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rlib","/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rmeta"],"executable":null}"#;
-        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libanswer.so","/cache-0123456789abcdef/target/debug/deps/libanswer.rlib"],"executable":null}"#;
-        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libshapes.so"],"executable":null}"#;
+        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libanswer.so","/cache-0123456789abcdef/target/debug/deps/libanswer.rlib"],"executable":null,"fresh":false}"#;
+        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libshapes.so"],"executable":null,"fresh":true}"#;
         const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/cache-0123456789abcdef/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
         const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/cache-0123456789abcdef/target/debug/app-11111111"],"executable":"/cache-0123456789abcdef/target/debug/app-11111111"}"#;
 
@@ -455,15 +464,18 @@ mod tests {
     }
 
     #[test]
-    fn a_report_names_a_crate_whose_files_have_no_hash_by_its_package() {
+    fn a_report_counts_how_often_the_run_compiled_a_crate_whose_files_have_no_hash() {
         let reported = ReportFixture::units(&[
             ReportFixture::UNHASHED_CRATE,
             ReportFixture::UNHASHED_RENAMED_CRATE,
         ]);
         assert!(reported.hashed.is_empty());
         assert_eq!(
-            reported.unhashed_packages.into_iter().collect::<Vec<_>>(),
-            ["answer", "fake-shapes"]
+            reported.compile_counts.into_iter().collect::<Vec<_>>(),
+            [
+                (UnhashedCrate::new("answer", "answer"), 1),
+                (UnhashedCrate::new("fake-shapes", "shapes"), 0)
+            ]
         );
     }
 
@@ -481,7 +493,7 @@ mod tests {
     fn a_report_leaves_out_a_crate_that_cargo_built_outside_the_shared_target() {
         let reported = ReportFixture::units(&[ReportFixture::CRATE_IN_A_USER_DIRECTORY]);
         assert!(reported.hashed.is_empty());
-        assert!(reported.unhashed_packages.is_empty());
+        assert!(reported.compile_counts.is_empty());
         assert!(reported.path_packages.is_empty());
     }
 

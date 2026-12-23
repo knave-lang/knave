@@ -422,6 +422,8 @@ impl Sandbox {
     const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";
     const COMPILER_WRAPPER_VARIABLE: &str = "RUSTC_WRAPPER";
     const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
+    const LOCK_IS_HELD: &str = "lock-is-held";
+    const LOCK_IS_RELEASED: &str = "lock-is-released";
     const ONLY_A_C_LIBRARY: &str = r#"["cdylib"]"#;
     const PROFILES: [(&str, &[&str]); 2] =
         [("debug", &["build"]), ("release", &["build", "--release"])];
@@ -1010,6 +1012,15 @@ exit 101
         arguments: &[&str],
         environment: &[(&str, &Path)],
     ) -> Outcome {
+        Outcome::of(&mut self.build_of_a_copy_of_the_crates(copy, arguments, environment))
+    }
+
+    fn build_of_a_copy_of_the_crates(
+        &self,
+        copy: &str,
+        arguments: &[&str],
+        environment: &[(&str, &Path)],
+    ) -> Command {
         let directory = self.directory.join(copy);
         if !directory.exists() {
             Self::copy_tree(&Path::new(Self::FIXTURES).join("crates"), &directory);
@@ -1020,7 +1031,75 @@ exit 101
             .env_remove(Self::INCREMENTAL_VARIABLE)
             .env_remove(Self::COMPILER_WRAPPER_VARIABLE)
             .envs(environment.iter().copied());
-        Outcome::of(&mut command)
+        command
+    }
+
+    fn assert_a_build_that_waits_records_only_its_own_output(self, crate_types: &str) {
+        for copy in ["other", "live"] {
+            self.copy_the_crates_as(copy, crate_types);
+        }
+        let mut other = self.start_build_that_holds_the_lock("other");
+        let mut live = self
+            .build_of_a_copy_of_the_crates("live", &["build"], &[])
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the compiler starts");
+        let stderr = live.stderr.take().expect("the standard error is piped");
+        let mut stderr = BufReader::new(stderr);
+        let mut note = String::new();
+        stderr.read_line(&mut note).expect("the note is readable");
+        assert!(note.contains("waiting for another build in"), "{note}");
+        self.release_the_lock();
+        for build in [&mut other, &mut live] {
+            assert!(build.wait().expect("the build ends").success());
+        }
+        let recorded = self.recorded_output("live");
+        fs::remove_dir_all(self.shared_target()).expect("the sandbox removes directories");
+        self.build_in_a_copy_of_the_crates("live")
+            .assert_exit_code(0);
+        assert_eq!(recorded, self.recorded_output("live"), "{crate_types}");
+    }
+
+    fn start_build_that_holds_the_lock(&self, copy: &str) -> Child {
+        let script = format!(
+            "fn main() {{ std::fs::write({:?}, \"\").unwrap(); for _ in 0..12_000 {{ if std::path::Path::new({:?}).exists() {{ break; }} std::thread::sleep(std::time::Duration::from_millis(5)); }} }}",
+            self.directory.join(Self::LOCK_IS_HELD),
+            self.directory.join(Self::LOCK_IS_RELEASED),
+        );
+        fs::write(self.directory.join(copy).join("answer/build.rs"), script)
+            .expect("the sandbox accepts files");
+        let build = self
+            .build_of_a_copy_of_the_crates(copy, &["build"], &[])
+            .spawn()
+            .expect("the compiler starts");
+        let give_up = Instant::now() + Duration::from_secs(120);
+        while !self.directory.join(Self::LOCK_IS_HELD).exists() {
+            assert!(Instant::now() < give_up, "the build script never runs");
+            thread::sleep(Duration::from_millis(5));
+        }
+        build
+    }
+
+    fn release_the_lock(&self) {
+        fs::write(self.directory.join(Self::LOCK_IS_RELEASED), "")
+            .expect("the sandbox accepts files");
+    }
+
+    fn recorded_output(&self, copy: &str) -> String {
+        let records = format!("{}-programs", Language::NAME);
+        let project = self.directory.join(copy);
+        self.shared_names(&records)
+            .iter()
+            .map(|name| self.shared_target().join(&records).join(name))
+            .filter_map(|path| fs::read_to_string(path).ok())
+            .filter_map(|text| {
+                let (output, directory) = text.split_once('\n')?;
+                Path::new(directory)
+                    .starts_with(&project)
+                    .then(|| output.to_string())
+            })
+            .next()
+            .expect("the build left a record")
     }
 
     fn assert_release_data_lives_as_long_as_its_project(self, environment: &[(&str, &Path)]) {
@@ -12781,6 +12860,18 @@ fn two_live_projects_keep_the_data_of_their_own_copy_of_a_crate_without_a_hash()
         sandbox.build_a_copy_with(copy, &["build"]);
         assert_eq!(sandbox.crate_data_and_units("debug"), used);
     }
+}
+
+#[test]
+fn a_build_that_waits_records_only_its_own_copy_of_a_crate() {
+    Sandbox::admitted("crate_waits")
+        .assert_a_build_that_waits_records_only_its_own_output(r#"["rlib"]"#);
+}
+
+#[test]
+fn a_build_that_waits_records_only_its_own_copy_of_a_crate_without_a_hash() {
+    Sandbox::admitted("crate_waits_unhashed")
+        .assert_a_build_that_waits_records_only_its_own_output(r#"["cdylib", "rlib"]"#);
 }
 
 #[test]

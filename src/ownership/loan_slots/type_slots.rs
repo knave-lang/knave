@@ -38,26 +38,33 @@ impl<'p> TypeSlots<'p> {
     }
 
     fn collect_behind<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {
-        let own = match ty {
+        match ty {
             Type::Named(_, arguments) if self.program.is_box(ty) => {
-                return arguments
-                    .iter()
-                    .for_each(|content| self.collect(content, slot, slots));
+                for content in arguments {
+                    self.collect(content, slot, slots);
+                }
             }
-            Type::Ref(lifetime, _) | Type::Mut(lifetime, _) => SlotOrigin::Lifetime(*lifetime),
-            Type::Generic(generic) => SlotOrigin::Generic(*generic),
-            Type::Function(..) => SlotOrigin::Function(ty),
-            Type::TraitObject(_) => SlotOrigin::Captures,
             Type::Named(binding, arguments) => {
                 slots.extend(self.own_slots(ty, *binding, slot));
-                return Self::steps_into(arguments, slot)
-                    .for_each(|(argument, slot)| self.collect(argument, slot, slots));
+                for (argument, slot) in Self::steps_into(arguments, slot) {
+                    self.collect(argument, slot, slots);
+                }
             }
-            Type::Var(_) | Type::Primitive(_) => return,
-        };
-        slots.push(TypeSlot { slot, origin: own });
-        if let Type::Ref(_, referent) | Type::Mut(_, referent) = ty {
-            self.collect_behind(referent, slot.step(SlotStep::Referent), slots);
+            Type::Ref(lifetime, referent) | Type::Mut(lifetime, referent) => {
+                let origin = SlotOrigin::Lifetime(*lifetime);
+                slots.push(TypeSlot { slot, origin });
+                self.collect_behind(referent, slot.step(SlotStep::Referent), slots);
+            }
+            _ => slots.extend(Self::unlayered(ty).map(|origin| TypeSlot { slot, origin })),
+        }
+    }
+
+    fn unlayered(ty: &Type) -> Option<SlotOrigin<'_>> {
+        match ty {
+            Type::Generic(generic) => Some(SlotOrigin::Generic(*generic)),
+            Type::Function(..) => Some(SlotOrigin::Function(ty)),
+            Type::TraitObject(_) => Some(SlotOrigin::Captures),
+            _ => None,
         }
     }
 

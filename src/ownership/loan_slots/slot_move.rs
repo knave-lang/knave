@@ -83,16 +83,24 @@ impl SlotMove {
     }
 
     fn keeping_then(self, next: Self) -> Option<Self> {
-        if let Some(narrower) = next.from.path().after(self.to) {
-            let from = match self.from.path().join(narrower) {
-                JoinedPath::Whole(path) if next.from.is_exact() => Slot::exact(path),
-                JoinedPath::Whole(path) => Slot::beneath(path),
-                JoinedPath::CutShort(path) => {
-                    return Some(Self::scattered(Slot::beneath(path), next.to));
-                }
-            };
-            return Some(Self { from, ..next });
+        match next.from.path().after(self.to) {
+            Some(narrower) => Some(self.narrowed_then(narrower, next)),
+            None => self.widened_then(next),
         }
+    }
+
+    fn narrowed_then(self, narrower: SlotPath, next: Self) -> Self {
+        let from = match self.from.path().join(narrower) {
+            JoinedPath::Whole(path) if next.from.is_exact() => Slot::exact(path),
+            JoinedPath::Whole(path) => Slot::beneath(path),
+            JoinedPath::CutShort(path) => {
+                return Self::scattered(Slot::beneath(path), next.to);
+            }
+        };
+        Self { from, ..next }
+    }
+
+    fn widened_then(self, next: Self) -> Option<Self> {
         let rest = Slot::beneath(self.to).within(next.from)?;
         Some(match next.landing {
             Landing::KeepingItsPath => match next.to.join(rest.path()) {

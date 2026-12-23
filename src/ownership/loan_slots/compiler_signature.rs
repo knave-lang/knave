@@ -17,21 +17,7 @@ impl CompilerSignature {
             text if text == SyntheticTemplate::COPY_OUT_OF_OPTION.text() => {
                 Self::copying_out(first)
             }
-            text if text == SyntheticTemplate::KEYS.text() => {
-                Self::reading(first, result, |parts| {
-                    parts.first().cloned().map(Self::shared)
-                })
-            }
-            text if text == SyntheticTemplate::ITERATE_COPIED.text() => {
-                Self::reading(first, result, |parts| parts.first().cloned())
-            }
-            text if text == SyntheticTemplate::ITERATE.text() => {
-                let item = Self::argument(result)?;
-                Self::reading(first, result, |parts| Self::iterated(item, parts))
-            }
-            _ => Self::reading(first, result, |parts| {
-                parts.last().cloned().map(Self::shared)
-            }),
+            text => Self::reading(first, result, |parts| Self::part_read(text, result, parts)),
         }
     }
 
@@ -56,6 +42,19 @@ impl CompilerSignature {
             result: Self::holding(result, read(&parts)?)?,
             parameters: vec![Self::shared(held)],
         })
+    }
+
+    fn part_read(template: &str, result: &Type, parts: &[Type]) -> Option<Type> {
+        match template {
+            text if text == SyntheticTemplate::KEYS.text() => {
+                parts.first().cloned().map(Self::shared)
+            }
+            text if text == SyntheticTemplate::ITERATE_COPIED.text() => parts.first().cloned(),
+            text if text == SyntheticTemplate::ITERATE.text() => {
+                Self::iterated(Self::argument(result)?, parts)
+            }
+            _ => parts.last().cloned().map(Self::shared),
+        }
     }
 
     fn iterated(item: &Type, parts: &[Type]) -> Option<Type> {

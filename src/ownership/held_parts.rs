@@ -32,12 +32,7 @@ impl<'p> HeldParts<'p> {
                 parts
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let stored = if self.fields.borrows_its_field(holder) {
-                    wanted.of_the_referent()
-                } else {
-                    wanted.clone()
-                };
-                vec![(owner, self.of_the_owner((owner, label), &stored))]
+                vec![(owner, self.of_the_owner((owner, label), holder, wanted))]
             }
             TypedExprKind::Deref(reference) => vec![(reference, wanted.behind_references(1))],
             TypedExprKind::Try { value, .. } => {
@@ -46,11 +41,7 @@ impl<'p> HeldParts<'p> {
                     wanted.reaching(&SlotMove::out_of_the_first_argument().into()),
                 )]
             }
-            _ => holder
-                .children()
-                .into_iter()
-                .map(|child| (child, WantedSlots::all()))
-                .collect(),
+            _ => Self::of_the_children(holder),
         }
     }
 
@@ -87,12 +78,26 @@ impl<'p> HeldParts<'p> {
     fn of_the_owner(
         &self,
         (owner, label): (&TypedExpr, &FieldLabel),
-        stored: &WantedSlots,
+        read: &TypedExpr,
+        wanted: &WantedSlots,
     ) -> WantedSlots {
+        let stored = if self.fields.borrows_its_field(read) {
+            wanted.of_the_referent()
+        } else {
+            wanted.clone()
+        };
         let links = self.fields.field_links(&owner.ty, label);
         stored
             .reaching(&links.reversed())
             .behind_references(self.fields.stored_references(owner).len())
+    }
+
+    fn of_the_children(holder: &TypedExpr) -> Vec<WantedPart<'_>> {
+        holder
+            .children()
+            .into_iter()
+            .map(|child| (child, WantedSlots::all()))
+            .collect()
     }
 
     fn of_fields<'e>(

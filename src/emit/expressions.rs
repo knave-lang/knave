@@ -14,9 +14,11 @@ use super::emitted_value::EmittedValue;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
+use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
+use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -30,13 +32,15 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
-use super::template::{Template, TemplateError};
+use super::template::Template;
+use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
+use super::template_problems::TemplateProblems;
 use super::try_scope::TryScope;
+use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue};
-use super::{generic_function_local::GenericFunctionLocal, global_paths::GlobalPaths};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -48,8 +52,8 @@ use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureKind, Collection, CopiedOut, FieldOrder, OwnedPlace,
     ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SyntheticTemplate, Type,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -433,7 +437,9 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
                 self.report_inline_clauses(expr.span)
             }
-            TypedLeaf::Rust(template) => self.rust_value(template, &expr.ty, Vec::new(), expr.span),
+            TypedLeaf::Rust(template) => {
+                self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
+            }
         }
     }
 
@@ -1190,7 +1196,11 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn fill_enum_template(&mut self, template: &ParsedTemplate, arguments: Vec<Code>) -> Code {
         Template::new(template.text())
-            .inline_with_types(TemplateArguments::Written(arguments), &[], &[])
+            .inline_with_types(
+                TemplateArguments::Written(arguments),
+                &TypeArguments::default(),
+                &[],
+            )
             .expect("the expansion checked the template")
     }
 
@@ -1368,8 +1378,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &binder.with_written_type(value);
-        let binder = &GenericFunctionLocal::new(self.plan).annotated(binder, value);
+        let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
@@ -1472,7 +1481,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Rc<RustTemplate>,
         ty: &Type,
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let parsed = Template::new(&template.template);
@@ -1493,7 +1502,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         parameters: &[Type],
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         let names: Vec<String> = (0..parameters.len())
@@ -1517,26 +1526,14 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &Template,
         arguments: TemplateArguments,
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         places: &[bool],
         span: Span,
     ) -> Code {
-        let error = match template.inline_with_types(arguments, &types, places) {
-            Ok(code) => return code,
-            Err(error) => error,
-        };
-        let message = match error {
-            TemplateError::MissingArgument(index) => {
-                format!("`{{{index}}}` has no matching argument")
-            }
-            TemplateError::MissingTypeArgument(name) => {
-                format!("`{{{name}}}` has no matching type argument")
-            }
-            TemplateError::UnresolvedBinder(name) => {
-                format!("`{{!{name}}}` has no fresh name")
-            }
-        };
-        self.report_bad_template(&message, span)
+        match template.inline_with_types(arguments, &types, places) {
+            Ok(code) => code,
+            Err(error) => self.report_bad_template(&TemplateProblems::unfilled(&error), span),
+        }
     }
 
     fn report_inline_clauses(&mut self, span: Span) -> Code {
@@ -1729,12 +1726,12 @@ impl<'a> ExpressionEmitter<'a> {
         BoundValue::new(self.program, self.plan)
     }
 
-    fn callee_type_arguments(&self, callee: &TypedExpr) -> Vec<(String, Code)> {
+    fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
             }
-            _ => Vec::new(),
+            _ => TypeArguments::default(),
         }
     }
 
@@ -1742,16 +1739,16 @@ impl<'a> ExpressionEmitter<'a> {
         &self,
         binding: BindingId,
         instantiated: &Type,
-    ) -> Vec<(String, Code)> {
-        self.definition_type_bindings(binding, instantiated)
-            .into_iter()
-            .map(|(name, ty)| {
-                (
-                    name,
-                    Code::atom(self.types().show(&ty, TypePosition::Value)),
-                )
-            })
-            .collect()
+    ) -> TypeArguments<'a> {
+        let bindings = self.definition_type_bindings(binding, instantiated);
+        let types = self.types();
+        let program = self.program;
+        let names = TypeNames::new(TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        ));
+        TypeArguments::new(bindings, names, |ty| types.show(ty, TypePosition::Value))
     }
 
     fn definition_type_bindings(
@@ -1770,7 +1767,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         template: &RustTemplate,
         arguments: &[TypedArgument],
-        types: Vec<(String, Code)>,
+        types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
         if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {

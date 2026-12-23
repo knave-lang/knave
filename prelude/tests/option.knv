@@ -16,6 +16,16 @@
              7))
   (assert (= (unwrap-or (some 3) 7) 3)))
 
+(deftest unwrap-or-else-calls-its-function-on-none
+  (assert (= (unwrap-or-else none (fn () 9)) 9)))
+
+(deftest unwrap-or-else-skips-its-function-on-a-value
+  (let (calls 0)
+    (assert (= (unwrap-or-else (some 3)
+                 (fn () (set! calls (+ calls 1)) 9))
+               3))
+    (assert (= calls 0))))
+
 (deftest expect-takes-the-value
   (assert (= (expect (some "card") "a card is drawn") "card")))
 

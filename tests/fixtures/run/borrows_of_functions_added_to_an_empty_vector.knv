@@ -1,0 +1,13 @@
+(defn doubled (x) (* x 2))
+
+(defn main ()
+  (local steps (vec doubled inc))
+  (local lent-steps (vec))
+  (extend! lent-steps steps)
+  (println (len lent-steps))
+  (local offset 3)
+  (local shifts
+    (vec (fn (x) (+ x offset))))
+  (local lent-shifts (vec))
+  (extend! lent-shifts shifts)
+  (println (len lent-shifts)))

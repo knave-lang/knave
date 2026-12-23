@@ -30,6 +30,7 @@ impl<'t> TemplateOperation<'t> {
                 Piece::TypePlaceholder { name } | Piece::BinderPlaceholder { name } => {
                     vec![Lexeme::Word(name)]
                 }
+                Piece::TypeNamePlaceholder { name } => Self::type_name_call(name),
                 Piece::FormatPlaceholder { .. } => Vec::new(),
             })
             .collect();
@@ -37,6 +38,14 @@ impl<'t> TemplateOperation<'t> {
             expression: TemplateExpression::parse(&lexemes),
             quotes_an_argument,
         }
+    }
+
+    fn type_name_call(parameter: &'t str) -> Vec<Lexeme<'t>> {
+        vec![
+            Lexeme::Word(parameter),
+            Lexeme::Symbol('('),
+            Lexeme::Symbol(')'),
+        ]
     }
 
     pub fn expression(&self) -> Result<&TemplateExpression<'t>, Unsupported> {
@@ -171,6 +180,7 @@ mod tests {
             "{0}.parse::<{target}>()",
             "{0}.collect::<Vec<_>>()",
             "{0}.max(1)",
+            "{name target}",
             "{0} + 1.max(2)",
             "{0} + 1 .max(2)",
             "(\"Leaf\", 1.max({0}))",

@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/defenum_errors.knv
 ---
 error[L0346]: a case is a name or a list that starts with a name
@@ -102,7 +102,7 @@ error[L0339]: `defenum` needs a name
    = help: write a name, as in (defenum shape ...)
    = note: run `knave doc L0339` for an explanation
 
-error[L0222]: a `defenum` template cannot name `item`
+error[L0222]: a `defenum` template cannot name `{item}`
   --> expand/defenum_errors.knv:35:9
    |
 35 |   (rust "Holder<{item}>")
@@ -111,7 +111,7 @@ error[L0222]: a `defenum` template cannot name `item`
    = help: write the placeholder as `{0}`
    = note: run `knave doc L0222` for an explanation
 
-error[L0222]: a `defenum` template cannot name `name`
+error[L0222]: a `defenum` template cannot name `{name}`
   --> expand/defenum_errors.knv:39:9
    |
 39 |   (rust "{name}")

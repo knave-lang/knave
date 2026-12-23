@@ -16,3 +16,47 @@
     (assert (= (second items) (some (ref 20)))))
   (assert (= (second (the (vec i64) (vec 1)))
              none)))
+
+(deftest retain-keeps-the-items-that-pass
+  (local items (vec 1 5 2 7))
+  (local big?
+    (fn (item) (> (deref item) 2)))
+  (retain! items big?)
+  (assert (= items (vec 5 7))))
+
+(deftest insert-at-moves-the-later-items-up
+  (local items (vec 1 2))
+  (insert-at! items 0 9)
+  (assert (= items (vec 9 1 2))))
+
+(deftest insert-at-the-length-adds-at-the-end
+  (local items (vec 1 2))
+  (insert-at! items (len items) 9)
+  (assert (= items (vec 1 2 9))))
+
+(deftest extend-appends-the-items-of-a-vector
+  (local items (vec 1 2 3))
+  (extend! items (vec 4 5))
+  (assert (= items (vec 1 2 3 4 5))))
+
+(deftest extend-appends-clones-of-owned-text
+  (local names (vec (str "ana")))
+  (local more-names (vec (str "bo")))
+  (extend! names (map more-names clone))
+  (assert (= names (vec (str "ana") (str "bo"))))
+  (assert (= (len more-names) 1)))
+
+(deftest chunks-yields-runs-that-do-not-overlap
+  (assert (= (collect (map (chunks (vec 1 2 3 4) 2) len))
+             (vec 2 2)))
+  (assert (= (collect (map (chunks (vec 1 2 3 4) 2)
+                        (fn (run) (deref (at run 0)))))
+             (vec 1 3)))
+  (assert (= (collect (map (chunks (vec 1 2 3) 2) len))
+             (vec 2 1))))
+
+(deftest extend-fills-an-empty-vector
+  (local items (vec))
+  (extend! items (vec 1 2))
+  (extend! items (range 3 5))
+  (assert (= items (vec 1 2 3 4))))

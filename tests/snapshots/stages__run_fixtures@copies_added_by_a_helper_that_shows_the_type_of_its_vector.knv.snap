@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copies_added_by_a_helper_that_shows_the_type_of_its_vector.knv
+---
+(vec a)
+(vec 2020 2021 2022) (vec 2020 2021)

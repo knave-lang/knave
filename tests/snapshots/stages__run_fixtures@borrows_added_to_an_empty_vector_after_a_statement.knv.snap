@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_added_to_an_empty_vector_after_a_statement.knv
+---
+hi
+2020
+2 2 2

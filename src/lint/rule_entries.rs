@@ -6,4 +6,5 @@ pub struct RuleEntries {
     pub check_module: BindingId,
     pub kept: BindingId,
     pub names: BindingId,
+    pub tests: BindingId,
 }

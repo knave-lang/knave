@@ -5,3 +5,11 @@
 (def sort-page (doc-page sort!))
 
 (def windows-page (doc-page windows))
+
+(def retain-page (doc-page retain!))
+
+(def insert-at-page (doc-page insert-at!))
+
+(def extend-page (doc-page extend!))
+
+(def chunks-page (doc-page chunks))

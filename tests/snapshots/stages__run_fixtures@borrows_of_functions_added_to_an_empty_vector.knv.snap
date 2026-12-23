@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_of_functions_added_to_an_empty_vector.knv
+---
+2
+1

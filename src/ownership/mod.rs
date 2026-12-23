@@ -194,6 +194,7 @@ use problems::OwnershipProblems;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
+use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
@@ -315,8 +316,7 @@ impl OwnershipChecker {
         StoredClosures::check(program)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        SunkClosures::sink_all(program);
-        ClosureMarks::mark(program);
+        Self::sink_then_mark_closures(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -396,6 +396,15 @@ impl OwnershipChecker {
             postponed: postponed.into_iter().collect(),
             warnings: ChangingFunctionNames::check(program),
         }
+    }
+
+    fn sink_then_mark_closures(program: &mut TypedProgram) {
+        let mut returned = ReturnedClosures::in_program(program);
+        while let Some(sunk) = SunkClosures::among(&returned, program) {
+            sunk.sink(program);
+            returned = ReturnedClosures::in_program(program);
+        }
+        ClosureMarks::of(&returned, program).write(program);
     }
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {

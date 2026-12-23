@@ -22,24 +22,13 @@ pub struct SunkClosures {
 }
 
 impl SunkClosures {
-    pub fn sink_all(program: &mut TypedProgram) {
-        loop {
-            let sunk = Self::found_in(program);
-            if sunk.hosts.is_empty() {
-                return;
-            }
-            ClosureSinking::new(sunk.hosts, sunk.ancestors).apply(program);
-        }
-    }
-
-    fn found_in(program: &TypedProgram) -> Self {
-        let nesting = LambdaNesting::of(program);
-        let returned = ReturnedClosures::of(&nesting, program);
+    pub fn among(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Option<Self> {
+        let nesting = returned.nesting();
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let definitions = DefinitionTable::of(program);
         let searches = HostSearches {
             program,
-            nesting: &nesting,
+            nesting,
             captures: MovedCaptures::of_returned(&copy, program.declarations.types()),
             results: ClosureResults::new(program, &definitions),
             kinds: HelperKinds::new(program),
@@ -49,9 +38,17 @@ impl SunkClosures {
             .filter(|returned| returned.closures.len() > 1)
             .flat_map(|returned| searches.within(returned).hosts())
             .collect();
+        (!hosts.is_empty()).then(|| Self::moving(hosts, nesting))
+    }
+
+    fn moving(hosts: FxHashMap<LambdaAddress, LambdaAddress>, nesting: &LambdaNesting) -> Self {
         let moving = hosts.iter().flat_map(|(helper, host)| [*helper, *host]);
         let ancestors = nesting.ancestors_of(&moving.collect());
         Self { hosts, ancestors }
+    }
+
+    pub fn sink(self, program: &mut TypedProgram) {
+        ClosureSinking::new(self.hosts, self.ancestors).apply(program);
     }
 }
 

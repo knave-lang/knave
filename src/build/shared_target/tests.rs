@@ -1,0 +1,309 @@
+use std::collections::BTreeSet;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use super::{ReportedUnits, SharedTarget};
+use crate::build::crate_lock::CrateLock;
+use crate::build::file_lock::FileLock;
+use crate::language::Language;
+
+struct SharedTargetFixture {
+    root: PathBuf,
+}
+
+impl SharedTargetFixture {
+    const PROFILE: &str = "debug";
+    const FIRST: &str = "app-11111111";
+    const SECOND: &str = "app-22222222";
+    const FIRST_UNIT: &str = "aaaaaaaaaaaaaaaa";
+    const SECOND_UNIT: &str = "bbbbbbbbbbbbbbbb";
+    const DEPENDENCY: &str = "deps/libserde-cccccccccccccccc.rlib";
+    const DEPENDENCY_UNIT: &str = "cccccccccccccccc";
+    const FILE_BYTES: usize = 100;
+    const ONE_PROGRAM_BYTES: u64 = 350;
+    const LONG_AGO: Duration = Duration::from_secs(24 * 60 * 60);
+
+    fn new(test_name: &str) -> Self {
+        let root =
+            std::env::temp_dir().join(format!("shared-target-{}-{test_name}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+        let fixture = Self { root };
+        fs::create_dir_all(fixture.target().join("debug/.fingerprint"))
+            .expect("the temporary directory is writable");
+        fixture
+    }
+
+    fn target(&self) -> PathBuf {
+        self.root.join("target")
+    }
+
+    fn output(&self, name: &str) -> PathBuf {
+        self.target().join(Self::PROFILE).join(name)
+    }
+
+    fn write(&self, name: &str) -> PathBuf {
+        let path = self.output(name);
+        fs::create_dir_all(path.parent().expect("the output has a directory"))
+            .expect("the target is writable");
+        fs::write(&path, [0; Self::FILE_BYTES]).expect("the target is writable");
+        path
+    }
+
+    fn write_long_ago(&self, name: &str) {
+        let file = File::options()
+            .write(true)
+            .open(self.write(name))
+            .expect("the output opens");
+        file.set_modified(SystemTime::now() - Self::LONG_AGO)
+            .expect("the output takes a time");
+    }
+
+    fn directory_of(&self, target_name: &str) -> PathBuf {
+        self.root.join("projects").join(target_name)
+    }
+
+    fn build(&self, target_name: &str, unit: &str) {
+        let directory = self.directory_of(target_name);
+        fs::create_dir_all(&directory).expect("the project is writable");
+        let crate_name = target_name.replace('-', "_");
+        self.write(target_name);
+        self.write(&format!("deps/{crate_name}-{unit}"));
+        self.write(&format!(".fingerprint/program-{unit}/invoked.timestamp"));
+        self.record(target_name, &directory, &[]);
+    }
+
+    fn build_with_dependency(&self, target_name: &str, unit: &str) {
+        self.build(target_name, unit);
+        self.write_long_ago(Self::DEPENDENCY);
+        self.record(
+            target_name,
+            &self.directory_of(target_name),
+            &[Self::DEPENDENCY_UNIT],
+        );
+    }
+
+    fn record(&self, target_name: &str, directory: &Path, units: &[&str]) {
+        let shared = SharedTarget::new(self.target());
+        let record = shared
+            .start_record(Self::PROFILE, target_name, directory)
+            .expect("the record is writable");
+        let units: BTreeSet<String> = units.iter().map(|unit| unit.to_string()).collect();
+        shared
+            .finish_record(record, ReportedUnits::All(units))
+            .expect("the record is writable");
+    }
+
+    fn delete_project(&self, target_name: &str) {
+        fs::remove_dir_all(self.directory_of(target_name)).expect("the project is removable");
+    }
+
+    fn sweep(&self) {
+        self.sweep_to(SharedTarget::MAXIMUM_BYTES);
+    }
+
+    fn sweep_to(&self, maximum_bytes: u64) {
+        SharedTarget {
+            root: self.target(),
+            maximum_bytes,
+        }
+        .remove_unused_output();
+    }
+
+    fn holds_program(&self, target_name: &str, unit: &str) -> bool {
+        let crate_name = target_name.replace('-', "_");
+        let outputs = [
+            target_name.to_string(),
+            format!("deps/{crate_name}-{unit}"),
+            format!(".fingerprint/program-{unit}"),
+        ];
+        let present = outputs
+            .iter()
+            .filter(|name| self.output(name).exists())
+            .count();
+        assert!(
+            present == 0 || present == outputs.len(),
+            "{target_name} is removed whole"
+        );
+        present > 0
+    }
+
+    fn holds_first(&self) -> bool {
+        self.holds_program(Self::FIRST, Self::FIRST_UNIT)
+    }
+
+    fn holds_second(&self) -> bool {
+        self.holds_program(Self::SECOND, Self::SECOND_UNIT)
+    }
+
+    fn build_both(&self) {
+        self.build(Self::FIRST, Self::FIRST_UNIT);
+        self.wait_for_a_later_time();
+        self.build(Self::SECOND, Self::SECOND_UNIT);
+    }
+
+    fn wait_for_a_later_time(&self) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+impl Drop for SharedTargetFixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.root).ok();
+    }
+}
+
+#[test]
+fn a_program_goes_when_its_build_directory_is_gone() {
+    let fixture = SharedTargetFixture::new("abandoned");
+    fixture.build_both();
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    assert!(!fixture.holds_first());
+    assert!(fixture.holds_second());
+}
+
+#[test]
+fn dependencies_stay_when_the_only_project_that_used_them_is_gone() {
+    let fixture = SharedTargetFixture::new("kept_dependency");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    fixture.sweep();
+    assert!(!fixture.holds_first());
+    assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}
+
+#[test]
+fn dependencies_of_a_gone_project_go_when_they_pass_the_limit() {
+    let fixture = SharedTargetFixture::new("dropped_dependency");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep_to(0);
+    assert!(!fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}
+
+#[test]
+fn a_gone_project_leaves_no_record_once_a_newer_build_covers_its_dependencies() {
+    let fixture = SharedTargetFixture::new("obsolete_record");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    fixture.wait_for_a_later_time();
+    fixture.build_with_dependency(
+        SharedTargetFixture::SECOND,
+        SharedTargetFixture::SECOND_UNIT,
+    );
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    fixture.sweep();
+    let records = fs::read_dir(
+        fixture
+            .target()
+            .join(format!("{}-programs", Language::NAME)),
+    )
+    .expect("the records are readable")
+    .count();
+    assert_eq!(records, 1);
+}
+
+#[test]
+fn past_the_limit_the_program_built_longest_ago_goes() {
+    let fixture = SharedTargetFixture::new("limit");
+    fixture.build_both();
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
+    assert!(!fixture.holds_first());
+    assert!(fixture.holds_second());
+}
+
+#[test]
+fn past_the_limit_a_program_that_a_command_is_building_stays() {
+    let fixture = SharedTargetFixture::new("building");
+    fixture.build_both();
+    let _lock = CrateLock::acquire(&fixture.directory_of(SharedTargetFixture::FIRST), || {
+        panic!("no other build holds the lock")
+    })
+    .expect("the crate locks");
+    fixture.sweep_to(SharedTargetFixture::ONE_PROGRAM_BYTES);
+    assert!(fixture.holds_first());
+}
+
+#[test]
+fn nothing_goes_while_cargo_builds_in_the_target() {
+    let fixture = SharedTargetFixture::new("cargo_lock");
+    fixture.build_both();
+    fixture.delete_project(SharedTargetFixture::FIRST);
+    let cargo_lock = FileLock::try_acquire(&fixture.output(".cargo-lock"))
+        .expect("the lock file opens")
+        .expect("no other process holds the lock");
+    fixture.sweep();
+    assert!(fixture.holds_first());
+    drop(cargo_lock);
+    fixture.sweep();
+    assert!(!fixture.holds_first());
+}
+
+#[test]
+fn old_output_without_a_record_goes_and_new_output_stays() {
+    let fixture = SharedTargetFixture::new("unrecorded");
+    let old = [
+        "app-33333333",
+        "app-33333333.d",
+        "deps/app_33333333-dddddddddddddddd",
+        "deps/libold-eeeeeeeeeeeeeeee.rlib",
+    ];
+    old.iter().for_each(|name| fixture.write_long_ago(name));
+    let new = [
+        "app-44444444",
+        "deps/libnew-ffffffffffffffff.rlib",
+        "incremental/app_44444444-3dw4fop5ncnls",
+    ];
+    for name in new {
+        fixture.write(name);
+    }
+    fixture.write_long_ago("incremental/app_33333333-3dw4fop5ncnls");
+    fixture.sweep();
+    assert!(old.iter().all(|name| !fixture.output(name).exists()));
+    assert!(
+        !fixture
+            .output("incremental/app_33333333-3dw4fop5ncnls")
+            .exists()
+    );
+    assert!(new.iter().all(|name| fixture.output(name).exists()));
+}
+
+#[test]
+fn output_with_a_name_that_no_unit_has_stays() {
+    let fixture = SharedTargetFixture::new("unknown");
+    let unknown = ["CACHEDIR.TAG", "deps/notes.txt", "build/serde/notes.txt"];
+    unknown.iter().for_each(|name| fixture.write_long_ago(name));
+    fixture.sweep();
+    assert!(unknown.iter().all(|name| fixture.output(name).exists()));
+}
+
+#[test]
+fn output_under_a_platform_directory_goes_too() {
+    let fixture = SharedTargetFixture::new("platform");
+    fs::create_dir_all(fixture.target().join("fake-platform/debug/.fingerprint"))
+        .expect("the target is writable");
+    let old = "../fake-platform/debug/deps/libold-eeeeeeeeeeeeeeee.rlib";
+    fixture.write_long_ago(old);
+    fixture.sweep();
+    assert!(!fixture.output(old).exists());
+}
+
+#[test]
+fn a_failed_build_keeps_the_dependencies_that_the_last_build_used() {
+    let fixture = SharedTargetFixture::new("failed");
+    fixture.build_with_dependency(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    let shared = SharedTarget::new(fixture.target());
+    let record = shared
+        .start_record(
+            SharedTargetFixture::PROFILE,
+            SharedTargetFixture::FIRST,
+            &fixture.directory_of(SharedTargetFixture::FIRST),
+        )
+        .expect("the record is writable");
+    shared
+        .finish_record(record, ReportedUnits::Some(BTreeSet::new()))
+        .expect("the record is writable");
+    fixture.sweep();
+    assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
+}

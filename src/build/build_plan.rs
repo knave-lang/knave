@@ -33,6 +33,13 @@ impl BuildPlan {
         }
     }
 
+    pub fn cargo_profile_directory(&self) -> &'static str {
+        match self.profile {
+            BuildProfile::Debug => "debug",
+            BuildProfile::Release => "release",
+        }
+    }
+
     pub fn incremental_flags(&self, user_choice: Option<&OsStr>) -> &'static [&'static str] {
         let incremental = user_choice.map_or(self.profile == BuildProfile::Debug, |choice| {
             choice == Self::INCREMENTAL_ON

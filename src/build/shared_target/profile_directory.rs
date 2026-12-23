@@ -1,0 +1,70 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::build::file_lock::FileLock;
+
+pub struct ProfileDirectory {
+    path: PathBuf,
+}
+
+impl ProfileDirectory {
+    const FINGERPRINTS: &str = ".fingerprint";
+    const FINGERPRINTS_THEN_OUTPUT: [&str; 3] = [Self::FINGERPRINTS, "deps", "build"];
+    const INCREMENTAL_DATA: &str = "incremental";
+    const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
+
+    pub fn under(target: &Path) -> Vec<Self> {
+        let children = Self::entries(target);
+        let platform_profiles = children.iter().flat_map(|child| Self::entries(child));
+        platform_profiles
+            .chain(children.iter().cloned())
+            .filter(|path| path.join(Self::FINGERPRINTS).is_dir())
+            .map(|path| Self { path })
+            .collect()
+    }
+
+    pub fn lock_all(profiles: &[Self]) -> Option<Vec<FileLock>> {
+        profiles
+            .iter()
+            .flat_map(|profile| Self::CARGO_LOCKS.map(|lock| profile.path.join(lock)))
+            .map(|lock| FileLock::try_acquire(&lock).ok().flatten())
+            .collect()
+    }
+
+    pub fn name(&self) -> String {
+        Self::file_name(&self.path)
+    }
+
+    pub fn units(&self) -> Vec<PathBuf> {
+        Self::FINGERPRINTS_THEN_OUTPUT
+            .iter()
+            .flat_map(|directory| Self::entries(&self.path.join(directory)))
+            .collect()
+    }
+
+    pub fn copied_files(&self) -> Vec<PathBuf> {
+        let mut files = Self::entries(&self.path);
+        files.retain(|path| path.is_file());
+        files
+    }
+
+    pub fn incremental_data(&self) -> Vec<PathBuf> {
+        Self::entries(&self.path.join(Self::INCREMENTAL_DATA))
+    }
+
+    pub fn file_name(path: &Path) -> String {
+        path.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    fn entries(directory: &Path) -> Vec<PathBuf> {
+        fs::read_dir(directory)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .collect()
+    }
+}

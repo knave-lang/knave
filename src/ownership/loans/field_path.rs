@@ -1,3 +1,5 @@
+use std::iter;
+
 use super::loan_place::LoanPlace;
 use super::stored_parts::StoredParts;
 use crate::core::ReferenceKind;
@@ -56,14 +58,11 @@ impl FieldPath {
         }
     }
 
-    fn references_around(ty: &Type) -> Vec<ReferenceKind> {
-        let (kind, inner) = match ty {
-            Type::Ref(_, inner) => (ReferenceKind::Shared, inner),
-            Type::Mut(_, inner) => (ReferenceKind::Mutable, inner),
-            _ => return Vec::new(),
-        };
-        let mut around = vec![kind];
-        around.extend(Self::references_around(inner));
-        around
+    fn references_around(ty: &Type) -> impl Iterator<Item = ReferenceKind> + '_ {
+        iter::successors(Some(ty), |ty| Some(ty.referent())).map_while(|ty| match ty {
+            Type::Ref(..) => Some(ReferenceKind::Shared),
+            Type::Mut(..) => Some(ReferenceKind::Mutable),
+            _ => None,
+        })
     }
 }

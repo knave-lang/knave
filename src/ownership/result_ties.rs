@@ -46,7 +46,7 @@ impl CallTies for ResultTies<'_> {
     fn reborrows(&self, callee: &TypedExpr, position: usize) -> bool {
         let declared = (self.definitions.called_definition(callee))
             .and_then(|definition| definition.value.ty.parameters()?.get(position));
-        declared.is_some_and(Type::is_reference)
+        declared.is_some_and(|parameter| self.is_emitted_as_a_reference(parameter))
             || self.program.template_borrows.receives(callee, position)
     }
 
@@ -200,6 +200,16 @@ impl<'p> ResultTies<'p> {
             })
             .map(|(position, _)| position)
             .collect()
+    }
+
+    fn is_emitted_as_a_reference(&self, parameter: &Type) -> bool {
+        let instantiations = &self.program.ownership.single_instantiations;
+        match parameter {
+            Type::Generic(generic) => {
+                (instantiations.type_of(*generic)).is_some_and(|only| only.is_reference())
+            }
+            _ => parameter.is_reference(),
+        }
     }
 
     fn stays_generic(&self, generic: GenericId) -> bool {

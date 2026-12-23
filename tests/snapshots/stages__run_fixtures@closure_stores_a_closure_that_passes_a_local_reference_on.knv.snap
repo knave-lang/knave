@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_stores_a_closure_that_passes_a_local_reference_on.knv
+---
+1
+1

@@ -27,6 +27,12 @@ impl HeldRole {
     }
 }
 
+impl From<HeldValue> for SlotMove {
+    fn from(value: HeldValue) -> Self {
+        value.placement
+    }
+}
+
 impl HeldValue {
     pub fn of(binding: BindingId) -> Self {
         HeldRole::Value.of(binding)

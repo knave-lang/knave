@@ -1,6 +1,8 @@
 use std::cell::OnceCell;
 
 use super::function_flows::FunctionFlows;
+use super::function_links::{FlowSource, PassedFunctions};
+use super::known_flows::KnownFlows;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
@@ -39,6 +41,7 @@ pub struct SignatureLinks<'t, 'p> {
     result: Vec<TypeSlot<'t>>,
     elided: ElidedLifetimes,
     functions: OnceCell<FunctionFlows<'t>>,
+    known: Option<KnownFlows<'t>>,
 }
 
 impl<'t, 'p> SignatureLinks<'t, 'p> {
@@ -49,7 +52,35 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             result: slots.of(signature.result),
             elided: signature.elided,
             functions: OnceCell::new(),
+            known: None,
         }
+    }
+
+    pub fn through(self, passed: &PassedFunctions) -> Self {
+        let known = KnownFlows::of(&self.parameters, passed, self.slots);
+        Self {
+            known: Some(known),
+            ..self
+        }
+    }
+
+    pub fn links_from(&self, source: FlowSource) -> SlotLinks {
+        match source {
+            FlowSource::Argument(position) => self.parameter_links(position),
+            FlowSource::ResultOfFunction(position) => self.function_result_links(position),
+        }
+    }
+
+    fn function_result_links(&self, position: usize) -> SlotLinks {
+        let (Some(known), Some(Type::Function(_, _, result))) =
+            (&self.known, self.parameters.get(position))
+        else {
+            return SlotLinks::everywhere();
+        };
+        let given = self.slots.of(result);
+        (self.result.iter())
+            .map(|target| known.links_from_a_result(&given, target))
+            .fold(SlotLinks::default(), SlotLinks::merged)
     }
 
     pub fn parameter_links(&self, position: usize) -> SlotLinks {
@@ -61,9 +92,12 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         for source in sources {
             for target in &self.result {
                 self.add_links_between(source, target, (sources, &mut links));
+                if let Some(known) = &self.known {
+                    links.extend(known.links(source, target).moves());
+                }
             }
         }
-        if links.is_empty() {
+        if links.is_empty() && self.known.is_none() {
             SlotLinks::everywhere()
         } else {
             links
@@ -132,6 +166,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) if held == kept => {
                 Some(Self::subtree(source, target))
             }
+            _ if self.known.is_some() => None,
             _ => (self.functions())
                 .may_turn(source.origin, target.origin, self.slots)
                 .then(|| Self::scattered(source, target)),
@@ -139,9 +174,8 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
     }
 
     fn functions(&self) -> &FunctionFlows<'t> {
-        self.functions.get_or_init(|| {
-            FunctionFlows::of(&self.parameters, self.slots, &self.slots.hidden_calls())
-        })
+        self.functions
+            .get_or_init(|| FunctionFlows::of(&self.parameters, self.slots))
     }
 
     fn may_be_one(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {

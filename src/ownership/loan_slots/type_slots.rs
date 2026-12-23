@@ -22,14 +22,28 @@ impl<'p> TypeSlots<'p> {
         }
     }
 
-    pub fn hidden_calls(&self) -> HiddenCalls<'p> {
-        HiddenCalls::new(self.program.declarations.types())
+    pub fn given_to_hidden_calls<'t>(&self, parameters: &[&'t Type]) -> Vec<SlotOrigin<'t>> {
+        let calls = HiddenCalls::new(self.program.declarations.types());
+        (parameters.iter())
+            .flat_map(|parameter| calls.arguments_in(parameter))
+            .flat_map(|argument| self.of(argument))
+            .map(|slot| slot.origin)
+            .collect()
     }
 
     pub fn of<'t>(&self, ty: &'t Type) -> Vec<TypeSlot<'t>> {
         let mut slots = Vec::new();
         self.collect(ty, Slot::exact(SlotPath::TOP), &mut slots);
         slots
+    }
+
+    pub fn borrowed_slots(&self, ty: &Type) -> Option<Vec<Slot>> {
+        (self.of(ty).into_iter())
+            .map(|held| match held.origin {
+                SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => Some(held.slot),
+                SlotOrigin::Function(_) | SlotOrigin::Captures => None,
+            })
+            .collect()
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

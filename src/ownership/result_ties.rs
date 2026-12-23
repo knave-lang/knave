@@ -6,7 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::call_ties::CallTies;
 use super::callee_signatures::CalleeSignatures;
 use super::kept_by_result::KeptByResult;
-use super::loan_slots::SlotLinks;
+use super::loan_slots::{FlowSource, PassedFunctions, SlotLinks};
 use super::signature_ties::SignatureTies;
 use super::template_links::TemplateLinks;
 use crate::core::BindingId;
@@ -47,6 +47,15 @@ impl CallTies for ResultTies<'_> {
             }
             _ => Rc::new(self.callees.links(callee, position)),
         }
+    }
+
+    fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.callees.links_through(callee, source, passed)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

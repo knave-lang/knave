@@ -1,0 +1,18 @@
+(type second-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second-of (p)
+  (let-match ((pair a b) p) b))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local s (str "s"))
+  (let (greet (greeter (second-of (unwrap (reduce (map (vec (pair (as-str (str "zz"))
+                                                                  (as-str s)))
+                                                       (fn (p) p))
+                                                  (fn (a b) b))))))
+    (greet)))

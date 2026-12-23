@@ -6,6 +6,7 @@ use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
 
+#[derive(Clone)]
 pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,

@@ -1,5 +1,6 @@
-use super::call_ties::CallTies;
+use super::every_borrow_kept::EveryBorrowKept;
 use super::loan_slots::WantedSlots;
+use super::loans::{BodyWalk, LoanRules, PassedFlows};
 use super::result_source::ResultSource;
 use super::result_ties::ResultTies;
 use crate::core::EarlyDrops;
@@ -7,14 +8,14 @@ use crate::types::{PassedCall, TypedExpr, TypedProgram};
 
 pub struct CallResultSources<'p> {
     program: &'p TypedProgram,
-    ties: ResultTies<'p>,
+    rules: LoanRules<'p>,
 }
 
 impl<'p> CallResultSources<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            ties: ResultTies::new(program),
+            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
         }
     }
 
@@ -24,13 +25,17 @@ impl<'p> CallResultSources<'p> {
         wanted: &WantedSlots,
     ) -> Option<Vec<ResultSource<'e>>> {
         let call = PassedCall::of(call)?;
-        let ties = self.ties.of(call)?;
+        let ties = self.rules.ties().of(call)?;
+        let flows = PassedFlows::of(call, &BodyWalk::new(&self.rules));
         let sources = (call.arguments)
             .iter()
             .enumerate()
             .filter_map(|(position, argument)| {
                 let tie = ties.tie_at(position)?;
-                let passed = wanted.reaching(&self.ties.links(call.callee, position));
+                let passed = match &flows {
+                    Some(flows) => wanted.reaching(&flows.links(position)),
+                    None => wanted.reaching(&self.rules.ties().links(call.callee, position)),
+                };
                 let kept = (argument, passed);
                 (!kept.1.is_empty()).then(|| ResultSource::kept_by_call(tie, kept, self.program))
             })

@@ -2,6 +2,8 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
+use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -18,7 +20,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
-        Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+        let tied = self.site.tied_call();
+        let flows = tied.and_then(|call| PassedFlows::of(call, &*self.walk));
+        let kept = (self.site).result_holdings((called.held, passed), flows.as_ref());
+        let captured = flows.map_or_else(Holdings::default, |flows| {
+            flows.captured(&mut self.walk.builder().lender(called.end))
+        });
+        Walked::holding(called.end, kept.merged(captured))
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {

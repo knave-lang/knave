@@ -8,6 +8,7 @@ use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::lambda_bodies::LambdaBodies;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
@@ -262,6 +263,16 @@ impl<'w> BodyWalk<'w> {
     }
 }
 
+impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
+    fn rules(&self) -> &'w LoanRules<'w> {
+        self.rules
+    }
+
+    fn facts(&self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        Self::new(self.rules).walk(lambda)
+    }
+}
+
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
@@ -285,10 +296,6 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),
             })
-    }
-
-    fn rules(&self) -> &'w LoanRules<'w> {
-        self.rules
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

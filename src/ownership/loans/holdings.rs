@@ -117,8 +117,14 @@ impl From<CaptureLoans> for Holdings {
 
 impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
+        Self::from((Slot::TOP, loan))
+    }
+}
+
+impl From<(Slot, LoanId)> for Holdings {
+    fn from(slotted: (Slot, LoanId)) -> Self {
         Self {
-            loans: iter::once((Slot::TOP, loan)).collect(),
+            loans: iter::once(slotted).collect(),
             captures: CaptureSets::default(),
             values: SortedSet::default(),
         }

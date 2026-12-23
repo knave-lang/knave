@@ -1,7 +1,10 @@
+use std::rc::Rc;
+
 use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
+use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
@@ -66,14 +69,21 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+    pub fn result_holdings(
+        &self,
+        (called, passed): (Holdings, Vec<PassedHoldings>),
+        flows: Option<&PassedFlows<'_>>,
+    ) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
         let held = passed
             .into_iter()
             .enumerate()
-            .filter_map(|(position, passed)| self.kept_by_result(position, passed))
+            .filter_map(|(position, passed)| {
+                let held = self.held_by_result(position, passed)?;
+                Some(held.moved(&self.links(position, flows)))
+            })
             .fold(traced, Holdings::merged);
         if self.result_keeps_closures {
             let captured = called.narrowed(KeptCaptures::ResultCaptures);
@@ -83,17 +93,28 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    fn kept_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
+    fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
         let held = match self.tie_at(position)? {
             PositionTie::HeldBeneath => passed.beneath(),
             PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),
             PositionTie::Lent | PositionTie::Held => passed.all(),
         };
-        if held.is_empty() {
-            return None;
+        (!held.is_empty()).then_some(held)
+    }
+
+    fn links(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> Rc<SlotLinks> {
+        match flows {
+            Some(flows) => Rc::new(flows.links(position)),
+            None => self.rules.ties().links(self.callee, position),
         }
-        let links = self.rules.ties().links(self.callee, position);
-        Some(held.moved(&links))
+    }
+
+    pub fn tied_call(&self) -> Option<PassedCall<'c>> {
+        self.ties.as_ref()?;
+        Some(PassedCall {
+            callee: self.callee,
+            arguments: self.arguments,
+        })
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {

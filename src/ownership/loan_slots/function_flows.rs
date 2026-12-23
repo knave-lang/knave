@@ -1,4 +1,3 @@
-use super::hidden_calls::HiddenCalls;
 use super::slot_origin::SlotOrigin;
 use super::type_slots::TypeSlots;
 use crate::types::Type;
@@ -9,27 +8,22 @@ pub struct FunctionFlows<'t> {
 }
 
 #[derive(Default)]
-struct FunctionFlow<'t> {
+pub struct FunctionFlow<'t> {
     taken: Vec<SlotOrigin<'t>>,
     given: Vec<SlotOrigin<'t>>,
 }
 
 impl<'t> FunctionFlows<'t> {
-    pub fn of(parameters: &[&'t Type], slots: TypeSlots<'_>, hidden: &HiddenCalls<'_>) -> Self {
+    pub fn of(parameters: &[&'t Type], slots: TypeSlots<'_>) -> Self {
         let functions = (parameters.iter())
             .filter(|parameter| parameter.holds_function())
             .flat_map(|parameter| slots.of(parameter))
             .filter(|slot| matches!(slot.origin, SlotOrigin::Function(_)))
             .map(|slot| FunctionFlow::of(slot.origin, slots))
             .collect();
-        let given_to_hidden_calls = (parameters.iter())
-            .flat_map(|parameter| hidden.arguments_in(parameter))
-            .flat_map(|argument| slots.of(argument))
-            .map(|slot| slot.origin)
-            .collect();
         Self {
             functions,
-            given_to_hidden_calls,
+            given_to_hidden_calls: slots.given_to_hidden_calls(parameters),
         }
     }
 
@@ -72,10 +66,18 @@ impl<'t> FunctionFlows<'t> {
 }
 
 impl<'t> FunctionFlow<'t> {
-    fn of(function: SlotOrigin<'t>, slots: TypeSlots<'_>) -> Self {
+    pub fn of(function: SlotOrigin<'t>, slots: TypeSlots<'_>) -> Self {
         let mut flow = Self::default();
         flow.give(function, slots);
         flow
+    }
+
+    pub fn taken(&self) -> &[SlotOrigin<'t>] {
+        &self.taken
+    }
+
+    pub fn given(&self) -> &[SlotOrigin<'t>] {
+        &self.given
     }
 
     fn give(&mut self, origin: SlotOrigin<'t>, slots: TypeSlots<'_>) {

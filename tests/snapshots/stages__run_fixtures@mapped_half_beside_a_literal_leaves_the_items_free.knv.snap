@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mapped_half_beside_a_literal_leaves_the_items_free.knv
+---
+literalac

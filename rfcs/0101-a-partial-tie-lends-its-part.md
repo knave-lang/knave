@@ -128,7 +128,7 @@ The prototype replaced `LoanDepth` with a slot, and changed both checks to use t
   | `L0404`, a mistake in the probe | 2 | unchanged |
 
 - **The 2 newly rejected programs** are the unmapped cases: a pair inside `(some (some p))`, and a pair in a field of a struct with written lifetimes. The build must map both before it merges.
-- **The 13 unchanged `L0518`** include 4 more false errors, by compiling the emitted Rust with the change added. 3 are the unmapped struct fields and nested patterns, which the build maps. The fourth passes a pair through an iterator, whose slots stay unknown.
+- **The 13 unchanged `L0518`** include 4 more false errors, by compiling the emitted Rust with the change added. 3 are the unmapped struct fields and nested patterns, which the build maps. The fourth passes a pair through an iterator. Decision rm-53e3 adds that case to the build.
 - **The 6 that still reach rustc** are 1 pair in a field of a generic struct, which the build must map, and the 5 that "What stays out" lists.
 - **Fixtures.** `knave emit` printed the same text for all 1497 top-level fixtures of `run`, `emit` and `corpus`. `knave check` printed the same text for 3080 of the 3081 of `check`, `loans`, `run`, `emit`, `text`, `lint`, `agree` and `corpus`. The other is `helper_result_keeps_part_of_its_argument.knv`: its error on `y` now names `part`, which borrows `y` and is used first after the change, and no longer `whole`.
 - **Tests.** The 317 unit tests under `ownership::` pass, and `cargo xtask agree` exits 0 on seeds 0 to 19. The heavy fixture tests did not run.
@@ -139,8 +139,11 @@ The prototype replaced `LoanDepth` with a slot, and changed both checks to use t
 1. Replace `LoanDepth` with a slot type, and have `HeldValue` and `Holdings` move loans between slots.
 2. Add one object that links the slots of two types, and make both checks read it. Remove `TiedParts`.
 3. Keep the declared type of each inline `rust` template, because `(vec ...)` expands to one. Keep it apart from `InlineTemplates::scheme`, whose absence other passes rely on: filling it changed the emitted Rust of 13 fixtures in the prototype.
-4. Map every variant payload, struct field and nested pattern. Give a struct with written lifetimes one slot per lifetime. Only a closure, an iterator and a trait object keep an unknown slot, because their types do not show what they hold.
+4. Map every variant payload, struct field and nested pattern. Give a struct with written lifetimes one slot per lifetime. What a closure, an iterator or a trait object itself keeps has an unknown slot, because its type does not show what it holds. The items of an iterator have slots, because its type names the item.
 5. Add loans fixtures for each program that reports, with its accepted twin in which the other half changes. Cover the pair written in the call, in a `local`, from an `if`, from a `loop`, inside an `option`, behind a `ref`, in a `vec`, and through a second function that swaps the halves. Add the same twins for the template, for the pattern, and for `L0520` and `L0510`.
+6. Follow the parts through a function that a call takes, such as the closure of `map`. The callee's declared type, `(fn ((iterator a) (fn-mut (a) b)) (iterator b))`, says that an item goes through the closure. The closure's body, or the signature of a named function, says where each part of the item goes. The build joins the two, and names no prelude function. A borrow that the closure takes from a capture and returns lends the captured place. A function that does not show its parts counts as linking every part to every part of what it returns.
+
+The project owner added step 6 on 2026-12-23 (decision rm-53e3, option `follow-map`). Without it, `(second-of (at (collect (map ps (fn (p) p))) 0))` lent both halves, so the check refused a change to the other half, which `main` accepts.
 
 Build item rm-43b8 covers this work.
 
@@ -148,7 +151,7 @@ Build item rm-43b8 covers this work.
 
 Both sentences are in Ownership.
 
-- **"Loans".** The build removes "A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument." The rule of option A replaces it: such a result lends that part of the argument.
+- **"Loans".** The build removes "A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument." The rule of option A replaces it: such a result lends that part of the argument. The build also says when a value lends whole, and when a function passed to a call keeps the parts apart.
 - **"Modes".** The build removes "Likewise, an argument is not checked when the callee's signature ties the result to only part of the parameter's type, as a result of `(ref 'b str)` does for a parameter of type `(pair (ref 'a str) (ref 'b str))`." The words "for now" are not in this sentence. In its place, the build says that only the tied part of the argument is checked.
 
 ### What stays out

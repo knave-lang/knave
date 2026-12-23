@@ -1,5 +1,6 @@
 use super::loan_slots::{
-    CompilerSignature, ElidedLifetimes, Signature, SignatureLinks, SlotLinks, TypeSlots,
+    CompilerSignature, ElidedLifetimes, FlowSource, PassedFunctions, Signature, SignatureLinks,
+    SlotLinks, TypeSlots,
 };
 use crate::types::{
     DefinitionTable, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
@@ -9,6 +10,7 @@ use crate::types::{
 pub struct CalleeSignatures<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
+    slots: TypeSlots<'p>,
 }
 
 impl<'p> CalleeSignatures<'p> {
@@ -16,16 +18,36 @@ impl<'p> CalleeSignatures<'p> {
         Self {
             program,
             definitions: DefinitionTable::of(program),
+            slots: TypeSlots::new(program),
         }
     }
 
     pub fn links(&self, callee: &TypedExpr, position: usize) -> SlotLinks {
         if let Some(known) = self.compiler_signature(callee) {
-            return self.links_of(&known.signature(), position);
+            return self.resolved(&known.signature()).parameter_links(position);
         }
+        self.merged_links(callee, |signature| signature.parameter_links(position))
+    }
+
+    pub fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.merged_links(callee, |signature| {
+            signature.through(passed).links_from(source)
+        })
+    }
+
+    fn merged_links(
+        &self,
+        callee: &TypedExpr,
+        read: impl Fn(SignatureLinks<'_, 'p>) -> SlotLinks,
+    ) -> SlotLinks {
         self.signatures(callee)
             .iter()
-            .map(|signature| self.links_of(signature, position))
+            .map(|signature| read(self.resolved(signature)))
             .reduce(SlotLinks::merged)
             .unwrap_or_else(SlotLinks::everywhere)
     }
@@ -39,8 +61,8 @@ impl<'p> CalleeSignatures<'p> {
         Some((definition, definition.value.lambda_value()?))
     }
 
-    fn links_of(&self, signature: &Signature, position: usize) -> SlotLinks {
-        SignatureLinks::new(signature, TypeSlots::new(self.program)).parameter_links(position)
+    fn resolved<'s>(&self, signature: &Signature<'s>) -> SignatureLinks<'s, 'p> {
+        SignatureLinks::new(signature, self.slots)
     }
 
     fn compiler_signature(&self, callee: &TypedExpr) -> Option<CompilerSignature> {

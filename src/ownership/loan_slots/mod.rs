@@ -1,7 +1,9 @@
 mod compiler_signature;
 mod field_reads;
 mod function_flows;
+mod function_links;
 mod hidden_calls;
+mod known_flows;
 mod part_links;
 mod pattern_links;
 mod place_links;
@@ -18,6 +20,7 @@ mod wanted_slots;
 
 pub use compiler_signature::CompilerSignature;
 pub use field_reads::FieldReads;
+pub use function_links::{FlowSource, FunctionLinks, PassedFunctions};
 pub use part_links::PartLinks;
 pub use pattern_links::PatternLinks;
 pub use place_links::PlaceLinks;

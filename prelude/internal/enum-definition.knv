@@ -22,15 +22,12 @@
     (declare-variants (head-name head) variants)
     (check-no-late-rust variants)
     (check-enum-clause (rust-clause-of forms))
-    (note-cases (head-name head) variants)
+    (local cases (map-list variants variant-form))
+    (add-module-note (noted-cases-key (head-name head))
+                     (prepend (head-name head) cases))
     (concat (list (quote enum) head)
             (rust-clause-of forms)
-            (map-list variants variant-form))))
-
-(def note-cases
-  (fn (enum-name variants)
-    (add-module-note (noted-cases-key enum-name)
-                     (prepend enum-name variants))))
+            cases)))
 
 (def noted-cases-key
   (fn (enum-name) (symbol enum-name "cases-of-" enum-name)))

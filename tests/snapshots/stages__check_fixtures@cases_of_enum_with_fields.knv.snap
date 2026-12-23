@@ -3,26 +3,112 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/cases_of_enum_with_fields.knv
 ---
-error[L0377]: `cases` cannot list `shape`, because its case `circle` carries fields
-  --> check/cases_of_enum_with_fields.knv:14:24
+error[L0377]: `cases` cannot list `token`, because its case `held` carries fields
+  --> check/cases_of_enum_with_fields.knv:46:1
    |
- 3 |   (circle float)
+42 |                 (held int))
+   |                  ---- this case carries fields
+...
+46 | (two-of-one-name token count-own-token)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this enum has a case with fields
+   |
+   = help: write the `token` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `shape`, because its case `circle` carries fields
+  --> check/cases_of_enum_with_fields.knv:57:24
+   |
+ 6 |   (circle float)
    |    ------ this case carries fields
 ...
-14 |   (println (len (cases shape)))
+57 |   (println (len (cases shape)))
    |                        ^^^^^ this enum has a case with fields
    |
    = help: write the `shape` values you need by hand, as the items of a `vec`
    = note: run `knave doc L0377` for an explanation
 
 error[L0377]: `cases` cannot list `lamp`, because its case `dimmed` carries fields
-  --> check/cases_of_enum_with_fields.knv:15:24
+  --> check/cases_of_enum_with_fields.knv:58:24
    |
- 9 |               (dimmed int))))
+12 |               (dimmed int))))
    |                ------ this case carries fields
 ...
-15 |   (println (len (cases lamp))))
+58 |   (println (len (cases lamp)))
    |                        ^^^^ this enum has a case with fields
    |
    = help: write the `lamp` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `wrap`, because its case `wrap` carries fields
+  --> check/cases_of_enum_with_fields.knv:59:24
+   |
+18 |   (wrap a))
+   |    ---- this case carries fields
+...
+59 |   (println (len (cases wrap)))
+   |                        ^^^^ this enum has a case with fields
+   |
+   = help: write the `wrap` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `pair`, because its case `pair` carries fields
+  --> check/cases_of_enum_with_fields.knv:60:24
+   |
+60 |   (println (len (cases pair)))
+   |                        ^^^^ this enum has a case with fields
+   |
+  ::: prelude/pair.knv:11:4
+   |
+11 |   (pair a b))
+   |    ---- this case carries fields
+   |
+   = help: write the `pair` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `box-of`, because its case `held` carries fields
+  --> check/cases_of_enum_with_fields.knv:61:24
+   |
+25 |                 (held int)))))
+   |                  ---- this case carries fields
+...
+61 |   (println (len (cases box-of)))
+   |                        ^^^^^^ this enum has a case with fields
+   |
+   = help: write the `box-of` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `shelf`, because its case `held` carries fields
+  --> check/cases_of_enum_with_fields.knv:62:24
+   |
+33 |               (defenum (unquote name) (held int)))))
+   |                                        ---- this case carries fields
+...
+62 |   (println (len (cases shelf)))
+   |                        ^^^^^ this enum has a case with fields
+   |
+   = help: write the `shelf` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `token`, because its case `held` carries fields
+  --> check/cases_of_enum_with_fields.knv:63:24
+   |
+39 |               (defenum (unquote name) (held string))
+   |                                        ---- this case carries fields
+...
+63 |   (println (len (cases token)))
+   |                        ^^^^^ this enum has a case with fields
+   |
+   = help: write the `token` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation
+
+error[L0377]: `cases` cannot list `ticket`, because its case `held` carries fields
+  --> check/cases_of_enum_with_fields.knv:64:24
+   |
+54 | (expands-once ticket)
+   | --------------------- this case carries fields
+...
+64 |   (println (len (cases ticket))))
+   |                        ^^^^^^ this enum has a case with fields
+   |
+   = help: write the `ticket` values you need by hand, as the items of a `vec`
    = note: run `knave doc L0377` for an explanation

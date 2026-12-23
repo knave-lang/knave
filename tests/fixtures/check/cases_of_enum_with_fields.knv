@@ -1,3 +1,6 @@
+(use code add-module-note current-module empty? fail
+          module-notes rest)
+
 (defenum shape
   square
   (circle float)
@@ -10,6 +13,52 @@
 
 (defswitch lamp)
 
+(defenum (wrap a)
+  empty
+  (wrap a))
+
+(defmacro two-enums (first-name second-name)
+  (template (do
+              (defenum (unquote first-name) (held string))
+              (defenum (unquote second-name)
+                bare
+                (held int)))))
+
+(two-enums crate-of box-of)
+
+(defmacro after-a-call (name)
+  (template (do
+              (defn held (count) (+ count 1))
+              (def held-count (held 1))
+              (defenum (unquote name) (held int)))))
+
+(after-a-call shelf)
+
+(defmacro two-of-one-name (name count-own)
+  (template (do
+              (defenum (unquote name) (held string))
+              (defenum token
+                off
+                (held int))
+              (defn (unquote count-own) ()
+                (len (cases token))))))
+
+(two-of-one-name token count-own-token)
+
+(defmacro expands-once (name)
+  (add-module-note (quote expanded) name)
+  (if (empty? (rest (module-notes (current-module) (quote expanded))))
+    (template (defenum (unquote name) (held int)))
+    (fail "expanded twice" name)))
+
+(expands-once ticket)
+
 (defn main ()
   (println (len (cases shape)))
-  (println (len (cases lamp))))
+  (println (len (cases lamp)))
+  (println (len (cases wrap)))
+  (println (len (cases pair)))
+  (println (len (cases box-of)))
+  (println (len (cases shelf)))
+  (println (len (cases token)))
+  (println (len (cases ticket))))

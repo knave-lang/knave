@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_literal_result_beside_call_in_caller.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_literal_result_beside_call_in_caller.knv:8:20
+  |
+8 | (defn go (x) (size x))
+  |                    ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `a` and with `int`
+  = help: give `size` a type parameter with a `type` signature, such as `(type size (where ((a partial-eq number) (b number)) (fn (a) b)))`, so that each use takes its own type
+  = note: run `knave doc L0401` for an explanation

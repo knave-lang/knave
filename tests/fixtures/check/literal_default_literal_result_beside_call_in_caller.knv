@@ -1,0 +1,16 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn seven () 7)
+
+(type go
+  (where ((a number)) (fn (a) u8)))
+
+(defn go (x) (size x))
+
+(defn either (x)
+  (if (= x 1) (size x) (seven)))
+
+(defn main ()
+  (println (go 5))
+  (println (the u16 (size 5)))
+  (println (either 6)))

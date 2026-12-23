@@ -51,9 +51,8 @@ impl<'w> ArgumentValues<'w> {
             .zip(held)
             .map(
                 |(argument, held)| match argument.layers_collapsed_onto_a_shared_reference() {
-                    Some(layers) => {
-                        ChangedHoldings::new(held, changes).by(CollapsedOntoOneReference { layers })
-                    }
+                    Some(references) => ChangedHoldings::new(held, changes)
+                        .by(CollapsedOntoOneReference { references }),
                     None => held,
                 },
             )

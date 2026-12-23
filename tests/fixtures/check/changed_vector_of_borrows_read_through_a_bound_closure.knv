@@ -53,10 +53,20 @@
     (push! items (some "b"))
     (println (len texts) (len items))))
 
+(defn through-a-closure-that-returns-its-item ()
+  (let (items (vec "a")
+        same (fn ((item (ref (ref str)))) item)
+        texts (the (vec (ref str))
+                   (collect (map items
+                              (fn (item) (deref (same item)))))))
+    (push! items "b")
+    (println (len texts) (len items))))
+
 (defn main ()
   (through-a-lambda)
   (passed-directly)
   (without-a-written-type)
   (bound-inside-the-callback)
   (through-a-field)
-  (through-an-option))
+  (through-an-option)
+  (through-a-closure-that-returns-its-item))

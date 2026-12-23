@@ -31,7 +31,7 @@ pub enum AbsentGenerics {
 impl LayerChange for ReturnedFrom<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         self.returned(layer, shapes)
-            .unwrap_or_else(|| self.unnamed(layer.without_shape()))
+            .unwrap_or_else(|| self.unnamed(LoanLayer::from(layer.depths())))
     }
 }
 
@@ -49,7 +49,7 @@ impl ReturnedFrom<'_> {
                 let named = shapes.layer_of(shapes.of_type(self.result, &lent));
                 match named {
                     Some(named) => returned.push(named),
-                    None => returned.extend(self.unnamed(layer.without_shape())),
+                    None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
                 }
             }
             for (generic, shape) in absorbed.generics() {
@@ -57,7 +57,7 @@ impl ReturnedFrom<'_> {
                 match shapes.layer_of(shapes.of_type(self.result, &lent)) {
                     Some(named) => returned.push(named),
                     None if self.absent == AbsentGenerics::Dropped => {}
-                    None => returned.extend(self.unnamed(layer.without_shape())),
+                    None => returned.extend(self.unnamed(LoanLayer::from(layer.depths()))),
                 }
             }
         }

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_read_after_a_change_under_another_lifetime.knv
+---
+33
+name2
+3
+72

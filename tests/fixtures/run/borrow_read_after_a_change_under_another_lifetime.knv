@@ -1,0 +1,39 @@
+(struct view (text (ref str)))
+
+(struct point (x int))
+
+(struct (tagged 'a 'b)
+        (tag (ref 'a str))
+        (seen view)
+        (name (ref 'b str)))
+
+(struct (placed 'a 'b)
+        (tag (ref 'a str))
+        (at (ref 'b point)))
+
+(defn name-beside-a-changed-view ()
+  (let (own (vec (str "own"))
+        built (new tagged
+                (tag "tag")
+                (seen (new view (text (as-str (at own 0)))))
+                (name "name"))
+        name (:name built))
+    (println (len (:text (:seen built)))
+             (len (:tag built)))
+    (push! own (str "more"))
+    (println name (len own))))
+
+(defn point-beside-a-changed-tag ()
+  (let (own (vec (str "own"))
+        origin (new point (x 7))
+        built (new placed
+                (tag (as-str (at own 0)))
+                (at (ref origin)))
+        place (:at built))
+    (println (len (:tag built)))
+    (push! own (str "more"))
+    (println (:x place) (len own))))
+
+(defn main ()
+  (name-beside-a-changed-view)
+  (point-beside-a-changed-tag))

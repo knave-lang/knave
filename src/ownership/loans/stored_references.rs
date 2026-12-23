@@ -37,6 +37,27 @@ impl<'p> StoredReferences<'p> {
         }
     }
 
+    pub fn absent_from(&self, read: &TypedExpr) -> usize {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &read.kind else {
+            return 0;
+        };
+        self.program
+            .declarations
+            .types()
+            .structs()
+            .behind(&owner.ty)
+            .and_then(|found| {
+                found
+                    .definition
+                    .instantiated_field(&label.name, found.arguments)
+            })
+            .filter(Type::is_reference)
+            .map_or(0, |stored| {
+                let typed = read.ty.reference_depth();
+                typed.saturating_sub(stored.reference_depth())
+            })
+    }
+
     pub fn part_read_by(&self, read: &TypedExpr) -> Option<DeclaredPart<'p>> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &read.kind else {
             return None;

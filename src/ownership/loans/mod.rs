@@ -24,7 +24,6 @@ mod depth_set;
 mod escaped_temporaries;
 mod escaping_loans;
 mod expression_walk;
-mod fitted_shape;
 mod followed_calls;
 mod function_reads;
 mod held_value;

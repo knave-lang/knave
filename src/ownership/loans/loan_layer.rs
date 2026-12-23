@@ -6,6 +6,7 @@ use super::shape_id::ShapeId;
 pub struct LoanLayer {
     depths: DepthSet,
     shape: Option<ShapedLayer>,
+    absent_references: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -18,12 +19,14 @@ impl LoanLayer {
     pub const TOP: Self = Self {
         depths: DepthSet::TOP,
         shape: None,
+        absent_references: 0,
     };
 
     pub fn shaped(shape: ShapeId, depths: DepthSet) -> Self {
         Self {
             depths,
             shape: Some(ShapedLayer { shape, offset: 0 }),
+            absent_references: 0,
         }
     }
 
@@ -39,11 +42,16 @@ impl LoanLayer {
         self.shape.map_or(0, |shaped| shaped.offset)
     }
 
-    pub fn without_shape(self) -> Self {
+    pub fn of_a_value_without(self, absent_references: usize) -> Self {
         Self {
-            shape: None,
+            absent_references,
             ..self
         }
+    }
+
+    pub fn collapsed(self, references: usize) -> Option<Self> {
+        let present = references.saturating_sub(self.absent_references);
+        (0..present).try_fold(self.of_a_value_without(0), |layer, _| layer.shifted(-1))
     }
 
     pub fn shifted(self, offset: isize) -> Option<Self> {
@@ -55,7 +63,11 @@ impl LoanLayer {
                 ..shaped
             })
             .filter(|shaped| shaped.offset.unsigned_abs() < LoanDepth::LAYERS);
-        (!depths.is_empty()).then_some(Self { depths, shape })
+        (!depths.is_empty()).then_some(Self {
+            depths,
+            shape,
+            ..self
+        })
     }
 }
 
@@ -70,6 +82,7 @@ impl From<DepthSet> for LoanLayer {
         Self {
             depths,
             shape: None,
+            absent_references: 0,
         }
     }
 }
@@ -88,6 +101,16 @@ mod tests {
             LoanLayer::TOP.shifted(1),
             Some(LoanLayer::from(LoanDepth::at(1)))
         );
+    }
+
+    #[test]
+    fn a_collapse_drops_only_the_references_that_the_value_has() {
+        let second = LoanLayer::from(LoanDepth::at(1));
+        assert_eq!(second.collapsed(1), Some(LoanLayer::TOP));
+        assert_eq!(second.collapsed(2), None);
+        let without_one = second.of_a_value_without(1);
+        assert_eq!(without_one.collapsed(2), Some(LoanLayer::TOP));
+        assert_eq!(without_one.collapsed(1), Some(second));
     }
 
     #[test]

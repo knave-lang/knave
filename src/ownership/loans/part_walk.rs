@@ -63,9 +63,14 @@ impl<'c, 'w> PartWalk<'c, 'w> {
     }
 
     pub fn read(&mut self, field: &'w TypedExpr, owner: Holdings) -> Holdings {
-        match self.walk.rules().stored_references().part_read_by(field) {
+        let references = self.walk.rules().stored_references();
+        match references.part_read_by(field) {
             Some(part) => {
-                ChangedHoldings::new(owner, self.walk.builder().changes()).by(ReadFrom { part })
+                let change = ReadFrom {
+                    part,
+                    absent_references: references.absent_from(field),
+                };
+                ChangedHoldings::new(owner, self.walk.builder().changes()).by(change)
             }
             None => owner,
         }

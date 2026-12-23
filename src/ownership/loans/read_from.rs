@@ -6,26 +6,29 @@ use super::loan_shapes::LoanShapes;
 
 pub struct ReadFrom<'w> {
     pub part: DeclaredPart<'w>,
+    pub absent_references: usize,
 }
 
 impl LayerChange for ReadFrom<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        let Some(shape) = shapes.shape_of(layer) else {
-            return vec![layer];
-        };
-        let Some(read) = self.read_out_of(&shape, shapes) else {
-            return vec![layer];
-        };
-        let offset = layer.offset();
-        shapes
-            .layer_of(read)
-            .and_then(|read| read.shifted(offset))
+        self.read(layer, shapes)
+            .map(|read| read.of_a_value_without(self.absent_references))
             .into_iter()
             .collect()
     }
 }
 
 impl ReadFrom<'_> {
+    fn read(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Option<LoanLayer> {
+        let read = shapes
+            .shape_of(layer)
+            .and_then(|shape| self.read_out_of(&shape, shapes));
+        match read {
+            Some(read) => shapes.layer_of(read)?.shifted(layer.offset()),
+            None => Some(layer),
+        }
+    }
+
     fn read_out_of(&self, shape: &LoanShape, shapes: &LoanShapes<'_>) -> Option<LoanShape> {
         match shape {
             LoanShape::Free => None,

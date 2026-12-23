@@ -5,7 +5,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::declared_parts::{DeclaredPart, DeclaredParts};
 use super::depth_set::DepthSet;
-use super::fitted_shape::FittedShape;
 use super::lent_lifetimes::LentLifetimes;
 use super::lent_positions::LentPositions;
 use super::loan_depth::LoanDepth;
@@ -82,8 +81,7 @@ impl<'p> LoanShapes<'p> {
 
     pub fn located(&self, layer: LoanLayer, ty: &Type) -> Option<Vec<LoanShape>> {
         if let Some(shape) = self.shape_of(layer) {
-            let shifted = shape.as_ref().clone().shifted(layer.offset())?;
-            return Some(vec![FittedShape::new(self.parts()).to(ty, shifted)]);
+            return Some(vec![shape.as_ref().clone().shifted(layer.offset())?]);
         }
         layer
             .depths()

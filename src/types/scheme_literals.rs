@@ -10,7 +10,7 @@ use super::unifier::{LiteralKind, Unifier};
 pub struct SchemeLiterals {
     kinds: FxHashMap<GenericId, LiteralKind>,
     instances: Vec<(GenericId, TypeVar)>,
-    numbers: Vec<TypeVar>,
+    numbers: Vec<(TypeVar, LiteralKind)>,
     open_uses: Vec<OpenUse>,
 }
 
@@ -38,9 +38,9 @@ impl SchemeLiterals {
         instance
     }
 
-    pub(super) fn record_number(&mut self, number: &Type) {
+    pub(super) fn record_number(&mut self, number: &Type, kind: LiteralKind) {
         if let Type::Var(var) = number {
-            self.numbers.push(*var);
+            self.numbers.push((*var, kind));
         }
     }
 
@@ -51,9 +51,11 @@ impl SchemeLiterals {
             return;
         }
         let mut open_uses = Self::uses_by_open_type(instances, unifier);
-        for number in numbers {
-            if let Type::Var(open) = unifier.shallow(&Type::Var(number)) {
-                open_uses.remove(&open);
+        for (number, kind) in numbers {
+            if let Type::Var(open) = unifier.shallow(&Type::Var(number))
+                && let Some(open_use) = open_uses.get_mut(&open)
+            {
+                open_use.meet_number(kind);
             }
         }
         self.open_uses = open_uses.into_values().collect();
@@ -119,6 +121,15 @@ mod tests {
             self.literals.settle_open_uses(&self.unifier);
             !self.literals.open_uses().is_empty()
         }
+
+        fn number_met_by_a_use_of(kind: LiteralKind) -> Option<LiteralKind> {
+            let mut fixture = Self::new();
+            let number = fixture.unifier.fresh_literal(kind);
+            fixture.literals.record_number(&number, kind);
+            fixture.use_literal_as(&number);
+            fixture.literals.settle_open_uses(&fixture.unifier);
+            fixture.literals.open_uses()[0].number()
+        }
     }
 
     #[test]
@@ -137,11 +148,12 @@ mod tests {
     }
 
     #[test]
-    fn a_use_that_meets_a_number_decides_the_literal() {
-        let mut fixture = SchemeLiteralsFixture::new();
-        let number = fixture.unifier.fresh_literal(LiteralKind::Integer);
-        fixture.literals.record_number(&number);
-        fixture.use_literal_as(&number);
-        assert!(!fixture.leaves_literal_open());
+    fn an_open_use_keeps_the_kind_of_the_number_it_meets() {
+        for kind in [LiteralKind::Integer, LiteralKind::Float] {
+            assert_eq!(
+                SchemeLiteralsFixture::number_met_by_a_use_of(kind),
+                Some(kind)
+            );
+        }
     }
 }

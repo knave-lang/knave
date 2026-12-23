@@ -3379,6 +3379,17 @@ fn repl_suggests_a_type_that_the_numbers_of_an_earlier_uncalled_caller_fit() {
 }
 
 #[test]
+fn repl_suggests_one_type_for_a_float_parameter_that_an_integer_reaches() {
+    let sandbox = Sandbox::admitted("repl_literal_default_float_beside_integer");
+    let repl = sandbox.compiler_reading(
+        "(defn half (x) (+ x 1.5))\n\
+         (defn main () (println (count (map (iter (the (vec f32) (vec 3.0 7.0))) half))) (println (half 5)))\n",
+        &["repl"],
+    );
+    insta::assert_snapshot!(repl.stderr());
+}
+
+#[test]
 fn repl_warns_at_a_macro_from_an_earlier_input_that_hides_a_kernel_type() {
     let sandbox = Sandbox::admitted("repl_kernel_type_macro");
     let repl = sandbox.compiler_reading(

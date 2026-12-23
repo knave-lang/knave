@@ -18,6 +18,10 @@ impl<'a> LiteralBounds<'a> {
         Scheme { params, ..scheme }
     }
 
+    pub(super) fn accept(&self, generic: GenericId, default: PrimitiveType) -> bool {
+        (self.program.literal_kind(generic)).is_some_and(|literal| literal.accepts(default))
+    }
+
     fn bounded(&self, param: &GenericParam) -> GenericParam {
         let mut bounded = param.clone();
         let literal_bound = self.bound_of(param.id).filter(|bound| {

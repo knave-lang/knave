@@ -48,12 +48,11 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
     }
 
     fn may_stay_generic(&self, generic: GenericId) -> bool {
-        if self.is_a_whole_parameter(generic) {
-            return true;
-        }
-        let needs_type_parameter =
-            self.a_parameter_mentions(generic) || self.uses.disagree(generic);
-        needs_type_parameter && self.every_use_decides(generic)
+        self.needs_type_parameter(generic) && self.every_open_use_fits(generic)
+    }
+
+    fn needs_type_parameter(&self, generic: GenericId) -> bool {
+        self.a_parameter_mentions(generic) || self.uses.disagree(generic)
     }
 
     fn body_accepts(&self, literal: GenericId) -> bool {
@@ -68,10 +67,6 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
             .accepts(&AdmissibleTypes::new(&generics, traits))
     }
 
-    fn is_a_whole_parameter(&self, generic: GenericId) -> bool {
-        self.parameters().contains(&Type::Generic(generic))
-    }
-
     pub(super) fn a_parameter_mentions(&self, generic: GenericId) -> bool {
         (self.parameters().iter()).any(|parameter| parameter.mentions(generic))
     }
@@ -83,9 +78,22 @@ impl<'u, 'a> SuggestedSignature<'u, 'a> {
         }
     }
 
-    fn every_use_decides(&self, generic: GenericId) -> bool {
-        (self.unpinned_literal(generic))
-            .is_some_and(|literal| self.pasted_literals().every_use_decides(literal))
+    fn every_open_use_fits(&self, generic: GenericId) -> bool {
+        let given_one_type = self.given_one_type();
+        let bounds = self.literal_bounds();
+        (self.unpinned_literal(generic)).is_some_and(|literal| {
+            (self.pasted_literals()).every_open_use_takes(literal, &given_one_type, |default| {
+                bounds.accept(generic, default)
+            })
+        })
+    }
+
+    fn given_one_type(&self) -> FxHashSet<GenericId> {
+        (self.definition.scheme.params.iter())
+            .map(|param| param.id)
+            .filter(|generic| !self.needs_type_parameter(*generic))
+            .filter_map(|generic| self.unpinned_literal(generic))
+            .collect()
     }
 
     fn a_use_passes(&self, generic: GenericId, default: &Type) -> bool {

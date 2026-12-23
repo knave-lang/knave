@@ -4,12 +4,14 @@ use super::literal_flow::LiteralFlow;
 use super::open_program::OpenProgram;
 use super::open_use::OpenUse;
 use super::ty::{GenericId, Type};
-use crate::core::BindingId;
+use super::unifier::LiteralKind;
+use crate::core::{BindingId, PrimitiveType};
 
 pub(super) struct PastedLiterals<'a> {
     program: OpenProgram<'a>,
     flow: &'a LiteralFlow<'a>,
     still_literal: FxHashSet<GenericId>,
+    still_float: FxHashSet<GenericId>,
 }
 
 impl<'a> PastedLiterals<'a> {
@@ -21,24 +23,33 @@ impl<'a> PastedLiterals<'a> {
         let written: FxHashSet<GenericId> = (program.uses_of(pasted).into_iter())
             .flat_map(|entry| entry.target().literals().iter())
             .collect();
-        let with_a_number = (flow.numbers().iter())
-            .map(|number| number.generic)
-            .filter(|generic| !written.contains(generic))
-            .collect();
-        let still_literal = flow.grown_from(with_a_number, |caller, receiver, literals| {
-            (literals.contains(&receiver) && !written.contains(&caller)).then_some(caller)
-        });
+        let holding = |holds: fn(LiteralKind) -> bool| {
+            let numbers = (flow.numbers().iter())
+                .filter(|number| holds(LiteralKind::of(number.value)))
+                .map(|number| number.generic)
+                .filter(|generic| !written.contains(generic))
+                .collect();
+            flow.grown_from(numbers, |caller, receiver, literals| {
+                (literals.contains(&receiver) && !written.contains(&caller)).then_some(caller)
+            })
+        };
         Self {
             program,
             flow,
-            still_literal,
+            still_literal: holding(|_| true),
+            still_float: holding(|kind| kind == LiteralKind::Float),
         }
     }
 
-    pub(super) fn every_use_decides(&self, literal: GenericId) -> bool {
+    pub(super) fn every_open_use_takes(
+        &self,
+        literal: GenericId,
+        given_one_type: &FxHashSet<GenericId>,
+        accepts: impl Fn(PrimitiveType) -> bool,
+    ) -> bool {
         self.open_uses_of(&self.flow.callers_of(literal))
-            .next()
-            .is_none()
+            .filter(|open| !open.meets_any(given_one_type))
+            .all(|open| (self.kind_at(open)).is_some_and(|kind| accepts(kind.default_type())))
     }
 
     pub(super) fn a_use_passes(&self, literal: GenericId, default: &Type) -> bool {
@@ -48,6 +59,7 @@ impl<'a> PastedLiterals<'a> {
             .filter(|pass| pass.passed.as_ref() == Some(default))
             .count();
         let left_open: usize = (self.open_uses_of(&receivers))
+            .filter(|open| self.kind_at(open).is_none())
             .map(|open| open.count_of(&receivers))
             .sum();
         taking_the_default > left_open
@@ -55,6 +67,15 @@ impl<'a> PastedLiterals<'a> {
 
     fn open_uses_of(&self, receivers: &FxHashSet<GenericId>) -> impl Iterator<Item = &OpenUse> {
         (self.program.typed().literal_generics.open_uses().iter())
-            .filter(|open| open.meets_any(receivers) && !open.meets_any(&self.still_literal))
+            .filter(|open| open.meets_any(receivers))
+    }
+
+    fn kind_at(&self, open: &OpenUse) -> Option<LiteralKind> {
+        let received = if open.meets_any(&self.still_float) {
+            Some(LiteralKind::Float)
+        } else {
+            (open.meets_any(&self.still_literal)).then_some(LiteralKind::Integer)
+        };
+        LiteralKind::merge(open.number(), received)
     }
 }

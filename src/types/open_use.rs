@@ -1,15 +1,25 @@
 use rustc_hash::FxHashSet;
 
 use super::ty::GenericId;
+use super::unifier::LiteralKind;
 
 #[derive(Default)]
 pub(super) struct OpenUse {
     receivers: Vec<GenericId>,
+    number: Option<LiteralKind>,
 }
 
 impl OpenUse {
     pub(super) fn receive(&mut self, generic: GenericId) {
         self.receivers.push(generic);
+    }
+
+    pub(super) fn meet_number(&mut self, kind: LiteralKind) {
+        self.number = LiteralKind::merge(self.number, Some(kind));
+    }
+
+    pub(super) fn number(&self) -> Option<LiteralKind> {
+        self.number
     }
 
     pub(super) fn meets_any(&self, generics: &FxHashSet<GenericId>) -> bool {

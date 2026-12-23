@@ -12,6 +12,7 @@ use super::text_erasure::TextErasure;
 use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
 use crate::core::{BindingId, PrimitiveType};
+use crate::reader::NumberValue;
 use crate::source::Span;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +22,13 @@ pub enum LiteralKind {
 }
 
 impl LiteralKind {
+    pub fn of(number: &NumberValue) -> Self {
+        match number {
+            NumberValue::Integer(_) => LiteralKind::Integer,
+            NumberValue::Float(_) => LiteralKind::Float,
+        }
+    }
+
     pub fn default_type(self) -> PrimitiveType {
         match self {
             LiteralKind::Float => PrimitiveType::F64,
@@ -41,7 +49,10 @@ impl LiteralKind {
         }
     }
 
-    fn merge(left: Option<LiteralKind>, right: Option<LiteralKind>) -> Option<LiteralKind> {
+    pub(super) fn merge(
+        left: Option<LiteralKind>,
+        right: Option<LiteralKind>,
+    ) -> Option<LiteralKind> {
         match (left, right) {
             (Some(LiteralKind::Float), _) | (_, Some(LiteralKind::Float)) => {
                 Some(LiteralKind::Float)

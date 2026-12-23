@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, Pattern};
+use crate::core::{BindingId, Literal, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::checker::TypeChecker;
@@ -9,6 +9,7 @@ use crate::types::forms::{
 };
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
+use crate::types::unifier::LiteralKind;
 
 impl PatternLowering for TypeChecker {
     fn lower_pattern(
@@ -19,8 +20,10 @@ impl PatternLowering for TypeChecker {
         let lowered = self
             .pattern_typing()
             .lower_pattern(pattern, matched, None)?;
-        for (_, number) in lowered.literals() {
-            self.generics.literals_mut().record_number(number);
+        for (literal, ty) in lowered.literals() {
+            if let Literal::Number(number) = literal {
+                (self.generics.literals_mut()).record_number(ty, LiteralKind::of(number.value()));
+            }
         }
         Ok(lowered)
     }

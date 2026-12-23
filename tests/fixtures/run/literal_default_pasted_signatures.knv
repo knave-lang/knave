@@ -60,6 +60,13 @@
 (defn grow (o x)
   (if (= x 1) (unwrap-or o 3) 4))
 
+(type half (fn (float) float))
+
+(defn half (x) (+ x 1.5))
+
+(defn add-one-and-half (x)
+  (half (+ x 1)))
+
 (defn main ()
   (local shorts (the (vec i16) (vec 3 7)))
   (println (labeled 5 "plums"))
@@ -74,4 +81,6 @@
   (println (narrow 5))
   (println (the u16 (step (the u8 1))))
   (println (twice (fn (i) (println i)) (the u8 5)))
-  (println (grow none (the u8 1))))
+  (println (grow none (the u8 1)))
+  (println (half 5))
+  (println (add-one-and-half 5)))

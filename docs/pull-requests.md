@@ -339,7 +339,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 | `target=cli` | `coverage (rest)` |
 | any other filter, or none | each `coverage` job that runs a test that the filter selects |
 
-**On a ready pull request, read the CI job and NEVER dispatch the heavy test run.** The one exception is a run whose new snapshots you will commit, as the section "Snapshots from a run" says. If you can name the fixtures whose snapshots change, update their snapshots locally instead.
+**On a ready pull request, read the CI job and NEVER dispatch the heavy test run.** The one exception is a run whose new snapshots you will commit. For that run, follow the steps of the section "Snapshots from a run". If you can name the fixtures whose snapshots change, update their snapshots locally instead.
 
 **If a ready pull request conflicts with its base branch, GitHub starts no CI run.** Merge `origin/main` and push. NEVER dispatch heavy tests in place of CI.
 
@@ -411,7 +411,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 **Dispatch the pull request's whole manifest once, on the head that is otherwise ready to merge.** A head is otherwise ready to merge when all of these conditions hold:
 
 - The pull request is ready and does not conflict with its base branch.
-- Every CI check passes, except a check whose failure waits for the project owner's approval.
+- Every CI check passes.
 - The last CRAP forecast that this file requires passes.
 - Every finding of each finished review is fixed or answered. If no review has finished, this condition holds.
 - You know of no other edit to push.
@@ -433,7 +433,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 - The fix adds a test to catch the mutant.
 - The fix edits or deletes a test that caught the mutant.
 
-**Before you dispatch the changed mutants, wait until the new head is otherwise ready to merge.**
+**Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
 
 **A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
 

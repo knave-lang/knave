@@ -40,6 +40,7 @@ impl FileLock {
         OpenOptions::new()
             .create(true)
             .truncate(false)
+            .read(true)
             .write(true)
             .open(path)
     }
@@ -113,6 +114,7 @@ impl FileLock {
 mod tests {
     use std::env;
     use std::fs;
+    use std::io;
     use std::iter;
     use std::path::PathBuf;
     use std::process;
@@ -159,6 +161,14 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_file(&self.path).ok();
         }
+    }
+
+    #[test]
+    fn the_lock_file_is_open_for_the_reading_that_a_shared_lock_needs_on_a_network_mount() {
+        let fixture = LockFixture::new("readable");
+        let file = FileLock::open(&fixture.path).expect("the lock file opens");
+        let contents = io::read_to_string(&file).expect("the lock file is readable");
+        assert_eq!(contents, "");
     }
 
     #[test]

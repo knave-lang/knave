@@ -1,0 +1,68 @@
+# Eval
+
+## Run forms with `knave eval`
+
+`knave eval <file> <forms>` checks a module, then runs forms once in its scope ([RFC 0047](../../rfcs/0047-first-repl.md)). `<forms>` is one argument that holds one or more forms.
+
+- `eval` reads the module's text from `<file>`. With `--stdin`, it reads the text from standard input, and `<file>` still names the module.
+- `eval` checks the text as `knave check` does, so a module with no `main` checks. It resolves `use` from `--root <directory>`, which defaults to the project's source root when `<file>` is inside it, and otherwise to the directory of `<file>`.
+- The forms are the body of a generated `main` in the module's scope. That `main` ends with `(do)`, so every form is a statement.
+- The generated `main` is the program's entry. No source name refers to it, and it takes the Rust name `main`. A module's own `main` is checked as `check` checks it, does not run, and becomes `main_2` in Rust if a form calls it.
+- A form sees every definition of the module and of the prelude. Every rule of a body holds, so `(println 1) (* 5 2)` prints `1` and then `10` and a definition as a form is `L0208`.
+- The forms run once, in order, in one program, so one call pays one rustc run.
+- Nothing persists between two runs. A `def` whose value is computed runs again in each run that uses it.
+- The program reads `eval`'s standard input, as under `run`.
+
+**A form's result prints by its type:**
+
+| Result | Output |
+| --- | --- |
+| `unit` | nothing |
+| a type that `prn` accepts | the value, as `prn` prints it |
+| any other type, such as a closure or an `iterator` | a `note` on standard error that names the type and the trait it lacks |
+| a type still open after inference, such as `none` | `L0407` on the innermost open value, with a fix that wraps that value in `the` |
+
+**The forms are their own source, named `<eval>`, so a diagnostic points at the form.** `--line <n> --column <n>` give the position where the forms start in the module's text. Lines and columns count from 1, and columns count UTF-8 bytes. The forms then MUST be the module's text at that position, or `eval` exits 2. Their diagnostics carry the module's name and the forms' own lines.
+
+**With `--line` and `--column`, each form's place in the module decides what happens to it:**
+
+| The form | `eval` |
+| --- | --- |
+| is a definition at the module's top level, or inside a top-level `do` | checks the module, prints a `note` that the module defines the form, and runs nothing for it |
+| is a top-level `do` that holds a definition beside other forms | reports `L0207` on each other form, as `check` does |
+| is any other form at the module's top level | leaves the form out of the module check and runs it |
+| sits inside a definition | keeps the form in that definition for the module check and runs it again, where it sees only the module's definitions and the prelude |
+
+**If the module has an error, `eval` reports the module's diagnostics and runs nothing.**
+
+| Exit code | When |
+| --- | --- |
+| 1 | the module or the forms have errors |
+| 2 | a usage error |
+| 128 + N | signal N stops the program: `eval` dies by signal N, as `env` does, so a closed output in `knave eval f '(g)' \| head -1` shows 141 |
+| the program's code | otherwise |
+
+**`knave run <file>` ends as its program does.** It exits 1 if the program has errors, and otherwise exits with the program's code or dies by the program's signal, as `eval` does. A platform without signals keeps the program's code.
+
+**`eval --json` writes one JSON object per line on standard output, so an editor can tell output, values and diagnostics apart** ([RFC 0049](../../rfcs/0049-eval-amendments.md)). With `--id <text>`, every object also carries `id` with that text. `--id` requires `--json`.
+
+| Object | Carries |
+| --- | --- |
+| `out`, `err` | the program's standard output and standard error, as they stream |
+| `value`, with `form` | one form's result, as `pr-str` prints it, and the number of the form from 1, definitions included |
+| `diagnostics` | the diagnostics of one report, notes included |
+| `status`, with `exit` | `"done"` and the exit code, as the last object, which is 128 + N before `eval` dies by signal N |
+
+- Each diagnostic carries `severity`, which is `error`, `warning` or `note`, `code`, which a note lacks, `message`, `file`, `line`, `column`, `end_line`, `end_column` and `rendered`, the plain text that `eval` prints without `--json`.
+- Lines and columns count from 1, and columns count UTF-8 bytes, as `--line` and `--column` do. The end is one past the span.
+- A form that prints its result becomes `(print-value form)`, where `print-value` is one generated function, `(fn (value) (println "<marker>" (pr-str value)))`, with `println` and `pr-str` resolved in the prelude's scope.
+
+  It is generic over the value, so one function prints forms of every type, and it emits one `println!` with no added `String`: `(square 3) (->point :x 1 :y 2)` emits `print_value(&square(3)); print_value(&Point { x: 1, y: 2 });` through `fn print_value<A: crate::rt::Show>(value: &A)`.
+
+  With one printed type the function takes that type.
+
+  The argument runs before the marker prints, so a form's own output comes first, and its temporaries live until the value prints.
+
+- `eval` sends the program's standard output as `out` up to a marker, and the rest of that line as `value`. It holds back an end of the output that could start a marker until the next read shows whether it does.
+- A `unit` result and a result without the printing bound get no marker and no `value`. The second gets its note in `diagnostics`.
+- A usage error, such as a missing file or forms that are not the module's text at `--line` and `--column`, writes no JSON object: it prints to standard error and exits 2. A build environment that fails, such as a missing `rustc`, prints its error to standard error and ends with `status` and exit 2.

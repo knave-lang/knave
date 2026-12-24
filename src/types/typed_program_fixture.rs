@@ -1,6 +1,4 @@
-use super::{
-    TypedBlock, TypedBodyItem, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram, TypedSource,
-};
+use super::{TypedBodyItem, TypedDefinition, TypedExpr, TypedLambda, TypedProgram, TypedSource};
 
 pub struct TypedProgramFixture {
     program: TypedProgram,
@@ -22,7 +20,8 @@ impl TypedProgramFixture {
     }
 
     pub fn last_let_value(&self, function: &str) -> &TypedExpr {
-        self.function_body(function)
+        self.lambda(function)
+            .body
             .items
             .iter()
             .rev()
@@ -46,16 +45,13 @@ impl TypedProgramFixture {
             .expect("the source defines the name")
     }
 
-    fn function_body(&self, function: &str) -> &TypedBlock {
+    pub fn lambda(&self, function: &str) -> &TypedLambda {
         self.program
             .modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter(|definition| self.program.bindings.get(definition.binding).name() == function)
-            .find_map(|definition| match &definition.value.kind {
-                TypedExprKind::Fn(lambda) => Some(&lambda.body),
-                _ => None,
-            })
+            .find_map(|definition| definition.value.lambda_value())
             .expect("the source defines the function")
     }
 }

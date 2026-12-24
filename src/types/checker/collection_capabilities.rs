@@ -9,7 +9,8 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
+    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
+    TraitRequirements,
 };
 use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
@@ -57,6 +58,12 @@ impl CollectedRecords for TypeChecker {
     fn record_copy_trait(&mut self) {
         let table = &self.declarations.traits().table;
         self.collected.copy_trait = table.with_paths(&[CopyTrait::PATH]).first().copied();
+    }
+}
+
+impl DeclaredNames for TypeChecker {
+    fn declared_name(&self, binding: BindingId) -> String {
+        self.bindings.get(binding).name().to_string()
     }
 }
 

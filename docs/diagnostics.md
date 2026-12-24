@@ -20,7 +20,7 @@ This guide covers every error the compiler prints. A diagnostic uses rustc's lay
 
 A warning does not stop the build: the compiler prints it and continues.
 
-**The CLI colors diagnostics only when standard error's color decision is to color.** [docs/language.md: Colors](language.md#colors) states the decision.
+**The CLI colors diagnostics only when standard error's color decision is to color.** [docs/language/colors.md](language/colors.md) states the decision.
 
 **The CLI prints every diagnostic, in source order.** No flag and no output target limits the number.
 

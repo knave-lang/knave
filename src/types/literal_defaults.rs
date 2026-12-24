@@ -1,15 +1,16 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::display::TypeDisplay;
+use super::function_uses::UseKind;
 use super::literal_default::LiteralDefault;
-use super::pasted_type::PastedType;
-use super::pinning::{FunctionUses, InstantiationReport, UseKind, UseTypes};
+use super::literal_uses::LiteralUses;
+use super::pinning::InstantiationReport;
 use super::problems::ResultLiteralDefaultProblems;
 use super::result_literal_default::ResultLiteralDefault;
-use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
-use super::type_paster::TypePaster;
+use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
-use crate::core::{BindingId, PrimitiveType};
+use super::unifier::LiteralKind;
+use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
 #[derive(Clone, Default)]
@@ -94,14 +95,13 @@ impl<'a> ProgramUses<'a> {
             return None;
         };
         let entry = self.report.uses_of(definition.binding)?;
-        (!entry.written).then_some(LiteralSignature {
+        (!entry.target().is_written()).then_some(LiteralSignature {
             definition,
             lambda,
             parameters,
             result,
-            entry,
+            uses: LiteralUses::new(entry, self.typed, self.display),
             typed: self.typed,
-            display: self.display,
         })
     }
 }
@@ -111,9 +111,8 @@ struct LiteralSignature<'a> {
     lambda: &'a TypedLambda,
     parameters: &'a [Type],
     result: &'a Type,
-    entry: &'a FunctionUses,
+    uses: LiteralUses<'a>,
     typed: &'a TypedProgram,
-    display: &'a TypeDisplay<'a>,
 }
 
 impl LiteralSignature<'_> {
@@ -125,172 +124,41 @@ impl LiteralSignature<'_> {
     }
 
     fn parameter_default(&self, position: usize) -> Option<LiteralDefault> {
-        let generic_index = self.disagreeing_literal(&self.parameters[position])?;
+        let (generic, literal) = self.disagreeing_literal(&self.parameters[position])?;
         let binder = self.lambda.params.get(position)?;
         Some(LiteralDefault {
-            parameter: self.typed.bindings.get(binder.binding).name().to_string(),
-            default: self.default_name(generic_index),
-            calls: self.kind_types(generic_index, UseKind::Call),
-            values: self.kind_types(generic_index, UseKind::Value),
-            generic_signature: self.generic(),
-            signature: self.concrete(),
+            parameter: self.name_of(binder.binding),
+            default: Self::default_name(literal),
+            calls: self.uses.shown_of_kind(generic, UseKind::Call),
+            values: self.uses.shown_of_kind(generic, UseKind::Value),
         })
     }
 
     fn result_default(&self) -> Option<ResultLiteralDefault> {
-        let generic_index = self.disagreeing_literal(self.result)?;
-        let generic = self.generic_at(generic_index);
-        if self
-            .parameters
-            .iter()
-            .any(|parameter| parameter.mentions(generic))
-        {
-            return None;
-        }
-        let function = self.typed.bindings.get(self.definition.binding).name();
-        let use_types = self.distinct_types(self.entry.uses.iter(), generic_index);
-        Some(ResultLiteralDefault {
-            function: function.to_string(),
-            default: self.default_name(generic_index),
-            signature: self.result_signature(&use_types[0]),
-            use_types,
+        let (generic, literal) = self.disagreeing_literal(self.result)?;
+        let follows_parameter =
+            (self.parameters.iter()).any(|parameter| parameter.mentions(generic));
+        (!follows_parameter).then(|| ResultLiteralDefault {
+            function: self.name_of(self.definition.binding),
+            default: Self::default_name(literal),
+            use_types: self.uses.shown(generic),
         })
     }
 
-    fn result_signature(&self, first_use_type: &PastedType) -> PastedType {
-        PastedType::function(&self.shown_parameters(), first_use_type)
-    }
-
-    fn shown_parameters(&self) -> Vec<PastedType> {
-        (self.parameters.iter())
-            .map(|parameter| self.shown_type(parameter))
-            .collect()
-    }
-
-    fn disagreeing_literal(&self, shown: &Type) -> Option<usize> {
+    fn disagreeing_literal(&self, shown: &Type) -> Option<(GenericId, LiteralKind)> {
         let Type::Generic(generic) = shown else {
             return None;
         };
-        self.typed.literal_generics.get(generic)?;
-        let generic_index = self.generic_index(*generic)?;
-        (self.distinct_use_types(generic_index).len() >= 2).then_some(generic_index)
+        let literal = self.typed.literal_generics.get(generic)?;
+        (self.uses.disagree(*generic)).then_some((*generic, *literal))
     }
 
-    fn default_name(&self, generic_index: usize) -> String {
-        let default = self.default_type(generic_index);
-        default.names().shown().to_string()
+    fn default_name(literal: LiteralKind) -> String {
+        literal.default_type().names().shown().to_string()
     }
 
-    fn default_type(&self, generic_index: usize) -> PrimitiveType {
-        let generic = self.generic_at(generic_index);
-        self.typed.literal_generics[&generic].default_type()
-    }
-
-    fn generic_at(&self, generic_index: usize) -> GenericId {
-        self.definition.scheme.params[generic_index].id
-    }
-
-    fn generic_index(&self, generic: GenericId) -> Option<usize> {
-        self.definition
-            .scheme
-            .params
-            .iter()
-            .position(|param| param.id == generic)
-    }
-
-    fn distinct_use_types(&self, generic_index: usize) -> Vec<PastedType> {
-        let values = self
-            .entry
-            .uses
-            .iter()
-            .filter(|used| used.kind == UseKind::Value);
-        let calls = self
-            .entry
-            .uses
-            .iter()
-            .filter(|used| used.kind == UseKind::Call);
-        self.distinct_types(values.chain(calls), generic_index)
-    }
-
-    fn kind_types(&self, generic_index: usize, kind: UseKind) -> Vec<PastedType> {
-        let uses = self.entry.uses.iter().filter(|used| used.kind == kind);
-        self.distinct_types(uses, generic_index)
-    }
-
-    fn distinct_types<'b>(
-        &self,
-        uses: impl Iterator<Item = &'b UseTypes>,
-        generic_index: usize,
-    ) -> Vec<PastedType> {
-        let mut types = Vec::new();
-        for used in uses {
-            let Some(Some(ty)) = used.types.get(generic_index) else {
-                continue;
-            };
-            let shown = TypePaster::paste(self.display, ty);
-            if !types.contains(&shown) {
-                types.push(shown);
-            }
-        }
-        types
-    }
-
-    fn concrete(&self) -> PastedType {
-        PastedType::function(&self.shown_parameters(), &self.shown_type(self.result))
-    }
-
-    fn generic(&self) -> PastedType {
-        let scheme = Scheme {
-            params: self
-                .definition
-                .scheme
-                .params
-                .iter()
-                .map(|param| self.with_literal_bound(param))
-                .collect(),
-            ..self.definition.scheme.clone()
-        };
-        TypePaster::paste_scheme(self.display, &scheme)
-    }
-
-    fn with_literal_bound(&self, param: &GenericParam) -> GenericParam {
-        let mut bounded = param.clone();
-        let literal_bound = self.literal_bound(param.id).filter(|bound| {
-            !param
-                .bounds
-                .iter()
-                .any(|known| known.binding == bound.binding)
-        });
-        bounded.bounds.extend(literal_bound);
-        bounded
-    }
-
-    fn literal_bound(&self, generic: GenericId) -> Option<Bound> {
-        let literal = self.typed.literal_generics.get(&generic)?;
-        let accepted: Vec<Type> = PrimitiveType::all()
-            .filter(|primitive| literal.accepts(*primitive))
-            .map(Type::Primitive)
-            .collect();
-        let traits = self.typed.declarations.traits().table();
-        traits.implemented_exactly_by(&accepted).map(Bound::plain)
-    }
-
-    fn shown_type(&self, shown: &Type) -> PastedType {
-        let Type::Generic(generic) = shown else {
-            return TypePaster::paste(self.display, shown);
-        };
-        let Some(literal) = self.typed.literal_generics.get(generic) else {
-            return TypePaster::paste(self.display, shown);
-        };
-        let Some(generic_index) = self.generic_index(*generic) else {
-            return TypePaster::paste(self.display, shown);
-        };
-        self.distinct_use_types(generic_index)
-            .first()
-            .cloned()
-            .unwrap_or_else(|| {
-                TypePaster::paste(self.display, &Type::Primitive(literal.default_type()))
-            })
+    fn name_of(&self, binding: BindingId) -> String {
+        self.typed.bindings.get(binding).name().to_string()
     }
 }
 
@@ -303,7 +171,6 @@ mod tests {
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
     use crate::source::{SourceId, Span};
     use crate::types::display::TypeDisplay;
-    use crate::types::pasted_type::PastedType;
     use crate::types::result_literal_default::ResultLiteralDefault;
     use crate::types::type_paster::TypePaster;
     use crate::types::{GenericId, GenericParam, Type};
@@ -326,8 +193,7 @@ mod tests {
             let zero = ResultLiteralDefault {
                 function: "zero".to_string(),
                 default: "int".to_string(),
-                use_types: vec![int.clone(), narrow],
-                signature: PastedType::function(&[], &int),
+                use_types: vec![int, narrow],
             };
             defaults.results.insert(Self::ZERO, zero);
             Self { defaults }

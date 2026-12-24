@@ -210,7 +210,8 @@ impl ReaderSurvey<'_> {
                 ReaderRead::Refused(problems.unkept(changes, None))
             }
             [reached] => ReaderRead::Agreed(reached.read.read.clone()),
-            _ if self.definitions.blocked.contains(&reader.binding) => {
+            _ if let Some(read) = self.definitions.blocking_read(reader) => {
+                let problems = InferredBoundProblems::new(&reader.field, read);
                 ReaderRead::Refused(Self::open_struct(&problems))
             }
             _ if reads.reads_function() => {

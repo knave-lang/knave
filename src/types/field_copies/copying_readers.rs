@@ -55,14 +55,19 @@ impl<'r> CopyingReaders<'r> {
                 pinned: is_pinned(reader),
             })
             .collect();
-        let blocked = Self::blocked(&surveyed);
+        let open_reads = Self::open_reads(&surveyed);
+        let blocked = Self::blocked(&surveyed, &open_reads);
         let starts = Self::differing(&surveyed)
             .chain(Self::disagreeing(&surveyed))
             .map(|start| start.reader.binding)
             .collect();
         let copying =
             ReaderSpread::of(self.report, readers, &self.groups).copying(&starts, &blocked);
-        CopyingDefinitions { copying, blocked }
+        CopyingDefinitions {
+            copying,
+            blocked,
+            open_reads,
+        }
     }
 
     fn read_owners(readers: &[FieldReader]) -> FxHashSet<(BindingId, GenericId)> {
@@ -75,17 +80,18 @@ impl<'r> CopyingReaders<'r> {
         read.collect()
     }
 
-    fn blocked(surveyed: &[SurveyedReader]) -> FxHashSet<BindingId> {
-        let open = || surveyed.iter().filter(|found| found.is_open());
-        let open_reads: FxHashSet<Span> = open()
-            .flat_map(|found| found.reader.inferred_at.spans())
-            .collect();
+    fn open_reads(surveyed: &[SurveyedReader]) -> FxHashSet<Span> {
+        let open = surveyed.iter().filter(|found| found.is_open());
+        open.flat_map(|found| found.reader.inferred_at.spans())
+            .collect()
+    }
+
+    fn blocked(surveyed: &[SurveyedReader], open_reads: &FxHashSet<Span>) -> FxHashSet<BindingId> {
         let shares_an_open_read = |found: &&SurveyedReader| {
             let mut reads = found.reader.inferred_at.spans();
-            reads.any(|read| open_reads.contains(&read))
+            found.is_open() || reads.any(|read| open_reads.contains(&read))
         };
-        open()
-            .chain(surveyed.iter().filter(shares_an_open_read))
+        (surveyed.iter().filter(shares_an_open_read))
             .map(|found| found.reader.binding)
             .collect()
     }

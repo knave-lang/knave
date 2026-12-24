@@ -95,6 +95,12 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             | TypedExprKind::Borrow(_, inner)
             | TypedExprKind::Deref(inner) => self.expr(inner),
             TypedExprKind::Control(control) => self.control(expr, control),
+            _ => self.holder(expr),
+        }
+    }
+
+    fn holder(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {
+        match &expr.kind {
             TypedExprKind::Struct(value) => self.structure(value),
             TypedExprKind::Variant(variant, payloads, order) => {
                 self.variant(*variant, payloads, order)

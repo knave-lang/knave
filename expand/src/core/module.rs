@@ -293,7 +293,12 @@ impl CoreModule {
         }
     }
 
-    pub fn first_form(&self) -> Option<Span> {
+    pub fn first_form_or_file_start(&self) -> Span {
+        self.first_form()
+            .unwrap_or_else(|| Span::new(self.source, 0..0))
+    }
+
+    fn first_form(&self) -> Option<Span> {
         let first_item = self.items.first().map(|item| item.span);
         first_item.or_else(|| self.lint_facts.imports().first().map(|import| import.span))
     }

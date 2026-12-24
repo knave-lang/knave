@@ -20,9 +20,7 @@ impl<'p> LintedModule<'p> {
     }
 
     pub fn span(&self) -> Span {
-        self.module
-            .first_form()
-            .unwrap_or_else(|| Span::new(self.module.source, 0..0))
+        self.module.first_form_or_file_start()
     }
 
     pub fn into_definitions(self) -> Vec<ReadBackDefinition> {

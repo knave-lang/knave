@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::program_records::ProgramRecords;
 use super::unhashed_crate::UnhashedCrate;
@@ -32,6 +32,8 @@ impl SharedTargetFixture {
     const HIDDEN: &str = "deps/libold-eeeeeeeeeeeeeeee.rlib";
     const FILE_BYTES: usize = 100;
     const ONE_PROGRAM_BYTES: u64 = 350;
+    const CARGO_LOCK: &str = ".cargo-lock";
+    const TIME_TO_GIVE_UP: Duration = Duration::from_secs(20);
     const LONG_AGO: Duration = Duration::from_secs(24 * 60 * 60);
 
     fn new(test_name: &str) -> Self {
@@ -39,7 +41,7 @@ impl SharedTargetFixture {
             std::env::temp_dir().join(format!("shared-target-{}-{test_name}", std::process::id()));
         fs::remove_dir_all(&root).ok();
         let fixture = Self { root };
-        fixture.write(".cargo-lock");
+        fixture.write(Self::CARGO_LOCK);
         fixture
     }
 
@@ -139,6 +141,19 @@ impl SharedTargetFixture {
     }
 
     fn sweep_before_building(&self, target_name: &str, maximum_bytes: u64) {
+        self.wait_until_no_child_process_holds_the_lock();
+        self.sweep_at_once(target_name, maximum_bytes);
+    }
+
+    fn wait_until_no_child_process_holds_the_lock(&self) {
+        let give_up = Instant::now() + Self::TIME_TO_GIVE_UP;
+        while FileLock::is_held(&self.output(Self::CARGO_LOCK)) {
+            assert!(Instant::now() < give_up, "the lock stays held");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn sweep_at_once(&self, target_name: &str, maximum_bytes: u64) {
         SharedTarget {
             root: self.target(),
             maximum_bytes,
@@ -427,10 +442,10 @@ fn nothing_goes_while_cargo_builds_in_the_target() {
     let fixture = SharedTargetFixture::new("cargo_lock");
     fixture.build_both();
     fixture.delete_project(SharedTargetFixture::FIRST);
-    let cargo_lock = FileLock::try_acquire(&fixture.output(".cargo-lock"))
+    let cargo_lock = FileLock::try_acquire(&fixture.output(SharedTargetFixture::CARGO_LOCK))
         .expect("the lock file opens")
         .expect("no other process holds the lock");
-    fixture.sweep();
+    fixture.sweep_at_once(SharedTargetFixture::OTHER, SharedTarget::MAXIMUM_BYTES);
     assert!(fixture.holds_first());
     drop(cargo_lock);
     fixture.sweep();

@@ -8,6 +8,8 @@ mod body;
 mod body_fixture;
 mod borrowing;
 mod capabilities;
+#[cfg(test)]
+mod closure_fixture;
 mod closure_literal;
 #[cfg(test)]
 pub(in crate::types) mod collection_fixtures;
@@ -41,6 +43,8 @@ mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
+#[cfg(test)]
+mod match_fixture;
 mod matched_text;
 mod open_query_types;
 mod open_set_at;

@@ -21,7 +21,8 @@ impl SchemeMatch {
             Type::Primitive(primitive) => {
                 matches!(actual, Type::Primitive(other) if primitive == other)
             }
-            Type::Var(_) | Type::TraitObject(_) => false,
+            Type::TraitObject(_) => scheme == actual,
+            Type::Var(_) => false,
         }
     }
 
@@ -44,9 +45,9 @@ impl SchemeMatch {
         else {
             return false;
         };
-        left_parameters.len() == right_parameters.len()
-            && Self::bind_all(left_parameters, right_parameters, bound)
-            && Self::bind(left_result, right_result, bound)
+        let parameters_match = Self::bind_all(left_parameters, right_parameters, bound);
+        let result_matches = Self::bind(left_result, right_result, bound);
+        left_parameters.len() == right_parameters.len() && parameters_match && result_matches
     }
 
     fn bind_reference(
@@ -62,10 +63,9 @@ impl SchemeMatch {
     }
 
     fn bind_all(scheme: &[Type], actual: &[Type], bound: &mut FxHashMap<GenericId, Type>) -> bool {
-        scheme
-            .iter()
-            .zip(actual)
-            .all(|(scheme, actual)| Self::bind(scheme, actual, bound))
+        (scheme.iter().zip(actual)).fold(true, |every_matches, (scheme, actual)| {
+            Self::bind(scheme, actual, bound) && every_matches
+        })
     }
 }
 
@@ -126,6 +126,18 @@ mod tests {
         let mut fixture = BindFixture::new();
         let scheme = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()));
         assert!(!fixture.bind(&scheme, &fixture.primitive()));
+    }
+
+    #[test]
+    fn a_parameter_after_one_that_does_not_match_still_binds() {
+        let mut fixture = BindFixture::new();
+        let generic = GenericId::new(0);
+        let function =
+            |parameters| Type::Function(ClosureKind::Fn, parameters, Type::unit().into());
+        let scheme = function(vec![Type::bool(), Type::Generic(generic)]);
+        let actual = function(vec![Type::shared(Type::bool()), fixture.primitive()]);
+        assert!(!fixture.bind(&scheme, &actual));
+        assert_eq!(fixture.bound.get(&generic), Some(&fixture.primitive()));
     }
 
     #[test]

@@ -1,0 +1,4 @@
+(defn main ()
+  (let (numbers (the (iterator i64)
+                     (map (range 0 3) (fn (n) (* n 2)))))
+    (println (len (collect numbers)))))

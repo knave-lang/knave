@@ -37,3 +37,51 @@ impl TypeSlot<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{SlotOrigin, TypeSlot};
+    use crate::ownership::loan_slots::{Slot, SlotPath};
+    use crate::types::{GenericId, Lifetime};
+
+    struct SlotFixture;
+
+    impl SlotFixture {
+        const REFERENCE: SlotOrigin<'static> = SlotOrigin::Lifetime(Lifetime::Elided);
+
+        fn type_variable() -> SlotOrigin<'static> {
+            SlotOrigin::Generic(GenericId::new(0))
+        }
+
+        fn at_the_top(origin: SlotOrigin<'static>) -> TypeSlot<'static> {
+            TypeSlot {
+                slot: Slot::TOP,
+                origin,
+            }
+        }
+
+        fn at_the_referent(origin: SlotOrigin<'static>) -> TypeSlot<'static> {
+            TypeSlot {
+                slot: Slot::exact(SlotPath::REFERENT),
+                origin,
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_reference_outlives_what_is_beneath_it() {
+        let held = SlotFixture::at_the_referent(SlotFixture::REFERENCE);
+        let reference = [SlotFixture::at_the_top(SlotFixture::REFERENCE)];
+        let variable = [SlotFixture::at_the_top(SlotFixture::type_variable())];
+        assert_eq!(held.references_above(&reference).count(), 1);
+        assert_eq!(held.references_above(&variable).count(), 0);
+    }
+
+    #[test]
+    fn a_reference_is_its_own_region_and_a_type_variable_reaches_beneath_itself() {
+        let reference = SlotFixture::at_the_top(SlotFixture::REFERENCE);
+        let variable = SlotFixture::at_the_top(SlotFixture::type_variable());
+        assert_eq!(reference.region(), Slot::TOP);
+        assert_eq!(variable.region(), Slot::beneath(SlotPath::TOP));
+    }
+}

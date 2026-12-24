@@ -56,6 +56,18 @@ impl<'d> DeclaredShapes<'d> {
         ClosureShape::holder(self.owner, parts.collect())
     }
 
+    pub fn updating<'p>(
+        &self,
+        updated: &ClosureShape<'p>,
+        written: Vec<(usize, ClosureShape<'p>)>,
+    ) -> ClosureShape<'p> {
+        let kept: Vec<(usize, ClosureShape<'p>)> = (0..self.slots.len())
+            .filter(|position| !written.iter().any(|(replaced, _)| replaced == position))
+            .map(|position| (position, self.slot_of(updated, position)))
+            .collect();
+        self.holding(written.into_iter().chain(kept))
+    }
+
     pub fn slot_of<'p>(&self, holder: &ClosureShape<'p>, position: usize) -> ClosureShape<'p> {
         let bindings = ShapeBindings::of_parameters(self.params, holder.parts_of(self.owner));
         (self.slots.get(position)).map_or(ClosureShape::Unknown, |slot| bindings.instantiate(slot))

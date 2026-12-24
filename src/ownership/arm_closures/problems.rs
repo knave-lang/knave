@@ -48,6 +48,10 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::Parameter(parameter) => {
                 format!("the caller chooses the type of `{}`", self.name(*parameter))
             }
+            ClosureIdentity::ClosureParameter(parameter) => format!(
+                "each call can pass a different function as `{}`",
+                self.name(*parameter)
+            ),
             ClosureIdentity::Returned(returned) => {
                 format!(
                     "`{}` returns this closure with a type of its own",

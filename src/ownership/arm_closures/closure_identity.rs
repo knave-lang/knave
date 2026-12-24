@@ -11,6 +11,7 @@ pub enum ClosureIdentity<'p> {
     PlainFunction,
     Literal(&'p TypedExpr),
     Parameter(BindingId),
+    ClosureParameter(BindingId),
     Returned(Rc<ReturnedClosure<ClosureIdentity<'p>>>),
 }
 
@@ -21,7 +22,8 @@ impl ClosureIdentity<'_> {
 
     pub fn is_distinct_from(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::PlainFunction, Self::PlainFunction) => false,
+            (Self::PlainFunction, Self::PlainFunction)
+            | (Self::ClosureParameter(_), Self::ClosureParameter(_)) => false,
             (Self::Literal(literal), Self::Literal(other)) => !ptr::eq(*literal, *other),
             (Self::Parameter(parameter), Self::Parameter(other)) => parameter != other,
             (Self::Returned(returned), Self::Returned(other)) => {
@@ -36,7 +38,7 @@ impl ClosureIdentity<'_> {
         match self {
             Self::PlainFunction => true,
             Self::Literal(literal) => Subtree::first_capture(literal).is_none(),
-            Self::Parameter(_) | Self::Returned(_) => false,
+            Self::Parameter(_) | Self::ClosureParameter(_) | Self::Returned(_) => false,
         }
     }
 }

@@ -8,7 +8,8 @@ use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use crate::ownership::closure_results::ClosureResults;
 use crate::types::{
-    DefinitionTable, GenericId, SchemeBindings, Type, TypedDefinition, TypedExpr, TypedProgram,
+    DefinitionTable, GenericId, SchemeBindings, Type, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct CalledShapes<'p, 'd> {
@@ -31,6 +32,9 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
     }
 
     pub fn result_of(&self, callee: &TypedExpr, passed: &[ClosureShape<'p>]) -> ClosureShape<'p> {
+        if let TypedExprKind::Leaf(TypedLeaf::Rust(_)) = callee.kind {
+            return Self::built_by_template(&callee.ty, passed);
+        }
         let Some(definition) = self.definitions.called_definition(callee) else {
             return ClosureShape::Unknown;
         };
@@ -49,6 +53,23 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             bindings.bind(parameter, shape);
         }
         bindings.instantiate(result)
+    }
+
+    fn built_by_template(template: &Type, passed: &[ClosureShape<'p>]) -> ClosureShape<'p> {
+        let Type::Function(_, parameters, result) = template else {
+            return ClosureShape::Unknown;
+        };
+        let Type::Named(owner, held) = result.as_ref() else {
+            return ClosureShape::Unknown;
+        };
+        let parts = held.iter().map(|part| {
+            (parameters.iter().zip(passed))
+                .filter(|(parameter, _)| *parameter == part)
+                .fold(ClosureShape::Unknown, |joined, (_, shape)| {
+                    joined.joined(shape)
+                })
+        });
+        ClosureShape::holder(*owner, parts.collect())
     }
 
     fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {

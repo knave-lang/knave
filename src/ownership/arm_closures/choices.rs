@@ -1,3 +1,5 @@
+use super::called_shapes::CalledShapes;
+use super::parameter_shapes::ParameterShapes;
 use super::problems::ArmClosureProblems;
 use super::shape_walk::ShapeWalk;
 use crate::diagnostic::Diagnostics;
@@ -24,10 +26,12 @@ impl<'p> ArmClosures<'p> {
         }
         let definitions = DefinitionTable::of(self.program);
         let results = ClosureResults::new(self.program, &definitions);
+        let parameters = ParameterShapes::new(self.program);
         let problems = ArmClosureProblems::new(&self.program.bindings);
         (choosing.into_iter())
             .flat_map(|definition| {
-                ShapeWalk::new(self.program, &definitions, results).conflicts_in(definition)
+                let called = CalledShapes::new(self.program, &definitions, results);
+                ShapeWalk::new(self.program, &parameters, called).conflicts_in(definition)
             })
             .filter(|conflict| !conflict.is_reported_in(&self.reported))
             .map(|conflict| problems.different_functions(&conflict))

@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_taken_out_of_a_vector.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_taken_out_of_a_vector.knv:6:30
+  |
+6 |       ((some make) (println ((if flag make (fn () (+ year 1))))))
+  |                              ^^^^^^^^^----^------------------^
+  |                              |        |    |
+  |                              |        |    this closure captures `year`
+  |                              |        this closure captures `year`
+  |                              one value cannot have the types of both functions
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_vector.knv:8:19
+   |
+ 8 |       (println (len (if flag
+   |  ___________________^
+ 9 | |                     (vec (fn () year))
+   | |                          ------------ this closure captures `year`
+10 | |                     (vec (fn () (+ year 1))))))))
+   | |__________________________------------------_^ one value cannot have the types of both functions
+   |                            |
+   |                            this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

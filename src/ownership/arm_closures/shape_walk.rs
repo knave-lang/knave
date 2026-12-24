@@ -6,18 +6,21 @@ use super::called_shapes::CalledShapes;
 use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
-use crate::core::{BindingId, FieldLabel, FieldSpelling};
-use crate::ownership::closure_results::ClosureResults;
+use super::holder_shapes::HolderShapes;
+use super::parameter_shapes::ParameterShapes;
+use crate::core::{BindingId, FieldLabel};
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::types::{
-    DefinitionTable, FieldOrder, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
+    FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WholeWrite,
 };
 
 pub struct ShapeWalk<'p, 'd> {
     program: &'p TypedProgram,
+    parameters: &'d ParameterShapes<'p>,
     called: CalledShapes<'p, 'd>,
+    holders: HolderShapes<'p>,
     locals: FxHashMap<BindingId, ClosureShape<'p>>,
     lambda_results: FxHashMap<LambdaAddress, ClosureShape<'p>>,
     conflicts: Vec<ArmConflict<'p>>,
@@ -26,12 +29,14 @@ pub struct ShapeWalk<'p, 'd> {
 impl<'p, 'd> ShapeWalk<'p, 'd> {
     pub fn new(
         program: &'p TypedProgram,
-        definitions: &'d DefinitionTable<'p>,
-        results: ClosureResults<'d>,
+        parameters: &'d ParameterShapes<'p>,
+        called: CalledShapes<'p, 'd>,
     ) -> Self {
         Self {
             program,
-            called: CalledShapes::new(program, definitions, results),
+            parameters,
+            called,
+            holders: HolderShapes::new(program),
             locals: FxHashMap::default(),
             lambda_results: FxHashMap::default(),
             conflicts: Vec::new(),
@@ -42,7 +47,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         match &definition.value.kind {
             TypedExprKind::Fn(lambda) => {
                 for parameter in &lambda.params {
-                    self.bind(parameter, self.parameter(parameter));
+                    self.bind(parameter, self.parameters.of_definition(parameter));
                 }
                 self.block(&lambda.body);
             }
@@ -51,22 +56,6 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             }
         }
         self.conflicts
-    }
-
-    fn parameter(&self, parameter: &TypedBinder) -> ClosureShape<'p> {
-        match parameter.ty {
-            Type::Function(..) if self.is_stored(parameter.binding) => {
-                ClosureShape::Function(ClosureIdentity::PlainFunction)
-            }
-            Type::Function(..) => {
-                ClosureShape::Function(ClosureIdentity::Parameter(parameter.binding))
-            }
-            _ => ClosureShape::Unknown,
-        }
-    }
-
-    fn is_stored(&self, parameter: BindingId) -> bool {
-        (self.program.ownership.stored_function_parameters).contains(&parameter)
     }
 
     fn bind(&mut self, binder: &TypedBinder, shape: ClosureShape<'p>) {
@@ -105,8 +94,25 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             TypedExprKind::Variant(variant, payloads, order) => {
                 self.variant(*variant, payloads, order)
             }
+            TypedExprKind::Try { value, .. } => {
+                let tried = self.expr(value);
+                HolderShapes::part_of_type(&value.ty, &expr.ty, &tried)
+            }
+            TypedExprKind::Assign(assignment) => self.assignment(assignment),
             _ => self.children(expr),
         }
+    }
+
+    fn assignment(&mut self, assignment: &'p TypedAssignment) -> ClosureShape<'p> {
+        self.expr(&assignment.place().value);
+        for key in assignment.keys() {
+            self.expr(&key.value);
+        }
+        let assigned = self.expr(&assignment.value().value);
+        if let Some(local) = WholeWrite::of(assignment).and_then(|write| write.local()) {
+            self.locals.entry(local).or_insert(assigned);
+        }
+        ClosureShape::Unknown
     }
 
     fn children(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {
@@ -129,6 +135,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     }
 
     fn literal(&mut self, expr: &'p TypedExpr, lambda: &'p TypedLambda) -> ClosureShape<'p> {
+        for parameter in &lambda.params {
+            self.bind(parameter, self.parameters.of_closure(parameter));
+        }
         let result = self.block(&lambda.body);
         if result.is_known() {
             self.lambda_results
@@ -220,56 +229,29 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
 
     fn structure(&mut self, value: &'p TypedStructExpr) -> ClosureShape<'p> {
         match value {
-            TypedStructExpr::New(owner, fields) => self.new_struct(*owner, fields),
+            TypedStructExpr::New(owner, fields) => {
+                let written = self.fields(fields);
+                self.holders.new_struct(*owner, written)
+            }
             TypedStructExpr::Field(holder, label) => {
                 let shape = self.expr(holder);
-                self.field(holder, label, &shape)
+                self.holders.field(&holder.ty, label, &shape)
             }
-            TypedStructExpr::Update(..) => {
-                for child in value.children() {
-                    self.expr(child);
-                }
-                ClosureShape::Unknown
+            TypedStructExpr::Update(owner, updated, fields) => {
+                let updated = self.expr(updated);
+                let written = self.fields(fields);
+                self.holders.updated_struct(*owner, &updated, written)
             }
         }
     }
 
-    fn new_struct(
+    fn fields(
         &mut self,
-        owner: BindingId,
         fields: &'p [(FieldLabel, TypedExpr)],
-    ) -> ClosureShape<'p> {
-        let held: Vec<(usize, ClosureShape<'p>)> = (fields.iter())
-            .filter_map(|(label, value)| {
-                let shape = self.expr(value);
-                Some((
-                    DeclaredShapes::position_of(self.program, owner, label)?,
-                    shape,
-                ))
-            })
-            .collect();
-        DeclaredShapes::of_struct(self.program, owner).map_or(ClosureShape::Unknown, |declared| {
-            declared.holding(held.into_iter())
-        })
-    }
-
-    fn field(
-        &self,
-        holder: &TypedExpr,
-        label: &FieldLabel,
-        shape: &ClosureShape<'p>,
-    ) -> ClosureShape<'p> {
-        if let FieldSpelling::Pair(position) = label.spelling {
-            return shape.part_at(position);
-        }
-        let structs = self.program.declarations.types().structs();
-        (structs.behind(&holder.ty))
-            .and_then(|underlying| {
-                let owner = underlying.binding;
-                let position = DeclaredShapes::position_of(self.program, owner, label)?;
-                Some(DeclaredShapes::of_struct(self.program, owner)?.slot_of(shape, position))
-            })
-            .unwrap_or(ClosureShape::Unknown)
+    ) -> Vec<(&'p FieldLabel, ClosureShape<'p>)> {
+        (fields.iter())
+            .map(|(label, value)| (label, self.expr(value)))
+            .collect()
     }
 
     fn variant(
@@ -278,12 +260,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         payloads: &'p [TypedExpr],
         order: &FieldOrder,
     ) -> ClosureShape<'p> {
-        let held: Vec<(usize, ClosureShape<'p>)> = (payloads.iter().enumerate())
+        let held = (payloads.iter().enumerate())
             .map(|(written, payload)| (order.field_of(written), self.expr(payload)))
             .collect();
-        DeclaredShapes::of_variant(self.program, variant)
-            .map_or(ClosureShape::Unknown, |declared| {
-                declared.holding(held.into_iter())
-            })
+        self.holders.variant(variant, held)
     }
 }

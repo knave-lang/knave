@@ -352,11 +352,11 @@ impl OwnershipChecker {
         diagnostics.extend(values.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let stored = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::CAPTURING_FUNCTION_FIELD);
-        let mut postponed = ArmClosures::new(program, stored).check();
         let destroyed = Destructors::new(program.declarations.traits()).types();
         Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        let mut postponed = ArmClosures::new(program, stored).check();
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);

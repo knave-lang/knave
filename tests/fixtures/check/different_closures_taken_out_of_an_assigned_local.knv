@@ -1,0 +1,16 @@
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        make (fn () year))
+    (local assigned none)
+    (set! assigned (some make))
+    (match assigned
+      ((some chosen)
+       (println ((if flag chosen (fn () (+ year 1))))))
+      (none (println 0)))
+    (local cleared (some make))
+    (set! cleared none)
+    (match cleared
+      ((some chosen)
+       (println ((if flag chosen (fn () (+ year 1))))))
+      (none (println 0)))))

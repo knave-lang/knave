@@ -26,7 +26,7 @@ impl<'p> ShapeBindings<'p> {
     }
 
     pub fn bind(&mut self, declared: &Type, shape: &ClosureShape<'p>) {
-        match declared {
+        match declared.referent() {
             Type::Generic(generic) if shape.is_known() => {
                 (self.shapes.entry(*generic)).or_insert_with(|| shape.clone());
             }

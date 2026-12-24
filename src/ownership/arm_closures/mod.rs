@@ -5,6 +5,8 @@ mod choices;
 mod closure_identity;
 mod closure_shape;
 mod declared_shapes;
+mod holder_shapes;
+mod parameter_shapes;
 mod problems;
 mod returned_closure;
 mod shape_bindings;

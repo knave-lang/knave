@@ -1,0 +1,91 @@
+# marker | file | heading
+# The knave language | cut
+The language is named knave. | syntax.md | Source files
+The language is a Lisp | cut
+## Syntax | syntax.md | Forms
+## Meaning | syntax.md
+## Kernel forms | kernel-forms.md | The forms
+### Module bodies | modules.md
+### Bodies | functions.md
+## Types | types.md | Type syntax
+### Literals | literals.md | How a literal takes its type
+### Type texts | infer.md | What `infer` returns
+### Standard types | standard-types.md | The types and their functions
+`print`, `println`, `eprint` | printing.md | Printing for a user
+### Printed forms | printing.md
+`len` takes any `sequence` | collections.md | Collections and iterators
+Program input and output use | io-and-time.md | Input and output
+Time uses Rust's | io-and-time.md | Time
+A `main` whose inferred type | io-and-time.md | The result of `main`
+- `iter` yields | collections.md | Iterator functions
+## Structs | structs.md | Constructors
+Ownership is part of the type | parameter-modes.md | How ownership is written
+## Adjustment | adjustment.md
+## Call sites | arguments.md
+## Fields | moves-and-updates.md
+## Bare text | adjustment.md
+## No hidden copies | moves-and-updates.md
+## Struct traits | structs.md | Inferred traits
+## Moves | moves-and-updates.md
+## Function values | arguments.md
+## Assignment | moves-and-updates.md
+## Call order | arguments.md
+## Borrowed results | lifetimes.md
+## Stored borrows | loans.md
+## Closures | closure-kinds.md | A closure's kind
+A function-typed parameter emits | closure-parameters.md | How a function parameter is emitted
+A closure that reaches the result of a function | closure-captures.md | Closures that a function returns
+## Loans | loans.md
+## Macros | macros.md | What a macro is
+### Keyword parameters | functions.md
+The prelude builds three tools | macros.md | `defmacro`, `template` and `defrule`
+### Docstrings | docstrings.md | Docstrings of definitions
+### Documentation pages | documentation-pages.md | Pages that `knave doc --write` writes
+### The `code` module | code-module.md | The built-ins
+### Hygiene | macros.md
+## Projects | project-file.md | The file and its keys
+**`knave new <name>` | project-commands.md | Create and upgrade a project
+**`knave fmt` lays out | project-file.md | Layout
+**A project that uses crates | project-commands.md | Build with crates
+**A command finds its project | project-commands.md | Find the project and its files
+**A task is a command | tasks.md | Define and run a task
+**A library is a project | libraries.md | Libraries by path
+**A `:git` library | libraries.md | Libraries from git
+## Modules | modules.md | Files, imports and exports
+## Evaluation | eval.md | Run forms with `knave eval`
+### The prompt | prompt.md | Run inputs at the prompt
+### Colors | colors.md | Decide whether to color
+## Tests | tests.md | Write and run tests
+## Rust interop | rust-templates.md | Bind a Rust expression
+A program names a Rust type | rust-types.md | Name a Rust type or a Rust trait
+| Template rule | rust-templates.md | Template rules
+### Panic locations | emitted-rust.md
+## Lints | lints.md | Rules and levels
+## Source formatting | source-formatting.md | Layout
+## Names | prelude-names.md | The six rules
+## Names in Rust | emitted-rust.md
+## Status | cut
+Unless a program writes ownership | types.md | What a program may leave out
+### 8.1 References | adjustment.md | The four places
+- A borrow of a value that a call | loans.md | Borrows of temporaries
+- If a function passed as a value | adjustment.md | Other effects of adjustment
+### 8.2 Struct traits | structs.md | Written traits
+- `derive` is a kernel form | kernel-forms.md | Why `derive` is a kernel form
+Python, Clojure and Kotlin | structs.md | Why some traits are inferred
+### 8.4 Loops | functions.md
+- `recur` is a kernel form | kernel-forms.md | Why `recur` is a kernel form
+Rust has no guaranteed tail calls | functions.md | The `loop` form
+### 9. Enums | enums.md | Define and construct an enum
+A `match` tests | match.md | Patterns and arms
+`enum` is a kernel form | kernel-forms.md | Why `enum` and `match` are kernel forms
+### 9.1 | try.md | Leave a function early
+`try` is a kernel form | kernel-forms.md | Why `try` is a kernel form
+### 10. User-defined | traits.md | Define and implement a trait
+The prelude's `display` trait | printing.md | The `display` trait
+```lisp\n(deftrait shape | traits.md | Methods
+A generic function or `impl` compiles once | growing-types.md | Types that grow without end
+`(export shape)` exports | traits.md | Traits across modules and as objects
+`trait` and `impl` are kernel forms | kernel-forms.md | Why `trait` and `impl` are kernel forms
+### 11. | lifetimes.md | Written lifetimes
+A returned borrow of a local value | loans.md | Borrows of locals
+`ref`, `mut`, `where`, `struct` and `enum` gained | kernel-forms.md | Why lifetimes need no kernel form

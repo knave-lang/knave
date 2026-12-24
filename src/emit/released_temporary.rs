@@ -109,7 +109,7 @@ mod tests {
     use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
-    use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedLambda};
+    use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 
     struct ReleaseFixture {
         program: TestProgram,
@@ -196,7 +196,6 @@ mod tests {
               (local v (vec))
               (local x (match (some (peek (make-file))) ((some f) (push! v f) \"s\") (none \"t\")))
               (len v))
-            (defn put! (kept item) (push! kept item) item)
             (defstruct named :file file :name string)
             (defstruct marked :file (ref file) :name string)
             (impl destructor marked (drop (self) (println (free (:file self)))))
@@ -227,10 +226,6 @@ mod tests {
                 ((side/left l) (pair (some l) none))
                 ((side/right r) (pair none (some r))))))
               (some? x))
-            (defn stored-outside-and-never-read ()
-              (local v (vec))
-              (local x (do (local g (peek (make-file))) (println (free (put! v g))) 1))
-              x)
             (defn field-in-a-variant ()
               (local x (some (:name (->named :file (make-file) :name (make-text))))) (some? x))
             (defn field-in-a-pair ()
@@ -242,51 +237,14 @@ mod tests {
             (defn field-in-a-call ()
               (local x (text-of (:name (->named :file (make-file) :name (make-text))))) (len x))
             (defstruct opened :file (ref file))
-            (def fill! (rust \"{{ {0}.file = {1}; {1} }}\"
-              (where ('a) (fn ((mut opened) (ref 'a file)) (ref 'a file)))))
-            (defn stored () (local v (vec)) (local x (put! v (peek (make-file)))) (len v))
-            (defn stored-in-a-field (f)
-              (local o (->opened :file (peek f)))
-              (local x (fill! o (peek (make-file))))
-              (free (:file o)))
-            (defn stored-below-a-pair ()
-              (local v (vec)) (local x (pair (put! v (peek (make-file))) 1)) (len v))
-            (defn stored-for-an-inner-body ()
-              (local v (vec))
-              (local x ((fn (f) (println (len v)) 1) (put! v (peek (make-file)))))
-              x)
-            (deftype (sink item) (rust \"std::io::BufWriter<{0}>\"))
-            (def sink-into (rust \"todo!()\" (where (a) (fn (a) (sink a)))))
-            (def sink! (rust \"std::convert::identity(({0}, {1})).1\" (where (a) (fn ((mut (sink a)) a) a))))
-            (defn stored-in-a-value-that-drops (f)
-              (local v (sink-into (peek f)))
-              (local x (sink! v (peek (make-file))))
-              1)
             (type tag (fn ((ref file)) (pair (ref file) int)))
             (defn tag (f) (pair f 1))
             (defn number-of-a-tag ()
               (local x (let-match ((pair _ k) (tag (peek (make-file)))) (+ k 1)))
               x)
-            (defn stored-in-a-returned-local ()
-              (local x (do (local v (vec)) (local g (put! v (peek (make-file)))) v))
-              (len x))
-            (defn stored-in-an-inner-block ()
-              (local x (pair (do
-                (local v (vec)) (local g (put! v (peek (make-file)))) (println (len v)) \"s\") 1))
-              1)
-            (defn stored-and-read-in-the-block ()
-              (local v (vec))
-              (local x (do (local g (put! v (peek (make-file)))) (println (len v)) 1))
-              x)
             (defn bound-in-the-second-arm (n)
               (local x (match n (1 \"a\") (_ (local g (peek (make-file))) \"s\")))
               (len x))
-            (defn stored-for-nothing ()
-              (local v (vec)) (println (len v)) (local x (put! v (peek (make-file)))) 1)
-            (defn stored-and-read-at-once ()
-              (local v (vec)) (local x (pair (put! v (peek (make-file))) (len v))) 1)
-            (defn stored-in-a-temporary ()
-              (local x (put! (vec) (peek (make-file)))) 1)
             (defn main ())";
 
         fn new() -> Self {
@@ -298,13 +256,13 @@ mod tests {
         fn releases(&self, function: &str, temporary: &str) -> bool {
             let value = self.program.last_let_value(function);
             let names = BoundNames::AlwaysUsed;
-            self.releases_for(function, &self.path_to(value, temporary), names)
+            self.releases_for(function, &self.program.path_to(value, temporary), names)
         }
 
         fn releases_when_unbound(&self, function: &str, temporary: &str) -> bool {
             let value = self.program.last_let_value(function);
             let names = BoundNames::Unbound;
-            self.releases_for(function, &self.path_to(value, temporary), names)
+            self.releases_for(function, &self.program.path_to(value, temporary), names)
         }
 
         fn releases_for<'a>(
@@ -335,26 +293,8 @@ mod tests {
             let plan = Box::leak(Box::new(self.program.plan()));
             let rules = OwnerRules::new(self.program.program(), plan, call);
             let value = self.program.last_let_value(function);
-            let path = self.path_to(value, temporary);
+            let path = self.program.path_to(value, temporary);
             ReleasedTemporary::new(&rules, names).is_last_of(&path)
-        }
-
-        fn path_to<'e>(&self, expr: &'e TypedExpr, temporary: &str) -> Vec<&'e TypedExpr> {
-            let is_built = matches!(
-                expr.kind,
-                TypedExprKind::Call(..) | TypedExprKind::Struct(_)
-            );
-            if is_built && self.program.text(expr) == temporary {
-                return vec![expr];
-            }
-            for child in expr.children() {
-                let mut path = self.path_to(child, temporary);
-                if !path.is_empty() {
-                    path.insert(0, expr);
-                    return path;
-                }
-            }
-            Vec::new()
         }
 
         fn assert_released(function: &str) {
@@ -484,43 +424,8 @@ mod tests {
     }
 
     #[test]
-    fn a_call_that_stores_the_borrow_in_a_name_used_later_keeps_the_temporary() {
-        for function in [
-            "stored",
-            "stored-in-a-field",
-            "stored-below-a-pair",
-            "stored-for-an-inner-body",
-            "stored-in-a-value-that-drops",
-            "stored-and-read-in-the-block",
-            "stored-in-a-returned-local",
-        ] {
-            ReleaseFixture::assert_kept(function);
-        }
-    }
-
-    #[test]
-    fn a_call_that_stores_the_borrow_in_a_name_of_an_inner_block_releases_the_temporary() {
-        ReleaseFixture::assert_released("stored-in-an-inner-block");
-    }
-
-    #[test]
     fn a_local_of_a_later_arm_that_the_value_leaves_out_releases_the_temporary() {
         ReleaseFixture::assert_released("bound-in-the-second-arm");
-    }
-
-    #[test]
-    fn a_call_that_stores_the_borrow_in_a_name_no_longer_used_releases_the_temporary() {
-        let fixture = ReleaseFixture::new();
-        for function in [
-            "stored-for-nothing",
-            "stored-and-read-at-once",
-            "stored-in-a-temporary",
-        ] {
-            assert!(
-                fixture.releases_when_unbound(function, ReleaseFixture::TEMPORARY),
-                "{function}"
-            );
-        }
     }
 
     #[test]
@@ -547,7 +452,7 @@ mod tests {
         let rules = OwnerRules::new(fixture.program.program(), &plan, value);
         let released =
             ReleasedTemporary::new(&rules, BoundNames::AlwaysUsed).of_an_escaping_borrow();
-        assert!(released.is_last_of(&fixture.path_to(value, "(->point :x 1)")));
+        assert!(released.is_last_of(&fixture.program.path_to(value, "(->point :x 1)")));
     }
 
     #[test]
@@ -610,12 +515,6 @@ mod tests {
         let fixture = ReleaseFixture::new();
         let function = "arms-that-return-another-part";
         assert!(!fixture.releases(function, ReleaseFixture::TEMPORARY));
-    }
-
-    #[test]
-    fn a_block_that_stores_the_borrow_in_an_unread_name_releases_the_temporary() {
-        let fixture = ReleaseFixture::new();
-        assert!(fixture.releases("stored-outside-and-never-read", ReleaseFixture::TEMPORARY));
     }
 
     #[test]

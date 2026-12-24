@@ -1,0 +1,107 @@
+# Temporaries
+
+## How long a temporary lives
+
+A temporary is a value that your program builds without binding it to a name, such as `(str "zz")` in `(as-str (str "zz"))`. It lives as long as anything uses it.
+
+A name that borrows a temporary keeps it alive until the name is no longer used, in every form that binds a name.
+
+Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
+
+You never need to bind a temporary first to make a borrow of it last, with one exception. When a call stores a borrow of a temporary in another name and returns a value that holds no borrow, the temporary still ends with the statement.
+
+So with `(defn add! (v g) (push! v g) (len v))`, `(let (x (add! v (as-str (str "zz")))) (println x (len v)))` is a rustc error, E0716, and `(let (text (str "zz")) ...)` around the call fixes it.
+
+A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
+
+So a lock that you take and do not keep is released at once, and a lock that a name still borrows stays held while the name is in use.
+
+When the compiler cannot be sure, it keeps the temporary.
+
+Borrowing shows only where no compiler could keep a value alive without copying it: a borrow that must outlive the function that builds the value, and a change to a value while a borrow of it is still in use.
+
+## When a temporary is released
+
+The compiler releases a temporary that does something when dropped only when each name that the form binds either has a type that holds no borrow, or is never used and its own drop cannot read the borrow.
+
+A call can also store the borrow in another name, as `(push-view! v (peek (lock-it c)))` does when `push-view!` pushes its second argument to `v`. The temporary then stays while `v` is in use, even when nothing uses the call's result.
+
+The compiler follows the borrow through each pair, variant and struct that is built on the way to the name, and counts only the parts whose type can carry the borrow.
+
+So reading `second` of `(pair (peek (lock-it c)) name)` releases the lock, and so does a read of the other field of a struct.
+
+A pattern does the same, so `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.
+
+The same holds for a call whose signature names the lifetime of each part of its parameter or its result.
+
+With `(type split (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (pair (ref 'a guard) (ref 'b str)))))`, `(let-match ((pair _ b) (split (lock-it c) name)) ...)` releases the lock.
+
+A `match` of several arms lends the borrow to its result only when some arm's value can hold it, so a `match` whose arms return text literals releases the temporary that it reads.
+
+A replacement of the whole name with `set!`, and a `recur` that passes a `loop` binder on unchanged, are not uses.
+
+An argument that a call's signature certainly leaves out of its result lends nothing to the result, as the first argument of `(type pick (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (ref 'b str))))`.
+
+The compiler reads that from the signature that it emits for a function, and from the written type of a `rust` template.
+
+The same signature tells whether a call can store the argument in another argument, so a function that pushes only its text argument to a vector releases a lock that it also takes.
+
+A parameter with a function type links two arguments only when its own type mentions them. So `(fn (i64) i64)` links nothing, and `(fn (a) b)` lets a `b` hold a borrow that an `a` holds.
+
+A call of a closure that a name holds has no such signature, and neither does a `rust` template written inside a call, such as the one that `vec` expands to. So each of these lends every argument.
+
+A template whose result is an iterator lends the result only the arguments whose lifetimes its written type names there.
+
+A function whose result is an iterator or a closure lends every argument, because Rust lets such a result capture every lifetime.
+
+A `rust` template's written type must name every borrow its result keeps. The compiler trusts it to decide how long the template's arguments live, and a type that leaves out a borrow the Rust text keeps is a rustc error in your template.
+
+## The `owner` binding
+
+When a name, or a temporary that a call or a template binds, holds a borrow of a temporary that Rust would drop at the end of the statement, the temporary goes into an `owner` binding.
+
+By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
+
+The value binds before the `let` instead, as `let owner = value;`, when two conditions hold on the way from the `let` to the value.
+
+Every operand written ahead of the value is a literal, so a local, a global or a closure ahead keeps the first form.
+
+Every callee on the way is a `defn` name, or a `rust` template with no block, closure, branch, loop or `;` that uses each placeholder once and runs nothing before the lent placeholder but placeholders of literals.
+
+So `(let (letter (first-letter (as-str (str name "-a")))) ...)` emits `let owner = format!("{}-a", name); let letter = first_letter(owner.as_str());`, and `(keep n (as-str (announced "x")))` with a local `n` assigns the value in place.
+
+A borrow of a field of such a value is a borrow of the value, through any number of written `ref`s, so `(:title (ref (ref (make-page name))))` binds `let owner = make_page(name);`.
+
+A borrow of a borrow binds the inner borrow, because the emitted Rust gives both borrows one lifetime: `(label-of (ref (ref page)))` emits `let owner = &page; label_of(&owner)`, and where the value is assigned in place, each borrow gets its own owner.
+
+When a `local`, or a temporary that a call or a template binds, holds a block whose value holds a borrow, the owner of each `local` written directly in the block is declared before that binding and assigned inside the block, as `owner = value;` where the short form would bind it, so a borrow that the block returns outlives the block.
+
+A `local` of the block that the block's value borrows, through a `ref`, a field read, a borrowed argument or another `local` of the block, is declared before that binding as well, with its `mut` and its written type, and assigned where it is written: `(do (local page (make-page name)) (title-of (ref page)))` emits `let page; let shown = { page = make_page(name); title_of(&page) };`.
+
+A block of one `local` that returns it is that `local`'s value.
+
+A `local` in any other block whose value holds a borrow, or in a `match` arm, is on the way to that value.
+
+Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
+
+A template that binds its arguments and whose result holds a borrow keeps each such argument value the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.
+
+A template inside a closure, a block or a `match` arm keeps its values in that body's statement.
+
+A temporary that Rust promotes to a constant, such as `(->point :x 1 :y 2)`, lives for the whole program, so in every form but `let` and `local` it stays in place.
+
+So does an item that a written `ref` reads by index, because the emitted `&cells[0]` already borrows from the vector: `(again (do (ref (at (:cells r) 0))) 1)` emits `again({ &r.cells[0] }, 1)`. A vector that is itself a temporary still gets an `owner`.
+
+When an `if`, a `match`, a block or a closure called where it is written gives out a borrow of a temporary inside it, the `owner` is declared before the whole statement, so `(println (loop (p (as-str (str "zz"))) p))` declares `owner` before the `println!`.
+
+A borrow that Rust extends to the binding, such as `(let (text (ref (str name "-d"))) ...)`, a `ref` in a struct field or a case payload, or `(let (title (:title (make-page))) ...)`, stays in place.
+
+A template that runs an argument inside a closure or a loop builds the argument's temporaries there, where no `owner` can keep them, so when the template's result holds a borrow and the template's signature ties that argument's parameter to the result, an argument that lends a temporary is an error, `L0521`, from the ownership stage.
+
+An argument whose parameter the result does not borrow, as `{1}` in `{0}.iter().find(|s| s.len() == {1}.len())` with a result that borrows only `{0}`, may lend a temporary, and the temporary lives until the closure returns.
+
+No `owner` is lifted out of an argument that a template runs inside a closure or a loop.
+
+A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
+
+Its help binds the value with `let` before the call, which builds the value once, before the template runs.

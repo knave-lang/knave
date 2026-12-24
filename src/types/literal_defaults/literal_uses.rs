@@ -1,9 +1,9 @@
-use super::display::TypeDisplay;
-use super::function_uses::{FunctionUses, UseKind};
-use super::pasted_type::PastedType;
-use super::ty::{GenericId, Type};
-use super::type_paster::TypePaster;
-use super::typed::TypedProgram;
+use crate::types::display::TypeDisplay;
+use crate::types::function_uses::{FunctionUses, UseKind};
+use crate::types::pasted_type::PastedType;
+use crate::types::ty::{GenericId, Type};
+use crate::types::type_paster::TypePaster;
+use crate::types::typed::TypedProgram;
 
 pub(super) struct LiteralUses<'a> {
     entry: &'a FunctionUses,

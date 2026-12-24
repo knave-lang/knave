@@ -115,7 +115,6 @@ mod tests {
     use super::LentTemporaries;
     use crate::emit::assigned_in_place::AssignedInPlace;
     use crate::emit::bound_names::BoundNames;
-    use crate::emit::expression_statement::ExpressionStatement;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::plan::EmitPlan;
     use crate::emit::test_program::TestProgram;
@@ -377,9 +376,6 @@ mod tests {
             (def longer
               (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
                 (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
-            (defn closure-under-owned-value ()
-              (local n (len ((fn (w) w) (ref (announced \"a\")))))
-              n)
             (defn template-under-owned-value ()
               (local n (len (longer (as-str (announced \"a\")) \"b\")))
               n)
@@ -432,16 +428,6 @@ mod tests {
 
         fn rules<'f>(&'f self, plan: &'f EmitPlan<'f>, function: &str) -> OwnerRules<'f> {
             OwnerRules::new(self.program.program(), plan, self.last_let_value(function))
-        }
-
-        fn lifted_statement(&self, function: &str) -> usize {
-            let mut names = |base: &str| base.to_string();
-            let plan = self.program.plan();
-            let statement = ExpressionStatement::leading(self.last_let_value(function));
-            LentTemporaries::new(&self.rules(&plan, function), &mut names)
-                .lift(&statement, BoundNames::Unbound)
-                .temporaries()
-                .len()
         }
 
         fn collect_owned<'e>(expr: &'e TypedExpr, owned: &mut Vec<&'e TypedExpr>) {
@@ -900,27 +886,6 @@ mod tests {
         assert_eq!(
             LiftFixture::new().lifted("borrowed-template-result"),
             ["in place (announced \"g\")",]
-        );
-    }
-
-    #[test]
-    fn keeps_a_temporary_of_a_statement_whose_value_ends_with_it() {
-        assert_eq!(LiftFixture::new().lifted_statement("as-str-argument"), 0);
-    }
-
-    #[test]
-    fn lifts_a_temporary_of_a_called_closure_in_a_statement() {
-        assert_eq!(
-            LiftFixture::new().lifted_statement("closure-under-owned-value"),
-            1
-        );
-    }
-
-    #[test]
-    fn lifts_a_temporary_of_a_binding_template_in_a_statement() {
-        assert_eq!(
-            LiftFixture::new().lifted_statement("template-under-owned-value"),
-            1
         );
     }
 

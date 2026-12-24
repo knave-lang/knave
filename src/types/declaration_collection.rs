@@ -13,7 +13,7 @@ use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
-use super::round_facts::RoundFacts;
+use super::runs::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
@@ -60,8 +60,10 @@ where
         self.collect_trait_impls(modules);
         StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
-        self.context
-            .enter_field_traits(graph.reach().field_bounds(), facts.shared_fields());
+        self.context.enter_field_traits(
+            graph.reach().field_bounds(),
+            facts.learned().shared_fields(),
+        );
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();

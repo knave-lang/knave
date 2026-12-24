@@ -88,3 +88,61 @@ impl EmittedValue for ExpressionStatement<'_> {
         false
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ExpressionStatement;
+    use crate::emit::bound_names::BoundNames;
+    use crate::emit::lent_temporaries::LentTemporaries;
+    use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::test_program::TestProgram;
+
+    struct StatementFixture;
+
+    impl StatementFixture {
+        const SOURCE: &str = "
+            (type announced (fn ((ref str)) string))
+            (defn announced (text) (str text))
+            (type first-letter (fn ((ref str)) (ref str)))
+            (defn first-letter (text) (subs text 0 1))
+            (def longer
+              (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
+                (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (defn lent-to-a-call (name)
+              (local letter (first-letter (as-str (str name \"-a\"))))
+              (len letter))
+            (defn lent-to-a-closure ()
+              (local n (len ((fn (w) w) (ref (announced \"a\")))))
+              n)
+            (defn lent-to-a-binding-template ()
+              (local n (len (longer (as-str (announced \"a\")) \"b\")))
+              n)
+            (defn main ())";
+
+        fn owners(function: &str) -> usize {
+            let program = TestProgram::new(Self::SOURCE);
+            let value = program.last_let_value(function);
+            let plan = program.plan();
+            let rules = OwnerRules::new(program.program(), &plan, value);
+            LentTemporaries::new(&rules, &mut str::to_string)
+                .lift(&ExpressionStatement::leading(value), BoundNames::Unbound)
+                .temporaries()
+                .len()
+        }
+    }
+
+    #[test]
+    fn keeps_a_temporary_of_a_statement_whose_value_ends_with_it() {
+        assert_eq!(StatementFixture::owners("lent-to-a-call"), 0);
+    }
+
+    #[test]
+    fn lifts_a_temporary_of_a_called_closure_in_a_statement() {
+        assert_eq!(StatementFixture::owners("lent-to-a-closure"), 1);
+    }
+
+    #[test]
+    fn lifts_a_temporary_of_a_binding_template_in_a_statement() {
+        assert_eq!(StatementFixture::owners("lent-to-a-binding-template"), 1);
+    }
+}

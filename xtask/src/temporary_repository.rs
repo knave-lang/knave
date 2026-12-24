@@ -9,6 +9,8 @@ pub struct TemporaryRepository {
 impl TemporaryRepository {
     const UNSET_GLOBAL_CONFIG: (&str, &str) = ("GIT_CONFIG_GLOBAL", "/dev/null");
     const UNSET_SYSTEM_CONFIG: (&str, &str) = ("GIT_CONFIG_NOSYSTEM", "1");
+    const MANIFEST: &str =
+        "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
     const AUTHOR: [&str; 4] = [
         "-c",
         "user.name=fixture",
@@ -25,6 +27,14 @@ impl TemporaryRepository {
     pub fn initialized(name: &str) -> Self {
         let repository = Self::outside_git(name);
         repository.git(&["init", "--quiet"]);
+        repository
+    }
+
+    pub fn with_package(name: &str) -> Self {
+        let repository = Self::initialized(name);
+        repository.write("Cargo.toml", Self::MANIFEST);
+        repository.write("src/lib.rs", "");
+        repository.write("xtask/src/main.rs", "fn main() {}\n");
         repository
     }
 

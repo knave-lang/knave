@@ -64,6 +64,24 @@ impl TestProgram {
         }
     }
 
+    pub fn path_to<'e>(&self, expr: &'e TypedExpr, text: &str) -> Vec<&'e TypedExpr> {
+        let is_built = matches!(
+            expr.kind,
+            TypedExprKind::Call(..) | TypedExprKind::Struct(_)
+        );
+        if is_built && self.text(expr) == text {
+            return vec![expr];
+        }
+        for child in expr.children() {
+            let mut path = self.path_to(child, text);
+            if !path.is_empty() {
+                path.insert(0, expr);
+                return path;
+            }
+        }
+        Vec::new()
+    }
+
     pub fn text(&self, expr: &TypedExpr) -> &'static str {
         &self.source[expr.span.range()]
     }

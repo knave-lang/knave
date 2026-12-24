@@ -3,9 +3,9 @@ use std::mem;
 use super::binding_symbols::BindingSymbols;
 use super::composite_forms::CompositeForms;
 use super::form_reader::FormReader;
+use super::form_table::FormTable;
 use super::pattern_forms::PatternForms;
 use super::read_back_definition::ReadBackDefinition;
-use super::read_back_table::ReadBackTable;
 use super::read_back_writer::ReadBackWriter;
 use super::spanned_forms::SpannedForms;
 use crate::core::{
@@ -19,7 +19,7 @@ use crate::stack::DeepRecursion;
 pub struct CoreForms<'a, 's> {
     arena: &'a BindingArena,
     symbols: &'a mut BindingSymbols<'s>,
-    table: ReadBackTable,
+    table: FormTable,
 }
 
 impl<'a, 's> CoreForms<'a, 's> {
@@ -27,7 +27,7 @@ impl<'a, 's> CoreForms<'a, 's> {
         Self {
             arena,
             symbols,
-            table: ReadBackTable::default(),
+            table: FormTable::default(),
         }
     }
 

@@ -39,7 +39,7 @@ use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
 use recorded_output::RecordedOutput;
-use reported_units::ReportedUnits;
+pub use reported_units::ReportedUnits;
 pub use unit_collector::UnitCollector;
 use used_incremental_data::UsedIncrementalData;
 use used_units::UsedUnits;

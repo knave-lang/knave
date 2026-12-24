@@ -10,11 +10,6 @@ impl PastedType {
         Self(text)
     }
 
-    pub fn function(parameters: &[PastedType], result: &PastedType) -> Self {
-        let parameters: Vec<&str> = parameters.iter().map(PastedType::as_str).collect();
-        Self(format!("(fn ({}) {result})", parameters.join(" ")))
-    }
-
     pub fn signature_with_only_parameter(&self, parameter_count: usize, position: usize) -> Self {
         let hole = Self(Self::HOLE.to_string());
         let mut parameters = vec![hole.clone(); parameter_count];
@@ -26,6 +21,11 @@ impl PastedType {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    fn function(parameters: &[PastedType], result: &PastedType) -> Self {
+        let parameters: Vec<&str> = parameters.iter().map(PastedType::as_str).collect();
+        Self(format!("(fn ({}) {result})", parameters.join(" ")))
     }
 }
 

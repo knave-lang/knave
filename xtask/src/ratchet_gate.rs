@@ -7,7 +7,10 @@ use crate::checks::Check;
 use crate::failure::TaskFailure;
 use crate::fork_point::ForkPoint;
 use crate::git::Git;
+use crate::limit_approvals::LimitApprovals;
+use crate::limit_guard::LimitGuard;
 use crate::ratchet::{Comparison, Counts, Measurement, Ratchet};
+use crate::renames::Renames;
 use crate::revision_tree::RevisionTree;
 use crate::rise_approvals::RiseApprovals;
 use crate::verdict::Verdict;
@@ -37,6 +40,7 @@ impl RatchetGate {
         for census in censuses {
             checks.extend(comparison.ratchets(*census)?);
         }
+        checks.push(Box::new(comparison.limit_guard()?));
         Ok(checks)
     }
 
@@ -44,7 +48,9 @@ impl RatchetGate {
         let git = Git::new(&self.root);
         Ok(BaseComparison {
             head_root: &self.root,
-            approvals: RiseApprovals::since(&git, self.fork_point.as_str())?,
+            rise_approvals: RiseApprovals::since(&git, self.fork_point.as_str())?,
+            limit_approvals: LimitApprovals::since(&git, self.fork_point.as_str())?,
+            renames: Renames::since(&git, self.fork_point.as_str())?,
             tree: RevisionTree::extract(&self.root, self.fork_point.as_str())?,
         })
     }
@@ -53,17 +59,36 @@ impl RatchetGate {
 struct BaseComparison<'a> {
     head_root: &'a Path,
     tree: RevisionTree,
-    approvals: RiseApprovals,
+    rise_approvals: RiseApprovals,
+    limit_approvals: LimitApprovals,
+    renames: Renames,
 }
 
 impl BaseComparison<'_> {
     fn ratchets(&self, census: &dyn Census) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
         let head = census.measure(self.head_root)?;
-        let base = census.measure(self.tree.root())?;
+        let base = self.base_measurements(census)?;
         Ok(Self::compare(head, base)
             .into_iter()
-            .map(|comparison| Box::new(Ratchet::new(comparison, &self.approvals)) as Box<dyn Check>)
+            .map(|comparison| {
+                Box::new(Ratchet::new(comparison, &self.rise_approvals)) as Box<dyn Check>
+            })
             .collect())
+    }
+
+    fn base_measurements(&self, census: &dyn Census) -> Result<Vec<Measurement>, TaskFailure> {
+        let measurements = census.measure(self.tree.root())?;
+        Ok(measurements
+            .into_iter()
+            .map(|measurement| Measurement {
+                counts: self.renames.carry(measurement.counts),
+                ..measurement
+            })
+            .collect())
+    }
+
+    fn limit_guard(&self) -> Result<LimitGuard, TaskFailure> {
+        LimitGuard::compare(self.head_root, &self.tree, &self.limit_approvals)
     }
 
     fn compare(head: Vec<Measurement>, base: Vec<Measurement>) -> Vec<Comparison> {
@@ -90,6 +115,7 @@ mod tests {
 
     use super::{BaseComparison, RatchetGate};
     use crate::census::Census;
+    use crate::design::DesignRules;
     use crate::failure::TaskFailure;
     use crate::fork_point::ForkPoint;
     use crate::git::Git;
@@ -101,6 +127,7 @@ mod tests {
 
     impl CountsFile {
         const PATH: &str = "counts.txt";
+        const LIMITS: &str = "xtask/src/limits.rs";
     }
 
     impl Census for CountsFile {
@@ -128,6 +155,7 @@ mod tests {
         fn forked_with(name: &str, counts: &str) -> Self {
             let repository = TemporaryRepository::initialized(name);
             repository.write(CountsFile::PATH, counts);
+            repository.write(CountsFile::LIMITS, "const MAXIMUM_LINES: usize = 300;\n");
             repository.commit_all();
             repository.git(&["branch", Self::BASE]);
             Self { repository }
@@ -163,7 +191,8 @@ mod tests {
         assert_eq!(
             branch.details(),
             [
-                "  src/a.rs has 901 production lines, over the limit of 500, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n"
+                "  src/a.rs has 901 production lines, over the limit of 300, and 900 at the base. Split it by responsibility. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: production_lines src/a.rs\n",
+                "",
             ]
         );
     }
@@ -175,7 +204,7 @@ mod tests {
             "src/a.rs 901\n",
             "grow\n\nRise-Accepted: production_lines src/a.rs",
         );
-        assert_eq!(branch.details(), [""]);
+        assert_eq!(branch.details(), ["", ""]);
     }
 
     #[test]
@@ -183,7 +212,6 @@ mod tests {
         let branch = Branch::forked_with("gate-merge-base", "src/a.rs 900\n");
         branch.advance_base("src/a.rs 950\n");
         branch.commit("src/a.rs 920\n", "grow");
-        assert_eq!(branch.details().len(), 1);
         assert!(branch.details()[0].contains("and 900 at the base"));
     }
 
@@ -191,7 +219,95 @@ mod tests {
     fn a_fall_and_a_deletion_pass() {
         let branch = Branch::forked_with("gate-fall", "src/a.rs 900\nsrc/b.rs 700\n");
         branch.commit("src/a.rs 899\n", "shrink");
-        assert_eq!(branch.details(), [""]);
+        assert_eq!(branch.details(), ["", ""]);
+    }
+
+    #[test]
+    fn a_loosened_limit_is_refused() {
+        let branch = Branch::forked_with("gate-limit", "");
+        branch
+            .repository
+            .write(CountsFile::LIMITS, "const MAXIMUM_LINES: usize = 301;\n");
+        assert!(branch.details()[1].contains("MAXIMUM_LINES is 301, and was 300 at the base"));
+    }
+
+    struct MovedCrate {
+        repository: TemporaryRepository,
+    }
+
+    impl MovedCrate {
+        const OLD_FILE: &str = "src/area.rs";
+        const NEW_FILE: &str = "src/shapes/area.rs";
+        const BASE_ARGUMENTS: usize = 5;
+        const BASE_LINES: usize = 400;
+
+        fn with_counts(name: &str, arguments: usize, lines: usize) -> Self {
+            let repository = TemporaryRepository::initialized(name);
+            repository.write(
+                "Cargo.toml",
+                "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            );
+            repository.write("src/lib.rs", "mod area;\n");
+            repository.write("xtask/src/main.rs", "fn main() {}\n");
+            repository.write(
+                Self::OLD_FILE,
+                &Self::source(Self::BASE_ARGUMENTS, Self::BASE_LINES),
+            );
+            repository.commit_all();
+            repository.remove(Self::OLD_FILE);
+            repository.write("src/lib.rs", "mod shapes;\n");
+            repository.write("src/shapes/mod.rs", "mod area;\n");
+            repository.write(Self::NEW_FILE, &Self::source(arguments, lines));
+            repository.git(&["add", "."]);
+            Self { repository }
+        }
+
+        fn source(arguments: usize, lines: usize) -> String {
+            let parameters = "_: u8, ".repeat(arguments);
+            let padding = "\n".repeat(lines - 1);
+            format!("struct Area; impl Area {{ fn measure({parameters}) {{}} }}{padding}\n")
+        }
+
+        fn refusals(&self, census: &dyn Census) -> String {
+            let root = self.repository.root();
+            let fork_point =
+                ForkPoint::resolve(&Git::new(root), "HEAD").expect("the base resolves");
+            RatchetGate::new(root, fork_point)
+                .checks(&[census])
+                .expect("the gate measures")
+                .iter()
+                .map(|check| check.details())
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_move_at_the_same_count_passes() {
+        let moved = MovedCrate::with_counts("gate-move-same", 5, 400);
+        assert_eq!(moved.refusals(&DesignRules), "");
+        assert_eq!(moved.refusals(&ProductionLineCensus), "");
+    }
+
+    #[test]
+    fn a_move_at_a_lower_count_over_the_limit_passes() {
+        let moved = MovedCrate::with_counts("gate-move-lower", 4, 399);
+        assert_eq!(moved.refusals(&DesignRules), "");
+        assert_eq!(moved.refusals(&ProductionLineCensus), "");
+    }
+
+    #[test]
+    fn a_move_at_a_higher_count_is_refused_against_the_count_before_it() {
+        let moved = MovedCrate::with_counts("gate-move-higher", 6, 401);
+        let design = moved.refusals(&DesignRules);
+        assert!(
+            design.starts_with("  src/shapes/area.rs::Area::measure has 6 arguments besides self, over the limit of 3, and 5 at the base."),
+            "{design}"
+        );
+        let sizes = moved.refusals(&ProductionLineCensus);
+        assert!(
+            sizes.starts_with("  src/shapes/area.rs has 401 production lines, over the limit of 300, and 400 at the base."),
+            "{sizes}"
+        );
     }
 
     #[test]

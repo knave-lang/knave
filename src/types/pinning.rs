@@ -2,42 +2,14 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use super::written_signatures::WrittenSignatures;
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::BindingId;
 use crate::expand::Program;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum UseKind {
-    Call,
-    Value,
-}
-
-pub(super) struct UseTypes {
-    pub(super) types: Vec<Option<Type>>,
-    resolved: bool,
-    pub(super) kind: UseKind,
-}
-
-pub(super) struct UseSite {
-    pub(super) enclosing: BindingId,
-    actual: Type,
-    kind: UseKind,
-}
-
-pub(super) struct FunctionUses {
-    pub(super) params: Vec<GenericId>,
-    pub(super) literal: Vec<(GenericId, PrimitiveType)>,
-    body: Type,
-    pub(super) sites: Vec<UseSite>,
-    pub(super) uses: Vec<UseTypes>,
-    pub(super) written: bool,
-}
-
-pub type SitedUse = (BindingId, Option<Type>);
 
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
@@ -46,12 +18,11 @@ pub struct InstantiationReport {
 
 impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
-        let written = WrittenSignatures::of(program);
-        let groups = graph.component_indexes();
-        let targets = InstantiationTarget::all_of(typed);
-        let mut entries = Self::entries(&targets, &written);
-        Self::collect_uses(typed, &targets, &groups, &mut entries);
-        let substitutions = Self::group_substitutions(graph, &mut entries);
+        let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
+        let mut sites = FxHashMap::default();
+        Self::collect_uses(typed, &targets, &graph.component_indexes(), &mut sites);
+        let entries = Self::entries(targets, sites);
+        let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
         Self {
             entries,
             substitutions,
@@ -61,7 +32,7 @@ impl InstantiationReport {
     pub fn has_no_uses(&self, binding: BindingId) -> bool {
         self.entries
             .get(&binding)
-            .is_none_or(|entry| entry.sites.is_empty())
+            .is_none_or(FunctionUses::is_unused)
     }
 
     pub(super) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
@@ -73,47 +44,21 @@ impl InstantiationReport {
     }
 
     pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        let Some((entry, index)) = self.param_of(binding, generic) else {
-            return Vec::new();
-        };
-        let used = entry.uses.iter().map(|used| used.types[index].clone());
-        let sites = entry.sites.iter().map(|site| site.enclosing);
-        sites.zip(used).collect()
+        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.sited_uses(generic))
     }
 
     pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        let Some((entry, index)) = self.param_of(binding, generic) else {
-            return Vec::new();
-        };
-        let passed = |site: &UseSite| {
-            let types = Self::use_types(&entry.body, &entry.params, &site.actual, site.kind);
-            (site.enclosing, types.types[index].clone())
-        };
-        entry.sites.iter().map(passed).collect()
-    }
-
-    fn param_of(&self, binding: BindingId, generic: GenericId) -> Option<(&FunctionUses, usize)> {
-        let entry = self.entries.get(&binding)?;
-        let index = entry.params.iter().position(|param| *param == generic)?;
-        Some((entry, index))
+        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
     }
 
     fn entries(
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        written: &WrittenSignatures,
+        targets: FxHashMap<BindingId, InstantiationTarget>,
+        mut sites: FxHashMap<BindingId, Vec<UseSite>>,
     ) -> BTreeMap<BindingId, FunctionUses> {
-        targets
-            .iter()
+        (targets.into_iter())
             .map(|(binding, target)| {
-                let entry = FunctionUses {
-                    params: target.params.clone(),
-                    literal: target.literal.clone(),
-                    body: target.body.clone(),
-                    sites: Vec::new(),
-                    uses: Vec::new(),
-                    written: written.contains(*binding),
-                };
-                (*binding, entry)
+                let used_at = sites.remove(&binding).unwrap_or_default();
+                (binding, FunctionUses::new(target, used_at))
             })
             .collect()
     }
@@ -122,13 +67,13 @@ impl InstantiationReport {
         typed: &TypedProgram,
         targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
+        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
     ) {
         for module in &typed.modules {
             for definition in &module.definitions {
                 let operands = typed.type_texts.operands_of(definition.binding);
                 for checked in std::iter::once(&definition.value).chain(operands) {
-                    Self::collect_expr(checked, definition.binding, targets, groups, entries);
+                    Self::collect_expr(checked, definition.binding, targets, groups, sites);
                 }
             }
         }
@@ -139,10 +84,10 @@ impl InstantiationReport {
         enclosing: BindingId,
         targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
+        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
     ) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            Self::collect_callee(callee, arguments, enclosing, targets, groups, entries);
+            Self::collect_callee(callee, arguments, enclosing, targets, groups, sites);
             return;
         }
         if let Some((binding, actual)) = expr.function_value() {
@@ -151,11 +96,11 @@ impl InstantiationReport {
                 actual: actual.clone(),
                 kind: UseKind::Value,
             };
-            Self::record(binding, site, targets, groups, entries);
+            Self::record(binding, site, targets, groups, sites);
             return;
         }
         for child in expr.children() {
-            Self::collect_expr(child, enclosing, targets, groups, entries);
+            Self::collect_expr(child, enclosing, targets, groups, sites);
         }
     }
 
@@ -165,7 +110,7 @@ impl InstantiationReport {
         enclosing: BindingId,
         targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
+        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
     ) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
@@ -174,12 +119,12 @@ impl InstantiationReport {
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };
-                Self::record(*binding, site, targets, groups, entries);
+                Self::record(*binding, site, targets, groups, sites);
             }
-            _ => Self::collect_expr(callee, enclosing, targets, groups, entries),
+            _ => Self::collect_expr(callee, enclosing, targets, groups, sites),
         }
         for argument in arguments {
-            Self::collect_expr(&argument.value, enclosing, targets, groups, entries);
+            Self::collect_expr(&argument.value, enclosing, targets, groups, sites);
         }
     }
 
@@ -188,7 +133,7 @@ impl InstantiationReport {
         site: UseSite,
         targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
+        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
     ) {
         if groups.get(&site.enclosing) == groups.get(&target_binding) {
             return;
@@ -196,214 +141,7 @@ impl InstantiationReport {
         if !targets.contains_key(&target_binding) {
             return;
         }
-        let entry = entries
-            .get_mut(&target_binding)
-            .expect("every target has an entry");
-        entry.sites.push(site);
-    }
-
-    fn use_types(body: &Type, params: &[GenericId], actual: &Type, kind: UseKind) -> UseTypes {
-        let mut bound = FxHashMap::default();
-        let matched = Self::bind(body, actual, &mut bound);
-        let types: Vec<Option<Type>> = params
-            .iter()
-            .map(|param| bound.get(param).cloned())
-            .collect();
-        let resolved = matched
-            && types
-                .iter()
-                .all(|ty| ty.as_ref().is_some_and(Type::is_concrete));
-        UseTypes {
-            types,
-            resolved,
-            kind,
-        }
-    }
-
-    fn bind(scheme: &Type, actual: &Type, bound: &mut FxHashMap<GenericId, Type>) -> bool {
-        match scheme {
-            Type::Generic(generic) => {
-                bound.insert(*generic, actual.clone());
-                true
-            }
-            Type::Named(..) => Self::bind_named(scheme, actual, bound),
-            Type::Function(..) => Self::bind_function(scheme, actual, bound),
-            Type::Ref(..) | Type::Mut(..) => Self::bind_reference(scheme, actual, bound),
-            Type::Primitive(primitive) => {
-                matches!(actual, Type::Primitive(other) if primitive == other)
-            }
-            Type::Var(_) | Type::TraitObject(_) => false,
-        }
-    }
-
-    fn bind_named(scheme: &Type, actual: &Type, bound: &mut FxHashMap<GenericId, Type>) -> bool {
-        let (Type::Named(left, left_arguments), Type::Named(right, right_arguments)) =
-            (scheme, actual)
-        else {
-            return false;
-        };
-        left == right
-            && left_arguments.len() == right_arguments.len()
-            && Self::bind_all(left_arguments, right_arguments, bound)
-    }
-
-    fn bind_function(scheme: &Type, actual: &Type, bound: &mut FxHashMap<GenericId, Type>) -> bool {
-        let (
-            Type::Function(_, left_parameters, left_result),
-            Type::Function(_, right_parameters, right_result),
-        ) = (scheme, actual)
-        else {
-            return false;
-        };
-        left_parameters.len() == right_parameters.len()
-            && Self::bind_all(left_parameters, right_parameters, bound)
-            && Self::bind(left_result, right_result, bound)
-    }
-
-    fn bind_reference(
-        scheme: &Type,
-        actual: &Type,
-        bound: &mut FxHashMap<GenericId, Type>,
-    ) -> bool {
-        match (scheme, actual) {
-            (Type::Ref(_, left), Type::Ref(_, right))
-            | (Type::Mut(_, left), Type::Mut(_, right)) => Self::bind(left, right, bound),
-            _ => false,
-        }
-    }
-
-    fn bind_all(scheme: &[Type], actual: &[Type], bound: &mut FxHashMap<GenericId, Type>) -> bool {
-        scheme
-            .iter()
-            .zip(actual)
-            .all(|(scheme, actual)| Self::bind(scheme, actual, bound))
-    }
-
-    fn group_substitutions(
-        graph: &DefinitionGraph,
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-    ) -> FxHashMap<BindingId, FxHashMap<GenericId, Type>> {
-        let mut substitutions = FxHashMap::default();
-        for component in graph.components().iter().rev() {
-            let members: Vec<BindingId> = component
-                .iter()
-                .filter(|binding| entries.contains_key(binding))
-                .copied()
-                .collect();
-            Self::resolve_group_uses(&members, entries, &substitutions);
-            if let Some(substitution) = Self::decide_group(&members, entries)
-                && !Self::only_literal_defaults(&members, entries, &substitution)
-            {
-                for member in &members {
-                    substitutions.insert(*member, substitution.clone());
-                }
-            }
-        }
-        substitutions
-    }
-
-    fn resolve_group_uses(
-        members: &[BindingId],
-        entries: &mut BTreeMap<BindingId, FunctionUses>,
-        callers: &FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
-    ) {
-        for member in members {
-            let entry = entries.get_mut(member).expect("every member has an entry");
-            entry.uses = entry
-                .sites
-                .iter()
-                .map(|site| Self::resolved_use(entry, site, callers))
-                .collect();
-        }
-    }
-
-    fn resolved_use(
-        entry: &FunctionUses,
-        site: &UseSite,
-        callers: &FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
-    ) -> UseTypes {
-        match callers.get(&site.enclosing) {
-            Some(caller) => {
-                let actual = site.actual.substitute(caller);
-                Self::use_types(&entry.body, &entry.params, &actual, site.kind)
-            }
-            None => Self::use_types(&entry.body, &entry.params, &site.actual, site.kind),
-        }
-    }
-
-    fn only_literal_defaults(
-        members: &[BindingId],
-        entries: &BTreeMap<BindingId, FunctionUses>,
-        substitution: &FxHashMap<GenericId, Type>,
-    ) -> bool {
-        substitution.iter().all(|(generic, ty)| {
-            members.iter().any(|member| {
-                entries[member]
-                    .literal
-                    .iter()
-                    .any(|(id, primitive)| id == generic && *ty == Type::Primitive(*primitive))
-            })
-        })
-    }
-
-    fn decide_group(
-        members: &[BindingId],
-        entries: &BTreeMap<BindingId, FunctionUses>,
-    ) -> Option<FxHashMap<GenericId, Type>> {
-        if members.iter().any(|member| entries[member].written) {
-            return None;
-        }
-        let combined = Self::combined_uses(members, entries)?;
-        members
-            .iter()
-            .all(|member| Self::covers_params(&entries[member], &combined))
-            .then_some(combined)
-    }
-
-    fn combined_uses(
-        members: &[BindingId],
-        entries: &BTreeMap<BindingId, FunctionUses>,
-    ) -> Option<FxHashMap<GenericId, Type>> {
-        let mut combined: FxHashMap<GenericId, Type> = FxHashMap::default();
-        let mut uses = 0;
-        for member in members {
-            for used in &entries[member].uses {
-                if !used.resolved {
-                    return None;
-                }
-                uses += 1;
-                Self::merge_use(&mut combined, &entries[member].params, used)?;
-            }
-        }
-        (uses > 0).then_some(combined)
-    }
-
-    fn merge_use(
-        combined: &mut FxHashMap<GenericId, Type>,
-        params: &[GenericId],
-        used: &UseTypes,
-    ) -> Option<()> {
-        for (param, ty) in params.iter().zip(&used.types) {
-            let ty = ty.clone().expect("a resolved use names every parameter");
-            match combined.entry(*param) {
-                std::collections::hash_map::Entry::Occupied(existing) => {
-                    if *existing.get() != ty {
-                        return None;
-                    }
-                }
-                std::collections::hash_map::Entry::Vacant(entry) => {
-                    entry.insert(ty);
-                }
-            }
-        }
-        Some(())
-    }
-
-    fn covers_params(entry: &FunctionUses, combined: &FxHashMap<GenericId, Type>) -> bool {
-        entry
-            .params
-            .iter()
-            .all(|param| combined.contains_key(param))
+        sites.entry(target_binding).or_default().push(site);
     }
 }
 
@@ -432,13 +170,13 @@ impl Pinning {
     ) {
         let literal_substitution = substitution
             .iter()
-            .filter(|(generic, _)| entry.literal.iter().any(|(literal, _)| literal == *generic))
+            .filter(|(generic, _)| entry.target().literals().contains(**generic))
             .map(|(generic, ty)| (*generic, ty.clone()))
             .collect();
         self.pins
-            .insert(binding, entry.body.substitute(substitution));
+            .insert(binding, entry.target().instantiated(substitution));
         self.literal_pins
-            .insert(binding, entry.body.substitute(&literal_substitution));
+            .insert(binding, entry.target().instantiated(&literal_substitution));
     }
 
     pub fn pins(&self) -> &FxHashMap<BindingId, Type> {
@@ -460,7 +198,7 @@ impl Pinning {
     pub fn unknown_to(&self, known: &Pinning) -> Pinning {
         let unknown = |pins: &FxHashMap<BindingId, Type>| {
             pins.iter()
-                .filter(|(binding, _)| !known.pins.contains_key(binding))
+                .filter(|(binding, _)| !known.settles(**binding, &self.pins[*binding]))
                 .map(|(binding, ty)| (*binding, ty.clone()))
                 .collect()
         };
@@ -468,6 +206,10 @@ impl Pinning {
             pins: unknown(&self.pins),
             literal_pins: unknown(&self.literal_pins),
         }
+    }
+
+    fn settles(&self, binding: BindingId, found: &Type) -> bool {
+        (self.pins.get(&binding)).is_some_and(|pin| pin.is_concrete() || !found.is_concrete())
     }
 
     pub fn extend(&mut self, other: Pinning) {
@@ -481,77 +223,53 @@ mod tests {
     use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::{InstantiationReport, Pinning};
-    use crate::core::{
-        BindingArena, BindingId, BindingInfo, BindingKind, ClosureKind, ModuleId, PrimitiveType,
-    };
-    use crate::types::{DefinitionGraph, GenericId, Type, TypeVar, TypedSource};
+    use crate::core::{BindingId, PrimitiveType};
+    use crate::types::{DefinitionGraph, GenericId, Type, TypedSource};
 
-    struct BindFixture {
-        bound: FxHashMap<GenericId, Type>,
-        named: BindingId,
-    }
+    struct PinFixture;
 
-    impl BindFixture {
-        fn new() -> Self {
-            let mut bindings = BindingArena::default();
-            let named = bindings.add(BindingInfo::new(
-                "item".into(),
-                BindingKind::Global(ModuleId::new(0)),
-                None,
-            ));
-            Self {
-                bound: FxHashMap::default(),
-                named,
+    impl PinFixture {
+        const FUNCTION: BindingId = BindingId::from_index(0);
+
+        fn pinned_to(ty: Type) -> Pinning {
+            let pins = FxHashMap::from_iter([(Self::FUNCTION, ty)]);
+            Pinning {
+                literal_pins: pins.clone(),
+                pins,
             }
         }
 
-        fn bind(&mut self, scheme: &Type, actual: &Type) -> bool {
-            InstantiationReport::bind(scheme, actual, &mut self.bound)
+        fn partial() -> Pinning {
+            Self::pinned_to(Type::Generic(GenericId::new(0)))
         }
 
-        fn primitive(&self) -> Type {
-            Type::Primitive(PrimitiveType::I64)
+        fn whole() -> Pinning {
+            Self::pinned_to(Type::Primitive(PrimitiveType::U8))
         }
-    }
-
-    #[test]
-    fn a_type_variable_scheme_does_not_bind() {
-        let mut fixture = BindFixture::new();
-        let scheme = Type::Var(TypeVar::new(0));
-        assert!(!fixture.bind(&scheme, &fixture.primitive()));
-    }
-
-    #[test]
-    fn a_named_scheme_does_not_bind_a_primitive() {
-        let mut fixture = BindFixture::new();
-        let scheme = Type::Named(fixture.named, Vec::new());
-        assert!(!fixture.bind(&scheme, &fixture.primitive()));
-    }
-
-    #[test]
-    fn a_function_scheme_does_not_bind_a_primitive() {
-        let mut fixture = BindFixture::new();
-        let scheme = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()));
-        assert!(!fixture.bind(&scheme, &fixture.primitive()));
-    }
-
-    #[test]
-    fn a_reference_scheme_does_not_bind_a_primitive() {
-        let mut fixture = BindFixture::new();
-        let scheme = Type::shared(Type::Primitive(PrimitiveType::I64));
-        assert!(!fixture.bind(&scheme, &fixture.primitive()));
     }
 
     #[test]
     fn a_pin_unknown_to_the_known_pins_keeps_its_literal_pin() {
-        let binding = BindFixture::new().named;
-        let pinned = Type::Primitive(PrimitiveType::U8);
-        let found = Pinning {
-            pins: FxHashMap::from_iter([(binding, pinned.clone())]),
-            literal_pins: FxHashMap::from_iter([(binding, pinned.clone())]),
-        };
-        let unknown = found.unknown_to(&Pinning::default());
-        assert_eq!(unknown.literal_pins().get(&binding), Some(&pinned));
+        let unknown = PinFixture::whole().unknown_to(&Pinning::default());
+        assert_eq!(unknown.literal_pins(), PinFixture::whole().literal_pins());
+    }
+
+    #[test]
+    fn a_whole_pin_replaces_a_partial_pin() {
+        let unknown = PinFixture::whole().unknown_to(&PinFixture::partial());
+        assert_eq!(unknown.pins(), PinFixture::whole().pins());
+    }
+
+    #[test]
+    fn a_partial_pin_does_not_replace_a_partial_pin() {
+        let unknown = PinFixture::partial().unknown_to(&PinFixture::partial());
+        assert!(unknown.is_empty());
+    }
+
+    #[test]
+    fn a_whole_pin_stays_as_it_is() {
+        let unknown = PinFixture::whole().unknown_to(&PinFixture::whole());
+        assert!(unknown.is_empty());
     }
 
     struct ChainFixture {

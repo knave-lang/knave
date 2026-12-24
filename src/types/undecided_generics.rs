@@ -1,7 +1,8 @@
 use rustc_hash::FxHashSet;
 
+use super::function_uses::FunctionUses;
 use super::graph::DefinitionGraph;
-use super::pinning::{FunctionUses, InstantiationReport};
+use super::pinning::InstantiationReport;
 use super::ty::{GenericId, Type};
 use crate::core::BindingId;
 
@@ -32,31 +33,35 @@ impl<'r> UndecidedGenerics<'r> {
             .filter_map(|member| Some((*member, self.report.uses_of(*member)?)))
             .collect();
         let functions = || members.iter().map(|(_, function)| *function);
-        let literals = functions().flat_map(|function| &function.literal);
-        self.pinned_later
-            .extend(literals.map(|(generic, _)| *generic));
+        let literals = functions().flat_map(|function| function.target().literals().iter());
+        self.pinned_later.extend(literals);
         if functions().all(|function| self.is_uncalled(function)) {
             self.record_uncalled(&members);
         } else if functions().any(|function| self.is_passed_pinned_later(function)) {
-            let parameters = functions().flat_map(|function| &function.params);
+            let parameters = functions().flat_map(|function| function.target().params());
             self.pinned_later.extend(parameters);
         }
     }
 
     fn is_uncalled(&self, function: &FunctionUses) -> bool {
-        (function.sites.iter()).all(|site| self.uncalled.contains(&site.enclosing))
+        (function.target().params().iter())
+            .flat_map(|param| function.sited_uses(*param))
+            .all(|(caller, _)| self.uncalled.contains(&caller))
     }
 
     fn record_uncalled(&mut self, members: &[(BindingId, &FunctionUses)]) {
         for (binding, function) in members {
             self.uncalled.insert(*binding);
-            self.of_uncalled.extend(&function.params);
+            self.of_uncalled.extend(function.target().params());
         }
     }
 
     fn is_passed_pinned_later(&self, function: &FunctionUses) -> bool {
-        let passed = function.uses.iter().flat_map(|used| &used.types);
-        passed.flatten().any(|ty| self.mentions_pinned_later(ty))
+        (function.target().params().iter()).any(|param| {
+            (function.uses_of(*param))
+                .filter_map(|(_, used)| used.given_to(*param))
+                .any(|ty| self.mentions_pinned_later(ty))
+        })
     }
 
     fn mentions_pinned_later(&self, passed: &Type) -> bool {

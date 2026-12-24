@@ -5,8 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::call_ties::{CallTies, CalledSignature};
 use super::kept_by_result::KeptByResult;
 use super::regions::{KeepingTypes, Store, StoredArguments};
-use super::separate_borrows::SeparateBorrows;
 use super::signature_ties::SignatureTies;
+use super::signatures::SeparateBorrows;
 use super::tied_parts::TiedParts;
 use crate::core::{BindingId, TemplatePlaceholders};
 use crate::types::{

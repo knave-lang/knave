@@ -52,6 +52,7 @@ impl RegisteredTemplate {
             .iter()
             .any(|known| InlineScheme::is_same_type(known, scheme));
         if !is_known && Self::ties_an_argument(self.ties.as_ref()) {
+            self.signatures.reserve_exact(1);
             self.signatures.push(scheme.clone());
         }
     }

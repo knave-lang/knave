@@ -19,9 +19,12 @@ impl SlotLinks {
     fn add(&mut self, link: SlotMove) {
         if self.first.is_none() {
             self.first = Some(link);
-        } else {
-            self.others.push(link);
+            return;
         }
+        if self.others.is_empty() {
+            self.others.reserve_exact(1);
+        }
+        self.others.push(link);
     }
 
     pub fn moves(&self) -> impl Iterator<Item = SlotMove> + '_ {

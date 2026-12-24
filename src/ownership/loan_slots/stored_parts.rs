@@ -22,7 +22,11 @@ impl<'r> StoredParts<'r> {
             return AddedReference::None;
         }
         match self.stored_part(stored.0, stored.1) {
-            Some(part) if part.is_reference() && !self.are_shallower_than(read, stored) => {
+            Some(part)
+                if part.is_reference()
+                    && !(Self::is_shallower(part, read)
+                        && self.instantiated_are_shallower(read, stored)) =>
+            {
                 AddedReference::None
             }
             Some(Type::Ref(..)) => AddedReference::ToACopy,
@@ -30,12 +34,18 @@ impl<'r> StoredParts<'r> {
         }
     }
 
-    fn are_shallower_than(&self, read: &Type, (owner, label): (&Type, &FieldLabel)) -> bool {
+    fn instantiated_are_shallower(
+        &self,
+        read: &Type,
+        (owner, label): (&Type, &FieldLabel),
+    ) -> bool {
         PartTypes::new(self.types)
             .at(Self::behind_references(owner), label)
-            .is_some_and(|part| {
-                part.depth_of_references_and_muts() < read.depth_of_references_and_muts()
-            })
+            .is_some_and(|part| Self::is_shallower(&part, read))
+    }
+
+    fn is_shallower(part: &Type, read: &Type) -> bool {
+        part.depth_of_references_and_muts() < read.depth_of_references_and_muts()
     }
 
     pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {

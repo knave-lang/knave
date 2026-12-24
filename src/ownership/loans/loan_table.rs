@@ -16,6 +16,10 @@ impl LoanTable {
         loan
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.loans.is_empty()
+    }
+
     pub fn loan(&self, loan: LoanId) -> &Loan {
         &self.loans[loan.index()]
     }

@@ -2036,6 +2036,9 @@ impl<'a> ExpressionEmitter<'a> {
         let span = argument.value.span;
         let reborrowed = role.reborrowed_reference(argument);
         match CopiedOut::of(argument, |value| self.is_borrowed_index_call(value)) {
+            Some(CopiedOut::CollapsedPlace(place)) if role.reads_a_member() => {
+                Some(self.place(place, context).spanned(span))
+            }
             Some(copied) => Some(self.copied_out(&argument.value, copied, context)),
             None => self
                 .dereferenced_field(argument, role)

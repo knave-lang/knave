@@ -1,0 +1,141 @@
+# Closure results
+
+## What decides the form
+
+A closure bound by `local` without a written type may return a borrow of its parameters, as a function does.
+
+Its uses decide its form.
+
+While every use passes borrows that live as long as the enclosing function's shared lifetime, or `'static` when the function has none, each parameter whose borrow can reach the result takes that lifetime: `(let (first (fn ((s (ref str))) s)) (println (first "Leaf")))` in `main` emits `let first = |s: &'static str| s;`.
+
+A use needs more when it does one of these:
+
+- passes a shorter borrow, such as a borrow of a local, or a borrow that a function gives its callback for the length of the call
+- gives the closure to a function that can call it with a shorter borrow, or to another closure
+- stores the closure in a struct field
+- returns the closure from a function that has no shared lifetime
+
+A use that only stores the closure, as `(vec first)` does, needs no more.
+
+## When an argument holds several borrows
+
+When an argument holds several borrows, one shorter borrow makes it shorter only if the compiler can show that the closure receives all of them.
+
+It can for each of these:
+
+- a value built at the call, as `(left (pair "a" (as-str name)))`
+- the result of a function whose type parameters carry each of them into the result
+- the only part of a value that holds a borrow, as `(first (pair both 1))`
+- the result of a function, a trait method or a function value whose emitted signature gives every borrow of the argument the lifetime of the result, as `((picker) p)` with `(defn picker () (fn ((both (pair (ref str) (ref str)))) (first both)))`
+
+Two borrows that a signature writes with the same lifetime have one lifetime.
+
+The compiler reads the lifetime of a struct or an enum in a signature as it reads the lifetime of a reference.
+
+Every other argument is a part, as `(first p)`, a name that a `match` binds, a key or a value read out of a map whose keys and values both hold borrows, or `(firsts p)` with `(type firsts (where ((a copy) b) (fn ((pair a b)) (pair a a))))` is.
+
+A part counts as a shorter borrow only when every borrow that it can come from is shorter, because the compiler does not follow which of them the part is: with `p` bound to `(pair "a" (as-str name))`, `(same (first p))` keeps `&'static str`, and `(same (second p))` gets rustc's lifetime error.
+
+The result of a `rust` template that the program writes never counts as a shorter borrow, because the compiler does not know which borrows the template returns: with `pick` as such a template, `(same (pick (as-str name)))` gets `L0512`.
+
+No argument counts as a shorter borrow when it comes from a function value whose written lifetime no call can choose, such as a function in a field of a struct that declares the lifetime: the call gets `L0512`.
+
+The result of another `local` closure counts as a shorter borrow when that closure takes a borrow of any length and the call passes it a shorter one, as `(same (first (other (as-str name))))` does.
+
+If that result may be shorter and goes to a closure that keeps the shared lifetime, both closures keep the shared lifetime, and the call of the first one gets `L0512`.
+
+Borrows that share one lifetime, such as the elements of a `vec` or the fields of a struct with no written lifetimes, count as one borrow here, and one shorter borrow among them makes it shorter.
+
+## The helper function
+
+When a use needs more, the closure takes a borrow of any length at each call.
+
+A Rust closure cannot declare a lifetime, so the compiler emits a helper function whose bound does: with a local `line`, `(let (first (fn ((s (ref str))) s)) (println (first (as-str line))))` emits `fn first_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F { closure }` and `let first = first_signature(|s| s);`.
+
+The helper sits beside the `let`.
+
+Its bound is `Fn`, `FnMut` or `FnOnce`, whichever the closure's body decides.
+
+The parameters whose borrows can reach the result share `'a` with the result, and every other parameter stays elided, so `(fn ((items (ref (vec int))) (label (ref str))) (println label) (at items 0))` gives `for<'a> Fn(&'a [i64], &str) -> &'a i64`.
+
+A function-typed parameter whose result can reach the closure's result names `'a` in its own result: `(let (show (fn (make) (:make (make)))) ...)` gives `for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str`.
+
+When a function-typed parameter's result holds a borrow that cannot reach the closure's result and its parameters hold none, that borrow takes a lifetime of its own, `'b`.
+
+A Rust item cannot use the generics of the function around it, so the helper declares again each type parameter that the closure's type or its bounds name, with its bounds, and the call names them: `first_signature::<A, _>(|items| &items[0])`.
+
+In a trait's default body, the helper's `Self_` stands for `Self`.
+
+## The function beside its uses
+
+A closure whose result type is opaque, such as an `(iterator char)`, has no type that a bound can name.
+
+If a use of such a closure needs more and the closure captures nothing, it emits as a function beside its uses: `(let (walk (fn ((s (ref str))) (chars s))) (println (count (walk (as-str line)))))` emits `fn walk(s: &str) -> impl Iterator<Item = char> { s.chars() }`.
+
+A parameter whose borrow does not reach the iterator stays out of it with `+ use<...>`: `(let (parts (fn ((s (ref str)) (years (ref (vec int)))) (println (len years)) (split s ","))) ...)` emits `fn parts<'a>(s: &'a str, years: &[i64]) -> impl Iterator<Item = &'a str> + use<'a>`, so `years` can change while the iterator is in use.
+
+## Loans through either form
+
+The loan check follows a call of either kind as it follows a call of a function, so a change to `years` while `(first years)` is in use is `L0518`.
+
+## When a closure gets neither form
+
+A closure literal gets one of these forms only when it is itself the value of the `local`, not the result of a block or a branch there.
+
+A closure gets neither form in each of these cases:
+
+- its value, or its opaque result, meets another value that must have the same Rust type, in the branches of an `if` or a `match`, a `vec`, a `push!`, a `set!` or a `recur`, or goes to a template that can join it to another value, because a value of either form has a Rust type of its own
+- its opaque result goes to code that may need a trait that the form does not promise
+- a function-typed parameter that takes a borrow itself can reach its result, because the bound cannot name that result's lifetime
+- its result can borrow from a capture as well as from a parameter, because no single lifetime covers both, and the error that a `try` in its body returns is part of its result
+- a borrow of its parameter can leave the call, as when it pushes the parameter onto a captured vector
+- its body uses a closure that has neither form
+- the compiler cannot tell where its body puts a borrow
+- a parameter's type is or holds an opaque type, as an `(iterator char)` parameter does
+- its result holds an opaque type inside another type, as `(option (iterator char))` does
+- its result is opaque and can hold a function-typed parameter or a borrow that the parameter returns
+- its result is opaque, and its body uses a capture or a type parameter that its own type does not name
+- its result is opaque, its body stores a borrow, and the compiler cannot confirm which parameters reach the result
+
+Code may need more than the opaque result promises when it is one of these:
+
+- a method of a Rust trait, other than a method of `Iterator` that needs no other trait, such as `count`
+- a `rust` template that the program writes
+- a function with a bound on that parameter: `cycle` needs `Clone`, and `(cycle (parts line))` keeps the closure's own type
+
+The compiler can tell where a body puts a borrow only when the body gives each borrow to code that it knows:
+
+- the forms of the language
+- a function that the program defines
+- a trait method
+- a function or a macro of the prelude
+- a closure literal of the body
+- a function-typed parameter of the closure
+- a closure outside that has one of these forms
+
+The body must also do none of these things:
+
+- turn a value that can hold a borrow into a trait object, as `(show-it (box (->tag s)))` does for a `(box shape)` parameter, or call a function that takes a borrow and returns a trait object, because the trait object's type is `'static`
+- pass a borrow to a `rust` template that the program writes or that one of its macros builds, even through a macro of the prelude
+- pass a borrow to a method of a trait that the program declares with a `rust` clause, or to a function with such a trait as a bound
+- pass a borrow to any other function value, such as one read from a field, returned by a call or captured
+- compute or name a mutable borrow of a value that can keep a borrow, as `(if (empty? s) (mut xs) (mut ys))` does
+- compute, name or pass beside another borrow a value that keeps a borrow in a `rust-type` that the program declares
+
+The lending parameters of a closure that gets neither form take the enclosing function's shared lifetime, or `'static` when the function has none: `(fn ((s (ref str))) (if (empty? s) (as-str fallback) s))` in `main` emits `|s: &'static str|`, and in a function with the shared lifetime emits `|s: &'a str|`.
+
+## The calls that `L0512` refuses
+
+A call of a closure that has neither form is an error, `L0512`, when it passes a borrow of a local value or of a temporary to a parameter whose borrow the closure returns, because neither lifetime outlives the local.
+
+When the closure has neither form because its value or its result meets another value, a call that passes a parameter without the shared lifetime is `L0512` too.
+
+Its help suggests `defn`, whose result can borrow from its arguments.
+
+The closure returns a parameter's borrow when the parameter reaches its result through the forms that the `L0510` check follows, except that a call's result reaches the parameter when any argument that the result can borrow reaches it, as `maybe` reaches `(unwrap-or maybe "none")`.
+
+`L0510` reports a call only when every such argument borrows a local, because a generic callee's result can borrow from one of its arguments alone.
+
+A call through a `local` alias of the closure is a call of the closure: with `(let (again first) (again years))`, the label and the help of `L0512` name `first`, and a label on each alias says what it aliases, as ``` `again` is `first` ``` does.
+
+A call that passes such a closure a borrow of a parameter that does not take the shared lifetime gets rustc's lifetime error.

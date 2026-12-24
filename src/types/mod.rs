@@ -36,6 +36,8 @@ mod clause_choice;
 mod clone_rules;
 mod closures;
 mod collected_facts;
+#[cfg(test)]
+mod collected_program_fixture;
 mod collection;
 mod collection_assumption;
 mod collection_call;

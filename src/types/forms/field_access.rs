@@ -127,4 +127,10 @@ mod tests {
         let expected = TypeProblems::no_fields(FieldFixture::SHOWN, FormFixtures::span());
         assert_eq!(fixture.refusal(), Some(format!("{expected:?}")));
     }
+
+    #[test]
+    fn a_read_of_an_unknown_value_takes_the_only_struct_with_the_field() {
+        let mut fixture = FieldFixture::open_beside("(defstruct mark :x i64) (defn main ())");
+        assert_eq!(fixture.read_type(), Some(FieldFixture::declared()));
+    }
 }

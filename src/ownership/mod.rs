@@ -422,12 +422,14 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
         Self::record_regions(program);
-        LoanConflicts::of(program)
+        let (escaping, conflicts): (Vec<_>, Vec<_>) = LoanConflicts::of(program)
             .check(&LabeledSpans::of(&diagnostics))
             .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+            .partition(|diagnostic| diagnostic.code() == Some(&DiagnosticCode::LOCAL_BORROW));
+        diagnostics.extend(escaping.into_iter().collect());
         let definitions = DefinitionTable::of(program);
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let mut postponed = ClosureArguments::of(program, &definitions).check();
+        postponed.extend(conflicts);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {

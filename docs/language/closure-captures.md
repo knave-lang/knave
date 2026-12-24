@@ -1,0 +1,63 @@
+# Closure captures
+
+## Closures that a function returns
+
+A closure that reaches the result of a function or of a closure is a `move` closure, unless it changes a capture from outside that function or closure, reads one that is not Copy, or changes a local of its returning closure that the returning closure reads after the closure is made, directly or through another closure: such a closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read.
+
+In `(fn (x) (fn (y) (+ x y bonus)))`, the inner closure is `move`, and copies `bonus` when it is made.
+
+A closure that a function returns, or that its returned closure calls, takes each capture that is not Copy when it is made, so no later use can read that capture.
+
+It takes only what it uses: a field read takes that field, `assoc` takes the fields it does not list, and a `match` that only binds Copy fields of a struct takes nothing.
+
+No part can move out of a value whose type has a destructor, so a closure that would take a part of such a value takes the whole value, and one that uses only its Copy parts takes nothing.
+
+A `match` on a field takes the whole field unless the field is Copy.
+
+A part whose type is a type parameter is Copy when the parameter is, by a written or an inferred bound, or when every call gives the function the same Copy type.
+
+A `match` takes each part that it tests against a literal or against one variant of several.
+
+The parts of a pair, a struct or an enum with one variant count one by one, so a closure that tests the first part of a pair leaves the second part, and a later `match` in the same body reads only the parts that its patterns test or bind.
+
+A `set!` of a field that a closure took gives the field a new value, so a later use can read it.
+
+A pass of a closure to a closure that a `let` or a `local` binds lends it, and so does a pass to a `rust` template that calls the closure or borrows it.
+
+A template that passes the closure on to another function or method takes it.
+
+A helper is a closure that a `let` or a `local` binds and that a returned closure calls.
+
+The binding may write the closure's type with `the`, or make the closure at the end of a `do` that binds nothing.
+
+When a helper shares a capture that is not Copy with a later use or with another returned closure, and every call of the helper sits inside one closure, the compiler moves the helper to the start of that closure, so one closure owns the capture and its helpers borrow it: in `(let (name (str x) size (fn () (len name)) twice (fn () (* 2 (len name)))) (fn () (+ (size) (twice))))`, the emitted `move` closure starts with `let size = || crate::rt::length(name.len());` and `let twice = ...`.
+
+The forms of a `do` before the closure stay where they are written.
+
+A helper stays where it is written when it is called outside that closure, passed as a value, moves a capture out, changes a capture, calls a captured function that is `FnMut` or `FnOnce`, or captures a local that a returned closure or a later form changes, whether that form changes the local itself or names a value that can hold a closure or a `mut` borrow that changes it.
+
+A helper that calls a captured `Fn` closure moves like any other.
+
+The result of a call is such a capture when the called function returns a closure, or when its generic result can only hold a closure that an argument gives it: `(later size triple)` with `(defn later (a b) b)` is the function `triple`, whatever `size` is.
+
+A function read out of a value whose type holds a written function type, as `(unwrap fs)` reads one with `(fs (option (fn (int) int)))`, is a Rust `fn` pointer and is Copy, so every closure can read it.
+
+A value whose type is not Copy only because it holds such a function type, as `fs` itself, is Copy too, unless it holds a closure that owns a capture.
+
+The compiler does not know whether Rust copies a type that a `deftype`, or a `defenum` with a `rust` clause, names, except for the types that the prelude lists under `copy` and for `vec`, `box`, `iterator` and the maps.
+
+It does not count a capture of another such type as taken, so a program that uses the value again reaches rustc, which reports `E0382` when the type is not Copy.
+
+A use of a capture that a returned closure has taken is then `L0501`.
+
+Its help says to bind a clone before the closure, or, for a function or a value that the program changes, to use it in only one closure.
+
+A `move` closure still lends each outer Copy capture it copies for as long as the closure value lives, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.
+
+A read through another closure is any other closure of the returning closure that captures the changed local, so that use is `L0518` rather than a read of a stale copy.
+
+A closure that only borrows or copies its captures is Copy and can be passed more than once.
+
+A closure that passes a capture to a `{&N}` placeholder borrows it.
+
+A local `FnMut` closure emits as `let mut`, because Rust takes such a closure mutably.

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::mem;
 
 use super::holdings::Holdings;
@@ -43,8 +44,14 @@ impl PassedHoldings {
         self.held.referent()
     }
 
-    pub fn all(&self) -> Holdings {
-        self.held.clone().merged(self.lent.clone())
+    pub fn all(&self) -> Cow<'_, Holdings> {
+        if self.lent == Holdings::default() {
+            Cow::Borrowed(&self.held)
+        } else if self.holds_nothing() {
+            Cow::Borrowed(&self.lent)
+        } else {
+            Cow::Owned(self.held.clone().merged(self.lent.clone()))
+        }
     }
 }
 

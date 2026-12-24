@@ -123,7 +123,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let roots = sources.of_arguments(self.site.arguments());
         for ((passed, argument), items) in passed.iter_mut().zip(self.site.arguments()).zip(roots) {
             if let Some(items) = items {
-                let held = self.held_behind_a_name(&argument.value, passed.all());
+                let held = self.held_behind_a_name(&argument.value, passed.all().into_owned());
                 let lender = self.walk.builder().lender(point);
                 *passed = PassedHoldings::kept(lender.made_into_items(&held, &items));
             }
@@ -165,7 +165,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
                     .stored
                     .push(StoredHoldings {
                         target: place.root(),
-                        held: passed[store.value].all().narrowed(kept).moved(&moves),
+                        held: passed[store.value]
+                            .all()
+                            .into_owned()
+                            .narrowed(kept)
+                            .moved(&moves),
                         written_at: value.span,
                     });
             }
@@ -188,7 +192,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             return;
         };
         let held = (passed.iter().skip(1))
-            .map(PassedHoldings::all)
+            .map(|passed| passed.all().into_owned())
             .fold(Holdings::default(), Holdings::merged);
         let scopes = &mut self.walk.builder().scopes();
         scopes.outlived().overwritten.push(Overwrite {

@@ -77,7 +77,7 @@ impl<'w> BodyWalk<'w> {
             .iter()
             .enumerate()
             .filter(|(position, _)| *position != closure)
-            .map(|(_, passed)| passed.all())
+            .map(|(_, passed)| passed.all().into_owned())
             .fold(Holdings::default(), Holdings::merged);
         self.builder.into_facts(beside, self.body)
     }

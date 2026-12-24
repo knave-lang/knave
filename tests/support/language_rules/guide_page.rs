@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::code_fence::CodeFence;
 use super::page_link::PageLink;
 
 pub struct GuidePage {
@@ -38,12 +39,12 @@ impl GuidePage {
         &self.path
     }
 
-    pub fn lines(&self) -> impl Iterator<Item = &str> {
-        self.text.lines()
+    pub fn lines_outside_code(&self) -> impl Iterator<Item = &str> {
+        CodeFence::lines_outside(&self.text)
     }
 
     pub fn links(&self) -> impl Iterator<Item = PageLink<'_>> {
-        PageLink::all_in(&self.text)
+        self.lines_outside_code().flat_map(PageLink::all_in)
     }
 
     pub fn resolves(&self, link: &PageLink) -> bool {
@@ -52,7 +53,8 @@ impl GuidePage {
     }
 
     fn has_heading_anchor(&self, anchor: &str) -> bool {
-        self.lines()
+        self.text
+            .lines()
             .filter_map(|line| line.strip_prefix(Self::HEADING_START))
             .map(|heading| Self::anchor_of(heading.trim_start_matches(Self::HEADING_START)))
             .any(|heading_anchor| heading_anchor == anchor)

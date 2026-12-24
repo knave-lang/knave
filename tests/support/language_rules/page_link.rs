@@ -1,5 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 
+use super::code_span::CodeSpan;
+
 pub struct PageLink<'p> {
     target: &'p str,
     file: &'p str,
@@ -10,16 +12,15 @@ impl<'p> PageLink<'p> {
     const START: &'static str = "](";
     const END: char = ')';
     const ANCHOR_START: char = '#';
-    const FOLDER_END: char = '/';
-    const PAGE_EXTENSION: &'static str = ".md";
     const SCHEME_END: &'static str = "://";
 
-    pub fn all_in(text: &'p str) -> impl Iterator<Item = Self> {
-        text.split(Self::START)
-            .skip(1)
+    pub fn all_in(line: &'p str) -> impl Iterator<Item = Self> {
+        CodeSpan::pieces_outside(line)
+            .into_iter()
+            .flat_map(|piece| piece.split(Self::START).skip(1))
             .filter_map(|rest| rest.split(Self::END).next())
             .map(Self::parse)
-            .filter(Self::names_a_page)
+            .filter(Self::is_local)
     }
 
     fn parse(target: &'p str) -> Self {
@@ -34,11 +35,8 @@ impl<'p> PageLink<'p> {
         }
     }
 
-    fn names_a_page(&self) -> bool {
-        let is_local = !self.file.contains(Self::SCHEME_END);
-        let is_written_as_a_path =
-            self.file.contains(Self::FOLDER_END) || self.file.ends_with(Self::PAGE_EXTENSION);
-        is_local && (self.anchor.is_some() || is_written_as_a_path)
+    fn is_local(&self) -> bool {
+        !self.file.contains(Self::SCHEME_END)
     }
 
     pub fn target(&self) -> &'p str {

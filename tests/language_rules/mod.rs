@@ -101,12 +101,13 @@ fn reference_link_from_a_language_file_that_does_not_resolve_names_the_file() {
 
 #[test]
 fn reference_link_from_a_language_file_without_the_page_extension_names_the_file() {
-    let rules = SampleRules::with_loans("[a](loans#loans) [b](../reference/bindings)\n");
+    let rules = SampleRules::with_loans("[a](loans#loans) [b](../reference/bindings) [c](moves)\n");
     assert_eq!(
         rules.broken_links(),
         [
             "docs/language/loans.md links to `loans#loans`, which names no page or heading",
             "docs/language/loans.md links to `../reference/bindings`, which names no page or heading",
+            "docs/language/loans.md links to `moves`, which names no page or heading",
         ]
     );
 }
@@ -149,7 +150,54 @@ fn reference_link_from_a_language_file_with_the_wrong_folder_names_the_file() {
 fn reference_link_from_a_language_file_to_an_existing_file_or_the_web_is_accepted() {
     let rules = SampleRules::with_loans(
         "[a](../../rfcs/0054-infer.md#decision) [b](https://example.invalid/moves.md) \
-         `items[0](moves)`\n",
+         [c](../../LICENSE)\n",
     );
     assert_eq!(rules.broken_links(), Vec::<String>::new());
+}
+
+#[test]
+fn reference_link_to_a_missing_heading_of_a_file_outside_the_guide_names_the_file() {
+    assert_eq!(
+        SampleRules::with_loans("[a](../../rfcs/0054-infer.md#nothing)\n").broken_links(),
+        [
+            "docs/language/loans.md links to `../../rfcs/0054-infer.md#nothing`, which names no page or heading"
+        ]
+    );
+}
+
+#[test]
+fn reference_link_shape_inside_a_code_span_is_accepted() {
+    let rules = SampleRules::with_loans("`items[0](moves)` and `` `items[0](moves)` ``\n");
+    assert_eq!(rules.broken_links(), Vec::<String>::new());
+}
+
+#[test]
+fn reference_link_shape_inside_a_code_fence_is_accepted() {
+    let rules = SampleRules::with_loans(
+        "```rust [a](moves)\nitems[0](moves)\n```\n\n  ~~~~ `info`\n~~~\nitems[0](moves)\n~~~~ [a](moves)\nitems[0](moves)\n  ~~~~~\n",
+    );
+    assert_eq!(rules.broken_links(), Vec::<String>::new());
+}
+
+#[test]
+fn reference_link_beside_code_that_does_not_resolve_names_the_file() {
+    let after_each_code = [
+        "`code` [a](moves)\n",
+        "[`code`](moves)\n",
+        "`` code ` `` [a](moves) `code`\n",
+        "an unpaired ` mark\n\n[a](moves) `code`\n",
+        "an unpaired `` mark `code` [a](moves)\n",
+        "\\` [a](moves) `\n",
+        "```rust\ncode\n```\n[a](moves)\n",
+        "~~~ `info`\ncode\n~~~\n[a](moves)\n",
+        "```code``` starts no fence\n[a](moves)\n",
+        "`` ` `` starts no fence\n[a](moves)\n",
+    ];
+    for text in after_each_code {
+        assert_eq!(
+            SampleRules::with_loans(text).broken_links(),
+            ["docs/language/loans.md links to `moves`, which names no page or heading"],
+            "{text}"
+        );
+    }
 }

@@ -1,3 +1,5 @@
+mod code_fence;
+mod code_span;
 mod guide_page;
 mod page_link;
 
@@ -73,7 +75,7 @@ impl LanguageRules {
 
     fn rows(&self) -> Vec<PathBuf> {
         self.index
-            .lines()
+            .lines_outside_code()
             .filter(|line| line.starts_with(Self::ROW_START))
             .filter_map(|row| PageLink::all_in(row).next())
             .map(|link| link.path_from(self.index.path()))
@@ -104,8 +106,13 @@ impl LanguageRules {
         let mut pages = self.rule_pages().chain(&self.reference);
         match pages.find(|page| page.path() == path) {
             Some(page) => !page.resolves(link),
-            None => !path.is_file(),
+            None => !Self::resolves_on_disk(link, &path),
         }
+    }
+
+    fn resolves_on_disk(link: &PageLink, path: &Path) -> bool {
+        let is_whole_file = link.anchor().is_none();
+        path.is_file() && (is_whole_file || GuidePage::read(path).resolves(link))
     }
 
     fn rule_pages(&self) -> impl Iterator<Item = &GuidePage> {

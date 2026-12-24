@@ -82,6 +82,7 @@ mod part_moves;
 mod part_placement;
 mod passed_holdings;
 mod place_access;
+mod place_use;
 mod point_facts;
 mod point_graph;
 mod point_id;

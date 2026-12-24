@@ -37,20 +37,23 @@ impl<'c, 'w> ItemSources<'c, 'w> {
         if !(self.walk.rules().borrow_holding_types()).include(result) {
             return Some(ItemRoots::default());
         }
-        let facts = self.walk.facts_apart(self.lambda_of(closure)?);
+        let facts = self.walk.facts_apart(Self::lambda_of(closure, self.walk)?);
         Some(facts.origins().item_roots())
     }
 
     fn makes_every_item(&self, closure: &'w TypedExpr, roots: Option<&ItemRoots>) -> bool {
-        let (Some(roots), Some(lambda)) = (roots, self.lambda_of(closure)) else {
+        let (Some(roots), Some(lambda)) = (roots, Self::lambda_of(closure, self.walk)) else {
             return false;
         };
         Self::result_of(closure) == Some(self.item)
-            && (lambda.params.iter()).all(|parameter| !roots.held.contains(&parameter.binding))
+            && (lambda.params.iter()).all(|parameter| !roots.are_held_from(parameter.binding))
     }
 
-    fn lambda_of(&self, closure: &'w TypedExpr) -> Option<&'w TypedLambda> {
-        (closure.lambda_value()).or_else(|| Some(self.walk.named_closure(closure)?.lambda))
+    pub fn lambda_of(
+        closure: &'w TypedExpr,
+        walk: &dyn ExpressionWalk<'w>,
+    ) -> Option<&'w TypedLambda> {
+        (closure.lambda_value()).or_else(|| Some(walk.named_closure(closure)?.lambda))
     }
 
     fn result_of(function: &TypedExpr) -> Option<&Type> {

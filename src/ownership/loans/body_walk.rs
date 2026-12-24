@@ -2,10 +2,12 @@ use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::branches::Branches;
+use super::built_value::BuiltValue;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
+use super::declared_parts::DeclaredParts;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -16,6 +18,7 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::match_walk::MatchWalk;
 use super::named_closure::NamedClosure;
+use super::part_moves::PartMoves;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
@@ -97,20 +100,35 @@ impl<'w> BodyWalk<'w> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(CallSite::new(callee, arguments, self.rules()), at)
             }
-            _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
+            _ if let Some(update) = StructUpdate::of(expr) => {
+                self.struct_updated(expr, &update, at)
+            }
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
             TypedExprKind::Assoc(collection, keys, item) => {
                 let written = keys.iter().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
             }
-            _ => self.sequence(expr.children().into_iter(), at),
+            _ => self.built(expr, at),
         }
     }
 
-    fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
+    fn built(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let parts = BuiltValue::new(expr, DeclaredParts::from(self.rules)).parts();
+        (parts.iter()).fold(Walked::at(at), |walked, (part, moves)| {
+            let next = self.expr(part, walked.end);
+            Walked::holding(next.end, walked.held.merged(next.held.moved(moves)))
+        })
+    }
+
+    fn struct_updated(
+        &mut self,
+        expr: &'w TypedExpr,
+        update: &StructUpdate<'w>,
+        at: PointId,
+    ) -> Walked {
         let read = self.expr(update.base(), at);
-        let written = self.sequence(update.written(), read.end);
+        let written = self.built(expr, read.end);
         if update.keeps_borrows_of_its_base(self.rules) {
             Walked::holding(written.end, read.held.merged(written.held))
         } else {
@@ -127,7 +145,9 @@ impl<'w> BodyWalk<'w> {
         let read = self.expr(collection, at);
         let moved = self.moved_after(read, collection);
         let written = self.sequence(written, moved.end);
-        Walked::holding(written.end, moved.held.merged(written.held))
+        let end = written.end;
+        let written = written.held.moved(&PartMoves::spread());
+        Walked::holding(end, moved.held.merged(written))
     }
 
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

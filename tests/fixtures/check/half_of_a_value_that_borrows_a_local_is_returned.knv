@@ -1,0 +1,23 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn from-a-struct (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (:left entry))
+
+(defn from-a-struct-in-place (name)
+  (local years (vec 1998 2003))
+  (:left (->sides :left (ref name) :right (ref years))))
+
+(defn from-a-pair-in-place (name)
+  (local years (vec 1998 2003))
+  (first (pair (ref name) (ref years))))
+
+(defn main ()
+  (local name (str "Goblin Lackey"))
+  (println (from-a-struct name))
+  (println (from-a-struct-in-place name))
+  (println (from-a-pair-in-place name)))

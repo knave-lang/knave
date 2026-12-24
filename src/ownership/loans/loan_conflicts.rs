@@ -10,6 +10,8 @@ use super::labeled_spans::LabeledSpans;
 use super::lent_local::LentLocal;
 use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
+use super::returned_half::ReturnedHalf;
+use super::whole_values_kept::WholeValuesKept;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -108,7 +110,7 @@ impl<'p> LoanConflicts<'p> {
             .map(|conflict| conflict.diagnostic(&self.program.bindings))
             .collect();
         let owned = OwnedValues::new(body.lambda, body.owner);
-        conflicts.extend(EscapingLoans::new(&facts, owned).diagnostics(labeled));
+        conflicts.extend(self.escaping(&facts, body, labeled));
         let reports = LoanReports {
             conflicts,
             dropped_values: self.dropped_values(&facts, owned),
@@ -121,6 +123,23 @@ impl<'p> LoanConflicts<'p> {
         (facts.closures().iter())
             .map(|closure| self.body_reports(body.closure(closure), labeled))
             .fold(reports, LoanReports::merged)
+    }
+
+    fn escaping(
+        &self,
+        facts: &BodyFacts<'_>,
+        body: CheckedBody<'p>,
+        labeled: &LabeledSpans,
+    ) -> Vec<Diagnostic> {
+        let owned = OwnedValues::new(body.lambda, body.owner);
+        if ReturnedHalf::may_reach_rustc_from(body.lambda) {
+            let ties = ResultTies::new(self.program);
+            let rules = LoanRules::new(self.program, ties, WholeValuesKept);
+            let whole = body.facts(&rules);
+            EscapingLoans::new(&whole, owned).diagnostics(labeled)
+        } else {
+            EscapingLoans::new(facts, owned).diagnostics(labeled)
+        }
     }
 
     fn kept_arguments(&self, facts: &BodyFacts<'_>, body: CheckedBody<'p>) -> LoanReports {

@@ -24,7 +24,7 @@ impl<'w> StructUpdate<'w> {
         self.base
     }
 
-    pub fn written(&self) -> impl Iterator<Item = &'w TypedExpr> + use<'w> {
+    fn written(&self) -> impl Iterator<Item = &'w TypedExpr> + use<'w> {
         self.fields.iter().map(|(_, value)| value)
     }
 

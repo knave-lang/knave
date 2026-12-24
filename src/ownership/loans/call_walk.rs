@@ -1,6 +1,8 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
+use super::call_parts::CallParts;
 use super::call_site::CallSite;
+use super::declared_parts::DeclaredParts;
 use super::drop_scope::ScopeStart;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::{HeldByName, Holdings};
@@ -9,6 +11,7 @@ use super::kept_captures::KeptCaptures;
 use super::lent_temporaries::LentTemporaries;
 use super::loan_place::LoanPlace;
 use super::overwrite::Overwrite;
+use super::part_moves::PartMoves;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::result_spans::ResultSpans;
@@ -41,7 +44,18 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.store(&passed);
         self.overwrite(&passed, called.end);
         self.set_what_only_computes_apart(&mut passed, called.end);
-        Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+        Walked::holding(called.end, self.held_by_the_result(called.held, passed))
+    }
+
+    fn held_by_the_result(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+        match CallParts::told_apart_in_the_result(&self.site, self.walk) {
+            Some(parts) => {
+                let spread = called.moved(&PartMoves::spread());
+                (self.site)
+                    .result_holdings(spread, passed, |position| parts.moves_to_result(position))
+            }
+            None => (self.site).result_holdings(called, passed, |_| PartMoves::unchanged()),
+        }
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
@@ -111,7 +125,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             if let Some(items) = items {
                 let held = self.held_behind_a_name(&argument.value, passed.all());
                 let lender = self.walk.builder().lender(point);
-                *passed = PassedHoldings::kept(lender.only_computing(held, &items));
+                *passed = PassedHoldings::kept(lender.made_into_items(&held, &items));
             }
         }
     }
@@ -137,6 +151,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             let value = &self.site.arguments()[store.value].value;
             let kept = self.kept_by_a_store(&target.ty, &value.ty);
             if let Some(place) = LoanPlace::of(target) {
+                let moves = CallParts::told_apart(&self.site, self.walk)
+                    .map_or_else(PartMoves::unchanged, |parts| {
+                        parts.moves_to_target(store.value, store.target)
+                    });
+                let moves = DeclaredParts::from(self.walk.rules())
+                    .written_along(target)
+                    .after(&moves);
                 self.walk
                     .builder()
                     .scopes()
@@ -144,7 +165,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
                     .stored
                     .push(StoredHoldings {
                         target: place.root(),
-                        held: passed[store.value].all().narrowed(kept),
+                        held: passed[store.value].all().narrowed(kept).moved(&moves),
                         written_at: value.span,
                     });
             }

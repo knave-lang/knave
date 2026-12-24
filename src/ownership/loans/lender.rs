@@ -1,14 +1,17 @@
 use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
-use super::holdings::{ComputingClosure, Holdings};
+use super::held_value::{HeldRole, HeldValue};
+use super::holdings::{Holdings, MovedParts};
 use super::item_roots::ItemRoots;
 use super::lending::Lending;
 use super::lent_temporary_value::LentTemporaryValue;
 use super::loan_id::LoanId;
 use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
+use super::part_moves::PartMoves;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use crate::source::Span;
 
 pub struct Lender<'l> {
@@ -37,19 +40,20 @@ impl<'l> Lender<'l> {
         Holdings::from(self.loans.record_temporary(temporary, self.point))
     }
 
-    pub fn only_computing(&self, held: Holdings, items: &ItemRoots) -> Holdings {
-        let lends_an_item = |loan: &LoanId| {
-            (self.loans.loan(*loan).lending())
-                .is_none_or(|lending| items.lent.contains(&lending.lent().root()))
+    pub fn made_into_items(&self, held: &Holdings, items: &ItemRoots) -> Holdings {
+        let moves_of_a_loan = |loan: LoanId| {
+            (self.loans.loan(loan).lending()).map_or_else(PartMoves::unchanged, |lending| {
+                items.moves_of_a_loan_on(lending.lent().root())
+            })
         };
-        let computing_loans = (held.loans())
-            .map(|(_, loan)| loan)
-            .filter(|loan| !lends_an_item(loan))
-            .collect();
-        Holdings::from(ComputingClosure {
+        let moves_of_a_value = |value: HeldValue| match value.role() {
+            HeldRole::Value => items.moves_of_a_value(value.binding()),
+            HeldRole::CallResult => PartMoves::unchanged(),
+        };
+        Holdings::from(MovedParts {
             held,
-            computing_loans,
-            item_values: &items.held,
+            loans: &moves_of_a_loan,
+            values: &moves_of_a_value,
         })
     }
 
@@ -68,9 +72,14 @@ impl<'l> Lender<'l> {
     pub fn receive(&mut self, passed: &Holdings, span: Span) {
         let point = self.point;
         self.graph
-            .receive(point, passed.loans().map(|(_, loan)| loan));
+            .receive(point, passed.loans().map(|held| held.loan));
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            let used = ValueUse {
+                binding: value.binding(),
+                taken: value.placement().part.taken(),
+                span,
+            };
+            self.graph.using(point, used);
         }
     }
 }

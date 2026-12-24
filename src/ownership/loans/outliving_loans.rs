@@ -55,7 +55,9 @@ impl<'f> OutlivingLoans<'f> {
                 let reached = self.record.regions.reached_from(&stored.held);
                 (lambda.params.iter())
                     .filter(move |parameter| parameter.ty.is_reference())
-                    .filter(move |parameter| reached.contains(&parameter.binding))
+                    .filter(move |parameter| {
+                        (reached.iter()).any(|(binding, _)| *binding == parameter.binding)
+                    })
                     .map(|parameter| KeptLoan {
                         lent: KeptBorrow::Argument {
                             stored: stored.written_at,

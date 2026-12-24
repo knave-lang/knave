@@ -154,7 +154,7 @@ impl<C: FactAccess> PlaceReads for C {
 
 impl<C: FactAccess + SubstitutionAccess> FieldMoves for C {
     fn moved_base(&mut self, base: TypedExpr) -> TypedExpr {
-        if !MovedFieldBase::new(&base, self.unifier()).is_owned() {
+        if !MovedFieldBase::new(&base, self.unifier()).reads_owned_field() {
             return base;
         }
         let copy_rules = self.passing_tables().copy_rules();
@@ -219,7 +219,7 @@ impl<'a> MovedFieldBase<'a> {
         Self { base, unifier }
     }
 
-    fn is_owned(&self) -> bool {
+    fn reads_owned_field(&self) -> bool {
         self.base.field_place().is_some_and(|place| {
             place.reads_field()
                 && !matches!(

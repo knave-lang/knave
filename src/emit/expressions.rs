@@ -466,6 +466,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
         let prefix = match kind {
+            ReferenceKind::Shared if matches!(value.ty, Type::Mut(..)) => "&*",
             ReferenceKind::Shared => "&",
             ReferenceKind::Mutable => "&mut ",
         };

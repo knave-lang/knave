@@ -1,0 +1,20 @@
+(defstruct (tin a)
+  :item a)
+
+(defn look (value) (prn value))
+
+(defn matched! (p q)
+  (match p
+    ((pair a b) (set! p q) (println a b))))
+
+(defn read! (p q)
+  (let (item (:item p))
+    (set! p q)
+    (look item)))
+
+(defn main ()
+  (let (pair-of-years (pair 1 2)
+        kept (->tin 1))
+    (matched! pair-of-years (pair 3 4))
+    (read! kept (->tin 2))
+    (prn pair-of-years kept)))

@@ -1,0 +1,74 @@
+(defn keep (value) value)
+
+(defn before-one! (p q k)
+  (match p (whole (prn (keep whole))))
+  (set! p q))
+
+(defn inside-one! (p q k)
+  (match p
+    (whole (set! p q) (prn (keep whole)))))
+
+(defn branch-one! (p q k)
+  (match p
+    (whole (if (> k 0)
+             (set! p q)
+             (do (prn (keep whole)) (println k))))))
+
+(defn after-one! (p q k)
+  (set! p q)
+  (match p (whole (prn (keep whole))))
+  (prn p))
+
+(defn before-two! (p q k)
+  (match p (whole (prn (keep whole))))
+  (set! p q))
+
+(defn inside-two! (p q k)
+  (match p
+    (whole (set! p q) (prn (keep whole)))))
+
+(defn branch-two! (p q k)
+  (match p
+    (whole (if (> k 0)
+             (set! p q)
+             (do (prn (keep whole)) (println k))))))
+
+(defn after-two! (p q k)
+  (set! p q)
+  (match p (whole (prn (keep whole))))
+  (prn p))
+
+(defn main ()
+  (let (one 1
+        two 1
+        other (pair 1 true))
+    (println "before")
+    (before-one! one 2 1)
+    (before-two! two 2 1)
+    (before-two! other (pair 2 false) 1)
+    (prn one two other))
+  (let (one 1
+        two 1
+        other (pair 1 true))
+    (println "inside")
+    (inside-one! one 2 1)
+    (inside-two! two 2 1)
+    (inside-two! other (pair 2 false) 1)
+    (prn one two other))
+  (let (one 1
+        two 1
+        other (pair 1 true))
+    (println "branch")
+    (branch-one! one 2 0)
+    (branch-one! one 2 1)
+    (branch-two! two 2 1)
+    (branch-two! other (pair 2 false) 0)
+    (prn one two other))
+  (let (one 1
+        two 1
+        other (pair 1 true))
+    (println "after")
+    (after-one! one 2 1)
+    (after-two! two 2 1)
+    (after-two! other (pair 2 false) 1)
+    (prn one two other)))

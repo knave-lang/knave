@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_beside_a_match_of_the_whole.knv
+---
+before
+1
+1
+(pair 1 true)
+2 2 (pair 2 false)
+inside
+1
+1
+(pair 1 true)
+2 2 (pair 2 false)
+branch
+1
+0
+(pair 1 true)
+0
+2 2 (pair 1 true)
+after
+2
+2
+2
+2
+(pair 2 false)
+(pair 2 false)
+2 2 (pair 2 false)

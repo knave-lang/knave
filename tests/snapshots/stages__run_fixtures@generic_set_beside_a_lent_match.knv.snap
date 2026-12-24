@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_beside_a_lent_match.knv
+---
+1
+2
+"one"
+"two"
+do
+3
+do
+"three"
+4
+"four"
+4 "four"

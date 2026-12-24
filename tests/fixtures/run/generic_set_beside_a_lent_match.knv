@@ -1,0 +1,26 @@
+(defn look (value) (prn value))
+
+(defn whole! (p q)
+  (match p (whole (look whole)))
+  (set! p q)
+  (match p (whole (look whole))))
+
+(defn through-do! (p q)
+  (set! p q)
+  (match (do (println "do") p)
+    (whole (look whole))))
+
+(defn written! (p q)
+  (set! p q)
+  (let (lent (ref p)) (look lent)))
+
+(defn main ()
+  (let (year 1
+        name (str "one"))
+    (whole! year 2)
+    (whole! name (str "two"))
+    (through-do! year 3)
+    (through-do! name (str "three"))
+    (written! year 4)
+    (written! name (str "four"))
+    (prn year name)))

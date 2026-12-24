@@ -2,6 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::changed_match::ChangedMatch;
+use super::copied_binders::CopiedBinders;
 use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
 use super::reference_param_at_value::ReferenceParamAtValue;
@@ -9,8 +11,8 @@ use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedControl, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {
@@ -73,6 +75,8 @@ impl<'a> ModeRewrite<'a> {
     fn copy_binders(functions: &FunctionTable, copy: &CopyRules) -> FxHashSet<BindingId> {
         let mut binders = FxHashSet::default();
         for function in functions.definitions() {
+            let copied = function.params.iter().filter(|slot| copy.is_copy(&slot.ty));
+            binders.extend(copied.map(|slot| slot.binding));
             for expr in function.lambda.body.expressions() {
                 Self::collect_copy_binders(expr, copy, &mut binders);
             }
@@ -226,22 +230,28 @@ impl<'a> ModeRewrite<'a> {
         };
         let original = matched.value.ty.clone();
         self.rewrite_local(&mut matched.value);
-        if original.is_reference() || !matched.value.ty.is_reference() {
+        let changed = ChangedMatch::of(matched, &self.param_types);
+        let changes = changed.is_some();
+        if let Some(changed) = changed.filter(|changed| changed.reads_a_copy(&self.copy_binders)) {
+            return changed.copy_out();
+        }
+        let is_lent = changes || matched.value.ty.is_reference();
+        if original.is_reference() || !is_lent {
             return;
         }
         let copies = self.wrap_copy_binders(matched);
-        Self::copy_arm_references(matched, &copies);
+        copies.read_in(matched);
+        if let Some(changed) = ChangedMatch::of(matched, &self.param_types) {
+            changed.lend();
+        }
     }
 
-    fn wrap_copy_binders(
-        &mut self,
-        matched: &mut crate::types::TypedMatch,
-    ) -> FxHashMap<BindingId, Type> {
-        let mut copies = FxHashMap::default();
+    fn wrap_copy_binders(&mut self, matched: &mut crate::types::TypedMatch) -> CopiedBinders {
+        let mut copies = CopiedBinders::default();
         for arm in &mut matched.arms {
             for binder in arm.pattern.binders_mut() {
                 if self.copy_binders.contains(&binder.binding) {
-                    copies.insert(binder.binding, binder.ty.clone());
+                    copies.insert(binder);
                 }
                 binder.ty = Type::shared(binder.ty.clone());
                 self.binding_types.insert(binder.binding, binder.ty.clone());
@@ -249,41 +259,6 @@ impl<'a> ModeRewrite<'a> {
             }
         }
         copies
-    }
-
-    fn copy_arm_references(
-        matched: &mut crate::types::TypedMatch,
-        copies: &FxHashMap<BindingId, Type>,
-    ) {
-        for arm in &mut matched.arms {
-            for item in &mut arm.body.items {
-                match item {
-                    TypedBodyItem::Let(_, value) => Self::copy_added_references(value, copies),
-                    TypedBodyItem::Expr(expr) => Self::copy_added_references(expr, copies),
-                }
-            }
-        }
-    }
-
-    fn copy_added_references(expr: &mut TypedExpr, copies: &FxHashMap<BindingId, Type>) {
-        if let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &expr.kind
-            && let Some(owned) = copies.get(binding)
-        {
-            let leaf = TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Local(*binding)),
-                ty: expr.ty.clone(),
-                span: expr.span,
-            };
-            *expr = TypedExpr {
-                kind: TypedExprKind::Deref(Box::new(leaf)),
-                ty: owned.clone(),
-                span: expr.span,
-            };
-            return;
-        }
-        for child in expr.children_mut() {
-            Self::copy_added_references(child, copies);
-        }
     }
 
     fn rewrite_written(&self, expr: &mut TypedExpr) {

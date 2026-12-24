@@ -1,0 +1,23 @@
+(defn look (names)
+  (println (len names)))
+
+(defn whole! (p q)
+  (match p
+    (whole (set! p q) (look whole))))
+
+(defn part! (p q)
+  (match p
+    ((some names) (set! p q) (look names))
+    (none (println "none"))))
+
+(defn through-do! (p q)
+  (match (do p)
+    (whole (set! p q) (look whole))))
+
+(defn main ()
+  (let (names (vec "Ana")
+        maybe (some (vec "Bo")))
+    (whole! names (vec "Cy"))
+    (part! maybe (some (vec "Di")))
+    (through-do! names (vec "Ed"))
+    (prn names maybe)))

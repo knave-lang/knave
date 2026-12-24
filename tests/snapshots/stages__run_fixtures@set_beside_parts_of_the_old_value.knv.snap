@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_beside_parts_of_the_old_value.knv
+---
+12
+1
+(pair 3 4) (->tin :item 2)

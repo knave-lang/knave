@@ -16,6 +16,7 @@ use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
+use crate::ownership::matched_place::MatchedPlace;
 use crate::source::Span;
 use crate::types::{
     PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -194,7 +195,11 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
-        let value = self.expr(&matched.value, at);
+        let value = if MatchedPlace::lends_changing_parts(matched) {
+            self.borrowed(ReferenceKind::Shared, &matched.value, at)
+        } else {
+            self.expr(&matched.value, at)
+        };
         let stored = self.rules().stored_references();
         let arms: Vec<Walked> = matched
             .arms

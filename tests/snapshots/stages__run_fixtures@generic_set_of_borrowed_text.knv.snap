@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_borrowed_text.knv
+---
+2newfalse
+51
+parameter
+matched3
+looped
+closure

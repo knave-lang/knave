@@ -87,12 +87,25 @@ mod tests {
 
     #[test]
     fn a_value_checked_as_a_reference_is_passed_as_it_is() {
-        for reference in [Type::shared(Type::unit()), Type::mutable(Type::unit())] {
-            for borrow in [Borrow::Shared, Borrow::Mutable, Borrow::None] {
-                let passed = ArgumentFixture::passed(reference.clone(), reference.clone(), borrow);
-                assert_eq!(passed, reference);
-            }
+        let shared = Type::shared(Type::unit());
+        let mutable = Type::mutable(Type::unit());
+        for (reference, borrow) in [
+            (&shared, Borrow::Shared),
+            (&shared, Borrow::None),
+            (&mutable, Borrow::Shared),
+            (&mutable, Borrow::Mutable),
+            (&mutable, Borrow::None),
+        ] {
+            let passed = ArgumentFixture::passed(reference.clone(), reference.clone(), borrow);
+            assert_eq!(&passed, reference);
         }
+    }
+
+    #[test]
+    fn a_shared_reference_lent_to_change_is_passed_behind_one_more_reference() {
+        let shared = Type::shared(Type::unit());
+        let passed = ArgumentFixture::passed(shared.clone(), shared.clone(), Borrow::Mutable);
+        assert_eq!(passed, Type::mutable(shared));
     }
 
     #[test]

@@ -6,8 +6,8 @@ use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    Borrow, CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct PlaceArguments<'a> {
@@ -86,7 +86,8 @@ impl<'a> PlaceArguments<'a> {
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
             if slot.inferable
                 && matches!(param, Type::Mut(..))
-                && !Self::can_change(&argument.value)
+                && !Self::can_change(argument)
+                && !Self::is_written_as_a_function_value(callee, argument)
             {
                 let change = self.change_site(function, info, slot.binding);
                 diagnostics.push(self.copy_argument(&argument.value, change));
@@ -94,8 +95,15 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    fn can_change(value: &TypedExpr) -> bool {
-        value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..))
+    fn can_change(argument: &TypedArgument) -> bool {
+        let value = &argument.value;
+        let is_shared_borrow =
+            matches!(value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable;
+        !is_shared_borrow && (value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)))
+    }
+
+    fn is_written_as_a_function_value(callee: &TypedExpr, argument: &TypedArgument) -> bool {
+        argument.value.is_place() && argument.value.span == callee.span
     }
 
     fn change_site(
@@ -111,7 +119,9 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn copy_argument(&self, value: &TypedExpr, change: Option<ChangeSite>) -> Diagnostic {
-        if matches!(value.ty, Type::Ref(..)) {
+        if matches!(value.ty, Type::Ref(..))
+            && !matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
+        {
             return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
         }
         let TypedExprKind::Leaf(TypedLeaf::Global(definition)) = value.kind else {

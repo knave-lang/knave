@@ -122,7 +122,31 @@ fn reference_link_from_the_language_index_that_does_not_resolve_names_the_index(
 }
 
 #[test]
-fn reference_link_from_a_language_file_to_any_other_place_is_left_alone() {
+fn reference_link_from_the_language_index_with_the_wrong_folder_names_the_index() {
+    assert_eq!(
+        SampleRules::indexed_by("[a](loans.md)\n").broken_links(),
+        ["docs/language.md links to `loans.md`, which names no page or heading"]
+    );
+}
+
+#[test]
+fn reference_link_from_a_language_file_with_the_wrong_folder_names_the_file() {
+    let rules = SampleRules::with_loans(
+        "# Loans\n\n[a](../loans.md#loans) [b](../../reference/bindings.md) \
+         [c](../../../rfcs/0054-infer.md)\n",
+    );
+    assert_eq!(
+        rules.broken_links(),
+        [
+            "docs/language/loans.md links to `../loans.md#loans`, which names no page or heading",
+            "docs/language/loans.md links to `../../reference/bindings.md`, which names no page or heading",
+            "docs/language/loans.md links to `../../../rfcs/0054-infer.md`, which names no page or heading",
+        ]
+    );
+}
+
+#[test]
+fn reference_link_from_a_language_file_to_an_existing_file_or_the_web_is_accepted() {
     let rules = SampleRules::with_loans(
         "[a](../../rfcs/0054-infer.md#decision) [b](https://example.invalid/moves.md) \
          `items[0](moves)`\n",

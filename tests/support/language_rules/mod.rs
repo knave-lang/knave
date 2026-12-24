@@ -104,12 +104,8 @@ impl LanguageRules {
         let mut pages = self.rule_pages().chain(&self.reference);
         match pages.find(|page| page.path() == path) {
             Some(page) => !page.resolves(link),
-            None => Self::belongs_to_the_guides(&path),
+            None => !path.is_file(),
         }
-    }
-
-    fn belongs_to_the_guides(path: &Path) -> bool {
-        path.starts_with(Self::FOLDER) || path.starts_with(ReferencePages::FOLDER)
     }
 
     fn rule_pages(&self) -> impl Iterator<Item = &GuidePage> {

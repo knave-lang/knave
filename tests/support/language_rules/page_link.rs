@@ -60,7 +60,8 @@ impl<'p> PageLink<'p> {
     fn without_parent_steps(path: &Path) -> PathBuf {
         let mut resolved = PathBuf::new();
         for component in path.components() {
-            if component == Component::ParentDir {
+            let has_a_folder_to_leave = resolved.file_name().is_some();
+            if component == Component::ParentDir && has_a_folder_to_leave {
                 resolved.pop();
             } else {
                 resolved.push(component);

@@ -28,7 +28,7 @@ pub(in crate::types) trait DeferralAccess {
     fn reopened_positions(&mut self) -> ReopenedPositions<'_>;
     fn open_collections(&mut self) -> OpenCollections<'_>;
     fn try_conversion(&mut self) -> TryConversion<'_>;
-    fn open_reads_beside_declarations(&mut self) -> OpenFieldReads<'_>;
+    fn open_field_reads(&mut self) -> OpenFieldReads<'_>;
 }
 
 impl<C: DeferralAccess> DeferredKeyBorrows for C {
@@ -79,7 +79,7 @@ where
     }
 
     fn open_field_reads(&mut self) -> OpenFieldReads<'_> {
-        self.open_reads_beside_declarations()
+        DeferralAccess::open_field_reads(self)
     }
 }
 

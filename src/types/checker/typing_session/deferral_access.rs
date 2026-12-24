@@ -52,7 +52,7 @@ impl DeferralAccess for TypingSession<'_> {
         TryConversion::new(borrows.tables, borrows.unifier, borrows.deferred)
     }
 
-    fn open_reads_beside_declarations(&mut self) -> OpenFieldReads<'_> {
+    fn open_field_reads(&mut self) -> OpenFieldReads<'_> {
         let reads = self.deferred.open_annotations.reads_mut();
         OpenFieldReads::new(self.unifier, reads, self.declarations)
     }

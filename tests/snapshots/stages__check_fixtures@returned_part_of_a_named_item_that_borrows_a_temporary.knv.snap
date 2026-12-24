@@ -155,3 +155,12 @@ error[L0510]: cannot return a borrow of a temporary value
     |
     = help: return an owned value, or borrow from a parameter or a top-level `def`
     = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+   --> check/returned_part_of_a_named_item_that_borrows_a_temporary.knv:111:34
+    |
+111 |   (let (texts (vec (pair (as-str (str s "t")) "x")))
+    |                                  ^^^^^^^^^^^ this temporary value is dropped when the function returns
+    |
+    = help: return an owned value, or borrow from a parameter or a top-level `def`
+    = note: run `knave doc L0510` for an explanation

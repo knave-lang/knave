@@ -107,6 +107,11 @@
     (collect (map (iter (ref (:items texts)))
                (fn (p) (second p))))))
 
+(defn part-behind-a-double-reference-in-the-step (s)
+  (let (texts (vec (pair (as-str (str s "t")) "x")))
+    (collect (map (iter (deref (ref (ref texts))))
+               (fn (p) (second p))))))
+
 (defn main ()
   (println (len (the (vec (ref str)) (viewed-text "a")))
            (len (the (vec (ref str))
@@ -136,4 +141,6 @@
            (len (the (vec (ref str))
                      (part-of-a-field-of-a-borrow "a")))
            (len (the (vec (ref str))
-                     (part-of-a-field-borrowed-in-the-step "a")))))
+                     (part-of-a-field-borrowed-in-the-step "a")))
+           (len (the (vec (ref str))
+                     (part-behind-a-double-reference-in-the-step "a")))))

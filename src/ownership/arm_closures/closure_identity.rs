@@ -20,14 +20,12 @@ pub enum ClosureIdentity<'p> {
 
 impl ClosureIdentity<'_> {
     pub fn conflicts_with(&self, other: &Self) -> bool {
-        self.is_distinct_from(other) && !(self.becomes_a_pointer() && other.becomes_a_pointer())
+        self.may_differ_from(other) && !(self.becomes_a_pointer() && other.becomes_a_pointer())
     }
 
-    pub fn is_distinct_from(&self, other: &Self) -> bool {
+    fn may_differ_from(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::PlainFunction, Self::PlainFunction)
-            | (Self::FunctionPointer, Self::FunctionPointer)
-            | (
+            (
                 Self::BorrowedFunction | Self::ClosureParameter(_),
                 Self::BorrowedFunction | Self::ClosureParameter(_),
             ) => false,
@@ -44,7 +42,7 @@ impl ClosureIdentity<'_> {
 
     pub fn joined(&self, other: &Self) -> Self {
         match (self, other) {
-            _ if !self.is_distinct_from(other) => self.clone(),
+            _ if !self.may_differ_from(other) => self.clone(),
             (Self::FunctionPointer, _) | (_, Self::FunctionPointer) => Self::FunctionPointer,
             _ => Self::PlainFunction,
         }

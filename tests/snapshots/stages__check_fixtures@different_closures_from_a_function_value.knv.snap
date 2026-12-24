@@ -124,12 +124,28 @@ error[L0523]: the branches give functions of different types
 error[L0523]: the branches give functions of different types
   --> check/different_closures_from_a_function_value.knv:60:15
    |
-60 |     (println ((if (> year 2000) (step 1) (fn () year))))))
+60 |     (println ((if (> year 2000) (step 1) (fn () year))))
    |               ^^^^^^^^^^^^^^^^^^--------^------------^
    |               |                 |        |
    |               |                 |        this closure captures `year`
    |               |                 this is a plain function
    |               one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_a_function_value.knv:61:15
+   |
+61 |       (println ((if (> year 2000)
+   |  _______________^
+62 | |                 ((if (> year 1990) adder make) 1)
+   | |                 --------------------------------- `adder` returns this closure with a type of its own
+63 | |                 (fn () year))))))
+   | |_________________------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `year`
    |
    = note: a closure that captures a value has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions

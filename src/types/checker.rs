@@ -267,12 +267,18 @@ impl TypeChecker {
     }
 
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
+        let mut rust_definitions = Vec::new();
+        let mut inferred = Vec::new();
+        for member in members.iter().copied() {
+            match RustDefinition::of(member) {
+                Some(definition) => rust_definitions.push(definition),
+                None => inferred.push(member),
+            }
+        }
         let mut assignment = RustSchemeAssignment::new(self);
-        let inferred: Vec<&Definition> = members
-            .iter()
-            .copied()
-            .filter(|member| !assignment.assign_rust_scheme(member))
-            .collect();
+        for definition in &rust_definitions {
+            assignment.assign_rust_scheme(definition);
+        }
         let mut signatures = ComponentSignatures::default();
         for member in &inferred {
             self.prepare_member(member, &mut signatures);
@@ -330,9 +336,8 @@ impl TypeChecker {
         }
         self.group_recording().record(&results);
         let schemes = &self.schemes.schemes;
-        let rust_definitions =
-            (members.iter()).filter_map(|member| RustDefinition::typed_in(member, schemes));
-        results.extend(rust_definitions);
+        let typed_in_schemes = |definition: &RustDefinition| definition.typed_in(schemes);
+        results.extend(rust_definitions.iter().filter_map(typed_in_schemes));
         self.schemes.component.clear();
         self.schemes.order.close_component();
         results

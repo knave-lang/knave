@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use super::collection_capabilities::{CollectionReports, DeclarationLowerings};
-use super::graph::Definition;
+use super::rust_definition::RustDefinition;
 use super::rust_scheme_context::RustSchemeContext;
 use super::template_clauses::ClauseTarget;
 use super::ty::{Bound, Scheme};
-use crate::core::{BindingId, ExprKind, Leaf, RustClause, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, RustClause, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct RustSchemeAssignment<'c, C> {
@@ -20,15 +20,12 @@ where
         Self { context }
     }
 
-    pub(super) fn assign_rust_scheme(&mut self, member: &Definition) -> bool {
-        let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
-            return false;
-        };
-        let scheme = self.declared_scheme(template, member.binding);
-        self.collect_clauses(member.binding, template, &scheme);
-        (self.context).register_template(member.binding, &template.template, &scheme);
-        self.context.settle_scheme(member.binding, scheme);
-        true
+    pub(super) fn assign_rust_scheme(&mut self, definition: &RustDefinition<'_>) {
+        let (binding, template) = (definition.binding(), definition.template());
+        let scheme = self.declared_scheme(template, binding);
+        self.collect_clauses(binding, template, &scheme);
+        (self.context).register_template(binding, &template.template, &scheme);
+        self.context.settle_scheme(binding, scheme);
     }
 
     fn declared_scheme(&mut self, template: &RustTemplate, binding: BindingId) -> Scheme {

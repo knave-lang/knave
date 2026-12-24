@@ -2,7 +2,7 @@ use crate::types::fields::{FieldRead, FieldReader};
 
 pub(super) struct SurveyedReader<'r> {
     pub(super) reader: &'r FieldReader,
-    pub(super) reads: SurveyedReads,
+    pub(super) reads: &'r SurveyedReads,
     pub(super) pinned: bool,
 }
 
@@ -15,11 +15,11 @@ pub(super) enum SurveyedReads {
 
 impl SurveyedReader<'_> {
     pub(super) fn differs(&self) -> bool {
-        self.may_choose() && matches!(&self.reads, SurveyedReads::Known(reads) if reads.len() > 1)
+        self.may_choose() && matches!(self.reads, SurveyedReads::Known(reads) if reads.len() > 1)
     }
 
     pub(super) fn agreed(&self) -> Option<&FieldRead> {
-        match &self.reads {
+        match self.reads {
             SurveyedReads::Known(reads) if !self.pinned => match reads.as_slice() {
                 [agreed] => Some(agreed),
                 _ => None,

@@ -1,0 +1,197 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::reader_pool::ReaderPool;
+use super::spread_links::{SpreadLinks, SpreadStep};
+use crate::core::BindingId;
+use crate::types::fields::FieldReader;
+use crate::types::generalization::MentionedGenerics;
+use crate::types::pinning::{InstantiationReport, SitedUse};
+use crate::types::ty::{GenericId, Type};
+use crate::types::unborrowed::Unborrowed;
+
+type OwnerKey = (BindingId, GenericId);
+
+pub(super) struct ReaderSpread<'r> {
+    report: &'r InstantiationReport,
+    owners: FxHashSet<OwnerKey>,
+    links: SpreadLinks,
+}
+
+impl<'r> ReaderSpread<'r> {
+    pub(super) fn of(
+        report: &'r InstantiationReport,
+        readers: &[FieldReader],
+        groups: &FxHashMap<BindingId, usize>,
+    ) -> Self {
+        let mut spread = Self {
+            report,
+            owners: (readers.iter())
+                .map(|reader| (reader.binding, reader.owner))
+                .collect(),
+            links: SpreadLinks::default(),
+        };
+        for reader in readers {
+            spread.link_reader(reader, ReaderPool::of(reader, groups));
+        }
+        spread.link_callers();
+        spread.link_receivers();
+        spread
+    }
+
+    pub(super) fn copying(
+        &self,
+        starts: &FxHashSet<BindingId>,
+        blocked: &FxHashSet<BindingId>,
+    ) -> FxHashSet<BindingId> {
+        let reaching_blocked = self
+            .links
+            .reversed()
+            .functions_from(blocked.iter().copied());
+        (self.links).functions_from(starts.difference(&reaching_blocked).copied())
+    }
+
+    fn link_reader(&mut self, reader: &FieldReader, pool: ReaderPool) {
+        let function = SpreadStep::Function(reader.binding);
+        let owner = SpreadStep::OwnerFromCaller(reader.binding, reader.owner);
+        self.links.link(function, owner);
+        self.links.link(function, SpreadStep::Pool(pool));
+        self.links.link(SpreadStep::Pool(pool), function);
+        for generic in MentionedGenerics::of(&reader.read).into_ids() {
+            (self.links).link(function, SpreadStep::ReadToReceiver(generic));
+        }
+    }
+
+    fn link_callers(&mut self) {
+        let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
+        let mut linked = FxHashSet::default();
+        while let Some((function, owner)) = pending.pop() {
+            if linked.insert((function, owner)) {
+                let callers = Self::generic_callers(self.report.passed_types_of(function, owner));
+                let passed = SpreadStep::OwnerFromCaller(function, owner);
+                for caller in &callers {
+                    self.link_owner(
+                        passed,
+                        SpreadStep::OwnerFromCaller(caller.0, caller.1),
+                        *caller,
+                    );
+                }
+                pending.extend(callers);
+            }
+        }
+    }
+
+    fn link_receivers(&mut self) {
+        let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
+        let mut linked = FxHashSet::default();
+        while let Some((function, owner)) = pending.pop() {
+            if linked.insert((function, owner)) {
+                let callers = Self::generic_callers(self.report.sited_uses_of(function, owner));
+                for (_, generic) in &callers {
+                    let passed = SpreadStep::ReadToReceiver(*generic);
+                    self.link_owner(passed, SpreadStep::ReadToReceiver(owner), (function, owner));
+                }
+                pending.extend(callers);
+            }
+        }
+    }
+
+    fn link_owner(&mut self, from: SpreadStep, to: SpreadStep, owner: OwnerKey) {
+        self.links.link(from, to);
+        if self.owners.contains(&owner) {
+            self.links.link(from, SpreadStep::Function(owner.0));
+        }
+    }
+
+    fn generic_callers(uses: Vec<SitedUse>) -> FxHashSet<OwnerKey> {
+        (uses.iter())
+            .filter_map(|(enclosing, used)| match Unborrowed::of(used.as_ref()?) {
+                Type::Generic(caller) => Some((*enclosing, *caller)),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::ReaderSpread;
+    use crate::types::fields::FieldReaders;
+    use crate::types::pinning::InstantiationReport;
+    use crate::types::{DefinitionGraph, TypedSource};
+
+    struct CopiedReaders {
+        source: TypedSource,
+    }
+
+    impl CopiedReaders {
+        const MUTUAL: &str = "
+            (defn even-age (x left) (if (= left 0) (:age x) (odd-age x (- left 1))))
+            (defn odd-age (x left) (println (:age x)) (even-age x left))";
+
+        fn called_by_main(definitions: &str, reader: &str) -> Self {
+            let source = format!(
+                "(defstruct cat :age int)
+                 (defstruct drone :age u8)
+                 {definitions}
+                 (defn main ()
+                   (println ({reader} (->cat 1)))
+                   (println ({reader} (->drone 1))))"
+            );
+            Self {
+                source: TypedSource::expand(&source),
+            }
+        }
+
+        fn chain(depth: usize, calls: usize) -> Self {
+            let levels: String = (1..=depth)
+                .map(|level| {
+                    let call = format!("(println (level-{} x))", level - 1);
+                    format!("(defn level-{level} (x) {} 1)", call.repeat(calls))
+                })
+                .collect();
+            let definitions = format!("(defn level-0 (x) (:age x)) {levels}");
+            Self::called_by_main(&definitions, &format!("level-{depth}"))
+        }
+
+        fn recursive_group() -> Self {
+            let definitions = format!("{} (defn first-age (x) (even-age x 2))", Self::MUTUAL);
+            Self::called_by_main(&definitions, "first-age")
+        }
+
+        fn spreads(&self, start: &str, reached: &[&str]) -> bool {
+            let start = FxHashSet::from_iter([self.source.binding_named(start)]);
+            let reached: FxHashSet<_> = (reached.iter())
+                .map(|name| self.source.binding_named(name))
+                .collect();
+            self.with_spread(|spread| spread.copying(&start, &FxHashSet::default())) == reached
+        }
+
+        fn with_spread<Found>(&self, find: impl Fn(&ReaderSpread) -> Found) -> Found {
+            let graph = DefinitionGraph::of(self.source.program());
+            let typed = self.source.check(&graph);
+            let report = InstantiationReport::of(self.source.program(), &graph, &typed);
+            let readers = FieldReaders::of(&typed);
+            find(&ReaderSpread::of(
+                &report,
+                &readers,
+                &graph.component_indexes(),
+            ))
+        }
+    }
+
+    #[test]
+    fn a_copied_reader_spreads_to_every_level_of_its_callers() {
+        let levels = ["level-0", "level-1", "level-2", "level-3"];
+        assert!(CopiedReaders::chain(3, 2).spreads("level-0", &levels));
+    }
+
+    #[test]
+    fn a_copied_reader_spreads_to_its_recursive_group() {
+        assert!(
+            CopiedReaders::recursive_group()
+                .spreads("odd-age", &["odd-age", "even-age", "first-age"])
+        );
+    }
+}

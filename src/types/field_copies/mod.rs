@@ -29,10 +29,14 @@ mod failed_copy;
 mod placed_copies;
 mod planned_copies;
 mod planned_copy;
+mod pooled_reads;
 mod problem_cause;
+mod reader_pool;
+mod reader_spread;
 mod shared_parameters;
 mod site_copies;
 mod site_readings;
+mod spread_links;
 mod starting_type;
 mod surveyed_reader;
 

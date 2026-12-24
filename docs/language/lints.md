@@ -6,7 +6,13 @@
 
 It prints the warnings of `knave check` first.
 
-In a project, `knave lint` with no path, or with `.` at the project root, lints every `.knv` file of the project, each in the program it belongs to: the entry and every module it reaches, the library root and every module it reaches when the entry's program does not load it, the test program that `knave test` composes from `tests/`, the task program that `knave task` loads from `tasks/`, and each other file, under the source root or outside it, checked as its own entry.
+In a project, `knave lint` with no path, or with `.` at the project root, lints every `.knv` file of the project, each in the program it belongs to:
+
+- the entry and every module it reaches
+- the library root and every module it reaches, when the entry's program does not load it
+- the test program that `knave test` composes from `tests/`
+- the task program that `knave task` loads from `tasks/`
+- each other file, under the source root or outside it, checked as its own entry
 
 It skips hidden folders, nested projects and the build folder, as `knave doc --write` does.
 

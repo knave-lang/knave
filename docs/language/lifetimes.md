@@ -22,7 +22,9 @@ An argument outlives the body when it is a literal, a global, a parameter, a loc
 
 Every other argument that holds a borrow counts as a borrow of a local.
 
-A function type has no body to trace, so under the same condition it binds one higher-ranked lifetime over every elided borrow of its parameters and its result: with `(defstruct user :name str)`, the field type `(fn ((ref user)) (ref str))` emits `for<'b> fn(&'b User<'b>) -> &'b str`, which accepts both a field-read keyword and a named function such as `fn name_of<'a>(someone: &'a User<'a>) -> &'a str`.
+A function type has no body to trace, so under the same condition it binds one higher-ranked lifetime over every elided borrow of its parameters and its result.
+
+With `(defstruct user :name str)`, the field type `(fn ((ref user)) (ref str))` emits `for<'b> fn(&'b User<'b>) -> &'b str`, which accepts both a field-read keyword and a named function such as `fn name_of<'a>(someone: &'a User<'a>) -> &'a str`.
 
 The binder takes the first name that the enclosing item does not declare.
 
@@ -36,13 +38,17 @@ An `iterator` parameter whose item holds an elided borrow takes a named lifetime
 
 One whose items can reach the result takes the shared lifetime instead: `(fn ((iterator (ref str))) (option (ref str)))` emits `fn last_name<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'a str>`.
 
-A function-typed parameter whose result holds a borrow and that no other rule names takes a named lifetime of its own in every elided position of its type, because Rust's elision would accept only a closure that works for every lifetime, and a type with no borrowed argument leaves the result nothing to borrow from: `(fn ((fn ((ref str) u16) car)) u16)` emits `fn measure<'a>(constructor: impl FnOnce(&'a str, u16) -> Car<'a>) -> u16`, and `(fn ((fn () car)) u16)` emits `fn measure<'a>(constructor: impl FnOnce() -> Car<'a>) -> u16`.
+A function-typed parameter whose result holds a borrow and that no other rule names takes a named lifetime of its own in every elided position of its type. Rust's elision would accept only a closure that works for every lifetime, and a type with no borrowed argument leaves the result nothing to borrow from.
+
+`(fn ((fn ((ref str) u16) car)) u16)` emits `fn measure<'a>(constructor: impl FnOnce(&'a str, u16) -> Car<'a>) -> u16`, and `(fn ((fn () car)) u16)` emits `fn measure<'a>(constructor: impl FnOnce() -> Car<'a>) -> u16`.
 
 Each accepts a closure whose car borrows a capture.
 
 It stays elided when a call of it in the body passes a borrow of a local, or when the body passes it to a parameter that stays elided.
 
-A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, except that a method with a receiver keeps a function-typed parameter whose call can return the result elided when the parameter's type takes a borrowed argument and no parameter of the method takes the shared lifetime, so the parameter and the result share the receiver's lifetime.
+A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with one exception.
+
+A method with a receiver keeps a function-typed parameter whose call can return the result elided when the parameter's type takes a borrowed argument and no parameter of the method takes the shared lifetime. The parameter and the result then share the receiver's lifetime.
 
 A receiver method's function-typed parameter with no borrowed argument whose call can return the result takes the shared lifetime with the result, as in a function: `(pick (fn ((ref self) (fn () car)) car))` in a trait emits `fn pick<'a>(&self, _: impl Fn() -> Car<'a>) -> Car<'a>;`.
 
@@ -131,11 +137,17 @@ An impl for a type that holds a borrow writes that type with its lifetime, as `i
 
 A method with a `(ref self)` or `(mut self)` receiver takes no shared lifetime while only the receiver's borrow reaches its result, because Rust's receiver elision makes the result borrow from the receiver.
 
-When the trait's default body or any impl lets another borrowed argument reach the result, the result shares the lifetime with each parameter whose borrow reaches it, the receiver included, so `(label (fn ((ref self) (ref str)) (pair self (ref str))))` emits `fn label<'a>(&'a self, _: &'a str) -> (Self, &'a str) where Self: Sized`, and `(stamp! (fn ((mut self) (ref str)) (ref str)))`, whose receiver never reaches its result, emits `fn stamp<'a>(&mut self, _: &'a str) -> &'a str`.
+When the trait's default body or any impl lets another borrowed argument reach the result, the result shares the lifetime with each parameter whose borrow reaches it, the receiver included.
+
+So `(label (fn ((ref self) (ref str)) (pair self (ref str))))` emits `fn label<'a>(&'a self, _: &'a str) -> (Self, &'a str) where Self: Sized`, and `(stamp! (fn ((mut self) (ref str)) (ref str)))`, whose receiver never reaches its result, emits `fn stamp<'a>(&mut self, _: &'a str) -> &'a str`.
 
 A trait method whose parameters hold no borrow, with `self` counted as holding none, gives each elided borrow of its result `'static` in the trait and in every impl, as a function does: `(badge (fn (int self) (ref str)))` emits `fn badge(_: i64, _: Self) -> &'static str`.
 
-A trait signature cannot name the lifetime that an implementor holds, so an impl for such a type is an error, `L0605`, when a borrowed argument that the trait does not write as `self` reaches a result whose only borrow is the implementor's, when the implementor's borrow reaches a `'static` result, or when a parameter that the trait writes as `self` by value lends its borrow to a result that the trait ties to the reference parameters while no parameter borrows `self`, as `(echo (c name) (:model c))` does for `(echo (fn (self (ref str)) (ref str)))`.
+A trait signature cannot name the lifetime that an implementor holds, so an impl for such a type is an error, `L0605`, in each of these cases:
+
+- A borrowed argument that the trait does not write as `self` reaches a result whose only borrow is the implementor's.
+- The implementor's borrow reaches a `'static` result.
+- A parameter that the trait writes as `self` by value lends its borrow to a result that the trait ties to the reference parameters while no parameter borrows `self`, as `(echo (c name) (:model c))` does for `(echo (fn (self (ref str)) (ref str)))`.
 
 A call lends `self`'s borrow only when the called function's result borrows from that argument, so `(echo (c name) (second c name))` runs when `second` returns only `name`.
 

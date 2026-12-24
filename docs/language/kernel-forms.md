@@ -31,7 +31,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `recur` | `(recur argument...)` | `loop` | arguments: expressions. |
 | `try` | `(try expression)` | `expression?` | expression: expression. |
 | `infer` | `(infer expression)` | a string literal | expression: expression, checked and never run. |
-| `rust-trait` | `(rust-trait name "Path" (requires trait...)? (method name type)? (structural key "text"...)? (help "text")? type...)` | trait bound, or a Rust `impl` for a program type when it declares a method | name: type binder. methods: a name and a function type whose first parameter may be `self`, `(ref self)` or `(mut self)`. structural: the Rust text of the impl the compiler writes for each struct and enum, under the keys `:struct`, `:field`, `:case`, `:part` and `:bare`. help: the help line a missing implementor shows, which a trait with a second type shows only for an implementor that some row fits. types: types, `(with type type)`, or `(where (param...) type)`. |
+| `rust-trait` | `(rust-trait name "Path" (requires trait...)? (method name type)? (structural key "text"...)? (help "text")? type...)` | trait bound, or a Rust `impl` for a program type when it declares a method | name: type binder. |
 | `mismatch-help` | `(mismatch-help expected found "help")` | nothing | expected and found: types. help: a string literal, where `{value}` stands for the labeled value as written. |
 | `text-view` | `(text-view lent view "template")` | the filled template, where the compiler places a view | lent and view: types. template: a Rust template, where `{0}` stands for the lent value. |
 | `trait` | `(trait name (method type)...)` | `trait` | name: type binder. methods: a name and a function type whose first parameter may be `self`, `(ref self)` or `(mut self)`. |
@@ -39,6 +39,14 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `rust-type` | `(rust-type name "template" (type "template")...)` or `(rust-type (name parameter...) "template" (type "template")...)` | the filled template | name: type binder. params: type binders. clauses: a type and a template. |
 | `use` | `(use module name...)` | path | module: module path. names: binders. |
 | `export` | `(export name...)` | `pub` | names: references in every namespace. |
+
+`rust-trait`: methods: a name and a function type whose first parameter may be `self`, `(ref self)` or `(mut self)`.
+
+`rust-trait`: structural: the Rust text of the impl the compiler writes for each struct and enum, under the keys `:struct`, `:field`, `:case`, `:part` and `:bare`.
+
+`rust-trait`: help: the help line a missing implementor shows, which a trait with a second type shows only for an implementor that some row fits.
+
+`rust-trait`: types: types, `(with type type)`, or `(where (param...) type)`.
 
 In type positions, the kernel provides `fn`, `fn-mut`, `fn-once`, `ref`, `mut`, `where`, `with`, `has`, `own`, `_`, and the primitive types `bool char str string unit i8 i16 i32 int i128 isize u8 u16 u32 u64 u128 usize f32 float`. `i64` and `f64` are other names of `int` and `float`.
 
@@ -82,7 +90,9 @@ A borrowed pair gives a borrow of the part, or a copy of a small Copy part, as a
 
 A part of a `mut` pair is a place, as a struct field is, so `(push! (second p) "x")` with `p : (mut (pair int string))` emits `p.1.push_str("x")`.
 
-The `first` and `second` macros pass their slice reader, `slice-first` or `slice-second`, as the form's last argument, and the form calls it on any value that is not a pair, so a slice, or a value whose type is still unknown, gives `(option (ref a))` and emits `.first()` or `.get(1)` from the prelude's own template, and a function that reads a parameter this way and receives a pair gets the help that names the assumption, as for `get`.
+The `first` and `second` macros pass their slice reader, `slice-first` or `slice-second`, as the form's last argument, and the form calls it on any value that is not a pair. So a slice, or a value whose type is still unknown, gives `(option (ref a))` and emits `.first()` or `.get(1)` from the prelude's own template.
+
+A function that reads a parameter this way and receives a pair gets the help that names the assumption, as for `get`.
 
 `first` and `second` as values are those slice readers.
 

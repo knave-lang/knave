@@ -81,7 +81,14 @@ A `use` whose module does not resolve or load, as with `L0204`, `L0252` or `L025
 
 A later `use` or definition of the name replaces it with no `L0203`.
 
-The prelude also provides `defn` for a function definition, `the` for a typed value, which binds the value under its written type, so `(let (readings (the (vec string) (vec))) ...)` emits `let readings: Vec<String> = Vec::new();`, `->` and `->>` for threading a value through calls, `let-match` for binding the parts of a value with patterns, `let-try` and `try->` for propagating errors, and `assoc` and `assoc-in` for changing a value.
+The prelude also provides each of these:
+
+- `defn` for a function definition
+- `the` for a typed value, which binds the value under its written type, so `(let (readings (the (vec string) (vec))) ...)` emits `let readings: Vec<String> = Vec::new();`
+- `->` and `->>` for threading a value through calls
+- `let-match` for binding the parts of a value with patterns
+- `let-try` and `try->` for propagating errors
+- `assoc` and `assoc-in` for changing a value
 
 A macro template that binds names for its own forms uses `let`, because a template is one expression, as `let-try`, `the` and the comparison chains in `prelude/number.knv` do.
 

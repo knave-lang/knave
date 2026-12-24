@@ -31,7 +31,9 @@ A relayed rustc error keeps Rust's `i64` and `f64`, because its text is Rust.
 
 Text prints as `str` in every representation: a view, owned text and any shared reference to either all print `str` ([RFC 0078](../../rfcs/0078-one-text-type.md), decision 2), so `(infer "pear")` and `(infer (str "a" "b"))` are both `"str"`.
 
-Where an error sets types side by side and two of them would print alike, it spells each one's representation as a program writes it, `(own str)` for owned text and `(ref str)` for a view: the two sides of an `L0401`, as in ``expected `str`, found `(own str)` ``, the two function types of an `L0507` and of a changed copy's label, the two growing types that an `L0473` note names, and the reads an `L0407` note lists for each struct.
+Where an error sets types side by side and two of them would print alike, it spells each one's representation as a program writes it, `(own str)` for owned text and `(ref str)` for a view.
+
+Those types are the two sides of an `L0401`, as in ``expected `str`, found `(own str)` ``, the two function types of an `L0507` and of a changed copy's label, the two growing types that an `L0473` note names, and the reads an `L0407` note lists for each struct.
 
 A reference that writes its lifetime keeps its written form, as in `(ref 'a str)`.
 
@@ -77,7 +79,11 @@ A bare `str` or `(slice a)` written as a field or payload is such a borrow, exac
 
 The same holds for a view in a type argument of a field or payload, so `:models (vec str)` emits `models: Vec<&'a str>` and `(vec "Leaf" "Ariya")` fills it with no allocation.
 
-A function-typed field or payload whose result holds a borrow and whose parameters hold none stores a borrow too, and its result takes the inferred lifetime, because such a function type gives its result nothing to borrow from: `(defstruct factory :make (fn () car))` emits `make: fn() -> Car<'a>`, `:order (fn (bool) car)` emits `order: fn(bool) -> Car<'a>`, and the same holds in a type argument, so `:maker (option (fn () car))` emits `maker: Option<fn() -> Car<'a>>`, and in a function type's result, so `:maker (fn () (fn () car))` emits `maker: fn() -> fn() -> Car<'a>`.
+A function-typed field or payload whose result holds a borrow and whose parameters hold none stores a borrow too, and its result takes the inferred lifetime, because such a function type gives its result nothing to borrow from.
+
+`(defstruct factory :make (fn () car))` emits `make: fn() -> Car<'a>`, and `:order (fn (bool) car)` emits `order: fn(bool) -> Car<'a>`.
+
+The same holds in a type argument, so `:maker (option (fn () car))` emits `maker: Option<fn() -> Car<'a>>`, and in a function type's result, so `:maker (fn () (fn () car))` emits `maker: fn() -> fn() -> Car<'a>`.
 
 A parameter marked unsized in its `deftype` head keeps its view, so a `(box str)` field keeps `Box<str>` and a `(box (vec str))` field keeps `Box<Vec<&'a str>>`, because the mark reaches the box's own argument and not a view deeper inside it.
 

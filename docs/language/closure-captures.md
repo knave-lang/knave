@@ -2,7 +2,13 @@
 
 ## Closures that a function returns
 
-A closure that reaches the result of a function or of a closure is a `move` closure, unless it changes a capture from outside that function or closure, reads one that is not Copy, or changes a local of its returning closure that the returning closure reads after the closure is made, directly or through another closure: such a closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read.
+A closure that reaches the result of a function or of a closure is a `move` closure, except in each of these cases:
+
+- It changes a capture from outside that function or closure, directly or through another closure.
+- It reads a capture from outside that function or closure that is not Copy, directly or through another closure.
+- It changes a local of its returning closure that the returning closure reads after the closure is made. The change and the read can each be direct or through another closure.
+
+In these cases the closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read.
 
 In `(fn (x) (fn (y) (+ x y bonus)))`, the inner closure is `move`, and copies `bonus` when it is made.
 
@@ -30,7 +36,9 @@ A helper is a closure that a `let` or a `local` binds and that a returned closur
 
 The binding may write the closure's type with `the`, or make the closure at the end of a `do` that binds nothing.
 
-When a helper shares a capture that is not Copy with a later use or with another returned closure, and every call of the helper sits inside one closure, the compiler moves the helper to the start of that closure, so one closure owns the capture and its helpers borrow it: in `(let (name (str x) size (fn () (len name)) twice (fn () (* 2 (len name)))) (fn () (+ (size) (twice))))`, the emitted `move` closure starts with `let size = || crate::rt::length(name.len());` and `let twice = ...`.
+When a helper shares a capture that is not Copy with a later use or with another returned closure, and every call of the helper sits inside one closure, the compiler moves the helper to the start of that closure. One closure then owns the capture, and its helpers borrow it.
+
+In `(let (name (str x) size (fn () (len name)) twice (fn () (* 2 (len name)))) (fn () (+ (size) (twice))))`, the emitted `move` closure starts with `let size = || crate::rt::length(name.len());` and `let twice = ...`.
 
 The forms of a `do` before the closure stay where they are written.
 

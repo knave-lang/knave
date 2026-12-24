@@ -54,7 +54,9 @@ A trait method without a receiver follows the same rule at a reference to `self`
 
 A receiver fixes the implementor, so a method with a receiver leaves its arguments to the coercion, and a method call dereferences the receiver itself: `(area outer)` emits `outer.area()`.
 
-Unless a type argument holds a reference or a parameter takes a function, a local bound to a trait method or a `defn` that takes a reference to a type parameter is annotated with its function type, because Rust otherwise fixes the type parameter from each call's arguments as written: `(local f matches)` emits `let f: fn(i64, &SizedThing) -> bool = Matcher::matches;`, and `(f 1 outer)` then emits `f(1, outer)`.
+Unless a type argument holds a reference or a parameter takes a function, a local bound to a trait method or a `defn` that takes a reference to a type parameter is annotated with its function type, because Rust otherwise fixes the type parameter from each call's arguments as written.
+
+`(local f matches)` emits `let f: fn(i64, &SizedThing) -> bool = Matcher::matches;`, and `(f 1 outer)` then emits `f(1, outer)`.
 
 Elsewhere the extra layers are left to the coercion, so `(total outer)` on a `(ref int)` parameter emits `total(outer)`.
 

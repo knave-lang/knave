@@ -28,13 +28,21 @@ The compiler writes each adjustment in the emitted Rust, except the slice and `s
 
 A closure's result is not a coercion site in Rust, so a closure whose `(ref string)` result meets `(ref str)` calls the prelude's `as-str`: with a `(fn ((iterator (ref user))) (iterator (ref str)))` signature, `(map users :name)` emits `users.map(|value: &User| value.name.as_str())`.
 
-The first of several arguments that share a type variable is not a coercion site either, because Rust fixes the variable from it, so a written `ref` of a `string` that shares a type variable with a `(ref str)` argument calls `as-str` too, and the compiler views the borrow at every position so the order of the arguments never changes the emitted Rust: `(> (ref model) "Civic")` and `(> "Civic" (ref model))` emit `model.as_str() > "Civic"` and `"Civic" > model.as_str()`.
+The first of several arguments that share a type variable is not a coercion site either, because Rust fixes the variable from it. So a written `ref` of a `string` that shares a type variable with a `(ref str)` argument calls `as-str` too.
+
+The compiler views the borrow at every position, so the order of the arguments never changes the emitted Rust: `(> (ref model) "Civic")` and `(> "Civic" (ref model))` emit `model.as_str() > "Civic"` and `"Civic" > model.as_str()`.
 
 The slice adjustment lets a vector parameter that no use needs as a vector take a slice, and the `str` adjustment lets a read-only `string` parameter take `&str`.
 
-A written `(ref string)` parameter that the body only reads as a view takes `&str` as well, so `(type same-name (fn ((ref box) (ref string)) bool))` emits `fn same_name(b: &Box2, name: &str) -> bool`, unless its text reaches a place that needs owned text, as `(clone name)` does, leaves the body, as a returned parameter, a parameter of a function used as a value anywhere but as the argument of a `defn` parameter written with a function type, and a parameter of a trait method do, or reaches a local, an option such as `(some name)`, or another function's parameter.
+A written `(ref string)` parameter that the body only reads as a view takes `&str` as well, so `(type same-name (fn ((ref box) (ref string)) bool))` emits `fn same_name(b: &Box2, name: &str) -> bool`.
 
-Such a parameter stays `&String`.
+Such a parameter stays `&String` in each of these cases:
+
+- It is a parameter of a function used as a value anywhere but as the argument of a `defn` parameter written with a function type.
+- It is a parameter of a trait method.
+- Its text reaches a place that needs owned text, as `(clone name)` does.
+- Its text leaves the body, as a returned parameter does.
+- Its text reaches a local, an option such as `(some name)`, or another function's parameter.
 
 The function's callers never decide it.
 
@@ -44,9 +52,15 @@ A function passed to a `defn` parameter written with a function type, a `->` con
 
 A function passed to a `rust` form, such as `(map (iter names) plum?)`, or to a `defn` parameter whose type is a type variable, or named directly as the value of a local or of a `new` field, as `(new checker (:test plum?))`, keeps its parameter `&String`.
 
-Where such a parameter shares a type variable of a call with lent text, the lent argument takes the view that a `text-view` row states for its type, and the variable takes `str`, because Rust fixes a type parameter from every argument and coerces none of them: `(< name (:name f))` emits `name < f.name.as_str()`, `(same? name (:name f))` over `(where ((a eq)) (fn ((ref a) (ref a)) bool))` emits `is_same(name, f.name.as_str())` with `A: ?Sized`, and an `option` of lent text in such a group takes `.map(String::as_str)`.
+Where such a parameter shares a type variable of a call with lent text, the lent argument takes the view that a `text-view` row states for its type, and the variable takes `str`, because Rust fixes a type parameter from every argument and coerces none of them.
 
-Owned text in the group, such as another `string` parameter, a payload or a function result that a parameter holds, an enum payload, a trait method's result, or the clone of a parameter that stays `&String`, leaves the call as it is and keeps the parameter `&String`, unless the variable is the whole type of each of the group's parameters: then each owned side takes the view too, whatever traits the variable has, because one variable makes every argument one Rust type.
+`(< name (:name f))` emits `name < f.name.as_str()`, and `(same? name (:name f))` over `(where ((a eq)) (fn ((ref a) (ref a)) bool))` emits `is_same(name, f.name.as_str())` with `A: ?Sized`.
+
+An `option` of lent text in such a group takes `.map(String::as_str)`.
+
+Owned text in the group, such as another `string` parameter, a payload or a function result that a parameter holds, an enum payload, a trait method's result, or the clone of a parameter that stays `&String`, leaves the call as it is and keeps the parameter `&String`.
+
+The exception is a variable that is the whole type of each of the group's parameters. Then each owned side takes the view too, whatever traits the variable has, because one variable makes every argument one Rust type.
 
 An argument at a parameter that does not mention the variable, such as a `(ref page)` beside two owned texts, is not in the group and places no view.
 
@@ -111,7 +125,9 @@ At each of them, the compiler adds one borrow, removes borrows, or copies a Copy
 
 - A borrowed value whose type inference has not fixed never becomes `str` or a slice, which no variable or vector can hold. Where it meets a borrow of one, it becomes that borrow, so `(vec "Leaf" "Ariya")` passed to an unannotated function that compares each item with `"Leaf"` takes `&[&str]`.
 - In a generic slot, a borrowed Copy value of 16 bytes or less is copied. A larger value stays borrowed. Parameter modes use the same limit.
-- When a function's result is a call that passes an option of a borrow and then, as a by-value default of the same type parameter, one of the function's own parameters, the option gives its Copy value of 16 bytes or less out, because a borrow of the parameter could not leave the function: `(defn first-or (xs d) (unwrap-or (get xs 0) d))` over a `(vec int)` emits `xs.get(0).copied().unwrap_or(d)` and returns `int`.
+- A function's result can be a call that passes an option of a borrow and then, as a by-value default of the same type parameter, one of the function's own parameters. The option then gives its Copy value of 16 bytes or less out, because a borrow of the parameter could not leave the function.
+
+  `(defn first-or (xs d) (unwrap-or (get xs 0) d))` over a `(vec int)` emits `xs.get(0).copied().unwrap_or(d)` and returns `int`.
 
   Every other call keeps the option's borrow, so `(unwrap-or (first xs) 0)` emits `xs.first().unwrap_or(&0)`.
 

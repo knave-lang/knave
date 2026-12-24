@@ -34,7 +34,10 @@ A method of a form whose shape carries `:methods` keeps its name and the list af
 
 A `use` keeps its module path and first name on its first line, and an `export` keeps its first name there; both then fill each line with names up to the 60-column fill width, and each later line starts under the first name.
 
-Any other call aligns its arguments under the first argument, or puts every argument on its own line 2 columns in when that takes fewer lines or the aligned layout does not fit, except that an atom too long to fit, with the parentheses that close after it, even 2 columns past its list's `(` counts as fitting when the formatter compares the layouts, and a list whose head is not a symbol lines up its forms under its head.
+Any other call aligns its arguments under the first argument, or puts every argument on its own line 2 columns in when that takes fewer lines or the aligned layout does not fit, with two exceptions:
+
+- An atom too long to fit, with the parentheses that close after it, even 2 columns past its list's `(` counts as fitting when the formatter compares the layouts.
+- A list whose head is not a symbol lines up its forms under its head.
 
 A call whose last argument is a `fn` literal and that has an argument before it keeps its head and its earlier arguments on its first line and puts the `fn` on the next line, 2 columns in, when each earlier argument lays out on one line, no comment or kept blank line falls among them, and that first line fits in the width; otherwise it lays out as any other call.
 

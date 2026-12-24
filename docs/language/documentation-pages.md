@@ -16,7 +16,9 @@ The header block and a paragraph of docstring examples get a `knave` fence.
 
 A fenced block that the docstring writes stays as written, except that an opening fence with no language gets `knave`.
 
-Before it writes a page, `knave doc --write` lays out the code of each `knave` fence as `fmt` lays out docstring code (see Source formatting), with the shapes of the page's module, except that a fence keeps the written separation of its forms and adds no blank line: the header block keeps the blank line above its type line, a fenced example paragraph stays tight, and a fence from a docstring keeps the blank lines that `fmt` gave it ([RFC 0071](../../rfcs/0071-docstring-code-format.md)).
+Before it writes a page, `knave doc --write` lays out the code of each `knave` fence as `fmt` lays out docstring code (see Source formatting), with the shapes of the page's module.
+
+The exception is that a fence keeps the written separation of its forms and adds no blank line: the header block keeps the blank line above its type line, a fenced example paragraph stays tight, and a fence from a docstring keeps the blank lines that `fmt` gave it ([RFC 0071](../../rfcs/0071-docstring-code-format.md)).
 
 Code of a `knave` fence that does not read stays as written on the page, and the command warns `L0109` at its line of the page.
 
@@ -120,7 +122,12 @@ A blank line separates every two neighboring methods: `(header-shape (impl trait
 
 The formatter does not expand, so it reads the `header-shape` forms themselves.
 
-The prelude states the shapes of its seven definers and of `def`, each with `:docstring`, of `document` and `module`, each with `:docstring-only`, of its macros whose calls have a header and a body, such as `(header-shape (loop bindings) :bindings)` and `(header-shape (when test))`, and of the kernel forms whose header stays on the first line when the call breaks, such as `(header-shape (match value) :arms)` and `(header-shape (impl trait type) :methods)`.
+The prelude states the shapes of each of these:
+
+- its seven definers and `def`, each with `:docstring`
+- `document` and `module`, each with `:docstring-only`
+- its macros whose calls have a header and a body, such as `(header-shape (loop bindings) :bindings)` and `(header-shape (when test))`
+- the kernel forms whose header stays on the first line when the call breaks, such as `(header-shape (match value) :arms)` and `(header-shape (impl trait type) :methods)`
 
 `prelude/prelude.knv` states the kernel's shapes, beside its re-export of the kernel.
 

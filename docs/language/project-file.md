@@ -50,7 +50,15 @@ A project is a directory with a `project.knv` file ([RFC 0061](../../rfcs/0061-p
 - An unknown key or section is an error that suggests the closest name. A key, a section or a dependency given twice is an error.
 - The `lints` section sets the level of each lint, an `L08xx` code, by its name: `allow`, `warn` or `deny` (see Lints).
 
-  An unknown lint, `L0729`, suggests the closest lint's name, or the lint's name when the entry gives its code; an unknown level is `L0730`; a lint listed twice is `L0731`; an entry with no level is `L0732`; a number, which would set a rule's threshold, is `L0733`, because no rule takes one yet; a level written as a string or a list is `L0734`; and a name written as a string, a number or a list is `L0735`.
+  A mistake in the section is one of these errors:
+
+  - An unknown lint, `L0729`, suggests the closest lint's name, or the lint's name when the entry gives its code.
+  - An unknown level is `L0730`.
+  - A lint listed twice is `L0731`.
+  - An entry with no level is `L0732`.
+  - A number, which would set a rule's threshold, is `L0733`, because no rule takes one yet.
+  - A level written as a string or a list is `L0734`.
+  - A name written as a string, a number or a list is `L0735`.
 
   Only the root project's section applies: a library's section is read and checked, but sets no level.
 

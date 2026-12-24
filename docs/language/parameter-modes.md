@@ -40,7 +40,9 @@ A parameter read only as a copied value, as `x` in `(take (iter items) x)` or `(
 
 The value of each `set!` of the local, and each `recur` argument for a `loop` binder, adds to its sources.
 
-A closure result that keeps the elided borrows of two or more parameters gives them one named lifetime, because Rust can tie the result's hidden type to only one of them: `(defn pick (m z) (match m ((some xs) (sizer xs)) (none (sizer z))))` emits `fn pick<'a>(m: &'a Option<Vec<i64>>, z: &'a [i64]) -> impl Fn() -> i64`, and so does a local that ends up holding borrows of two parameters, as `(set! it (iter items))` in the body of `(let (it (iter other)) ...)`.
+A closure result that keeps the elided borrows of two or more parameters gives them one named lifetime, because Rust can tie the result's hidden type to only one of them.
+
+`(defn pick (m z) (match m ((some xs) (sizer xs)) (none (sizer z))))` emits `fn pick<'a>(m: &'a Option<Vec<i64>>, z: &'a [i64]) -> impl Fn() -> i64`, and so does a local that ends up holding borrows of two parameters, as `(set! it (iter items))` in the body of `(let (it (iter other)) ...)`.
 
 When the function already has the shared lifetime `'a`, those parameters take it.
 
@@ -62,7 +64,9 @@ Its help binds the value first, or, for a returned result, takes the value as a 
 
 A closure's own parameter stays by value, so a closure that returns a result keeping that parameter, directly as `(fn (xs) (sizer xs))`, through a field as `(fn (b) (sizer (:items b)))`, or through a local it moves into as `(fn (xs) (let (ys xs) (sizer ys)))`, is an `L0520` at the parameter's use, with a help that captures the value instead of passing it.
 
-A parameter of the returning `defn` with a written type that owns its value, such as `(moved string)`, is dropped when the function returns too, so a result that keeps it, directly, through a field, through a `let` or a `match` binder over it, is an `L0520` at its use, with a help that wraps the written type in `ref`, or that leaves the written type out when the called function changes the parameter.
+A parameter of the returning `defn` with a written type that owns its value, such as `(moved string)`, is dropped when the function returns too. So a result that keeps it, directly, through a field, through a `let` or a `match` binder over it, is an `L0520` at its use.
+
+The help wraps the written type in `ref`, or leaves the written type out when the called function changes the parameter.
 
 A `loop` binder owns its value, so for a `loop` binder that the parameter moves into the help also passes the parameter to the call itself.
 
@@ -104,7 +108,9 @@ Likewise, an argument is not checked when the callee's signature ties the result
 
 A `loop` binder whose type owns its value, as `s` in `(loop (s (str "zz")) (as-str s))`, is left to `L0510`.
 
-A `loop` or `match` binder that the kept call borrows from outside its argument, whose type owns its value and whose start value or matched value is not a borrow, is a local of its block, dropped at the block's end or when the function returns: `xs` in `(match (some (vec 1)) ((some xs) (sizer xs)) (none (sizer w)))` bound with `let`, or `s` in `(loop (s (str "zz")) (greeter s))` or `(match maybe ((some s) (greeter s)) ...)` returned by a function for an owned parameter `maybe`.
+A `loop` or `match` binder that the kept call borrows from outside its argument, whose type owns its value and whose start value or matched value is not a borrow, is a local of its block, dropped at the block's end or when the function returns.
+
+Such a binder is `xs` in `(match (some (vec 1)) ((some xs) (sizer xs)) (none (sizer w)))` bound with `let`, or `s` in `(loop (s (str "zz")) (greeter s))` or `(match maybe ((some s) (greeter s)) ...)` returned by a function for an owned parameter `maybe`.
 
 When the binder takes the whole of a value moved out of a place that outlives the result, as a `loop` binder does, as `v` in `(loop (ys v) (sizer ys))` for a `v` bound before the statement, or a `match` binder that binds the whole matched value or the value a construction places at its position, the help passes the place, as for a `let` local.
 

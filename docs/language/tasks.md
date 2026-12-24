@@ -105,7 +105,9 @@ Any `.knv` file under `tasks/` holds any number of tasks, and the project file l
 - A file under `tasks/` whose module path is `prelude`, `kernel`, `code` or under `prelude/` is `L0257`, with a help to rename it, because those paths are the compiler's and the file's tasks would never run. One whose module path starts with the name of a library the project lists is `L0258`, because the library loads in its place.
 - A task's name is kebab-case, `L0357`: words of lowercase letters and digits, joined by single dashes, starting with a letter, as `build-2024`. Two tasks of one name are `L0356` at the second `deftask`, with the first marked. A positional parameter after a flag is `L0358`.
 - Outside a project, in a project with no `tasks/` directory, no `exported-tasks` section and no direct library that exports a task, and for an unknown name, `knave task` is a usage error with a help. An unknown name suggests the closest task.
-- `knave check` with no file, or with a file under `tasks/`, checks that file or `:entry`, then, with no file, the library root as its own program unless the entry's program loads it, then the task tree twice whatever the number of tasks: once to read every task's signature, and once as one program whose entry runs every task's runner with its signature, so it accepts and rejects what `knave task` does.
+- `knave check` with no file, or with a file under `tasks/`, checks that file or `:entry`. Then, with no file, it checks the library root as its own program unless the entry's program loads it.
+
+  Then it checks the task tree twice whatever the number of tasks: once to read every task's signature, and once as one program whose entry runs every task's runner with its signature, so it accepts and rejects what `knave task` does.
 
   `knave task <name>` checks twice too: once for the signature and once to build.
 

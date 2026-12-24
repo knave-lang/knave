@@ -83,7 +83,17 @@ A reader in another module names the trait `crate::field_traits::HasName`, which
 
 When every such struct is Copy, the owner is also `Copy`.
 
-The function may only read the field: `L0427` reports one that changes it, moves a value that is not Copy, lets a borrow of it leave the function, reads a function field, is called and writes the read with a type variable, is reached by structs that read the field as different types, is reached by a struct with an open type argument, reads the field as another `has` bound does not, or whose trait or getter takes a name the program uses.
+The function may only read the field. `L0427` reports a function in each of these cases:
+
+- It changes the field.
+- It moves a value that is not Copy.
+- It lets a borrow of the field leave the function.
+- It reads a function field.
+- It is called and writes the read with a type variable.
+- It is reached by structs that read the field as different types.
+- It is reached by a struct with an open type argument.
+- It reads the field as another `has` bound does not.
+- Its trait or getter takes a name the program uses.
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 

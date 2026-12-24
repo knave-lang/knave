@@ -65,7 +65,9 @@ A closure costs one step and one for each binding in scope where it is made, whe
 
 A read of a variable that an enclosing `fn` or `let` binds costs one step for each binding in scope that is newer than its own, and a read of a global or a built-in costs no step.
 
-A built-in costs one step for each list item it copies or reads and one for every 16 bytes of text it reads, `read-form` and `string-lines` cost three steps for each form they build, the `escape-` built-ins one step for every 16 bytes they build, `add-module-note` one step for every 16 bytes its note holds, and `closest-name` one step for each pair of bytes it compares between the name and the candidates.
+A built-in costs one step for each list item it copies or reads and one for every 16 bytes of text it reads.
+
+`read-form` and `string-lines` cost three steps for each form they build, the `escape-` built-ins one step for every 16 bytes they build, `add-module-note` one step for every 16 bytes its note holds, and `closest-name` one step for each pair of bytes it compares between the name and the candidates.
 
 The call that passes the limit reports `L0363`, so a macro that loops forever stops with an error.
 

@@ -46,7 +46,9 @@ A definition that collides with an import reports its `L0203` and no `L0351`.
 
 Prelude modules are exempt, because `prelude` documents the kernel.
 
-The prelude documents `str`, `get`, `push!`, `defrule`, `defmacro`, `template`, the exports of `prelude/number`, `prelude/logic` and `prelude/function`, and the exports of `prelude/text`, `prelude/io`, `prelude/vec`, `prelude/iterator`, `prelude/sequence`, `prelude/option`, `prelude/result`, `prelude/types`, `prelude/pair`, `prelude/ownership` and `prelude/map` and `prelude/syntax` that no `defmacro` or `defn` defines this way.
+The prelude documents `str`, `get`, `push!`, `defrule`, `defmacro`, `template` and every export of `prelude/number`, `prelude/logic` and `prelude/function`.
+
+It also documents each export that no `defmacro` or `defn` defines this way of `prelude/text`, `prelude/io`, `prelude/vec`, `prelude/iterator`, `prelude/sequence`, `prelude/option`, `prelude/result`, `prelude/types`, `prelude/pair`, `prelude/ownership`, `prelude/map` and `prelude/syntax`.
 
 The prelude's string lookups, `docstring`, `doc-header`, `doc-body` and `doc-page`, expand to string literals at expansion time, so `(def twice-doc (docstring twice))` emits `const TWICE_DOC: &str = "Doubles a number.";`, and a program's emitted Rust is the same with and without its docstrings:
 

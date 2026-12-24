@@ -4,7 +4,14 @@
 
 **`knave new <name>` creates a project in a new directory of that name.**
 
-It writes `(defproject <name> :knave "<version>")`, with the compiler's own version, a module at `src/greeting.knv` that exports a function `greeting`, which greets a name, an entry at `src/main.knv` whose `main` prints a greeting, a unit test at `tests/unit/greeting-tests.knv` that checks `greeting`, an empty `tests/integration/` kept by a `.gitkeep`, and a task at `tasks/greet.knv` that greets someone by name.
+It writes each of these:
+
+- `(defproject <name> :knave "<version>")`, with the compiler's own version
+- a module at `src/greeting.knv` that exports a function `greeting`, which greets a name
+- an entry at `src/main.knv` whose `main` prints a greeting
+- a unit test at `tests/unit/greeting-tests.knv` that checks `greeting`
+- an empty `tests/integration/` kept by a `.gitkeep`
+- a task at `tasks/greet.knv` that greets someone by name
 
 Then it adds three components, each on by default:
 

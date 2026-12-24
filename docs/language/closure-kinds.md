@@ -14,7 +14,9 @@ One that changes a capture, calls a captured `FnMut` closure, or passes a captur
 
 Every other closure is `Fn`.
 
-A closure that another closure returns takes its kind from its own body by the same rules, and a call of the outer closure gives a closure of that kind, through any number of calls and `local` aliases: with `(let (make-getter (fn () (fn () (keep model)))) ...)`, `(twice (make-getter))` is `L0509` as passing the inner closure directly is, and a second call of `getter` in `(let (getter (make-getter)) ...)` is `L0501`.
+A closure that another closure returns takes its kind from its own body by the same rules. A call of the outer closure gives a closure of that kind, through any number of calls and `local` aliases.
+
+With `(let (make-getter (fn () (fn () (keep model)))) ...)`, `(twice (make-getter))` is `L0509` as passing the inner closure directly is, and a second call of `getter` in `(let (getter (make-getter)) ...)` is `L0501`.
 
 A call of a function whose signature writes its result's kind gives a closure of the written kind, whatever kind the body returns: with `(type make (fn () (fn-once () string)))`, a second call of `getter` in `(let (getter (make)) ...)` is `L0501`.
 

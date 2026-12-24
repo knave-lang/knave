@@ -41,11 +41,21 @@
 
   A call of a `rust` template does so when the whole text of the clause that the call chooses is a call whose Rust result type is known.
 
-  Such a call is one of these: `format!`; a runtime function, when its turbofish writes each type parameter that its Rust result type names, and writes no pointer such as `&Vec<{a}>` or `Box<{a}>` there; a `collect`, `parse`, `product` or `sum` method whose turbofish leaves no part as `_`; or a method with one result type, such as `len` or `to_string`, on `{0}`, on a string literal, on any runtime call or on another such call.
+  Such a call is one of these:
+
+  - `format!`
+  - a runtime function, when its turbofish writes each type parameter that its Rust result type names, and writes no pointer such as `&Vec<{a}>` or `Box<{a}>` there
+  - a `collect`, `parse`, `product` or `sum` method whose turbofish leaves no part as `_`
+  - a method with one result type, such as `len` or `to_string`, on `{0}`, on a string literal, on any runtime call or on another such call
 
   So `(the int (convert x))` emits `crate::rt::convert::<i64, _>(x, "int")` and `(the string (str "Leaf"))` emits `"Leaf".to_string()`.
 
-  The block stays, as `{ let result: u8 = same(3); result }`, for a generic callee such as `same : (where (a) (fn (a) a))`, for any other template, because rustc never sees the type that the template declares, as in `(the string (owned "ab"))` for a template `{0}.into()`, or because the call leaves it to inference, as in the templates `crate::rt::convert({0}, {name to})` and `crate::rt::convert::<_, {a}>({0}, {name a})`, for a callee that is a local, because Rust infers a local closure's result type from its body, and for a borrow that the written type changes, as `(ref (vec int))` to `(ref (slice int))`.
+  The block stays, as `{ let result: u8 = same(3); result }`, for each of these:
+
+  - a generic callee such as `same : (where (a) (fn (a) a))`
+  - any other template, because rustc never sees the type that the template declares, as in `(the string (owned "ab"))` for a template `{0}.into()`, or because the call leaves it to inference, as in the templates `crate::rt::convert({0}, {name to})` and `crate::rt::convert::<_, {a}>({0}, {name a})`
+  - a callee that is a local, because Rust infers a local closure's result type from its body
+  - a borrow that the written type changes, as `(ref (vec int))` to `(ref (slice int))`
 
   Where the call stands alone, its temporaries live to the end of the enclosing statement, as they do without `the`.
 

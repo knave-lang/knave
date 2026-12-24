@@ -70,11 +70,18 @@ A clause changes only the Rust text: each placeholder passes its argument as the
 
 A shared reference passes as a copy of itself, so a `(ref T)` parameter may be a method receiver in a clause where the template passes it as an argument.
 
-A clause may also write `{N}` where the template writes `&{&N}`, which borrows the argument again, when the argument is a `(ref T)` parameter or a parameter whose type in the clause, read from the clause's target and the traits of the `where`, is a shared reference: `contains?` writes `{0}.contains(&{&1})`, and its `str` and `string` clauses write `{0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
+A clause may also write `{N}` where the template writes `&{&N}`, which borrows the argument again, when the argument is a `(ref T)` parameter or a parameter whose type in the clause, read from the clause's target and the traits of the `where`, is a shared reference.
+
+`contains?` writes `{0}.contains(&{&1})`, and its `str` and `string` clauses write `{0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
 
 A clause that names a trait cannot drop the borrow of a parameter that is not a `(ref T)`, because the part has no one type there.
 
-A clause may differ from its template in two ways when it is a plain expression, one that holds only names, paths, literals, path calls such as `u8::is_multiple_of({0}, 2)`, field reads, parentheses, brackets, commas and operators other than `=`, a compound assignment, `&` and `|`, with no `let`, block, `unsafe`, macro, closure, method call or `?`, because Rust writes a variable only through an assignment, a `&`, a macro or a method call's receiver: an argument whose type in the clause implements `copy` may be an operator's operand where the template's is not, or not be one where the template's is, and the clause may call no function where the template calls one, as `{0} % 2 == 0` against `crate::rt::is_even({0})`.
+A clause may differ from its template in two ways when it is a plain expression, because Rust writes a variable only through an assignment, a `&`, a macro or a method call's receiver:
+
+- An argument whose type in the clause implements `copy` may be an operator's operand where the template's is not, or not be one where the template's is.
+- The clause may call no function where the template calls one, as `{0} % 2 == 0` against `crate::rt::is_even({0})`.
+
+A plain expression holds only names, paths, literals, path calls such as `u8::is_multiple_of({0}, 2)`, field reads, parentheses, brackets, commas and operators other than `=`, a compound assignment, `&` and `|`. It holds no `let`, block, `unsafe`, macro, closure, method call or `?`.
 
 The type checker reads each such argument's type from its parameter with the type parameter the clauses choose by replaced by the clause's target, so a parameter written `i64`, a target such as `(option i64)` or `(pair i64 i64)`, a program type that derives `copy`, and a trait target whose `requires` brings `copy`, as `integer` does, all copy.
 
@@ -161,7 +168,11 @@ Placeholders: Any other argument, such as `(iter years)`, emits as `{0}` does: `
 
 Placeholders: A template that is only `{owned N}` emits the argument as it is.
 
-Placeholders: `{index 0}` takes an `int` where Rust needs an index or a size: a non-negative integer literal emits bare, so `&{0}[{index 1}]` with the index `0` emits `items[0]`, a negative integer literal, as the argument, as the last form of a branch of an `if` or a `match` or of a block there, or bound to the name a block returns when the block holds nothing but `let` bindings of literals and names, as in `(the int -1)` or `(let (x -1 y 0) x)`, is `L0466`, and any other argument emits as `crate::rt::index(i)`, which panics on a negative value.
+Placeholders: `{index 0}` takes an `int` where Rust needs an index or a size. A non-negative integer literal emits bare, so `&{0}[{index 1}]` with the index `0` emits `items[0]`.
+
+Placeholders: At `{index 0}`, a negative integer literal is `L0466` as the argument, as the last form of a branch of an `if` or a `match` or of a block there, or bound to the name a block returns when the block holds nothing but `let` bindings of literals and names, as in `(the int -1)` or `(let (x -1 y 0) x)`.
+
+Placeholders: At `{index 0}`, any other argument emits as `crate::rt::index(i)`, which panics on a negative value.
 
 Placeholders: `{index? 0}` marks a position where the index `usize::MAX` gives `none`: a non-negative integer literal emits bare, and any other argument emits as `usize::try_from(i).unwrap_or(usize::MAX)`, so a negative value gives `none`.
 
@@ -179,7 +190,9 @@ Placeholders: `{{` and `}}` are literal braces.
 
 Placeholders: `{name target}` takes the shown name of a type parameter's type, as a `&str`, and takes no `&` or `owned`.
 
-Values: Where the expected function takes borrows of those types, the closure takes the borrows and passes each argument through the usual adjustments, as a named function's wrapper does, so `(map sizes convert)` over a `(vec usize)` emits `\|&argument: &usize\| crate::rt::convert::<i64, _>(argument, "int")`, and `(rust "{0} * {0}" (fn (int) int))` over a `(vec int)` emits `\|&argument: &i64\| argument * argument`.
+Values: Where the expected function takes borrows of those types, the closure takes the borrows and passes each argument through the usual adjustments, as a named function's wrapper does.
+
+Values: So `(map sizes convert)` over a `(vec usize)` emits `|&argument: &usize| crate::rt::convert::<i64, _>(argument, "int")`, and `(rust "{0} * {0}" (fn (int) int))` over a `(vec int)` emits `|&argument: &i64| argument * argument`.
 
 Values: A bare path is used as the path.
 

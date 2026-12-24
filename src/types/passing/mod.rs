@@ -53,3 +53,4 @@ pub(super) use shared_member_passing::SharedMemberPassing;
 pub(super) use shared_variable_group::SharedVariableGroup;
 pub(super) use shared_variables::SharedVariables;
 pub use stored_lenders::StoredLenders;
+pub(super) use view_argument_borrows::ViewArgumentBorrows;

@@ -5,7 +5,6 @@ use crate::core::{BindingArena, BindingId};
 use crate::types::field_copies::{
     CopyCheckContext, CopyContext, CopyFailure, CopyProblems, PlannedCopy, StartedCopies,
 };
-use crate::types::finalize::Finalizer;
 use crate::types::graph::Definition;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
@@ -41,7 +40,8 @@ impl CopyCheckContext for TypeChecker {
         let (reported, warned) = (self.reports.diagnostics.len(), self.reports.warnings.len());
         let waiting = std::mem::take(&mut started.waiting);
         self.unifier.obligations().replace(waiting);
-        Finalizer::new(self).definitions(copies.iter().copied(), &mut started.typed);
+        self.finalizer()
+            .definitions(copies.iter().copied(), &mut started.typed);
         ObligationDischarge::new(self).discharge_obligations(ObligationPass::Final);
         self.reports.warnings.split_off(warned);
         (started.problems).extend(self.reports.diagnostics.split_off(reported));

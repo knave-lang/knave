@@ -1,0 +1,48 @@
+(defstruct numbered
+  :text (ref str)
+  :n int)
+
+(defstruct (shelf t)
+  :items t)
+
+(defn part-of-an-unnamed-item (s)
+  (collect (map (filter (vec (pair (as-str (str s "t")) "x"))
+                  (fn (p) true))
+                (fn (p) (second p)))))
+
+(defn part-of-one-item (s)
+  (let (got (vec (pair (as-str (str s "t")) "y")))
+    (second (at got 0))))
+
+(defn text-of-no-item (s)
+  (let (texts (the (vec (ref str))
+                   (vec (as-str (str s "t"))))
+        got (the (vec numbered)
+                 (collect (map texts
+                            (fn (text)
+                              (->numbered :text (deref text) :n 1))))))
+    (collect (map got
+               (fn (p) (if (> (:n p) 0) "many" "none"))))))
+
+(defn part-of-a-borrowed-temporary (s)
+  (let (got (ref (vec (pair (as-str (str s "t")) "z"))))
+    (collect (map got (fn (p) (second p))))))
+
+(defn part-of-a-field-of-a-borrowed-temporary (s)
+  (let (shelf (ref (->shelf :items (vec (pair (as-str (str s "t")) "w")))))
+    (collect (map (:items shelf) (fn (p) (second p))))))
+
+(defn main ()
+  (println (join (the (vec (ref str))
+                      (part-of-an-unnamed-item "a"))
+                 ","))
+  (println (part-of-one-item "a"))
+  (println (join (the (vec (ref str))
+                      (text-of-no-item "a"))
+                 ","))
+  (println (join (the (vec (ref str))
+                      (part-of-a-borrowed-temporary "a"))
+                 ","))
+  (println (join (the (vec (ref str))
+                      (part-of-a-field-of-a-borrowed-temporary "a"))
+                 ",")))

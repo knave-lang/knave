@@ -28,6 +28,10 @@ impl LayerMarks {
     pub fn may_reach_the_caller(self) -> bool {
         self.place_the_loan() || self.source.is_named()
     }
+
+    pub fn return_a_temporary(self) -> bool {
+        self.certainty == Certainty::Certain || self.source.is_named()
+    }
 }
 
 impl BitAnd for LayerMarks {
@@ -105,6 +109,16 @@ mod tests {
         let read_from_a_name = in_a_part & ItemSource::NamedCollection.into();
         assert!(read_from_a_name.may_reach_the_caller());
         assert!(!read_from_a_name.place_the_loan());
+    }
+
+    #[test]
+    fn a_returned_temporary_is_certain_or_read_out_of_a_named_collection() {
+        for certainty in Certainty::EVERY {
+            let marks = LayerMarks::from(certainty);
+            let read_from_a_name = marks & ItemSource::NamedCollection.into();
+            assert_eq!(marks.return_a_temporary(), certainty == Certainty::Certain);
+            assert!(read_from_a_name.return_a_temporary());
+        }
     }
 
     #[test]

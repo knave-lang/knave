@@ -1,0 +1,109 @@
+(struct (duo 'a 'b)
+        (left (ref 'a str))
+        (right (ref 'b str)))
+
+(defstruct numbered
+  :text (ref str)
+  :n int)
+
+(defn viewed-text (s)
+  (let (got (the (vec (pair (ref str) (ref str)))
+                 (vec (pair (as-str (str s "t")) "x"))))
+    (collect (map got (fn (p) (first p))))))
+
+(defn swapped-parts (s)
+  (let (got (vec (pair "x" (as-str (str s "t")))))
+    (collect (map got (fn (p) (second p))))))
+
+(defn other-part (s)
+  (let (got (vec (pair (as-str (str s "t")) "x")))
+    (collect (map got (fn (p) (second p))))))
+
+(defn matched-part (s)
+  (let (got (vec (pair (as-str (str s "t")) "x")))
+    (collect (map (iter got)
+               (fn (p)
+                 (match p ((pair a b) (deref a))))))))
+
+(defn field-of-a-struct (s)
+  (let (got (vec (new duo
+                   (left (as-str (str s "t")))
+                   (right "x"))))
+    (collect (map (filter got (fn (p) true))
+               (fn (p) (:left p))))))
+
+(defn found-part (s)
+  (let (got (vec (pair (as-str (str s "t")) "x")))
+    (unwrap (find (map got (fn (p) (first p)))
+              (fn (text) true)))))
+
+(defn greatest-part (s)
+  (let (got (vec (pair (as-str (str s "t")) "x")))
+    (unwrap (max (map got (fn (p) (first p)))))))
+
+(defn item-built-by-a-callback (s)
+  (let (text (as-str (str s "t"))
+        got (the (vec numbered)
+                 (collect (map (vec 0)
+                            (fn (i) (->numbered :text text :n 1))))))
+    (collect (map got (fn (p) (:text p))))))
+
+(defn item-built-from-a-vector (s)
+  (let (texts (the (vec (ref str))
+                   (vec (as-str (str s "t"))))
+        got (the (vec numbered)
+                 (collect (map texts
+                            (fn (text)
+                              (->numbered :text (deref text) :n 1))))))
+    (collect (map got (fn (p) (:text p))))))
+
+(defn part-of-a-borrowed-name (s)
+  (let (got (vec (pair (as-str (str s "t")) "x"))
+        lent (ref got))
+    (collect (map lent (fn (p) (first p))))))
+
+(defn apply-to (x f) (f x))
+
+(defn part-read-by-another-function (s)
+  (let (texts (the (vec (ref str))
+                   (vec (as-str (str s "t"))))
+        got (map texts
+              (fn (text) (pair (deref text) "x"))))
+    (collect (map (the (vec (pair (ref str) (ref str)))
+                       (collect got))
+                  (fn (p) (apply-to p (fn (q) (first q))))))))
+
+(defstruct (shelf t)
+  :items t)
+
+(defn part-of-a-field (s)
+  (let (texts (->shelf :items (vec (pair (as-str (str s "t")) "x"))))
+    (collect (map (:items texts) (fn (p) (first p))))))
+
+(defn part-of-a-borrow-in-the-step (s)
+  (let (got (vec (pair (as-str (str s "t")) "x")))
+    (collect (map (iter (ref got))
+               (fn (p) (second p))))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (viewed-text "a")))
+           (len (the (vec (ref str))
+                     (swapped-parts "a")))
+           (len (the (vec (ref str)) (other-part "a")))
+           (len (the (vec (ref str)) (matched-part "a")))
+           (len (the (vec (ref str))
+                     (field-of-a-struct "a")))
+           (found-part "a")
+           (greatest-part "a")
+           (len (the (vec (ref str))
+                     (item-built-by-a-callback "a")))
+           (len (the (vec (ref str))
+                     (item-built-from-a-vector "a")))
+           (len (the (vec (ref str))
+                     (part-of-a-borrowed-name "a")))
+           (len (the (vec (ref str))
+                     (part-read-by-another-function "a")))
+           (len (the (vec (ref str))
+                     (part-of-a-field "a")))
+           (len (the (vec (ref str))
+                     (part-of-a-borrow-in-the-step "a")))))

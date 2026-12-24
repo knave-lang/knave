@@ -1,7 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
-use super::certainty::Certainty;
 use super::labeled_spans::LabeledSpans;
 use super::layer_marks::LayerMarks;
 use super::recorded_loan::RecordedLoan;
@@ -63,7 +62,7 @@ impl<'b> EscapingLoans<'b> {
     pub fn of_temporaries(&self) -> Vec<DroppedValue> {
         self.escaped
             .iter()
-            .filter(|(marks, _)| marks.certainty == Certainty::Certain)
+            .filter(|(marks, _)| marks.return_a_temporary())
             .filter_map(|(_, loan)| match loan {
                 RecordedLoan::Temporary(value) => self.temporaries.lent_to_a_call(value),
                 RecordedLoan::Place(_) | RecordedLoan::Probe(_) => None,

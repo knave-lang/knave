@@ -553,26 +553,19 @@
         (if (empty? lines)
           (concat written (finished paragraph))
           (if (empty? fence)
-            (if (fence-line? (first lines))
+            (if (ends-paragraph? (first lines))
               (recur (concat (concat written (finished paragraph))
-                             (list (tagged-fence (first lines))))
+                             (list (paragraph-end (first lines))))
                      (list)
                      (rest lines)
                      next
                      (opening-fence (first lines)))
-              (if (blank-line? (first lines))
-                (recur (concat (concat written (finished paragraph))
-                               (list ""))
-                       (list)
-                       (rest lines)
-                       next
-                       (list))
-                (recur written
-                       (concat paragraph
-                               (list (list (first lines) number)))
-                       (rest lines)
-                       next
-                       (list))))
+              (recur written
+                     (concat paragraph
+                             (list (list (first lines) number)))
+                     (rest lines)
+                     next
+                     (list)))
             (recur (concat written (list (first lines)))
                    paragraph
                    (rest lines)
@@ -584,6 +577,14 @@
                           (string-lines (docstring-text docstring))
                           0
                           (list)))))
+
+(def ends-paragraph?
+  (fn (line)
+    (if (fence-line? line) true (blank-line? line))))
+
+(def paragraph-end
+  (fn (line)
+    (if (blank-line? line) "" (tagged-fence line))))
 
 (def fence-line?
   (fn (line)

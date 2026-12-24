@@ -11,7 +11,7 @@
 
 (use prelude/internal/macros map-list)
 
-(use code bool-not concat empty? first list nth prepend rest
+(use code concat empty? first list nth prepend rest
           string-lines string-trim-start value-eq)
 
 (export clean-docstring)
@@ -36,24 +36,16 @@
     (if (empty? lines)
       (concat found (open-regions fence current))
       (if (empty? fence)
-        (if (bool-not (empty? (opening-fence (first lines))))
+        (if (ends-paragraph? (first lines))
           (recur (rest lines)
-                 (list (opening-fence (first lines))
-                       (fence-kind (opening-fence (first lines))
-                                   (first lines)))
+                 (opened-fence (first lines))
                  (list)
                  (concat (concat found (paragraph-regions current))
                          (list (prose-region (first lines)))))
-          (if (blank? (first lines))
-            (recur (rest lines)
-                   fence
-                   (list)
-                   (concat (concat found (paragraph-regions current))
-                           (list (prose-region (first lines)))))
-            (recur (rest lines)
-                   fence
-                   (concat current (list (first lines)))
-                   found)))
+          (recur (rest lines)
+                 fence
+                 (concat current (list (first lines)))
+                 found))
         (if (closes-fence? (first fence) (first lines))
           (recur (rest lines)
                  (list)
@@ -65,6 +57,19 @@
                  fence
                  (concat current (list (first lines)))
                  found))))))
+
+(def ends-paragraph?
+  (fn (line)
+    (if (empty? (opening-fence line))
+      (blank? line)
+      true)))
+
+(def opened-fence
+  (fn (line)
+    (local opening (opening-fence line))
+    (if (empty? opening)
+      opening
+      (list opening (fence-kind opening line)))))
 
 (def open-regions
   (fn (fence current)

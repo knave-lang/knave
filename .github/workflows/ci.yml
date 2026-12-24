@@ -282,7 +282,7 @@ jobs:
         run: nix flake check
 
   commit-builds:
-    name: commit builds (${{ matrix.os }})
+    name: &commit-builds commit builds (${{ matrix.os }})
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     strategy:
       matrix:
@@ -303,7 +303,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
-          JOB_NAME: commit builds (${{ matrix.os }})
+          JOB_NAME: *commit-builds
         run: bash .github/ci/choose-commits.sh
       - uses: ./.github/actions/dev-shell
         with:

@@ -79,7 +79,11 @@
           if grep --quiet '^@' "$guide"; then
             fail "AGENTS.md imports a file with @, which loads the file in every session. Name the file in the Reference files table instead."
           fi
-          for file in $(cd "$references" && find . -name '*.md' | sed 's#^\./##'); do
+          for file in $(cd "$references/language" && find . -name '*.md' | sed 's#^\./##'); do
+            grep --fixed-strings --quiet "](language/$file) |" "$references/language.md" ||
+              fail "The index docs/language.md has no row for docs/language/$file."
+          done
+          for file in $(cd "$references" && find . -path ./language -prune -o -name '*.md' -print | sed 's#^\./##'); do
             grep --fixed-strings --quiet "| \`docs/$file\` |" "$guide" ||
               fail "The Reference files table in AGENTS.md has no row for docs/$file."
           done

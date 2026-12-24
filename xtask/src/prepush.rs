@@ -8,6 +8,7 @@ use crate::checks::Check;
 use crate::design::DesignRules;
 use crate::failure::TaskFailure;
 use crate::fork_point::ForkPoint;
+use crate::language_rules::LanguageRulesCensus;
 use crate::production_lines::ProductionLineCensus;
 use crate::ratchet_gate::RatchetGate;
 use crate::source_format::SourceFormat;
@@ -61,6 +62,7 @@ impl PrepushTask {
             &DesignRules,
             &ProductionLineCensus,
             &TestLineCensus,
+            &LanguageRulesCensus,
         ])
     }
 }
@@ -112,6 +114,7 @@ mod tests {
         for subject in [
             "production lines",
             "test lines",
+            "files of language rules",
             "methods",
             "limits of xtask/src/",
         ] {

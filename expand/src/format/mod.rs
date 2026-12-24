@@ -50,6 +50,7 @@ mod use_form;
 mod written_gap;
 
 pub use docstring_syntax::DocstringSyntax;
+pub use markdown_fence::MarkdownFence;
 pub use shape_reader::ModuleLookup;
 pub use shapes::{Shape, ShapeCatalog, ShapeStatement};
 

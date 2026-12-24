@@ -5,6 +5,10 @@ use rustc_hash::FxHashMap;
 use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 
+mod lifetime;
+
+pub use lifetime::Lifetime;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);
 
@@ -24,25 +28,6 @@ pub struct GenericId(u32);
 impl GenericId {
     pub fn new(index: usize) -> Self {
         Self(u32::try_from(index).expect("fewer than 2^32 generic parameters"))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Lifetime {
-    Elided,
-    Written(BindingId),
-}
-
-impl Lifetime {
-    pub fn written(binding: BindingId) -> Self {
-        Self::Written(binding)
-    }
-
-    pub fn or_elided(self, elided: Self) -> Self {
-        match self {
-            Self::Elided => elided,
-            Self::Written(_) => self,
-        }
     }
 }
 

@@ -5,11 +5,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::{BindingId, StructDerives};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
+use crate::ownership::{
+    FinalRun, InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors,
+};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
-    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    DefinitionGraph, DroppedInlineSchemes, FieldReadSettlement, FormResult, FormResults,
+    InferredCopies, InstantiationReport, LiteralDefaults, MainResult, ParameterBorrows, Pinning,
+    SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -20,16 +22,7 @@ impl ProgramChecker {
         CheckRuns::<Gate>::new(program)
             .typed()
             .and_then(MainResult::check)
-            .and_then(Self::check_final_run)
-            .and_then(EndlessInstantiationCheck::check)
-    }
-
-    fn check_final_run(mut typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        let mut refusals = std::mem::take(&mut typed.ownership.final_run_refusals);
-        if refusals.has_errors() {
-            refusals.extend(std::mem::take(&mut typed.warnings));
-        }
-        refusals.into_result(typed)
+            .and_then(FinalRun::check)
     }
 
     pub fn form_results(
@@ -209,10 +202,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         match self.typed_and_owned(defaulting) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
-                checked
-                    .program
-                    .warnings
-                    .extend(self.program.warnings.clone());
+                let warnings = &mut checked.program.warnings;
+                warnings.extend(self.program.warnings.clone());
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
                 self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();

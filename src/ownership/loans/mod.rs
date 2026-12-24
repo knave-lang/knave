@@ -95,6 +95,7 @@ mod located_shapes;
 mod loop_heads;
 mod loop_scope;
 mod loop_walk;
+mod match_walk;
 mod matched_value;
 mod outliving_lifetimes;
 mod part_walk;

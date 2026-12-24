@@ -23,15 +23,15 @@ use super::layer_probes::LayerProbes;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
-use super::matched_value::MatchedValue;
+use super::match_walk::MatchWalk;
 use super::point_id::PointId;
 use super::probed_value::ProbedValue;
 use super::remembered_reads::RememberedReads;
 use super::walk_rules::WalkRules;
 use super::walked::Walked;
 use crate::types::{
-    PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -214,45 +214,11 @@ impl<'w> BodyWalk<'w> {
                 ];
                 self.joined(branches)
             }
-            TypedControl::Match(matched) => self.matched(matched, at),
+            TypedControl::Match(matched) => {
+                let arms = MatchWalk::new(self.holding, self).arms(matched, at);
+                self.joined(arms)
+            }
         }
-    }
-
-    fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
-        let value = self.expr(&matched.value, at);
-        let arms: Vec<Walked> = matched
-            .arms
-            .iter()
-            .map(|arm| {
-                let bound = self.builder.join(&[value.end]);
-                if let Some(place) = self.moved_by(arm, &matched.value) {
-                    self.builder
-                        .lender(bound)
-                        .move_out(place, matched.value.span);
-                }
-                let matched = MatchedValue {
-                    ty: &matched.value.ty,
-                    held: &value.held,
-                };
-                let bound_values =
-                    self.holding
-                        .bound(&arm.pattern, matched, self.builder.changes());
-                for (binder, held) in bound_values {
-                    self.builder.define(bound, binder, &held);
-                }
-                self.block(&arm.body, bound)
-            })
-            .collect();
-        self.joined(arms)
-    }
-
-    fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.rules.moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
     }
 
     fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {

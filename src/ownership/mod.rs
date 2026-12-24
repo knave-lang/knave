@@ -44,6 +44,7 @@ mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
+mod final_run;
 mod found_move;
 mod function_value;
 mod function_values;
@@ -237,6 +238,7 @@ use values::FunctionValueModes;
 
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
+pub use final_run::FinalRun;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
@@ -408,16 +410,11 @@ impl OwnershipChecker {
             part_moves.extend(moves.part_moves);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
-            needs
-                .into_iter()
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
+            diagnostics.extend(needs.into_iter().collect());
         }
         Self::record_regions(program);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        loans
-            .conflicts
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        diagnostics.extend(loans.conflicts.into_iter().collect());
         let definitions = DefinitionTable::of(program);
         let postponed = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
@@ -427,14 +424,10 @@ impl OwnershipChecker {
             definitions: &definitions,
             parts: &parts,
         };
-        KeptTemporaries::new(tables, &local_borrows)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        DeferredTemporaries::new(program)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let kept = KeptTemporaries::new(tables, &local_borrows).check();
+        diagnostics.extend(kept.into_iter().collect());
+        let deferred = DeferredTemporaries::new(program).check();
+        diagnostics.extend(deferred.into_iter().collect());
         let final_run_refusals = loans
             .escaped_temporaries
             .unlabeled(&LabeledSpans::of(&diagnostics))
@@ -461,10 +454,7 @@ impl OwnershipChecker {
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {
         program.ownership.mutable_function_bindings = report.mutable_bindings;
-        report
-            .diagnostics
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        diagnostics.extend(report.diagnostics.into_iter().collect());
     }
 
     fn check_written_modes(

@@ -189,7 +189,7 @@ fn reference_link_beside_code_that_does_not_resolve_names_the_file() {
         "an unpaired `` mark `code` [a](moves)\n",
         "\\` [a](moves) `\n",
         "```rust\ncode\n```\n[a](moves)\n",
-        "~~~ `info`\ncode\n~~~\n[a](moves)\n",
+        "~~~ `info` ~\ncode\n~~~\n[a](moves)\n",
         "```code``` starts no fence\n[a](moves)\n",
         "`` ` `` starts no fence\n[a](moves)\n",
     ];

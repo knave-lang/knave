@@ -1,18 +1,18 @@
 use rustc_hash::FxHashSet;
 
-use super::discharge_context::DischargeContext;
-use super::discharge_rechecks::DischargeRechecks;
-use super::forms::{TypeUnification, UnknownResolution};
-use super::generalization_context::GeneralizationContext;
-use super::generalized_parameters::GeneralizedParameters;
-use super::obligation_discharge::ObligationDischarge;
-use super::obligations::ObligationPass;
-use super::ty::TypeVar;
-use super::typed::TypedExpr;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::discharge_context::DischargeContext;
+use crate::types::discharge_rechecks::DischargeRechecks;
+use crate::types::forms::{TypeUnification, UnknownResolution};
+use crate::types::generalization_context::GeneralizationContext;
+use crate::types::generalized_parameters::GeneralizedParameters;
+use crate::types::obligation_discharge::ObligationDischarge;
+use crate::types::obligations::ObligationPass;
+use crate::types::ty::TypeVar;
+use crate::types::typed::TypedExpr;
 
-pub(super) struct ComponentGeneralization<'c, C> {
+pub(in crate::types) struct ComponentGeneralization<'c, C> {
     context: &'c mut C,
 }
 
@@ -24,11 +24,11 @@ where
         + TypeUnification
         + UnknownResolution,
 {
-    pub(super) fn new(context: &'c mut C) -> Self {
+    pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
-    pub(super) fn generalize_component(
+    pub(in crate::types) fn generalize_component(
         &mut self,
         members: &[(BindingId, &TypedExpr)],
         start: usize,

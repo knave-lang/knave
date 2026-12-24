@@ -1,29 +1,29 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{Scheme, Type};
 use crate::core::{BindingId, ClosureKind};
 use crate::diagnostic::Diagnostic;
+use crate::types::ty::{Scheme, Type};
 
 #[derive(Default)]
-pub(super) struct ComponentSignatures {
+pub(in crate::types) struct ComponentSignatures {
     lowered: FxHashMap<BindingId, Scheme>,
     refusals: FxHashMap<BindingId, Diagnostic>,
 }
 
 impl ComponentSignatures {
-    pub(super) fn record_lowered(&mut self, binding: BindingId, scheme: Scheme) {
+    pub(in crate::types) fn record_lowered(&mut self, binding: BindingId, scheme: Scheme) {
         self.lowered.insert(binding, scheme);
     }
 
-    pub(super) fn record_refusal(&mut self, binding: BindingId, refusal: &Diagnostic) {
+    pub(in crate::types) fn record_refusal(&mut self, binding: BindingId, refusal: &Diagnostic) {
         self.refusals.insert(binding, refusal.clone());
     }
 
-    pub(super) fn get(&self, binding: BindingId) -> Option<&Scheme> {
+    pub(in crate::types) fn get(&self, binding: BindingId) -> Option<&Scheme> {
         self.lowered.get(&binding)
     }
 
-    pub(super) fn writes_function_result(&self, binding: BindingId) -> bool {
+    pub(in crate::types) fn writes_function_result(&self, binding: BindingId) -> bool {
         self.get(binding).is_some_and(|signature| {
             matches!(
                 &signature.body,
@@ -33,14 +33,18 @@ impl ComponentSignatures {
         })
     }
 
-    pub(super) fn most_params(&self) -> usize {
+    pub(in crate::types) fn most_params(&self) -> usize {
         (self.lowered.values())
             .map(|scheme| scheme.params.len())
             .max()
             .unwrap_or_default()
     }
 
-    pub(super) fn unrepeated(&self, binding: BindingId, problem: Diagnostic) -> Option<Diagnostic> {
+    pub(in crate::types) fn unrepeated(
+        &self,
+        binding: BindingId,
+        problem: Diagnostic,
+    ) -> Option<Diagnostic> {
         (!self.repeats_refusal(binding, &problem)).then_some(problem)
     }
 

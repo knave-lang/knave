@@ -11,6 +11,7 @@ use crate::fork_point::ForkPoint;
 use crate::production_lines::ProductionLineCensus;
 use crate::ratchet_gate::RatchetGate;
 use crate::source_format::SourceFormat;
+use crate::test_lines::TestLineCensus;
 use crate::verdict::Verdict;
 
 #[derive(Args)]
@@ -56,7 +57,11 @@ impl PrepushTask {
     }
 
     fn fork_checks(root: &Path, fork_point: ForkPoint) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
-        RatchetGate::new(root, fork_point).checks(&[&DesignRules, &ProductionLineCensus])
+        RatchetGate::new(root, fork_point).checks(&[
+            &DesignRules,
+            &ProductionLineCensus,
+            &TestLineCensus,
+        ])
     }
 }
 
@@ -104,7 +109,12 @@ mod tests {
         let head = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
         let checks = PrepushTask::fork_checks(root, head).expect("the checks read");
         let summaries = PrepushCase::summaries(&checks);
-        for subject in ["production lines", "methods", "limits of xtask/src/"] {
+        for subject in [
+            "production lines",
+            "test lines",
+            "methods",
+            "limits of xtask/src/",
+        ] {
             assert!(
                 summaries.iter().any(|summary| summary.contains(subject)),
                 "no check of {subject} in {summaries:?}"

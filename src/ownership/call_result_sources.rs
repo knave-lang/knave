@@ -1,6 +1,5 @@
-use super::call_ties::CallTies;
 use super::result_source::ResultSource;
-use super::result_ties::ResultTies;
+use super::ties::{CallTies, ResultTies};
 use crate::types::{PassedCall, TypedExpr, TypedProgram};
 
 pub struct CallResultSources<'p> {

@@ -213,7 +213,7 @@ mod tests {
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::result_ties::ResultTies;
+    use crate::ownership::ties::ResultTies;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 

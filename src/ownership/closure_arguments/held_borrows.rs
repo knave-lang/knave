@@ -1,4 +1,5 @@
 use crate::core::BindingId;
+use crate::ownership::ties::LendingTypes;
 use crate::types::{DeclaredTypes, Type, TypedProgram};
 
 #[derive(Clone, Copy)]
@@ -53,5 +54,19 @@ impl<'p> HeldBorrows<'p> {
             .or_else(|| types.enums().get(binding).map(|found| &found.lifetimes))
             .map_or(0, Vec::len);
         written.max(usize::from(self.program.has_lifetime_parameter(binding)))
+    }
+}
+
+impl LendingTypes for HeldBorrows<'_> {
+    fn include(&self, ty: &Type) -> bool {
+        self.exist_in(ty)
+    }
+
+    fn include_behind(&self, referent: &Type) -> bool {
+        self.exist_behind(referent)
+    }
+
+    fn include_apart_from_variables(&self, parameter: &Type) -> bool {
+        matches!(parameter, Type::Named(name, _) if self.program.definition_holds_borrow(*name))
     }
 }

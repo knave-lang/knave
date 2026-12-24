@@ -2,7 +2,7 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashSet;
 
-use super::signature_ties::SignatureTies;
+use super::ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram, TypedStructExpr};
 

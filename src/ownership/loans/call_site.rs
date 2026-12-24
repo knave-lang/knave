@@ -3,7 +3,7 @@ use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::ties::KeptByResult;
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLambda,
@@ -103,7 +103,7 @@ mod tests {
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::result_ties::ResultTies;
+    use crate::ownership::ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;

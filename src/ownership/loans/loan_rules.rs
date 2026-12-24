@@ -1,9 +1,9 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
-use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
+use crate::ownership::ties::CallTies;
 use crate::ownership::update_bases::UpdateBases;
 use crate::types::{CopyRules, Type, TypedProgram};
 

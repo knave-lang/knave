@@ -9,7 +9,7 @@ use crate::modules::ModuleSources;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::ownership::result_ties::ResultTies;
+use crate::ownership::ties::ResultTies;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {

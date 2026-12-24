@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::signatures::SharedLifetimes;
+use crate::ownership::signatures::SharedLifetimes;
 use crate::types::{ResultRegions, TypedDefinition, TypedLambda, TypedProgram};
 
 pub enum SignatureTies {

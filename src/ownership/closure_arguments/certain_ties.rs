@@ -1,13 +1,10 @@
 use super::elided_ties::ElidedTies;
+use super::held_borrows::HeldBorrows;
 use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
 use super::template_call_ties::TemplateCallTies;
-use super::variable_ties::VariableTies;
 use crate::core::BindingId;
-use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_by_result::KeptByResult;
-use crate::ownership::result_ties::ResultTies;
-use crate::ownership::signature_ties::SignatureTies;
+use crate::ownership::ties::{CallTies, KeptByResult, ResultTies, SignatureTies, VariableTies};
 use crate::types::{
     PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
@@ -16,6 +13,7 @@ pub struct CertainTies<'p> {
     ties: ResultTies<'p>,
     of_templates: TemplateCallTies<'p>,
     items: IteratedItems<'p>,
+    borrows: HeldBorrows<'p>,
     program: &'p TypedProgram,
     lets: &'p LetValues<'p>,
 }
@@ -30,6 +28,7 @@ impl<'p> CertainTies<'p> {
             ties: ResultTies::new(program),
             of_templates: TemplateCallTies::new(program, lets),
             items,
+            borrows: HeldBorrows::new(program),
             program,
             lets,
         }
@@ -68,7 +67,7 @@ impl CertainTies<'_> {
         match self.ties.signature(call.callee) {
             Some((signature, declared)) => {
                 self.ties_by_lifetime(&signature, declared, ties)
-                    | VariableTies::of(self.program, declared, &call.callee.ty)
+                    | VariableTies::of(&self.borrows, declared, &call.callee.ty)
             }
             None => self.of_templates.whole(call, ties),
         }

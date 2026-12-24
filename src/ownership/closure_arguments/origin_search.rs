@@ -67,7 +67,7 @@ impl<'s, 'w> OriginSearch<'s, 'w> {
             return None;
         }
         match value.role() {
-            HeldRole::Value | HeldRole::Computing => self.short_behind(path, value),
+            HeldRole::Value => self.short_behind(path, value),
             HeldRole::CallResult => self.first_short_returned(
                 &path.through(value),
                 self.results.returned_by_local(value.binding()),

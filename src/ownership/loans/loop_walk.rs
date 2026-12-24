@@ -161,7 +161,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let copied = CopiedParameters::from(rules);
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = if holding.include(&parameter.ty) && !copied.include(parameter) {
-                passed.into_all()
+                Holdings::from(passed)
             } else {
                 Holdings::default()
             };

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_of_each_zipped_pair_outlives_the_other_items.knv
+---
+Mogg Fanatic
+Mogg Fanatic
+Goblin Lackey
+Goblin Lackey
+2

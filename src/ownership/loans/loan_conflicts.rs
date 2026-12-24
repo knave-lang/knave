@@ -10,6 +10,8 @@ use super::labeled_spans::LabeledSpans;
 use super::lent_local::LentLocal;
 use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
+use super::returned_half::ReturnedHalf;
+use super::whole_values_kept::WholeValuesKept;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -24,6 +26,7 @@ use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
     rules: LoanRules<'p>,
+    whole_values: LoanRules<'p>,
 }
 
 #[derive(Clone, Copy)]
@@ -73,6 +76,7 @@ impl<'p> LoanConflicts<'p> {
         Self {
             program,
             rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            whole_values: LoanRules::new(program, ResultTies::new(program), WholeValuesKept),
         }
     }
 
@@ -108,7 +112,7 @@ impl<'p> LoanConflicts<'p> {
             .map(|conflict| conflict.diagnostic(&self.program.bindings))
             .collect();
         let owned = OwnedValues::new(body.lambda, body.owner);
-        conflicts.extend(EscapingLoans::new(&facts, owned).diagnostics(labeled));
+        conflicts.extend(self.escaping(&facts, body, labeled));
         let reports = LoanReports {
             conflicts,
             dropped_values: self.dropped_values(&facts, owned),
@@ -121,6 +125,21 @@ impl<'p> LoanConflicts<'p> {
         (facts.closures().iter())
             .map(|closure| self.body_reports(body.closure(closure), labeled))
             .fold(reports, LoanReports::merged)
+    }
+
+    fn escaping(
+        &self,
+        facts: &BodyFacts<'_>,
+        body: CheckedBody<'p>,
+        labeled: &LabeledSpans,
+    ) -> Vec<Diagnostic> {
+        let owned = OwnedValues::new(body.lambda, body.owner);
+        if ReturnedHalf::may_reach_rustc_from(body.lambda) {
+            let whole = body.facts(&self.whole_values);
+            EscapingLoans::new(&whole, owned).diagnostics(labeled)
+        } else {
+            EscapingLoans::new(facts, owned).diagnostics(labeled)
+        }
     }
 
     fn kept_arguments(&self, facts: &BodyFacts<'_>, body: CheckedBody<'p>) -> LoanReports {

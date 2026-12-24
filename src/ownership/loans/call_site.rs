@@ -92,12 +92,12 @@ impl<'c> CallSite<'c> {
                 .enumerate()
                 .fold(traced, |held, (position, passed)| {
                     match self.tie_at(position) {
-                        Some(PositionTie::Lent) => held.merged(passed.into_all()),
+                        Some(PositionTie::Lent) => held.merged(Holdings::from(passed)),
                         Some(PositionTie::LentOutermost) => {
-                            held.merged(Holdings::from(OutermostLayer(&passed.into_all())))
+                            held.merged(Holdings::from(OutermostLayer(&Holdings::from(passed))))
                         }
                         Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
-                        Some(PositionTie::Held) => held.merged(passed.into_all()),
+                        Some(PositionTie::Held) => held.merged(Holdings::from(passed)),
                         None => held,
                     }
                 });

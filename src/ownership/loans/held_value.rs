@@ -1,11 +1,10 @@
 use super::kept_captures::KeptCaptures;
-use super::layer_placement::LayerPlacement;
+use super::value_placement::ValuePlacement;
 use crate::core::BindingId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HeldRole {
     Value,
-    Computing,
     CallResult,
 }
 
@@ -14,23 +13,9 @@ impl HeldRole {
         HeldValue {
             binding,
             role: self,
-            placement: LayerPlacement::UNMOVED,
+            placement: ValuePlacement::UNMOVED,
             kept_captures: KeptCaptures::All,
         }
-    }
-
-    pub fn only_computing(value: HeldValue) -> HeldValue {
-        match value.role {
-            Self::Value => HeldValue {
-                role: Self::Computing,
-                ..value
-            },
-            Self::Computing | Self::CallResult => value,
-        }
-    }
-
-    pub fn is_kept(self, kept: KeptCaptures) -> bool {
-        kept != KeptCaptures::Items || self != Self::Computing
     }
 }
 
@@ -38,7 +23,7 @@ impl HeldRole {
 pub struct HeldValue {
     binding: BindingId,
     role: HeldRole,
-    placement: LayerPlacement,
+    placement: ValuePlacement,
     kept_captures: KeptCaptures,
 }
 
@@ -59,7 +44,7 @@ impl HeldValue {
         self.kept_captures
     }
 
-    pub fn placement(&self) -> LayerPlacement {
+    pub fn placement(&self) -> ValuePlacement {
         self.placement
     }
 
@@ -70,7 +55,7 @@ impl HeldValue {
         }
     }
 
-    pub fn moved_to(self, placement: LayerPlacement) -> Self {
+    pub fn moved_to(self, placement: ValuePlacement) -> Self {
         Self { placement, ..self }
     }
 }

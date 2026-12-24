@@ -1,7 +1,5 @@
 use std::cmp::Reverse;
 
-use rustc_hash::FxHashSet;
-
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -11,6 +9,8 @@ use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
 use super::loan_place::RootTie;
 use super::loan_table::LoanTable;
+use super::part_placement::PartPlacement;
+use super::value_part::ValuePart;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -38,14 +38,22 @@ impl<'b> ValueOrigins<'b> {
     }
 
     pub fn item_roots(&self) -> ItemRoots {
-        let places = self.returned_places();
-        let lent = (places.iter())
-            .filter(|lent| lent.place().tie() != RootTie::Outlives)
-            .map(LentPlace::root)
-            .collect();
-        let mut held: FxHashSet<BindingId> = places.iter().map(LentPlace::root).collect();
-        held.extend(self.regions.reached_from(self.returned));
-        ItemRoots { lent, held }
+        let mut roots = ItemRoots::default();
+        for (root, part) in self.regions.reached_from(self.returned) {
+            roots.hold(root, part);
+        }
+        for held in self.regions.layered(self.returned) {
+            if let Some(lent) = self.place(held.loan) {
+                let part = PartPlacement::spread(ValuePart::WHOLE, held.part);
+                if lent.place().tie() != RootTie::Outlives {
+                    roots.lend(lent.root(), part);
+                }
+                if !roots.are_held_from(lent.root()) {
+                    roots.hold(lent.root(), part);
+                }
+            }
+        }
+        roots
     }
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {
@@ -63,14 +71,19 @@ impl<'b> ValueOrigins<'b> {
 
     fn widest_first(values: impl Iterator<Item = HeldValue>) -> impl Iterator<Item = HeldValue> {
         let mut values: Vec<HeldValue> = values.collect();
-        values.sort_by_key(|value| Reverse(value.placement().reach()));
+        values.sort_by_key(|value| Reverse(value.placement().layers.reach()));
         values.into_iter()
     }
 
     fn lent(&self, held: &Holdings) -> Vec<BorrowOrigin> {
         self.regions
             .layered(held)
-            .filter_map(|(depth, loan)| Some(BorrowOrigin::Lent(self.place(loan)?.root(), depth)))
+            .filter_map(|held| {
+                Some(BorrowOrigin::Lent(
+                    self.place(held.loan)?.root(),
+                    held.depth,
+                ))
+            })
             .collect()
     }
 

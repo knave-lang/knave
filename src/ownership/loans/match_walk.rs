@@ -1,5 +1,6 @@
 use super::block_walk::BlockWalk;
 use super::branches::Branches;
+use super::declared_parts::DeclaredParts;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::point_id::PointId;
@@ -52,8 +53,10 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             (self.walk.builder().lender(bound)).move_out(place, value.span);
         }
         let stored = self.walk.rules().stored_references();
-        for binder in arm.pattern.binders() {
+        let declared = DeclaredParts::from(self.walk.rules());
+        for (binder, moves) in declared.bound_by(&arm.pattern, &value.ty) {
             let held = stored.held_by_part(&binder.ty, &value.ty, &read.held);
+            let held = held.into_owned().moved(&moves);
             self.walk.builder().define(bound, binder, &held);
         }
         bound

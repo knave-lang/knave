@@ -1,15 +1,15 @@
 use std::iter;
 
-use rustc_hash::FxHashSet;
-
 use super::capture_sets::CaptureSets;
-use super::held_value::{HeldRole, HeldValue};
+use super::held_loan::HeldLoan;
+use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
 use super::layer_placement::LayerPlacement;
-use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
+use super::part_moves::PartMoves;
 use super::sorted_set::SortedSet;
+use super::value_placement::ValuePlacement;
 use crate::core::BindingId;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -24,10 +24,10 @@ pub struct CaptureLoans {
     pub others: Holdings,
 }
 
-pub struct ComputingClosure<'c> {
-    pub held: Holdings,
-    pub computing_loans: Vec<LoanId>,
-    pub item_values: &'c FxHashSet<BindingId>,
+pub struct MovedParts<'m> {
+    pub held: &'m Holdings,
+    pub loans: &'m dyn Fn(LoanId) -> PartMoves,
+    pub values: &'m dyn Fn(HeldValue) -> PartMoves,
 }
 
 pub struct HeldByName<'h> {
@@ -40,9 +40,6 @@ pub struct OutermostLayer<'h>(pub &'h Holdings);
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
-        if self.captures.is_empty() && self.values.is_empty() {
-            return self;
-        }
         let Self {
             loans,
             captures,
@@ -52,19 +49,21 @@ impl Holdings {
             loans: Self::loans_kept(loans, &captures, kept),
             captures: captures.narrowed(kept),
             values: (values.iter())
-                .filter(|value| value.role().is_kept(kept))
+                .filter(|value| {
+                    kept.include_what_computes() || !value.placement().part.only_computes()
+                })
                 .map(|value| value.narrowed(kept))
                 .collect(),
         }
     }
 
     fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
-        if captures.is_empty() {
+        if captures.is_empty() && kept.include_what_computes() {
             return loans;
         }
-        loans
-            .loans()
-            .filter(|(_, loan)| captures.keeps(kept, *loan))
+        (loans.loans())
+            .filter(|held| kept.include_what_computes() || !held.only_computes())
+            .filter(|held| captures.keeps(kept, held.loan))
             .collect()
     }
 
@@ -91,16 +90,32 @@ impl Holdings {
         }
     }
 
-    pub fn captures(&self) -> &CaptureSets {
-        &self.captures
+    pub fn moved(self, moves: &PartMoves) -> Self {
+        if moves.change_nothing() {
+            return self;
+        }
+        Self {
+            loans: self.loans.moved(moves),
+            values: (self.values.iter())
+                .flat_map(|value| Self::moved_value(value, moves))
+                .collect(),
+            captures: self.captures,
+        }
     }
 
-    pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
+    pub fn loans(&self) -> impl Iterator<Item = HeldLoan> + '_ {
         self.loans.loans()
     }
 
     pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
         self.values.iter()
+    }
+
+    fn moved_value<'m>(
+        value: HeldValue,
+        moves: &'m PartMoves,
+    ) -> impl Iterator<Item = HeldValue> + 'm {
+        (value.placement().moved(moves)).map(move |placement| value.moved_to(placement))
     }
 
     fn moved_values(
@@ -109,8 +124,21 @@ impl Holdings {
     ) -> SortedSet<HeldValue> {
         self.values
             .iter()
-            .filter_map(|value| Some(value.moved_to(moved(value.placement())?)))
+            .filter_map(|value| {
+                let placement = value.placement();
+                let layers = moved(placement.layers)?;
+                Some(value.moved_to(ValuePlacement {
+                    layers,
+                    ..placement
+                }))
+            })
             .collect()
+    }
+}
+
+impl AsRef<CaptureSets> for Holdings {
+    fn as_ref(&self) -> &CaptureSets {
+        &self.captures
     }
 }
 
@@ -129,10 +157,10 @@ impl From<CaptureLoans> for Holdings {
         let result_captures = loans
             .result_captures
             .loans()
-            .map(|(_, loan)| loan)
+            .map(|held| held.loan)
             .collect();
         let held = loans.result_captures.merged(loans.others);
-        let all = held.loans().map(|(_, loan)| loan).collect();
+        let all = held.loans().map(|held| held.loan).collect();
         Self {
             captures: CaptureSets::new(all, result_captures),
             ..held
@@ -140,20 +168,20 @@ impl From<CaptureLoans> for Holdings {
     }
 }
 
-impl From<ComputingClosure<'_>> for Holdings {
-    fn from(closure: ComputingClosure<'_>) -> Self {
-        let mut held = closure.held;
-        held.captures.only_compute(closure.computing_loans);
-        held.values = (held.values.iter())
-            .map(|value| {
-                if closure.item_values.contains(&value.binding()) {
-                    value
-                } else {
-                    HeldRole::only_computing(value)
-                }
-            })
-            .collect();
-        held
+impl From<MovedParts<'_>> for Holdings {
+    fn from(moved: MovedParts<'_>) -> Self {
+        let held = moved.held;
+        Self {
+            loans: (held.loans())
+                .flat_map(|loan| loan.moved(&(moved.loans)(loan.loan)).collect::<Vec<_>>())
+                .collect(),
+            values: (held.values())
+                .flat_map(|value| {
+                    Self::moved_value(value, &(moved.values)(value)).collect::<Vec<_>>()
+                })
+                .collect(),
+            captures: held.captures.clone(),
+        }
     }
 }
 
@@ -180,7 +208,7 @@ impl From<OutermostLayer<'_>> for Holdings {
 impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
-            loans: iter::once((LoanDepth::TOP, loan)).collect(),
+            loans: iter::once(HeldLoan::from(loan)).collect(),
             captures: CaptureSets::default(),
             values: SortedSet::default(),
         }
@@ -196,6 +224,7 @@ mod tests {
     use crate::ownership::loans::layer_placement::LayerPlacement;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::value_placement::ValuePlacement;
 
     struct HoldingsFixture;
 
@@ -203,8 +232,8 @@ mod tests {
         fn layer(holdings: &Holdings, depth: usize) -> Vec<LoanId> {
             holdings
                 .loans()
-                .filter(|(at, _)| *at == LoanDepth::at(depth))
-                .map(|(_, loan)| loan)
+                .filter(|held| held.depth == LoanDepth::at(depth))
+                .map(|held| held.loan)
                 .collect()
         }
 
@@ -232,7 +261,13 @@ mod tests {
             HoldingsFixture::values(&referent),
             LayerPlacement::UNMOVED
                 .referent()
-                .map(|placement| HeldValue::of(value).moved_to(placement))
+                .map(|layers| {
+                    let placement = ValuePlacement {
+                        layers,
+                        ..ValuePlacement::UNMOVED
+                    };
+                    HeldValue::of(value).moved_to(placement)
+                })
                 .into_iter()
                 .collect::<Vec<_>>()
         );
@@ -254,7 +289,13 @@ mod tests {
             HoldingsFixture::values(&outermost),
             LayerPlacement::UNMOVED
                 .outermost()
-                .map(|placement| HeldValue::of(top).moved_to(placement))
+                .map(|layers| {
+                    let placement = ValuePlacement {
+                        layers,
+                        ..ValuePlacement::UNMOVED
+                    };
+                    HeldValue::of(top).moved_to(placement)
+                })
                 .into_iter()
                 .collect::<Vec<_>>()
         );

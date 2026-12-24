@@ -31,4 +31,12 @@ mod tests {
         assert_eq!(kept.narrowed(nothing), nothing);
         assert_eq!(nothing.narrowed(kept), nothing);
     }
+
+    #[test]
+    fn only_all_captures_and_result_captures_include_what_computes() {
+        assert!(KeptCaptures::All.include_what_computes());
+        assert!(KeptCaptures::ResultCaptures.include_what_computes());
+        assert!(!KeptCaptures::Items.include_what_computes());
+        assert!(!KeptCaptures::Nothing.include_what_computes());
+    }
 }

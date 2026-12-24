@@ -50,3 +50,31 @@ impl<'t> ReturnedHalf<'t> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ReturnedHalf;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::result_ties::ResultTies;
+
+    struct HalfFixture;
+
+    impl HalfFixture {
+        fn may_reach_rustc(body: &str) -> bool {
+            let source = LambdaSource::new(&format!(
+                "(defn main ()\n  (local lend (fn ((name (ref string))) {body}))\n  (println 1))"
+            ));
+            ReturnedHalf::new(&ResultTies::new(source.program()))
+                .may_reach_rustc_from(source.lambda("lend"))
+        }
+    }
+
+    #[test]
+    fn a_half_that_a_branch_reads_from_a_built_pair_may_reach_rustc() {
+        assert!(HalfFixture::may_reach_rustc("(first (pair name (ref 1)))"));
+        assert!(HalfFixture::may_reach_rustc(
+            "(if true (first (pair name (ref 1))) name)"
+        ));
+        assert!(!HalfFixture::may_reach_rustc("(if true name name)"));
+    }
+}

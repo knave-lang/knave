@@ -51,3 +51,34 @@ impl ItemRoots {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{ItemRoots, PartMoves, PartPlacement};
+    use crate::core::BindingId;
+    use crate::ownership::loans::value_part::ValuePart;
+
+    struct RootsFixture;
+
+    impl RootsFixture {
+        fn moves_of_a_value_held_in(part: PartPlacement) -> PartMoves {
+            let root = BindingId::from_index(1);
+            let mut roots = ItemRoots::default();
+            roots.hold(root, part);
+            roots.moves_of_a_value(root)
+        }
+    }
+
+    #[test]
+    fn a_value_that_is_the_whole_item_stays_where_it_is() {
+        let moves = RootsFixture::moves_of_a_value_held_in(PartPlacement::UNMOVED);
+        assert_eq!(moves, PartMoves::unchanged());
+    }
+
+    #[test]
+    fn a_value_in_a_part_of_the_item_also_computes_the_item() {
+        let half = PartPlacement::moving(ValuePart::WHOLE, ValuePart::WHOLE.at(0));
+        let moves = RootsFixture::moves_of_a_value_held_in(half);
+        assert_eq!(moves, vec![half, PartPlacement::COMPUTING].into());
+    }
+}

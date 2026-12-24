@@ -57,3 +57,19 @@ impl<'p> BorrowHoldingTypes<'p> {
         self.pipelines.may_hold_a_closure(ty)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::BorrowHoldingTypes;
+    use crate::core::PrimitiveType;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::Type;
+
+    #[test]
+    fn text_held_as_a_view_can_hold_a_borrow_and_a_number_cannot() {
+        let source = LambdaSource::new("(defn main () (println 1))");
+        let holding = BorrowHoldingTypes::new(source.program());
+        assert!(holding.include(&Type::Primitive(PrimitiveType::Str)));
+        assert!(!holding.include(&Type::Primitive(PrimitiveType::I64)));
+    }
+}

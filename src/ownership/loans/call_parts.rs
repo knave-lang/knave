@@ -108,7 +108,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
 
 #[cfg(test)]
 mod tests {
-    use super::CallParts;
+    use super::{CallParts, CalledSignature, PartMoves, PartPlacement};
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::kept_borrows::KeptBorrows;
     use crate::ownership::lambda_source::LambdaSource;
@@ -119,23 +119,87 @@ mod tests {
     use crate::ownership::result_ties::ResultTies;
     use crate::types::PassedCall;
 
-    struct PartsFixture;
+    struct PartsFixture {
+        source: LambdaSource,
+    }
 
     impl PartsFixture {
-        fn are_told_apart(kept: impl KeptBorrows + 'static) -> bool {
-            let source = LambdaSource::new(
-                "(defn main ()\n  (local halves (clone (pair 1 2)))\n  (println (first halves)))",
-            );
-            let rules = LoanRules::new(source.program(), ResultTies::new(source.program()), kept);
-            let call = PassedCall::of(source.bound("halves")).expect("the value is a call");
+        const SOURCE: usize = 0;
+        const CLOSURE: usize = 1;
+
+        fn calling(call: &str) -> Self {
+            Self {
+                source: LambdaSource::new(&format!(
+                    "(defn main ()\n  (local halves (vec (pair 1 2)))\n  (local made {call})\n  (println 1))"
+                )),
+            }
+        }
+
+        fn mapping() -> Self {
+            Self::calling("(map (iter halves) (fn (half) half))")
+        }
+
+        fn are_told_apart(&self, kept: impl KeptBorrows + 'static) -> bool {
+            self.read(kept, |parts| parts.is_some())
+        }
+
+        fn moves_from(&self, position: usize) -> PartMoves {
+            self.read(EveryBorrowKept, |parts| {
+                (parts.expect("the parts are told apart")).moves_to_result(position)
+            })
+        }
+
+        fn moves_as_emitted_from(&self, position: usize) -> PartMoves {
+            self.read(EveryBorrowKept, |parts| {
+                let parts = parts.expect("the parts are told apart");
+                let signature = CalledSignature::Emitted(parts.site.callee().ty.clone());
+                CallParts { signature, ..parts }.moves_to_result(position)
+            })
+        }
+
+        fn read<R>(
+            &self,
+            kept: impl KeptBorrows + 'static,
+            read: impl FnOnce(Option<CallParts<'_, '_>>) -> R,
+        ) -> R {
+            let program = self.source.program();
+            let rules = LoanRules::new(program, ResultTies::new(program), kept);
+            let call = PassedCall::of(self.source.bound("made")).expect("the value is a call");
             let site = CallSite::new(call.callee, call.arguments, &rules);
-            CallParts::told_apart(&site, &BodyWalk::new(&rules)).is_some()
+            read(CallParts::told_apart(&site, &BodyWalk::new(&rules)))
         }
     }
 
     #[test]
     fn the_parts_of_a_call_are_told_apart_only_where_the_rules_tell_parts_apart() {
-        assert!(PartsFixture::are_told_apart(EveryBorrowKept));
-        assert!(!PartsFixture::are_told_apart(WholeValuesKept));
+        let copied = PartsFixture::calling("(clone (pair 1 2))");
+        assert!(copied.are_told_apart(EveryBorrowKept));
+        assert!(!copied.are_told_apart(WholeValuesKept));
+    }
+
+    #[test]
+    fn an_iterator_also_computes_with_what_its_closure_makes_items_from() {
+        let moves = PartsFixture::mapping().moves_from(PartsFixture::SOURCE);
+        let each = vec![PartPlacement::UNMOVED, PartPlacement::COMPUTING];
+        assert_eq!(moves, each.into());
+    }
+
+    #[test]
+    fn a_closure_gives_its_result_to_the_items_of_an_iterator() {
+        let moves = PartsFixture::mapping().moves_from(PartsFixture::CLOSURE);
+        assert_eq!(moves, PartMoves::unchanged());
+    }
+
+    #[test]
+    fn a_result_that_is_no_iterator_does_not_compute_with_an_argument() {
+        let chained = PartsFixture::calling("(then-some (get halves 0) (fn (half) (some half)))");
+        let moves = chained.moves_from(PartsFixture::SOURCE);
+        assert!(!moves.placements().any(PartPlacement::only_computes));
+    }
+
+    #[test]
+    fn an_emitted_signature_does_not_say_what_only_computes() {
+        let moves = PartsFixture::mapping().moves_as_emitted_from(PartsFixture::SOURCE);
+        assert!(!moves.placements().any(PartPlacement::only_computes));
     }
 }

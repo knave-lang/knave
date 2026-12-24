@@ -12,7 +12,7 @@ use crate::types::obligations::ObligationPass;
 use crate::types::ty::TypeVar;
 use crate::types::typed::TypedExpr;
 
-pub(in crate::types) struct ComponentGeneralization<'c, C> {
+pub(super) struct ComponentGeneralization<'c, C> {
     context: &'c mut C,
 }
 
@@ -24,11 +24,11 @@ where
         + TypeUnification
         + UnknownResolution,
 {
-    pub(in crate::types) fn new(context: &'c mut C) -> Self {
+    pub(super) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
-    pub(in crate::types) fn generalize_component(
+    pub(super) fn generalize_component(
         &mut self,
         members: &[(BindingId, &TypedExpr)],
         start: usize,

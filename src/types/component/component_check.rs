@@ -1,0 +1,271 @@
+use super::member_preparation::MemberPreparation;
+use super::{ComponentContext, ComponentGeneralization, ComponentSignatures};
+use crate::core::BindingId;
+use crate::diagnostic::Diagnostic;
+use crate::types::access::{DeferralAccess, FactAccess, GenericAccess, ReportAccess, SchemeAccess};
+use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
+use crate::types::expectation::Expectation;
+use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
+use crate::types::graph::Definition;
+use crate::types::obligation_discharge::ObligationDischarge;
+use crate::types::obligations::ObligationPass;
+use crate::types::pending::DecidedBorrows;
+use crate::types::rust_definition::RustDefinition;
+use crate::types::rust_scheme_assignment::RustSchemeAssignment;
+use crate::types::rust_scheme_context::RustSchemeContext;
+use crate::types::ty::{GenericParam, Scheme, Type};
+use crate::types::typed::Borrow;
+use crate::types::{TypedDefinition, TypedExpr, TypedExprKind};
+
+pub(in crate::types) struct ComponentCheck<'c, 'd, C> {
+    context: &'c mut C,
+    members: &'d [&'d Definition<'d>],
+}
+
+struct InferredMember<'d> {
+    definition: &'d Definition<'d>,
+    value: TypedExpr,
+}
+
+impl<'c, 'd, C> ComponentCheck<'c, 'd, C>
+where
+    C: ComponentContext + CollectionReports + DeclarationLowerings + RustSchemeContext,
+{
+    pub(in crate::types) fn new(context: &'c mut C, members: &'d [&'d Definition<'d>]) -> Self {
+        Self { context, members }
+    }
+
+    pub(in crate::types) fn check(&mut self) -> Vec<(BindingId, TypedDefinition)> {
+        let (rust_definitions, inferred) = self.split_members();
+        self.assign_rust_schemes(&rust_definitions);
+        let signatures = MemberPreparation::new(self.context).prepare(&inferred);
+        self.open_component();
+        let mut typed = self.infer_members(&inferred, &signatures);
+        self.close_open_collections();
+        self.settle_borrows(&mut typed);
+        self.generalize(&typed, &signatures);
+        let mut results = self.finish_members(typed, &signatures);
+        self.context.group_recording().record(&results);
+        results.extend(self.typed_rust_definitions(&rust_definitions));
+        self.close_component();
+        results
+    }
+
+    fn split_members(&self) -> (Vec<RustDefinition<'d>>, Vec<&'d Definition<'d>>) {
+        let mut rust_definitions = Vec::new();
+        let mut inferred = Vec::new();
+        for member in self.members.iter().copied() {
+            match RustDefinition::of(member) {
+                Some(definition) => rust_definitions.push(definition),
+                None => inferred.push(member),
+            }
+        }
+        (rust_definitions, inferred)
+    }
+
+    fn assign_rust_schemes(&mut self, rust_definitions: &[RustDefinition]) {
+        let mut assignment = RustSchemeAssignment::new(self.context);
+        for definition in rust_definitions {
+            assignment.assign_rust_scheme(definition);
+        }
+    }
+
+    fn open_component(&mut self) {
+        let group = self.members.iter().map(|member| member.binding);
+        self.context.schemes_mut().order.open_component(group);
+    }
+
+    fn infer_members(
+        &mut self,
+        members: &[&'d Definition<'d>],
+        signatures: &ComponentSignatures,
+    ) -> Vec<InferredMember<'d>> {
+        let mut typed = Vec::new();
+        for definition in members.iter().copied() {
+            match self.infer_member(definition) {
+                Ok(value) => typed.push(InferredMember { definition, value }),
+                Err(diagnostic) => {
+                    let reported = signatures.unrepeated(definition.binding, diagnostic);
+                    self.fail_member(definition.binding, reported);
+                }
+            }
+        }
+        typed
+    }
+
+    fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
+        let mut session = self.context.session();
+        let expected = (session.schemes().component.expected(member.binding)).clone();
+        let signatures = &session.collected().signatures;
+        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
+        let expectation = Expectation::of_definition(&expected, signature);
+        session.type_child_against(member.value, expectation)
+    }
+
+    fn fail_member(&mut self, binding: BindingId, reported: Option<Diagnostic>) {
+        if let Some(diagnostic) = reported {
+            self.context.report(diagnostic);
+        }
+        self.context.fail_definitions([binding]);
+        let failed = self.context.generic_declarations().failed_scheme();
+        self.context.settle_scheme(binding, failed);
+    }
+
+    fn close_open_collections(&mut self) {
+        let failed_writes = self.context.session().open_collections().close();
+        self.context.report_all(failed_writes);
+    }
+
+    fn settle_borrows(&mut self, typed: &mut [InferredMember]) {
+        let decided = self.decide_pending_borrows();
+        self.context.session().reopened_positions().close();
+        for member in typed {
+            decided.patch(&mut member.value);
+            self.borrow_viewed_result(member);
+        }
+    }
+
+    fn decide_pending_borrows(&mut self) -> DecidedBorrows {
+        let mut session = self.context.session();
+        let pending = std::mem::take(&mut session.deferred_mut().borrows.of_arguments);
+        let decide = |pending| {
+            let decision = session.argument_passing().decide(pending);
+            decision.unwrap_or_else(|diagnostic| {
+                session.reports_mut().diagnostics.push(diagnostic);
+                Borrow::None
+            })
+        };
+        DecidedBorrows::new(pending.iter().map(decide).enumerate().collect())
+    }
+
+    fn borrow_viewed_result(&mut self, member: &mut InferredMember) {
+        let resolved = self.context.session().resolve(&member.value.ty);
+        let Type::Function(kind, parameters, result) = resolved else {
+            return;
+        };
+        if !result.is_held_as_view() {
+            return;
+        }
+        let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
+        member.value.ty = borrowed.clone();
+        let component = &mut self.context.schemes_mut().component;
+        component.expect(member.definition.binding, borrowed);
+    }
+
+    fn generalize(&mut self, typed: &[InferredMember], signatures: &ComponentSignatures) {
+        let mut session = self.context.session();
+        ObligationDischarge::new(&mut session).discharge_obligations(ObligationPass::Deferring);
+        let values: Vec<(BindingId, &TypedExpr)> = typed
+            .iter()
+            .map(|member| (member.definition.binding, &member.value))
+            .collect();
+        ComponentGeneralization::new(&mut session)
+            .generalize_component(&values, signatures.most_params());
+    }
+
+    fn finish_members(
+        &mut self,
+        typed: Vec<InferredMember>,
+        signatures: &ComponentSignatures,
+    ) -> Vec<(BindingId, TypedDefinition)> {
+        typed
+            .into_iter()
+            .map(|member| self.finish_member(member, signatures))
+            .collect()
+    }
+
+    fn finish_member(
+        &mut self,
+        member: InferredMember,
+        signatures: &ComponentSignatures,
+    ) -> (BindingId, TypedDefinition) {
+        let binding = member.definition.binding;
+        let scheme = self.finish_scheme(&member, signatures.get(binding));
+        self.context.settle_scheme(binding, scheme.clone());
+        let definition = TypedDefinition {
+            binding,
+            scheme,
+            value: member.value,
+            span: member.definition.span,
+            written_result: signatures.writes_function_result(binding),
+        };
+        (binding, definition)
+    }
+
+    fn finish_scheme(&mut self, member: &InferredMember, signature: Option<&Scheme>) -> Scheme {
+        let inferred = self.inferred_type(member.definition.binding);
+        if let Some(signature) = signature {
+            return Scheme {
+                lifetimes: signature.lifetimes.clone(),
+                params: signature.params.clone(),
+                body: inferred,
+            };
+        }
+        if matches!(member.value.kind, TypedExprKind::Fn(_)) {
+            return Scheme {
+                lifetimes: Vec::new(),
+                params: self.inferred_params(&inferred),
+                body: inferred,
+            };
+        }
+        let component = &mut self.context.schemes_mut().component;
+        component.hold_monomorphic(inferred.clone());
+        Scheme::monomorphic(inferred)
+    }
+
+    fn inferred_type(&mut self, binding: BindingId) -> Type {
+        let session = self.context.session();
+        session.resolve(session.schemes().component.expected(binding))
+    }
+
+    fn inferred_params(&mut self, inferred: &Type) -> Vec<GenericParam> {
+        let session = self.context.session();
+        let mut params = session.scheme_generics().mentioned_in(inferred);
+        for bound in params.iter_mut().flat_map(|param| &mut param.bounds) {
+            bound.argument = (bound.argument.as_ref()).map(|argument| session.resolve(argument));
+        }
+        params
+    }
+
+    fn typed_rust_definitions(
+        &mut self,
+        rust_definitions: &[RustDefinition],
+    ) -> Vec<(BindingId, TypedDefinition)> {
+        let schemes = &self.context.schemes_mut().schemes;
+        rust_definitions
+            .iter()
+            .filter_map(|definition| definition.typed_in(schemes))
+            .collect()
+    }
+
+    fn close_component(&mut self) {
+        let schemes = self.context.schemes_mut();
+        schemes.component.clear();
+        schemes.order.close_component();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ComponentCheck;
+    use crate::core::{BindingArena, BindingId, Expr, ExprKind, Leaf, Literal};
+    use crate::types::DroppedInlineSchemes;
+    use crate::types::checker::TypeChecker;
+    use crate::types::graph::Definition;
+    use crate::types::macro_call_sites::MacroCallSites;
+
+    #[test]
+    fn a_checked_component_is_no_longer_the_recursive_group() {
+        let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
+        let span = MacroCallSites::span(0);
+        let value = Expr::new(ExprKind::Leaf(Leaf::Literal(Literal::Bool(true))), span);
+        let member = Definition {
+            binding: BindingId::from_index(0),
+            value: &value,
+            span,
+        };
+        let checked = ComponentCheck::new(&mut checker, &[&member]).check();
+        assert_eq!(checked.len(), 1);
+        assert!(checker.schemes.order.recursive_group().is_empty());
+    }
+}

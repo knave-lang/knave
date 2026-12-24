@@ -467,12 +467,16 @@ jobs:
           full=$(compare full target/bench/baseline.tsv)
           brief=$(compare brief target/bench/baseline.tsv)
           base_source="The base counts come from $(< target/bench/base-source)."
+          compare_accepted() {
+            nix develop .#ci -c cargo xtask bench compare-accepted --length "$1" target/bench/accepted.tsv target/bench/candidate.tsv
+          }
           accepted_heading="### Since the accepted baseline"
+          accepted_notice="No gate reads this section. The gates compare with the base counts above."
           case "$ACCEPTED_FOUND" in
             true)
               accepted_versions="\`$ACCEPTED_TAG\` at ${ACCEPTED_SHA::7} against ${HEAD_SHA::7} merged into \`$BASE_REF\`."
-              accepted_full=$(compare full target/bench/accepted.tsv)
-              accepted_brief=$(compare brief target/bench/accepted.tsv)
+              accepted_full=$(compare_accepted full)
+              accepted_brief=$(compare_accepted brief)
               ;;
             tag-missing)
               accepted_versions="No commit carries the tag \`$ACCEPTED_TAG\`, so there is no accepted baseline to compare with."
@@ -484,11 +488,11 @@ jobs:
           run_summary="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           heading="## Front-end instruction counts"
           versions="\`$BASE_REF\` at ${BASE_SHA::7} against ${HEAD_SHA::7} merged into it. $base_source"
-          printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
-            "$heading" "$versions" "$full" "$accepted_heading" "$accepted_versions" "${accepted_full:-}" >> "$GITHUB_STEP_SUMMARY"
-          printf '%s\n%s\n\n%s [Every stage](%s).\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+          printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+            "$heading" "$versions" "$full" "$accepted_heading" "$accepted_notice" "$accepted_versions" "${accepted_full:-}" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n%s\n\n%s [Every stage](%s).\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "$REPORT_MARKER" "$heading" "$versions" "$run_summary" "$brief" \
-            "$accepted_heading" "$accepted_versions" "${accepted_brief:-}" > "$REPORT"
+            "$accepted_heading" "$accepted_notice" "$accepted_versions" "${accepted_brief:-}" > "$REPORT"
       - name: Post the report on the pull request
         if: github.event.pull_request.head.repo.full_name == github.repository
         shell: bash

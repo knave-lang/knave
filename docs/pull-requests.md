@@ -54,6 +54,8 @@
 
 **The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth` and `Check instruction growth`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
+**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. Both gate steps compare with the base counts.
+
 **The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
 
 **The `front-end base counts` job measures the base only when it finds no saved counts of the base commit.** It looks in this order:

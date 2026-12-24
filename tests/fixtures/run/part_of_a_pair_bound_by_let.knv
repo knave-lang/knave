@@ -1,0 +1,25 @@
+(defn look (value) (prn value))
+
+(defn bind-once (p)
+  (match p ((pair _ _) (println "once")))
+  (let (part (first p)) (look part)))
+
+(defn bind-again (p)
+  (match p ((pair _ _) (println "again")))
+  (let (part (first p)) (look part))
+  (look (first p)))
+
+(defn bind-after! (p q)
+  (match p ((pair _ _) (println "after")))
+  (set! p q)
+  (let (part (first p)) (look part)))
+
+(defn main ()
+  (let (years (pair 1 2)
+        ready (pair true 1))
+    (bind-once years)
+    (bind-once ready)
+    (bind-again years)
+    (bind-after! years (pair 3 4))
+    (bind-after! ready (pair false 2))
+    (prn years ready)))

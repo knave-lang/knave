@@ -65,6 +65,7 @@ mod kind_map;
 mod kind_maps;
 mod kind_sources;
 mod kinds;
+mod known_copies;
 mod known_kinds;
 mod lambda_address;
 mod lambda_nesting;
@@ -214,6 +215,7 @@ use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
+use known_copies::KnownCopies;
 use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use move_causes::MoveCauses;
@@ -314,11 +316,7 @@ impl OwnershipChecker {
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
-        let inferred = ModeInference::new(
-            &functions,
-            CopyRules::new(&program.declarations, &program.generics),
-        )
-        .run();
+        let inferred = ModeInference::new(&functions, KnownCopies::of(program)).run();
         let changed_copies = ChangedCopies::new(program, &functions).needed_under(&inferred);
         if !changed_copies.is_empty() {
             return OwnershipFindings {

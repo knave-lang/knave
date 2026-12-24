@@ -3,23 +3,24 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callers::Callers;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
+use super::known_copies::KnownCopies;
 use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
-use crate::types::{CopyRules, TailCalls, TailRecurrence};
+use crate::types::{TailCalls, TailRecurrence};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
-    copy: CopyRules<'a>,
+    copies: KnownCopies<'a>,
     copied: FxHashSet<BindingId>,
 }
 
 impl<'a> ModeInference<'a> {
-    pub fn new(functions: &'a FunctionTable, copy: CopyRules<'a>) -> Self {
+    pub fn new(functions: &'a FunctionTable, copies: KnownCopies<'a>) -> Self {
         Self {
             functions,
-            copy,
+            copies,
             copied: FxHashSet::default(),
         }
     }
@@ -70,7 +71,7 @@ impl<'a> ModeInference<'a> {
 
     fn initial_mode(&self, slot: &ParamSlot, rebuilt: &FxHashSet<BindingId>) -> ParamMode {
         if !slot.inferable {
-            FunctionTable::fixed_mode(slot, &self.copy)
+            FunctionTable::fixed_mode(slot, self.copies.rules())
         } else {
             let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
             self.kind(slot).starting_mode(rebuilt)
@@ -90,7 +91,7 @@ impl<'a> ModeInference<'a> {
             .collect();
         let next_values = self.next_value_modes(function, modes);
         let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
-        UsageCollector::new(self.functions, modes, &self.copy, tracked)
+        UsageCollector::new(self.functions, modes, &self.copies, tracked)
             .collect(&function.lambda.body, recurrence)
     }
 
@@ -119,7 +120,7 @@ impl<'a> ModeInference<'a> {
         if self.copied.contains(&slot.binding) {
             ValueKind::SmallCopy
         } else {
-            ValueKind::of(slot, &self.copy)
+            ValueKind::of(slot, self.copies.rules())
         }
     }
 }
@@ -129,7 +130,8 @@ mod tests {
     use super::ModeInference;
     use crate::core::BindingId;
     use crate::ownership::functions::FunctionTable;
-    use crate::types::{CopyRules, TypedProgram, TypedSource};
+    use crate::ownership::known_copies::KnownCopies;
+    use crate::types::{TypedProgram, TypedSource};
 
     struct SeedFixture {
         program: TypedProgram,
@@ -162,8 +164,8 @@ mod tests {
         }
 
         fn seeded_order(&self) -> Vec<BindingId> {
-            let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-            let mut seed = ModeInference::new(&self.functions, copy).seed();
+            let copies = KnownCopies::of(&self.program);
+            let mut seed = ModeInference::new(&self.functions, copies).seed();
             std::iter::from_fn(|| seed.pop()).collect()
         }
     }

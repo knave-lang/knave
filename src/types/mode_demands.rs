@@ -11,4 +11,6 @@ pub trait ModeDemands {
     fn require(&mut self, binding: BindingId, mode: ParamMode, span: Span);
 
     fn moves_when_owned(&self, ty: &Type) -> bool;
+
+    fn moves_out_of_its_owner(&self, part: &Type) -> bool;
 }

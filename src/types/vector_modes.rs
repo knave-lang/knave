@@ -114,6 +114,10 @@ impl ModeDemands for VectorModeDemands<'_> {
     fn moves_when_owned(&self, ty: &Type) -> bool {
         self.vectors.may_be_a_vector(ty)
     }
+
+    fn moves_out_of_its_owner(&self, _part: &Type) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]

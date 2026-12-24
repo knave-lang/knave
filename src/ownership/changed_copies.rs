@@ -1,14 +1,15 @@
 use super::changes::InPlaceChanges;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
+use super::known_copies::KnownCopies;
 use super::modes::ModeInference;
 use crate::core::BindingId;
-use crate::types::{CopyRules, InferredCopies, Type, TypedProgram};
+use crate::types::{InferredCopies, Type, TypedProgram};
 
 pub(super) struct ChangedCopies<'p> {
     program: &'p TypedProgram,
     functions: &'p FunctionTable,
-    copy: CopyRules<'p>,
+    copies: KnownCopies<'p>,
 }
 
 impl<'p> ChangedCopies<'p> {
@@ -16,7 +17,7 @@ impl<'p> ChangedCopies<'p> {
         Self {
             program,
             functions,
-            copy: Self::copy_rules(program),
+            copies: KnownCopies::of(program),
         }
     }
 
@@ -33,11 +34,7 @@ impl<'p> ChangedCopies<'p> {
     }
 
     fn inference(&self) -> ModeInference<'p> {
-        ModeInference::new(self.functions, Self::copy_rules(self.program))
-    }
-
-    fn copy_rules(program: &'p TypedProgram) -> CopyRules<'p> {
-        CopyRules::new(&program.declarations, &program.generics)
+        ModeInference::new(self.functions, KnownCopies::of(self.program))
     }
 
     fn lost_changes(&self, inference: &ModeInference, inferred: &InferredModes) -> InferredCopies {
@@ -93,17 +90,16 @@ impl<'p> ChangedCopies<'p> {
         if known.is_concrete() {
             self.is_copy_through_its_parts(slot) && !self.stops_copying_once_changed(&known)
         } else {
-            (self.copy.path_rules()).hold_for_some_instance_when(&known, |_| None)
+            (self.copies.rules().path_rules()).hold_for_some_instance_when(&known, |_| None)
         }
     }
 
     fn is_copy_through_its_parts(&self, slot: &ParamSlot) -> bool {
-        let instantiations = &self.program.ownership.single_instantiations;
         let parts = |part: &Type| match part {
-            Type::Generic(_) => Some(self.copy.is_copy(&instantiations.known_type(part))),
+            Type::Generic(_) => Some(self.copies.include(part)),
             _ => None,
         };
-        self.copy.path_rules().hold_when(&slot.ty, parts)
+        self.copies.rules().path_rules().hold_when(&slot.ty, parts)
     }
 
     fn stops_copying_once_changed(&self, known: &Type) -> bool {

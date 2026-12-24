@@ -1,15 +1,16 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::known_copies::KnownCopies;
 use super::value_kinds::ValueKind;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
+use crate::types::{ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
 
 pub struct UsageCollector<'a> {
     functions: &'a FunctionTable,
     modes: &'a FxHashMap<BindingId, ParamMode>,
-    copy: &'a CopyRules<'a>,
+    copies: &'a KnownCopies<'a>,
     tracked: FxHashMap<BindingId, ValueKind>,
     required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
@@ -29,13 +30,13 @@ impl<'a> UsageCollector<'a> {
     pub fn new(
         functions: &'a FunctionTable,
         modes: &'a FxHashMap<BindingId, ParamMode>,
-        copy: &'a CopyRules<'a>,
+        copies: &'a KnownCopies<'a>,
         tracked: FxHashMap<BindingId, ValueKind>,
     ) -> Self {
         Self {
             functions,
             modes,
-            copy,
+            copies,
             tracked,
             required: FxHashMap::default(),
             callees: FxHashSet::default(),
@@ -91,6 +92,10 @@ impl ModeDemands for UsageCollector<'_> {
     }
 
     fn moves_when_owned(&self, ty: &Type) -> bool {
-        !self.copy.is_copy(ty)
+        !self.copies.rules().is_copy(ty)
+    }
+
+    fn moves_out_of_its_owner(&self, part: &Type) -> bool {
+        !self.copies.include(part)
     }
 }

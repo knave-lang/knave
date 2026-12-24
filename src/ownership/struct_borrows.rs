@@ -50,7 +50,14 @@ impl<'a> StructBorrows<'a> {
         block.tail().is_some_and(|tail| self.value(tail))
     }
 
-    pub(super) fn passed(&self, argument: &TypedArgument) -> bool {
+    pub(super) fn passed(&self, argument: &TypedArgument, tie: PositionTie) -> bool {
+        match tie {
+            PositionTie::HeldBeneath => self.passed_beneath(argument),
+            _ => self.passed_whole(argument),
+        }
+    }
+
+    fn passed_whole(&self, argument: &TypedArgument) -> bool {
         match argument.borrow {
             Borrow::Shared | Borrow::Mutable => self.place(&argument.value),
             _ => self.value(&argument.value),
@@ -65,6 +72,7 @@ impl<'a> StructBorrows<'a> {
     pub(super) fn value(&self, expr: &TypedExpr) -> bool {
         match &expr.kind {
             TypedExprKind::Fn(_) => self.captured_by(expr),
+            TypedExprKind::Recur(_) => false,
             _ => self.may_carry(&expr.ty) && self.carried_by(expr),
         }
     }
@@ -148,11 +156,7 @@ impl<'a> StructBorrows<'a> {
         let ties = self.ties(call.callee);
         self.value(call.callee)
             || (call.arguments.iter().enumerate()).any(|(position, argument)| {
-                match ties.tie_of(call.callee, position) {
-                    Some(PositionTie::HeldBeneath) => self.passed_beneath(argument),
-                    Some(_) => self.passed(argument),
-                    None => false,
-                }
+                (ties.tie_of(call.callee, position)).is_some_and(|tie| self.passed(argument, tie))
             })
     }
 

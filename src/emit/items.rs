@@ -879,12 +879,6 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result_regions = ResultRegions::of(regions, lambda.as_ref());
         let sharing = result_regions.sharing();
-        let lenders = &self.program.ownership.stored_lenders;
-        let outer_references = OuterReferences::of_store_targets(&result_regions).with_lenders(
-            lenders,
-            definition.binding,
-            &lambda.params,
-        );
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
@@ -892,6 +886,10 @@ impl<'a> ItemEmitter<'a> {
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
+        let lenders = &self.program.ownership.stored_lenders;
+        let outer_references = OuterReferences::of_store_targets(&result_regions)
+            .with_lenders(lenders, definition.binding, &lambda.params)
+            .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
         let params: Vec<String> = lambda
             .params

@@ -136,6 +136,7 @@ mod promoted_divisions;
 mod reach_search;
 mod reachable_changes;
 mod read_usage;
+mod reassigned_lenders;
 mod reference_param_at_value;
 mod refusals;
 mod regions;

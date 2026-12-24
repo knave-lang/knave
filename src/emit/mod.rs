@@ -76,6 +76,7 @@ mod open_calls;
 mod open_delimiter;
 mod open_literals;
 mod operator;
+mod outer_reference;
 mod outer_references;
 mod panic_hook;
 mod panic_kinds;

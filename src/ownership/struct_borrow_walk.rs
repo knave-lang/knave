@@ -1,28 +1,29 @@
+use super::reassigned_lenders::ReassignedLenders;
 use super::struct_borrows::StructBorrows;
 use crate::types::{
-    Borrow, PassedCall, StoredLenders, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch, TypedProgram,
+    Borrow, PassedCall, PositionTie, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedMatch,
 };
 
 pub(super) struct StructBorrowWalk<'a> {
     borrows: StructBorrows<'a>,
+    reassigned: ReassignedLenders<'a>,
     stores_borrow: bool,
 }
 
 impl<'a> StructBorrowWalk<'a> {
-    pub(super) fn new(
-        program: &'a TypedProgram,
-        lenders: &'a StoredLenders,
-        parameter: &TypedBinder,
-    ) -> Self {
+    pub(super) fn new(borrows: StructBorrows<'a>, reassigned: ReassignedLenders<'a>) -> Self {
         Self {
-            borrows: StructBorrows::new(program, lenders, parameter.binding),
+            borrows,
+            reassigned,
             stores_borrow: false,
         }
     }
 
     pub(super) fn leaves(mut self, body: &TypedBlock) -> bool {
         self.block(body);
+        self.stores_borrow |=
+            (self.reassigned.next_values()).any(|(next, tie)| self.borrows.passed(next, tie));
         self.stores_borrow || self.borrows.block(body)
     }
 
@@ -42,9 +43,9 @@ impl<'a> StructBorrowWalk<'a> {
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
             TypedExprKind::Recur(arguments) => {
                 self.arguments(arguments);
-                self.stores_borrow |= arguments
-                    .iter()
-                    .any(|argument| self.borrows.passed(argument));
+                self.stores_borrow |= !self.reassigned.include(arguments)
+                    && (arguments.iter())
+                        .any(|argument| self.borrows.passed(argument, PositionTie::Lent));
             }
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(callee, arguments);
@@ -84,7 +85,7 @@ impl<'a> StructBorrowWalk<'a> {
 
     fn repeated(&mut self, repeated: &TypedLambda, arguments: &[TypedArgument]) {
         for (parameter, argument) in repeated.params.iter().zip(arguments) {
-            if self.borrows.passed(argument) {
+            if self.borrows.passed(argument, PositionTie::Lent) {
                 self.borrows.hold(parameter);
             }
         }
@@ -101,8 +102,9 @@ impl<'a> StructBorrowWalk<'a> {
         (arguments.iter().enumerate())
             .filter(|(_, target)| self.may_receive(target))
             .any(|(position, _)| {
-                (arguments.iter().enumerate())
-                    .any(|(other, stored)| other != position && self.borrows.passed(stored))
+                (arguments.iter().enumerate()).any(|(other, stored)| {
+                    other != position && self.borrows.passed(stored, PositionTie::Lent)
+                })
             })
     }
 

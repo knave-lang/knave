@@ -1,4 +1,6 @@
+use super::reassigned_lenders::ReassignedLenders;
 use super::struct_borrow_walk::StructBorrowWalk;
+use super::struct_borrows::StructBorrows;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, PlacedCopy, StoredLenders, TypedBinder, TypedDefinition, TypedLambda,
@@ -24,7 +26,6 @@ impl<'p> StoredLending<'p> {
         let candidates = (program.ownership.field_copies.placed.iter())
             .filter_map(|(copy, placed)| Some((definitions.definition(copy)?, placed)))
             .flat_map(|(copy, placed)| Self::candidates_of(copy, placed))
-            .filter(|candidate| program.type_holds_borrow(candidate.parameter.ty.referent()))
             .collect();
         Self {
             program,
@@ -75,7 +76,8 @@ impl<'p> StoredLending<'p> {
     }
 
     fn lends_its_struct(&self, candidate: &LendingCandidate, lenders: &StoredLenders) -> bool {
-        StructBorrowWalk::new(self.program, lenders, candidate.parameter)
-            .leaves(&candidate.lambda.body)
+        let borrows = StructBorrows::new(self.program, lenders, candidate.parameter.binding);
+        let reassigned = ReassignedLenders::new(candidate.copy, candidate.lambda, lenders);
+        StructBorrowWalk::new(borrows, reassigned).leaves(&candidate.lambda.body)
     }
 }

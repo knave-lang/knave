@@ -259,6 +259,7 @@ diagnostic_codes! {
     KEPT_TEMPORARY_ARGUMENT = "L0520",
     DEFERRED_TEMPORARY_ARGUMENT = "L0521",
     MOVED_OUT_OF_DESTRUCTOR_TYPE = "L0522",
+    DIFFERENT_CLOSURES = "L0523",
 
     MISSING_MAIN = "L0601",
     NAME_COLLISION = "L0602",
@@ -328,8 +329,6 @@ impl DiagnosticCode {
     }
 
     pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-        Self::NAMED
-            .iter()
-            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
+        (Self::NAMED.iter()).map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
     }
 }

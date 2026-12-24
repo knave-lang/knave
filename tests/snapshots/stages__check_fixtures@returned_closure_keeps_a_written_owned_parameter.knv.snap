@@ -87,6 +87,21 @@ error[L0520]: the result of `labeler` keeps a borrow of a parameter with a writt
    = help: wrap the written type of `held` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
+error[L0523]: the arms give functions of different types
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:34:3
+   |
+34 | /   (match maybe
+35 | |     ((some name) (greeter name))
+   | |                  -------------- `greeter` returns this closure with a type of its own
+36 | |     (none (greeter "nobody"))))
+   | |___________------------------_^ one value cannot have the types of both functions
+   |             |
+   |             `greeter` returns this closure with a type of its own
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
   --> check/returned_closure_keeps_a_written_owned_parameter.knv:35:27
    |

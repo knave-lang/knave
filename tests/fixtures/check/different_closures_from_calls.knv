@@ -1,0 +1,34 @@
+(deftrait maker
+  (make
+    (fn ((ref self)) (fn () int))))
+
+(defstruct plant
+  :year int)
+
+(impl maker plant
+  (make (self)
+    (let (year (:year self)) (fn () year))))
+
+(defn adder (n) (fn () (+ n 1)))
+
+(defn doubler (n) (fn () (* n 2)))
+
+(defn shown (item)
+  (fn () (println item)))
+
+(defn wrapped ((change (fn (int) int)))
+  (fn (x) (change x)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        built (->plant year)
+        later (fn (by) (fn () (+ year by))))
+    (println ((if flag (adder 1) (doubler 1))))
+    ((if flag (shown 1) (shown "a")))
+    (println ((if flag
+                (wrapped (fn (x) (+ x year)))
+                (wrapped (fn (x) (- x year))))
+              1))
+    (println ((if flag (make built) (fn () 2))))
+    (println ((if flag (later 1) (fn () 2))))))

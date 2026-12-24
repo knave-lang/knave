@@ -1,0 +1,55 @@
+use super::problems::ArmClosureProblems;
+use super::shape_walk::ShapeWalk;
+use crate::diagnostic::Diagnostics;
+use crate::ownership::closure_results::ClosureResults;
+use crate::ownership::loans::LabeledSpans;
+use crate::types::{
+    DefinitionTable, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
+};
+
+pub struct ArmClosures<'p> {
+    program: &'p TypedProgram,
+    reported: LabeledSpans,
+}
+
+impl<'p> ArmClosures<'p> {
+    pub fn new(program: &'p TypedProgram, reported: LabeledSpans) -> Self {
+        Self { program, reported }
+    }
+
+    pub fn check(&self) -> Diagnostics {
+        let choosing = self.definitions_choosing_a_function();
+        if choosing.is_empty() {
+            return Diagnostics::default();
+        }
+        let definitions = DefinitionTable::of(self.program);
+        let results = ClosureResults::new(self.program, &definitions);
+        let problems = ArmClosureProblems::new(&self.program.bindings);
+        (choosing.into_iter())
+            .flat_map(|definition| {
+                ShapeWalk::new(self.program, &definitions, results).conflicts_in(definition)
+            })
+            .filter(|conflict| !conflict.is_reported_in(&self.reported))
+            .map(|conflict| problems.different_functions(&conflict))
+            .collect()
+    }
+
+    fn definitions_choosing_a_function(&self) -> Vec<&'p TypedDefinition> {
+        (self.program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter(|definition| Self::holds_a_choice_of_a_function(&definition.value))
+            .collect()
+    }
+
+    fn holds_a_choice_of_a_function(expr: &TypedExpr) -> bool {
+        Self::chooses_a_function(expr)
+            || (expr.children().into_iter()).any(Self::holds_a_choice_of_a_function)
+    }
+
+    fn chooses_a_function(expr: &TypedExpr) -> bool {
+        matches!(
+            expr.kind,
+            TypedExprKind::Control(TypedControl::If(..) | TypedControl::Match(_))
+        ) && expr.ty.holds_function()
+    }
+}

@@ -252,6 +252,7 @@ written_explanations! {
     "L0520",
     "L0521",
     "L0522",
+    "L0523",
     "L0601",
     "L0602",
     "L0603",
@@ -343,8 +344,7 @@ impl Explanation {
     }
 
     pub fn text(&self) -> Option<&'static str> {
-        Self::WRITTEN
-            .iter()
+        (Self::WRITTEN.iter())
             .find(|(code, _)| *code == self.code.as_str())
             .map(|(_, text)| *text)
     }

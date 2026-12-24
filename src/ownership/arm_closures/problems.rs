@@ -1,0 +1,63 @@
+use super::arm_conflict::ArmConflict;
+use super::closure_identity::ClosureIdentity;
+use crate::core::{BindingArena, BindingId};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::ownership::subtree::Subtree;
+use crate::types::{TypedControl, TypedExprKind};
+
+pub struct ArmClosureProblems<'p> {
+    bindings: &'p BindingArena,
+}
+
+impl<'p> ArmClosureProblems<'p> {
+    pub fn new(bindings: &'p BindingArena) -> Self {
+        Self { bindings }
+    }
+
+    pub fn different_functions(&self, conflict: &ArmConflict<'_>) -> Diagnostic {
+        let arms = match conflict.choice.kind {
+            TypedExprKind::Control(TypedControl::Match(_)) => "arms",
+            _ => "branches",
+        };
+        let diagnostic = Diagnostic::error(
+            DiagnosticCode::DIFFERENT_CLOSURES,
+            format!("the {arms} give functions of different types"),
+            Label::new(
+                conflict.choice.span,
+                "one value cannot have the types of both functions",
+            ),
+        );
+        (conflict.functions.iter())
+            .fold(diagnostic, |diagnostic, function| {
+                let description = self.description(&function.identity);
+                diagnostic.with_label(Label::new(function.span, description))
+            })
+            .with_note("a closure that captures a value has a type of its own")
+            .with_help(format!(
+                "make the choice inside one closure, so that the {arms} give results instead of functions"
+            ))
+    }
+
+    fn description(&self, identity: &ClosureIdentity<'_>) -> String {
+        match identity {
+            ClosureIdentity::PlainFunction => "this is a plain function".to_owned(),
+            ClosureIdentity::Literal(literal) => Subtree::first_capture(literal).map_or_else(
+                || "this closure captures nothing".to_owned(),
+                |captured| format!("this closure captures `{}`", self.name(captured)),
+            ),
+            ClosureIdentity::Parameter(parameter) => {
+                format!("the caller chooses the type of `{}`", self.name(*parameter))
+            }
+            ClosureIdentity::Returned(returned) => {
+                format!(
+                    "`{}` returns this closure with a type of its own",
+                    self.name(returned.function)
+                )
+            }
+        }
+    }
+
+    fn name(&self, binding: BindingId) -> &'p str {
+        self.bindings.get(binding).name()
+    }
+}

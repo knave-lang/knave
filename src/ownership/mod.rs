@@ -1,5 +1,6 @@
 mod aliased_changes;
 mod aliases;
+mod arm_closures;
 mod assigned_place;
 mod binding_closures;
 mod borrowing_lambdas;
@@ -197,6 +198,7 @@ use crate::types::{
     Pipelines, TypedExprKind, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
+use arm_closures::ArmClosures;
 use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
@@ -346,12 +348,11 @@ impl OwnershipChecker {
         let text = TextRewrite::of(program);
         text.apply(program);
         let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
-        FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        StoredClosures::check(program)
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let values = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
+        diagnostics.extend(values.into_iter().collect());
+        diagnostics.extend(StoredClosures::check(program).into_iter().collect());
+        let stored = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::CAPTURING_FUNCTION_FIELD);
+        let mut postponed = ArmClosures::new(program, stored).check();
         let destroyed = Destructors::new(program.declarations.traits()).types();
         Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
@@ -416,7 +417,8 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let closures = ClosureArguments::of(program, &definitions).check();
+        postponed.extend(closures.into_iter().collect());
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -428,14 +430,12 @@ impl OwnershipChecker {
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-        DeferredTemporaries::new(program)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let deferred = DeferredTemporaries::new(program).check();
+        diagnostics.extend(deferred.into_iter().collect());
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
-            postponed: postponed.into_iter().collect(),
+            postponed,
             part_moves,
             warnings: ChangingFunctionNames::check(program),
         }

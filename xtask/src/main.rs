@@ -49,6 +49,7 @@ mod source_format_paths;
 #[cfg(test)]
 mod temporary_repository;
 mod test_code;
+mod test_line_counter;
 mod test_modules;
 mod test_selection;
 mod test_shard;

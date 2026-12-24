@@ -13,7 +13,8 @@ mod output_key;
 mod output_name;
 mod output_sweep;
 mod profile_directory;
-mod program_compile;
+mod program_build;
+mod program_files;
 mod program_name;
 mod program_record;
 mod program_records;
@@ -31,7 +32,7 @@ use std::path::{Path, PathBuf};
 pub use output_name::OutputName;
 use output_sweep::OutputSweep;
 use profile_directory::ProfileDirectory;
-use program_compile::ProgramCompile;
+use program_build::ProgramBuild;
 use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
@@ -74,10 +75,11 @@ impl SharedTarget {
     pub fn finish_record(
         &self,
         mut record: ProgramRecord,
-        reported: ReportedUnits,
+        reported: &ReportedUnits,
+        built: Option<&Path>,
     ) -> io::Result<()> {
-        let mut names = self.names_of_used_output(&record, &reported);
-        if reported.built.is_none() {
+        let mut names = self.names_of_used_output(&record, reported, built);
+        if built.is_none() {
             names.extend(record.output_names().iter().cloned());
         }
         record.replace_output_names(names);
@@ -88,13 +90,14 @@ impl SharedTarget {
         &self,
         record: &ProgramRecord,
         reported: &ReportedUnits,
+        built: Option<&Path>,
     ) -> BTreeSet<String> {
         let build_start = self.records().time_of(record);
-        let program_compile = ProgramCompile::new(record.program(), build_start);
+        let program_build = ProgramBuild::new(record.program(), build_start, built);
         let mut profiles = ProfileDirectory::under(&self.root);
         profiles.retain(|profile| profile.name() == record.program().profile());
         let mut names =
-            UsedUnits::new(reported, record.output_names(), program_compile).names_in(&profiles);
+            UsedUnits::new(reported, record.output_names(), program_build).names_in(&profiles);
         let data = UsedIncrementalData::new(&reported.path_packages, &names).names_in(&profiles);
         names.extend(data);
         names

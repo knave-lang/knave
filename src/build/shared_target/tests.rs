@@ -9,6 +9,11 @@ use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
 use crate::language::Language;
 
+struct CargoRun {
+    units: ReportedUnits,
+    built: Option<PathBuf>,
+}
+
 struct SharedTargetFixture {
     root: PathBuf,
 }
@@ -94,15 +99,15 @@ impl SharedTargetFixture {
         shared
             .finish_record(
                 record,
-                Self::reported(units, Some(self.output(target_name))),
+                &Self::hashed_units(units),
+                Some(&self.output(target_name)),
             )
             .expect("the record is writable");
     }
 
-    fn reported(hashed: BTreeSet<String>, built: Option<PathBuf>) -> ReportedUnits {
+    fn hashed_units(hashed: BTreeSet<String>) -> ReportedUnits {
         ReportedUnits {
             hashed,
-            built,
             ..ReportedUnits::default()
         }
     }
@@ -156,10 +161,10 @@ impl SharedTargetFixture {
         );
     }
 
-    fn record_build(&self, target_name: &str, reported: ReportedUnits, run_cargo: impl FnOnce()) {
+    fn record_build(&self, target_name: &str, cargo_run: CargoRun, run_cargo: impl FnOnce()) {
         let record = self.start_build(target_name);
         run_cargo();
-        self.finish_build(record, reported);
+        self.finish_build(record, cargo_run);
     }
 
     fn start_build(&self, target_name: &str) -> ProgramRecord {
@@ -172,31 +177,35 @@ impl SharedTargetFixture {
         record
     }
 
-    fn finish_build(&self, record: ProgramRecord, reported: ReportedUnits) {
+    fn finish_build(&self, record: ProgramRecord, cargo_run: CargoRun) {
         SharedTarget::new(self.target())
-            .finish_record(record, reported)
+            .finish_record(record, &cargo_run.units, cargo_run.built.as_deref())
             .expect("the record is writable");
         self.wait_for_a_later_time();
     }
 
-    fn path_crate(units: &[&str]) -> ReportedUnits {
-        ReportedUnits {
-            hashed: units.iter().map(|unit| unit.to_string()).collect(),
-            path_packages: BTreeSet::from(["answer".to_string()]),
+    fn path_crate(units: &[&str]) -> CargoRun {
+        CargoRun {
+            units: ReportedUnits {
+                hashed: units.iter().map(|unit| unit.to_string()).collect(),
+                path_packages: BTreeSet::from(["answer".to_string()]),
+                ..ReportedUnits::default()
+            },
             built: Some(PathBuf::from("app")),
-            ..ReportedUnits::default()
         }
     }
 
-    fn fresh_unhashed_crate(built: Option<PathBuf>) -> ReportedUnits {
+    fn fresh_unhashed_crate(built: Option<PathBuf>) -> CargoRun {
         Self::unhashed_crate_compiled(0, built)
     }
 
-    fn unhashed_crate_compiled(times: usize, built: Option<PathBuf>) -> ReportedUnits {
-        ReportedUnits {
-            compile_counts: BTreeMap::from([(UnhashedCrate::new("answer", "answer"), times)]),
+    fn unhashed_crate_compiled(times: usize, built: Option<PathBuf>) -> CargoRun {
+        CargoRun {
+            units: ReportedUnits {
+                compile_counts: BTreeMap::from([(UnhashedCrate::new("answer", "answer"), times)]),
+                ..Self::path_crate(&[]).units
+            },
             built,
-            ..Self::path_crate(&[])
         }
     }
 
@@ -488,7 +497,7 @@ fn a_failed_build_keeps_the_dependencies_that_the_last_build_used() {
         )
         .expect("the record is writable");
     shared
-        .finish_record(record, SharedTargetFixture::reported(BTreeSet::new(), None))
+        .finish_record(record, &ReportedUnits::default(), None)
         .expect("the record is writable");
     fixture.sweep();
     assert!(fixture.output(SharedTargetFixture::DEPENDENCY).exists());
@@ -940,7 +949,7 @@ fn a_crate_without_a_hash_is_found_through_each_kind_of_crate_that_links_it() {
     fixture.link("hashed", "ffffffffffffffff", "cccccccccccccccc");
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
     let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
-    reported.hashed.insert("ffffffffffffffff".to_string());
+    reported.units.hashed.insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -1086,7 +1095,7 @@ fn crates_without_a_hash_that_link_each_other_end_the_search() {
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
     fixture.link("answer", "dddddddddddddddd", "cccccccccccccccc");
     let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
-    reported.hashed.insert("ffffffffffffffff".to_string());
+    reported.units.hashed.insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -1098,7 +1107,7 @@ fn crates_without_a_hash_that_link_each_other_end_the_search() {
 fn a_record_names_no_data_for_a_crate_that_is_no_path_crate() {
     let fixture = SharedTargetFixture::new("data_registry");
     let mut reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
-    reported.path_packages = BTreeSet::from(["shapes".to_string()]);
+    reported.units.path_packages = BTreeSet::from(["shapes".to_string()]);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {
         fixture.compile("cccccccccccccccc", "dep-lib-answer", "incremental/answer-1");
     });

@@ -1,28 +1,27 @@
 use std::collections::BTreeSet;
 use std::time::SystemTime;
 
-use super::built_program::BuiltProgram;
 use super::crate_fingerprint::CrateFingerprint;
 use super::profile_directory::ProfileDirectory;
-use super::program_compile::ProgramCompile;
+use super::program_build::ProgramBuild;
 use super::reported_units::ReportedUnits;
 
 pub struct UsedUnits<'u> {
     reported: &'u ReportedUnits,
     last_recorded: &'u BTreeSet<String>,
-    program_compile: ProgramCompile<'u>,
+    program_build: ProgramBuild<'u>,
 }
 
 impl<'u> UsedUnits<'u> {
     pub fn new(
         reported: &'u ReportedUnits,
         last_recorded: &'u BTreeSet<String>,
-        program_compile: ProgramCompile<'u>,
+        program_build: ProgramBuild<'u>,
     ) -> Self {
         Self {
             reported,
             last_recorded,
-            program_compile,
+            program_build,
         }
     }
 
@@ -39,10 +38,10 @@ impl<'u> UsedUnits<'u> {
             .iter()
             .flat_map(|profile| CrateFingerprint::all_in(profile.path()))
             .partition(|fingerprint| self.is_unhashed(fingerprint));
-        let linked = self.units_linked_from(self.known_users(others), &unhashed);
+        let linked = self.units_linked_from(self.known_users(others, profiles), &unhashed);
         let program_start = self
             .has_compiled()
-            .then(|| self.program_compile.start_in(profiles))
+            .then(|| self.program_build.compile_start_in(profiles))
             .flatten();
         self.reported
             .compile_counts
@@ -70,21 +69,17 @@ impl<'u> UsedUnits<'u> {
             .any(|unhashed_crate| unhashed_crate.package() == fingerprint.package())
     }
 
-    fn known_users(&self, mut fingerprints: Vec<CrateFingerprint>) -> Vec<CrateFingerprint> {
-        let program = self.program_units();
+    fn known_users(
+        &self,
+        mut fingerprints: Vec<CrateFingerprint>,
+        profiles: &[ProfileDirectory],
+    ) -> Vec<CrateFingerprint> {
+        let program = self.program_build.units_in(profiles);
         fingerprints.retain(|fingerprint| {
             self.reported.hashed.contains(fingerprint.unit())
                 || program.contains(fingerprint.unit())
         });
         fingerprints
-    }
-
-    fn program_units(&self) -> BTreeSet<String> {
-        self.reported
-            .built
-            .as_deref()
-            .map(|path| BuiltProgram::new(path).units())
-            .unwrap_or_default()
     }
 
     fn units_linked_from(

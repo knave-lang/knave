@@ -104,7 +104,7 @@ impl<'w> CargoCompiler<'w> {
             &target.manifest,
             shared_root,
         );
-        self.finish_record(record, report.reported_units());
+        self.finish_record(record, &report);
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
@@ -137,9 +137,11 @@ impl<'w> CargoCompiler<'w> {
             .map_err(|error| Self::environment(Self::RECORD_USE, &error))
     }
 
-    fn finish_record(&self, record: Option<ProgramRecord>, units: ReportedUnits) {
+    fn finish_record(&self, record: Option<ProgramRecord>, report: &CargoReport<'_>) {
         if let Some((shared, record)) = self.shared_target.as_ref().zip(record) {
-            shared.finish_record(record, units).ok();
+            shared
+                .finish_record(record, &report.reported_units(), report.built.as_deref())
+                .ok();
         }
     }
 
@@ -381,7 +383,6 @@ impl<'m> CargoReport<'m> {
             hashed: self.hashed_units.clone(),
             compile_counts: self.compile_counts.clone(),
             path_packages: self.path_packages.clone(),
-            built: self.built.clone(),
         }
     }
 
@@ -440,11 +441,15 @@ mod tests {
         const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/cache-0123456789abcdef/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
         const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/cache-0123456789abcdef/target/debug/app-11111111"],"executable":"/cache-0123456789abcdef/target/debug/app-11111111"}"#;
 
-        fn units(lines: &[&str]) -> ReportedUnits {
+        fn report_of<R>(lines: &[&str], read: impl FnOnce(&CargoReport<'_>) -> R) -> R {
             let manifest =
                 CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
-            CargoReport::read(&lines.join("\n"), &manifest, Some(Path::new(Self::ROOT)))
-                .reported_units()
+            let root = Some(Path::new(Self::ROOT));
+            read(&CargoReport::read(&lines.join("\n"), &manifest, root))
+        }
+
+        fn units(lines: &[&str]) -> ReportedUnits {
+            Self::report_of(lines, |report| report.reported_units())
         }
 
         fn hashed_units(lines: &[&str]) -> Vec<String> {
@@ -499,15 +504,12 @@ mod tests {
 
     #[test]
     fn a_report_with_the_program_names_every_unit_but_the_program() {
-        let reported = ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM]);
+        let lines = [ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM];
         assert_eq!(
-            reported.built,
+            ReportFixture::report_of(&lines, |report| report.built.clone()),
             Some(Path::new(ReportFixture::ROOT).join("debug/app-11111111"))
         );
-        assert_eq!(
-            reported.hashed.into_iter().collect::<Vec<_>>(),
-            ["aaaaaaaaaaaaaaaa"]
-        );
+        assert_eq!(ReportFixture::hashed_units(&lines), ["aaaaaaaaaaaaaaaa"]);
     }
 
     #[test]

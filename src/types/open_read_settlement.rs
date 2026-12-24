@@ -180,6 +180,9 @@ impl ReaderSurvey<'_> {
         if self.awaits_a_call(reader) {
             return ReaderRead::Unreached;
         }
+        if self.definitions.withheld.contains(&reader.binding) {
+            return self.withheld_read(reader);
+        }
         match pinned {
             Some(owner) => ReaderRead::Pinned(owner),
             None => self.reaching_read(reader),
@@ -195,13 +198,20 @@ impl ReaderSurvey<'_> {
             && !self.misfits.contains(&reader.binding)
     }
 
+    fn withheld_read(&self, reader: &FieldReader) -> ReaderRead {
+        match self.definitions.open_read(reader) {
+            Some(read) => ReaderRead::Refused(Self::open_struct(reader, read)),
+            None => ReaderRead::Unreached,
+        }
+    }
+
     fn reaching_read(&self, reader: &FieldReader) -> ReaderRead {
         let Some(read) = reader.inferred_at.first() else {
             return ReaderRead::Unreached;
         };
         let problems = InferredBoundProblems::new(&reader.field, read);
         let Ok(reads) = ReachingReads::new(self.report, self.typed).of(reader) else {
-            return ReaderRead::Waiting(Self::open_struct(&problems));
+            return ReaderRead::Waiting(Self::open_struct(reader, read));
         };
         match reads.distinct().as_slice() {
             [] => ReaderRead::Unreached,
@@ -210,9 +220,8 @@ impl ReaderSurvey<'_> {
                 ReaderRead::Refused(problems.unkept(changes, None))
             }
             [reached] => ReaderRead::Agreed(reached.read.read.clone()),
-            _ if let Some(read) = self.definitions.blocking_read(reader) => {
-                let problems = InferredBoundProblems::new(&reader.field, read);
-                ReaderRead::Refused(Self::open_struct(&problems))
+            _ if let Some(open) = self.definitions.open_read(reader) => {
+                ReaderRead::Refused(Self::open_struct(reader, open))
             }
             _ if reads.reads_function() => {
                 let function = WrittenRefusal::Read(ReadRefusal::Function);
@@ -222,7 +231,8 @@ impl ReaderSurvey<'_> {
         }
     }
 
-    fn open_struct(problems: &InferredBoundProblems) -> Diagnostic {
+    fn open_struct(reader: &FieldReader, read: Span) -> Diagnostic {
+        let problems = InferredBoundProblems::new(&reader.field, read);
         problems.unkept(WrittenRefusal::Read(ReadRefusal::OpenStruct), None)
     }
 }

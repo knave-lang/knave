@@ -61,11 +61,12 @@ impl<'r> CopyingReaders<'r> {
             .chain(Self::disagreeing(&surveyed))
             .map(|start| start.reader.binding)
             .collect();
-        let copying =
-            ReaderSpread::of(self.report, readers, &self.groups).copying(&starts, &blocked);
+        let spread = ReaderSpread::of(self.report, readers, &self.groups);
+        let copying = spread.copying(&starts, &blocked);
+        let withheld = &spread.copying_unless_blocked(&starts) - &copying;
         CopyingDefinitions {
             copying,
-            blocked,
+            withheld,
             open_reads,
         }
     }

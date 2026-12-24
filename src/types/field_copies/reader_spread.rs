@@ -48,7 +48,14 @@ impl<'r> ReaderSpread<'r> {
             .links
             .reversed()
             .functions_from(blocked.iter().copied());
-        (self.links).functions_from(starts.difference(&reaching_blocked).copied())
+        self.copying_unless_blocked(&(starts - &reaching_blocked))
+    }
+
+    pub(super) fn copying_unless_blocked(
+        &self,
+        starts: &FxHashSet<BindingId>,
+    ) -> FxHashSet<BindingId> {
+        self.links.functions_from(starts.iter().copied())
     }
 
     fn link_reader(&mut self, reader: &FieldReader, pool: ReaderPool) {

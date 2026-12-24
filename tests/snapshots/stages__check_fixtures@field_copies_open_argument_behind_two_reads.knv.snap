@@ -4,16 +4,6 @@ expression: report
 input_file: tests/fixtures/check/field_copies_open_argument_behind_two_reads.knv
 ---
 error[L0407]: type annotations needed
-  --> check/field_copies_open_argument_behind_two_reads.knv:10:14
-   |
-10 | (defn a (x) (:v x))
-   |              ^^ this read of `:v` infers a `has` bound
-   |
-   = note: the structs that reach this function read `:v` as different types: `cat` as `int`, `dog` as `u8`
-   = help: write one function for each struct, or declare the field with one type in every struct
-   = note: run `knave doc L0407` for an explanation
-
-error[L0407]: type annotations needed
   --> check/field_copies_open_argument_behind_two_reads.knv:12:14
    |
 12 | (defn b (x) (:v x))

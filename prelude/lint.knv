@@ -364,7 +364,7 @@
 
   When only tests use the definition, remove it and its tests.")
 
-(document (nesting-depth entry outer-depths)
+(document (nesting-depth open-depths word entry)
   "Reports a decision form that sits inside three other decision forms.
 
   The decision forms are `if`, `when`, `unless`, `cond`, `match`,
@@ -592,12 +592,16 @@
   (quote (nesting-depth function-arguments function-lines)))
 
 (document (check-rule rule table)
-  "Runs the lint rule that `rule` names over `table`, which holds one
-  definition read back as kernel forms.
+  "Runs the lint rule that `rule` names alone over `table`, which holds one
+  definition read back as kernel forms, or the entries of [check-source] for
+  a rule that [source-rule-names] lists.
 
   The rule reports what it finds with `warn`. A name that [rule-names] does
-  not list runs nothing. `knave lint` calls it once for each definition and
-  each rule that [source-rule-names] does not list.")
+  not list, or a rule that reads a whole module's facts, runs nothing.
+  `knave lint` calls it once for each definition and each rule that
+  [source-rule-names] does not list. It calls it for a rule that
+  [source-rule-names] lists only on a module where [check-source] passes the
+  step limit.")
 
 (def check-rule
   (fn (rule table)
@@ -605,7 +609,17 @@
       (unused-binding table)
       (if (value-eq rule (quote unused-parameter))
         (unused-parameter table)
-        (do)))))
+        (check-source-rule rule table)))))
+
+(def check-source-rule
+  (fn (rule entries)
+    (if (value-eq rule (quote nesting-depth))
+      (fold-code-forms entries (list) nesting-depth)
+      (if (value-eq rule (quote function-arguments))
+        (check-each-function entries function-arguments)
+        (if (value-eq rule (quote function-lines))
+          (check-each-function entries function-lines)
+          (do))))))
 
 (def ignored-prefix "_")
 
@@ -767,7 +781,9 @@
   rule matches a head by its name.
 
   The rules report what they find with `warn`. They share one walk over the
-  entries, so `knave lint` calls it once for each module.")
+  entries, so `knave lint` calls it once for each module. If the walk passes
+  the step limit of one rule, `knave lint` drops what it reported and runs
+  each of the rules alone with [check-rule].")
 
 (def check-source
   (fn (entries)
@@ -775,18 +791,19 @@
 
 (def check-code-form
   (fn (open-depths word entry)
-    (local outer-depths (depths-around entry open-depths))
-    (if (word-among? decision-words word)
-      (do
-        (nesting-depth entry outer-depths)
-        (depths-inside nesting-depth-limit entry outer-depths))
-      (do (check-if-function word entry) outer-depths))))
-
-(def check-if-function
-  (fn (word entry)
     (if (function? word (entry-form entry))
       (do (function-arguments entry) (function-lines entry))
-      (do))))
+      (do))
+    (nesting-depth open-depths word entry)))
+
+(def check-each-function
+  (fn (entries check)
+    (fold-code-forms entries (list)
+      (fn (state word entry)
+        (if (function? word (entry-form entry))
+          (check entry)
+          (do))
+        state))))
 
 (def decision-words
   " if when unless cond match let-match let-try ")
@@ -794,8 +811,13 @@
 (def nesting-depth-limit 3)
 
 (def nesting-depth
-  (fn (entry outer-depths)
-    (warn-deep-decision nesting-depth-limit entry outer-depths)))
+  (fn (open-depths word entry)
+    (local outer-depths (depths-around entry open-depths))
+    (if (word-among? decision-words word)
+      (do
+        (warn-deep-decision nesting-depth-limit entry outer-depths)
+        (depths-inside nesting-depth-limit entry outer-depths))
+      outer-depths)))
 
 (def function-lines-limit 15)
 

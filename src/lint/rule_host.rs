@@ -58,10 +58,30 @@ impl<'h> RuleHost<'h> {
         ListedNames::of_entry(RuleEntry::Tests.name(), &functions, span)
     }
 
-    pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
+    pub fn finishes(&mut self, call: RuleCall, step_limit: u64) -> Result<bool, Diagnostic> {
+        match self.check(call, step_limit) {
+            Err(failure) if Self::passed_budget(&failure) => Ok(false),
+            checked => checked.map(|()| true),
+        }
+    }
+
+    pub fn finishes_or_reports_nothing(
+        &mut self,
+        call: RuleCall,
+        step_limit: u64,
+    ) -> Result<bool, Diagnostic> {
+        let reported_before = self.warnings.len();
+        let finished = self.finishes(call, step_limit)?;
+        if !finished {
+            self.warnings.split_off(reported_before);
+        }
+        Ok(finished)
+    }
+
+    fn check(&mut self, call: RuleCall, step_limit: u64) -> Result<(), Diagnostic> {
         let span = call.span;
         let budget = StepBudget::full();
-        budget.set_limit(call.step_limit);
+        budget.set_limit(step_limit);
         let check = self.entry_value(call.entry, span)?;
         Interpreter::new(self, span, budget)
             .call(&check, call.arguments, span)
@@ -76,7 +96,7 @@ impl<'h> RuleHost<'h> {
         }
     }
 
-    pub fn passed_budget(failure: &Diagnostic) -> bool {
+    fn passed_budget(failure: &Diagnostic) -> bool {
         failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
     }
 

@@ -63,6 +63,7 @@ mod rule_names;
 mod rule_program;
 mod rule_run;
 mod rule_target;
+mod shared_run;
 mod spanned_forms;
 mod symbol_role;
 mod table_entry;

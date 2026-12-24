@@ -1,6 +1,7 @@
 use super::problems::LintProblems;
 use super::rule_host::RuleHost;
 use super::rule_names::RuleNames;
+use super::rule_run::RuleRun;
 use super::rule_target::RuleTarget;
 use crate::diagnostic::Diagnostic;
 use crate::interpret::Warnings;
@@ -39,16 +40,24 @@ impl<'c, 'h> TargetChecker<'c, 'h> {
     }
 
     fn skipped_rules(&mut self, target: &RuleTarget) -> Result<Vec<String>, Diagnostic> {
-        let mut skipped = Vec::new();
-        for run in target.runs(&self.rules, self.step_limit) {
-            match self.host.check_rule(run.call) {
-                Ok(()) => {}
-                Err(failure) if RuleHost::passed_budget(&failure) => {
-                    skipped.extend(run.rules.iter().map(ToString::to_string));
-                }
-                Err(failure) => return Err(failure),
+        let mut runs = target.runs_alone(&self.rules);
+        if let Some(shared) = target.shared_run(&self.rules)
+            && !self
+                .host
+                .finishes_or_reports_nothing(shared.call(), self.step_limit)?
+        {
+            runs.extend(shared.runs_alone());
+        }
+        self.unfinished_rules(runs)
+    }
+
+    fn unfinished_rules(&mut self, runs: Vec<RuleRun>) -> Result<Vec<String>, Diagnostic> {
+        let mut unfinished = Vec::new();
+        for run in runs {
+            if !self.host.finishes(run.call, self.step_limit)? {
+                unfinished.push(run.rule.to_string());
             }
         }
-        Ok(skipped)
+        Ok(unfinished)
     }
 }

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::rule_call::RuleCall;
 use super::rule_names::RuleNames;
 use super::rule_run::RuleRun;
+use super::shared_run::SharedRun;
 use crate::expand::RuleEntry;
 use crate::interpret::Value;
 use crate::reader::Form;
@@ -49,37 +50,31 @@ impl RuleTarget {
         self.span
     }
 
-    pub fn runs(&self, rules: &RuleNames, step_limit: u64) -> Vec<RuleRun> {
+    pub fn runs_alone(&self, rules: &RuleNames) -> Vec<RuleRun> {
         rules
             .run_alone()
             .iter()
-            .map(|rule| self.run_alone(rule, step_limit))
-            .chain(self.run_over_source(rules.run_over_source(), step_limit))
+            .map(|rule| self.run_alone(rule))
             .collect()
     }
 
-    fn run_alone(&self, rule: &Form, step_limit: u64) -> RuleRun {
+    fn run_alone(&self, rule: &Form) -> RuleRun {
         RuleRun {
-            rules: vec![rule.clone()],
+            rule: rule.clone(),
             call: RuleCall {
                 entry: self.entry,
                 arguments: vec![Value::Form(rule.clone()), self.table.clone()],
                 span: self.span,
-                step_limit,
             },
         }
     }
 
-    fn run_over_source(&self, rules: &[Form], step_limit_per_rule: u64) -> Option<RuleRun> {
-        let source = self.source.clone()?;
-        Some(RuleRun {
-            rules: rules.to_vec(),
-            call: RuleCall {
-                entry: RuleEntry::CheckSource,
-                arguments: vec![source],
-                span: self.span,
-                step_limit: step_limit_per_rule * rules.len() as u64,
-            },
+    pub fn shared_run<'r>(&self, rules: &'r RuleNames) -> Option<SharedRun<'r>> {
+        Some(SharedRun {
+            rules: rules.run_over_source(),
+            entry: RuleEntry::CheckSource,
+            table: self.source.clone()?,
+            span: self.span,
         })
     }
 }
@@ -98,8 +93,6 @@ mod tests {
     struct RunFixture;
 
     impl RunFixture {
-        const STEP_LIMIT: u64 = 100;
-
         fn span() -> Span {
             Span::new(SourceId::new(0), 0..0)
         }
@@ -111,39 +104,47 @@ mod tests {
                 .collect()
         }
 
-        fn runs(source: Option<Value>) -> Vec<RuleRun> {
-            let rules = RuleNames::new(
+        fn rules() -> RuleNames {
+            RuleNames::new(
                 Self::names(&["unused-import", "nesting-depth", "function-lines"]),
                 Self::names(&["nesting-depth", "function-lines"]),
-            );
-            RuleTarget::for_module(Value::Unit, "shop".into(), Self::span())
-                .with_source(source)
-                .runs(&rules, Self::STEP_LIMIT)
+            )
         }
 
-        fn rules_of(run: &RuleRun) -> Vec<String> {
-            run.rules.iter().map(Form::to_string).collect()
+        fn module() -> RuleTarget {
+            RuleTarget::for_module(Value::Unit, "shop".into(), Self::span())
+        }
+
+        fn described(runs: impl IntoIterator<Item = RuleRun>) -> Vec<(String, RuleEntry)> {
+            runs.into_iter()
+                .map(|run| (run.rule.to_string(), run.call.entry))
+                .collect()
         }
     }
 
     #[test]
-    fn the_source_rules_share_one_run_with_the_limit_of_each() {
-        let runs = RunFixture::runs(Some(Value::Unit));
-        assert_eq!(runs.len(), 2);
+    fn the_source_rules_share_one_run_and_can_each_run_alone() {
+        let rules = RunFixture::rules();
+        let module = RunFixture::module().with_source(Some(Value::Unit));
+        let shared = module.shared_run(&rules).expect("the module has a source");
+        assert_eq!(shared.call().entry, RuleEntry::CheckSource);
         assert_eq!(
-            RunFixture::rules_of(&runs[1]),
-            ["nesting-depth", "function-lines"]
+            RunFixture::described(shared.runs_alone()),
+            [
+                ("nesting-depth".into(), RuleEntry::Check),
+                ("function-lines".into(), RuleEntry::Check)
+            ]
         );
-        assert_eq!(runs[1].call.entry, RuleEntry::CheckSource);
-        assert_eq!(runs[1].call.step_limit, 2 * RunFixture::STEP_LIMIT);
     }
 
     #[test]
     fn a_target_without_a_source_runs_no_source_rule() {
-        let runs = RunFixture::runs(None);
-        assert_eq!(runs.len(), 1);
-        assert_eq!(RunFixture::rules_of(&runs[0]), ["unused-import"]);
-        assert_eq!(runs[0].call.entry, RuleEntry::CheckModule);
-        assert_eq!(runs[0].call.step_limit, RunFixture::STEP_LIMIT);
+        let rules = RunFixture::rules();
+        let module = RunFixture::module();
+        assert!(module.shared_run(&rules).is_none());
+        assert_eq!(
+            RunFixture::described(module.runs_alone(&rules)),
+            [("unused-import".into(), RuleEntry::CheckModule)]
+        );
     }
 }

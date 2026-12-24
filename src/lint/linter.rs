@@ -200,6 +200,8 @@ mod tests {
         const TINY_STEP_LIMIT: u64 = 10;
         const CHAIN_LENGTH: usize = 40;
         const CHAIN_STEP_LIMIT: u64 = 5_000;
+        const VALUE_COUNT: usize = 40;
+        const VALUES_STEP_LIMIT: u64 = 38_000;
         const ONE_STEP: u64 = 1;
 
         fn is_helper_kept(step_limit: u64) -> Result<bool, Diagnostic> {
@@ -299,6 +301,15 @@ mod tests {
                 .collect()
         }
 
+        fn wide_function_and_many_values() -> ExpandedSource {
+            let values: String = (0..Self::VALUE_COUNT)
+                .map(|index| format!("(export value{index})\n(def value{index} (if true (if true {index} 1) 2))\n"))
+                .collect();
+            ExpandedSource::expand(&format!(
+                "(export wide)\n(defn wide (a b c d) (+ a b c d))\n{values}"
+            ))
+        }
+
         fn short_definition_and_long_chain() -> ExpandedSource {
             let locals: String = (1..=Self::CHAIN_LENGTH)
                 .map(|index| format!(" (local v{index} (+ v{} 1))", index - 1))
@@ -383,6 +394,18 @@ mod tests {
             "{titles:?}"
         );
         assert!(!titles[0].contains("`nesting-depth`"), "{titles:?}");
+    }
+
+    #[test]
+    fn a_shared_walk_past_the_limit_names_only_the_rules_that_pass_it_alone() {
+        let source = LinterFixture::wide_function_and_many_values();
+        assert_eq!(
+            source.warning_titles_within(LinterFixture::VALUES_STEP_LIMIT),
+            [
+                "`nesting-depth` was not checked in `fixture`",
+                "`wide` takes 4 parameters"
+            ]
+        );
     }
 
     #[test]

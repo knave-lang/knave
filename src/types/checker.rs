@@ -892,8 +892,11 @@ mod tests {
     use crate::core::{
         BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
+    use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::graph::Definition;
+    use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -963,5 +966,35 @@ mod tests {
         let checked = checker.check_component(&[&member]);
         assert_eq!(checked.len(), 1);
         assert!(checker.schemes.order.recursive_group().is_empty());
+    }
+
+    #[test]
+    fn a_later_group_does_not_follow_an_earlier_group_s_error() {
+        let mut fixture = CollectedProgramFixture::new(
+            "(type before (fn (i64) i64))
+            (defn before (n) n)
+            (type broken (fn (i64) bool))
+            (defn broken (n) n)
+            (type after (fn (i64) i64))
+            (defn after (n) n)",
+        );
+        let (checker, graph) = fixture.checker_and_graph();
+        let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
+        checker.check_definitions(None, &graph, &mut absorption);
+        let follows =
+            ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
+        assert_eq!(follows, [false, true, false]);
+    }
+
+    #[test]
+    fn collecting_declarations_reports_a_projection_without_its_bound() {
+        let fixture = CollectedProgramFixture::new(
+            "(defstruct (reading target) :value target :problem (parse-error target))
+            (defn main ())",
+        );
+        assert_eq!(
+            fixture.reported_codes(),
+            [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]
+        );
     }
 }

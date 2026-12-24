@@ -16,6 +16,7 @@ use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
+use crate::types::typed_program_fixture::TypedProgramFixture;
 use crate::types::unifier::{LiteralKind, Unifier};
 
 pub(in crate::types) struct FieldFixture {
@@ -54,6 +55,14 @@ impl FieldFixture {
             owner: unifier.fresh(),
             unifier,
             ..Self::of(Type::unit())
+        }
+    }
+
+    pub(in crate::types) fn open_beside(source: &str) -> Self {
+        let mut typed = TypedProgramFixture::new(source);
+        Self {
+            declarations: std::mem::take(&mut typed.program_mut().declarations),
+            ..Self::open()
         }
     }
 

@@ -25,6 +25,7 @@ mod gate;
 mod git;
 mod instrumented_tests;
 mod language;
+mod language_rules;
 mod lcov;
 mod limit_approvals;
 mod limit_constants;
@@ -43,6 +44,7 @@ mod renames;
 mod repeated_limit;
 mod revision_tree;
 mod rise_approvals;
+mod rules_file;
 mod source_file;
 mod source_format;
 mod source_format_paths;
@@ -72,6 +74,7 @@ use design::DesignRules;
 use failure::TaskFailure;
 use gate::QualityGate;
 use instrumented_tests::InstrumentedTests;
+use language_rules::LanguageRulesCensus;
 use prepush::PrepushTask;
 use production_lines::ProductionLineCensus;
 use ratchet_gate::RatchetGate;
@@ -97,7 +100,7 @@ enum Task {
     )]
     Coverage(CoverageTask),
     #[command(
-        about = "Check that no Rust file over the production line limit or the test line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
+        about = "Check that no Rust file over the production line limit or the test line limit and no file of the language rules over a word or line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
     )]
     FileSizes(RatchetTask),
     #[command(
@@ -158,8 +161,11 @@ enum CoveragePart {
 
 impl RatchetTask {
     fn check_file_sizes(&self, workspace_root: &Path) -> Result<ExitCode, TaskFailure> {
-        self.gate(workspace_root)?
-            .run(&[&ProductionLineCensus, &TestLineCensus])
+        self.gate(workspace_root)?.run(&[
+            &ProductionLineCensus,
+            &TestLineCensus,
+            &LanguageRulesCensus,
+        ])
     }
 
     fn check_design_rules(&self, workspace_root: &Path) -> Result<ExitCode, TaskFailure> {

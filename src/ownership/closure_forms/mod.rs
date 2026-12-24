@@ -24,6 +24,7 @@ mod searched_borrow;
 mod short_borrow_search;
 mod shortness_decision;
 mod signature_lenders;
+mod signature_lifetimes;
 mod signature_reach;
 mod sought_borrow;
 mod stored_argument;

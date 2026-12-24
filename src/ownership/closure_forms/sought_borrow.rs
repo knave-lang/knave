@@ -19,10 +19,6 @@ impl SoughtBorrow {
         self.depth
     }
 
-    pub(super) fn is_outermost(self) -> bool {
-        self.depth.is_outermost()
-    }
-
     pub(super) fn is_in_a_part(self) -> bool {
         self.is_in_a_part
     }
@@ -38,7 +34,14 @@ impl SoughtBorrow {
     pub(super) fn passed_at(self, depth: BorrowDepth, passage: Passage) -> Self {
         Self {
             depth,
-            is_in_a_part: self.is_in_a_part || passage == Passage::Possible,
+            is_in_a_part: self.is_in_a_part || passage != Passage::Certain,
+        }
+    }
+
+    pub(super) fn whole(self) -> Self {
+        Self {
+            is_in_a_part: false,
+            ..self
         }
     }
 

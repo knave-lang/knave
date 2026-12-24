@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_one_of_two_lifetimes.knv
+---
+own
+own
+own
+literal
+literal
+pushed
+pushed

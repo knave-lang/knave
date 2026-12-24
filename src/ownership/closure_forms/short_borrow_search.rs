@@ -63,7 +63,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         sought: SoughtBorrow,
     ) -> Judgement {
         let mut found = Vec::new();
-        if sought.is_outermost() {
+        if sought.depth().is_outermost() {
             found.push(FoundBorrow {
                 passage: Passage::Certain,
                 judgement: Judgement::from(self.place(place)),
@@ -159,6 +159,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         call: PassedCall<'e>,
         sought: SoughtBorrow,
     ) -> Judgement {
+        let sought = held.sought_in_each(sought);
         let mut found: Vec<FoundBorrow> = (held.each())
             .filter_map(|borrowing| self.borrowing(borrowing, call, sought))
             .collect();

@@ -1,21 +1,26 @@
 use super::borrowing_argument::BorrowingArgument;
+use super::sought_borrow::SoughtBorrow;
 
 pub(super) struct LendingArguments {
     arguments: Vec<BorrowingArgument>,
     may_hold_a_long_one: bool,
+    have_one_lifetime: bool,
 }
 
 impl LendingArguments {
+    pub(super) const UNKNOWN: Self = Self {
+        arguments: Vec::new(),
+        may_hold_a_long_one: true,
+        have_one_lifetime: false,
+    };
+
     pub(super) fn of(arguments: impl IntoIterator<Item = BorrowingArgument>) -> Self {
         let none = Self {
             arguments: Vec::new(),
             may_hold_a_long_one: false,
+            have_one_lifetime: false,
         };
         none.and(arguments)
-    }
-
-    pub(super) fn unknown() -> Self {
-        Self::of([]).and_maybe_a_long_one()
     }
 
     pub(super) fn and(mut self, arguments: impl IntoIterator<Item = BorrowingArgument>) -> Self {
@@ -31,6 +36,21 @@ impl LendingArguments {
         Self {
             may_hold_a_long_one: true,
             ..self
+        }
+    }
+
+    pub(super) fn of_one_lifetime(self) -> Self {
+        Self {
+            have_one_lifetime: true,
+            ..self
+        }
+    }
+
+    pub(super) fn sought_in_each(&self, sought: SoughtBorrow) -> SoughtBorrow {
+        if self.have_one_lifetime {
+            sought.whole()
+        } else {
+            sought
         }
     }
 

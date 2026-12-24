@@ -23,7 +23,7 @@ impl ShortnessDecision {
 
     fn is_short(&self, sought: SoughtBorrow) -> bool {
         let mut certain = (self.found.iter())
-            .filter(|borrow| borrow.passage == Passage::Certain)
+            .filter(|borrow| borrow.passage != Passage::Possible)
             .peekable();
         if sought.is_in_a_part() || certain.peek().is_none() {
             self.all_are(|judgement| judgement.is_short)

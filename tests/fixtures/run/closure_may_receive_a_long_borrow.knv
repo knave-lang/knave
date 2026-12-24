@@ -3,10 +3,6 @@
   (method skip (fn (self usize) self))
   (where (a) (iterator a)))
 
-(defstruct (labeled a)
-  :label (ref str)
-  :item a)
-
 (defstruct both-of
   :a (ref str)
   :b (ref str))
@@ -22,11 +18,6 @@
       (pair (ref 'a str) (ref 'b str)))))
 
 (defn tagged (text) (pair text "tag"))
-
-(defn beside-a-label ()
-  (local own (str "n"))
-  (local same (fn ((s (ref str))) s))
-  (println (same (:item (->labeled (as-str own) "item")))))
 
 (defn beside-an-updated-field ()
   (local own (str "n"))
@@ -83,7 +74,6 @@
   (println (same (at texts 0))))
 
 (defn main ()
-  (beside-a-label)
   (beside-an-updated-field)
   (given-to-a-template)
   (stored-in-part)

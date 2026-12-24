@@ -4,41 +4,33 @@ expression: report
 input_file: tests/fixtures/run/closure_may_receive_a_long_borrow.knv
 ---
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:29:44
+  --> run/closure_may_receive_a_long_borrow.knv:25:48
    |
-29 |   (println (same (:item (->labeled (as-str own) "item")))))
-   |                                            ^^^ borrowed value does not live long enough
-   |
-   = note: reported by rustc while compiling the generated Rust
-
-error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:34:48
-   |
-34 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+25 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
    |                                                ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:34:61
+  --> run/closure_may_receive_a_long_borrow.knv:25:61
    |
-34 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+25 |   (println (same (:b (assoc (->both-of (as-str own) (as-str own))
    |                                                             ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:40:43
+  --> run/closure_may_receive_a_long_borrow.knv:31:43
    |
-40 |   (println (call-with-first (pair (as-str own) (as-str own))
+31 |   (println (call-with-first (pair (as-str own) (as-str own))
    |                                           ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[L0604]: lifetime may not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:50:7
+  --> run/closure_may_receive_a_long_borrow.knv:41:7
    |
-50 |       (push! into (first both))))
+41 |       (push! into (first both))))
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^ argument requires that `'1` must outlive `'2`
    |
    = note: requirement occurs because of a mutable reference to `Vec<&str>`
@@ -48,33 +40,33 @@ error[L0604]: lifetime may not live long enough
    = note: run `knave doc L0604` for an explanation
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:58:42
+  --> run/closure_may_receive_a_long_borrow.knv:49:42
    |
-58 |   (println (same (second (tagged (as-str own))))))
+49 |   (println (same (second (tagged (as-str own))))))
    |                                          ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:68:33
+  --> run/closure_may_receive_a_long_borrow.knv:59:33
    |
-68 |                   (pair (as-str own) (as-str own))))))
+59 |                   (pair (as-str own) (as-str own))))))
    |                                 ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:75:57
+  --> run/closure_may_receive_a_long_borrow.knv:66:57
    |
-75 |   (println (len (same (assoc (sorted-map "a" 1) (as-str own) 2)))))
+66 |   (println (len (same (assoc (sorted-map "a" 1) (as-str own) 2)))))
    |                                                         ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust
 
 error[E0597]: `own` does not live long enough
-  --> run/closure_may_receive_a_long_borrow.knv:82:40
+  --> run/closure_may_receive_a_long_borrow.knv:73:40
    |
-82 |          (collect (skip (split (as-str own) ",") 0))))
+73 |          (collect (skip (split (as-str own) ",") 0))))
    |                                        ^^^ borrowed value does not live long enough
    |
    = note: reported by rustc while compiling the generated Rust

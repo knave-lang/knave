@@ -2,7 +2,8 @@ use super::borrow_depth::BorrowDepth;
 use super::borrow_layers::BorrowLayers;
 use super::borrowing_argument::BorrowingArgument;
 use super::passage::Passage;
-use crate::types::{GenericId, Lifetime, MentionedGenerics, Type, TypeLifetimes};
+use super::signature_lifetimes::SignatureLifetimes;
+use crate::types::{GenericId, MentionedGenerics, Type};
 
 #[derive(Clone, Copy)]
 pub(super) struct SignatureReach<'t> {
@@ -10,7 +11,13 @@ pub(super) struct SignatureReach<'t> {
     target: &'t Type,
     instantiated: &'t [Type],
     layers: BorrowLayers<'t>,
-    is_lent: bool,
+    lender: Option<Lender<'t>>,
+}
+
+#[derive(Clone, Copy)]
+struct Lender<'t> {
+    lifetimes: &'t SignatureLifetimes<'t>,
+    position: usize,
 }
 
 impl<'t> SignatureReach<'t> {
@@ -24,13 +31,20 @@ impl<'t> SignatureReach<'t> {
             target,
             instantiated: callee.parameters().unwrap_or_default(),
             layers,
-            is_lent: false,
+            lender: None,
         }
     }
 
-    pub(super) fn lent(&self, position: usize) -> BorrowingArgument {
+    pub(super) fn lent(
+        &self,
+        position: usize,
+        lifetimes: &'t SignatureLifetimes<'t>,
+    ) -> BorrowingArgument {
         let lending = Self {
-            is_lent: true,
+            lender: Some(Lender {
+                lifetimes,
+                position,
+            }),
             ..*self
         };
         lending.borrowing(position, BorrowDepth::OUTERMOST)
@@ -51,22 +65,6 @@ impl<'t> SignatureReach<'t> {
             .collect()
     }
 
-    pub(super) fn has_an_untied_borrow(&self, lending: &[usize]) -> bool {
-        let has_no_source = !(lending.iter()).any(|position| {
-            self.layers
-                .hold_a_borrow(&self.parameters[*position], BorrowDepth::OUTERMOST)
-        });
-        has_no_source
-            || (TypeLifetimes::of(self.target).all().into_iter())
-                .filter(|lifetime| *lifetime != Lifetime::Elided)
-                .any(|written| !self.is_named_by_a_parameter(written))
-    }
-
-    fn is_named_by_a_parameter(&self, written: Lifetime) -> bool {
-        (self.parameters.iter())
-            .any(|parameter| TypeLifetimes::of(parameter).all().contains(&written))
-    }
-
     fn borrowing(&self, position: usize, depth: BorrowDepth) -> BorrowingArgument {
         BorrowingArgument {
             position,
@@ -80,10 +78,10 @@ impl<'t> SignatureReach<'t> {
         let is_whole = (parameter.zip(self.instantiated.get(position))).is_some_and(
             |(parameter, instantiated)| self.takes_every_borrow(parameter, instantiated, depth),
         );
-        if is_whole {
-            Passage::Certain
-        } else {
-            Passage::Possible
+        match self.lender {
+            _ if is_whole => Passage::Certain,
+            Some(_) => Passage::InPart,
+            None => Passage::Possible,
         }
     }
 
@@ -144,14 +142,6 @@ impl<'t> SignatureReach<'t> {
     }
 
     fn takes_the_borrow_of(&self, parameter: &Type) -> bool {
-        self.is_lent
-            && (self
-                .layers
-                .hold_one_borrow(parameter, BorrowDepth::OUTERMOST)
-                || Self::ties_its_borrows_to_one_lifetime(parameter))
-    }
-
-    fn ties_its_borrows_to_one_lifetime(parameter: &Type) -> bool {
-        !TypeLifetimes::of(parameter).names_written()
+        (self.lender).is_some_and(|lender| lender.lifetimes.lend_all_of(lender.position, parameter))
     }
 }

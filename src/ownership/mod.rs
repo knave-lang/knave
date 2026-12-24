@@ -154,6 +154,7 @@ mod returned_closures;
 mod returned_lambdas;
 mod returning;
 mod rewrite;
+mod separate_borrows;
 mod shrinkable_functions;
 mod shrunk_parameters;
 mod signature_ties;

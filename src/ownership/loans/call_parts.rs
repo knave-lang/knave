@@ -57,7 +57,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
         match (self.parameter(value), self.parameter(target)) {
             (Some(value), Some(target)) => match self.signature {
                 CalledSignature::Emitted(_) => self.moves_as_emitted(value, target.referent()),
-                CalledSignature::Template(_) => TypeMoves::new(value, target).to_a_known_part(),
+                _ => TypeMoves::new(value, target).to_a_known_part(),
             },
             _ => PartMoves::spread(),
         }
@@ -65,13 +65,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
 
     fn moves_as_emitted(&self, from: &Type, to: &Type) -> PartMoves {
         let holding = self.walk.rules().borrow_holding_types();
-        let moves = (SignatureMoves::new(from, to, holding).placed())
-            .joined(self.closures().between(from, to));
-        if moves.lose_everything() {
-            PartMoves::spread()
-        } else {
-            moves
-        }
+        (SignatureMoves::new(from, to, holding).placed()).joined(self.closures().between(from, to))
     }
 
     fn moves_of_a_value(&self, parameter: &Type, result: &Type) -> PartMoves {
@@ -109,12 +103,14 @@ impl<'c, 'w> CallParts<'c, 'w> {
     }
 
     fn parameters(&self) -> &[Type] {
-        self.signature.ty().parameters().unwrap_or_default()
+        (self.signature.ty())
+            .and_then(Type::parameters)
+            .unwrap_or_default()
     }
 
     fn result(&self) -> Option<&Type> {
         match self.signature.ty() {
-            Type::Function(_, _, result) => Some(result),
+            Some(Type::Function(_, _, result)) => Some(result),
             _ => None,
         }
     }

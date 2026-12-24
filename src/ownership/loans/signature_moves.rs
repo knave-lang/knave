@@ -86,7 +86,6 @@ impl SourceMove {
     fn is_covered_by(&self, inner: &Self) -> bool {
         self.crosses_a_reference()
             && matches!(inner.taken.source, BorrowSource::Variable(_))
-            && inner.taken.source == inner.put.source
             && inner.taken.part.behind(self.taken.part).is_some()
             && inner.put.part.behind(self.put.part).is_some()
     }
@@ -232,5 +231,42 @@ mod tests {
         let fixture = SignatureFixture::new();
         let number = SignatureFixture::number();
         assert!(fixture.placed(&number, &number).lose_everything());
+    }
+
+    #[test]
+    fn a_reference_beside_a_variable_keeps_its_own_borrow() {
+        let fixture = SignatureFixture::new();
+        let variable = SignatureFixture::variable(0);
+        let beside = fixture.pair(Type::shared(SignatureFixture::number()), variable.clone());
+        let moves = fixture.placed(&beside, &Type::shared(variable));
+        let [left, right] =
+            [SignatureFixture::LEFT, SignatureFixture::RIGHT].map(SignatureFixture::half);
+        let each = vec![
+            PartPlacement::spread(left, ValuePart::WHOLE),
+            PartPlacement::moving(right, ValuePart::WHOLE),
+        ];
+        assert_eq!(moves, each.into());
+    }
+
+    #[test]
+    fn a_reference_reaches_a_part_that_no_variable_reaches() {
+        let fixture = SignatureFixture::new();
+        let variable = SignatureFixture::variable(0);
+        let returned = fixture.pair(variable.clone(), Type::shared(SignatureFixture::number()));
+        let moves = fixture.placed(&Type::shared(variable), &returned);
+        let [left, right] =
+            [SignatureFixture::LEFT, SignatureFixture::RIGHT].map(SignatureFixture::half);
+        let each = vec![
+            PartPlacement::spread(ValuePart::WHOLE, right),
+            PartPlacement::moving(ValuePart::WHOLE, left),
+        ];
+        assert_eq!(moves, each.into());
+    }
+
+    #[test]
+    fn a_closure_may_give_what_it_holds_to_any_part() {
+        let fixture = SignatureFixture::new();
+        let moves = fixture.placed(&SignatureFixture::closure(), &SignatureFixture::variable(0));
+        assert_eq!(moves, PartMoves::spread());
     }
 }

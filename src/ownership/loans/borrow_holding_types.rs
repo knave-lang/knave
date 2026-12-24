@@ -1,7 +1,7 @@
 use super::shared_layers::SharedLayers;
 use super::type_memo::TypeMemo;
 use crate::core::BindingId;
-use crate::types::{BorrowingTypes, Pipelines, Type, TypedProgram};
+use crate::types::{BorrowingTypes, PassedCall, Pipelines, Type, TypedExpr, TypedProgram};
 
 pub struct BorrowHoldingTypes<'p> {
     program: &'p TypedProgram,
@@ -32,6 +32,12 @@ impl<'p> BorrowHoldingTypes<'p> {
 
     pub fn is_defined_with_a_borrow(&self, name: BindingId) -> bool {
         self.program.definition_holds_borrow(name)
+    }
+
+    pub fn is_collected(&self, value: &TypedExpr) -> bool {
+        PassedCall::of(value).is_some_and(|call| {
+            (call.arguments.iter()).any(|argument| self.is_iterator(&argument.value.ty))
+        })
     }
 
     pub fn is_iterator(&self, ty: &Type) -> bool {

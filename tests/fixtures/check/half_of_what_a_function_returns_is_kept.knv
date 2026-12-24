@@ -74,10 +74,25 @@
                                (pair (ref name) (ref year)))))))
   (println (len kept)))
 
+(type turned
+  (where (a) (fn ((pair a a)) (pair a a))))
+
+(defn turned (halves)
+  (pair (second halves) (first halves)))
+
+(defn store-a-half-that-a-named-function-turns (name)
+  (local kept (vec (ref name)))
+  (let (year (str "1998"))
+    (push! kept
+           (first (twice turned
+                         (pair (ref name) (ref year))))))
+  (println (len kept)))
+
 (defn main ()
   (local name (str "Goblin Lackey"))
   (store-the-swapped-half name)
   (store-a-half-that-shares-its-lifetime name)
   (store-a-struct-that-borrows name)
   (store-a-closure-that-borrows name)
-  (store-a-half-that-turns-twice name))
+  (store-a-half-that-turns-twice name)
+  (store-a-half-that-a-named-function-turns name))

@@ -3,16 +3,22 @@ use super::regions::Store;
 use crate::types::{PassedCall, TemplateTies, Type, TypedExpr};
 
 pub enum CalledSignature<'t> {
+    Joined,
     Emitted(Type),
     Template(&'t Type),
 }
 
 impl CalledSignature<'_> {
-    pub fn ty(&self) -> &Type {
+    pub fn ty(&self) -> Option<&Type> {
         match self {
-            Self::Emitted(ty) => ty,
-            Self::Template(ty) => ty,
+            Self::Joined => None,
+            Self::Emitted(ty) => Some(ty),
+            Self::Template(ty) => Some(ty),
         }
+    }
+
+    pub fn is_of_a_function(&self) -> bool {
+        !matches!(self, Self::Template(_))
     }
 }
 

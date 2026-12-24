@@ -1,5 +1,5 @@
 use super::type_parts::TypeParts;
-use crate::ownership::call_ties::{CallTies, CalledSignature};
+use crate::ownership::call_ties::CallTies;
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 pub struct ReturnedHalf<'t> {
@@ -43,10 +43,8 @@ impl<'t> ReturnedHalf<'t> {
 
     fn is_made_by_a_function(&self, built: &TypedExpr) -> bool {
         PassedCall::of(built).is_some_and(|call| {
-            matches!(
-                self.ties.signature_of(call.callee),
-                Some(CalledSignature::Emitted(_))
-            )
+            (self.ties.signature_of(call.callee))
+                .is_some_and(|signature| signature.is_of_a_function())
         })
     }
 }

@@ -190,6 +190,23 @@
   (push! years 2014)
   (println (len kept) (len years)))
 
+(type add-row!
+  (where (a b)
+    (fn ((mut (vec (pair a b))) a b) unit)))
+
+(defn add-row! (rows left right)
+  (push! rows (pair left right)))
+
+(defn store-in-rows-first (card)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        rows (vec))
+    (add-row! rows (ref card) (ref years))
+    (push! rows
+           (pair (ref card) (ref years)))
+    (push! kept (first (at rows 0))))
+  (println (len kept)))
+
 (defn main ()
   (local card (->card :name (str "Goblin Lackey")))
   (local rival (->card :name (str "Mogg Fanatic")))
@@ -203,4 +220,5 @@
   (move-the-rival-owner card)
   (println (:name (return-a-half card))
            (:name (return-from-a-vector card)))
-  (store-behind-a-reference card))
+  (store-behind-a-reference card)
+  (store-in-rows-first card))

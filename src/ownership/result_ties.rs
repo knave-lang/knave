@@ -5,6 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::call_ties::{CallTies, CalledSignature};
 use super::kept_by_result::KeptByResult;
 use super::regions::{KeepingTypes, Store, StoredArguments};
+use super::separate_borrows::SeparateBorrows;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::{BindingId, TemplatePlaceholders};
@@ -38,11 +39,13 @@ impl CallTies for ResultTies<'_> {
 
     fn signature_of(&self, callee: &TypedExpr) -> Option<CalledSignature<'_>> {
         let value = &self.definitions.called_definition(callee)?.value;
-        Some(match value.lambda_value() {
-            Some(_) => CalledSignature::Emitted(
-                (self.program.ownership.single_instantiations).settled(&value.ty),
-            ),
-            None => CalledSignature::Template(&value.ty),
+        let instantiations = &self.program.ownership.single_instantiations;
+        Some(if value.lambda_value().is_none() {
+            CalledSignature::Template(&value.ty)
+        } else if SeparateBorrows::new(instantiations).exist_in(&value.ty) {
+            CalledSignature::Emitted(instantiations.settled(&value.ty))
+        } else {
+            CalledSignature::Joined
         })
     }
 

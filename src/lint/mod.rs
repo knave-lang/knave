@@ -67,6 +67,7 @@ mod trial_face;
 mod trial_lint_levels;
 mod trial_lints;
 mod trial_program;
+mod written_forms;
 
 pub use file_role::FileRole;
 pub use linted_program::LintedProgram;

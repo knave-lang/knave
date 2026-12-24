@@ -16,7 +16,7 @@
   "Holds the lint rules that `knave lint` runs.")
 
 (export check-module check-rule kept-definition? rule-names
-        test-functions)
+        source-rule-names test-functions)
 
 (def lint-default
   (macro (form)
@@ -358,6 +358,15 @@
                          unreachable-definition
                          unused-import exported-for-tests)))
 
+(document source-rule-names
+  "Lists each rule of [rule-names] that reads the source of a module as
+  written, as a symbol.
+
+  `knave lint` hands [check-module] the forms of a module's source only
+  when this list names a rule, because no other rule reads them.")
+
+(def source-rule-names (quote ()))
+
 (document (check-rule rule table)
   "Runs the lint rule that `rule` names over `table`, which holds one
   definition read back as kernel forms.
@@ -515,8 +524,15 @@
   "Runs the lint rule that `rule` names over `module`, which holds the
   facts of one of the program's own modules: its private definitions that
   nothing reachable reads, each with the unreachable definitions that read
-  it, each `use` with its names that the module never refers to, and its
-  exported definitions that only tests read outside it.
+  it, each `use` with its names that the module never refers to, the notes
+  that its macros added, its exported definitions that only tests read
+  outside it, and the forms of its source as written.
+
+  The forms of the source are a table with the entries of the table of
+  [check-rule], in the order of the source. They hold each macro call as
+  written, not its expansion. A symbol of theirs names no binding, so each
+  entry has the role `none` and no reads, and a rule matches a head by its
+  name. The table is empty unless [source-rule-names] names a rule.
 
   The rule reports what it finds with `warn`. A name that [rule-names] does
   not list, or a rule that reads one definition at a time, runs nothing.

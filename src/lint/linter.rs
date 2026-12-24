@@ -11,10 +11,12 @@ use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
 use super::test_only_exports::TestOnlyExports;
+use super::written_forms::WrittenForms;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{Program, RuleEntry};
-use crate::interpret::{StepBudget, Warnings};
+use crate::interpret::{ListNesting, StepBudget, Warnings};
+use crate::reader::Form;
 use crate::source::{SourceMap, Span};
 
 pub struct Linter<'p> {
@@ -70,15 +72,16 @@ impl<'p> Linter<'p> {
         };
         let table = ModuleTable::new(self.program, self.sources, findings);
         for linted in modules {
+            let written = self
+                .written_forms(&mut host, &linted)
+                .map_err(|failure| rules.failure(failure, self.sources))?;
             let target = table
-                .target(&linted)
+                .target(&linted, written)
                 .map_err(|failure| RuleFailure::of(failure, self.sources))?;
             for definition in linted.into_definitions() {
                 self.check_definition(rules, &mut host, definition)?;
             }
-            if let Some(target) = target {
-                self.check_target(rules, &mut host, target)?;
-            }
+            self.check_target(rules, &mut host, target)?;
         }
         Ok(host.into_warnings())
     }
@@ -113,6 +116,18 @@ impl<'p> Linter<'p> {
         }
     }
 
+    fn written_forms(
+        &self,
+        host: &mut RuleHost<'_>,
+        linted: &LintedModule<'_>,
+    ) -> Result<Vec<Form>, Diagnostic> {
+        let readers = host.listed_names(RuleEntry::SourceRules, linted.span())?;
+        if readers.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(WrittenForms::of(linted.module(), self.sources))
+    }
+
     fn check_definition(
         &self,
         rules: &RuleProgram,
@@ -120,9 +135,7 @@ impl<'p> Linter<'p> {
         definition: ReadBackDefinition,
     ) -> Result<(), RuleFailure> {
         let span = definition.form.span();
-        let table = definition
-            .table
-            .into_value(span)
+        let table = ListNesting::form_list(definition.table.into_entries(), span)
             .map_err(|deep| RuleFailure::of(deep.at(span), self.sources))?;
         let target = RuleTarget::for_definition(table, definition.name, span);
         self.check_target(rules, host, target)
@@ -240,6 +253,18 @@ mod tests {
             paths
         }
 
+        fn written_atoms(text: &str) -> Vec<String> {
+            let source = ExpandedSource::expand(text);
+            let mut rules = RuleProgram::of_source_rules("written-atoms");
+            Linter::new(source.program(), source.sources())
+                .lint(&mut rules)
+                .expect("the lint rules run")
+                .in_source_order()
+                .into_iter()
+                .map(|warning| warning.title().to_string())
+                .collect()
+        }
+
         fn embedded_paths() -> BTreeSet<String> {
             EmbeddedModules::paths().map(String::from).collect()
         }
@@ -310,6 +335,22 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_reads_a_macro_call_as_written() {
+        assert_eq!(
+            LinterFixture::written_atoms("(defn area (width) (when true (println width)))"),
+            ["defn", "area", "width", "when", "true", "println", "width"]
+        );
+    }
+
+    #[test]
+    fn a_rule_reads_the_source_of_a_module_that_holds_only_a_macro() {
+        assert_eq!(
+            LinterFixture::written_atoms("(defrule one (() 1))"),
+            ["defrule", "one", "1"]
+        );
+    }
+
+    #[test]
     fn a_rule_past_its_budget_is_reported_as_skipped() {
         let source =
             ExpandedSource::expand("(export area)\n(defn area (width) (let (unused 1) width))");
@@ -323,6 +364,22 @@ mod tests {
             titles[1].ends_with("not checked in `fixture`"),
             "{titles:?}"
         );
+    }
+
+    #[test]
+    fn a_rule_skipped_on_a_module_without_a_first_form_is_reported_at_its_start() {
+        let source = ExpandedSource::expand("(defrule one (() 1))");
+        let mut rules = RuleProgram::of_built_prelude();
+        let warnings = Linter::new(source.program(), source.sources())
+            .with_step_limit(LinterFixture::TINY_STEP_LIMIT)
+            .lint(&mut rules)
+            .expect("the lint rules run");
+        let places: Vec<String> = warnings
+            .in_source_order()
+            .into_iter()
+            .map(|warning| source.sources().location(warning.primary().span()))
+            .collect();
+        assert_eq!(places, ["fixture:1:1"]);
     }
 
     #[test]

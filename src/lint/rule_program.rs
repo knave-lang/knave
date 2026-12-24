@@ -1,16 +1,22 @@
 use std::cell::RefCell;
 #[cfg(test)]
+use std::path::PathBuf;
+#[cfg(test)]
 use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
+#[cfg(test)]
+use crate::core::ModulePath;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;
 #[cfg(test)]
 use crate::expand::SavedPrelude;
 use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
+#[cfg(test)]
+use crate::modules::ModuleSources;
 use crate::source::SourceMap;
 
 pub struct RuleProgram {
@@ -55,9 +61,18 @@ impl RuleProgram {
 
 #[cfg(test)]
 impl RuleProgram {
+    const SOURCE_RULES: &str = "tests/fixtures/lint/source_rules";
+
     pub fn of_built_prelude() -> Self {
         static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
         Self::new(SavedPrelude::rules(&SAVED).expect("the saved lint rules load"))
+    }
+
+    pub fn of_source_rules(name: &str) -> Self {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::SOURCE_RULES);
+        let module_sources = ModuleSources::new(root, PathBuf::new());
+        let saved = SavedPrelude::build_with_rules(module_sources, &ModulePath::new(name));
+        Self::new(SavedPrelude::rules(saved.leak()).expect("the saved lint rules load"))
     }
 }
 

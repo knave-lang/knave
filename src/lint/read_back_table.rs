@@ -3,7 +3,6 @@ use rustc_hash::FxHashMap;
 use super::row_index::RowIndex;
 use super::spanned_forms::SpannedForms;
 use crate::core::BindingId;
-use crate::interpret::{ListNesting, NestedTooDeep, Value};
 use crate::reader::Form;
 use crate::source::Span;
 
@@ -66,14 +65,12 @@ impl ReadBackTable {
             .filter_map(|row| row.binding)
     }
 
-    pub fn into_value(self, span: Span) -> Result<Value, NestedTooDeep> {
+    pub fn into_entries(self) -> Vec<Form> {
         let reads = self.read_counts();
-        let entries = self
-            .rows
+        self.rows
             .iter()
             .map(|row| Self::entry(row, &reads))
-            .collect();
-        ListNesting::form_list(entries, span)
+            .collect()
     }
 
     fn push(

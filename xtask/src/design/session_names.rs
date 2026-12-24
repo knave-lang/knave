@@ -1,5 +1,5 @@
 use syn::visit::{self, Visit};
-use syn::{Ident, ImplItemFn, UseName};
+use syn::{Ident, ImplItemFn, ImplItemType, ItemImpl, ItemType, Type, UseName, UseRename};
 
 use crate::parsed_source::ParsedSource;
 use crate::ratchet::Counts;
@@ -9,41 +9,44 @@ pub struct SessionNames;
 impl SessionNames {
     const SESSION: &str = "TypingSession";
     const SESSION_MODULE: &str = "src/types/checker/typing_session";
-    const FORM_SELECTION: &str = "src/types/form_selection.rs";
+    const FORM_SELECTION_FILE: &str = "src/types/form_selection.rs";
     const FACTORY_FILE: &str = "src/types/checker.rs";
-    const FACTORY: &str = "session";
 
     pub fn measure(sources: &[ParsedSource]) -> Counts {
         sources
             .iter()
-            .filter(|source| !Self::may_name_the_session(source.file()))
             .map(|source| (source.file().to_string(), Self::count(source)))
             .collect()
     }
 
-    fn may_name_the_session(file: &str) -> bool {
-        file == Self::FORM_SELECTION
-            || file
-                .strip_prefix(Self::SESSION_MODULE)
-                .is_some_and(|rest| rest == ".rs" || rest.starts_with('/'))
+    fn count(source: &ParsedSource) -> usize {
+        match source.file() {
+            Self::FORM_SELECTION_FILE => {
+                NamesOutsideMethods::count(source, SessionMethods::OfFormSelection)
+            }
+            Self::FACTORY_FILE => NamesOutsideMethods::count(source, SessionMethods::Factory),
+            file if Self::is_in_session_module(file) => SessionAliases::count(source),
+            _ => NamesAnywhere::count(source),
+        }
     }
 
-    fn count(source: &ParsedSource) -> usize {
-        if source.file() == Self::FACTORY_FILE {
-            let mut names = NamesOutsideFactory::default();
-            names.visit_file(source.syntax());
-            names.count
-        } else {
-            let mut names = NamesAnywhere::default();
-            names.visit_file(source.syntax());
-            names.count
-        }
+    fn is_in_session_module(file: &str) -> bool {
+        file.strip_prefix(Self::SESSION_MODULE)
+            .is_some_and(|rest| rest == ".rs" || rest.starts_with('/'))
     }
 }
 
 #[derive(Default)]
 struct NamesAnywhere {
     count: usize,
+}
+
+impl NamesAnywhere {
+    fn count(source: &ParsedSource) -> usize {
+        let mut names = Self::default();
+        names.visit_file(source.syntax());
+        names.count
+    }
 }
 
 impl<'ast> Visit<'ast> for NamesAnywhere {
@@ -53,19 +56,98 @@ impl<'ast> Visit<'ast> for NamesAnywhere {
 }
 
 #[derive(Default)]
-struct NamesOutsideFactory {
+struct SessionAliases {
+    names: NamesAnywhere,
+}
+
+impl SessionAliases {
+    fn count(source: &ParsedSource) -> usize {
+        let mut aliases = Self::default();
+        aliases.visit_file(source.syntax());
+        aliases.names.count
+    }
+}
+
+impl<'ast> Visit<'ast> for SessionAliases {
+    fn visit_item_type(&mut self, alias: &'ast ItemType) {
+        self.names.visit_item_type(alias);
+    }
+
+    fn visit_impl_item_type(&mut self, alias: &'ast ImplItemType) {
+        self.names.visit_impl_item_type(alias);
+    }
+
+    fn visit_use_rename(&mut self, alias: &'ast UseRename) {
+        self.names.visit_use_rename(alias);
+    }
+}
+
+#[derive(Clone, Copy)]
+enum SessionMethods {
+    OfFormSelection,
+    Factory,
+}
+
+impl SessionMethods {
+    const FACTORY: &str = "session";
+
+    fn include(self, method: &ImplItemFn) -> bool {
+        match self {
+            Self::OfFormSelection => true,
+            Self::Factory => method.sig.ident == Self::FACTORY,
+        }
+    }
+
+    fn belong_to(self, block: &ItemImpl) -> bool {
+        block.trait_.is_none()
+            && matches!(&*block.self_ty, Type::Path(owner) if owner
+                .path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == self.owner()))
+    }
+
+    fn owner(self) -> &'static str {
+        match self {
+            Self::OfFormSelection => "FormSelection",
+            Self::Factory => "TypeChecker",
+        }
+    }
+}
+
+struct NamesOutsideMethods {
+    methods: SessionMethods,
+    in_owner: bool,
     count: usize,
 }
 
-impl<'ast> Visit<'ast> for NamesOutsideFactory {
+impl NamesOutsideMethods {
+    fn count(source: &ParsedSource, methods: SessionMethods) -> usize {
+        let mut names = Self {
+            methods,
+            in_owner: false,
+            count: 0,
+        };
+        names.visit_file(source.syntax());
+        names.count
+    }
+}
+
+impl<'ast> Visit<'ast> for NamesOutsideMethods {
     fn visit_ident(&mut self, name: &'ast Ident) {
         self.count += usize::from(name == SessionNames::SESSION);
     }
 
     fn visit_use_name(&mut self, _import: &'ast UseName) {}
 
+    fn visit_item_impl(&mut self, block: &'ast ItemImpl) {
+        let outer = std::mem::replace(&mut self.in_owner, self.methods.belong_to(block));
+        visit::visit_item_impl(self, block);
+        self.in_owner = outer;
+    }
+
     fn visit_impl_item_fn(&mut self, method: &'ast ImplItemFn) {
-        if method.sig.ident != SessionNames::FACTORY {
+        if !(self.in_owner && self.methods.include(method)) {
             visit::visit_impl_item_fn(self, method);
         }
     }
@@ -81,6 +163,12 @@ mod tests {
     impl Source {
         const IMPORT: &str = "use typing_session::TypingSession;";
         const FORM: &str = "struct Form { session: TypingSession<'static> }";
+        const FORM_SELECTION: &str = "src/types/form_selection.rs";
+        const ALIASES: [&str; 3] = [
+            "type Session<'s> = TypingSession<'s>;",
+            "pub use typing_session::TypingSession as Session;",
+            "impl Context for Form { type Session = TypingSession<'static>; }",
+        ];
 
         fn names_in(file: &str, text: &str) -> Option<usize> {
             SessionNames::measure(&[ParsedSourceFixture::sample(file, text)])
@@ -98,13 +186,40 @@ mod tests {
     }
 
     #[test]
-    fn the_form_selection_and_the_session_module_may_name_the_session() {
+    fn the_session_module_may_name_the_session_but_not_alias_it() {
         for file in [
-            "src/types/form_selection.rs",
             "src/types/checker/typing_session.rs",
             "src/types/checker/typing_session/child_typing.rs",
         ] {
-            assert_eq!(Source::names_in(file, Source::FORM), None, "{file}");
+            assert_eq!(Source::names_in(file, Source::FORM), Some(0), "{file}");
+            for alias in Source::ALIASES {
+                assert_eq!(Source::names_in(file, alias), Some(1), "{file}: {alias}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_method_of_the_form_selection_may_name_the_session() {
+        let text = format!(
+            "{} impl<'e> FormSelection<'e> {{ fn type_in(&self, session: &mut TypingSession<'_>) {{}} }}",
+            Source::IMPORT
+        );
+        assert_eq!(Source::names_in(Source::FORM_SELECTION, &text), Some(0));
+    }
+
+    #[test]
+    fn other_code_beside_the_form_selection_may_not_name_the_session() {
+        let others = [
+            Source::FORM,
+            "impl Other { fn type_in(session: TypingSession<'_>) {} }",
+            "impl Typing for FormSelection<'_> { fn type_in(session: TypingSession<'_>) {} }",
+        ];
+        for text in others.into_iter().chain(Source::ALIASES) {
+            assert_eq!(
+                Source::names_in(Source::FORM_SELECTION, text),
+                Some(1),
+                "{text}"
+            );
         }
     }
 
@@ -127,6 +242,7 @@ mod tests {
     fn the_checker_may_not_name_the_session_outside_the_factory() {
         for text in [
             "impl TypeChecker { fn check(session: TypingSession<'_>) {} }",
+            "impl Other { fn session(session: TypingSession<'_>) {} }",
             "use typing_session::TypingSession as Session;",
             Source::FORM,
         ] {

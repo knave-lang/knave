@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::directory_entries::DirectoryEntries;
 use super::program_name::ProgramName;
 use super::shared_path::SharedPath;
-use crate::build::build_plan::BuildPlan;
+use crate::build::profile::BuildProfile;
 use crate::build::target_crate_name::TargetCrateName;
 
 pub struct IncrementalData {
@@ -53,10 +53,10 @@ impl IncrementalData {
             .find_map(|file| Some(file.file_stem()?.to_str()?.to_string()))
     }
 
-    pub fn programs(&self, profile: &str) -> Vec<ProgramName> {
-        if profile == BuildPlan::DEBUG_DIRECTORY {
-            return Vec::new();
+    pub fn programs_that_keep_it(&self, profile: &str) -> Vec<ProgramName> {
+        if BuildProfile::may_share_program_data(profile) {
+            return ProgramName::all_that_wrote(profile, self.crate_name());
         }
-        ProgramName::all_that_wrote(profile, self.crate_name())
+        Vec::new()
     }
 }

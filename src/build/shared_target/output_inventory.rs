@@ -125,7 +125,7 @@ impl OutputInventory {
         recorded: &BTreeSet<OutputKey>,
     ) {
         let key = OutputKey::named(profile, data.name());
-        let programs = data.programs(profile);
+        let programs = data.programs_that_keep_it(profile);
         let path = data.path().to_path_buf();
         if programs.is_empty() && !recorded.contains(&key) {
             self.group(&key).add_unmeasured(path);

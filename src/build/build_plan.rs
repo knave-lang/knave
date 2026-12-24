@@ -12,7 +12,6 @@ impl BuildPlan {
     const CARGO_RELEASE: [&str; 1] = ["--release"];
     const INCREMENTAL_IN_BUILD_DIRECTORY: [&str; 2] = ["-C", "incremental=incremental"];
     const INCREMENTAL_ON: &str = "1";
-    pub const DEBUG_DIRECTORY: &str = "debug";
     const MANIFEST_PROFILE: &str = "[profile.dev]\ndebug = false\n";
 
     pub fn new(profile: BuildProfile) -> Self {
@@ -35,14 +34,11 @@ impl BuildPlan {
     }
 
     pub fn cargo_profile_directory(&self) -> &'static str {
-        match self.profile {
-            BuildProfile::Debug => Self::DEBUG_DIRECTORY,
-            BuildProfile::Release => "release",
-        }
+        self.profile.directory()
     }
 
     pub fn incremental_flags(&self, user_choice: Option<&OsStr>) -> &'static [&'static str] {
-        let incremental = user_choice.map_or(self.profile == BuildProfile::Debug, |choice| {
+        let incremental = user_choice.map_or(self.profile.keeps_program_data_apart(), |choice| {
             choice == Self::INCREMENTAL_ON
         });
         if incremental {
@@ -69,6 +65,17 @@ mod tests {
         let release = BuildPlan::new(BuildProfile::Release);
         assert!(!debug.incremental_flags(None).is_empty());
         assert!(release.incremental_flags(None).is_empty());
+    }
+
+    #[test]
+    fn a_profile_shares_program_data_only_when_cargo_can_choose_to_write_it() {
+        for profile in [BuildProfile::Debug, BuildProfile::Release] {
+            let plan = BuildPlan::new(profile);
+            assert_eq!(
+                BuildProfile::may_share_program_data(plan.cargo_profile_directory()),
+                plan.incremental_flags(None).is_empty()
+            );
+        }
     }
 
     #[test]

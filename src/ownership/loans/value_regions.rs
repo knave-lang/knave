@@ -77,7 +77,7 @@ impl<'w> ValueRegions<'w> {
                 let kept = value.kept();
                 layers
                     .into_iter()
-                    .map(move |layer| (kept.mark(layer), loan))
+                    .map(move |layer| (kept.mark(layer, loan), loan))
             })
     }
 

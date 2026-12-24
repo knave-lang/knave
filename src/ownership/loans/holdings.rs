@@ -34,7 +34,7 @@ pub struct LazyItems {
     pub items: Holdings,
 }
 
-pub struct LentByPlaces {
+pub struct LostItem {
     pub held: Holdings,
 }
 
@@ -93,17 +93,16 @@ impl Holdings {
         }
     }
 
-    fn of_places(self) -> Self {
-        let of_places = KeptLoans::ALL.of_places();
+    fn of_a_lost_item(self) -> Self {
+        let kept = KeptLoans::ALL.of_a_lost_item();
         Self {
             loans: self
                 .loans()
-                .filter(|(layer, loan)| of_places.include(*layer, *loan, &self.captures))
-                .map(|(layer, loan)| (of_places.mark(layer), loan))
+                .map(|(layer, loan)| (kept.mark(layer, loan), loan))
                 .collect(),
             values: self
                 .values()
-                .map(|value| value.keeping(value.kept().of_places()))
+                .map(|value| value.keeping(value.kept().of_a_lost_item()))
                 .collect(),
             captures: self.captures,
         }
@@ -211,9 +210,9 @@ impl From<OutermostLayer<'_>> for Holdings {
     }
 }
 
-impl From<LentByPlaces> for Holdings {
-    fn from(lent: LentByPlaces) -> Self {
-        lent.held.of_places()
+impl From<LostItem> for Holdings {
+    fn from(lost: LostItem) -> Self {
+        lost.held.of_a_lost_item()
     }
 }
 

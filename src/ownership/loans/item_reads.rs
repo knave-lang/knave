@@ -3,7 +3,7 @@ use super::captured_reads::CapturedReads;
 use super::certainty::Certainty;
 use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
-use super::holdings::{Holdings, LentByPlaces};
+use super::holdings::{Holdings, LostItem};
 use super::item_moves::{ItemMove, ItemMoves};
 use super::layer_changes::LayerChanges;
 use super::layer_marks::LayerMarks;
@@ -22,7 +22,7 @@ struct EscapedLayer {
 pub struct ItemReads {
     moves: ItemMoves,
     captured: CapturedReads,
-    any_of_a_place: bool,
+    may_lose_the_item: bool,
 }
 
 impl ItemReads {
@@ -39,7 +39,7 @@ impl ItemReads {
             .map(|(escaped, loan)| Self::of_escaped(loan, escaped, callback))
             .fold(
                 Self {
-                    any_of_a_place: calls.may_lose_the_item(),
+                    may_lose_the_item: calls.may_lose_the_item(),
                     ..Self::default()
                 },
                 Self::merged,
@@ -111,14 +111,14 @@ impl ItemReads {
         Self {
             moves: self.moves.merged(other.moves),
             captured: self.captured.merged(other.captured),
-            any_of_a_place: self.any_of_a_place || other.any_of_a_place,
+            may_lose_the_item: self.may_lose_the_item || other.may_lose_the_item,
         }
     }
 
     pub fn of(&self, item: &Holdings, changes: &mut LayerChanges<'_>) -> Holdings {
         let read = ChangedHoldings::new(item.clone(), changes).by(self.moves.clone());
-        if self.any_of_a_place {
-            read.merged(Holdings::from(LentByPlaces { held: item.clone() }))
+        if self.may_lose_the_item {
+            read.merged(Holdings::from(LostItem { held: item.clone() }))
         } else {
             read
         }

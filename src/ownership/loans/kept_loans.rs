@@ -9,14 +9,14 @@ use super::loan_layer::LoanLayer;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct KeptLoans {
     captures: KeptCaptures,
-    only_of_places: bool,
+    of_a_lost_item: bool,
     marks: LayerMarks,
 }
 
 impl KeptLoans {
     pub const ALL: Self = Self {
         captures: KeptCaptures::All,
-        only_of_places: false,
+        of_a_lost_item: false,
         marks: LayerMarks::NONE,
     };
 
@@ -24,10 +24,10 @@ impl KeptLoans {
         self.captures
     }
 
-    pub fn mark(self, layer: LoanLayer) -> LoanLayer {
+    pub fn mark(self, layer: LoanLayer, loan: LoanId) -> LoanLayer {
         let marked = layer & self.marks;
         let is_captured = LayerMarks::from(marked).through == HeldThrough::CallbackCapture;
-        if self.only_of_places && is_captured {
+        if self.of_a_lost_item && (is_captured || loan.lends_a_temporary()) {
             marked & Certainty::InOneOfSeveralParts
         } else {
             marked
@@ -48,17 +48,15 @@ impl KeptLoans {
         }
     }
 
-    pub fn of_places(self) -> Self {
+    pub fn of_a_lost_item(self) -> Self {
         Self {
-            only_of_places: true,
+            of_a_lost_item: true,
             ..self
         }
     }
 
     pub fn include(self, layer: LoanLayer, loan: LoanId, captures: &CaptureSets) -> bool {
-        LayerMarks::from(layer).until.outlasts(self.captures)
-            && captures.keeps(self.captures, loan)
-            && !(self.only_of_places && loan.lends_a_temporary())
+        LayerMarks::from(layer).until.outlasts(self.captures) && captures.keeps(self.captures, loan)
     }
 }
 
@@ -74,24 +72,29 @@ mod tests {
     use crate::ownership::loans::loan_layer::LoanLayer;
 
     #[test]
-    fn loans_kept_of_places_leave_out_the_loan_of_a_temporary() {
-        let of_places = KeptLoans::ALL.of_places();
-        let captures = CaptureSets::default();
+    fn a_lost_item_only_possibly_holds_the_loan_of_a_temporary() {
+        let of_a_lost_item = KeptLoans::ALL.of_a_lost_item();
         let top = LoanLayer::TOP;
-        assert!(of_places.include(top, LoanId::new(0), &captures));
-        assert!(!of_places.include(top, LoanId::of_temporary(0), &captures));
+        let in_a_part = top & Certainty::InOneOfSeveralParts;
+        let temporary = LoanId::of_temporary(0);
+        assert_eq!(KeptLoans::ALL.mark(top, temporary), top);
+        assert_eq!(of_a_lost_item.mark(top, temporary), in_a_part);
+        assert_eq!(of_a_lost_item.mark(top, LoanId::new(0)), top);
     }
 
     #[test]
-    fn loans_kept_of_places_only_possibly_hold_a_loan_that_a_callback_captured() {
+    fn a_lost_item_only_possibly_holds_a_loan_that_a_callback_captured() {
         let captured = HeldThrough::CallbackCapture;
         let top = LoanLayer::TOP;
+        let loan = LoanId::new(0);
         let in_a_part = top & captured & Certainty::InOneOfSeveralParts;
-        let of_places = KeptLoans::ALL.of_places();
-        assert_eq!(KeptLoans::ALL.mark(top & captured), top & captured);
-        assert_eq!(of_places.mark(top), top);
-        assert_eq!(of_places.mark(top & captured), in_a_part);
-        assert_eq!(of_places.marked(captured.into()).mark(top), in_a_part);
+        let of_a_lost_item = KeptLoans::ALL.of_a_lost_item();
+        assert_eq!(KeptLoans::ALL.mark(top & captured, loan), top & captured);
+        assert_eq!(of_a_lost_item.mark(top & captured, loan), in_a_part);
+        assert_eq!(
+            of_a_lost_item.marked(captured.into()).mark(top, loan),
+            in_a_part
+        );
     }
 
     #[test]

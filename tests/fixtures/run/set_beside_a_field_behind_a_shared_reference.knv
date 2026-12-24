@@ -1,0 +1,17 @@
+(defstruct log
+  :names (vec string))
+
+(type swap!
+  (fn ((mut (ref log)) (ref log)) unit))
+
+(defn swap! (p q)
+  (let (names (:names p))
+    (set! p q)
+    (println (len names))))
+
+(defn main ()
+  (let (kept (->log (vec (str "Ana")))
+        other (->log (vec))
+        shown (ref kept))
+    (swap! (mut shown) (ref other))
+    (prn shown)))

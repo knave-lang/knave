@@ -8,9 +8,11 @@
           symbol-name symbol? take value-eq warn)
 
 (use prelude/internal/code require-module)
+(use prelude/internal/docstring-lines blank?)
 
 (use prelude/internal/docstrings arrow-line? closes-fence?
-                                 fence-run opening-fence)
+                                 ends-paragraph? fence-run
+                                 opening-fence)
 
 (use prelude/internal/links first-character line-pieces
                             link-names)
@@ -578,13 +580,9 @@
                           0
                           (list)))))
 
-(def ends-paragraph?
-  (fn (line)
-    (if (fence-line? line) true (blank-line? line))))
-
 (def paragraph-end
   (fn (line)
-    (if (blank-line? line) "" (tagged-fence line))))
+    (if (blank? line) "" (tagged-fence line))))
 
 (def fence-line?
   (fn (line)
@@ -605,10 +603,6 @@
   (fn (fence line)
     (value-eq (string-drop (string-trim-start line) (fence-run fence))
               "")))
-
-(def blank-line?
-  (fn (line)
-    (value-eq (string-trim-start line) "")))
 
 (def finished-paragraph
   (fn (page links docstring paragraph)

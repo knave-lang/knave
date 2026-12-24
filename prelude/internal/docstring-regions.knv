@@ -1,4 +1,4 @@
-(use prelude/internal/docstring-lines blank? join-lines
+(use prelude/internal/docstring-lines join-lines
                                       shared-indentation
                                       string-open-after?
                                       unindent
@@ -6,6 +6,7 @@
                                       without-trailing-newlines)
 
 (use prelude/internal/docstrings arrow-line? closes-fence?
+                                 ends-paragraph?
                                  fence-holds-code?
                                  opening-fence)
 
@@ -57,12 +58,6 @@
                  fence
                  (concat current (list (first lines)))
                  found))))))
-
-(def ends-paragraph?
-  (fn (line)
-    (if (empty? (opening-fence line))
-      (blank? line)
-      true)))
 
 (def opened-fence
   (fn (line)

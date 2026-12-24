@@ -190,8 +190,8 @@ mod tests {
                 "(local v (vec)) (println (size (tap! v g)) (len v)) \"s\"",
                 "(for-each (iter (vec 1 2)) (fn (y) (println y (size g)))) \"s\"",
                 "(loop (h g i 0) (if (< i 2) (recur g (+ i 1)) \"s\"))",
-                "(println (size g)) (local v (vec)) (println (size (tap! v (peek (ref other))))) v",
-                "(local f (fn (h) (pair (size h) 1))) (let-match ((pair n _) (f g)) n)",
+                "(println (size g)) (local v (vec)) (local f (fn (h) (push! v h))) (f (peek (ref other))) \"s\"",
+                "(local f (fn (h) (pair (size h) h))) (let-match ((pair n _) (f g)) n)",
             ],
             false,
         );

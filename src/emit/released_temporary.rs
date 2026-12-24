@@ -213,6 +213,16 @@ mod tests {
             (defn plain-result-of-a-closure ()
               (local f (fn (g) (free g)))
               (local x (pair (f (peek (make-file))) \"s\")) (len (second x)))
+            (defn plain-part-of-an-unknown-result ()
+              (local f (fn ((g (ref file))) (some (pair (free g) (peek g)))))
+              (local x (pair (match (f (peek (make-file))) ((some (pair n _)) n) (none 2)) \"s\"))
+              (len (second x)))
+            (defenum (side a) (left a) (right a))
+            (defn arms-that-return-another-part ()
+              (local x (second (match (side/left (peek (make-file)))
+                ((side/left l) (pair (some l) none))
+                ((side/right r) (pair none (some r))))))
+              (some? x))
             (defn stored-outside-and-never-read ()
               (local v (vec))
               (local x (do (local g (peek (make-file))) (println (free (put! v g))) 1))
@@ -579,7 +589,22 @@ mod tests {
     #[test]
     fn a_plain_result_of_an_unknown_call_releases_the_temporary() {
         let fixture = ReleaseFixture::new();
-        assert!(fixture.releases("plain-result-of-a-closure", ReleaseFixture::TEMPORARY));
+        for function in [
+            "plain-result-of-a-closure",
+            "plain-part-of-an-unknown-result",
+        ] {
+            assert!(
+                fixture.releases(function, ReleaseFixture::TEMPORARY),
+                "{function}"
+            );
+        }
+    }
+
+    #[test]
+    fn arms_that_return_the_borrow_in_another_part_keep_the_temporary() {
+        let fixture = ReleaseFixture::new();
+        let function = "arms-that-return-another-part";
+        assert!(!fixture.releases(function, ReleaseFixture::TEMPORARY));
     }
 
     #[test]

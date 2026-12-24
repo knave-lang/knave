@@ -9,6 +9,7 @@ use super::directory_entries::DirectoryEntries;
 use super::fingerprint_hash::FingerprintHash;
 use super::output_name::OutputName;
 use super::shared_path::SharedPath;
+use crate::build::target_crate_name::TargetCrateName;
 
 pub struct CrateFingerprint {
     path: PathBuf,
@@ -52,16 +53,17 @@ impl CrateFingerprint {
         CompileTime::in_fingerprint(&self.path)
     }
 
-    pub fn compiles(&self, crate_name: &str) -> bool {
+    pub fn crate_names(&self) -> BTreeSet<TargetCrateName> {
         DirectoryEntries::of(&self.path)
             .iter()
             .map(|file| SharedPath::name_of(file))
-            .any(|file| {
+            .filter_map(|file| {
                 Self::CRATE_FILE_PREFIXES
                     .iter()
-                    .filter_map(|prefix| file.strip_prefix(prefix))
-                    .any(|target| target.replace('-', "_") == crate_name)
+                    .find_map(|prefix| file.strip_prefix(prefix))
+                    .map(TargetCrateName::of)
             })
+            .collect()
     }
 
     pub fn has_hash_in(&self, hashes: &BTreeSet<u64>) -> bool {

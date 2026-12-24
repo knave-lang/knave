@@ -5,10 +5,11 @@ use super::directory_entries::DirectoryEntries;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
 use super::shared_path::SharedPath;
+use crate::build::target_crate_name::TargetCrateName;
 
 pub struct BuiltProgram<'p> {
     path: &'p Path,
-    crate_name: String,
+    crate_name: TargetCrateName,
 }
 
 impl<'p> BuiltProgram<'p> {
@@ -16,7 +17,7 @@ impl<'p> BuiltProgram<'p> {
         let file_name = SharedPath::name_of(path);
         Self {
             path,
-            crate_name: OutputName::without_extensions(&file_name).replace('-', "_"),
+            crate_name: TargetCrateName::of(OutputName::without_extensions(&file_name)),
         }
     }
 
@@ -37,7 +38,7 @@ impl<'p> BuiltProgram<'p> {
         let mut files = DirectoryEntries::of(&self.path.with_file_name(ProfileDirectory::CRATES));
         files.retain(|file| {
             OutputName::parse(&SharedPath::name_of(file))
-                .is_some_and(|name| name.stem() == self.crate_name)
+                .is_some_and(|name| TargetCrateName::of(name.stem()) == self.crate_name)
         });
         files
     }

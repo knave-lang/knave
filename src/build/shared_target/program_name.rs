@@ -1,7 +1,9 @@
+use crate::build::directory_hash::DirectoryHash;
+use crate::build::target_crate_name::TargetCrateName;
+
 pub struct ProgramName;
 
 impl ProgramName {
-    const DIRECTORY_DIGITS: usize = 8;
     const LIBRARY_PREFIX: &str = "lib";
     const PROFILE_SEPARATOR: char = '-';
 
@@ -9,7 +11,7 @@ impl ProgramName {
         format!(
             "{profile}{}{}",
             Self::PROFILE_SEPARATOR,
-            target_name.replace('-', "_")
+            TargetCrateName::of(target_name)
         )
     }
 
@@ -20,25 +22,16 @@ impl ProgramName {
     }
 
     pub fn all_that_wrote(profile: &str, stem: &str) -> Vec<String> {
-        let crate_name = stem.replace('-', "_");
-        if !Self::ends_with_directory_hash(&crate_name) {
+        let crate_name = TargetCrateName::of(stem);
+        if !crate_name.suffix().is_some_and(DirectoryHash::has_digits) {
             return Vec::new();
         }
-        [
-            Some(crate_name.as_str()),
-            crate_name.strip_prefix(Self::LIBRARY_PREFIX),
-        ]
-        .into_iter()
-        .flatten()
-        .map(|name| Self::of(profile, name))
-        .collect()
-    }
-
-    fn ends_with_directory_hash(crate_name: &str) -> bool {
-        crate_name.rsplit_once('_').is_some_and(|(_, hash)| {
-            hash.len() == Self::DIRECTORY_DIGITS
-                && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
-        })
+        let library = crate_name.without_prefix(Self::LIBRARY_PREFIX);
+        [Some(crate_name), library]
+            .into_iter()
+            .flatten()
+            .map(|name| Self::of(profile, &name.to_string()))
+            .collect()
     }
 }
 
@@ -56,7 +49,7 @@ mod tests {
 
     #[test]
     fn a_dependency_names_no_program() {
-        for stem in ["libserde", "serde_ad", "serde_internal"] {
+        for stem in ["libserde", "serde_ad", "serde_internal", "deadbeef"] {
             assert!(
                 ProgramName::all_that_wrote("debug", stem).is_empty(),
                 "{stem}"

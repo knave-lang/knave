@@ -4,6 +4,7 @@ use super::directory_entries::DirectoryEntries;
 use super::program_name::ProgramName;
 use super::shared_path::SharedPath;
 use crate::build::build_plan::BuildPlan;
+use crate::build::target_crate_name::TargetCrateName;
 
 pub struct IncrementalData {
     path: PathBuf,
@@ -36,10 +37,9 @@ impl IncrementalData {
         &self.name
     }
 
-    pub fn crate_name(&self) -> &str {
-        self.name
-            .rsplit_once('-')
-            .map_or(&self.name, |(crate_name, _)| crate_name)
+    pub fn crate_name(&self) -> TargetCrateName {
+        let crate_name = self.name.rsplit_once('-').map(|(name, _)| name);
+        TargetCrateName::of(crate_name.unwrap_or(&self.name))
     }
 
     pub fn object_name(&self) -> Option<String> {
@@ -57,6 +57,6 @@ impl IncrementalData {
         if profile == BuildPlan::DEBUG_DIRECTORY {
             return Vec::new();
         }
-        ProgramName::all_that_wrote(profile, self.crate_name())
+        ProgramName::all_that_wrote(profile, &self.crate_name().to_string())
     }
 }

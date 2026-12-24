@@ -6,6 +6,7 @@ use super::crate_output::CrateOutput;
 use super::incremental_data::IncrementalData;
 use super::profile_directory::ProfileDirectory;
 use super::shared_path::SharedPath;
+use crate::build::target_crate_name::TargetCrateName;
 
 pub struct UsedIncrementalData<'u> {
     path_packages: &'u BTreeSet<String>,
@@ -37,7 +38,9 @@ impl<'u> UsedIncrementalData<'u> {
             .iter()
             .filter(|fingerprint| self.is_writer(fingerprint))
             .flat_map(|writer| {
+                let crate_names = writer.crate_names();
                 let mut written: Vec<&IncrementalData> = data.iter().collect();
+                written.retain(|data| crate_names.contains(&data.crate_name()));
                 written.retain(|data| Self::may_have_written(writer, data, &fingerprints));
                 Self::data_of(writer, written, profile)
             })
@@ -69,26 +72,23 @@ impl<'u> UsedIncrementalData<'u> {
         data: &IncrementalData,
         fingerprints: &[CrateFingerprint],
     ) -> bool {
-        if !writer.compiles(data.crate_name()) {
-            return false;
-        }
         let times = writer.compile_time().zip(SharedPath::modified(data.path()));
         times.is_some_and(|(time, written)| {
             let end = time
                 .finish()
-                .or_else(|| Self::next_start(data.crate_name(), time.start(), fingerprints));
+                .or_else(|| Self::next_start(&data.crate_name(), time.start(), fingerprints));
             time.start() <= written && end.is_none_or(|end| written <= end)
         })
     }
 
     fn next_start(
-        crate_name: &str,
+        crate_name: &TargetCrateName,
         start: SystemTime,
         fingerprints: &[CrateFingerprint],
     ) -> Option<SystemTime> {
         fingerprints
             .iter()
-            .filter(|fingerprint| fingerprint.compiles(crate_name))
+            .filter(|fingerprint| fingerprint.crate_names().contains(crate_name))
             .filter_map(CrateFingerprint::compile_time)
             .map(|time| time.start())
             .filter(|other| *other > start)

@@ -36,10 +36,6 @@ impl SharingPositions {
             ..self
         }
     }
-
-    fn contain(&self, position: usize) -> bool {
-        self.whole.contains(&position) || self.beneath_a_reference.contains(&position)
-    }
 }
 
 impl<'p> SignatureLifetimes<'p> {
@@ -103,7 +99,7 @@ impl<'p> SignatureLifetimes<'p> {
     }
 
     fn of_part(&self, position: usize, part: &Type) -> Vec<EmittedLifetime> {
-        let elided = if self.sharing.contain(position) {
+        let elided = if self.sharing.whole.contains(&position) {
             EmittedLifetime::Shared
         } else {
             EmittedLifetime::Own

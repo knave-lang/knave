@@ -30,3 +30,22 @@ impl Hash for BorrowSite<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::Literal;
+    use crate::source::{SourceId, Span};
+    use crate::types::{Type, TypedExprKind, TypedLeaf};
+
+    #[test]
+    fn equal_expressions_are_distinct_sites() {
+        let [first, second] = [(); 2].map(|()| TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
+            ty: Type::bool(),
+            span: Span::new(SourceId::new(0), 0..1),
+        });
+        assert!(BorrowSite::Value(&first) == BorrowSite::Value(&first));
+        assert!(BorrowSite::Value(&first) != BorrowSite::Value(&second));
+    }
+}

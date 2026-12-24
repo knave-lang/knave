@@ -1,25 +1,29 @@
+use std::borrow::Cow;
+
 use super::part_placement::PartPlacement;
 use super::value_part::ValuePart;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartMoves {
-    placements: Vec<PartPlacement>,
+    placements: Cow<'static, [PartPlacement]>,
 }
 
 impl PartMoves {
     pub fn unchanged() -> Self {
-        Self::from(vec![PartPlacement::UNMOVED])
+        Self::constant(&[PartPlacement::UNMOVED])
     }
 
     pub fn spread() -> Self {
-        Self::from(vec![PartPlacement::spread(
-            ValuePart::WHOLE,
-            ValuePart::WHOLE,
-        )])
+        Self::constant(const { &[PartPlacement::spread(ValuePart::WHOLE, ValuePart::WHOLE)] })
     }
 
     pub fn joined(mut self, other: Self) -> Self {
-        self.placements.extend(other.placements);
+        if self.lose_everything() {
+            return other;
+        }
+        self.placements
+            .to_mut()
+            .extend_from_slice(&other.placements);
         self
     }
 
@@ -28,10 +32,13 @@ impl PartMoves {
     }
 
     pub fn change_nothing(&self) -> bool {
-        self.placements == [PartPlacement::UNMOVED]
+        *self.placements == [PartPlacement::UNMOVED]
     }
 
     pub fn after(&self, first: &Self) -> Self {
+        if first.change_nothing() {
+            return self.clone();
+        }
         (first.placements.iter())
             .flat_map(|source| (self.placements.iter()).filter_map(|next| next.after(*source)))
             .collect::<Vec<_>>()
@@ -41,11 +48,19 @@ impl PartMoves {
     pub fn placements(&self) -> impl Iterator<Item = PartPlacement> + '_ {
         self.placements.iter().copied()
     }
+
+    const fn constant(placements: &'static [PartPlacement]) -> Self {
+        Self {
+            placements: Cow::Borrowed(placements),
+        }
+    }
 }
 
 impl From<Vec<PartPlacement>> for PartMoves {
     fn from(placements: Vec<PartPlacement>) -> Self {
-        Self { placements }
+        Self {
+            placements: Cow::Owned(placements),
+        }
     }
 }
 

@@ -26,7 +26,6 @@ use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
     rules: LoanRules<'p>,
-    whole_values: LoanRules<'p>,
 }
 
 #[derive(Clone, Copy)]
@@ -76,7 +75,6 @@ impl<'p> LoanConflicts<'p> {
         Self {
             program,
             rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
-            whole_values: LoanRules::new(program, ResultTies::new(program), WholeValuesKept),
         }
     }
 
@@ -135,7 +133,9 @@ impl<'p> LoanConflicts<'p> {
     ) -> Vec<Diagnostic> {
         let owned = OwnedValues::new(body.lambda, body.owner);
         if ReturnedHalf::may_reach_rustc_from(body.lambda) {
-            let whole = body.facts(&self.whole_values);
+            let ties = ResultTies::new(self.program);
+            let rules = LoanRules::new(self.program, ties, WholeValuesKept);
+            let whole = body.facts(&rules);
             EscapingLoans::new(&whole, owned).diagnostics(labeled)
         } else {
             EscapingLoans::new(facts, owned).diagnostics(labeled)

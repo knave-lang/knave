@@ -15,6 +15,20 @@ pub struct CallParts<'c, 'w> {
 }
 
 impl<'c, 'w> CallParts<'c, 'w> {
+    pub fn told_apart_in_the_result(
+        site: &'c CallSite<'w>,
+        walk: &'c dyn ExpressionWalk<'w>,
+    ) -> Option<Self> {
+        let Type::Function(_, _, returned) = &site.callee().ty else {
+            return None;
+        };
+        if walk.rules().borrow_holding_types().include(returned) {
+            Self::told_apart(site, walk)
+        } else {
+            None
+        }
+    }
+
     pub fn told_apart(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Option<Self> {
         let Type::Function(_, passed, returned) = &site.callee().ty else {
             return None;
@@ -88,15 +102,18 @@ impl<'c, 'w> CallParts<'c, 'w> {
         let Type::Function(_, taken, made) = called else {
             return None;
         };
+        let made = TypeMoves::new(made, self.result).to_a_possible_part();
+        let given: Vec<PartMoves> = (taken.iter())
+            .map(|taken| TypeMoves::new(parameter, taken).to_a_shared_part())
+            .collect();
+        if made.lose_everything() || given.iter().all(PartMoves::lose_everything) {
+            return None;
+        }
         let lambda = ItemSources::lambda_of(closure, self.walk)?;
         let facts = self.walk.facts_apart(lambda);
         let roots = facts.origins().item_roots();
-        let made = TypeMoves::new(made, self.result).to_a_possible_part();
-        let moves = (taken.iter().zip(&lambda.params))
-            .map(|(taken, bound)| {
-                let bound = roots.parts_held_from(bound.binding);
-                made.after(&bound.after(&TypeMoves::new(parameter, taken).to_a_shared_part()))
-            })
+        let moves = (given.iter().zip(&lambda.params))
+            .map(|(given, bound)| made.after(&roots.parts_held_from(bound.binding).after(given)))
             .collect();
         Some(moves)
     }

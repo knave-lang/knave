@@ -34,9 +34,6 @@ impl ReferencePage {
     const OUTPUT_FENCE: &str = "```text\n";
     const CLOSING_FENCE: &str = "```\n";
     const FENCE_START: &str = "```";
-    const HEADING_START: char = '#';
-    const ANCHOR_SEPARATOR: char = '-';
-    const ANCHOR_PUNCTUATION: &str = " -_";
     const PRELUDE_LINK_START: &str = "](/docs/prelude/";
     const LINK_END: char = ')';
     const MAXIMUM_PARALLEL_BUILDS: usize = 4;
@@ -85,29 +82,6 @@ impl ReferencePage {
 
     pub fn name(&self) -> &str {
         &self.name
-    }
-
-    pub fn has_heading_anchor(&self, anchor: &str) -> bool {
-        self.text
-            .lines()
-            .filter_map(|line| line.strip_prefix(Self::HEADING_START))
-            .map(|heading| Self::anchor_of(heading.trim_start_matches(Self::HEADING_START)))
-            .any(|heading_anchor| heading_anchor == anchor)
-    }
-
-    fn anchor_of(heading: &str) -> String {
-        heading
-            .trim()
-            .to_lowercase()
-            .chars()
-            .filter(|character| {
-                character.is_alphanumeric() || Self::ANCHOR_PUNCTUATION.contains(*character)
-            })
-            .map(|character| match character {
-                ' ' => Self::ANCHOR_SEPARATOR,
-                kept => kept,
-            })
-            .collect()
     }
 
     pub fn broken_prelude_links(&self, prelude: &PreludePages) -> Vec<String> {

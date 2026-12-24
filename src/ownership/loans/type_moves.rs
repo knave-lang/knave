@@ -61,7 +61,7 @@ impl<'t> TypeMoves<'t> {
 #[cfg(test)]
 mod tests {
     use super::{PartMoves, PartPlacement, TypeMoves, ValuePart};
-    use crate::core::{BindingId, PrimitiveType};
+    use crate::core::{BindingId, ClosureKind, PrimitiveType};
     use crate::types::{GenericId, Type};
 
     struct TypesFixture {
@@ -72,6 +72,7 @@ mod tests {
 
     impl TypesFixture {
         const LEFT: usize = 0;
+        const RIGHT: usize = 1;
         const PAIR: u32 = 0;
 
         fn new() -> Self {
@@ -83,6 +84,10 @@ mod tests {
                 left,
                 right,
             }
+        }
+
+        fn making(result: &Type) -> Type {
+            Type::Function(ClosureKind::Fn, Vec::new(), Box::new(result.clone()))
         }
 
         fn left_half() -> ValuePart {
@@ -121,5 +126,29 @@ mod tests {
         let moves = TypeMoves::new(&number, &types.pair);
         assert_eq!(moves.to_a_possible_part(), PartMoves::spread());
         assert!(moves.to_a_shared_part().lose_everything());
+    }
+
+    #[test]
+    fn a_half_may_be_anywhere_in_a_function_that_names_it() {
+        let types = TypesFixture::new();
+        let right_half = ValuePart::WHOLE.at(TypesFixture::RIGHT);
+        let beside = Type::Named(
+            BindingId::from_index(TypesFixture::PAIR),
+            vec![types.left.clone(), TypesFixture::making(&types.left)],
+        );
+        let moves = TypeMoves::new(&types.left, &beside).to_a_possible_part();
+        let each = vec![
+            PartPlacement::moving(ValuePart::WHOLE, TypesFixture::left_half()),
+            PartPlacement::spread(ValuePart::WHOLE, right_half),
+        ];
+        assert_eq!(moves, PartMoves::from(each));
+    }
+
+    #[test]
+    fn a_function_that_does_not_name_a_half_never_holds_it() {
+        let types = TypesFixture::new();
+        let function = TypesFixture::making(&types.right);
+        let moves = TypeMoves::new(&types.left, &function).to_a_possible_part();
+        assert!(moves.lose_everything());
     }
 }

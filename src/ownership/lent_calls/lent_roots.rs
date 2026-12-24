@@ -62,3 +62,26 @@ impl<'c, 'p> LentRoots<'c, 'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::LentRoots;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::result_ties::ResultTies;
+
+    #[test]
+    fn an_owned_local_owns_what_it_lends() {
+        let source = LambdaSource::new(
+            "(defn main ()\n  (local kept (vec 1))\n  (local own (clone kept))\n  (local lent (ref own))\n  (println (len lent)))",
+        );
+        let ties = ResultTies::new(source.program());
+        let definition = (source.program().modules.iter())
+            .filter(|module| module.id == source.program().entry)
+            .find_map(|module| module.definitions.first())
+            .expect("the source defines `main`");
+        let owners = LentRoots::within(definition, &ties).owners_of(source.bound("lent"));
+        assert_eq!(source.names(&owners), FxHashSet::from_iter(["own"]));
+    }
+}

@@ -1,0 +1,17 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defn larger (left right)
+  (if (> left right) left right))
+
+(defn aliased ((kept (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (larger (:name shown) (:name shown))))
+  (local chosen (choose kept))
+  chosen)
+
+(defn main ()
+  (local kept (->card :name (str "Goblin Lackey") :year 1998))
+  (println (aliased (ref kept))))

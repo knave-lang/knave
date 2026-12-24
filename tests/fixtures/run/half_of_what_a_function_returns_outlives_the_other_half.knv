@@ -207,6 +207,19 @@
     (push! kept (first (at rows 0))))
   (println (len kept)))
 
+(defn store-in-rows-of-a-field (card)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        lists (->sides :left (vec) :right 1))
+    (add-row! (:left lists)
+              (ref card)
+              (ref years))
+    (push! (:left lists)
+           (pair (ref card) (ref years)))
+    (push! kept
+           (first (at (:left lists) 0))))
+  (println (len kept)))
+
 (defn main ()
   (local card (->card :name (str "Goblin Lackey")))
   (local rival (->card :name (str "Mogg Fanatic")))
@@ -221,4 +234,5 @@
   (println (:name (return-a-half card))
            (:name (return-from-a-vector card)))
   (store-behind-a-reference card)
-  (store-in-rows-first card))
+  (store-in-rows-first card)
+  (store-in-rows-of-a-field card))

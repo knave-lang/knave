@@ -181,17 +181,20 @@ impl<'w> CargoCompiler<'w> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(shared) = &self.shared_target {
-            self.keep_program_data_apart(&mut command, shared);
+            Self::build_in_shared_target(&mut command, shared);
+            self.keep_program_data_apart(&mut command);
         }
         self.watched(&mut command)
             .map_err(|error| Self::environment(Self::CARGO_USE, &error))
     }
 
-    fn keep_program_data_apart(&self, command: &mut Command, shared: &SharedTarget) {
+    fn build_in_shared_target(command: &mut Command, shared: &SharedTarget) {
+        command.env(Self::TARGET_VARIABLE, shared.root());
+    }
+
+    fn keep_program_data_apart(&self, command: &mut Command) {
         let user_choice = env::var_os(Self::INCREMENTAL_VARIABLE);
-        command
-            .args(self.plan.incremental_flags(user_choice.as_deref()))
-            .env(Self::TARGET_VARIABLE, shared.root());
+        command.args(self.plan.incremental_flags(user_choice.as_deref()));
     }
 
     fn watched(&self, command: &mut Command) -> io::Result<Output> {

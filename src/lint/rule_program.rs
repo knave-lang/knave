@@ -69,7 +69,7 @@ mod tests {
 
     use super::RuleProgram;
     use crate::core::{BindingArena, BindingId, Builtin, Expr};
-    use crate::expand::RuleGlobal;
+    use crate::expand::{RuleEntry, RuleGlobal};
     use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
@@ -121,7 +121,10 @@ mod tests {
 
         fn check(&self) -> Value {
             self.host()
-                .global_value(self.rules.entries().check(), self.definition())
+                .global_value(
+                    self.rules.entries().binding(RuleEntry::Check),
+                    self.definition(),
+                )
                 .expect("the entry evaluates")
         }
 
@@ -178,7 +181,7 @@ mod tests {
                 sources: self.source.sources(),
             };
             RuleHost::new(&self.rules, facts)
-                .rule_names(self.source.span_of("(def one 1)"))
+                .listed_names(RuleEntry::Names, self.source.span_of("(def one 1)"))
                 .expect("the rule names evaluate")
         }
     }
@@ -187,14 +190,14 @@ mod tests {
     fn a_rule_program_decodes_no_definition_until_a_rule_reads_one() {
         let rules = RuleProgram::of_built_prelude();
         assert!(rules.decoded.borrow().is_empty());
-        RuleProgramFixture::definition(&rules, rules.entries().check());
+        RuleProgramFixture::definition(&rules, rules.entries().binding(RuleEntry::Check));
         assert_eq!(rules.decoded.borrow().len(), 1);
     }
 
     #[test]
     fn two_reads_of_a_rule_definition_share_one_decoded_value() {
         let rules = RuleProgram::of_built_prelude();
-        let check = rules.entries().check();
+        let check = rules.entries().binding(RuleEntry::Check);
         let first = RuleProgramFixture::definition(&rules, check);
         let second = RuleProgramFixture::definition(&rules, check);
         assert!(Rc::ptr_eq(&first, &second));

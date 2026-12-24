@@ -13,7 +13,7 @@ use super::rule_target::RuleTarget;
 use super::test_only_exports::TestOnlyExports;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::expand::Program;
+use crate::expand::{Program, RuleEntry};
 use crate::interpret::{StepBudget, Warnings};
 use crate::source::{SourceMap, Span};
 
@@ -151,7 +151,7 @@ impl<'p> Linter<'p> {
         target: &RuleTarget,
     ) -> Result<Vec<String>, Diagnostic> {
         let mut skipped = Vec::new();
-        for rule in host.rule_names(target.span())? {
+        for rule in host.listed_names(RuleEntry::Names, target.span())? {
             let call = target.call(rule.clone(), rules.entries(), self.step_limit);
             match host.check_rule(call) {
                 Ok(()) => {}

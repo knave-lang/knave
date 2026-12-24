@@ -139,7 +139,7 @@ where
         let function = self.context.binding_name(slot.function);
         diagnostic
             .with_note(LiteralDefaultProblems::note(default, &function))
-            .with_help(LiteralDefaultProblems::help(default, &function))
+            .with_help(LiteralDefaultProblems::help(&function))
     }
 
     fn request_parameter_call_label(

@@ -1,0 +1,22 @@
+mod add;
+mod build;
+mod check;
+#[path = "../support/child_input.rs"]
+mod child_input;
+mod doc;
+mod emit;
+mod eval;
+mod every_command;
+mod expand;
+mod fmt;
+mod heavy_run_guard;
+mod lint;
+mod new;
+mod remove;
+mod repl;
+mod run;
+mod support;
+mod task;
+mod test;
+mod types;
+mod upgrade;

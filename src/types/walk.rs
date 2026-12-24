@@ -240,6 +240,28 @@ impl TypedControl {
                 .collect(),
         }
     }
+
+    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Match(matched) => {
+                let arms = matched.reachable_arms();
+                arms.filter_map(|arm| arm.body.tail()).collect()
+            }
+            _ => self.results(),
+        }
+    }
+
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
+    }
 }
 
 impl TypedStructExpr {
@@ -324,30 +346,6 @@ impl TypedMatch {
     }
 }
 
-impl TypedControl {
-    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Match(matched) => {
-                let arms = matched.reachable_arms();
-                arms.filter_map(|arm| arm.body.tail()).collect()
-            }
-            _ => self.results(),
-        }
-    }
-
-    pub fn results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => matched
-                .arms
-                .iter()
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
-        }
-    }
-}
-
 impl TypedBlock {
     pub fn let_bindings(&self) -> LetBindings<'_> {
         LetBindings::in_block(self)
@@ -421,5 +419,42 @@ impl TypedBlock {
 impl Parameterized for TypedLambda {
     fn parameter_bindings(&self) -> impl Iterator<Item = BindingId> + Clone + '_ {
         self.params.iter().map(|param| param.binding)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct TryFixture {
+        typed: TypedProgramFixture,
+    }
+
+    impl TryFixture {
+        const SOURCE: &str = "
+            (type next-of (fn ((option i64)) (option i64)))
+            (defn next-of (found) (some (+ (try found) 1)))
+            (type outer (fn () (option i64)))
+            (defn outer ()
+              (local (step (fn ((option i64)) (option i64)))
+                (fn (found) (some (+ (try found) 1))))
+              (step (some 1)))";
+
+        fn new() -> Self {
+            Self {
+                typed: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn body_contains_try(&self, function: &str) -> bool {
+            self.typed.lambda(function).body.contains_try()
+        }
+    }
+
+    #[test]
+    fn a_try_inside_a_nested_closure_leaves_the_enclosing_body_without_one() {
+        let fixture = TryFixture::new();
+        assert!(fixture.body_contains_try("next-of"));
+        assert!(!fixture.body_contains_try("outer"));
     }
 }

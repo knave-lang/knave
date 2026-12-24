@@ -1,10 +1,11 @@
 use super::{
-    BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
-    ReportedErrors, TypeFitting, UnknownResolution,
+    BoxedTypes, FunctionValueWrappers, FunctionValues, LiteralDefaultNotes, LocalScope,
+    ReferenceLayers, ReportedErrors, TypeFitting, UnknownResolution,
 };
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
 use crate::types::passing::ParameterSlot;
 use crate::types::ty::Type;
@@ -130,6 +131,20 @@ where
             .iter()
             .any(|parameter| self.contains_box_object(parameter))
             || self.contains_box_object(result)
+    }
+}
+
+impl<C: FormContext> FunctionValues for C {
+    fn contains_box_object(&mut self, ty: &Type) -> bool {
+        FunctionValueWrapping::new(self).contains_box_object(ty)
+    }
+
+    fn wrap_function_value(
+        &mut self,
+        parameter: &Type,
+        value: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        FunctionValueWrapping::new(self).wrap_function_value(parameter, value)
     }
 }
 

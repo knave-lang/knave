@@ -1,5 +1,5 @@
 use super::function_frame::FunctionFrame;
-use super::inferred_span::InferredSpan;
+use super::inferred_span::{InferredSpan, InferredSpanHolder};
 use super::locals::Locals;
 use crate::source::Span;
 
@@ -40,8 +40,8 @@ impl BodyScope {
     }
 }
 
-impl AsMut<InferredSpan> for BodyScope {
-    fn as_mut(&mut self) -> &mut InferredSpan {
+impl InferredSpanHolder for BodyScope {
+    fn inferred_span_mut(&mut self) -> &mut InferredSpan {
         &mut self.inferring
     }
 }

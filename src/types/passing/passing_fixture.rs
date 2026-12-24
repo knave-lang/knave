@@ -28,6 +28,7 @@ use crate::types::reference_depth::ReferenceDepth;
 use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
+use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::{LiteralKind, Unifier};
@@ -89,6 +90,11 @@ impl PassingFixture {
     ) -> PatternTyping<'f> {
         let (tables, unifier, _) = self.split();
         PatternTyping::new(tables, unifier, locals)
+    }
+
+    pub(in crate::types) fn try_conversion(&mut self) -> TryConversion<'_> {
+        let (tables, unifier, deferred) = self.split();
+        TryConversion::new(tables, unifier, deferred)
     }
 
     pub(in crate::types) fn binding(&self, name: &str) -> BindingId {

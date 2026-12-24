@@ -1,4 +1,7 @@
+mod build_folders;
 mod heavy_run;
+mod heavy_test_guard;
+mod language_rules;
 mod support;
 
 use std::collections::BTreeSet;
@@ -20,19 +23,14 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes,
-    SkillPage, StageOutcome, StageRun, StageTestSource,
+    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ReadBackAgreement, ReferenceIndex,
+    ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome, StageRun,
+    StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
 const REFERENCE_PAGE_OF_UNCLOSED_EXAMPLE: &str =
     "# Sample\n\n```knave\n(defn main () (println 1))\n\n```text\n1\n```\n";
-const REFERENCE_PAGE_OF_TWO_HEADINGS: &str =
-    "# Sample\n\n## Change a binding with `set!`\n\n### What may sit below its use\n";
-const GUIDE_LINKING_TWO_HEADINGS: &str = "See [set!](reference/sample.md#change-a-binding-with-set), [order](reference/sample.md#what-may-sit-below-its-use) and [the page](reference/sample.md).\n";
-const GUIDE_LINKING_RENAMED_HEADING: &str =
-    "See [set!](reference/sample.md#change-a-name-with-set) and [x](reference/missing.md).\n";
 const REFERENCE_PAGE_OF_OTHER_OUTPUT: &str =
     "# Sample\n\n```knave\n(defn main () (println 1))\n```\n\n```text\n2\n```\n";
 const REFERENCE_PAGE_WITHOUT_OUTPUT: &str =
@@ -1141,36 +1139,6 @@ fn reference_example_without_a_closing_fence_names_the_example() {
     assert_eq!(page.mislaid_examples(), vec![unclosed]);
 }
 
-#[test]
-fn reference_links_from_the_language_guide_name_a_heading() {
-    let broken = GuideLinks::written().broken(&ReferencePage::written());
-    assert!(broken.is_empty(), "{}", broken.join("\n"));
-}
-
-#[test]
-fn reference_link_from_the_guide_resolves_to_each_heading_level() {
-    let pages = [ReferencePage::new("sample", REFERENCE_PAGE_OF_TWO_HEADINGS)];
-    assert!(
-        GuideLinks::new(GUIDE_LINKING_TWO_HEADINGS)
-            .broken(&pages)
-            .is_empty()
-    );
-}
-
-#[test]
-fn reference_link_from_the_guide_to_a_renamed_heading_names_the_link() {
-    let pages = [ReferencePage::new("sample", REFERENCE_PAGE_OF_TWO_HEADINGS)];
-    assert_eq!(
-        GuideLinks::new(GUIDE_LINKING_RENAMED_HEADING).broken(&pages),
-        vec![
-            "docs/language.md links to `sample.md#change-a-name-with-set`, which names no heading \
-             of a reference page",
-            "docs/language.md links to `missing.md`, which names no heading of a reference page",
-        ]
-    );
-}
-
-const SMALL_CHECK_FIXTURE_BY_WILDCARD: &str = "**/malformed_enum.kn?";
 const SMALL_CHECK_FIXTURE_BY_NAME: &str = "**/malformed_enum.knv";
 const NO_FIXTURE_BY_NAME: &str = "**/no_such_fixture.knv";
 
@@ -1354,57 +1322,4 @@ fn a_heavy_fixture_filter_with_a_naming_glob_is_light() {
     let arguments = TestArguments::of(["check_fixtures".to_string(), "--exact".to_string()]);
     let glob = FixtureGlob::of(Some(SMALL_CHECK_FIXTURE_BY_NAME.to_string()));
     assert!(StageRun::of(arguments, glob).narrows());
-}
-
-#[test]
-fn a_local_heavy_stage_test_stops_before_any_fixture_with_the_refusal() {
-    let output = HeavyRunProbe::of_test("check_fixtures").output();
-    let errors = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.status.success(), "{errors}");
-    assert_eq!(errors.matches(HeavyTestRun::REFUSAL).count(), 1, "{errors}");
-}
-
-#[test]
-fn the_owner_override_probe_prints_one_notice() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
-        .on_owner_override()
-        .narrowed_by(SMALL_CHECK_FIXTURE_BY_WILDCARD)
-        .output();
-    let errors = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{errors}");
-    assert_eq!(
-        errors.matches(&HeavyTestRun::override_notice()).count(),
-        1,
-        "{errors}"
-    );
-}
-
-#[test]
-fn a_local_heavy_stage_test_narrowed_to_named_fixtures_runs_and_counts_them() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
-        .narrowed_by(SMALL_CHECK_FIXTURE_BY_NAME)
-        .output();
-    let errors = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{errors}");
-    assert!(
-        !errors.contains(&HeavyTestRun::override_notice()),
-        "{errors}"
-    );
-    assert!(
-        errors.contains("INSTA_GLOB_FILTER kept 1 fixtures in check_fixtures"),
-        "{errors}"
-    );
-}
-
-#[test]
-fn a_named_glob_that_keeps_no_fixture_fails_the_stage_run() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
-        .narrowed_by(NO_FIXTURE_BY_NAME)
-        .output();
-    let report = String::from_utf8_lossy(&output.stdout);
-    assert!(!output.status.success(), "{report}");
-    assert!(
-        report.contains("INSTA_GLOB_FILTER keeps no fixture"),
-        "{report}"
-    );
 }

@@ -1,3 +1,4 @@
+mod access;
 mod admissible;
 mod admissible_types;
 mod argument_adoption;
@@ -38,6 +39,8 @@ mod clone_rules;
 mod closure_annotations;
 mod closure_facts;
 mod collected_facts;
+#[cfg(test)]
+mod collected_program_fixture;
 mod collection;
 mod collection_assumption;
 mod collection_call;
@@ -130,12 +133,10 @@ mod implementation_collector;
 mod implementation_verdict;
 mod implementor_list;
 mod index_checks;
-mod infer;
 mod inferred_at;
 mod inferred_read;
 mod inferred_span;
 mod inferred_text;
-mod inferring_checker;
 mod inherited_refusals;
 mod inline_scheme;
 mod inline_schemes;
@@ -378,6 +379,7 @@ mod written_type_facts;
 #[cfg(test)]
 mod written_type_fixture;
 mod written_type_lowering;
+mod written_type_owners;
 mod written_type_records;
 mod written_type_variables;
 

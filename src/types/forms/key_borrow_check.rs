@@ -2,11 +2,14 @@ use super::key_match::KeyMatch;
 use super::key_match_trial::KeyMatchTrial;
 use super::open_query_types::OpenQueryTypes;
 use super::{
-    DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, ProgramRustTypeLookups,
-    TraitSatisfaction, TypeUnification, UnificationTrials, UnknownResolution, Unknowns,
+    DeferredKeyBorrows, KeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns,
+    ProgramRustTypeLookups, TraitSatisfaction, TypeUnification, UnificationTrials,
+    UnknownResolution, Unknowns,
 };
 use crate::core::BorrowTrait;
 use crate::source::Span;
+use crate::types::access::FormContext;
+use crate::types::collection::Collection;
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::ty::{Bound, Type};
 
@@ -188,5 +191,15 @@ where
         let bound = self.borrow_of(&query);
         self.context
             .report_missing_trait(&bound, &borrow.key, borrow.span);
+    }
+}
+
+impl<C: FormContext> KeyBorrows for C {
+    fn require_key_borrow(&mut self, map: &Collection, argument: &Type, span: Span) {
+        KeyBorrowCheck::new(self).check(&KeyBorrow {
+            key: map.key().clone(),
+            argument: argument.clone(),
+            span,
+        });
     }
 }

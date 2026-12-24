@@ -363,7 +363,7 @@ mod tests {
     fn this_repository_defines_each_of_its_limits_once() {
         let limits = LimitConstants::read(WorkspaceFixture::repository_root())
             .expect("the repository reads");
-        assert_eq!(limits.count(), 13);
+        assert_eq!(limits.count(), 17);
         assert_eq!(limits.repeated(), []);
     }
 }

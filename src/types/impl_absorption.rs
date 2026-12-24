@@ -160,4 +160,12 @@ mod tests {
             .collect();
         assert_eq!(finished, vec![false, true]);
     }
+
+    #[test]
+    fn every_impl_of_the_program_is_listed() {
+        let fixture = AbsorptionFixture::new();
+        let impls = fixture.declarations.traits().impls().len();
+        assert!(impls > 0);
+        assert_eq!(fixture.absorption().every_impl().len(), impls);
+    }
 }

@@ -12,6 +12,7 @@ use super::site_copies::SiteCopies;
 use super::site_readings::SiteReadings;
 use crate::core::BindingId;
 use crate::types::pinning::InstantiationReport;
+use crate::types::pipelines::Pipelines;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedDefinition, TypedProgram};
@@ -96,6 +97,7 @@ impl<'p> CopyPlanner<'p> {
         let mut followed = SiteCopies::default();
         let mut readings = SiteReadings::default();
         let copies = self.program.ownership.field_copies.copied();
+        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
         for used in CopySites::of(&caller.definition.value) {
             let function = copies.reader_of(used.function);
             if !self.readers.contains_key(&function) {
@@ -110,7 +112,11 @@ impl<'p> CopyPlanner<'p> {
             let reader = self.reader(function);
             let taken =
                 (self.taken_at(&site, readings.next(&site))).or_else(|| reader.key_at(&passed));
-            let pins = SitePins::of(reader.pins_at(&passed), &varies);
+            let pins = SitePins::of(
+                reader.pins_at(&passed),
+                |passed| pipelines.may_hold_a_closure(passed),
+                &varies,
+            );
             if let Some(key) = &taken {
                 self.add(key.clone(), pins.settled);
             }

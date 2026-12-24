@@ -55,11 +55,18 @@ impl CopyPins {
 impl SitePins {
     pub(super) fn of(
         passed: FxHashMap<GenericId, Type>,
+        stays_open: impl Fn(&Type) -> bool,
         varies: impl Fn(GenericId) -> bool,
     ) -> Self {
         let sited = passed.len();
         let settled: FxHashMap<GenericId, SitedType> = (passed.into_iter())
-            .filter_map(|(generic, passed)| Some((generic, SitedType::of(passed, &varies)?)))
+            .filter_map(|(generic, passed)| {
+                let sited = match stays_open(&passed) {
+                    true => SitedType::Differing,
+                    false => SitedType::of(passed, &varies)?,
+                };
+                Some((generic, sited))
+            })
             .collect();
         Self {
             waits: settled.len() < sited,

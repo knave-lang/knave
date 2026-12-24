@@ -18,15 +18,15 @@ impl LibraryProject {
             .with_file("src/lib.knv", library)
     }
 
-    pub fn build_directory(root: &Path, project: &str) -> PathBuf {
+    fn build_directory(root: &Path, project: &str) -> PathBuf {
         root.join("target").join(Language::NAME).join(project)
     }
 
-    pub fn file_stem(project: &str) -> String {
+    fn file_stem(project: &str) -> String {
         format!("lib{}", project.replace('-', "_"))
     }
 
-    pub fn crate_directory(root: &Path, project: &str) -> PathBuf {
+    fn crate_directory(root: &Path, project: &str) -> PathBuf {
         Self::build_directory(root, project).join(Self::file_stem(project))
     }
 

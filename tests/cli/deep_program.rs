@@ -7,7 +7,7 @@ pub struct DeepProgram;
 impl DeepProgram {
     const FILE: &str = "deep.knv";
 
-    pub fn nested(prefix: &str, open: &str, innermost: &str, close: &str, suffix: &str) -> String {
+    fn nested(prefix: &str, open: &str, innermost: &str, close: &str, suffix: &str) -> String {
         format!(
             "{prefix}{}{innermost}{}{suffix}",
             open.repeat(DEEP_NESTING),

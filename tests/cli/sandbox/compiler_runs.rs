@@ -43,7 +43,7 @@ impl Sandbox {
         Self::reading(&mut command, input)
     }
 
-    pub fn reading(command: &mut Command, input: impl AsRef<[u8]>) -> Outcome {
+    fn reading(command: &mut Command, input: impl AsRef<[u8]>) -> Outcome {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

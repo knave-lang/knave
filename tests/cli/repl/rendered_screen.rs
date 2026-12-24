@@ -5,7 +5,7 @@ pub struct RenderedScreen {
 }
 
 impl RenderedScreen {
-    pub const ESCAPE: char = '\u{1b}';
+    const ESCAPE: char = '\u{1b}';
 
     pub fn of(session: &str) -> String {
         let mut screen = Self {
@@ -20,7 +20,7 @@ impl RenderedScreen {
         screen.text()
     }
 
-    pub fn apply(&mut self, character: char, rest: &mut std::str::Chars) {
+    fn apply(&mut self, character: char, rest: &mut std::str::Chars) {
         match character {
             Self::ESCAPE => self.apply_sequence(rest),
             '\r' => self.column = 0,
@@ -57,7 +57,7 @@ impl RenderedScreen {
         }
     }
 
-    pub fn write(&mut self, character: char) {
+    fn write(&mut self, character: char) {
         let row = &mut self.rows[self.row];
         if row.len() <= self.column {
             row.resize(self.column, ' ');
@@ -68,7 +68,7 @@ impl RenderedScreen {
         self.column += 1;
     }
 
-    pub fn text(&self) -> String {
+    fn text(&self) -> String {
         let rows: Vec<String> = self.rows.iter().map(|row| row.iter().collect()).collect();
         rows.join("\n")
     }

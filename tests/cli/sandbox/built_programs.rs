@@ -18,7 +18,7 @@ impl Sandbox {
         Self::build_directory().join(program)
     }
 
-    pub fn build_directory() -> PathBuf {
+    fn build_directory() -> PathBuf {
         Path::new(Self::BUILD_PARENT).join(Language::NAME)
     }
 

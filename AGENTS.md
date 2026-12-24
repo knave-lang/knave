@@ -46,7 +46,7 @@ This file and the reference files it names are the living reference for working 
 
 - Before you add a feature to the compiler, write the feature as a prelude macro or a prelude function.
 - If the prelude can express a feature, NEVER add a kernel form for it.
-- If you add a kernel form, record why the prelude cannot express it in `docs/language.md`.
+- If you add a kernel form, record why the prelude cannot express it in `docs/language/kernel-forms.md`.
 - The compiler reads, checks, reports and emits. Every other feature belongs in the prelude.
 - NEVER make the compiler depend on how the prelude implements a form. To learn what a macro does, expand it.
 - NEVER restate in Rust a name or a fact that the prelude states, such as a trait's name. Read it from the prelude's bindings.
@@ -243,7 +243,7 @@ cargo test <narrowest test>
 | a CLI command | `--test cli <full test name> -- --exact`, with the test's modules in the name, such as `run::program::run_prints_the_program_output` |
 | every test of `tests/cli/` | the `Heavy tests` workflow with `target=cli` |
 | a diagnostic code | `--test diagnostic_codes --test diagnostic_snapshots` |
-| a page of `docs/reference/` or its checks | `--test stages reference_` |
+| `docs/language.md`, a file of `docs/language/`, a page of `docs/reference/`, or their checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
@@ -287,7 +287,7 @@ cargo test <narrowest test>
 
 | Reference file | Read the file before you |
 | --- | --- |
-| `docs/language.md` | change the language or the Rust it emits |
+| `docs/language.md` | change the language or the Rust it emits. Then read each file whose row in that index covers the change |
 | `docs/diagnostics.md` | add or change an error or a warning |
 | `docs/reference/README.md` | add a page to the language reference |
 | `docs/reference/bindings.md` | change `let`, `set!` or `def`, or what they print |

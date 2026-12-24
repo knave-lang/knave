@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use knave::cli::{FrontEndStack, ReferencePages};
 use knave::core::KernelForm;
@@ -22,8 +22,9 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
     FormatFailures, GuideLinks, HeaderAgreement, LintFixture, NotingProgram, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, ScratchFolder,
-    SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource, TestBinaryProbe,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, RunFolder, SavedPreludeAgreement,
+    ScratchFolder, SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource,
+    TestBinaryProbe,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -547,6 +548,8 @@ fn a_run_report_starts_from_the_shared_outcome() {
 
 const PROGRAMS_BUILT_AT_ONCE: usize = 4;
 const FILES_OF_AN_UNFINISHED_BUILD: usize = 10_000;
+const FILES_THAT_SLOW_A_DELETION: usize = 10_000;
+const LONGER_THAN_A_RUN_TAKES_TO_END: Duration = Duration::from_millis(500);
 
 #[test]
 fn a_program_that_ran_leaves_no_build_folder() {
@@ -594,15 +597,33 @@ fn a_test_may_end_while_its_worker_still_writes_a_build_folder() {
 
 #[test]
 fn a_run_that_ends_before_its_workers_leaves_no_build_folder() {
-    let temporary = ScratchFolder::named("temporary");
     let run =
-        TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_writes_a_build_folder")
-            .with_temporary_directory(temporary.path())
-            .output();
-    let output = String::from_utf8_lossy(&run.stdout);
-    assert!(output.contains("1 passed"), "{output}");
-    let left_behind = fs::read_dir(temporary.path()).expect("the temporary directory is readable");
-    assert_eq!(left_behind.count(), 0);
+        TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_writes_a_build_folder");
+    assert_eq!(run.temporary_files_left_behind(), 0);
+}
+
+#[test]
+fn a_test_may_end_while_its_worker_still_creates_a_build_folder() {
+    let (started, start) = mpsc::channel();
+    thread::spawn(move || {
+        let folder = ScratchFolder::named("recreated");
+        for file in 0..FILES_THAT_SLOW_A_DELETION {
+            fs::write(folder.path().join(file.to_string()), "").expect("the folder is writable");
+        }
+        started.send(()).expect("the test awaits its worker");
+        let first_build = Instant::now();
+        while first_build.elapsed() < LONGER_THAN_A_RUN_TAKES_TO_END {
+            let _ = RunFolder::of_process().kept_during(|| fs::create_dir_all(folder.path()));
+        }
+    });
+    start.recv().expect("the worker creates its folder");
+}
+
+#[test]
+fn a_run_that_ends_during_a_build_leaves_no_build_folder() {
+    let run =
+        TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_creates_a_build_folder");
+    assert_eq!(run.temporary_files_left_behind(), 0);
 }
 
 const SHORT_DEADLINE: Duration = Duration::from_millis(50);

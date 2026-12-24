@@ -1,12 +1,14 @@
 use std::fs;
+use std::mem;
 use std::path::{Path, PathBuf};
 use std::process;
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use knave::language::Language;
 
 pub struct RunFolder {
     path: PathBuf,
+    builds: RwLock<()>,
 }
 
 impl RunFolder {
@@ -21,10 +23,19 @@ impl RunFolder {
         &self.path
     }
 
+    pub fn kept_during<T>(&self, build: impl FnOnce() -> T) -> T {
+        let _running = self
+            .builds
+            .read()
+            .expect("no thread panics while ending the builds");
+        build()
+    }
+
     fn removed_at_exit() -> Self {
         let name = format!("{}-stages-{}", Language::NAME, process::id());
         let folder = Self {
             path: std::env::temp_dir().join(name),
+            builds: RwLock::new(()),
         };
         folder.remove();
         fs::create_dir_all(&folder.path).expect("the temporary directory is writable");
@@ -34,13 +45,19 @@ impl RunFolder {
     }
 
     extern "C" fn remove_of_process() {
-        Self::of_process().remove();
+        let folder = Self::of_process();
+        folder.await_running_builds_and_block_later_ones();
+        folder.remove();
+    }
+
+    fn await_running_builds_and_block_later_ones(&self) {
+        mem::forget(self.builds.write());
     }
 
     fn remove(&self) {
-        let out_of_reach_of_unfinished_builds = self.path.with_extension(Self::ENDED);
-        let _ = fs::remove_dir_all(&out_of_reach_of_unfinished_builds);
-        let _ = fs::rename(&self.path, &out_of_reach_of_unfinished_builds);
-        let _ = fs::remove_dir_all(&out_of_reach_of_unfinished_builds);
+        let out_of_reach_of_unfinished_writers = self.path.with_extension(Self::ENDED);
+        let _ = fs::remove_dir_all(&out_of_reach_of_unfinished_writers);
+        let _ = fs::rename(&self.path, &out_of_reach_of_unfinished_writers);
+        let _ = fs::remove_dir_all(&out_of_reach_of_unfinished_writers);
     }
 }

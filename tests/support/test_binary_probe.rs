@@ -1,7 +1,8 @@
-use std::path::Path;
+use std::fs;
 use std::process::{Command, Output};
 
 use super::fixture_glob::FixtureGlob;
+use super::scratch_folder::ScratchFolder;
 use crate::heavy_run::RunEnvironment;
 
 pub struct TestBinaryProbe {
@@ -32,9 +33,16 @@ impl TestBinaryProbe {
         self
     }
 
-    pub fn with_temporary_directory(mut self, directory: &Path) -> Self {
-        self.command.env(Self::TEMPORARY_DIRECTORY, directory);
-        self
+    pub fn temporary_files_left_behind(mut self) -> usize {
+        let temporary = ScratchFolder::named("temporary");
+        self.command
+            .env(Self::TEMPORARY_DIRECTORY, temporary.path());
+        let run = self.output();
+        let output = String::from_utf8_lossy(&run.stdout);
+        assert!(output.contains("1 passed"), "{output}");
+        fs::read_dir(temporary.path())
+            .expect("the temporary directory is readable")
+            .count()
     }
 
     pub fn output(mut self) -> Output {

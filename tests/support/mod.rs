@@ -69,6 +69,7 @@ pub use read_back_agreement::ReadBackAgreement;
 pub use reference_index::ReferenceIndex;
 pub use reference_page::{PreludePages, ReferencePage};
 pub use reports::FixtureReports;
+pub use run_folder::RunFolder;
 pub use saved_prelude::SavedPreludeAgreement;
 pub use scratch_folder::ScratchFolder;
 pub use shared_outcomes::SharedOutcomes;
@@ -337,12 +338,10 @@ impl Fixture {
         let name = self.module_name();
         let folder = ScratchFolder::named(&format!("{}-{name}", self.stage_name()));
         let binary = folder.path().join(name);
-        match RustCompiler::new(folder.path().to_path_buf(), BuildProfile::Debug).compile(
-            emitted,
-            "fixture",
-            &binary,
-            self.entry_span(),
-        ) {
+        let compiler = RustCompiler::new(folder.path().to_path_buf(), BuildProfile::Debug);
+        let build = RunFolder::of_process()
+            .kept_during(|| compiler.compile(emitted, "fixture", &binary, self.entry_span()));
+        match build {
             Ok(()) => Ok(BuiltProgram::new(folder, binary)),
             Err(BuildError::Program(diagnostics)) => Err(diagnostics),
             Err(BuildError::Environment(message)) => {

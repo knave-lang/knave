@@ -1,9 +1,3 @@
-use std::collections::BTreeSet;
-
-use syn::spanned::Spanned;
-use syn::visit::{self, Visit};
-use syn::{ImplItem, Item, TraitItem};
-
 use std::path::Path;
 
 use crate::census::Census;
@@ -11,14 +5,12 @@ use crate::failure::TaskFailure;
 use crate::production_sources::ProductionSources;
 use crate::ratchet::{Counts, Limit, Measurement, Unit};
 use crate::source_file::SourceFile;
-use crate::test_code::TestCode;
-use crate::test_modules::TestModuleFiles;
+use crate::test_line_counter::TestLineCounter;
 
 pub struct ProductionLineCensus;
 
 impl ProductionLineCensus {
-    const TEST_FILE_LINES: usize = 0;
-    const MAXIMUM_PRODUCTION_LINES: usize = 500;
+    const MAXIMUM_PRODUCTION_LINES: usize = 300;
     pub const LIMIT: Limit = Limit {
         name: "production_lines",
         maximum: Self::MAXIMUM_PRODUCTION_LINES,
@@ -28,28 +20,14 @@ impl ProductionLineCensus {
     };
 
     fn count_lines(sources: &[SourceFile]) -> Counts {
-        let test_files = TestModuleFiles::find(sources);
+        let test_lines = TestLineCounter::new(sources);
         sources
             .iter()
             .map(|source| {
-                let count = if test_files.contains(source) {
-                    Self::TEST_FILE_LINES
-                } else {
-                    Self::count(source)
-                };
+                let count = source.line_count() - test_lines.count(source);
                 (source.relative().to_string(), count)
             })
             .collect()
-    }
-
-    fn count(source: &SourceFile) -> usize {
-        let syntax = source.syntax();
-        if TestCode::marks(&syntax.attrs) {
-            return Self::TEST_FILE_LINES;
-        }
-        let mut test_lines = TestLines::default();
-        test_lines.visit_file(syntax);
-        source.line_count() - test_lines.excluded.len()
     }
 }
 
@@ -60,44 +38,6 @@ impl Census for ProductionLineCensus {
             limit: Self::LIMIT,
             counts: Self::count_lines(&sources),
         }])
-    }
-}
-
-#[derive(Default)]
-struct TestLines {
-    excluded: BTreeSet<usize>,
-}
-
-impl TestLines {
-    fn exclude(&mut self, node: &impl Spanned) {
-        let span = node.span();
-        self.excluded.extend(span.start().line..=span.end().line);
-    }
-}
-
-impl<'ast> Visit<'ast> for TestLines {
-    fn visit_item(&mut self, item: &'ast Item) {
-        if TestCode::marks_item(item) {
-            self.exclude(item);
-        } else {
-            visit::visit_item(self, item);
-        }
-    }
-
-    fn visit_impl_item(&mut self, item: &'ast ImplItem) {
-        if TestCode::marks_tokens(item) {
-            self.exclude(item);
-        } else {
-            visit::visit_impl_item(self, item);
-        }
-    }
-
-    fn visit_trait_item(&mut self, item: &'ast TraitItem) {
-        if TestCode::marks_tokens(item) {
-            self.exclude(item);
-        } else {
-            visit::visit_trait_item(self, item);
-        }
     }
 }
 
@@ -131,8 +71,8 @@ mod tests {
     }
 
     #[test]
-    fn the_production_line_limit_is_500() {
-        assert_eq!(ProductionLineCensus::LIMIT.maximum, 500);
+    fn the_production_line_limit_is_300() {
+        assert_eq!(ProductionLineCensus::LIMIT.maximum, 300);
     }
 
     #[test]

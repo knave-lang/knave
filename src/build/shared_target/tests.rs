@@ -256,21 +256,22 @@ impl SharedTargetFixture {
     }
 
     fn compile(&self, unit: &str, crate_file: &str, data: &str) {
-        let fingerprint = format!(".fingerprint/answer-{unit}");
-        self.write(&format!("{fingerprint}/invoked.timestamp"));
-        self.write(&format!("{fingerprint}/{crate_file}"));
-        self.wait_for_a_later_time();
+        self.start_crate("answer", unit, crate_file);
         self.write(&format!("{data}/dep-graph.bin"));
         self.wait_for_a_later_time();
-        self.write_text(&format!("{fingerprint}/lib-answer"), unit);
+        self.write_text(&format!(".fingerprint/answer-{unit}/lib-answer"), unit);
+        self.wait_for_a_later_time();
+    }
+
+    fn start_crate(&self, package: &str, unit: &str, crate_file: &str) {
+        self.write(&format!(".fingerprint/{package}-{unit}/invoked.timestamp"));
+        self.write(&format!(".fingerprint/{package}-{unit}/{crate_file}"));
         self.wait_for_a_later_time();
     }
 
     fn compile_at_once_with(&self, unit: &str, crate_file: &str, other_data: &str) {
         let (crate_data, _) = other_data.rsplit_once('-').expect("the data has a hash");
-        self.write(&format!(".fingerprint/answer-{unit}/invoked.timestamp"));
-        self.write(&format!(".fingerprint/answer-{unit}/{crate_file}"));
-        self.wait_for_a_later_time();
+        self.start_crate("answer", unit, crate_file);
         for data in [other_data, &format!("{crate_data}-1own")] {
             let (_, hash) = data.rsplit_once('-').expect("the data has a hash");
             self.write(&format!("{data}/s-1/{hash}-object.o"));
@@ -786,9 +787,7 @@ fn a_record_names_the_data_of_a_crate_that_did_not_finish() {
     let fixture = SharedTargetFixture::new("data_unfinished");
     let reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {
-        fixture.write(".fingerprint/answer-cccccccccccccccc/invoked.timestamp");
-        fixture.write(".fingerprint/answer-cccccccccccccccc/dep-lib-answer");
-        fixture.wait_for_a_later_time();
+        fixture.start_crate("answer", "cccccccccccccccc", "dep-lib-answer");
         fixture.write("incremental/answer-0gqmmxg59a61m/dep-graph.bin");
     });
     assert_eq!(
@@ -881,9 +880,7 @@ fn a_crate_that_did_not_finish_takes_no_data_of_a_crate_that_started_later() {
     let fixture = SharedTargetFixture::new("unfinished_then_other");
     let reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {
-        fixture.write(".fingerprint/answer-cccccccccccccccc/invoked.timestamp");
-        fixture.write(".fingerprint/answer-cccccccccccccccc/dep-lib-answer");
-        fixture.wait_for_a_later_time();
+        fixture.start_crate("answer", "cccccccccccccccc", "dep-lib-answer");
         fixture.compile("dddddddddddddddd", "dep-lib-answer", "incremental/answer-1");
     });
     assert_eq!(
@@ -1279,10 +1276,43 @@ fn a_record_names_no_unit_of_another_package_whose_crate_has_the_same_name() {
             "dep-lib-answer",
             SharedTargetFixture::INCREMENTAL_DATA,
         );
-        fixture.write(".fingerprint/shapes-dddddddddddddddd/invoked.timestamp");
-        fixture.write(".fingerprint/shapes-dddddddddddddddd/dep-lib-answer");
-        fixture.wait_for_a_later_time();
+        fixture.start_crate("shapes", "dddddddddddddddd", "dep-lib-answer");
         fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_record_names_no_unit_of_another_crate_of_the_same_package() {
+    let fixture = SharedTargetFixture::new("unhashed_other_crate");
+    let reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    let build_script = "dep-build-script-build-script-build";
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.compile(
+            "cccccccccccccccc",
+            "dep-lib-answer",
+            SharedTargetFixture::INCREMENTAL_DATA,
+        );
+        fixture.start_crate("answer", "dddddddddddddddd", build_script);
+        fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_crate_that_did_not_finish_keeps_its_data_when_a_crate_of_another_name_starts() {
+    let fixture = SharedTargetFixture::new("unfinished_beside_other");
+    let reported = SharedTargetFixture::path_crate(&["cccccccccccccccc"]);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.start_crate("answer", "cccccccccccccccc", "dep-lib-answer");
+        fixture.start_crate("shapes", "dddddddddddddddd", "dep-lib-shapes");
+        fixture.write("incremental/answer-0gqmmxg59a61m/dep-graph.bin");
     });
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),

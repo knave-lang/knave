@@ -1,4 +1,6 @@
 mod agreement;
+mod build_gate;
+mod built_program;
 mod child_input;
 mod example_folder;
 mod example_layout;
@@ -8,26 +10,29 @@ mod fixture_queue;
 mod formatting;
 mod guide_links;
 mod headers;
-mod heavy_run_probe;
 mod held_panic;
 mod lint_fixture;
+mod noting_program;
 mod project_example;
 mod read_back_agreement;
+mod rebuilt_folder;
 mod reference_index;
 mod reference_page;
 mod reports;
+mod run_folder;
 mod saved_prelude;
+mod scratch_folder;
 mod shared_outcomes;
 mod skill_page;
 mod stage_outcome;
 mod stage_run;
 mod stage_test_source;
+mod test_binary_probe;
 
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -39,7 +44,6 @@ use knave::diagnostic::{DiagnosticRenderer, Diagnostics};
 use knave::emit::{EmittedCrate, RustEmitter};
 use knave::expand::{Expander, PreludeState, Program};
 use knave::format::{FormatFailure, FormattedSource};
-use knave::language::Language;
 use knave::modules::ModuleSources;
 use knave::ownership::{
     EnforcedOwnership, LoanFacts, OwnershipGate, TextDecisions, TextReportOwnership,
@@ -51,6 +55,7 @@ use knave::source::{SourceId, SourceMap, Span};
 use knave::types::TypedProgram;
 use rustc_hash::FxHashMap;
 
+use built_program::BuiltProgram;
 use child_input::ChildInput;
 
 pub use agreement::AgreementReport;
@@ -60,18 +65,22 @@ pub use fixture_queue::FixtureQueue;
 pub use formatting::{FormatFailures, ShapeLookup};
 pub use guide_links::GuideLinks;
 pub use headers::HeaderAgreement;
-pub use heavy_run_probe::HeavyRunProbe;
 pub use lint_fixture::LintFixture;
+pub use noting_program::NotingProgram;
 pub use read_back_agreement::ReadBackAgreement;
+pub use rebuilt_folder::RebuiltFolder;
 pub use reference_index::ReferenceIndex;
 pub use reference_page::{PreludePages, ReferencePage};
 pub use reports::FixtureReports;
+pub use run_folder::RunFolder;
 pub use saved_prelude::SavedPreludeAgreement;
+pub use scratch_folder::ScratchFolder;
 pub use shared_outcomes::SharedOutcomes;
 pub use skill_page::SkillPage;
 pub use stage_outcome::StageOutcome;
 pub use stage_run::StageRun;
 pub use stage_test_source::StageTestSource;
+pub use test_binary_probe::TestBinaryProbe;
 
 pub struct Fixture {
     sources: SourceMap,
@@ -301,7 +310,7 @@ impl Fixture {
         match outcome {
             StageOutcome::Reported(report) => report.clone(),
             StageOutcome::Emitted(emitted) => match self.compiled(emitted) {
-                Ok(binary) => self.report_of(&binary),
+                Ok(program) => self.report_of(&program),
                 Err(diagnostics) => self.refusal_report(&diagnostics),
             },
         }
@@ -314,13 +323,13 @@ impl Fixture {
     }
 
     pub fn run_failure(mut self) -> Option<String> {
-        match self.built_binary() {
-            Ok(binary) => self.failure_of(&binary),
+        match self.built_program() {
+            Ok(program) => self.failure_of(&program),
             Err(report) => Some(report),
         }
     }
 
-    fn built_binary(&mut self) -> Result<PathBuf, String> {
+    fn built_program(&mut self) -> Result<BuiltProgram, String> {
         let emitted = self
             .emit()
             .map_err(|diagnostics| self.render(&diagnostics))?;
@@ -328,16 +337,15 @@ impl Fixture {
             .map_err(|diagnostics| self.render(&diagnostics))
     }
 
-    fn compiled(&self, emitted: &EmittedCrate) -> Result<PathBuf, Diagnostics> {
-        let directory = self.build_directory();
-        let binary = directory.join(self.module_name());
-        match RustCompiler::new(directory, BuildProfile::Debug).compile(
-            emitted,
-            "fixture",
-            &binary,
-            self.entry_span(),
-        ) {
-            Ok(()) => Ok(binary),
+    fn compiled(&self, emitted: &EmittedCrate) -> Result<BuiltProgram, Diagnostics> {
+        let name = self.module_name();
+        let folder = ScratchFolder::named(&format!("{}-{name}", self.stage_name()));
+        let binary = folder.path().join(name);
+        let compiler = RustCompiler::new(folder.path().to_path_buf(), BuildProfile::Debug);
+        let build = RunFolder::of_process()
+            .kept_during(|| compiler.compile(emitted, "fixture", &binary, self.entry_span()));
+        match build {
+            Ok(()) => Ok(BuiltProgram::new(folder, binary)),
             Err(BuildError::Program(diagnostics)) => Err(diagnostics),
             Err(BuildError::Environment(message)) => {
                 panic!("the build environment failed: {message}")
@@ -346,22 +354,10 @@ impl Fixture {
         }
     }
 
-    fn failure_of(&self, binary: &Path) -> Option<String> {
-        let output = self.run(binary);
+    fn failure_of(&self, program: &BuiltProgram) -> Option<String> {
+        let output = self.run(program.binary());
         let failed = !output.status.success();
         failed.then(|| String::from_utf8_lossy(&output.stderr).into_owned())
-    }
-
-    fn build_directory(&self) -> PathBuf {
-        static NEXT_BUILD: AtomicUsize = AtomicUsize::new(0);
-        let build = NEXT_BUILD.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "{}-run-{}-{}-{}-{build}",
-            Language::NAME,
-            std::process::id(),
-            self.stage_name(),
-            self.module_name()
-        ))
     }
 
     fn stage_name(&self) -> String {
@@ -402,8 +398,8 @@ impl Fixture {
         Span::new(self.entry, 0..0)
     }
 
-    fn report_of(&self, binary: &Path) -> String {
-        let output = self.run(binary);
+    fn report_of(&self, program: &BuiltProgram) -> String {
+        let output = self.run(program.binary());
         let stdout = String::from_utf8(output.stdout).expect("fixtures print text");
         let stderr = String::from_utf8(output.stderr).expect("fixtures print text");
         if stderr.is_empty() && output.status.success() {

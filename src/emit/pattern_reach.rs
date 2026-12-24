@@ -1,190 +1,62 @@
-use super::owner_rules::OwnerRules;
-use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
-use crate::ownership::UntiedArguments;
-use crate::types::{
-    GenericParam, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedPattern,
-    TypedPatternKind, TypedStructExpr,
-};
+use crate::ownership::{CarriedDefinition, CarriedType};
+use crate::types::{TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
 
 #[derive(Clone, Copy)]
-pub struct PatternReach<'r, 'p> {
-    rules: &'r OwnerRules<'p>,
+pub struct PatternReach<'p> {
+    program: &'p TypedProgram,
 }
 
-struct DeclaredParts<'d> {
-    params: &'d [GenericParam],
-    types: Vec<&'d Type>,
-}
-
-impl DeclaredParts<'_> {
-    fn with_arguments(&self, arguments: &[Type]) -> Vec<Type> {
-        let ids = self.params.iter().map(|parameter| parameter.id);
-        let replacements = ids.zip(arguments.iter().cloned()).collect();
-        (self.types.iter())
-            .map(|declared| declared.substitute(&replacements))
-            .collect()
-    }
-
-    fn as_declared(&self) -> Vec<Type> {
-        self.types.iter().copied().cloned().collect()
-    }
-}
-
-struct LentPart {
-    origin: Type,
-    parts: Vec<Type>,
-}
-
-impl<'r, 'p> PatternReach<'r, 'p> {
-    pub fn new(rules: &'r OwnerRules<'p>) -> Self {
-        Self { rules }
+impl<'p> PatternReach<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
     }
 
     pub fn binders<'b>(
         self,
         pattern: &'b TypedPattern,
-        path: &[&TypedExpr],
-    ) -> Vec<&'b TypedBinder> {
-        self.reached_binders(pattern, path)
-            .unwrap_or_else(|| pattern.binders())
-    }
-
-    fn reached_binders<'b>(
-        self,
-        pattern: &'b TypedPattern,
-        path: &[&TypedExpr],
-    ) -> Option<Vec<&'b TypedBinder>> {
-        let [value, child, ..] = path else {
-            return None;
-        };
-        let (declared, patterns) = self.matched_parts(pattern)?;
-        let LentPart { origin, parts } = self.lent_part(value, child, &declared)?;
-        let untied = UntiedArguments::new(self.rules.program());
-        let binders = patterns.iter().zip(&parts).map(|(pattern, part)| {
-            if *part == origin {
-                self.binders(pattern, &path[1..])
-            } else if untied.may_share_a_borrow(part, &origin) {
-                pattern.binders()
-            } else {
-                Vec::new()
+        carried: CarriedType,
+    ) -> Vec<(&'b TypedBinder, CarriedType)> {
+        match (&pattern.kind, &carried) {
+            (_, CarriedType::Free) => Vec::new(),
+            (TypedPatternKind::Bind(binder), _) => vec![(binder, carried)],
+            (TypedPatternKind::Variant(variant, patterns), CarriedType::Named(_)) => {
+                let definition = CarriedDefinition::of_variant(self.program, *variant);
+                self.part_binders(definition, patterns, &carried)
             }
-        });
-        Some(binders.collect::<Vec<_>>().concat())
-    }
-
-    fn matched_parts<'b>(
-        self,
-        pattern: &'b TypedPattern,
-    ) -> Option<(DeclaredParts<'p>, &'b [TypedPattern])> {
-        match &pattern.kind {
-            TypedPatternKind::Variant(variant, parts) => {
-                Some((self.variant_parts(*variant)?, parts))
+            (TypedPatternKind::Struct(owner, patterns), CarriedType::Named(_)) => {
+                let definition = CarriedDefinition::of_struct(self.program, *owner);
+                self.part_binders(definition, patterns, &carried)
             }
-            TypedPatternKind::Struct(owner, parts) => Some((self.struct_parts(*owner)?, parts)),
-            _ => None,
+            _ => Self::whole_binders(pattern),
         }
     }
 
-    fn variant_parts(self, variant: BindingId) -> Option<DeclaredParts<'p>> {
-        let program = self.rules.program();
-        let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
-            program.bindings.get(variant).kind()
-        else {
-            return None;
-        };
-        let definition = program.declarations.types().enums().get(owner)?;
-        Some(DeclaredParts {
-            params: &definition.params,
-            types: definition.variants[index].payload_types(),
-        })
-    }
-
-    fn struct_parts(self, owner: BindingId) -> Option<DeclaredParts<'p>> {
-        let types = self.rules.program().declarations.types();
-        let definition = types.structs().get(owner)?;
-        Some(DeclaredParts {
-            params: &definition.params,
-            types: definition.fields.iter().map(|(_, ty)| ty).collect(),
-        })
-    }
-
-    fn lent_part(
+    fn part_binders<'b>(
         self,
-        value: &TypedExpr,
-        child: &TypedExpr,
-        declared: &DeclaredParts<'_>,
-    ) -> Option<LentPart> {
-        if let TypedExprKind::Call(callee, arguments) = &value.kind {
-            return self.called_part(callee, Self::argument_of(arguments, child)?, declared);
-        }
-        Some(LentPart {
-            origin: self.built_from(value, child)?,
-            parts: declared.as_declared(),
-        })
+        definition: Option<CarriedDefinition<'_>>,
+        patterns: &'b [TypedPattern],
+        carried: &CarriedType,
+    ) -> Vec<(&'b TypedBinder, CarriedType)> {
+        let fields = definition.map(|definition| definition.fields_of(carried));
+        (patterns.iter().zip(fields.into_iter().flatten()))
+            .flat_map(|(pattern, field)| self.binders(pattern, field))
+            .collect()
     }
 
-    fn built_from(self, value: &TypedExpr, child: &TypedExpr) -> Option<Type> {
-        match &value.kind {
-            TypedExprKind::Variant(variant, values, order) => {
-                let field = order.field_of(Self::position_of(values, child)?);
-                self.payload_type(*variant, field)
-            }
-            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                self.field_type(*owner, fields, child)
-            }
-            _ => None,
-        }
-    }
-
-    fn payload_type(self, variant: BindingId, field: usize) -> Option<Type> {
-        let payload = self.variant_parts(variant)?;
-        payload.types.get(field).copied().cloned()
-    }
-
-    fn field_type(
-        self,
-        owner: BindingId,
-        fields: &[(FieldLabel, TypedExpr)],
-        child: &TypedExpr,
-    ) -> Option<Type> {
-        let (label, _) = (fields.iter()).find(|(_, value)| std::ptr::eq(value, child))?;
-        let types = self.rules.program().declarations.types();
-        types.structs().get(owner)?.field(&label.name).cloned()
-    }
-
-    fn called_part(
-        self,
-        callee: &TypedExpr,
-        position: usize,
-        declared: &DeclaredParts<'_>,
-    ) -> Option<LentPart> {
-        let scheme = self.rules.signatures().part_naming_scheme(callee)?;
-        let result_parts = UntiedArguments::new(self.rules.program()).named_parts(scheme)?;
-        Some(LentPart {
-            origin: scheme.body.parameters()?.get(position)?.clone(),
-            parts: declared.with_arguments(result_parts),
-        })
-    }
-
-    fn argument_of(arguments: &[TypedArgument], child: &TypedExpr) -> Option<usize> {
-        Self::position_of(arguments.iter().map(|argument| &argument.value), child)
-    }
-
-    fn position_of<'e>(
-        values: impl IntoIterator<Item = &'e TypedExpr>,
-        child: &TypedExpr,
-    ) -> Option<usize> {
-        values
-            .into_iter()
-            .position(|value| std::ptr::eq(value, child))
+    fn whole_binders(pattern: &TypedPattern) -> Vec<(&TypedBinder, CarriedType)> {
+        (pattern.binders().into_iter())
+            .map(|binder| (binder, CarriedType::Whole))
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::PatternReach;
+    use crate::emit::carried_step::CarriedStep;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
+    use crate::ownership::CarriedType;
     use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedMatch};
 
     struct PatternFixture {
@@ -242,10 +114,13 @@ mod tests {
             let path = fixture.path_to(&matched.value);
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, local);
-            PatternReach::new(&rules)
-                .binders(&matched.arms[0].pattern, &path)
+            let carried = (path.windows(2).rev()).fold(CarriedType::Whole, |carried, step| {
+                CarriedStep::new(&rules).into_parent(step[0], step[1], carried)
+            });
+            PatternReach::new(program.program())
+                .binders(&matched.arms[0].pattern, carried)
                 .into_iter()
-                .map(|binder| {
+                .map(|(binder, _)| {
                     program
                         .program()
                         .bindings

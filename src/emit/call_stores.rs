@@ -1,6 +1,8 @@
+use super::carried_step::CarriedStep;
 use super::owner_rules::OwnerRules;
 use super::store_target::StoreTarget;
 use crate::core::BindingId;
+use crate::ownership::CarriedType;
 use crate::types::owners::MentionedLocals;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -16,14 +18,23 @@ impl<'r, 'p> CallStores<'r, 'p> {
         Self { rules }
     }
 
-    pub fn targets_of<'e>(self, call: PassedCall<'e>, position: usize) -> Vec<StoreTarget<'e>> {
+    pub fn targets_of<'e>(
+        self,
+        call: PassedCall<'e>,
+        position: usize,
+        carried: CarriedType,
+    ) -> Vec<StoreTarget<'e>> {
         let PassedCall { callee, arguments } = call;
-        let binds_its_arguments = TypedLambda::inlinable_literal(callee).is_some();
-        if binds_its_arguments || self.rules.signatures().is_untied(callee, position) {
+        if TypedLambda::inlinable_literal(callee).is_some() {
             return Vec::new();
         }
+        let signature = self.rules.signatures().of(callee);
+        let passed = CarriedStep::passed(arguments[position].borrow, carried);
+        let may_store = |other: usize| {
+            (signature.as_ref()).is_none_or(|known| known.may_store(position, &passed, other))
+        };
         let others = (arguments.iter().enumerate())
-            .filter(|(other, _)| *other != position)
+            .filter(|(other, _)| *other != position && may_store(*other))
             .flat_map(|(_, argument)| self.changed_locals(argument));
         self.changed_callee(callee)
             .into_iter()
@@ -69,6 +80,7 @@ mod tests {
     use super::{CallStores, StoreTarget};
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
+    use crate::ownership::CarriedType;
     use crate::types::PassedCall;
 
     struct StoreFixture;
@@ -111,7 +123,7 @@ mod tests {
             let rules = OwnerRules::new(program.program(), &plan, definition);
             let value = program.last_let_value("build");
             let call = PassedCall::of(value).expect("the last local's value is a call");
-            (CallStores::new(&rules).targets_of(call, call.arguments.len() - 1))
+            (CallStores::new(&rules).targets_of(call, call.arguments.len() - 1, CarriedType::Whole))
                 .into_iter()
                 .map(|target| match target {
                     StoreTarget::Local(local, _) => {

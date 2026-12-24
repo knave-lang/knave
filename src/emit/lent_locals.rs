@@ -4,7 +4,8 @@ use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+    LentPlaces, PassedCall, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedStructExpr,
 };
 
 pub struct LentLocals {
@@ -61,6 +62,15 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
         }
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
+                if !LentPlaces::new(self.rules.program()).lends_field(
+                    &owner.ty,
+                    &label.name,
+                    &expr.ty,
+                ) =>
+            {
+                self.flow(owner)
+            }
             _ if let Some(call) = PassedCall::of(expr) => self.flow_from_call(call),
             _ => LendingExpression::new(expr)
                 .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),

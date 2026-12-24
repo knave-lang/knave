@@ -21,7 +21,7 @@ impl RustType {
     pub const VECTOR_TEMPLATE: &'static str = "Vec<{0}>";
     pub const BOX_TEMPLATE: &'static str = "Box<{0}>";
     pub const ITERATOR_TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
-    const PAIR_TEMPLATE: &'static str = "({0}, {1})";
+    pub const PAIR_TEMPLATE: &'static str = "({0}, {1})";
     const UNINHABITED_TEMPLATE: &'static str = "std::convert::Infallible";
     const OPAQUE_PREFIX: &'static str = "impl ";
 

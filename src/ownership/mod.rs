@@ -17,6 +17,7 @@ mod captured_part;
 mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
+mod carried;
 mod changed_locals;
 mod changed_places;
 mod changes;
@@ -170,7 +171,6 @@ mod typed_part;
 mod uncoerced_parameters;
 mod undivided_value;
 mod undivided_values;
-mod untied_arguments;
 mod update_bases;
 mod update_fix;
 mod update_move;
@@ -238,6 +238,7 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 
+pub use carried::{CalledSignature, CarriedDefinition, CarriedType};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
@@ -254,7 +255,6 @@ pub use signatures::{
 };
 pub use text::TextDecisions;
 use text::TextRewrite;
-pub use untied_arguments::UntiedArguments;
 pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 

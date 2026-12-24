@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_function_that_stores_another_borrow_releases_the_lock.knv
+---
+7
+lettexttrue
+7
+localtexttrue
+7
+matchtext1true
+7
+looptexttrue
+7
+closuretexttrue
+5
+stored1false1

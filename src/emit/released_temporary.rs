@@ -1,15 +1,16 @@
 use super::borrow_step::BorrowStep;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
+use super::extended_owner::ExtendedOwner;
 use super::owner_rules::OwnerRules;
 use super::stored_borrow::StoredBorrow;
-use crate::ownership::PromotedConstants;
+use crate::ownership::{CarriedType, PromotedConstants};
 use crate::types::{BorrowedIndex, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
 pub struct ReleasedTemporary<'r, 'p> {
     rules: &'r OwnerRules<'p>,
-    names: BoundNames<'r>,
+    names: BoundNames<'r, 'p>,
     spared: SparedTemporaries,
 }
 
@@ -20,7 +21,7 @@ enum SparedTemporaries {
 }
 
 impl<'r, 'p> ReleasedTemporary<'r, 'p> {
-    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r>) -> Self {
+    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         Self {
             rules,
             names,
@@ -52,7 +53,9 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn outlasts_its_borrow(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
-        self.is_constant(temporary) || self.is_an_item_lent_in_place(temporary, path)
+        self.is_constant(temporary)
+            || self.is_an_item_lent_in_place(temporary, path)
+            || ExtendedOwner::new(self.rules).ends(path)
     }
 
     fn is_an_item_lent_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -85,17 +88,18 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
 
     fn borrow_ends_along(self, path: &[&TypedExpr]) -> bool {
         let stored = StoredBorrow::new(self.rules, self.names);
+        let mut carried = CarriedType::Free;
         for start in (0..path.len() - 1).rev() {
-            if stored.outlasts_its_statement(path, start) {
+            if stored.outlasts_its_statement(path, start, &carried) {
                 return false;
             }
-            match BorrowStep::along(self.rules, &path[start..]) {
-                BorrowStep::Carries => {}
+            match BorrowStep::along(self.rules, &path[start..], carried) {
+                BorrowStep::Carries(into_parent) => carried = into_parent,
                 BorrowStep::Ends => return true,
                 BorrowStep::Escapes => return false,
             }
         }
-        self.names.end_their_borrows(self.rules, path)
+        self.names.end_their_borrows(self.rules, carried)
     }
 }
 
@@ -259,10 +263,15 @@ mod tests {
             self.releases_for(function, &self.path_to(value, temporary), names)
         }
 
-        fn releases_for(&self, function: &str, path: &[&TypedExpr], names: BoundNames<'_>) -> bool {
-            let plan = self.program.plan();
+        fn releases_for<'a>(
+            &'a self,
+            function: &str,
+            path: &[&TypedExpr],
+            names: BoundNames<'a, 'a>,
+        ) -> bool {
+            let plan = Box::leak(Box::new(self.program.plan()));
             let definition = self.program.definition(function);
-            let rules = OwnerRules::new(self.program.program(), &plan, definition);
+            let rules = OwnerRules::new(self.program.program(), plan, definition);
             ReleasedTemporary::new(&rules, names).is_last_of(path)
         }
 
@@ -272,10 +281,15 @@ mod tests {
             &lambda.expect("the callee is a literal").params[0]
         }
 
-        fn releases_value(&self, function: &str, temporary: &str, names: BoundNames<'_>) -> bool {
+        fn releases_value<'a>(
+            &'a self,
+            function: &str,
+            temporary: &str,
+            names: BoundNames<'a, 'a>,
+        ) -> bool {
             let call = self.program.last_let_value("used-argument");
-            let plan = self.program.plan();
-            let rules = OwnerRules::new(self.program.program(), &plan, call);
+            let plan = Box::leak(Box::new(self.program.plan()));
+            let rules = OwnerRules::new(self.program.program(), plan, call);
             let value = self.program.last_let_value(function);
             let path = self.path_to(value, temporary);
             ReleasedTemporary::new(&rules, names).is_last_of(&path)

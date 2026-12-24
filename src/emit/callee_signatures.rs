@@ -1,17 +1,17 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::plan::EmitPlan;
 use crate::core::BindingId;
-use crate::ownership::UntiedArguments;
-use crate::types::{Scheme, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::ownership::CalledSignature;
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct CalleeSignatures<'p> {
     program: &'p TypedProgram,
     plan: &'p EmitPlan<'p>,
-    untied_by_callee: RefCell<FxHashMap<BindingId, Rc<FxHashSet<usize>>>>,
+    by_definition: RefCell<FxHashMap<BindingId, Option<Rc<CalledSignature<'p>>>>>,
 }
 
 impl<'p> CalleeSignatures<'p> {
@@ -19,47 +19,28 @@ impl<'p> CalleeSignatures<'p> {
         Self {
             program,
             plan,
-            untied_by_callee: RefCell::default(),
+            by_definition: RefCell::default(),
         }
     }
 
-    pub fn is_untied(&self, callee: &TypedExpr, position: usize) -> bool {
+    pub fn of(&self, callee: &TypedExpr) -> Option<Rc<CalledSignature<'p>>> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                self.untied_arguments_of(*binding).contains(&position)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => (self.program.template_borrows)
-                .inline_scheme(&template.template)
-                .is_some_and(|scheme| {
-                    UntiedArguments::new(self.program)
-                        .of_written_type(scheme)
-                        .contains(&position)
-                }),
-            _ => false,
-        }
-    }
-
-    pub fn part_naming_scheme(&self, callee: &TypedExpr) -> Option<&Scheme> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                let definition = self.plan.definition(*binding)?;
-                UntiedArguments::new(self.program).scheme_that_names_each_part(definition)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                (self.program.template_borrows).inline_scheme(&template.template)
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.of_definition(*binding),
             _ => None,
         }
     }
 
-    fn untied_arguments_of(&self, callee: BindingId) -> Rc<FxHashSet<usize>> {
-        let mut known = self.untied_by_callee.borrow_mut();
-        let untied = known.entry(callee).or_insert_with(|| {
-            let definition = self.plan.definition(callee);
-            let untied = definition
-                .map(|definition| UntiedArguments::new(self.program).of_call_to(definition));
-            Rc::new(untied.unwrap_or_default())
+    pub fn is_untied(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.of(callee)
+            .is_some_and(|signature| signature.is_untied(position))
+    }
+
+    fn of_definition(&self, binding: BindingId) -> Option<Rc<CalledSignature<'p>>> {
+        let mut known = self.by_definition.borrow_mut();
+        let signature = known.entry(binding).or_insert_with(|| {
+            let definition = self.plan.definition(binding)?;
+            CalledSignature::of_definition(self.program, definition).map(Rc::new)
         });
-        Rc::clone(untied)
+        signature.clone()
     }
 }

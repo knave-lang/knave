@@ -1,0 +1,88 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (view 'a 'b)
+  :guard (ref 'a guard)
+  :name (ref 'b str))
+
+(defstruct (open-view a b)
+  :guard a
+  :name b)
+
+(defenum (tree a b)
+  (leaf a)
+  (node a b))
+
+(type name-of
+  (where ('a 'b)
+    (fn ((ref (pair (ref 'a guard) (ref 'b str))))
+      (ref 'b str))))
+
+(defn name-of (p) (second p))
+
+(type listed
+  (where (a) (fn (a) (vec a))))
+
+(defn listed (item) (vec item))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (x (second (pair (peek (lock-it c)) "n")))
+      (println "second" x (free? c)))
+    (let (x (first (pair (peek (lock-it c)) "n")))
+      (println "read lock" (held x) (free? c)))
+    (do
+      (local x
+        (first (pair "n" (peek (lock-it c)))))
+      (println "first" x (free? c)))
+    (let-match ((pair x n) (pair (name-of (pair (peek (lock-it c)) "n"))
+                                 1))
+      (println "one part" x n (free? c)))
+    (loop (x (:name (->view :guard (peek (lock-it c)) :name "n")))
+      (println "written field" x (free? c)))
+    ((fn ((x (ref str)))
+       (println "open field" x (free? c)))
+     (:name (->open-view :guard (peek (lock-it c)) :name "n")))
+    (let (x (:guard (->view :guard (peek (lock-it c)) :name "n")))
+      (println "read field" (held x) (free? c)))
+    (let (x (second (second (pair 1 (pair (peek (lock-it c)) "n")))))
+      (println "nested" x (free? c)))
+    (let (x (second (at (listed (pair (peek (lock-it c)) "n"))
+                        0)))
+      (println "vector" x (free? c)))
+    (let (x (match (some (pair (peek (lock-it c)) "n"))
+              ((some p) (second p))
+              (none "z")))
+      (println "arm" x (free? c)))
+    (let (x (match (tree/node (peek (lock-it c)) "n")
+              ((tree/leaf _) "z")
+              ((tree/node _ k) k)))
+      (println "case" x (free? c)))
+    (let (x (do
+              (local p (pair (peek (lock-it c)) "n"))
+              (second p)))
+      (println "block" x (free? c)))
+    (loop (x (do
+               (local p (pair (peek (lock-it c)) "n"))
+               (second p)))
+      (println "block in a loop" x (free? c)))))

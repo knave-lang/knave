@@ -30,7 +30,7 @@ pub struct TemporarySearch<'r, 'p, 'e> {
 impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     const ROOT_LENGTH: usize = 1;
 
-    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r>) -> Self {
+    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         let (program, plan) = (rules.program(), rules.plan());
         Self {
             program,

@@ -4,25 +4,31 @@ use super::call_stores::CallStores;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
 use super::store_target::StoreTarget;
+use crate::ownership::CarriedType;
 use crate::types::TypedExpr;
 
 #[derive(Clone, Copy)]
 pub struct StoredBorrow<'r, 'p> {
     rules: &'r OwnerRules<'p>,
-    names: BoundNames<'r>,
+    names: BoundNames<'r, 'p>,
 }
 
 impl<'r, 'p> StoredBorrow<'r, 'p> {
-    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r>) -> Self {
+    pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         Self { rules, names }
     }
 
-    pub fn outlasts_its_statement(self, path: &[&TypedExpr], start: usize) -> bool {
+    pub fn outlasts_its_statement(
+        self,
+        path: &[&TypedExpr],
+        start: usize,
+        carried: &CarriedType,
+    ) -> bool {
         let Some((call, position)) = PathStep::first_of(&path[start..]).passed_argument() else {
             return false;
         };
         let statement = path[Self::statement_start(path, start)];
-        let targets = CallStores::new(self.rules).targets_of(call, position);
+        let targets = CallStores::new(self.rules).targets_of(call, position, carried.clone());
         (targets.into_iter())
             .filter(|target| target.is_kept_after(self.rules, statement))
             .any(|target| !self.stays_inside(target, &path[..=start]))

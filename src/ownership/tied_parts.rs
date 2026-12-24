@@ -10,23 +10,19 @@ enum TypeSource {
 }
 
 pub struct TiedParts {
-    sources: FxHashSet<TypeSource>,
+    result: FxHashSet<TypeSource>,
 }
 
 impl TiedParts {
-    pub fn of(ty: &Type) -> Self {
+    pub fn of_result(result: &Type) -> Self {
         Self {
-            sources: Self::sources(ty),
+            result: Self::sources(result),
         }
     }
 
     pub fn ties_only_part_of(&self, parameter: &Type) -> bool {
         let sources = Self::sources(parameter);
-        sources.len() > 1 && !sources.is_subset(&self.sources)
-    }
-
-    pub fn shares_a_source_with(&self, ty: &Type) -> bool {
-        !self.sources.is_disjoint(&Self::sources(ty))
+        sources.len() > 1 && !sources.is_subset(&self.result)
     }
 
     fn sources(ty: &Type) -> FxHashSet<TypeSource> {
@@ -85,14 +81,14 @@ mod tests {
     #[test]
     fn a_result_of_one_part_ties_only_that_part() {
         let parameter = TiesFixture::pair(TiesFixture::borrow(0), TiesFixture::borrow(1));
-        let tied = TiedParts::of(&TiesFixture::borrow(1));
+        let tied = TiedParts::of_result(&TiesFixture::borrow(1));
         assert!(tied.ties_only_part_of(&parameter));
     }
 
     #[test]
     fn a_result_of_every_part_ties_the_whole_parameter() {
         let parameter = TiesFixture::pair(TiesFixture::borrow(0), TiesFixture::borrow(1));
-        let tied = TiedParts::of(&parameter);
+        let tied = TiedParts::of_result(&parameter);
         assert!(!tied.ties_only_part_of(&parameter));
     }
 
@@ -104,21 +100,21 @@ mod tests {
             Box::new(Type::unit()),
         );
         let parameter = TiesFixture::pair(function, TiesFixture::borrow(1));
-        let tied = TiedParts::of(&TiesFixture::borrow(1));
+        let tied = TiedParts::of_result(&TiesFixture::borrow(1));
         assert!(!tied.ties_only_part_of(&parameter));
     }
 
     #[test]
     fn a_parameter_of_one_lifetime_is_tied_whole() {
         let parameter = TiesFixture::pair(TiesFixture::borrow(0), TiesFixture::borrow(0));
-        let tied = TiedParts::of(&TiesFixture::borrow(1));
+        let tied = TiedParts::of_result(&TiesFixture::borrow(1));
         assert!(!tied.ties_only_part_of(&parameter));
     }
 
     #[test]
     fn an_elided_lifetime_is_no_source() {
         let parameter = TiesFixture::pair(Type::str_ref(), TiesFixture::generic(0));
-        let tied = TiedParts::of(&TiesFixture::generic(0));
+        let tied = TiedParts::of_result(&TiesFixture::generic(0));
         assert!(!tied.ties_only_part_of(&parameter));
     }
 
@@ -130,7 +126,7 @@ mod tests {
             Box::new(Type::unit()),
         );
         let parameter = TiesFixture::pair(function, TiesFixture::generic(1));
-        let tied = TiedParts::of(&TiesFixture::generic(1));
+        let tied = TiedParts::of_result(&TiesFixture::generic(1));
         assert!(!tied.ties_only_part_of(&parameter));
     }
 }

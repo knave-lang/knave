@@ -1,0 +1,98 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct watcher
+  :guard guard
+  :name string)
+
+(impl destructor watcher
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defn bump (n) (+ n 1))
+
+(defn pick (g t f)
+  (println (f (held g)))
+  t)
+
+(type choose
+  (where ('a 'b)
+    (fn ((ref 'a guard)
+         (ref 'b str)
+         (fn (i64) i64))
+      (ref 'b str))))
+
+(defn choose (g t f)
+  (println (f (held g)))
+  t)
+
+(type watched
+  (where ('a 'b)
+    (fn ((ref 'a watcher)
+         (ref 'b str)
+         (fn (int) int))
+      (ref 'b str))))
+
+(defn watched (w t f)
+  (println (:name w) (f 1))
+  t)
+
+(type passed-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn passed-to (x f) (f x))
+
+(defn paired (g t f)
+  (println (f (held g)))
+  (pair t 1))
+
+(defn main ()
+  (let (c (new-cell)
+        s (str "text"))
+    (let (x (pick (lock-it c) (as-str s) bump))
+      (println "inferred let" x (free? c)))
+    (let (x (choose (lock-it c) (as-str s) bump))
+      (println "written let" x (free? c)))
+    (do
+      (local x
+        (pick (lock-it c) (as-str s) bump))
+      (println "inferred local" x (free? c)))
+    (let-match ((pair x n) (pair (choose (lock-it c) (as-str s) bump)
+                                 1))
+      (println "written match" x n (free? c)))
+    (let-match ((pair x n) (paired (lock-it c) (as-str s) bump))
+      (println "inferred pair" x n (free? c)))
+    (loop (x (choose (lock-it c) (as-str s) bump))
+      (println "written loop" x (free? c)))
+    ((fn (x)
+       (println "inferred closure" x (free? c)))
+     (pick (lock-it c) (as-str s) bump))
+    (let (names (vec 1 2))
+      (let (x (watched (->watcher :guard (lock-it c) :name (str "watcher"))
+                       (as-str s)
+                       bump))
+        (push! names 3)
+        (println "destructor" x (len names) (free? c))))
+    (let (g (passed-to (peek (lock-it c))
+              (fn (g) g)))
+      (println "linked" (held g) (free? c)))))

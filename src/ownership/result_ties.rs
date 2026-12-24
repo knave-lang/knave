@@ -124,7 +124,7 @@ impl<'p> ResultTies<'p> {
         result: &Type,
         mut lent: Vec<usize>,
     ) -> TemplateTies {
-        let tied = TiedParts::of(result);
+        let tied = TiedParts::of_result(result);
         lent.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
         TemplateTies::new(&lent, &[])
     }

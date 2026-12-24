@@ -1,211 +1,50 @@
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use super::call_stores::CallStores;
+use super::borrow_flows::BorrowFlows;
+use super::carried_locals::CarriedLocals;
 use super::owner_rules::OwnerRules;
-use super::store_target::StoreTarget;
 use crate::core::BindingId;
-use crate::types::{
-    PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-};
+use crate::ownership::CarriedType;
+use crate::types::TypedBlock;
 
-pub struct BorrowReach {
-    bound: FxHashSet<BindingId>,
-    in_the_value: FxHashSet<BindingId>,
-    stored_outside: FxHashSet<BindingId>,
+pub struct BorrowReach<'b, 'p> {
+    rules: &'b OwnerRules<'p>,
+    block: &'b TypedBlock,
+    flows: BorrowFlows<'b>,
 }
 
-impl BorrowReach {
-    pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock) -> Self {
-        let mut flows = BorrowFlows::new(rules);
-        flows.block(block);
-        let search = |starts: &[&TypedExpr]| ReachSearch::new(rules, &flows).reached_from(starts);
+pub struct ReachedPlaces {
+    pub value: CarriedType,
+    pub is_stored_outside: bool,
+}
+
+impl ReachedPlaces {
+    pub fn stays_inside(&self) -> bool {
+        self.value.is_free() && !self.is_stored_outside
+    }
+}
+
+impl<'b, 'p> BorrowReach<'b, 'p> {
+    pub fn of(rules: &'b OwnerRules<'p>, block: &'b TypedBlock) -> Self {
         Self {
-            in_the_value: search(block.tail().as_slice()),
-            stored_outside: search(&flows.stored_outside),
-            bound: flows.sources.into_keys().collect(),
+            rules,
+            block,
+            flows: BorrowFlows::within(block),
         }
     }
 
-    pub fn reaches(&self, local: BindingId) -> bool {
-        self.in_the_value.contains(&local) || self.is_stored_outside(local)
-    }
-
-    pub fn is_stored_outside(&self, local: BindingId) -> bool {
-        self.stored_outside.contains(&local)
+    pub fn follow(&self, starts: Vec<(BindingId, CarriedType)>) -> ReachedPlaces {
+        let locals = CarriedLocals::from(self.rules, &self.flows, starts);
+        let tail = self.block.tail();
+        ReachedPlaces {
+            value: tail.map_or(CarriedType::Free, |tail| locals.of(tail)),
+            is_stored_outside: locals.is_stored_outside(),
+        }
     }
 
     pub fn is_private(&self, local: BindingId) -> bool {
-        self.bound.contains(&local) && !self.reaches(local)
-    }
-}
-
-struct BorrowFlows<'r, 'p, 'e> {
-    rules: &'r OwnerRules<'p>,
-    sources: FxHashMap<BindingId, Vec<&'e TypedExpr>>,
-    stored_outside: Vec<&'e TypedExpr>,
-    parameters: &'e [TypedBinder],
-}
-
-impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
-    fn new(rules: &'r OwnerRules<'p>) -> Self {
-        Self {
-            rules,
-            sources: FxHashMap::default(),
-            stored_outside: Vec::new(),
-            parameters: &[],
-        }
-    }
-
-    fn block(&mut self, block: &'e TypedBlock) {
-        for item in &block.items {
-            match item {
-                TypedBodyItem::Let(binder, value) => {
-                    self.bind(binder, value);
-                    self.expr(value);
-                }
-                TypedBodyItem::Expr(expr) => self.expr(expr),
-            }
-        }
-    }
-
-    fn bind(&mut self, binder: &TypedBinder, value: &'e TypedExpr) {
-        self.sources.entry(binder.binding).or_default().push(value);
-    }
-
-    fn expr(&mut self, expr: &'e TypedExpr) {
-        match &expr.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
-            TypedExprKind::Control(TypedControl::Match(matched)) => self.matching(matched),
-            TypedExprKind::Fn(lambda) => self.body(lambda),
-            TypedExprKind::Call(callee, arguments)
-                if let Some(lambda) = TypedLambda::inlinable_literal(callee) =>
-            {
-                self.bind_parameters(&lambda.params, arguments);
-                self.body(lambda);
-            }
-            TypedExprKind::Recur(arguments) => self.bind_parameters(self.parameters, arguments),
-            _ => {
-                self.stores(expr);
-                (expr.children().into_iter()).for_each(|child| self.expr(child));
-            }
-        }
-    }
-
-    fn body(&mut self, lambda: &'e TypedLambda) {
-        let outer = std::mem::replace(&mut self.parameters, &lambda.params);
-        self.block(&lambda.body);
-        self.parameters = outer;
-    }
-
-    fn matching(&mut self, matched: &'e TypedMatch) {
-        self.expr(&matched.value);
-        for arm in &matched.arms {
-            for binder in arm.pattern.binders() {
-                self.bind(binder, &matched.value);
-            }
-            self.block(&arm.body);
-        }
-    }
-
-    fn bind_parameters(&mut self, parameters: &[TypedBinder], arguments: &'e [TypedArgument]) {
-        for (parameter, argument) in parameters.iter().zip(arguments) {
-            self.bind(parameter, &argument.value);
-            self.expr(&argument.value);
-        }
-    }
-
-    fn stores(&mut self, expr: &'e TypedExpr) {
-        let Some(call) = PassedCall::of(expr) else {
-            return;
-        };
-        for (position, argument) in call.arguments.iter().enumerate() {
-            for target in CallStores::new(self.rules).targets_of(call, position) {
-                self.store(&argument.value, target, expr);
-            }
-        }
-    }
-
-    fn store(&mut self, value: &'e TypedExpr, target: StoreTarget<'_>, call: &TypedExpr) {
-        match target {
-            StoreTarget::Local(local, _) if let Some(held) = self.sources.get_mut(&local) => {
-                held.push(value);
-            }
-            _ if target.is_kept_after(self.rules, call) => self.stored_outside.push(value),
-            _ => {}
-        }
-    }
-}
-
-struct ReachSearch<'f, 'r, 'p, 'e> {
-    rules: &'r OwnerRules<'p>,
-    flows: &'f BorrowFlows<'r, 'p, 'e>,
-    reached: FxHashSet<BindingId>,
-}
-
-impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
-    fn new(rules: &'r OwnerRules<'p>, flows: &'f BorrowFlows<'r, 'p, 'e>) -> Self {
-        Self {
-            rules,
-            flows,
-            reached: FxHashSet::default(),
-        }
-    }
-
-    fn reached_from(mut self, starts: &[&'e TypedExpr]) -> FxHashSet<BindingId> {
-        starts.iter().for_each(|start| self.expr(start));
-        self.reached
-    }
-
-    fn expr(&mut self, expr: &'e TypedExpr) {
-        if !self.rules.held_borrows().may_hold(&expr.ty) {
-            return;
-        }
-        match &expr.kind {
-            TypedExprKind::Leaf(leaf) => self.leaf(leaf),
-            TypedExprKind::Fn(_) => self.captures(expr),
-            TypedExprKind::Recur(_) => {}
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).for_each(|result| self.expr(result));
-            }
-            _ if let Some(call) = PassedCall::of(expr) => self.call(call),
-            _ => (expr.children().into_iter()).for_each(|child| self.expr(child)),
-        }
-    }
-
-    fn leaf(&mut self, leaf: &TypedLeaf) {
-        if let TypedLeaf::Local(binding) = leaf {
-            self.local(*binding);
-        }
-    }
-
-    fn captures(&mut self, expr: &'e TypedExpr) {
-        if let TypedExprKind::Leaf(leaf) = &expr.kind {
-            self.leaf(leaf);
-        }
-        for child in expr.children() {
-            self.captures(child);
-        }
-    }
-
-    fn call(&mut self, call: PassedCall<'e>) {
-        let PassedCall { callee, arguments } = call;
-        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
-            return (lambda.body.tail().into_iter()).for_each(|tail| self.expr(tail));
-        }
-        self.expr(callee);
-        for (position, argument) in arguments.iter().enumerate() {
-            if !self.rules.signatures().is_untied(callee, position) {
-                self.expr(&argument.value);
-            }
-        }
-    }
-
-    fn local(&mut self, binding: BindingId) {
-        if self.reached.insert(binding) {
-            let sources = self.flows.sources.get(&binding).into_iter().flatten();
-            sources.for_each(|source| self.expr(source));
-        }
+        self.flows.locals.contains(&local)
+            && self
+                .follow(vec![(local, CarriedType::Whole)])
+                .stays_inside()
     }
 }
 
@@ -231,6 +70,10 @@ mod tests {
             (type pick (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
             (defn pick (f text) text)
             (defstruct opened :file (ref file) :count int)
+            (defstruct (labeled 'a 'b) :file (ref 'a file) :name (ref 'b str))
+            (defstruct (shown a b) :file a :name b)
+            (defn listed (item) (vec item))
+            (defenum (either a b) (one a) (both a b))
             (def fill! (rust \"{0}.file = {1}\"
               (where ('a) (fn ((mut opened) (ref 'a file)) unit))))
             (defn tap! (kept item) (push! kept item) item)
@@ -265,7 +108,7 @@ mod tests {
             };
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, value);
-            BorrowReach::of(&rules, block).reaches(binder.binding)
+            !BorrowReach::of(&rules, block).is_private(binder.binding)
         }
 
         fn assert_each(blocks: &[&str], expected: bool) {
@@ -348,5 +191,52 @@ mod tests {
             ],
             false,
         );
+    }
+
+    #[test]
+    fn a_part_read_from_a_built_value_reaches_the_value_only_if_the_part_holds_the_local() {
+        for (held, other) in [
+            ("(first (pair g \"s\"))", "(second (pair g \"s\"))"),
+            (
+                "(:file (->labeled :file g :name \"s\"))",
+                "(:name (->labeled :file g :name \"s\"))",
+            ),
+            (
+                "(:file (->shown :file g :name \"s\"))",
+                "(:name (->shown :file g :name \"s\"))",
+            ),
+            (
+                "(first (second (pair 1 (pair g \"s\"))))",
+                "(second (second (pair 1 (pair g \"s\"))))",
+            ),
+            (
+                "(first (at (listed (pair g \"s\")) 0))",
+                "(second (at (listed (pair g \"s\")) 0))",
+            ),
+            (
+                "(local p (pair g \"s\")) (first p)",
+                "(local p (pair g \"s\")) (second p)",
+            ),
+            (
+                "(let-match ((pair h _) (pair g \"s\")) h)",
+                "(let-match ((pair _ k) (pair g \"s\")) k)",
+            ),
+            (
+                "(match (some (pair g \"s\")) ((some p) (first p)) (none (peek (ref other))))",
+                "(match (some (pair g \"s\")) ((some p) (second p)) (none \"z\"))",
+            ),
+            (
+                "(match (either/both g \"s\") ((either/one h) h) ((either/both h _) h))",
+                "(match (either/both g \"s\") ((either/one _) \"z\") ((either/both _ k) k))",
+            ),
+        ] {
+            ReachFixture::assert_each(&[held], true);
+            ReachFixture::assert_each(&[other], false);
+        }
+    }
+
+    #[test]
+    fn a_closure_reaches_the_value_only_if_it_captures_the_local() {
+        ReachFixture::assert_each(&["(local n (size g)) (fn (i) (+ i n))"], false);
     }
 }

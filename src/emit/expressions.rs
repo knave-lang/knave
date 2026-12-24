@@ -1305,7 +1305,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn preceded<T: EmittedValue>(
         &mut self,
         value: &T,
-        names: BoundNames<'_>,
+        names: BoundNames<'_, 'a>,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
         let mut owner_names = |base: &str| self.locals.temporary(base);

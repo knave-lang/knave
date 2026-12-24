@@ -2,36 +2,41 @@ use super::borrow_reach::BorrowReach;
 use super::owner_rules::OwnerRules;
 use super::pattern_reach::PatternReach;
 use crate::core::BindingId;
-use crate::types::{TypedBinder, TypedExpr, TypedPattern};
+use crate::ownership::CarriedType;
+use crate::types::{TypedBinder, TypedPattern};
 
 #[derive(Clone, Copy)]
-pub enum BoundNames<'b> {
+pub enum BoundNames<'b, 'p> {
     Unbound,
-    Private(&'b BorrowReach),
     AlwaysUsed,
+    InBlock(&'b TypedBinder, &'b BorrowReach<'b, 'p>),
     Local(&'b TypedBinder),
     Parameter(&'b TypedBinder),
     Pattern(&'b TypedPattern),
 }
 
-impl BoundNames<'_> {
+impl BoundNames<'_, '_> {
     pub fn are_private_with(self, local: BindingId) -> bool {
-        matches!(self, Self::Private(reach) if reach.is_private(local))
+        matches!(self, Self::InBlock(_, reach) if reach.is_private(local))
     }
 
     pub fn leave_lasting_values_in_place(self) -> bool {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 
-    pub fn end_their_borrows(self, rules: &OwnerRules<'_>, path: &[&TypedExpr]) -> bool {
+    pub fn end_their_borrows(self, rules: &OwnerRules<'_>, carried: CarriedType) -> bool {
         match self {
-            Self::Unbound | Self::Private(_) => true,
+            Self::Unbound => true,
             Self::AlwaysUsed => false,
+            Self::InBlock(binder, reach) => {
+                reach.follow(vec![(binder.binding, carried)]).stays_inside()
+                    || Self::ends_its_borrow(rules, binder)
+            }
             Self::Local(binder) | Self::Parameter(binder) => Self::ends_its_borrow(rules, binder),
-            Self::Pattern(pattern) => PatternReach::new(rules)
-                .binders(pattern, path)
+            Self::Pattern(pattern) => PatternReach::new(rules.program())
+                .binders(pattern, carried)
                 .into_iter()
-                .all(|binder| Self::ends_its_borrow(rules, binder)),
+                .all(|(binder, _)| Self::ends_its_borrow(rules, binder)),
         }
     }
 

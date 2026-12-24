@@ -181,6 +181,7 @@ mod tests {
                     r#"(defn main ()
                       (local count 1)
                       (local borrow (ref count))
+                      (local parts (pair borrow borrow))
                       (println 1))"#,
                 ),
             }
@@ -214,6 +215,14 @@ mod tests {
         let fixture = UnplacedFixture::new();
         let returned = fixture.returned("count", "count");
         assert_eq!(fixture.certainty(&returned, 1), Certainty::Possible);
+    }
+
+    #[test]
+    fn an_unplaced_loan_of_an_argument_with_several_parts_is_in_one_of_them() {
+        let fixture = UnplacedFixture::new();
+        let returned = fixture.returned("count", "parts");
+        let in_a_part = Certainty::InOneOfSeveralParts;
+        assert_eq!(fixture.certainty(&returned, 1), in_a_part);
     }
 
     #[test]

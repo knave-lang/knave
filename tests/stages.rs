@@ -7,6 +7,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -20,9 +21,9 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes,
-    SkillPage, StageOutcome, StageRun, StageTestSource,
+    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, NotingProgram,
+    PreludePages, ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement,
+    ScratchFolder, SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -542,6 +543,65 @@ fn a_run_report_starts_from_the_shared_outcome() {
     let path = Fixture::path_of("run/exit_ending_main.knv");
     outcomes.get_or_compute(&path, || StageOutcome::Reported("shared".to_string()));
     assert_eq!(outcomes.run_report(&path), "shared");
+}
+
+const PROGRAMS_BUILT_AT_ONCE: usize = 4;
+const FILES_OF_AN_UNFINISHED_BUILD: usize = 10_000;
+
+#[test]
+fn a_program_that_ran_leaves_no_build_folder() {
+    let program = NotingProgram::new();
+    assert_eq!(program.report_of_finding_its_folder(), "true\n");
+    assert!(!program.noted_folder().exists());
+}
+
+#[test]
+fn a_run_report_that_panics_leaves_no_build_folder() {
+    let program = NotingProgram::new();
+    let report = panic::catch_unwind(AssertUnwindSafe(|| program.report_of_printing_no_text()));
+    assert!(report.is_err(), "the program prints no text");
+    assert!(!program.noted_folder().exists());
+}
+
+#[test]
+fn programs_of_one_name_built_at_once_each_find_their_folder() {
+    let find_folder = || NotingProgram::new().report_of_finding_its_folder();
+    let reports: Vec<String> = thread::scope(|scope| {
+        let runs: Vec<_> = (0..PROGRAMS_BUILT_AT_ONCE)
+            .map(|_| scope.spawn(find_folder))
+            .collect();
+        runs.into_iter()
+            .map(|run| run.join().expect("the program runs"))
+            .collect()
+    });
+    assert_eq!(reports, vec!["true\n"; PROGRAMS_BUILT_AT_ONCE]);
+}
+
+#[test]
+fn a_test_may_end_while_its_worker_still_writes_a_build_folder() {
+    let (started, start) = mpsc::channel();
+    thread::spawn(move || {
+        let folder = ScratchFolder::named("unfinished");
+        started.send(()).expect("the test awaits its worker");
+        let every_file_written = (0..FILES_OF_AN_UNFINISHED_BUILD)
+            .all(|file| fs::write(folder.path().join(file.to_string()), "").is_ok());
+        if every_file_written {
+            thread::park();
+        }
+    });
+    start.recv().expect("the worker creates its folder");
+}
+
+#[test]
+fn a_run_that_ends_before_its_workers_leaves_no_build_folder() {
+    let temporary = ScratchFolder::named("temporary");
+    let run = HeavyRunProbe::of_test("a_test_may_end_while_its_worker_still_writes_a_build_folder")
+        .with_temporary_directory(temporary.path())
+        .output();
+    let output = String::from_utf8_lossy(&run.stdout);
+    assert!(output.contains("1 passed"), "{output}");
+    let left_behind = fs::read_dir(temporary.path()).expect("the temporary directory is readable");
+    assert_eq!(left_behind.count(), 0);
 }
 
 const SHORT_DEADLINE: Duration = Duration::from_millis(50);

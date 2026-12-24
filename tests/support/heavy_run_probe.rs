@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::process::{Command, Output};
 
 use super::fixture_glob::FixtureGlob;
@@ -9,6 +10,7 @@ pub struct HeavyRunProbe {
 
 impl HeavyRunProbe {
     const SNAPSHOT_UPDATE: &str = "INSTA_UPDATE";
+    const TEMPORARY_DIRECTORY: &str = "TMPDIR";
     const EXACT: &str = "--exact";
 
     pub fn of_test(test: &str) -> Self {
@@ -27,6 +29,11 @@ impl HeavyRunProbe {
 
     pub fn narrowed_by(mut self, glob: &str) -> Self {
         self.command.env(FixtureGlob::VARIABLE, glob);
+        self
+    }
+
+    pub fn with_temporary_directory(mut self, directory: &Path) -> Self {
+        self.command.env(Self::TEMPORARY_DIRECTORY, directory);
         self
     }
 

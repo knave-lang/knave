@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_result_beside_settled_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_result_beside_settled_parameter.knv:3:23
+  |
+3 | (defn relay (x) (size x))
+  |                       ^ expected `int`, found `i32`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `i32` and with `int`
+  = help: give `size` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

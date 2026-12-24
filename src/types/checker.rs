@@ -4,12 +4,8 @@ mod generalization_context;
 mod rust_scheme_context;
 mod structural_use_records;
 
-use std::ops::ControlFlow;
-use std::rc::Rc;
+use rustc_hash::FxHashMap;
 
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use super::admissible_types::AdmissibleTypes;
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
@@ -23,7 +19,6 @@ use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
-use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
 use super::declaration_collection::DeclarationCollection;
@@ -44,6 +39,9 @@ use super::entry_success::EntrySuccess;
 use super::expectation::Expectation;
 use super::explanation_sources::ExplanationSources;
 use super::fields::{FieldBoundProblems, StructFieldTraits};
+use super::finalize::Finalizer;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
 use super::generalization::{
@@ -57,22 +55,15 @@ use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
-use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
-use super::literal_state::LiteralState;
 use super::locals::Locals;
-use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligation_queue::ObligationQueue;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
     SolverSources, SolverState,
 };
-use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
-use super::open_read_settlement::OpenReadSettlement;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -93,8 +84,8 @@ use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::reports::Reports;
 use super::round_errors::RoundErrors;
-use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::runs::RoundFacts;
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
@@ -105,13 +96,12 @@ use super::structural::StructuralTraitPass;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
-use super::ty::{Bound, Scheme, Type, TypeVar};
+use super::ty::{Bound, Scheme, Type};
 use super::type_variables::TypeVariables;
-use super::typed::TypedProgram;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
@@ -123,7 +113,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub struct TypeChecker {
@@ -204,10 +194,6 @@ impl TypeChecker {
         absorption.settle(uses, &self.unifier, self.declarations.traits().impls());
     }
 
-    pub(super) fn admissible_types(&self) -> AdmissibleTypes<'_> {
-        AdmissibleTypes::new(self.generics.params(), &self.declarations.traits().table)
-    }
-
     pub(super) fn copy_rules(&self) -> super::copy::CopyRules<'_> {
         self.passing_tables().copy_rules()
     }
@@ -262,10 +248,6 @@ impl TypeChecker {
         let open = self.unifier.fresh();
         let chooser_bounds = ChooserBounds::new(&self.declarations, open);
         ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
-    }
-
-    pub(super) fn index_checks(&self) -> IndexChecks<'_> {
-        IndexChecks::new(&self.records.template_borrows, self.declarations.types())
     }
 
     pub(super) fn prelude_types(&self) -> PreludeTypes<'_> {
@@ -761,19 +743,6 @@ impl TypeChecker {
         ReadVariables::new(fields.bindings(), &self.unifier, &self.generics)
     }
 
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
-        self.generalization(span).default_literal(var, literal);
-    }
-
-    pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = self.type_variables().self_plain_bounds(var);
-        self.declarations
-            .traits()
-            .table
-            .inclusions()
-            .generic_bounds(bounds)
-    }
-
     pub(super) fn type_variables(&self) -> TypeVariables<'_> {
         TypeVariables::new(&self.unifier)
     }
@@ -790,55 +759,26 @@ impl TypeChecker {
         StructFieldTraits::new(&self.declarations, self.generics.params())
     }
 
+    fn finalizer(&mut self) -> Finalizer<'_> {
+        let state = FinalizerState {
+            unifier: &mut self.unifier,
+            generics: &mut self.generics,
+            records: &mut self.records,
+            reports: &mut self.reports,
+            open_annotations: &mut self.deferred.open_annotations,
+        };
+        let held_types = &self.collected.body_held_types;
+        let sources = FinalizerSources::new(&self.declarations, &self.bindings, held_types);
+        Finalizer::new(state, sources)
+    }
+
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
         TraitClaimCheck::new(self.passing_tables(), &self.unifier)
     }
 }
 
 impl TypeChecker {
-    pub fn check<Inline: super::InlineSchemes>(
-        program: &crate::expand::Program,
-        graph: &DefinitionGraph,
-        changed_structs: &FxHashSet<BindingId>,
-        inferred_copies: &InferredCopies,
-        pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
-    ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
-        let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Inline>(program.bindings.clone());
-            checker.records.checking = facts.checking();
-            checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
-                inferred_copies.clone(),
-                literal_parameters,
-            );
-            checker.deferred.vector_bases = facts.vector_bases().clone();
-            checker.deferred.open_annotations =
-                OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
-            checker
-        };
-        let mut facts = RoundFacts::default();
-        loop {
-            let round = configured(&facts).check_program(program, graph, &facts);
-            let settled =
-                OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
-            match settled.next() {
-                ControlFlow::Break(checked) => return checked,
-                ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
-            }
-        }
-    }
-
-    fn check_program(
+    pub(super) fn check_program(
         mut self,
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
@@ -851,7 +791,8 @@ impl TypeChecker {
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
-        super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
+        self.finalizer()
+            .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
@@ -955,8 +896,7 @@ mod tests {
     };
     use crate::types::DroppedInlineSchemes;
     use crate::types::graph::Definition;
-    use crate::types::macro_call_sites::MacroCallSites;
-    use crate::types::macro_origins::MacroOrigins;
+    use crate::types::macros::{MacroCallSites, MacroOrigins};
 
     struct FieldReadFixture {
         checker: TypeChecker,

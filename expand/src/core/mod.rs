@@ -33,6 +33,7 @@ mod map_operation;
 mod member_owners;
 mod mismatch_help;
 mod module;
+mod module_exports;
 mod module_id;
 mod module_path;
 mod named_types;
@@ -55,6 +56,7 @@ mod promoted_calls;
 mod qualified_name;
 mod references;
 mod rust_drop;
+mod rust_template;
 mod saved_bindings;
 mod saved_value;
 mod structural;
@@ -98,8 +100,7 @@ pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,
-    StructExpr,
+    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_bound_names::FieldBoundNames;
@@ -125,6 +126,7 @@ pub use module::{
     RustTypeDeclaration, TraitAssociatedType, TraitMethod, TraitRelations, VariantDeclaration,
     VariantPayload,
 };
+use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
@@ -145,6 +147,7 @@ pub use promoted_calls::{PromotedCalls, PromotedValue};
 pub use qualified_name::QualifiedName;
 pub use references::References;
 pub use rust_drop::RustDrop;
+pub use rust_template::{RustClause, RustTemplate};
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
 pub use structural::{

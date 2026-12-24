@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::parameterized::Parameterized;
 use super::passing::ParameterRole;
+use super::passing::Parameterized;
 use super::regions::Regions;
 use crate::core::BindingId;
 

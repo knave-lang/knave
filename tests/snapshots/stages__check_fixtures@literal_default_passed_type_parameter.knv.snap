@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_passed_type_parameter.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_passed_type_parameter.knv:6:24
+  |
+6 | (defn relay (x) (total x))
+  |                        ^ expected `int`, found `a`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `a` and with `float`
+  = help: give `total` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

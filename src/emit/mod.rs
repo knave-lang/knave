@@ -62,6 +62,7 @@ mod literal_generics;
 mod local_closures;
 mod locals;
 mod macro_call;
+mod main_body_name;
 mod main_start;
 mod map_update_block;
 mod matches_call;

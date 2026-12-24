@@ -19,7 +19,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{Closure, Env, Interpreter, LocalBindings, PassedLimit, Value};
-use crate::modules::{ModuleOrigin, ModuleSources};
+use crate::modules::ModuleSources;
 use crate::reader::Form;
 use crate::scope::{Phase, Scope, ScopeKind};
 use crate::source::Span;
@@ -324,15 +324,13 @@ impl Expander<'_> {
         let info = self.tables.bindings.get(binding);
         let module = self.macro_module(binding);
         let is_prelude = module.is_some_and(ModuleSources::is_prelude);
-        let library = module.and_then(|path| self.text_modules.owner_of(path));
         MacroOrigin {
             name: info.shared_name(),
             defined: info.span().unwrap_or(call_site),
             call_site,
             through_prelude: is_prelude,
             only_through_prelude: is_prelude,
-            in_project: module
-                .is_some_and(|path| ModuleOrigin::new(path, library.as_deref()).is_project()),
+            in_project: module.is_some_and(|path| self.text_modules.is_of_the_project(path)),
         }
     }
 

@@ -11,6 +11,7 @@ mod match_capabilities;
 mod open_write_capabilities;
 mod passing_capabilities;
 mod struct_capabilities;
+mod template_capabilities;
 mod try_capabilities;
 mod variant_site_capabilities;
 

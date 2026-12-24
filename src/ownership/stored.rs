@@ -1,19 +1,16 @@
-use std::rc::Rc;
-
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
 use super::body_lets::BodyLets;
 use super::callers::Callers;
+use super::function_slots::{FunctionSlot, FunctionSlots};
 use super::held::{HeldClosures, RustTemplates};
 use super::named_callee::NamedCallee;
-use super::problems::{FunctionStorage, OwnershipProblems};
-use super::slots::DeclaredSlots;
+use super::problems::OwnershipProblems;
 use super::subtree::Subtree;
 use super::worklist::Worklist;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
-use crate::source::Span;
 use crate::types::{
     FieldOrder, PassedCall, Type, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
@@ -165,46 +162,6 @@ impl<'e> DefinitionTree<'e> {
             .into_iter()
             .chain(self.local_functions.iter().copied())
             .collect()
-    }
-}
-
-#[derive(Clone)]
-struct FunctionSlot {
-    storage: FunctionStorage,
-    declared: Span,
-}
-
-struct FunctionSlots<'p> {
-    declared: DeclaredSlots<'p>,
-}
-
-impl<'p> FunctionSlots<'p> {
-    fn new(program: &'p TypedProgram) -> Self {
-        Self {
-            declared: DeclaredSlots::new(program),
-        }
-    }
-
-    fn field(&self, owner: BindingId, label: &FieldLabel) -> Option<FunctionSlot> {
-        let slot = self.declared.field(owner, label)?;
-        if !slot.declared.holds_function() {
-            return None;
-        }
-        Some(FunctionSlot {
-            storage: FunctionStorage::Field(Rc::clone(slot.name)),
-            declared: slot.function_span,
-        })
-    }
-
-    fn payload(&self, variant: BindingId, position: usize) -> Option<FunctionSlot> {
-        let slot = self.declared.payload(variant, position)?;
-        if !slot.declared.holds_function() {
-            return None;
-        }
-        Some(FunctionSlot {
-            storage: FunctionStorage::Payload(Rc::clone(slot.name)),
-            declared: slot.function_span,
-        })
     }
 }
 

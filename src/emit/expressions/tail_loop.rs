@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
@@ -77,8 +78,6 @@ impl TailLoop {
 }
 
 impl ExpressionEmitter<'_> {
-    const COMPOUND_OPERATORS: [&'static str; 5] = ["+", "-", "*", "/", "%"];
-
     pub(super) fn loop_expression(&mut self, block: &TypedBlock, exit: LoopExit) -> Vec<Fragment> {
         if exit == LoopExit::Break
             && let Some(fragments) = self.while_let_loop(block)
@@ -449,8 +448,6 @@ impl ExpressionEmitter<'_> {
             return None;
         }
         let template = self.called_templates().of_definition(binding, &callee.ty)?;
-        Self::COMPOUND_OPERATORS
-            .into_iter()
-            .find(|operator| *template.template == *format!("{{0}} {operator} {{1}}"))
+        CompoundOperators::written_by(&template.template)
     }
 }

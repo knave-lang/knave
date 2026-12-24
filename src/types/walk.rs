@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use super::Type;
 use super::let_bindings::LetBindings;
-use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::sought_locals::SoughtLocals;
 use super::typed::{
@@ -446,11 +445,5 @@ impl TypedBodyItem {
             TypedBodyItem::Let(binder, _) => Some(binder),
             TypedBodyItem::Expr(_) => None,
         }
-    }
-}
-
-impl Parameterized for TypedLambda {
-    fn parameter_bindings(&self) -> impl Iterator<Item = BindingId> + Clone + '_ {
-        self.params.iter().map(|param| param.binding)
     }
 }

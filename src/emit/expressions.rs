@@ -69,6 +69,7 @@ use crate::types::{
 };
 
 mod compound_assignment;
+mod compound_operators;
 mod tail_loop;
 pub(super) use tail_loop::TailLoop;
 

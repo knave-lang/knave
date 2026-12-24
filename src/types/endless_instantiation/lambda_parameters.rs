@@ -1,5 +1,5 @@
 use super::TypeShape;
-use crate::types::closure_annotations::ClosureAnnotations;
+use crate::types::closures::ClosureAnnotations;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedLambda, TypedProgram};
 

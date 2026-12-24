@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closure_forms::ClosureForms;
-use super::parameterized::Parameterized;
+use super::closures::ClosureForms;
 use super::passing::ParameterRole;
+use super::passing::Parameterized;
 use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
 

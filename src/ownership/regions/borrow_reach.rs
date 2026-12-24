@@ -236,8 +236,10 @@ impl<'r> SourceHolders<'r> {
     fn children(&mut self, expr: &TypedExpr) {
         if let Some(call) = PassedCall::of(expr) {
             self.bind_called_parameters(&call);
-            self.bind_callback_parameters(call.arguments);
-            self.store_in_changed_arguments(call.arguments);
+            if (call.arguments.iter()).any(|argument| self.reach.argument_lends(argument)) {
+                self.bind_callback_parameters(call.arguments);
+                self.store_in_changed_arguments(call.arguments);
+            }
         }
         for child in expr.children() {
             self.expr(child);
@@ -277,12 +279,6 @@ impl<'r> SourceHolders<'r> {
     }
 
     fn bind_callback_parameters(&mut self, arguments: &[TypedArgument]) {
-        if !arguments
-            .iter()
-            .any(|argument| self.reach.argument_lends(argument))
-        {
-            return;
-        }
         for argument in arguments {
             if let TypedExprKind::Fn(callback) = &self.reach.aliases.resolve(&argument.value).kind {
                 let parameters = callback.params.iter().map(|parameter| parameter.binding);
@@ -292,12 +288,6 @@ impl<'r> SourceHolders<'r> {
     }
 
     fn store_in_changed_arguments(&mut self, arguments: &[TypedArgument]) {
-        if !arguments
-            .iter()
-            .any(|argument| self.reach.argument_lends(argument))
-        {
-            return;
-        }
         let changed = arguments
             .iter()
             .filter_map(ArgumentChange::of)

@@ -7,6 +7,7 @@ use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_visibilities::ItemVisibilities;
+use super::main_body_name::MainBodyName;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
@@ -97,21 +98,13 @@ impl<'p> EmitPlan<'p> {
             return None;
         };
         (self.program.declarations.types().enums()).result_error(result)?;
-        let taken: BTreeSet<String> = self
-            .reach
-            .reached
-            .iter()
+        let taken = (self.reach.reached.iter())
             .filter(|binding| !self.entry.is(**binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(*binding))
             .map(|binding| self.item_info(*binding))
             .filter(|info| info.module == self.program.entry)
-            .map(|info| info.name)
-            .collect();
-        let mut name = "main_body".to_string();
-        while taken.contains(&name) {
-            name.push('_');
-        }
-        Some(name)
+            .map(|info| info.name);
+        Some(MainBodyName::beside(taken.collect()).unused())
     }
 
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {

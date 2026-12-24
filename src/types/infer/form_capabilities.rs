@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, BindingKind, Expr, RustTemplate, TypeExpr};
+use crate::core::{BindingId, BindingKind, Expr, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
@@ -19,8 +19,8 @@ use crate::types::forms::{
     LocalTypes, MacroOriginLookups, MapKeyRules, MapKeys, Obligations, OpenUnknowns, OperandTyping,
     OptionShapes, PairParts, PlaceReads, PlaceWrites, PlainTypeDisplays, RecurTargets,
     ReferentCollections, SchemeInstantiation, SliceShapes, StructBases, SyntheticCall,
-    SyntheticCalls, TemplateSchemes, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnknownResolution, Unknowns, VariantArms, VectorShapes,
+    SyntheticCalls, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification,
+    UnknownResolution, Unknowns, VariantArms, VectorShapes,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::InferredSpan;
@@ -29,7 +29,6 @@ use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::recur_target::RecurTarget;
 use crate::types::result_reopening::ResultReopening;
-use crate::types::templates::TemplateName;
 use crate::types::ty::{Scheme, Type};
 use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
 use crate::types::unifier::{LiteralKind, UnifyError};
@@ -246,30 +245,6 @@ impl LiteralUnknowns for TypeChecker {
 impl LiteralChecks for TypeChecker {
     fn is_literal(&self, value: &Type) -> bool {
         matches!(value, Type::Var(var) if self.unifier.literal_kind(*var).is_some())
-    }
-}
-
-impl TemplateSchemes for TypeChecker {
-    fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
-        let lowered = self.written_schemes().lower_inline_template(template)?;
-        Ok(lowered.reported_into(&mut self.reports.diagnostics))
-    }
-
-    fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
-        let rust_types = &self.declarations.types().rust_types;
-        self.records
-            .template_borrows
-            .register(TemplateName::Inline(text), scheme, rust_types);
-    }
-
-    fn record_inline_template(&mut self, span: Span) {
-        let is_of_the_prelude = self
-            .collected
-            .call_origins
-            .is_introduced_by_the_prelude(span);
-        if !is_of_the_prelude {
-            self.records.macros.record_program_template(span);
-        }
     }
 }
 

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::Literal;
-use crate::types::{GenericId, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::number_literals::WrittenNumber;
+use crate::types::{GenericId, Type, TypedExpr};
 
 #[derive(Default)]
 pub struct LiteralGenerics {
@@ -16,8 +16,8 @@ impl LiteralGenerics {
     }
 
     fn expr(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(_))) = &expr.kind {
-            self.note(&expr.ty);
+        for written in WrittenNumber::all_directly_in(expr) {
+            self.note(written.ty);
         }
         for child in expr.children() {
             self.expr(child);

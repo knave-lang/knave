@@ -84,6 +84,7 @@ mod panic_span_encoding;
 mod panic_span_table;
 mod pattern_parts;
 mod pattern_place;
+mod pattern_shape;
 mod plan;
 mod planned_definitions;
 mod planned_items;

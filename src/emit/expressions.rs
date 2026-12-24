@@ -28,6 +28,7 @@ use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
+use super::pattern_shape::{PatternShape, Prologue};
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
@@ -79,60 +80,10 @@ impl LoopExit {
     }
 }
 
-enum Prologue {
-    Peel {
-        binding: BindingId,
-        statement: String,
-        expression: String,
-    },
-    Destructure {
-        statement: String,
-    },
-}
-
-impl Prologue {
-    fn statement(&self) -> &str {
-        match self {
-            Prologue::Peel { statement, .. } | Prologue::Destructure { statement } => statement,
-        }
-    }
-
-    fn expression_of(&self, binding: BindingId) -> Option<&str> {
-        match self {
-            Prologue::Peel {
-                binding: peeled,
-                expression,
-                ..
-            } if *peeled == binding => Some(expression),
-            _ => None,
-        }
-    }
-}
-
 struct PatternEmission {
     code: Code,
     guards: Vec<Code>,
     prologue: Vec<Prologue>,
-}
-
-struct PatternShape {
-    guard: Code,
-    binding: Code,
-    destructure: Code,
-    guards: Vec<Code>,
-    prologue: Vec<Prologue>,
-}
-
-impl PatternShape {
-    fn plain(code: Code) -> Self {
-        Self {
-            guard: code.clone(),
-            binding: code.clone(),
-            destructure: code,
-            guards: Vec::new(),
-            prologue: Vec::new(),
-        }
-    }
 }
 
 pub struct ExpressionEmitter<'a> {
@@ -170,6 +121,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
 
 impl<'a> ExpressionEmitter<'a> {
     const ETA_PARAMETER: &'static str = "argument_";
+    const NUMBER_GUARD_BINDING: &'static str = "number";
     const STRING_GUARD_BINDING: &'static str = "text";
     const BOX_BINDING: &'static str = "inner";
     const COMPARED_OPERANDS: usize = 2;
@@ -870,6 +822,13 @@ impl<'a> ExpressionEmitter<'a> {
         place: PatternPlace<'_>,
     ) -> PatternShape {
         match literal {
+            Literal::Number(number) if matches!(ty, Type::Generic(_)) => {
+                let name = self.locals.temporary(Self::NUMBER_GUARD_BINDING);
+                let copied = place.copied(&name);
+                let value = self.converted_literal(number, ty).text();
+                let comparison = format!("{} == {value}", copied.value());
+                PatternShape::compared(name.clone(), copied.binding(), comparison)
+            }
             Literal::Number(number) => {
                 let code = Code::atom(NumberLiteral::new(number, ty).digits());
                 PatternShape::plain(code)
@@ -879,14 +838,9 @@ impl<'a> ExpressionEmitter<'a> {
                 PatternShape::plain(code)
             }
             Literal::String(text) if matches!(ty, Type::Primitive(PrimitiveType::String)) => {
-                let binding = self.locals.temporary(Self::STRING_GUARD_BINDING);
-                PatternShape {
-                    guard: Code::atom(binding.clone()),
-                    binding: Code::atom(place.hidden(&binding).binding()),
-                    destructure: Code::atom("_"),
-                    guards: vec![Code::atom(format!("{binding} == {text:?}"))],
-                    prologue: Vec::new(),
-                }
+                let name = self.locals.temporary(Self::STRING_GUARD_BINDING);
+                let binding = place.hidden(&name).binding();
+                PatternShape::compared(name.clone(), binding, format!("{name} == {text:?}"))
             }
             Literal::String(text) => {
                 let code = Code::atom(format!("{text:?}"));

@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/number_pattern_on_a_type_parameter.knv
+---
+zero one many
+zeromany
+zero
+7
+0
+onezeromany
+zero
+zero
+zero
+halfminusone
+n
+1234
+one-twothree
+one-two
+done

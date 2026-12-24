@@ -39,6 +39,7 @@ impl<'t> PatternParts<'t> {
             TypedPatternKind::Variant(..)
                 | TypedPatternKind::Struct(..)
                 | TypedPatternKind::Literal(Literal::String(_), _)
+                | TypedPatternKind::Literal(Literal::Number(_), Type::Generic(_))
         )
     }
 }

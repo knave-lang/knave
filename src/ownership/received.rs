@@ -18,11 +18,7 @@ impl Received {
     pub(super) fn widened_to(self, widest: ClosureKind) -> Self {
         match self {
             Self::Called(kind) => Self::Called(kind.max(widest)),
-            Self::Kept { kind, limit } => Self::Kept {
-                kind,
-                limit: limit.max(widest),
-            },
-            Self::Stored => Self::Stored,
+            Self::Kept { .. } | Self::Stored => self,
         }
     }
 

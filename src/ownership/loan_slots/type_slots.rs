@@ -41,7 +41,7 @@ impl<'p> TypeSlots<'p> {
         slots
     }
 
-    pub fn written_out(&self, ty: &Type) -> SlotLinks {
+    pub fn outlived_by_references(&self, ty: &Type) -> SlotLinks {
         let slots = self.of(ty);
         let outlived = slots.iter().flat_map(|held| {
             (held.references_above(&slots))

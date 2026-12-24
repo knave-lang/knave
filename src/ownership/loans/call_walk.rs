@@ -4,6 +4,7 @@ use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::lost_borrows::LostBorrows;
+use super::outlived_borrows::OutlivedBorrows;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
@@ -29,7 +30,16 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let captured = flows.map_or_else(Holdings::default, |flows| {
             flows.captured(&mut self.walk.builder().lender(called.end))
         });
-        Walked::holding(called.end, kept.merged(captured).merged(lost))
+        let held = kept.merged(captured).merged(lost);
+        Walked::holding(called.end, self.with_outlived_borrows(held))
+    }
+
+    fn with_outlived_borrows(&self, held: Holdings) -> Holdings {
+        if held.is_empty() {
+            return held;
+        }
+        let outlived = OutlivedBorrows::new(self.walk.rules());
+        held.moved(&outlived.links_given_by(self.site.callee()))
     }
 
     fn lost_borrow(&self, called: &Holdings, flows: Option<&PassedFlows<'_>>) -> Holdings {

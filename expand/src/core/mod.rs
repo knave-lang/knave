@@ -1,4 +1,5 @@
 mod access;
+mod argument_arrangement;
 mod argument_passing;
 mod argument_positions;
 mod arithmetic_operation;
@@ -75,6 +76,7 @@ mod unnamed_part_path;
 mod written_types;
 
 pub use access::Access;
+pub use argument_arrangement::ArgumentArrangement;
 pub use argument_positions::ArgumentPositions;
 pub use arithmetic_operation::ArithmeticOperation;
 pub use arithmetic_operator::ArithmeticOperator;

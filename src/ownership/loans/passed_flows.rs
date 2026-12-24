@@ -3,7 +3,10 @@ use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
-use crate::ownership::loan_slots::{FlowSource, FunctionLinks, PassedFunctions, SlotLinks};
+use super::outlived_borrows::OutlivedBorrows;
+use crate::ownership::loan_slots::{
+    FlowSource, FunctionLinks, PassedFunctions, SlotLinks, SlotMove,
+};
 use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct PassedFlows<'c> {
@@ -87,7 +90,12 @@ impl<'c> PassedFlows<'c> {
     }
 
     pub fn links(&self, position: usize) -> SlotLinks {
-        self.links_from(FlowSource::Argument(position))
+        let parameters = self.callee.ty.parameters().unwrap_or_default();
+        let outlived = OutlivedBorrows::new(self.rules);
+        let held = (parameters.get(position)).map_or(SlotMove::STAY.into(), |parameter| {
+            outlived.links_in(parameter)
+        });
+        held.then(&self.links_from(FlowSource::Argument(position)))
     }
 
     fn links_from(&self, source: FlowSource) -> SlotLinks {

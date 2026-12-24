@@ -8,7 +8,9 @@ macro_rules! diagnostic_codes {
         impl DiagnosticCode {
             $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
 
-            pub(super) const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];
+            pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
+                [$((stringify!($constant), Self::$constant)),*].into_iter()
+            }
         }
     };
 }
@@ -325,11 +327,5 @@ impl DiagnosticCode {
 
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-
-    pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-        Self::NAMED
-            .iter()
-            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
     }
 }

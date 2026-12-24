@@ -8,8 +8,6 @@ use crate::checks::Check;
 use crate::design::DesignRules;
 use crate::failure::TaskFailure;
 use crate::fork_point::ForkPoint;
-use crate::gate::QualityGate;
-use crate::limit_guard::LimitGuard;
 use crate::production_lines::ProductionLineCensus;
 use crate::ratchet_gate::RatchetGate;
 use crate::source_format::SourceFormat;
@@ -58,11 +56,7 @@ impl PrepushTask {
     }
 
     fn fork_checks(root: &Path, fork_point: ForkPoint) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
-        let coverage_limits = LimitGuard::compare(root, &fork_point, QualityGate::FILE)?;
-        let mut checks =
-            RatchetGate::new(root, fork_point).checks(&[&DesignRules, &ProductionLineCensus])?;
-        checks.push(Box::new(coverage_limits));
-        Ok(checks)
+        RatchetGate::new(root, fork_point).checks(&[&DesignRules, &ProductionLineCensus])
     }
 }
 
@@ -70,7 +64,7 @@ impl PrepushTask {
 mod tests {
     use std::process::ExitCode;
 
-    use super::{DesignRules, PrepushTask, ProductionLineCensus, QualityGate};
+    use super::PrepushTask;
     use crate::base_revision::BaseRevision;
     use crate::checks::Check;
     use crate::fork_point::ForkPoint;
@@ -105,18 +99,12 @@ mod tests {
     }
 
     #[test]
-    fn the_fork_checks_hold_file_sizes_design_rules_and_each_limit() {
+    fn the_fork_checks_hold_file_sizes_design_rules_and_limits() {
         let root = WorkspaceFixture::repository_root();
         let head = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
         let checks = PrepushTask::fork_checks(root, head).expect("the checks read");
         let summaries = PrepushCase::summaries(&checks);
-        for subject in [
-            "production lines",
-            "methods",
-            DesignRules::FILE,
-            ProductionLineCensus::FILE,
-            QualityGate::FILE,
-        ] {
+        for subject in ["production lines", "methods", "limits of xtask/src/"] {
             assert!(
                 summaries.iter().any(|summary| summary.contains(subject)),
                 "no check of {subject} in {summaries:?}"

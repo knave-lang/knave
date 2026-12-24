@@ -151,8 +151,9 @@ The exceptions are:
 - If a change adds or grows a corpus entry, build the compiler with `cargo build --profile local`.
 - Then time the entry's emission with `bash -c 'time cargo run --profile local --quiet -- emit <entry> > /dev/null'`.
 - If that emission takes more than one second, shrink the entry.
-- A quality limit is a `MAXIMUM_` or `MINIMUM_` constant in `xtask/src/design.rs`, `xtask/src/gate.rs` or `xtask/src/production_lines.rs`.
-- NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI enforce this rule: they refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
+- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`.
+- You MAY move a quality limit to another file of `xtask/src/` at the same value.
+- NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. NEVER define a quality limit twice without that approval. `cargo xtask prepush` and CI enforce both rules: they refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
 - NEVER add a `Limit-Raised:` trailer. Only the project owner adds one.
 - NEVER add a `Rise-Accepted:` trailer without the project owner's approval.
 - NEVER hide code from `cargo xtask coverage`, such as by moving branches into a macro: the gate cannot see inside a macro.

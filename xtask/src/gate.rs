@@ -26,7 +26,6 @@ struct CoverageEvidence {
 }
 
 impl QualityGate {
-    pub const FILE: &str = "xtask/src/gate.rs";
     const MINIMUM_LINE_COVERAGE: f64 = 99.0;
     pub const MAXIMUM_CRAP: f64 = 8.0;
     const README: &str = "README.md";
@@ -38,7 +37,7 @@ impl QualityGate {
     }
 
     pub fn run(&self, fork_point: &ForkPoint) -> Result<ExitCode, TaskFailure> {
-        let limits = self.limit_guard(fork_point)?;
+        let limits = LimitGuard::since(&self.root, fork_point)?;
         let (evidence, linted) = self.measure_everything()?;
         Ok(Self::judge(
             evidence,
@@ -47,7 +46,7 @@ impl QualityGate {
     }
 
     pub fn run_on_shards(&self, fork_point: &ForkPoint) -> Result<ExitCode, TaskFailure> {
-        let limits = self.limit_guard(fork_point)?;
+        let limits = LimitGuard::since(&self.root, fork_point)?;
         let report = InstrumentedTests::new(&self.root).merge_shards()?;
         Ok(Self::judge(self.evidence(report)?, &[&limits]))
     }
@@ -55,10 +54,6 @@ impl QualityGate {
     pub fn run_emitted_lints(&self) -> Result<ExitCode, TaskFailure> {
         let linted = self.lint_emitted_programs()?;
         Ok(Verdict::announce(&[&CleanEmittedRust::new(linted)]))
-    }
-
-    fn limit_guard(&self, fork_point: &ForkPoint) -> Result<LimitGuard, TaskFailure> {
-        LimitGuard::compare(&self.root, fork_point, Self::FILE)
     }
 
     fn measure_everything(&self) -> Result<(CoverageEvidence, Vec<LintedProgram>), TaskFailure> {
@@ -169,6 +164,7 @@ mod tests {
     }
 
     impl CoveredBranch {
+        const LIMITS_FILE: &str = "xtask/src/gate.rs";
         const BASE_LIMITS: &str = "const MINIMUM_LINE_COVERAGE: f64 = 99.0;\n";
 
         fn forked(name: &str) -> Self {
@@ -179,7 +175,7 @@ mod tests {
             );
             repository.write("src/lib.rs", "");
             repository.write(QualityGate::README, &CoveredEvidence::readme());
-            repository.write(QualityGate::FILE, Self::BASE_LIMITS);
+            repository.write(Self::LIMITS_FILE, Self::BASE_LIMITS);
             repository.commit_all();
             for shard in TestShard::value_variants() {
                 let report = format!("target/coverage/shards/{}", shard.report_file());
@@ -207,7 +203,9 @@ mod tests {
     fn covered_shards_fail_with_a_lowered_floor() {
         let branch = CoveredBranch::forked("coverage-gate-lowered");
         let lowered = CoveredBranch::BASE_LIMITS.replace("99", "98");
-        branch.repository.write(QualityGate::FILE, &lowered);
+        branch
+            .repository
+            .write(CoveredBranch::LIMITS_FILE, &lowered);
         assert_eq!(branch.verdict(), ExitCode::FAILURE);
     }
 

@@ -7,6 +7,7 @@ use crate::checks::Check;
 use crate::failure::TaskFailure;
 use crate::fork_point::ForkPoint;
 use crate::git::Git;
+use crate::limit_approvals::LimitApprovals;
 use crate::limit_guard::LimitGuard;
 use crate::ratchet::{Comparison, Counts, Measurement, Ratchet};
 use crate::renames::Renames;
@@ -38,21 +39,17 @@ impl RatchetGate {
         let mut checks = Vec::new();
         for census in censuses {
             checks.extend(comparison.ratchets(*census)?);
-            checks.push(self.limit_guard(*census)?);
         }
+        checks.push(Box::new(comparison.limit_guard()?));
         Ok(checks)
-    }
-
-    fn limit_guard(&self, census: &dyn Census) -> Result<Box<dyn Check>, TaskFailure> {
-        let guard = LimitGuard::compare(&self.root, &self.fork_point, census.limits_file())?;
-        Ok(Box::new(guard))
     }
 
     fn comparison(&self) -> Result<BaseComparison<'_>, TaskFailure> {
         let git = Git::new(&self.root);
         Ok(BaseComparison {
             head_root: &self.root,
-            approvals: RiseApprovals::since(&git, self.fork_point.as_str())?,
+            rise_approvals: RiseApprovals::since(&git, self.fork_point.as_str())?,
+            limit_approvals: LimitApprovals::since(&git, self.fork_point.as_str())?,
             renames: Renames::since(&git, self.fork_point.as_str())?,
             tree: RevisionTree::extract(&self.root, self.fork_point.as_str())?,
         })
@@ -62,7 +59,8 @@ impl RatchetGate {
 struct BaseComparison<'a> {
     head_root: &'a Path,
     tree: RevisionTree,
-    approvals: RiseApprovals,
+    rise_approvals: RiseApprovals,
+    limit_approvals: LimitApprovals,
     renames: Renames,
 }
 
@@ -72,7 +70,9 @@ impl BaseComparison<'_> {
         let base = self.base_measurements(census)?;
         Ok(Self::compare(head, base)
             .into_iter()
-            .map(|comparison| Box::new(Ratchet::new(comparison, &self.approvals)) as Box<dyn Check>)
+            .map(|comparison| {
+                Box::new(Ratchet::new(comparison, &self.rise_approvals)) as Box<dyn Check>
+            })
             .collect())
     }
 
@@ -85,6 +85,10 @@ impl BaseComparison<'_> {
                 ..measurement
             })
             .collect())
+    }
+
+    fn limit_guard(&self) -> Result<LimitGuard, TaskFailure> {
+        LimitGuard::compare(self.head_root, &self.tree, &self.limit_approvals)
     }
 
     fn compare(head: Vec<Measurement>, base: Vec<Measurement>) -> Vec<Comparison> {
@@ -123,14 +127,10 @@ mod tests {
 
     impl CountsFile {
         const PATH: &str = "counts.txt";
-        const LIMITS: &str = "limits.rs";
+        const LIMITS: &str = "xtask/src/limits.rs";
     }
 
     impl Census for CountsFile {
-        fn limits_file(&self) -> &'static str {
-            Self::LIMITS
-        }
-
         fn measure(&self, root: &Path) -> Result<Vec<Measurement>, TaskFailure> {
             let text = fs::read_to_string(root.join(Self::PATH)).unwrap_or_default();
             let counts = text
@@ -223,7 +223,7 @@ mod tests {
     }
 
     #[test]
-    fn a_loosened_limit_of_the_census_is_refused() {
+    fn a_loosened_limit_is_refused() {
         let branch = Branch::forked_with("gate-limit", "");
         branch
             .repository
@@ -248,8 +248,7 @@ mod tests {
                 "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
             );
             repository.write("src/lib.rs", "mod area;\n");
-            repository.write(DesignRules::FILE, "");
-            repository.write(ProductionLineCensus::FILE, "");
+            repository.write("xtask/src/main.rs", "fn main() {}\n");
             repository.write(
                 Self::OLD_FILE,
                 &Self::source(Self::BASE_ARGUMENTS, Self::BASE_LINES),

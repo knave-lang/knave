@@ -86,18 +86,20 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 
 - it is a maximum that rose
 - it is a minimum that fell
-- its constant is gone, which includes a renamed constant
-- its file did not exist at the merge base, and git detects no rename to that file
+- the non-test code of `xtask/src/` no longer defines its constant, which includes a renamed constant
+- the non-test code of `xtask/src/` defines its constant more than once
 
-**Each of these checks compares the quality limits of one file:**
+**CI finds a quality limit by the name of its constant and not by its file.** A quality limit that moves to another file of `xtask/src/` at the same value needs no trailer.
 
-| CI step | Command | File |
-| --- | --- | --- |
-| `Design rules` | `cargo xtask design-rules` | `xtask/src/design.rs` |
-| `File sizes` | `cargo xtask file-sizes` | `xtask/src/production_lines.rs` |
-| `Check coverage` | `cargo xtask coverage gate` | `xtask/src/gate.rs` |
+**Each of these checks compares every quality limit:**
 
-A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets the change pass. For a file that did not exist at the merge base, the trailer names the path of the file. One trailer MAY list several names. Only the project owner adds a `Limit-Raised:` trailer. If a check refuses a quality limit, restore the limit. If the change needs the looser limit, stop and report the refusal to the project owner. NEVER add a `Limit-Raised:` trailer.
+| CI step | Command |
+| --- | --- |
+| `Design rules` | `cargo xtask design-rules` |
+| `File sizes` | `cargo xtask file-sizes` |
+| `Check coverage` | `cargo xtask coverage gate` |
+
+A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets the change pass. One trailer MAY list several constant names. Only the project owner adds a `Limit-Raised:` trailer. If a check refuses a quality limit, restore the limit. If the change needs the looser limit, stop and report the refusal to the project owner. NEVER add a `Limit-Raised:` trailer.
 
 **NEVER squash-merge a pull request whose `Rise-Accepted:` or `Limit-Raised:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the change.
 

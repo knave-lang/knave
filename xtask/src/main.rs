@@ -88,19 +88,19 @@ enum Task {
     )]
     Agree(AgreeTask),
     #[command(
-        about = "Run the tests with coverage, then check the coverage floor, the CRAP limit, the README badge and the emitted Rust's lints, and refuse a loosened floor or limit without its `Limit-Raised:` trailer"
+        about = "Run the tests with coverage, then check the coverage floor, the CRAP limit, the README badge and the emitted Rust's lints, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
     Coverage(CoverageTask),
     #[command(
-        about = "Check that no Rust file over the production line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no commit raised the limit without a `Limit-Raised:` trailer"
+        about = "Check that no Rust file over the production line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
     )]
     FileSizes(RatchetTask),
     #[command(
-        about = "Check that no type, function or module over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no commit raised a limit without a `Limit-Raised:` trailer"
+        about = "Check that no type, function or module over a design rule's limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
     )]
     DesignRules(RatchetTask),
     #[command(
-        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and raised limits"
+        about = "Before a push, run CI's cheap gates where they judge the changes since the branch forked: the layout of every checked source, file sizes, design rules and quality limits"
     )]
     Prepush(PrepushTask),
     #[command(
@@ -144,7 +144,7 @@ enum CoveragePart {
     #[command(about = "Run one shard of the tests with coverage and write its report")]
     Shard { shard: TestShard },
     #[command(
-        about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened floor or limit without its `Limit-Raised:` trailer"
+        about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
     Gate(CoverageGateTask),
     #[command(about = "Check the emitted Rust's lints")]
@@ -228,7 +228,7 @@ fn main() -> ExitCode {
 mod tests {
     use clap::Parser;
 
-    use super::{BaseRevision, CoveragePart, CoverageTask, QualityGate, Task, Tasks};
+    use super::{BaseRevision, CoveragePart, CoverageTask, Task, Tasks};
     use crate::temporary_repository::TemporaryRepository;
     use crate::test_shard::TestShard;
 
@@ -250,13 +250,16 @@ mod tests {
             Self::coverage(arguments).part
         }
 
-        fn failure_without_target_directory(name: &str, arguments: &[&str]) -> String {
+        fn failure_without_coverage_directory(name: &str, arguments: &[&str]) -> String {
             let repository = TemporaryRepository::initialized(name);
-            repository.write(QualityGate::FILE, "const MAXIMUM_CRAP: f64 = 8.0;\n");
-            repository.write("target", "a file where the target directory belongs");
+            repository.write("xtask/src/gate.rs", "const MAXIMUM_CRAP: f64 = 8.0;\n");
+            repository.write(
+                "target/coverage",
+                "a file where the coverage directory belongs",
+            );
             repository.commit_all();
             match Self::coverage(arguments).attempt(repository.root()) {
-                Ok(_) => panic!("the task finished without a target directory"),
+                Ok(_) => panic!("the task finished without a coverage directory"),
                 Err(failure) => failure.to_string(),
             }
         }
@@ -331,13 +334,13 @@ mod tests {
     #[test]
     fn coverage_alone_writes_the_single_report_first() {
         let failure =
-            CommandLine::failure_without_target_directory("coverage-alone", &["--base", "HEAD"]);
+            CommandLine::failure_without_coverage_directory("coverage-alone", &["--base", "HEAD"]);
         assert!(failure.contains("target/coverage`"), "{failure}");
     }
 
     #[test]
     fn coverage_gate_reads_the_shard_reports_first() {
-        let failure = CommandLine::failure_without_target_directory(
+        let failure = CommandLine::failure_without_coverage_directory(
             "coverage-gate",
             &["gate", "--base", "HEAD"],
         );

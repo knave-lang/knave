@@ -41,13 +41,6 @@ impl Renames {
             .collect()
     }
 
-    pub fn base_path<'a>(&'a self, path: &'a str) -> &'a str {
-        self.new_paths
-            .iter()
-            .find(|(_, new)| *new == path)
-            .map_or(path, |(old, _)| old)
-    }
-
     fn current_subject(&self, subject: String) -> String {
         let file = subject
             .split_once(Self::SUBJECT_SEPARATOR)
@@ -100,12 +93,5 @@ mod tests {
             "src/kept.rs::Kept",
         ]);
         assert_eq!(MovedFile::renames("renames-carry").carry(base), carried);
-    }
-
-    #[test]
-    fn a_path_knows_its_path_at_the_base() {
-        let renames = MovedFile::renames("renames-base-path");
-        assert_eq!(renames.base_path("src/area.rs"), "src/shape area.rs");
-        assert_eq!(renames.base_path("src/kept.rs"), "src/kept.rs");
     }
 }

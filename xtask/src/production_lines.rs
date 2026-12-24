@@ -17,7 +17,6 @@ use crate::test_modules::TestModuleFiles;
 pub struct ProductionLineCensus;
 
 impl ProductionLineCensus {
-    pub const FILE: &str = "xtask/src/production_lines.rs";
     const TEST_FILE_LINES: usize = 0;
     const MAXIMUM_PRODUCTION_LINES: usize = 300;
     pub const LIMIT: Limit = Limit {
@@ -55,10 +54,6 @@ impl ProductionLineCensus {
 }
 
 impl Census for ProductionLineCensus {
-    fn limits_file(&self) -> &'static str {
-        Self::FILE
-    }
-
     fn measure(&self, root: &Path) -> Result<Vec<Measurement>, TaskFailure> {
         let sources = ProductionSources::new(root).files()?;
         Ok(vec![Measurement {

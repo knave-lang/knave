@@ -40,15 +40,24 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, mut passed) = self.passed(at);
+        let holding = self.walk.rules().borrow_holding_types();
+        if !holding.include_the_result_of(self.site.callee()) {
+            self.write(&passed, called.end);
+            return Walked::at(called.end);
+        }
         self.lend_temporaries(&mut passed, called.end);
-        self.store(&passed);
-        self.overwrite(&passed, called.end);
+        self.write(&passed, called.end);
         self.set_what_only_computes_apart(&mut passed, called.end);
         Walked::holding(called.end, self.held_by_the_result(called.held, passed))
     }
 
+    fn write(&mut self, passed: &[PassedHoldings], point: PointId) {
+        self.store(passed);
+        self.overwrite(passed, point);
+    }
+
     fn held_by_the_result(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
-        match CallParts::told_apart_in_the_result(&self.site, self.walk) {
+        match CallParts::told_apart(&self.site, self.walk) {
             Some(parts) => {
                 let spread = called.moved(&PartMoves::spread());
                 (self.site)
@@ -103,12 +112,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn lend_temporaries(&mut self, passed: &mut [PassedHoldings], point: PointId) {
         let rules = self.walk.rules();
-        let holding = rules.borrow_holding_types();
-        if !holding.include_the_result_of(self.site.callee()) {
-            return;
-        }
         if let [only] = self.site.arguments()
-            && !holding.is_collected(&only.value)
+            && !rules.borrow_holding_types().is_collected(&only.value)
         {
             return;
         }

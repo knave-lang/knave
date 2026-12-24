@@ -47,20 +47,15 @@ impl<'p> DeclaredParts<'p> {
     }
 
     pub fn written_along(&self, place: &TypedExpr) -> PartMoves {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let moves = if self.are_apart_in([&owner.ty, &place.ty]) {
-                    Self::moves(self.field(&owner.ty, label), DeclaredPart::written)
-                } else {
-                    PartMoves::unchanged()
-                };
-                self.written_along(owner).after(&moves)
-            }
-            TypedExprKind::Borrow(_, inner) | TypedExprKind::Deref(inner) => {
-                self.written_along(inner)
-            }
-            _ => PartMoves::unchanged(),
-        }
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &place.kind else {
+            return PartMoves::unchanged();
+        };
+        let moves = if self.are_apart_in([&owner.ty, &place.ty]) {
+            Self::moves(self.field(&owner.ty, label), DeclaredPart::written)
+        } else {
+            PartMoves::unchanged()
+        };
+        self.written_along(owner).after(&moves)
     }
 
     pub fn written_field(

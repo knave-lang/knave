@@ -16,15 +16,6 @@ pub struct CallParts<'c, 'w> {
 }
 
 impl<'c, 'w> CallParts<'c, 'w> {
-    pub fn told_apart_in_the_result(
-        site: &'c CallSite<'w>,
-        walk: &'c dyn ExpressionWalk<'w>,
-    ) -> Option<Self> {
-        let holding = walk.rules().borrow_holding_types();
-        (Self::are_apart_in(site, walk) && holding.include_the_result_of(site.callee()))
-            .then(|| Self::of(site, walk))
-    }
-
     pub fn told_apart(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Option<Self> {
         Self::are_apart_in(site, walk).then(|| Self::of(site, walk))
     }
@@ -78,8 +69,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
     fn moves_of_a_value(&self, parameter: &Type, result: &Type) -> PartMoves {
         let direct = TypeMoves::new(parameter, result).to_a_possible_part();
         let called = self.closures().between(parameter, result);
-        let computes =
-            self.makes_an_iterator(result) && direct.lose_everything() && !called.lose_everything();
+        let computes = self.makes_an_iterator(result) && !called.lose_everything();
         let moves = direct.joined(called);
         if moves.lose_everything() {
             PartMoves::spread()

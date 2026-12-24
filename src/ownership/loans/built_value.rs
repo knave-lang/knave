@@ -29,17 +29,8 @@ impl<'w> BuiltValue<'w> {
                 .collect(),
             TypedExprKind::Try { value, .. } => vec![(value, self.success_of(&value.ty))],
             _ => (self.built.children().into_iter())
-                .map(|child| (child, self.unplaced(child)))
+                .map(|child| (child, PartMoves::spread()))
                 .collect(),
-        }
-    }
-
-    fn unplaced(&self, child: &TypedExpr) -> PartMoves {
-        let are_apart = self.declared.are_apart_in([&child.ty, &self.built.ty]);
-        if !are_apart || child.ty == self.built.ty {
-            PartMoves::unchanged()
-        } else {
-            PartMoves::spread()
         }
     }
 

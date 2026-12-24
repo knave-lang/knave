@@ -1,17 +1,17 @@
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
-use super::display::TypeDisplay;
-use super::function_uses::UseKind;
 use super::literal_default::LiteralDefault;
 use super::literal_uses::LiteralUses;
-use super::pinning::InstantiationReport;
-use super::problems::ResultLiteralDefaultProblems;
 use super::result_literal_default::ResultLiteralDefault;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
-use super::unifier::LiteralKind;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::types::display::TypeDisplay;
+use crate::types::function_uses::UseKind;
+use crate::types::pinning::InstantiationReport;
+use crate::types::problems::ResultLiteralDefaultProblems;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::unifier::LiteralKind;
 
 #[derive(Clone, Default)]
 pub struct LiteralDefaults {
@@ -171,7 +171,7 @@ mod tests {
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
     use crate::source::{SourceId, Span};
     use crate::types::display::TypeDisplay;
-    use crate::types::result_literal_default::ResultLiteralDefault;
+    use crate::types::literal_defaults::ResultLiteralDefault;
     use crate::types::type_paster::TypePaster;
     use crate::types::{GenericId, GenericParam, Type};
 

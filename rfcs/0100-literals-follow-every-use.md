@@ -1,0 +1,263 @@
+# RFC 0100: A number literal follows every use of its function
+
+**Status:** Proposed
+**Date:** 2026-12-23
+
+Each output marked "before" comes from the head of pull request #1031 (`bb44ae28f`), which the build follows. Each output marked "after" comes from a prototype on that commit, `reports/literals-follow-every-use.prototype.patch`. Each emitted Rust block is prototype output unless the text says otherwise.
+
+## Problem
+
+A plain function without a number literal works for each number type that its callers pass. A literal in its body removes that:
+
+```lisp
+(defn bar (x) (+ 1 2 3 x))
+(defn foo (x) (bar x))
+(defn main () (prn (foo 5)) (prn (bar 55.5)))
+```
+
+Before:
+
+```text
+error[L0401]: mismatched types
+ --> bar.knv:3:39
+  |
+3 | (defn main () (prn (foo 5)) (prn (bar 55.5)))
+  |                                       ^^^^ expected `int`, found a float
+```
+
+[docs/language.md: Literals](../docs/language.md#literals) states the cause: "Without a signature, a literal never makes a function generic". The user must write `(type bar (where ((a number)) (fn (a) a)))`, although the compiler already knows both types. The project owner rejected each help text for this error, because the error itself is the fault (decisions rm-1ce0 and rm-b5a2).
+
+## The rule
+
+**A number literal takes its type from the uses of its function. If the uses agree, the literal has that one type. If they disagree, the type becomes a type parameter of the function.**
+
+1. **What counts.** The rule covers each open literal type that appears in the function's parameters or result, at any depth, so `(vec a)` counts. A use is a call or a function value. A use inside another function without a signature counts once for each type that its own callers pass, and not at all if nothing calls it, as #1031 traces it.
+2. **Agree.** One type, or no use, gives what the function has today: that type, or the default `int` or `float`.
+3. **Disagree.** Two or more types, or a type parameter that a written signature passes on, give a type parameter bounded by `number`, or by `floating` when the literal is a float. Every other bound comes from the body, as in a function without a literal.
+4. **Each type decides alone.** In `(defn note (x) (println (+ x 1)) 0)`, two types for `x` leave the result `0` an `int` when its uses agree.
+5. **Each literal must fit each type that the uses pass.** Otherwise it is `L0406` at the literal. The other types that `number` allows do not matter, because no use passes them.
+6. **A bound around a nested literal type settles it.** If `(vec a)` needs a trait and `a` is an open literal type, `a` takes its default, as today. No bound on `a` alone could state that need.
+
+A literal type that reaches neither a parameter nor the result still takes its default. A `def` and a closure bound by `let` have one type, with or without a literal, so two number types stay `L0401` there.
+
+| Literal in | Program | Uses | After |
+| --- | --- | --- | --- |
+| arithmetic | `(defn bar (x) (+ 1 2 3 x))` | `int`, `float` | `11`, `61.5` |
+| a comparison | `(defn big? (x) (> x 100))` | `int`, `float` | `false`, `false` |
+| a result | `(defn port () 80)` | `u16`, `int` | `80`, `80` |
+| a call to another function | `(defn twice (x) (inc (inc x)))` | `u8`, `float` | `3`, `4.5` |
+| a closure in the body | `(defn next (x) (let (step (fn (y) (+ y 1))) (step x)))` | `int`, `float` | `2`, `2.5` |
+| a closure over items | `(defn any-big? (xs) (any? (iter xs) (fn (x) (> x 3))))` | `(vec int)`, `(vec float)` | `true`, `false` |
+| a pattern | `(defn name-of (x) (match x (0 "zero") (1 "one") (_ "many")))` | `int`, `u8` | `one`, `zero` |
+| a recursive group | `ping` and `pong`, which call each other with `(- x 1)` | `int`, `float` | `0`, `-0.5` |
+
+The prototype compiled and ran each row. Before, each row is `L0401`.
+
+## Options
+
+### One generic function
+
+The function takes a type parameter, as a function without a literal does. The emitter already writes this for a written signature.
+
+```lisp
+(defn bar (x) (+ 1 2 3 x))
+```
+
+```rust
+fn bar<A: crate::rt::Number>(x: A) -> A {
+    A::from_literal(1) + A::from_literal(2) + A::from_literal(3) + x
+}
+
+fn foo(x: i64) -> i64 {
+    bar(x)
+}
+```
+
+`Number` requires `Copy`, so the function has no clone and no allocation. With `rustc -O`, `bar` at `i64` and at `f64` compiles to the same machine code as the hand-written copies below: one `leaq 6(%rdi)` and one `addsd`.
+
+Two places need new emission. Both fail in rustc today for a written signature too.
+
+A number pattern on a type parameter becomes a guard, because Rust accepts no literal pattern there (`E0308`):
+
+```rust
+fn name_of<A: crate::rt::Number>(x: A) -> &'static str {
+    match x {
+        number if number == A::from_literal(0) => "zero",
+        number if number == A::from_literal(1) => "one",
+        _ => "many",
+    }
+}
+```
+
+A call writes the type argument when the parameter appears only in the result and nothing around the call fixes it (`E0283`), as `port::<i64>()` in `println!("{}", port::<i64>())`. The prototype writes it at every such call. The build writes it only where Rust needs it.
+
+### One copy for each number type
+
+Decision rm-9c26 chose this for field readers. This Rust is written by hand:
+
+```rust
+fn bar_int(x: i64) -> i64 {
+    1 + 2 + 3 + x
+}
+
+fn bar_float(x: f64) -> f64 {
+    1.0 + 2.0 + 3.0 + x
+}
+```
+
+| | One generic function | One copy for each type |
+| --- | --- | --- |
+| Rust source for `n` types | one function | `n` functions, and `n` of each generic caller |
+| Names at a call | `bar`, as the source writes | `bar_int`, a name the source never wrote |
+| Literals | `A::from_literal(1)` | `1` |
+| `(defn add (x y) (+ x y))` beside it | the same shape | another shape for the same kind of function |
+| A written type parameter that passes its type on | works | needs copies of the written function too |
+| Machine code with `-O` | the same | the same |
+
+Field readers copy because Rust has no trait for a field whose type differs between structs. Number types already share `Number`, so that reason does not apply here.
+
+### Keep the error
+
+The user writes the `type` line. Decision rm-b5a2 already rejects this.
+
+## Recommendation
+
+**Emit one generic function.** A function with a literal then has the same type and the same Rust shape as one without, which removes a rule in place of adding one.
+
+### Literals that do not fit
+
+`(defn add-big (x) (+ x 300))`, called with `(the u8 5)` and with `5`:
+
+```text
+error[L0406]: the literal `300` does not fit in `u8`
+ --> misfit2.knv:1:24
+  |
+1 | (defn add-big (x) (+ x 300))
+  |                        ^^^ out of range for `u8`
+2 | (defn main () (println (add-big (the u8 5))) (println (add-big 5)))
+  |                         ------- this use of `add-big` takes `u8`
+```
+
+Called only with a `u8`, it prints the same error without the second label, as today. A number pattern gives the same error, where today `(match (the u8 7) (300 "big") (_ "small"))` passes the check.
+
+When a written type parameter reaches the literal, the second label names both:
+
+```text
+2 | (defn go (x) (add-big x))
+  |               ------- this use of `add-big` takes `a`, which can be `i8`
+```
+
+`(defn half (x) (+ x 1.5))`, called with `5.0` and with `(the int 5)`, stays `L0401` at the call, because a float literal never becomes an integer. The page keeps today's text:
+
+```text
+error[L0401]: mismatched types
+ --> misfit3.knv:2:51
+  |
+2 | (defn main () (println (half 5.0)) (println (half (the int 5))))
+  |                                                   ^^^^^^^^^^^ expected a float, found `int`
+```
+
+The build adds a note that names the cause, which the prototype does not print: `` `half` takes a float, because it uses `x` with the literal `1.5` ``.
+
+`L0406` stays at the literal, as it is for one use and as amended Rule 2.12 of [RFC 0077](0077-generic-field-reads.md) places it for field readers. The cost shows at the prompt, below.
+
+### The prompt
+
+The prompt checks its buffer as a file, so the rule needs nothing new there. A line that runs one expression checks alone with the definitions, so `(bar 5)` and then `(bar 55.5)` already work today. The rule changes a definition that brings the second type:
+
+```text
+> (defn bar (x) (+ 1 2 3 x))
+> (defn a () (println (bar 5)))
+> (defn b () (println (bar 5.5)))
+> (a)
+11
+> (b)
+11.5
+```
+
+Before, `b` is rejected with `L0401`. After, `b` joins, `bar` becomes generic, and `a` prints the same value.
+
+When a new definition passes a type that a literal does not fit, the error lies in the earlier input. The prompt then rejects the new input by its existing rule and prints `L0201` for `big` with the note `` `<input 10>` would set aside `big`: the literal `300` does not fit in `u8` ``. The cause is named, but as a note.
+
+### Errors, notes and helps
+
+| Text | After |
+| --- | --- |
+| note `` `x` defaulted to `int`, because `bar` is called with `int` and with `float` `` | gone |
+| note `` the result of `port` defaulted to `int`, because uses of `port` take its result as ... `` | gone |
+| helps that say to give the function one parameter type or one result type (#1031) | gone |
+| `L0401` at a second number type of a function | gone, except an integer that meets a float literal |
+| `L0406` | gains the label at the use |
+
+Over the 3,354 fixtures of `check`, `run`, `emit` and the corpus, 38 print one of the notes before and none after. So `LiteralDefault`, `LiteralDefaults`, `ResultLiteralDefault`, `LiteralUses` and their two problems types go. From #1031, the tracing of uses through callers and the pin of each parameter alone stay, because this rule reads them.
+
+## Evidence
+
+**No accepted program changes.** The rule acts only on a literal type that two uses dispute or that a written type parameter reaches. Before, that literal takes its default, so at least one of those uses is an error. The prototype agrees:
+
+- **Kogworks (`95ecb2ea`) and rmap (`17383644`):** `knave emit src/main.knv` prints the same 58,263 and 72,554 lines, byte for byte.
+- **Corpus:** all 11 entries emit the same Rust.
+- **Fixtures:** 43 of 3,354 print something else, and each of them is an error before.
+  - 36 now compile and run.
+  - 4 push a text into a literal vector and now say `(vec _)` where they said `(vec int)`.
+  - 2 keep an error that no literal causes.
+  - 1, `literal_function_parameter_two_uses`, passes the check and then fails in rustc with `E0308`. The same program without a literal, `(defn build-with (constructor year) (constructor "Nissan" year))`, fails the same way before, so the fault is in passing a constructor of a struct that holds a borrow.
+
+An earlier prototype had no clause 6. It broke one fixture whose uncalled function passes `(vec a)` to a trait that only `(vec int)` implements. Clause 6 fixes it.
+
+**Instruction counts.** Callgrind on `knave check src/main.knv`, with the `local` profile. "Off" is the same prototype with the rule switched off.
+
+| Program | Off | On | Change |
+| --- | --- | --- | --- |
+| Kogworks | 51.06 G | 51.17 G | +0.23% |
+| rmap | 77.72 G | 77.87 G | +0.19% |
+
+"Off" was counted on the build just before clause 6 was added. The two builds differ only in that clause.
+
+The rule adds no check run. It reads the uses that the last open run already collected.
+
+**Not tested:** the heavy test suites, field readers together with this rule (#1044 is not merged), and a project with a library root.
+
+## The three rules of rm-9857
+
+rm-9857 asks later which code settles a function's types. This design does not answer it. Every part below the first row works the same under each answer.
+
+| | Callers settle (today) | Each module settles its own | Each function settles its own |
+| --- | --- | --- | --- |
+| Uses that the rule reads | every use in the program | uses in the module | none |
+| A literal type becomes a type parameter | when those uses disagree | when they disagree, and in the variant that rm-4345 recommends whenever the body allows it | whenever the body allows it |
+| Emission, bounds, patterns, type arguments | kept | kept | kept |
+| Fit of a literal | checked against the types passed | needs an answer for uses outside the module | needs an answer for every use |
+
+- **The one place that changes** is `InstantiationReport`, which collects the uses.
+- **The question that stays open for the last two rules** is `(+ x 300)` in a function whose callers are not known. The compiler can refuse the literal, as a signature with `(a number)` does today, or check it at each use. rm-9857 should compare both.
+- **Libraries** already check alone (decision rm-cb47). For them, the uses are those inside the library, so a program never changes a library's type.
+
+## Build items, in order
+
+Pull request #1031 merges first.
+
+1. **Emit a number pattern and a result-only type parameter that Rust accepts.** Covers the guard and the type argument at a call. Both fix a written signature that passes the check and fails in rustc today, so this item stands alone. It also checks the range of a number pattern (`L0406`).
+2. **Keep a disputed literal type open.** Covers clauses 1 to 5 for parameters, results and function-typed parameters, the label of `L0406`, and the removal of the default notes and their types. It rewrites the affected lines of Literals in `docs/language.md`.
+3. **Cover a literal type nested in a parameter's type.** Covers clause 6. It also fixes `any-big?` called only with a `(vec u8)`, which is `L0401` today with a single caller.
+4. **Name the float literal when an integer reaches it.** Adds the note to `L0401`.
+5. **Test the rule with field readers, after #1044.** A copied reader that calls a plain function with a literal, as `(defn next-age (x) (inc (:age x)))`, must pass each struct's number type on. The last sentence of amended Rule 2.12 of RFC 0077, "still takes one number type", stops being true, and this RFC replaces it.
+
+## Decision
+
+The project owner has not decided yet. Two questions are open:
+
+1. **Does a function that takes several number types become one generic function, or one copy for each type?** Recommended: one generic function.
+2. **Does `L0406` stay at the literal when only some uses do not fit it?** Recommended: yes, with the label at the use. The other choice puts the error at the use and the label at the literal. The prompt would then show the error itself in place of an `L0201`, but the same code would have two places in a file.
+
+## Rejected options and why
+
+- **One copy for each number type:** the emitted Rust grows with each type and calls names that the source never wrote. A function with a written type parameter that calls it would need copies too.
+- **Keep the error:** rm-b5a2 decided that the error should not exist.
+- **Make every function with a literal generic:** `(defn inc (x) (+ x 1))` with only `int` callers would emit `A::from_literal(1)` in place of `1`. It would also decide rm-9857.
+- **Decide for the whole function at once:** two types for `x` would turn an unrelated result `0` into a type parameter, and a call that drops the result would then need a type argument.
+- **Require a literal to fit every type of `number`:** `(+ x 300)` with `int` and `float` callers would be an error because of a `u8` that nobody passes.
+
+## Rule
+
+[docs/language.md: Literals](../docs/language.md#literals)

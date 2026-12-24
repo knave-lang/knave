@@ -1,5 +1,6 @@
+use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
-use syn::{Ident, ImplItemFn, ImplItemType, ItemImpl, ItemType, Type, UseName, UseRename};
+use syn::{Ident, ImplItemFn, ImplItemType, ItemImpl, ItemType, Macro, Type, UseName, UseRename};
 
 use crate::parsed_source::ParsedSource;
 use crate::ratchet::Counts;
@@ -47,11 +48,30 @@ impl NamesAnywhere {
         names.visit_file(source.syntax());
         names.count
     }
+
+    fn count_in_tokens(&mut self, tokens: TokenStream) {
+        for token in tokens {
+            match token {
+                TokenTree::Ident(name) => self.count_name(&name),
+                TokenTree::Group(group) => self.count_in_tokens(group.stream()),
+                TokenTree::Punct(_) | TokenTree::Literal(_) => {}
+            }
+        }
+    }
+
+    fn count_name(&mut self, name: &Ident) {
+        self.count += usize::from(name == SessionNames::SESSION);
+    }
 }
 
 impl<'ast> Visit<'ast> for NamesAnywhere {
     fn visit_ident(&mut self, name: &'ast Ident) {
-        self.count += usize::from(name == SessionNames::SESSION);
+        self.count_name(name);
+    }
+
+    fn visit_macro(&mut self, invocation: &'ast Macro) {
+        visit::visit_macro(self, invocation);
+        self.count_in_tokens(invocation.tokens.clone());
     }
 }
 
@@ -118,24 +138,28 @@ impl SessionMethods {
 struct NamesOutsideMethods {
     methods: SessionMethods,
     in_owner: bool,
-    count: usize,
+    names: NamesAnywhere,
 }
 
 impl NamesOutsideMethods {
     fn count(source: &ParsedSource, methods: SessionMethods) -> usize {
-        let mut names = Self {
+        let mut outside = Self {
             methods,
             in_owner: false,
-            count: 0,
+            names: NamesAnywhere::default(),
         };
-        names.visit_file(source.syntax());
-        names.count
+        outside.visit_file(source.syntax());
+        outside.names.count
     }
 }
 
 impl<'ast> Visit<'ast> for NamesOutsideMethods {
     fn visit_ident(&mut self, name: &'ast Ident) {
-        self.count += usize::from(name == SessionNames::SESSION);
+        self.names.visit_ident(name);
+    }
+
+    fn visit_macro(&mut self, invocation: &'ast Macro) {
+        self.names.visit_macro(invocation);
     }
 
     fn visit_use_name(&mut self, _import: &'ast UseName) {}
@@ -183,6 +207,23 @@ mod tests {
         assert_eq!(Source::names_in(file, Source::FORM), Some(1));
         assert_eq!(Source::names_in(file, Source::IMPORT), Some(1));
         assert_eq!(Source::names_in(file, "struct Form;"), Some(0));
+    }
+
+    #[test]
+    fn a_name_inside_a_macro_call_is_counted() {
+        for file in [
+            "src/types/forms/conditional.rs",
+            "src/types/checker.rs",
+            Source::FORM_SELECTION,
+        ] {
+            for text in [
+                "typed_by!(TypingSession);",
+                "typed_by!({ session: [TypingSession<'static>] });",
+                "macro_rules! session { () => { TypingSession }; }",
+            ] {
+                assert_eq!(Source::names_in(file, text), Some(1), "{file}: {text}");
+            }
+        }
     }
 
     #[test]

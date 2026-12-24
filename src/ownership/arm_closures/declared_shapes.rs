@@ -46,7 +46,7 @@ impl<'d> DeclaredShapes<'d> {
         &self,
         held: impl Iterator<Item = (usize, ClosureShape<'p>)>,
     ) -> ClosureShape<'p> {
-        let mut bindings = ShapeBindings::default();
+        let mut bindings = ShapeBindings::new(ClosureShape::Unknown);
         for (position, shape) in held {
             if let Some(slot) = self.slots.get(position) {
                 bindings.bind(slot, &shape);

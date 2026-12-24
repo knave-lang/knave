@@ -19,6 +19,13 @@
 (defn wrapped ((change (fn (int) int)))
   (fn (x) (change x)))
 
+(defn maybe-named () (some next-year))
+
+(defn next-year ((year int)) (+ year 1))
+
+(defn maybe-shift ((by int))
+  (some (fn (x) (+ x by))))
+
 (defn main ()
   (let (year 2019
         flag (> year 2000)
@@ -31,4 +38,10 @@
                 (wrapped (fn (x) (- x year))))
               1))
     (println ((if flag (make built) (fn () 2))))
-    (println ((if flag (later 1) (fn () 2))))))
+    (println ((if flag (later 1) (fn () 2))))
+    (match (if flag (maybe-named) (some next-year))
+      ((some f) (println (f 1)))
+      (none (println 0)))
+    (match (if flag (maybe-shift 1) (maybe-named))
+      ((some f) (println (f 1)))
+      (none (println 0)))))

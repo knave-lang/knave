@@ -14,6 +14,15 @@
        (wrapped (:next c)))
      1)))
 
+(defn maybe-next ((c counter))
+  (some (:next c)))
+
+(type maybe-lent
+  (fn ((ref counter))
+    (option (fn (int) int))))
+
+(defn maybe-lent (c) (some (:next c)))
+
 (defn main ()
   (let (year 2019
         flag (> year 2000)
@@ -25,4 +34,12 @@
                 (wrapped same)
                 (wrapped twice))
               year))
-    (println (chosen flag none (->counter twice)))))
+    (println (chosen flag none (->counter twice)))
+    (let (counter (->counter twice)
+          (pointer (option (fn (int) int))) (some twice))
+      (match (if flag (maybe-lent counter) pointer)
+        ((some f) (println (f 5)))
+        (none (println 0)))
+      (match (if flag (maybe-next counter) (maybe-next counter))
+        ((some f) (println (f 6)))
+        (none (println 0))))))

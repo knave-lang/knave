@@ -4,15 +4,23 @@ use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use crate::types::{GenericId, GenericParam, Type};
 
-#[derive(Default)]
 pub struct ShapeBindings<'p> {
+    declared_function: ClosureShape<'p>,
     shapes: FxHashMap<GenericId, ClosureShape<'p>>,
 }
 
 impl<'p> ShapeBindings<'p> {
+    pub fn new(declared_function: ClosureShape<'p>) -> Self {
+        Self {
+            declared_function,
+            shapes: FxHashMap::default(),
+        }
+    }
+
     pub fn of_parameters(params: &[GenericParam], shapes: &[ClosureShape<'p>]) -> Self {
         let generics = params.iter().map(|param| param.id);
         Self {
+            declared_function: ClosureShape::Function(ClosureIdentity::PlainFunction),
             shapes: generics.zip(shapes.iter().cloned()).collect(),
         }
     }
@@ -35,7 +43,7 @@ impl<'p> ShapeBindings<'p> {
     pub fn instantiate(&self, declared: &Type) -> ClosureShape<'p> {
         match declared {
             Type::Generic(generic) => self.shape_of(*generic),
-            Type::Function(..) => ClosureShape::Function(ClosureIdentity::PlainFunction),
+            Type::Function(..) => self.declared_function.clone(),
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.instantiate(inner),
             Type::Named(owner, arguments) => {
                 let parts = arguments.iter().map(|argument| self.instantiate(argument));

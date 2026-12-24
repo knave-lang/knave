@@ -91,6 +91,20 @@ error[L0523]: the branches give functions of different types
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_holders.knv:34:30
+   |
+34 |                 ((held make) (if flag make (fn () 0))))))
+   |                              ^^^^^^^^^----^---------^
+   |                              |        |    |
+   |                              |        |    this closure captures nothing
+   |                              |        this closure captures `year`
+   |                              one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0523]: the arms give functions of different types
   --> check/different_closures_taken_out_of_holders.knv:35:15
    |

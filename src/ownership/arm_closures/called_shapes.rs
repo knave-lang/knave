@@ -37,18 +37,24 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             return ClosureShape::Unknown;
         };
+        let returned = ClosureShape::Function(self.returned(definition, &callee.ty, passed));
         if self.results.is_made_by(definition.binding) {
-            let returned = self.returned(definition, &callee.ty, passed);
-            return ClosureShape::Function(ClosureIdentity::Returned(Rc::new(returned)));
+            return returned;
         }
-        if result.holds_function() && definition.value.lambda_value().is_none() {
+        if result.holds_function() && !self.hides_functions_in_its_result(definition) {
             return ClosureShape::Unknown;
         }
-        let mut bindings = ShapeBindings::default();
+        let mut bindings = ShapeBindings::new(returned);
         for (parameter, shape) in parameters.iter().zip(passed) {
             bindings.bind(parameter, shape);
         }
         bindings.instantiate(result)
+    }
+
+    fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {
+        (definition.value.lambda_value()).is_some_and(|lambda| {
+            !(lambda.params.iter()).any(|parameter| self.program.type_holds_borrow(&parameter.ty))
+        })
     }
 
     fn returned(
@@ -56,8 +62,8 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         definition: &TypedDefinition,
         instantiated: &Type,
         passed: &[ClosureShape<'p>],
-    ) -> ReturnedClosure<ClosureIdentity<'p>> {
-        ReturnedClosure {
+    ) -> ClosureIdentity<'p> {
+        ClosureIdentity::Returned(Rc::new(ReturnedClosure {
             function: definition.binding,
             type_arguments: Self::type_arguments(definition, instantiated),
             passed: (passed.iter().enumerate())
@@ -66,7 +72,7 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
                     function.filter(|_| self.keeps_type_of(definition, position))
                 })
                 .collect(),
-        }
+        }))
     }
 
     fn type_arguments(

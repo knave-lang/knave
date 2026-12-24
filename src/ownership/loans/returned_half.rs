@@ -1,5 +1,5 @@
 use super::type_parts::TypeParts;
-use crate::ownership::call_ties::CallTies;
+use crate::ownership::call_ties::{CallTies, CalledSignature};
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 pub struct ReturnedHalf<'t> {
@@ -37,14 +37,16 @@ impl<'t> ReturnedHalf<'t> {
 
     fn borrows_in_place(&self, built: &TypedExpr) -> bool {
         matches!(built.kind, TypedExprKind::Borrow(..))
-            || (!self.is_made_by_a_function(built)
+            || (!self.is_kept_apart_by_a_function(built)
                 && (built.children().into_iter()).any(|child| self.borrows_in_place(child)))
     }
 
-    fn is_made_by_a_function(&self, built: &TypedExpr) -> bool {
+    fn is_kept_apart_by_a_function(&self, built: &TypedExpr) -> bool {
         PassedCall::of(built).is_some_and(|call| {
-            (self.ties.signature_of(call.callee))
-                .is_some_and(|signature| signature.is_of_a_function())
+            matches!(
+                self.ties.signature_of(call.callee),
+                Some(CalledSignature::Emitted(_))
+            )
         })
     }
 }

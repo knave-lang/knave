@@ -16,10 +16,6 @@ impl CalledSignature<'_> {
             Self::Template(ty) => Some(ty),
         }
     }
-
-    pub fn is_of_a_function(&self) -> bool {
-        !matches!(self, Self::Template(_))
-    }
 }
 
 pub trait CallTies {

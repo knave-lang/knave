@@ -14,6 +14,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::lost_borrows::LostBorrows;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
@@ -32,6 +33,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    held_by_a_lost_borrow: Holdings,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -40,6 +42,7 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            held_by_a_lost_borrow: Holdings::default(),
         }
     }
 
@@ -269,7 +272,14 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
     }
 
     fn facts(&self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        Self::new(self.rules).walk(lambda)
+        Self {
+            held_by_a_lost_borrow: LostBorrows::held_within(
+                lambda,
+                self.held_by_a_lost_borrow.clone(),
+            ),
+            ..Self::new(self.rules)
+        }
+        .walk(lambda)
     }
 }
 
@@ -300,6 +310,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {
         &mut self.builder
+    }
+
+    fn held_by_a_lost_borrow(&self) -> &Holdings {
+        &self.held_by_a_lost_borrow
     }
 }
 

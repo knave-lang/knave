@@ -1,39 +1,58 @@
+use super::held_value::HeldValue;
+use super::holdings::Holdings;
 use super::loan_rules::LoanRules;
-use crate::types::{PassedCall, Type, TypedBlock, TypedExpr};
+use super::passed_flows::PassedFlows;
+use crate::ownership::loan_slots::SlotLinks;
+use crate::types::{PassedCall, Type, TypedLambda};
 
 pub struct LostBorrows<'c> {
     rules: &'c LoanRules<'c>,
+    call: PassedCall<'c>,
+    flows: Option<&'c PassedFlows<'c>>,
 }
 
 impl<'c> LostBorrows<'c> {
-    pub fn new(rules: &'c LoanRules<'c>) -> Self {
-        Self { rules }
+    pub fn new(
+        rules: &'c LoanRules<'c>,
+        call: PassedCall<'c>,
+        flows: Option<&'c PassedFlows<'c>>,
+    ) -> Self {
+        Self { rules, call, flows }
     }
 
-    pub fn may_happen_in(&self, body: &TypedBlock) -> bool {
-        body.expressions().any(|expr| self.may_happen_at(expr))
+    pub fn held_within(lambda: &TypedLambda, enclosing: Holdings) -> Holdings {
+        let anywhere = SlotLinks::everywhere();
+        (lambda.params.iter())
+            .map(|parameter| Holdings::from(HeldValue::of(parameter.binding)).moved(&anywhere))
+            .fold(enclosing, Holdings::merged)
     }
 
-    fn may_happen_at(&self, expr: &TypedExpr) -> bool {
-        PassedCall::of(expr).is_some_and(|call| self.may_happen_through(call))
-            || (expr.children().into_iter()).any(|child| self.may_happen_at(child))
+    pub fn may_happen_beside(&self, called: &Holdings) -> bool {
+        !called.is_empty() || !self.parameters_are_followed()
     }
 
-    fn may_happen_through(&self, call: PassedCall<'_>) -> bool {
-        let Type::Function(_, parameters, result) = &call.callee.ty else {
-            return true;
-        };
-        let holding = self.rules.borrow_holding_types();
-        holding.include(result)
-            && (parameters.iter().enumerate())
-                .filter(|(_, parameter)| holding.include(parameter))
-                .any(|(position, _)| !self.is_followed(call, position))
+    fn parameters_are_followed(&self) -> bool {
+        self.call.callee.ty.parameters().is_some_and(|parameters| {
+            (parameters.iter().enumerate()).all(|(position, parameter)| {
+                self.ties_what_it_holds(position, parameter)
+                    && self.shows_what_it_gives(position, parameter)
+            })
+        })
     }
 
-    fn is_followed(&self, call: PassedCall<'_>, position: usize) -> bool {
+    fn ties_what_it_holds(&self, position: usize, parameter: &Type) -> bool {
+        !self.rules.borrow_holding_types().include(parameter) || self.is_tied(position)
+    }
+
+    fn is_tied(&self, position: usize) -> bool {
         let ties = self.rules.ties();
-        ties.kept_by_the_result_of(call.callee)
+        ties.kept_by_the_result_of(self.call.callee)
             .includes_argument(position)
-            || (ties.of(call)).is_some_and(|ties| ties.tie_at(position).is_some())
+            || (ties.of(self.call)).is_some_and(|ties| ties.tie_at(position).is_some())
+    }
+
+    fn shows_what_it_gives(&self, position: usize, parameter: &Type) -> bool {
+        !PassedFlows::gives_a_borrow(parameter, self.rules)
+            || self.flows.is_some_and(|flows| flows.show(position))
     }
 }

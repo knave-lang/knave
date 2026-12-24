@@ -37,13 +37,11 @@ impl<'p> TypeSlots<'p> {
         slots
     }
 
-    pub fn borrowed_slots(&self, ty: &Type) -> Option<Vec<Slot>> {
-        (self.of(ty).into_iter())
-            .map(|held| match held.origin {
-                SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => Some(held.slot),
-                SlotOrigin::Function(_) | SlotOrigin::Captures => None,
-            })
-            .collect()
+    pub fn show_every_borrow(&self, ty: &Type) -> bool {
+        (self.of(ty).iter()).all(|held| match held.origin {
+            SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
+            SlotOrigin::Function(_) | SlotOrigin::Captures => false,
+        })
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

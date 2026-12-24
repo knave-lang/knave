@@ -1,4 +1,5 @@
 use super::body_builder::BodyBuilder;
+use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::loan_place::LoanPlace;
 use super::point_id::PointId;
@@ -11,6 +12,8 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
+
+    fn held_by_a_lost_borrow(&self) -> &Holdings;
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
         let moves = self.rules().moves(&value.ty);

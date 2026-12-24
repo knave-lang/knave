@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_branch_beside_an_untracked_call_borrows_a_local.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_branch_beside_an_untracked_call_borrows_a_local.knv:11:34
+   |
+10 |   (local y (str "b"))
+   |          - this local is dropped when the function returns
+11 |   (local ps (vec (pair s (as-str y))))
+   |                                  ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_branch_beside_an_untracked_call_borrows_a_local.knv:12:24
+   |
+11 |   (local ps (vec (pair s (as-str y))))
+   |          -- this local is dropped when the function returns
+12 |   (unwrap (reduce (map ps
+   |                        ^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

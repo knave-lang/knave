@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mapped_branch_with_an_untracked_call_in_a_closure_keeps_both_borrows.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/mapped_branch_with_an_untracked_call_in_a_closure_keeps_both_borrows.knv:19:9
+   |
+11 |     (vec (pair (as-str x) (as-str y))))
+   |                                   - `r` borrows `y` here
+...
+19 |   (set! y (str "c"))
+   |         ^ `y` changes here
+20 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

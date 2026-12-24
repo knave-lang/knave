@@ -8,7 +8,6 @@ use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::lender::Lender;
 use super::lending::Lending;
-use super::lost_borrows::LostBorrows;
 use crate::core::BindingId;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::loan_slots::{FunctionLinks, Slot, SlotLinks, SlotMove};
@@ -18,35 +17,24 @@ pub struct ClosureFlow<'w> {
     lambda: &'w TypedLambda,
     values: Vec<HeldValue>,
     captured_places: Vec<(Slot, Lending)>,
-    unexplained: Vec<Slot>,
 }
 
 impl<'w> ClosureFlow<'w> {
     pub fn of(lambda: &'w TypedLambda, bodies: &dyn LambdaBodies<'w>) -> Option<Self> {
-        let rules = bodies.rules();
-        let given = rules.fields().parts().slots();
-        let given = given.borrowed_slots(&lambda.body.tail()?.ty)?;
+        let slots = bodies.rules().fields().parts().slots();
+        if !slots.show_every_borrow(&lambda.body.tail()?.ty) {
+            return None;
+        }
         let facts = bodies.facts(lambda);
         let returned = facts.result_flows().values()?;
         if facts.result_flows().change_one_of(&returned) {
             return None;
         }
         let own = LocalDefinitions::default().of(lambda);
-        let flow = Self {
+        Some(Self {
             lambda,
             values: Self::entering(returned, lambda, &own),
             captured_places: Self::captured_places(&facts, &own),
-            unexplained: Vec::new(),
-        };
-        let mut unexplained: Vec<Slot> = (given.into_iter())
-            .filter(|slot| !flow.explains(*slot))
-            .collect();
-        if !unexplained.is_empty() && !LostBorrows::new(rules).may_happen_in(&lambda.body) {
-            unexplained.clear();
-        }
-        Some(Self {
-            unexplained,
-            ..flow
         })
     }
 
@@ -68,12 +56,6 @@ impl<'w> ClosureFlow<'w> {
             .collect()
     }
 
-    fn explains(&self, slot: Slot) -> bool {
-        let is_filled = |value: &HeldValue| SlotMove::from(*value).reversed().carry(slot).is_some();
-        self.values.iter().any(is_filled)
-            || (self.captured_places.iter()).any(|(lent, _)| slot.within(*lent).is_some())
-    }
-
     pub fn links(&self) -> FunctionLinks {
         let parameters = self.lambda.params.iter();
         let links = parameters.map(|parameter| Rc::new(self.links_from(parameter.binding)));
@@ -81,11 +63,9 @@ impl<'w> ClosureFlow<'w> {
     }
 
     fn links_from(&self, parameter: BindingId) -> SlotLinks {
-        let unexplained = self.unexplained.iter();
         (self.values.iter())
             .filter(|value| value.binding() == parameter)
             .map(|value| SlotMove::from(*value))
-            .chain(unexplained.map(|slot| SlotMove::scattered(Slot::ANYWHERE, slot.path())))
             .collect()
     }
 

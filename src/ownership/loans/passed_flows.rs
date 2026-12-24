@@ -55,7 +55,7 @@ impl<'c> PassedFlows<'c> {
         (takes_a_lender && rules.borrow_holding_types().include(result)).then_some(parameters)
     }
 
-    fn gives_a_borrow(parameter: &Type, rules: &LoanRules<'_>) -> bool {
+    pub fn gives_a_borrow(parameter: &Type, rules: &LoanRules<'_>) -> bool {
         match parameter {
             Type::Function(_, _, given) => rules.borrow_holding_types().include(given),
             _ => false,
@@ -80,6 +80,10 @@ impl<'c> PassedFlows<'c> {
         };
         let links = (0..parameters.len()).map(|position| rules.ties().links(function, position));
         Some(FunctionLinks::new(links.collect()))
+    }
+
+    pub fn show(&self, position: usize) -> bool {
+        self.functions.at(position).is_some()
     }
 
     pub fn links(&self, position: usize) -> SlotLinks {

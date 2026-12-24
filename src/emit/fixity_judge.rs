@@ -67,11 +67,10 @@ impl<'a> FixityJudge<'a> {
             TypedExprKind::Leaf(_) if self.open_literals.contains(value) => Fixity::Evident,
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &value.ty, waiting),
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, waiting),
-            TypedExprKind::Recur(_) => Fixity::Unfixed,
-            TypedExprKind::Control(control) => match BoundLiteral::of(value) {
-                Some(literal) => self.kind(literal, waiting),
-                None => self.control(control, waiting),
-            },
+            TypedExprKind::Control(control) => (BoundLiteral::of(value)).map_or_else(
+                || self.control(control, waiting),
+                |literal| self.kind(literal, waiting),
+            ),
             _ => self.composition(value, waiting),
         }
     }
@@ -94,6 +93,7 @@ impl<'a> FixityJudge<'a> {
                 let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
                 self.built(&declared, &values, waiting)
             }
+            TypedExprKind::Recur(_) => Fixity::Unfixed,
             _ => PassedCall::of(value).map_or(Fixity::Evident, |call| self.call(&call, waiting)),
         }
     }

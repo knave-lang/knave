@@ -25,6 +25,10 @@ impl<'t> TypeParts<'t> {
         }
     }
 
+    pub fn ty(&self) -> &'t Type {
+        self.ty
+    }
+
     pub fn part(&self) -> ValuePart {
         self.part
     }

@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use super::part_placement::PartPlacement;
 use super::value_part::ValuePart;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PartMoves {
     placements: Cow<'static, [PartPlacement]>,
 }
@@ -72,7 +72,7 @@ impl From<PartPlacement> for PartMoves {
 
 impl FromIterator<PartMoves> for PartMoves {
     fn from_iter<I: IntoIterator<Item = Self>>(moves: I) -> Self {
-        (moves.into_iter()).fold(Self::from(Vec::new()), Self::joined)
+        (moves.into_iter()).fold(Self::default(), Self::joined)
     }
 }
 

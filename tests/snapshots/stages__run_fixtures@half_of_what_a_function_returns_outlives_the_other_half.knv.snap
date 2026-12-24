@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_of_what_a_function_returns_outlives_the_other_half.knv
+---
+11Goblin Lackey
+4
+Goblin Lackey
+13
+Mogg Fanatic
+Goblin Lackey
+2
+Goblin Lackey3
+Goblin Lackey2
+Goblin LackeyGoblin Lackey
+13

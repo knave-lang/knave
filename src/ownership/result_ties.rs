@@ -2,7 +2,7 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::call_ties::CallTies;
+use super::call_ties::{CallTies, CalledSignature};
 use super::kept_by_result::KeptByResult;
 use super::regions::{KeepingTypes, Store, StoredArguments};
 use super::signature_ties::SignatureTies;
@@ -36,12 +36,14 @@ impl CallTies for ResultTies<'_> {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }
 
-    fn declared(&self, callee: &TypedExpr) -> Option<&Type> {
-        Some(&self.definitions.called_definition(callee)?.value.ty)
-    }
-
-    fn shares_one_lifetime(&self, callee: &TypedExpr) -> bool {
-        self.called_function(callee).is_some()
+    fn signature_of(&self, callee: &TypedExpr) -> Option<CalledSignature<'_>> {
+        let value = &self.definitions.called_definition(callee)?.value;
+        Some(match value.lambda_value() {
+            Some(_) => CalledSignature::Emitted(
+                (self.program.ownership.single_instantiations).settled(&value.ty),
+            ),
+            None => CalledSignature::Template(&value.ty),
+        })
     }
 
     fn stores(&self, callee: &TypedExpr) -> Vec<Store> {

@@ -1,5 +1,6 @@
 use super::shared_layers::SharedLayers;
 use super::type_memo::TypeMemo;
+use crate::core::BindingId;
 use crate::types::{BorrowingTypes, Pipelines, Type, TypedProgram};
 
 pub struct BorrowHoldingTypes<'p> {
@@ -27,6 +28,10 @@ impl<'p> BorrowHoldingTypes<'p> {
 
     fn keeps_a_borrow(&self, ty: &Type) -> bool {
         BorrowingTypes::of(self.program).keeps_borrow(ty) || self.layers.exist_in(ty)
+    }
+
+    pub fn is_defined_with_a_borrow(&self, name: BindingId) -> bool {
+        self.program.definition_holds_borrow(name)
     }
 
     pub fn is_iterator(&self, ty: &Type) -> bool {

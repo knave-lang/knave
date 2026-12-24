@@ -132,7 +132,7 @@ impl<'p> LoanConflicts<'p> {
         labeled: &LabeledSpans,
     ) -> Vec<Diagnostic> {
         let owned = OwnedValues::new(body.lambda, body.owner);
-        if ReturnedHalf::may_reach_rustc_from(body.lambda) {
+        if ReturnedHalf::new(self.rules.ties()).may_reach_rustc_from(body.lambda) {
             let ties = ResultTies::new(self.program);
             let rules = LoanRules::new(self.program, ties, WholeValuesKept);
             let whole = body.facts(&rules);

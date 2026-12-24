@@ -1,0 +1,206 @@
+(defstruct card
+  :name string)
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defstruct label
+  :text (ref string))
+
+(type both-of
+  (where (a b) (fn (a b) (pair a b))))
+
+(defn both-of (left right) (pair left right))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type swapped
+  (where (a b)
+    (fn ((pair a b)) (pair b a))))
+
+(defn swapped (halves)
+  (pair (second halves) (first halves)))
+
+(type row-of
+  (where (a b)
+    (fn (a b) (vec (pair a b)))))
+
+(defn row-of (left right)
+  (vec (pair left right)))
+
+(type found
+  (where (a b)
+    (fn (a b) (option (pair a b)))))
+
+(defn found (left right)
+  (some (pair left right)))
+
+(type named
+  (where ('a 'b)
+    (fn ((ref 'a card) (ref 'b (vec i64)))
+      (pair (ref 'a card) (ref 'b (vec i64))))))
+
+(defn named (card years) (pair card years))
+
+(type labeled
+  (where (a)
+    (fn (a label) (pair a label))))
+
+(defn labeled (value label) (pair value label))
+
+(type beside
+  (where (a b)
+    (fn ((ref (pair a b)) b)
+      (pair (ref (pair a b)) b))))
+
+(defn beside (halves value) (pair halves value))
+
+(type twice
+  (where (a) (fn ((fn (a) a) a) a)))
+
+(defn twice (change value)
+  (change (change value)))
+
+(type add!
+  (where (a b)
+    (fn ((mut (vec a)) (pair a b)) unit)))
+
+(defn add! (kept halves)
+  (push! kept (first halves)))
+
+(defn store-each-form (card)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        text (str "Onslaught"))
+    (push! kept
+           (first (both-of (ref card) (ref years))))
+    (push! kept
+           (first (same (pair (ref card) (ref years)))))
+    (push! kept
+           (:left (same (->sides :left (ref card) :right (ref years)))))
+    (push! kept
+           (first (at (row-of (ref card) (ref years)) 0)))
+    (push! kept
+           (first (unwrap (found (ref card) (ref years)))))
+    (push! kept
+           (first (swapped (pair (ref years) (ref card)))))
+    (push! kept (first (named card years)))
+    (push! kept
+           (first (labeled (ref card)
+                           (->label :text (ref text)))))
+    (push! kept
+           (first (both-of (ref card) (fn () (len years)))))
+    (push! kept
+           (first (twice (fn (halves)
+                           (match halves
+                             ((pair left right) (pair left right))))
+                         (pair (ref card) (ref years)))))
+    (add! kept
+          (pair (ref card) (ref years))))
+  (println (len kept)
+           (:name (at kept 10))))
+
+(defn store-from-a-closure (card)
+  (local kept (vec))
+  (let (years (vec 1998 2003))
+    (extend! kept
+             (map (iter (vec 1 2))
+               (fn (turn)
+                 (first (both-of (ref card) (ref years))))))
+    (for-each (iter (vec 1 2))
+      (fn (turn)
+        (push! kept
+               (first (both-of (ref card) (ref years)))))))
+  (println (len kept)))
+
+(defn yield-from-a-block (card)
+  (println (:name (let (years (vec 1998 2003))
+                    (first (both-of (ref card) (ref years))))))
+  (local measure
+    (let (years (vec 1998 2003)
+          half (first (both-of (ref card) (ref years))))
+      (fn () (len (:name half)))))
+  (println (measure)))
+
+(defn pass-to-the-next-turn (card rival)
+  (println (:name (loop (turn 0
+                         latest (ref card))
+                    (if (< turn 2)
+                      (let (years (vec 1998 2003))
+                        (recur (+ turn 1)
+                               (first (both-of (ref rival) (ref years)))))
+                      latest)))))
+
+(type pass-to-itself
+  (where ('a)
+    (fn ((ref 'a card) i64 (ref 'a card))
+      unit)))
+
+(defn pass-to-itself (card turn latest)
+  (if (< turn 2)
+    (let (years (vec 1998 2003))
+      (pass-to-itself card
+                      (+ turn 1)
+                      (first (same (pair (ref card) (ref years))))))
+    (println (:name latest))))
+
+(defn store-in-a-map (card)
+  (local kept (hash-map 1 (ref card)))
+  (let (years (vec 1998 2003))
+    (set! kept
+          (assoc kept 2
+                 (first (both-of (ref card) (ref years))))))
+  (println (len kept)))
+
+(defn change-the-rival-owner (card)
+  (local years (vec 1998 2003))
+  (local half
+    (first (both-of (ref card) (ref years))))
+  (push! years 2014)
+  (println (:name half) (len years)))
+
+(defn move-the-rival-owner (card)
+  (local years (vec 1998 2003))
+  (local half
+    (:left (same (->sides :left (ref card) :right (ref years)))))
+  (local moved years)
+  (println (:name half) (len moved)))
+
+(defn return-a-half (card)
+  (local years (vec 1998 2003))
+  (second (swapped (pair (ref card) (ref years)))))
+
+(defn return-from-a-vector (card)
+  (local years (vec 1998 2003))
+  (local row
+    (row-of (ref card) (ref years)))
+  (first (at row 0)))
+
+(defn store-behind-a-reference (card)
+  (local kept (vec))
+  (local years (vec 1998 2003))
+  (local halves
+    (pair (ref card) (ref years)))
+  (let (others (vec 2014))
+    (push! kept
+           (first (first (beside halves (ref others))))))
+  (push! years 2014)
+  (println (len kept) (len years)))
+
+(defn main ()
+  (local card (->card :name (str "Goblin Lackey")))
+  (local rival (->card :name (str "Mogg Fanatic")))
+  (store-each-form card)
+  (store-from-a-closure card)
+  (yield-from-a-block card)
+  (pass-to-the-next-turn card rival)
+  (pass-to-itself card 0 rival)
+  (store-in-a-map card)
+  (change-the-rival-owner card)
+  (move-the-rival-owner card)
+  (println (:name (return-a-half card))
+           (:name (return-from-a-vector card)))
+  (store-behind-a-reference card))

@@ -4,7 +4,7 @@ use super::let_values::LetValues;
 use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
-use crate::ownership::call_ties::CallTies;
+use crate::ownership::call_ties::{CallTies, CalledSignature};
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
@@ -44,12 +44,8 @@ impl CallTies for CertainTies<'_> {
             .map(|ties| self.whole_ties(call, ties))
     }
 
-    fn declared(&self, callee: &TypedExpr) -> Option<&Type> {
-        self.ties.declared(callee)
-    }
-
-    fn shares_one_lifetime(&self, callee: &TypedExpr) -> bool {
-        self.ties.shares_one_lifetime(callee)
+    fn signature_of(&self, callee: &TypedExpr) -> Option<CalledSignature<'_>> {
+        self.ties.signature_of(callee)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

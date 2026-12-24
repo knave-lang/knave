@@ -1,0 +1,83 @@
+(defstruct label
+  :text (ref string))
+
+(type swapped
+  (where (a b)
+    (fn ((pair a b)) (pair b a))))
+
+(defn swapped (halves)
+  (pair (second halves) (first halves)))
+
+(type tied
+  (where ('a)
+    (fn ((ref 'a string) (ref 'a string))
+      (pair (ref 'a string) (ref 'a string)))))
+
+(defn tied (left right) (pair left right))
+
+(type labeled
+  (where (a)
+    (fn (a label) (pair a label))))
+
+(defn labeled (value label) (pair value label))
+
+(type delayed
+  (where (a (b clone))
+    (fn (a b) (pair a (fn () b)))))
+
+(defn delayed (value made)
+  (pair value (fn () (clone made))))
+
+(type twice
+  (where (a) (fn ((fn (a) a) a) a)))
+
+(defn twice (change value)
+  (change (change value)))
+
+(defn store-the-swapped-half (name)
+  (local kept (vec (ref name)))
+  (let (year (str "1998"))
+    (push! kept
+           (first (swapped (pair (ref name) (ref year))))))
+  (println (len kept)))
+
+(defn store-a-half-that-shares-its-lifetime (name)
+  (local kept (vec (ref name)))
+  (let (year (str "1998"))
+    (push! kept (first (tied name year))))
+  (println (len kept)))
+
+(defn store-a-struct-that-borrows (name)
+  (local kept (vec))
+  (let (year (str "1998"))
+    (push! kept
+           (second (labeled (ref name)
+                            (->label :text (ref year))))))
+  (println (len kept)))
+
+(defn store-a-closure-that-borrows (name)
+  (local kept (vec))
+  (let (year (str "1998"))
+    (push! kept
+           (second (delayed (ref name) (ref year)))))
+  (println (len kept)))
+
+(defn store-a-half-that-turns-twice (name)
+  (local kept (vec (ref name)))
+  (let (year (str "1998"))
+    (push! kept
+           (first (twice (fn (parts)
+                           (match parts
+                             ((pair front (pair middle back))
+                              (pair middle (pair back front)))))
+                         (pair (ref name)
+                               (pair (ref name) (ref year)))))))
+  (println (len kept)))
+
+(defn main ()
+  (local name (str "Goblin Lackey"))
+  (store-the-swapped-half name)
+  (store-a-half-that-shares-its-lifetime name)
+  (store-a-struct-that-borrows name)
+  (store-a-closure-that-borrows name)
+  (store-a-half-that-turns-twice name))

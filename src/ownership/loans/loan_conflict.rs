@@ -1,5 +1,6 @@
 use super::access::Access;
 use super::conflict_parts::{ConflictParts, NamedHolder};
+use super::known_limit_problems::KnownLimitProblems;
 use super::labeled_spans::LabeledSpans;
 use super::lending::Lending;
 use super::loan_conflict_problems::LoanConflictProblems;
@@ -49,6 +50,10 @@ impl<'b> LoanConflict<'b> {
     pub fn diagnostic(&self, bindings: &BindingArena) -> Diagnostic {
         let problems = LoanConflictProblems::new(self.parts(bindings));
         self.conflicting.conflict(&problems)
+    }
+
+    pub fn known_limit(&self, bindings: &BindingArena) -> Diagnostic {
+        KnownLimitProblems::conflict(&self.parts(bindings), self.conflicting.verb())
     }
 
     fn parts(&self, bindings: &BindingArena) -> ConflictParts {

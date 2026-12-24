@@ -1,3 +1,4 @@
+use super::block_end::BlockEnd;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
@@ -180,7 +181,10 @@ impl<'w> BodyWalk<'w> {
 
     fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {
         match control {
-            TypedControl::Block(block) => self.block(block, at),
+            TypedControl::Block(block) => {
+                let walked = self.block(block, at);
+                BlockEnd::new(self.rules, block).close(&mut self.builder, walked)
+            }
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
                 let branches = [
@@ -210,7 +214,8 @@ impl<'w> BodyWalk<'w> {
                     let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
                     self.builder.define(bound, binder, &held);
                 }
-                self.block(&arm.body, bound)
+                let walked = self.block(&arm.body, bound);
+                BlockEnd::new(self.rules, &arm.body).close(&mut self.builder, walked)
             })
             .collect();
         self.joined(arms)

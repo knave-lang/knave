@@ -1,7 +1,6 @@
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -9,6 +8,7 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
+use super::outliving_holdings::OutlivingHoldings;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
@@ -28,7 +28,7 @@ pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable,
     regions: ValueRegions,
-    returned: Holdings,
+    outliving: OutlivingHoldings,
     closures: Vec<Closure<'w>>,
 }
 
@@ -38,13 +38,13 @@ impl<'w> BodyFacts<'w> {
             graph,
             loans,
             regions: regions.resolved(),
-            returned: Holdings::default(),
+            outliving: OutlivingHoldings::default(),
             closures: Vec::new(),
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
+    pub fn returning(self, outliving: OutlivingHoldings) -> Self {
+        Self { outliving, ..self }
     }
 
     pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
@@ -61,7 +61,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(&self.loans, &self.regions, &self.outliving)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
@@ -77,7 +77,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self.regions.of_holdings(self.outliving.returned());
         let holders = HoldersByLoan::of(&self.regions);
         LiveLoanFinder {
             loans: &self.loans,

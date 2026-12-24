@@ -1,0 +1,7 @@
+(defn pick (a) (trim a))
+
+(defn main ()
+  (local r (vec (str "z")))
+  (let (own (str " a"))
+    (push! r (str (pick (as-str own)))))
+  (println (len r)))

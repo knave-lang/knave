@@ -13,6 +13,8 @@ pub struct Move;
 
 pub struct Borrowing;
 
+pub struct ScopeEnd;
+
 impl Access for Change {
     fn verb(&self) -> &'static str {
         "change"
@@ -30,6 +32,20 @@ impl Access for Change {
 impl Access for Move {
     fn verb(&self) -> &'static str {
         "move"
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        true
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        wording.moved_while_lent()
+    }
+}
+
+impl Access for ScopeEnd {
+    fn verb(&self) -> &'static str {
+        "end"
     }
 
     fn excludes_shared_loans(&self) -> bool {

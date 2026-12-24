@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Move};
+use super::access::{Borrowing, Move, ScopeEnd};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -36,6 +36,10 @@ impl<'l> Lender<'l> {
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
+    }
+
+    pub fn end_scope_of(&mut self, place: LoanPlace, span: Span) {
+        self.access(PlaceAccess::new(place, &ScopeEnd, span));
     }
 
     fn access(&mut self, access: PlaceAccess) {

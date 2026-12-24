@@ -6,6 +6,7 @@ use super::lender::Lender;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
+use super::outliving_holdings::{OutlivingHoldings, UnprovenDestination};
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
@@ -18,6 +19,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
+    outliving: OutlivingHoldings,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -36,6 +38,13 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
     }
 
+    pub fn flow_unproven(&mut self, destination: UnprovenDestination, held: Holdings) {
+        if let UnprovenDestination::Value(target) = destination {
+            self.regions.flow_into(target, &held);
+        }
+        self.outliving.record(destination, held);
+    }
+
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
         Lender::new(&mut self.graph, &mut self.loans, point)
     }
@@ -46,7 +55,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
         BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned)
+            .returning(self.outliving.with_returned(returned))
             .with_closures(closures)
     }
 }

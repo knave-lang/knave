@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/known_limit_block_local_pushed_outside_worked_around.knv
+---
+2

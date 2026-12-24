@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/known_limit_result_ties_half_of_a_pair_worked_around.knv
+---
+bac

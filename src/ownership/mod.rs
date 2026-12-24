@@ -17,6 +17,7 @@ mod captured_part;
 mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
+mod cautious_ties;
 mod changed_locals;
 mod changed_places;
 mod changes;
@@ -149,6 +150,7 @@ mod returned_closures;
 mod returned_lambdas;
 mod returning;
 mod rewrite;
+mod shared_referents;
 mod shrinkable_functions;
 mod shrunk_parameters;
 mod signature_ties;
@@ -169,6 +171,7 @@ mod typed_part;
 mod uncoerced_parameters;
 mod undivided_value;
 mod undivided_values;
+mod unproven_flows;
 mod update_bases;
 mod update_fix;
 mod update_move;
@@ -238,7 +241,7 @@ use values::FunctionValueModes;
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
-pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
+pub use loans::{KnownLimits, LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
@@ -432,6 +435,12 @@ impl OwnershipChecker {
             .check()
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        if !diagnostics.has_errors() && postponed.is_empty() {
+            KnownLimits::of(program)
+                .check()
+                .into_iter()
+                .for_each(|diagnostic| diagnostics.push(diagnostic));
+        }
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,

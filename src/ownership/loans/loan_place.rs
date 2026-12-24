@@ -18,6 +18,13 @@ impl LoanPlace {
         })
     }
 
+    pub fn of_binding(root: BindingId) -> Self {
+        Self {
+            root,
+            fields: Vec::new(),
+        }
+    }
+
     pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
         match &owner.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {

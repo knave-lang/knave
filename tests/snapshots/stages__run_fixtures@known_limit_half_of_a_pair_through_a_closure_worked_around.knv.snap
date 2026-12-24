@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/known_limit_half_of_a_pair_through_a_closure_worked_around.knv
+---
+own
+lit

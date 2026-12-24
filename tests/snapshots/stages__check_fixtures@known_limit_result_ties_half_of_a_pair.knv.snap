@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/known_limit_result_ties_half_of_a_pair.knv
+---
+error[L0524]: Knave cannot compile this borrow of `y` yet
+  --> check/known_limit_result_ties_half_of_a_pair.knv:13:41
+   |
+13 |     (second-of (pair (as-str x) (as-str y))))
+   |                                         ^ this borrows `y`
+14 |   (set! y (str "c"))
+   |         - `y` changes here
+   |
+   = note: this is a limit of Knave, and the program can be correct
+   = note: Knave cannot tell whether `r` still holds the borrow there
+   = help: keep a value that borrows nothing, with `clone`, or with `(str ...)` for text, in place of this borrow
+   = note: run `knave doc L0524` for an explanation

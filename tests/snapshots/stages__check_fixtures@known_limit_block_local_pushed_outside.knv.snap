@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/known_limit_block_local_pushed_outside.knv
+---
+error[L0524]: Knave cannot compile this borrow of `own` yet
+ --> check/known_limit_block_local_pushed_outside.knv:6:28
+  |
+5 |   (let (own (str " a"))
+  |         --- `own` ends with its block
+6 |     (push! r (pick (as-str own))))
+  |                            ^^^ this borrows `own`
+  |
+  = note: this is a limit of Knave, and the program can be correct
+  = note: Knave cannot tell whether `r` still holds the borrow there
+  = help: keep a value that borrows nothing, with `clone`, or with `(str ...)` for text, in place of this borrow
+  = note: run `knave doc L0524` for an explanation

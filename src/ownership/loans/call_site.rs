@@ -4,6 +4,7 @@ use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::unproven_flows::UnprovenFlows;
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLambda,
@@ -15,6 +16,8 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept: KeptByResult,
+    unproven: Vec<usize>,
+    keeps_captures: bool,
 }
 
 impl<'c> CallSite<'c> {
@@ -31,6 +34,12 @@ impl<'c> CallSite<'c> {
             ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
             kept: rules.ties().kept_by_the_result_of(callee),
+            unproven: (rules.ties().unproven_flows())
+                .map(|flows| flows.into_the_result(callee))
+                .unwrap_or_default(),
+            keeps_captures: !result_keeps_closures
+                && rules.ties().unproven_flows().is_some()
+                && UnprovenFlows::local_closure(callee).is_some(),
         }
     }
 
@@ -82,7 +91,9 @@ impl<'c> CallSite<'c> {
                         None => held,
                     }
                 });
-        if self.result_keeps_closures {
+        if self.keeps_captures {
+            held.merged(called)
+        } else if self.result_keeps_closures {
             held.merged(called.narrowed(KeptCaptures::ResultCaptures))
         } else {
             held.narrowed(KeptCaptures::Nothing)
@@ -90,7 +101,7 @@ impl<'c> CallSite<'c> {
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept.includes_argument(position) {
+        if self.kept.includes_argument(position) || self.unproven.contains(&position) {
             return Some(PositionTie::Held);
         }
         self.ties.as_ref()?.tie_at(position)

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/known_limit_half_of_a_pair_through_a_closure.knv
+---
+error[L0524]: Knave cannot compile this borrow of `own` yet
+ --> check/known_limit_half_of_a_pair_through_a_closure.knv:4:29
+  |
+2 |   (local own (str "own"))
+  |          --- `own` ends with the function
+3 |   (local same (fn ((s (ref str))) s))
+4 |   (local both (pair (as-str own) "lit"))
+  |                             ^^^ this borrows `own`
+  |
+  = note: this is a limit of Knave, and the program can be correct
+  = note: the Rust that Knave writes for this call or result needs a borrow that outlives the function
+  = help: keep a value that borrows nothing, with `clone`, or with `(str ...)` for text, in place of this borrow
+  = note: run `knave doc L0524` for an explanation

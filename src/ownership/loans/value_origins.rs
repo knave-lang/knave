@@ -1,5 +1,7 @@
 use std::cmp::Reverse;
 
+use rustc_hash::FxHashSet;
+
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -7,35 +9,51 @@ use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::outliving_holdings::OutlivingHoldings;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
 pub struct ValueOrigins<'b> {
     loans: &'b LoanTable,
     regions: &'b ValueRegions,
-    returned: &'b Holdings,
+    outliving: &'b OutlivingHoldings,
 }
 
 impl<'b> ValueOrigins<'b> {
-    pub fn new(loans: &'b LoanTable, regions: &'b ValueRegions, returned: &'b Holdings) -> Self {
+    pub fn new(
+        loans: &'b LoanTable,
+        regions: &'b ValueRegions,
+        outliving: &'b OutlivingHoldings,
+    ) -> Self {
         Self {
             loans,
             regions,
-            returned,
+            outliving,
         }
     }
 
     pub fn returned_places(&self) -> Vec<LentPlace<'b>> {
         self.regions
-            .of_holdings(self.returned)
+            .of_holdings(self.outliving.returned())
             .into_iter()
             .map(|loan| self.place(loan))
             .collect()
     }
 
+    pub fn places_outliving_the_function(
+        &self,
+        parameters: &FxHashSet<BindingId>,
+    ) -> Vec<LentPlace<'b>> {
+        (self.outliving.past_the_function(parameters))
+            .flat_map(|held| self.regions.of_holdings(held))
+            .map(|loan| self.place(loan))
+            .collect()
+    }
+
     pub fn of_result(&self) -> Vec<BorrowOrigin> {
-        let mut origins = self.lent(self.returned);
-        origins.extend(Self::widest_first(self.returned.values()).map(BorrowOrigin::Held));
+        let mut origins = self.lent(self.outliving.returned());
+        origins
+            .extend(Self::widest_first(self.outliving.returned().values()).map(BorrowOrigin::Held));
         origins
     }
 

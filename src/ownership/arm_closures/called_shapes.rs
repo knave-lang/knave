@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
+use super::enclosing_function::EnclosingFunction;
 use super::instantiated_call::InstantiatedCall;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
@@ -11,21 +12,23 @@ use crate::types::{
 };
 
 pub struct CalledShapes<'p, 'd> {
-    program: &'p TypedProgram,
+    program: &'d TypedProgram,
     definitions: &'d DefinitionTable<'p>,
     results: ClosureResults<'d>,
+    enclosing: EnclosingFunction<'p>,
 }
 
 impl<'p, 'd> CalledShapes<'p, 'd> {
     pub fn new(
-        program: &'p TypedProgram,
         definitions: &'d DefinitionTable<'p>,
         results: ClosureResults<'d>,
+        enclosing: EnclosingFunction<'p>,
     ) -> Self {
         Self {
-            program,
+            program: results.program(),
             definitions,
             results,
+            enclosing,
         }
     }
 
@@ -39,6 +42,11 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             return Self::built_by_template(&callee.ty, passed);
         }
         match called.function() {
+            Some(ClosureIdentity::NamedFunction(function))
+                if self.enclosing.is_reached_by(*function, &callee.ty) =>
+            {
+                ClosureShape::Unknown
+            }
             Some(ClosureIdentity::NamedFunction(function)) => (self.definitions)
                 .definition(*function)
                 .map_or(ClosureShape::Unknown, |definition| {

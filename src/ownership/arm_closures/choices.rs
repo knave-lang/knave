@@ -1,4 +1,5 @@
 use super::called_shapes::CalledShapes;
+use super::enclosing_function::EnclosingFunction;
 use super::parameter_shapes::ParameterShapes;
 use super::problems::ArmClosureProblems;
 use super::shape_walk::ShapeWalk;
@@ -30,7 +31,9 @@ impl<'p> ArmClosures<'p> {
         let problems = ArmClosureProblems::new(&self.program.bindings);
         (choosing.into_iter())
             .flat_map(|definition| {
-                let called = CalledShapes::new(self.program, &definitions, results);
+                let enclosing =
+                    EnclosingFunction::new(&definitions, self.program, definition.binding);
+                let called = CalledShapes::new(&definitions, results, enclosing);
                 ShapeWalk::new(self.program, &parameters, called).conflicts_in(definition)
             })
             .filter(|conflict| !conflict.is_reported_in(&self.reported))

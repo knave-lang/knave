@@ -1086,7 +1086,7 @@ CRASH crash/crashes: the program exited with code 3
 - An example reads in the scope of its module, with the module's private names and imports.
 - `(doctest module)` at the top level of a module also runs the examples of the module at `module`, in the scope of the module that writes it. `prelude/tests/` uses it, one line per prelude module that holds an example, because `knave test` loads the prelude's modules without running their examples. Naming a module whose examples already run adds nothing.
 
-A non-empty untested list does not change the exit code. `prelude/tests/` holds the prelude's own tests, one module per prelude module, outside the embedded prelude, and a test in `tests/cli.rs` runs `knave test prelude/tests --untested prelude` and records the report.
+A non-empty untested list does not change the exit code. `prelude/tests/` holds the prelude's own tests, one module per prelude module, outside the embedded prelude, and a test in `tests/cli/test/untested_exports.rs` runs `knave test prelude/tests --untested prelude` and records the report.
 
 ## Rust interop
 

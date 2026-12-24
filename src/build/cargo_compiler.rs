@@ -6,16 +6,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::thread;
 
-use serde_json::Value;
-
 use super::BuildError;
 use super::build_plan::BuildPlan;
 use super::cargo_manifest::CargoManifest;
+use super::cargo_report::CargoReport;
 use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
-use super::library_file::LibraryFile;
-use super::rustc_errors::RustcDiagnosticMapper;
-use super::shared_target::{ProgramRecord, SharedTarget, UnitCollector};
+use super::shared_target::{ProgramRecord, SharedTarget};
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
 use crate::source::Span;
@@ -33,14 +30,6 @@ pub struct CargoTarget<'t> {
     pub output: PathBuf,
 }
 
-struct CargoReport<'m> {
-    manifest: &'m CargoManifest<'m>,
-    crates: UnitCollector<'m>,
-    program_messages: Vec<String>,
-    dependency_errors: Vec<String>,
-    built: Option<PathBuf>,
-}
-
 impl<'w> CargoCompiler<'w> {
     const CARGO: &'static str = "cargo";
     const TARGET_VARIABLE: &'static str = "CARGO_TARGET_DIR";
@@ -56,10 +45,6 @@ impl<'w> CargoCompiler<'w> {
     const CARGO_USE: &'static str = "run cargo, which builds a project with crate dependencies";
     const MANIFEST: &'static str = "Cargo.toml";
     const LOCK_FILE: &'static str = "Cargo.lock";
-    const COMPILER_MESSAGE: &'static str = "compiler-message";
-    const COMPILER_ARTIFACT: &'static str = "compiler-artifact";
-    const BUILD_SCRIPT_EXECUTED: &'static str = "build-script-executed";
-    const ERROR_LEVEL: &'static str = "error";
 
     pub fn new(shared_target: Option<PathBuf>, plan: BuildPlan, waiting: &'w dyn Fn(&str)) -> Self {
         Self {
@@ -104,7 +89,7 @@ impl<'w> CargoCompiler<'w> {
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
-        match (&report.built, output.status.success()) {
+        match (report.built(), output.status.success()) {
             (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),
         }
@@ -136,7 +121,7 @@ impl<'w> CargoCompiler<'w> {
     fn finish_record(&self, record: Option<ProgramRecord>, report: &CargoReport<'_>) {
         if let Some((shared, record)) = self.shared_target.as_ref().zip(record) {
             shared
-                .finish_record(record, report.crates.units(), report.built.as_deref())
+                .finish_record(record, report.units(), report.built())
                 .ok();
         }
     }
@@ -269,116 +254,11 @@ impl<'w> CargoCompiler<'w> {
     }
 }
 
-impl<'m> CargoReport<'m> {
-    fn read(stdout: &str, manifest: &'m CargoManifest<'m>, shared_root: Option<&'m Path>) -> Self {
-        let mut report = Self {
-            manifest,
-            crates: UnitCollector::new(shared_root),
-            program_messages: Vec::new(),
-            dependency_errors: Vec::new(),
-            built: None,
-        };
-        stdout
-            .lines()
-            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-            .for_each(|record| report.add(&record));
-        report
-    }
-
-    fn add(&mut self, record: &Value) {
-        match record["reason"].as_str() {
-            Some(CargoCompiler::COMPILER_MESSAGE) => self.add_message(record),
-            Some(CargoCompiler::COMPILER_ARTIFACT) => self.add_artifact(record),
-            Some(CargoCompiler::BUILD_SCRIPT_EXECUTED) => self.crates.add_build_script_run(record),
-            _ => {}
-        }
-    }
-
-    fn add_message(&mut self, record: &Value) {
-        let message = &record["message"];
-        if self.is_program(record) {
-            return self.program_messages.push(message.to_string());
-        }
-        if message["level"].as_str() == Some(CargoCompiler::ERROR_LEVEL) {
-            let rendered = message["rendered"].as_str().unwrap_or_default();
-            let crate_name = record["target"]["name"].as_str().unwrap_or_default();
-            self.dependency_errors
-                .push(format!("crate `{crate_name}` failed to build:\n{rendered}"));
-        }
-    }
-
-    fn add_artifact(&mut self, record: &Value) {
-        if !self.is_program(record) {
-            self.crates.add_crate(record);
-        }
-        if let Some(built) = self.built_file(record) {
-            self.built = Some(built);
-        }
-    }
-
-    fn built_file(&self, record: &Value) -> Option<PathBuf> {
-        let executable = record["executable"].as_str().map(PathBuf::from);
-        executable.or_else(|| Self::library_file(record).filter(|_| self.is_program(record)))
-    }
-
-    fn library_file(record: &Value) -> Option<PathBuf> {
-        record["filenames"]
-            .as_array()?
-            .iter()
-            .filter_map(Value::as_str)
-            .map(PathBuf::from)
-            .find(|file| {
-                file.extension()
-                    .is_some_and(|extension| extension == LibraryFile::EXTENSION)
-            })
-    }
-
-    fn is_program(&self, record: &Value) -> bool {
-        record["target"]["name"]
-            .as_str()
-            .is_some_and(|name| self.manifest.names_target(name))
-    }
-
-    fn failure(&self, emitted: &EmittedCrate, entry: Span, stderr: &[u8]) -> BuildError {
-        let program_errors =
-            RustcDiagnosticMapper::new(emitted, entry).errors_of(&self.program_messages);
-        if program_errors.has_errors() {
-            return BuildError::Program(program_errors);
-        }
-        if !self.dependency_errors.is_empty() {
-            return BuildError::Environment(self.dependency_errors.join("\n"));
-        }
-        BuildError::Environment(String::from_utf8_lossy(stderr).trim_end().to_string())
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
-    use super::{CargoCompiler, CargoReport};
-    use crate::build::{CargoManifest, CargoTargetKind};
-
-    #[test]
-    fn a_report_names_the_built_program_and_no_unit_of_it() {
-        let program = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/target/debug/deps/app_11111111-aaaaaaaaaaaaaaaa"],"executable":"/target/debug/app-11111111"}"#;
-        let library = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer-bbbbbbbbbbbbbbbb.rlib"],"executable":null}"#;
-        let script_run = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/target/debug/build/answer-cccccccccccccccc/out"}"#;
-        let manifest =
-            CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
-        let lines = [program, library, script_run].join("\n");
-        let report = CargoReport::read(&lines, &manifest, Some(Path::new("/target")));
-        assert_eq!(
-            report.built,
-            Some(PathBuf::from("/target/debug/app-11111111"))
-        );
-        assert_eq!(
-            report.crates.units().hashed.other,
-            ["bbbbbbbbbbbbbbbb", "cccccccccccccccc"]
-                .map(String::from)
-                .into()
-        );
-    }
+    use super::CargoCompiler;
 
     #[test]
     fn the_shared_target_sits_in_the_user_cache_unless_cargo_target_dir_is_set() {

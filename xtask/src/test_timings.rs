@@ -110,9 +110,11 @@ mod tests {
 
     #[test]
     fn output_without_a_build_line_names_only_the_binaries() {
-        let summary =
-            TestTimings::parse(CargoTestOutput::STDOUT, "     Running tests/cli.rs (cli)")
-                .to_string();
-        assert_eq!(summary, "ran tests/cli.rs (cli) in 20.83s\n");
+        let summary = TestTimings::parse(
+            CargoTestOutput::STDOUT,
+            "     Running tests/cli/main.rs (cli)",
+        )
+        .to_string();
+        assert_eq!(summary, "ran tests/cli/main.rs (cli) in 20.83s\n");
     }
 }

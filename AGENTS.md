@@ -124,10 +124,10 @@ The exceptions are:
 ### Tests
 
 - If a change adds a behavior or a diagnostic, add a fixture under `tests/fixtures/<stage>/`.
-- If a change alters a CLI command's arguments, exit codes or written files, add a test to `tests/cli.rs`.
+- If a change alters a CLI command's arguments, exit codes or written files, add a test to the command's module under `tests/cli/`.
 - A regression test is a test that fails without the fix it covers.
 - If a change fixes a bug, add a regression test.
-- A regression test MAY be a fixture, a `tests/cli.rs` test, or a unit test.
+- A regression test MAY be a fixture, a `tests/cli/` test, or a unit test.
 - Before you commit a fix, revert the fix alone and run its regression test. If the test passes, change the test until it fails without the fix.
 - You MAY run `gh workflow run new-tests.yml -f pull_request=<number>` to learn which of a pull request's tests fail on its merge base. `gh run view <run id>` shows the result.
 - That workflow does not replace the revert: a test that pins existing behavior passes on the merge base, and the workflow skips unit tests.
@@ -240,8 +240,8 @@ cargo test <narrowest test>
 | a corpus entry | `--test stages corpus_fixtures` |
 | the harness of RFC 0065, or a known shape under `tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |
 | the program generator or `cargo xtask agree` | `-p knave-agree`, then `cargo build --bin knave` and `cargo xtask agree`, which runs seeds 0 to 19 and compares their findings with the recorded list |
-| a CLI command | `--test cli <test name> -- --exact` |
-| every test of `tests/cli.rs` | the `Heavy tests` workflow with `target=cli` |
+| a CLI command | `--test cli <full test name> -- --exact`, with the test's modules in the name, such as `run::program::run_prints_the_program_output` |
+| every test of `tests/cli/` | the `Heavy tests` workflow with `target=cli` |
 | a diagnostic code | `--test diagnostic_codes --test diagnostic_snapshots` |
 | a page of `docs/reference/` or its checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |

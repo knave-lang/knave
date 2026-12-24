@@ -1,4 +1,4 @@
-use super::pasted_type::PastedType;
+use crate::types::pasted_type::PastedType;
 
 #[derive(Clone)]
 pub struct LiteralDefault {

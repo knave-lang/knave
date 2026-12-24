@@ -1,4 +1,4 @@
-use crate::types::literal_default::LiteralDefault;
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::pasted_type::PastedType;
 
 pub struct LiteralDefaultProblems;

@@ -25,7 +25,8 @@ impl CopyPlan {
     }
 
     pub(in crate::types) fn joined(self, known: &Self) -> Self {
-        let sites = self.sites.joined(&known.sites);
+        let mut sites = known.sites.clone();
+        sites.complete(self.sites);
         let copies = self.copies.completed(&known.copies);
         let copying = self.copying.union(&known.copying).copied().collect();
         Self::new(copying, copies, sites)

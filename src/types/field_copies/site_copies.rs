@@ -27,19 +27,17 @@ impl SiteCopies {
         (self.taken()).any(|(site, reading, _)| known.taken_at(site, reading).is_none())
     }
 
-    pub(super) fn joined(mut self, known: &Self) -> Self {
-        for (site, copies) in &known.by_site {
-            let taken = self.by_site.entry(site.clone()).or_default();
-            Self::join(taken, copies);
+    pub(super) fn complete(&mut self, found: Self) {
+        for (site, copies) in found.by_site {
+            Self::fill(self.by_site.entry(site).or_default(), copies);
         }
-        self
     }
 
-    fn join(taken: &mut TakenCopies, known: &[Option<CopyKey>]) {
-        taken.resize(taken.len().max(known.len()), None);
-        for (copy, known) in taken.iter_mut().zip(known) {
-            if known.is_some() {
-                copy.clone_from(known);
+    fn fill(taken: &mut TakenCopies, found: TakenCopies) {
+        taken.resize(taken.len().max(found.len()), None);
+        for (copy, found) in taken.iter_mut().zip(found) {
+            if copy.is_none() {
+                *copy = found;
             }
         }
     }

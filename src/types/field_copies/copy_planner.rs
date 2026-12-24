@@ -122,7 +122,7 @@ impl<'p> CopyPlanner<'p> {
             }
             followed.record(site, taken.filter(|_| !pins.waits));
         }
-        self.sites = followed.joined(&self.sites);
+        self.sites.complete(followed);
     }
 
     fn taken_at(&self, site: &CopySite, reading: usize) -> Option<CopyKey> {

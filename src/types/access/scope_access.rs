@@ -22,7 +22,7 @@ pub(in crate::types) trait ScopeAccess {
 
 impl<C: ScopeAccess> InferredSpanHolder for C {
     fn inferred_span_mut(&mut self) -> &mut InferredSpan {
-        self.scope_mut().as_mut()
+        self.scope_mut().inferred_span_mut()
     }
 }
 

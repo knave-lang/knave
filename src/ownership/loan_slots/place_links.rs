@@ -53,13 +53,6 @@ impl PlaceLinks {
         }
     }
 
-    pub fn dereferenced(self) -> Self {
-        Self {
-            borrowed_when_read: false,
-            ..self
-        }
-    }
-
     pub fn read(self) -> SlotLinks {
         self.stored
     }

@@ -2,35 +2,41 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashMap;
 
-use super::kept_borrows::KeptBorrows;
-use super::subtree::Subtree;
 use crate::core::BindingId;
+use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::subtree::Subtree;
 use crate::types::{
     PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
-pub struct CoercedReads<'p> {
+pub struct KeptReads<'p> {
     program: &'p TypedProgram,
+    kept: Box<dyn KeptBorrows + 'p>,
     depths_of_nested_locals: OnceCell<FxHashMap<BindingId, usize>>,
 }
 
-impl<'p> CoercedReads<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+impl<'p> KeptReads<'p> {
+    pub fn new(program: &'p TypedProgram, kept: impl KeptBorrows + 'p) -> Self {
         Self {
             program,
+            kept: Box::new(kept),
             depths_of_nested_locals: OnceCell::new(),
         }
     }
 
-    pub fn layers_coerced_away(&self, read: &TypedExpr, kept: &dyn KeptBorrows) -> usize {
+    pub fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
+        self.kept.part_keeps_every_borrow(part, whole)
+    }
+
+    pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
         if !read.ty.is_reference() {
             return 0;
         }
-        self.depth_before_coercion(read, kept)
+        self.depth_before_coercion(read)
             .saturating_sub(read.ty.depth_of_references_and_muts())
     }
 
-    fn depth_before_coercion(&self, read: &TypedExpr, kept: &dyn KeptBorrows) -> usize {
+    fn depth_before_coercion(&self, read: &TypedExpr) -> usize {
         match &read.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 (self.depths_of_nested_locals().get(binding).copied()).unwrap_or_default()
@@ -40,7 +46,7 @@ impl<'p> CoercedReads<'p> {
             }
             TypedExprKind::Control(control) => Self::depth_of_a_branch(control),
             _ => (PassedCall::of(read))
-                .and_then(|call| kept.result_before_coercion(call.callee))
+                .and_then(|call| self.kept.result_before_coercion(call.callee))
                 .map_or(0, Type::depth_of_references_and_muts),
         }
     }

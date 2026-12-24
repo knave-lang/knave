@@ -1,5 +1,7 @@
 use super::loan_slots::WantedSlots;
-use crate::types::{Borrow, PositionTie, Type, TypedArgument, TypedExpr, TypedProgram};
+use crate::types::{
+    Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedProgram,
+};
 
 pub struct ResultSource<'e> {
     tie: PositionTie,
@@ -65,7 +67,8 @@ impl KeptArgument<'_, '_> {
                 self.wanted.of_the_referent()
             }
             _ => {
-                (self.wanted).behind_references(self.argument.layers_taken_off_for(self.parameter))
+                let layers = ExtraLayers::of(self.argument, self.parameter).count();
+                self.wanted.behind_references(layers)
             }
         }
     }

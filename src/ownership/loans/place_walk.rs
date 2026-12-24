@@ -1,8 +1,8 @@
 use super::expression_walk::ExpressionWalk;
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
-use crate::core::FieldLabel;
-use crate::ownership::loan_slots::{AddedReference, FieldReads, SlotLinks, StoredParts};
+use crate::core::{FieldLabel, ReferenceKind};
+use crate::ownership::loan_slots::{AddedReference, FieldReads, SlotLinks, SlotMove, StoredParts};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct PlaceWalk<'c, 'w> {
@@ -29,7 +29,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
                 }
             }
             TypedExprKind::Deref(reference) => {
-                let coerced = self.walk.rules().layers_coerced_away(place);
+                let coerced = self.walk.rules().kept_reads().layers_coerced_away(place);
                 self.referent(reference, 1 + coerced, at)
             }
             _ => {
@@ -49,11 +49,22 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
         at: PointId,
     ) -> WalkedPlace {
         let walked = self.walk(reference, at);
-        let crossed = (self.walk.rules().fields()).stored_references_within(reference, layers);
+        let crossed = self.references_stored_within(reference, layers);
+        let place = walked.held.part(&SlotMove::STAY.into());
         WalkedPlace {
             end: walked.end,
-            held: (crossed.into_iter()).fold(walked.held.dereferenced(), PlaceHoldings::referent),
+            held: crossed.fold(place, PlaceHoldings::referent),
         }
+    }
+
+    fn references_stored_within(
+        &self,
+        reference: &TypedExpr,
+        layers: usize,
+    ) -> impl Iterator<Item = ReferenceKind> + use<> {
+        let stored = self.walk.rules().fields().stored_references(reference);
+        let added = reference.ty.depth_of_references_and_muts() - stored.len();
+        (stored.into_iter()).take(layers.saturating_sub(added))
     }
 
     fn field(
@@ -67,7 +78,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
         }
         let fields = self.walk.rules().fields();
         let whole = StoredParts::behind_references(&owner.ty);
-        let kept = self.walk.rules().kept_borrows();
+        let kept = self.walk.rules().kept_reads();
         let links = if kept.part_keeps_every_borrow(Self::part_read_by(read, fields), whole) {
             fields.field_moves(&owner.ty, label).read().clone()
         } else {

@@ -27,6 +27,7 @@ mod holders_by_loan;
 mod holdings;
 mod indexed_points;
 mod kept_captures;
+mod kept_reads;
 mod labeled_spans;
 mod lambda_bodies;
 mod lender;

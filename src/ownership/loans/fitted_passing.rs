@@ -3,7 +3,7 @@ use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
-use crate::types::{Type, TypedArgument};
+use crate::types::{ExtraLayers, Type, TypedArgument};
 
 pub struct FittedPassing<'w> {
     argument: &'w TypedArgument,
@@ -20,7 +20,7 @@ impl<'w> FittedPassing<'w> {
         Self {
             argument,
             passing: <dyn Passing>::of(argument, parameter, rules),
-            layers_taken_off: argument.layers_taken_off_for(parameter),
+            layers_taken_off: ExtraLayers::of(argument, parameter).count(),
         }
     }
 

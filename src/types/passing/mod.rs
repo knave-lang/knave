@@ -1,5 +1,6 @@
 mod argument_passing;
 mod callee_passing;
+mod extra_layers;
 mod parameter_call_labels;
 mod parameter_call_request;
 mod parameter_call_search;
@@ -30,6 +31,7 @@ mod written_receiver;
 
 pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;
+pub use extra_layers::ExtraLayers;
 pub(super) use parameter_call_labels::ParameterCallLabels;
 pub(super) use parameter_call_request::ParameterCallRequest;
 pub(super) use parameter_call_search::CalledParameters;

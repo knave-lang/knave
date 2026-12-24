@@ -9,8 +9,8 @@ use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {
@@ -337,14 +337,11 @@ impl<'a> ModeRewrite<'a> {
             return;
         };
         let instantiated = Self::instantiated_params(callee);
-        if !self.function_params.contains_key(&function) {
-            Self::collapse_written_borrows(arguments, instantiated);
+        let declared = self.function_params.get(&function).cloned();
+        if declared.is_none() {
+            ExtraLayers::collapse_written(arguments, instantiated);
         }
-        let params = self
-            .function_params
-            .get(&function)
-            .cloned()
-            .unwrap_or_else(|| instantiated.to_vec());
+        let params = declared.unwrap_or_else(|| instantiated.to_vec());
         for (position, (argument, param)) in arguments.iter_mut().zip(&params).enumerate() {
             if self.stops_coercion(function, position, param) {
                 Self::dereference_collapsed_borrow(argument);
@@ -370,15 +367,6 @@ impl<'a> ModeRewrite<'a> {
     fn dereference_collapsed_borrow(argument: &mut TypedArgument) {
         if let Borrow::Collapse(levels) = argument.borrow {
             argument.borrow = Borrow::Deref(levels);
-        }
-    }
-
-    fn collapse_written_borrows(arguments: &mut [TypedArgument], instantiated: &[Type]) {
-        for (argument, parameter) in arguments.iter_mut().zip(instantiated) {
-            let layers = argument.layers_taken_off_for(Some(parameter));
-            if layers > 0 && argument.borrow == Borrow::None {
-                argument.borrow = Borrow::Collapse(layers);
-            }
         }
     }
 

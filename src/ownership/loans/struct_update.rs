@@ -40,7 +40,7 @@ impl<'w> StructUpdate<'w> {
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));
         if self.replaces_a_borrow(rules) {
-            kept.any(|field| (rules.kept_borrows()).part_keeps_every_borrow(field, &self.update.ty))
+            kept.any(|field| (rules.kept_reads()).part_keeps_every_borrow(field, &self.update.ty))
         } else {
             kept.next().is_some()
         }

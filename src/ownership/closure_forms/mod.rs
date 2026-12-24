@@ -22,6 +22,7 @@ mod local_sources;
 mod passage;
 mod passed_argument;
 mod searched_borrow;
+mod sharing_positions;
 mod short_borrow_search;
 mod shortness_decision;
 mod signature_lenders;

@@ -13,13 +13,7 @@ impl SignatureTies {
         if !SharedLifetimes::new(program).is_named_by_function(definition, lambda) {
             return Self::Elided;
         }
-        let sharing = ResultRegions::of(&program.ownership.regions, lambda).sharing();
-        Self::Named(
-            (lambda.params.iter().enumerate())
-                .filter(|(_, parameter)| sharing.contains(&parameter.binding))
-                .map(|(position, _)| position)
-                .collect(),
-        )
+        Self::Named(ResultRegions::of(&program.ownership.regions, lambda).sharing_positions())
     }
 
     pub fn are_named(&self) -> bool {

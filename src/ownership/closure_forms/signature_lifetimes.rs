@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::sharing_positions::SharingPositions;
 use crate::core::BindingId;
 use crate::types::{Lifetime, MentionedGenerics, Type, TypedProgram};
 
@@ -15,27 +16,6 @@ pub(super) struct SignatureLifetimes<'p> {
     parameters: &'p [Type],
     result: &'p Type,
     sharing: SharingPositions,
-}
-
-pub(super) struct SharingPositions {
-    whole: FxHashSet<usize>,
-    beneath_a_reference: FxHashSet<usize>,
-}
-
-impl SharingPositions {
-    pub(super) fn whole(positions: FxHashSet<usize>) -> Self {
-        Self {
-            whole: positions,
-            beneath_a_reference: FxHashSet::default(),
-        }
-    }
-
-    pub(super) fn leaving_the_outer_reference_of(self, positions: FxHashSet<usize>) -> Self {
-        Self {
-            beneath_a_reference: positions,
-            ..self
-        }
-    }
 }
 
 impl<'p> SignatureLifetimes<'p> {
@@ -65,7 +45,7 @@ impl<'p> SignatureLifetimes<'p> {
 
     pub(super) fn lend_all_of(&self, position: usize, part: &Type) -> bool {
         let returned = self.returned();
-        !self.sharing.beneath_a_reference.contains(&position)
+        !self.sharing.leave_out_the_outer_reference_of(position)
             && (self.of_part(position, part).iter()).all(|lifetime| returned.contains(lifetime))
     }
 
@@ -99,7 +79,7 @@ impl<'p> SignatureLifetimes<'p> {
     }
 
     fn of_part(&self, position: usize, part: &Type) -> Vec<EmittedLifetime> {
-        let elided = if self.sharing.whole.contains(&position) {
+        let elided = if self.sharing.include(position) {
             EmittedLifetime::Shared
         } else {
             EmittedLifetime::Own

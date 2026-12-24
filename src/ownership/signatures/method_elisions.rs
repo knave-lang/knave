@@ -37,6 +37,10 @@ impl MethodLifetimes {
         &self.elided
     }
 
+    pub fn sharing_positions(&self) -> &FxHashSet<usize> {
+        &self.shared
+    }
+
     pub fn shares_lifetime(&self) -> bool {
         !self.shared.is_empty()
     }

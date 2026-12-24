@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::borrow_depth::BorrowDepth;
 use super::borrow_layers::BorrowLayers;
 use super::borrowing_argument::BorrowingArgument;
@@ -9,8 +7,9 @@ use super::instantiated_reach::InstantiatedReach;
 use super::kept_parts::KeptParts;
 use super::lending_arguments::LendingArguments;
 use super::passage::Passage;
+use super::sharing_positions::SharingPositions;
 use super::signature_lenders::SignatureLenders;
-use super::signature_lifetimes::{SharingPositions, SignatureLifetimes};
+use super::signature_lifetimes::SignatureLifetimes;
 use super::signature_reach::SignatureReach;
 use super::stored_argument::StoredArgument;
 use super::written_signatures::WrittenSignatures;
@@ -18,8 +17,8 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    DefinitionTable, ParameterRole, PassedCall, PositionTie, ResultRegions, Type, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, PassedCall, PositionTie, Type, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub(super) struct CallBorrows<'p> {
@@ -67,7 +66,7 @@ impl<'p> CallBorrows<'p> {
             let arguments = reach.through_generics(depth);
             return InputBorrow::Of(self.given_by(passed.call, arguments));
         }
-        match self.sharing_the_lifetime_of(passed) {
+        match self.lenders.sharing_with_callback(passed) {
             Some(sharing) => {
                 let arguments = self.shared((parameters, input), passed, sharing);
                 InputBorrow::Of(LendingArguments::of(arguments))
@@ -213,51 +212,15 @@ impl<'p> CallBorrows<'p> {
         UserRust::of(self.program)
     }
 
-    fn sharing_the_lifetime_of(&self, passed: CallbackInput) -> Option<FxHashSet<usize>> {
-        let callee = passed.call.callee;
-        if let Some(lifetimes) = self.lenders.method_lifetimes(callee) {
-            return (!lifetimes.elided().contains(&passed.callback)).then(|| {
-                (0..passed.call.arguments.len())
-                    .filter(|position| lifetimes.takes_shared_lifetime(*position))
-                    .collect()
-            });
-        }
-        match &self.definition(callee)?.value.kind {
-            TypedExprKind::Fn(function) => self.sharing_in_function(function, passed),
-            _ => None,
-        }
-    }
-
-    fn sharing_in_function(
-        &self,
-        function: &TypedLambda,
-        passed: CallbackInput,
-    ) -> Option<FxHashSet<usize>> {
-        let ownership = &self.program.ownership;
-        let callback = function.params.get(passed.callback)?.binding;
-        let higher_ranked = ownership.regions.of(ParameterRole::HigherRanked, function);
-        if higher_ranked.contains(&callback)
-            || ownership.stored_function_parameters.contains(&callback)
-        {
-            return None;
-        }
-        let sharing = ResultRegions::of(&ownership.regions, function).sharing();
-        let positions = (function.params.iter().enumerate())
-            .filter(|(_, parameter)| sharing.contains(&parameter.binding))
-            .map(|(position, _)| position);
-        Some(positions.collect())
-    }
-
     fn shared(
         &self,
         signature: (&'p [Type], &'p Type),
         passed: CallbackInput,
-        sharing: FxHashSet<usize>,
+        sharing: SharingPositions,
     ) -> Vec<BorrowingArgument> {
-        if !sharing.contains(&passed.callback) {
+        if !sharing.include(passed.callback) {
             return Vec::new();
         }
-        let sharing = SharingPositions::whole(sharing);
         let lifetimes = &SignatureLifetimes::new(self.program, signature, sharing);
         let reach = SignatureReach::new(signature, &passed.call.callee.ty, self.layers);
         (lifetimes.lenders().into_iter())

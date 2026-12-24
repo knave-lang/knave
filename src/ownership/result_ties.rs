@@ -25,7 +25,7 @@ impl CallTies for ResultTies<'_> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
             return self.closure_ties(closure);
         }
-        match self.called_function(call.callee) {
+        match self.definitions.called_function_definition(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
@@ -50,7 +50,7 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
-        let (definition, lambda) = self.called_function(callee)?;
+        let (definition, lambda) = self.definitions.called_function_definition(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
     }
@@ -86,14 +86,6 @@ impl<'p> ResultTies<'p> {
         self.pipelines
             .may_hold_a_closure(result)
             .then_some(parameters.as_slice())
-    }
-
-    fn called_function(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {

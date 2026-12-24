@@ -31,6 +31,10 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         ])
     }
 
+    pub fn sharing_positions(&self) -> FxHashSet<usize> {
+        self.positions_of(&self.sharing())
+    }
+
     pub fn store_only_targets(&self) -> FxHashSet<BindingId> {
         let flows = self.role(ParameterRole::FlowsToResult);
         self.role(ParameterRole::StoredTarget)
@@ -39,12 +43,25 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
             .collect()
     }
 
+    pub fn store_only_positions(&self) -> FxHashSet<usize> {
+        self.positions_of(&self.store_only_targets())
+    }
+
     pub fn lending_positions(&self) -> Vec<usize> {
         let left_out = self.role(ParameterRole::LeftOutOfResult);
         self.lambda
             .parameter_bindings()
             .enumerate()
             .filter(|(_, binding)| !left_out.contains(binding))
+            .map(|(position, _)| position)
+            .collect()
+    }
+
+    fn positions_of(&self, parameters: &FxHashSet<BindingId>) -> FxHashSet<usize> {
+        self.lambda
+            .parameter_bindings()
+            .enumerate()
+            .filter(|(_, binding)| parameters.contains(binding))
             .map(|(position, _)| position)
             .collect()
     }
@@ -113,5 +130,24 @@ mod tests {
             ResultRegions::of(&regions, &lambda).lending_positions(),
             vec![0, 2]
         );
+    }
+
+    #[test]
+    fn a_target_that_only_stores_shares_the_lifetime_of_the_result() {
+        let stored = BindingId::from_index(2);
+        let flowing = BindingId::from_index(3);
+        let lambda = Parameters(vec![BindingId::from_index(1), stored, flowing]);
+        let mut regions = Regions::default();
+        for (role, parameters) in [
+            (ParameterRole::FlowsToResult, vec![flowing]),
+            (ParameterRole::StoredTarget, vec![stored, flowing]),
+            (ParameterRole::StoredValue, vec![]),
+            (ParameterRole::Reassigned, vec![]),
+        ] {
+            regions.record(role, &lambda, FxHashSet::from_iter(parameters));
+        }
+        let result = ResultRegions::of(&regions, &lambda);
+        assert_eq!(result.sharing_positions(), FxHashSet::from_iter([1, 2]));
+        assert_eq!(result.store_only_positions(), FxHashSet::from_iter([1]));
     }
 }

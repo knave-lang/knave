@@ -1,15 +1,15 @@
-use std::rc::Rc;
-
 use rustc_hash::FxHashSet;
 
-use super::signature_lifetimes::{SharingPositions, SignatureLifetimes};
+use super::callback_input::CallbackInput;
+use super::sharing_positions::SharingPositions;
+use super::signature_lifetimes::SignatureLifetimes;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
-use crate::ownership::signatures::{MethodElisions, MethodLifetimes, TraitMethodElisions};
+use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
 use crate::types::{
-    DefinitionTable, Parameterized, PassedCall, PositionTie, ReceiverKind, ResultRegions, Type,
+    DefinitionTable, ParameterRole, PassedCall, PositionTie, ReceiverKind, ResultRegions, Type,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
@@ -40,16 +40,21 @@ impl<'p> SignatureLenders<'p> {
         SignatureLifetimes::new(self.program, signature, sharing)
     }
 
-    pub(super) fn method_lifetimes(&self, callee: &TypedExpr) -> Option<Rc<MethodLifetimes>> {
-        self.trait_method(callee)
-            .map(|method| self.methods().lifetimes(method))
+    pub(super) fn sharing_with_callback(&self, passed: CallbackInput) -> Option<SharingPositions> {
+        let callee = passed.call.callee;
+        let sharing = match self.trait_method(callee) {
+            Some(method) => self.sharing_with_method_callback(method, passed.callback),
+            None => self.sharing_with_function_callback(callee, passed.callback),
+        };
+        sharing.map(SharingPositions::whole)
     }
 
     fn sharing(&self, call: PassedCall, parameters: usize, ties: &ResultTies) -> SharingPositions {
         if let Some(method) = self.trait_method(call.callee) {
             return SharingPositions::whole(self.sharing_in_method(method, parameters));
         }
-        if let Some((definition, lambda)) = self.called_function(call.callee) {
+        if let Some((definition, lambda)) = self.definitions.called_function_definition(call.callee)
+        {
             return self.sharing_in_function(definition, lambda);
         }
         SharingPositions::whole(match ties.of(call) {
@@ -63,9 +68,7 @@ impl<'p> SignatureLenders<'p> {
     fn sharing_in_method(&self, method: BindingId, parameters: usize) -> FxHashSet<usize> {
         let lifetimes = self.methods().lifetimes(method);
         if lifetimes.shares_lifetime() {
-            return (0..parameters)
-                .filter(|position| lifetimes.takes_shared_lifetime(*position))
-                .collect();
+            return lifetimes.sharing_positions().clone();
         }
         match self.methods().receiver(method) {
             Some(ReceiverKind::Shared | ReceiverKind::Mutable) => FxHashSet::from_iter([RECEIVER]),
@@ -80,26 +83,42 @@ impl<'p> SignatureLenders<'p> {
     ) -> SharingPositions {
         match SignatureTies::of(self.program, definition, lambda) {
             SignatureTies::Named(sharing) => SharingPositions::whole(sharing)
-                .leaving_the_outer_reference_of(self.store_only_targets(lambda)),
+                .leaving_the_outer_reference_of(self.regions_of(lambda).store_only_positions()),
             SignatureTies::Elided => SharingPositions::whole((0..lambda.params.len()).collect()),
         }
     }
 
-    fn store_only_targets(&self, lambda: &TypedLambda) -> FxHashSet<usize> {
-        let regions = &self.program.ownership.regions;
-        let targets = ResultRegions::of(regions, lambda).store_only_targets();
-        (lambda.parameter_bindings().enumerate())
-            .filter(|(_, parameter)| targets.contains(parameter))
-            .map(|(position, _)| position)
-            .collect()
+    fn sharing_with_method_callback(
+        &self,
+        method: BindingId,
+        callback: usize,
+    ) -> Option<FxHashSet<usize>> {
+        let lifetimes = self.methods().lifetimes(method);
+        let is_elided = lifetimes.elided().contains(&callback);
+        (!is_elided).then(|| lifetimes.sharing_positions().clone())
     }
 
-    fn called_function(
+    fn sharing_with_function_callback(
         &self,
         callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
+        callback: usize,
+    ) -> Option<FxHashSet<usize>> {
         let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return None;
+        };
+        let callback = lambda.params.get(callback)?.binding;
+        let ownership = &self.program.ownership;
+        let higher_ranked = ownership
+            .regions
+            .of(ParameterRole::HigherRanked, lambda.as_ref());
+        let has_its_own_lifetime = higher_ranked.contains(&callback)
+            || ownership.stored_function_parameters.contains(&callback);
+        (!has_its_own_lifetime).then(|| self.regions_of(lambda).sharing_positions())
+    }
+
+    fn regions_of<'l>(&'l self, lambda: &'l TypedLambda) -> ResultRegions<'l, TypedLambda> {
+        ResultRegions::of(&self.program.ownership.regions, lambda)
     }
 
     fn trait_method(&self, callee: &TypedExpr) -> Option<BindingId> {

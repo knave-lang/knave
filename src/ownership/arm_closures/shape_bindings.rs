@@ -30,7 +30,6 @@ impl<'p> ShapeBindings<'p> {
             Type::Generic(generic) if shape.is_known() => {
                 (self.shapes.entry(*generic)).or_insert_with(|| shape.clone());
             }
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.bind(inner, shape),
             Type::Named(owner, arguments) => {
                 for (argument, part) in arguments.iter().zip(shape.parts_of(*owner)) {
                     self.bind(argument, part);
@@ -44,12 +43,11 @@ impl<'p> ShapeBindings<'p> {
         match declared {
             Type::Generic(generic) => self.shape_of(*generic),
             Type::Function(..) => self.declared_function.clone(),
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.instantiate(inner),
             Type::Named(owner, arguments) => {
                 let parts = arguments.iter().map(|argument| self.instantiate(argument));
                 ClosureShape::holder(*owner, parts.collect())
             }
-            Type::Var(_) | Type::Primitive(_) | Type::TraitObject(_) => ClosureShape::Unknown,
+            _ => ClosureShape::Unknown,
         }
     }
 

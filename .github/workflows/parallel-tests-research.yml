@@ -1,7 +1,5 @@
 name: Parallel tests research
-on:
-  push:
-    branches: [research-rm-5b0e]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:

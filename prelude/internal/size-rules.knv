@@ -5,7 +5,7 @@
                                      next-entries)
 
 (use code empty? first keyword? len list? nth number-add
-          number-lt rest string warn)
+          number-lt rest string value-eq warn)
 
 (export warn-long-functions warn-long-module
         warn-wide-functions)
@@ -70,8 +70,10 @@
 (def parameter-count
   (fn (parameters)
     (if (keyword-parameters? parameters)
-      (keyword-count parameters 0)
-      (len parameters))))
+      (count-where parameters
+                   (fn (part) (keyword? part))
+                   0)
+      (count-where parameters names-parameter? 0))))
 
 (def keyword-parameters?
   (fn (parameters)
@@ -79,12 +81,17 @@
       false
       (keyword? (first parameters)))))
 
-(def keyword-count
-  (fn (parameters count)
-    (if (empty? parameters)
+(def names-parameter?
+  (fn (part)
+    (if (value-eq part (quote ...)) false true)))
+
+(def count-where
+  (fn (parts counts? count)
+    (if (empty? parts)
       count
-      (recur (rest parameters)
-             (if (keyword? (first parameters))
+      (recur (rest parts)
+             counts?
+             (if (counts? (first parts))
                (number-add count 1)
                count)))))
 

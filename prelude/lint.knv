@@ -430,7 +430,8 @@
   "Reports a module of more than 150 lines.
 
   The rule counts every line of the module's file, docstrings, comments and
-  blank lines included, and reports the module at its first form.
+  blank lines included. It reports the module at its first definition, or
+  at its first `use` when it has no definition.
 
   Only `knave lint` runs the rule, and it exits with status 1 when the rule
   reports a module, unless the project's `lints` section gives the rule

@@ -1,3 +1,5 @@
+(use code len)
+
 (def closure (fn (a b c d) (+ a b c d)))
 
 (defn four (a b c d) (+ a b c d))
@@ -21,6 +23,25 @@
 
 (define-one one)
 
+(defrule define-three
+  ((name (param ...) body)
+   (defn name (left right param ...) (+ left right body))))
+
+(define-three sum-of-three (last) last)
+
+(defrule define-four
+  ((name (param ...) body)
+   (defn name (left middle right param ...)
+     (+ left middle right body))))
+
+(define-four sum-of-four (last) last)
+
+(defmacro size-of-forms ()
+  (len (quote ((defn quoted (a b c d) a) (defn)))))
+
+(defmacro size-of-template ()
+  (len (template ((defn) (defn short)))))
+
 (defn main ()
   (comment
     (defn scratch (a b c d) a)
@@ -30,6 +51,8 @@
            (three 1 2 3))
   (println (four-keywords :a 1 :b 2 :c 3 :d 4))
   (println (three-keywords :a 1 :b 2 :c 3))
+  (println (sum-of-three 1 2 3) (sum-of-four 1 2 3 4))
+  (println (size-of-forms) (size-of-template))
   (println (no-parameter)
            (four-forms 1 2 3 4)
            (one)))

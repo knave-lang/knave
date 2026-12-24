@@ -1,3 +1,5 @@
+(use code len)
+
 (defrule at-least
   ((n limit) (if (< n limit) limit n)))
 
@@ -64,6 +66,9 @@
       2
       (if (< n 3) (at-least n 2) 4))))
 
+(defmacro quoted-length ()
+  (len (quote (if a (if b (if c (if d 1 2) 3) 4) 5))))
+
 (defn read-by-no-one (n)
   (comment
     (if a (if b (if c (if d 1 2) 3) 4) 5))
@@ -78,4 +83,4 @@
   (println (through-other-forms 1)
            (through-a-closure 1)
            (with-a-macro 1))
-  (println (read-by-no-one 1)))
+  (println (read-by-no-one 1) (quoted-length)))

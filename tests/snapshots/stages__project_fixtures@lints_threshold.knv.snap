@@ -1,9 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/project/lints_threshold.knv
 ---
-error[L0733]: no rule takes a threshold yet
+error[L0733]: no rule lets a project set a threshold yet
  --> project/lints_threshold.knv:1:44
   |
 1 | (defproject browser (lints (unused-binding 20)))

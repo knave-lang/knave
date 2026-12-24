@@ -4,19 +4,28 @@ expression: report
 input_file: tests/fixtures/lint/function_arguments.knv
 ---
 warning[L0814]: `four` takes 4 parameters
- --> lint/function_arguments.knv:3:12
+ --> lint/function_arguments.knv:5:12
   |
-3 | (defn four (a b c d) (+ a b c d))
+5 | (defn four (a b c d) (+ a b c d))
   |            ^^^^^^^^^ a function takes at most 3 parameters
   |
   = help: group the parameters that belong together into a struct, or split the function
   = note: run `knave doc L0814` for an explanation
 
 warning[L0814]: `four-keywords` takes 4 parameters
- --> lint/function_arguments.knv:7:21
+ --> lint/function_arguments.knv:9:21
   |
-7 | (defn four-keywords (:a int :b int :c :d) (+ a b c d))
+9 | (defn four-keywords (:a int :b int :c :d) (+ a b c d))
   |                     ^^^^^^^^^^^^^^^^^^^^^ a function takes at most 3 parameters
   |
   = help: group the parameters that belong together into a struct, or split the function
   = note: run `knave doc L0814` for an explanation
+
+warning[L0814]: `name` takes 4 parameters
+  --> lint/function_arguments.knv:34:15
+   |
+34 |    (defn name (left middle right param ...)
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ a function takes at most 3 parameters
+   |
+   = help: group the parameters that belong together into a struct, or split the function
+   = note: run `knave doc L0814` for an explanation

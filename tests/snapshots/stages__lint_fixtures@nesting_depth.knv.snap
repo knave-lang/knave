@@ -4,36 +4,36 @@ expression: report
 input_file: tests/fixtures/lint/nesting_depth.knv
 ---
 warning[L0813]: `if` sits inside 3 other decision forms
- --> lint/nesting_depth.knv:9:22
-  |
-9 |       (if (< n 3) 3 (if (< n 4) 4 5)))))
-  |                      ^^ nested too deep
-  |
-  = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
-  = note: run `knave doc L0813` for an explanation
+  --> lint/nesting_depth.knv:11:22
+   |
+11 |       (if (< n 3) 3 (if (< n 4) 4 5)))))
+   |                      ^^ nested too deep
+   |
+   = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
+   = note: run `knave doc L0813` for an explanation
 
 warning[L0813]: `if` sits inside 3 other decision forms
-  --> lint/nesting_depth.knv:27:10
+  --> lint/nesting_depth.knv:29:10
    |
-27 |         (if (< n 4) 4 (if (< n 5) 5 6))))))
+29 |         (if (< n 4) 4 (if (< n 5) 5 6))))))
    |          ^^ nested too deep
    |
    = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
    = note: run `knave doc L0813` for an explanation
 
 warning[L0813]: `match` sits inside 3 other decision forms
-  --> lint/nesting_depth.knv:39:11
+  --> lint/nesting_depth.knv:41:11
    |
-39 |          (match found
+41 |          (match found
    |           ^^^^^ nested too deep
    |
    = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
    = note: run `knave doc L0813` for an explanation
 
 warning[L0813]: `if` sits inside 3 other decision forms
-  --> lint/nesting_depth.knv:58:19
+  --> lint/nesting_depth.knv:60:19
    |
-58 |         ((fn (m) (if (< m 4) 4 5)) n)))))
+60 |         ((fn (m) (if (< m 4) 4 5)) n)))))
    |                   ^^ nested too deep
    |
    = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`

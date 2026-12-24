@@ -49,3 +49,21 @@ impl FunctionValueWrappers for TypeChecker {
             .prepare(expected_parameters, value, function)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::types::Type;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::BoxedTypes;
+
+    #[test]
+    fn only_the_box_of_the_prelude_is_a_box() {
+        let checker = CollectedProgramFixture::new("(defn main ())").checker;
+        let rust_types = checker.declarations.types().rust_types();
+        let box_binding = rust_types
+            .box_binding()
+            .expect("the prelude declares a box");
+        assert!(checker.is_box(&Type::Named(box_binding, vec![Type::bool()])));
+        assert!(!checker.is_box(&Type::bool()));
+    }
+}

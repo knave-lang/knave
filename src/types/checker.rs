@@ -894,8 +894,11 @@ mod tests {
     use crate::core::{
         BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
+    use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::types::DroppedInlineSchemes;
-    use crate::types::graph::Definition;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::graph::{Definition, DefinitionGraph};
+    use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -965,5 +968,38 @@ mod tests {
         let checked = checker.check_component(&[&member]);
         assert_eq!(checked.len(), 1);
         assert!(checker.schemes.order.recursive_group().is_empty());
+    }
+
+    #[test]
+    fn a_later_group_does_not_follow_an_earlier_group_s_error() {
+        let mut fixture = CollectedProgramFixture::new(
+            "(type before (fn (i64) i64))
+            (defn before (n) n)
+            (type broken (fn (i64) bool))
+            (defn broken (n) n)
+            (type after (fn (i64) i64))
+            (defn after (n) n)",
+        );
+        let graph = DefinitionGraph::of(fixture.source.program());
+        let checker = &mut fixture.checker;
+        let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
+        checker.check_definitions(None, &graph, &mut absorption);
+        let outcomes = &fixture.checker.schemes.outcomes;
+        let follows = ["before", "broken", "after"]
+            .map(|name| outcomes.follows_reported_error(fixture.source.binding_named(name)));
+        assert_eq!(follows, [false, true, false]);
+    }
+
+    #[test]
+    fn collecting_declarations_reports_a_projection_without_its_bound() {
+        let fixture = CollectedProgramFixture::new(
+            "(defstruct (reading target) :value target :problem (parse-error target))
+            (defn main ())",
+        );
+        let codes: Vec<_> = (&fixture.checker.reports.diagnostics)
+            .into_iter()
+            .map(Diagnostic::code)
+            .collect();
+        assert_eq!(codes, [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]);
     }
 }

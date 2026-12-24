@@ -25,8 +25,12 @@ impl<'a> InstantiatedCopies<'a> {
         self.program
     }
 
+    pub(super) fn is_copy(&self, value: &Type) -> bool {
+        self.hold_when(value, |_| None)
+    }
+
     pub(super) fn of_type(&self, value: &Type) -> Copying {
-        if self.hold_when(value, |_| None) {
+        if self.is_copy(value) {
             Copying::Copies
         } else if self.hold_when(value, |part| self.may_copy(part)) {
             Copying::Undecided

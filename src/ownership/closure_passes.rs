@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, PassedArguments};
 use crate::types::{
-    TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
+    ClosureKind, TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
 };
 
 pub(super) struct ClosurePasses<'a> {
@@ -30,8 +30,16 @@ impl<'a> ClosurePasses<'a> {
         self
     }
 
-    pub(super) fn borrowed_parameters(&self) -> impl Iterator<Item = BindingId> {
+    fn borrowed_parameters(&self) -> impl Iterator<Item = BindingId> {
         self.borrowed_parameters.values().flatten().copied()
+    }
+
+    pub(super) fn strongest_kind(&self, parameter: BindingId) -> ClosureKind {
+        if (self.borrowed_parameters()).any(|borrowed| borrowed == parameter) {
+            ClosureKind::FnMut
+        } else {
+            ClosureKind::FnOnce
+        }
     }
 
     pub(super) fn record(&mut self, closure: BindingId, value: &TypedExpr) {

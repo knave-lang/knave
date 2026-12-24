@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::closure_passes::ClosurePasses;
+use super::closure_takers::ClosureTakers;
 use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closures::{
@@ -78,15 +79,13 @@ pub struct ClosureKinds<'a> {
 }
 
 impl<'a> ClosureKinds<'a> {
-    const STRONGEST_CALLABLE_BORROW: ClosureKind = ClosureKind::FnMut;
-
     pub fn new(sources: KindSources<'a>) -> Self {
         Self {
             copy: sources.copy,
             types: sources.declarations.types(),
             bindings: sources.bindings,
             template_borrows: sources.template_borrows,
-            parameters: ParameterKinds::written(sources.written_parameter_kinds.clone()),
+            parameters: ParameterKinds::from(sources.written_parameter_kinds.clone()),
             binding_closures: BindingClosures::default(),
             value_parameters: FxHashMap::default(),
             closure_passes: sources.closure_passes,
@@ -103,12 +102,13 @@ impl<'a> ClosureKinds<'a> {
     }
 
     pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
-        self.settle_kept_limits(modules);
+        let closure_takers = ClosureTakers::of(modules);
+        self.settle_kept_limits(&closure_takers.lambdas_in(modules));
         loop {
             let known = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
             self.recompute_results(modules);
-            self.recompute_parameter_kinds(modules);
+            self.recompute_parameter_kinds(modules, &closure_takers);
             if known.agrees_with(self.kind_maps()) {
                 break;
             }
@@ -704,17 +704,17 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn recompute_parameter_kinds(&mut self, modules: &[TypedModule]) {
-        let required = self.settle_kept_limits(modules);
-        let mut kinds = required.raised_to(&self.passed_kinds(modules));
-        self.cap_borrowed_function_parameters(&mut kinds);
-        self.parameters.replace_kinds(KindMap::from(kinds));
+    fn recompute_parameter_kinds(&mut self, modules: &[TypedModule], takers: &ClosureTakers) {
+        let closure_takers = takers.lambdas_in(modules);
+        self.settle_widest_kinds(&closure_takers);
+        let required = self.settle_kept_limits(&closure_takers);
+        let kinds = required.raised_to(&self.passed_kinds(modules), self.passes.widest());
+        self.parameters.replace_kinds(kinds);
     }
 
-    fn settle_kept_limits(&mut self, modules: &[TypedModule]) -> RequiredKinds {
-        let closure_takers = Self::closure_takers(modules);
+    fn settle_kept_limits(&mut self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
         loop {
-            let required = self.required_kinds(&closure_takers);
+            let required = self.required_kinds(closure_takers);
             let limits = required.limits();
             let settled = self.parameters.has_kept_limits(&limits);
             self.parameters.replace_kept_limits(limits);
@@ -724,36 +724,37 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn closure_takers(modules: &[TypedModule]) -> Vec<&TypedLambda> {
-        let mut takers = Vec::new();
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            Self::collect_closure_takers(&definition.value, &mut takers);
-        }
-        takers
-    }
-
-    fn collect_closure_takers<'e>(expr: &'e TypedExpr, takers: &mut Vec<&'e TypedLambda>) {
-        let TypedExprKind::Fn(lambda) = &expr.kind else {
-            for child in expr.children() {
-                Self::collect_closure_takers(child, takers);
+    fn settle_widest_kinds(&mut self, closure_takers: &[&TypedLambda]) {
+        let nothing_known = ParameterKinds::default();
+        self.passes.replace_widest(nothing_known.clone());
+        let known = self.parameters.clone();
+        let taken =
+            (closure_takers.iter()).flat_map(|lambda| ClosureTakers::closures_taken_by(lambda));
+        let mut widest = self.written_kinds().widest(taken, &known);
+        loop {
+            let kinds = widest.raised_to(known.kinds(), &nothing_known);
+            self.parameters.replace_kinds(kinds);
+            self.parameters.replace_kept_limits(widest.limits());
+            let narrowed = self.required_kinds(closure_takers);
+            if narrowed == widest {
+                break;
             }
-            return;
-        };
-        if (lambda.params.iter()).any(|param| param.ty.holds_function()) {
-            takers.push(lambda);
+            widest = narrowed;
         }
-        for child in lambda.body.expressions() {
-            Self::collect_closure_takers(child, takers);
-        }
+        (self.passes).replace_widest(std::mem::replace(&mut self.parameters, known));
     }
 
     fn required_kinds(&self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
-        let written = self.written_parameter_kinds.clone();
-        let mut required = RequiredKinds::starting_from(written, self.passes.carried());
+        let mut required = self.written_kinds();
         for lambda in closure_takers {
             self.lambda_requirements(lambda, &mut required);
         }
         required.sharing_cycles(self.passes.graph())
+    }
+
+    fn written_kinds(&self) -> RequiredKinds {
+        let written = self.written_parameter_kinds.clone();
+        RequiredKinds::starting_from(written, self.passes.carried())
     }
 
     fn passed_kinds(&self, modules: &[TypedModule]) -> KindMap {
@@ -770,9 +771,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn raise_to_passed(&self, call: &PassedCall<'_>, passed: &mut KindMap) {
         for (position, argument) in call.arguments.iter().enumerate() {
-            if let Some(target) = self.target(call.callee, position)
-                && self.parameters.kept_limit(target).is_some()
-            {
+            if let Some(target) = self.target(call.callee, position) {
                 passed.raise(target, self.values().kinds(&argument.value).named());
             }
         }
@@ -787,19 +786,8 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn cap_borrowed_function_parameters(&self, kinds: &mut FxHashMap<BindingId, ClosureKind>) {
-        for parameter in self.closure_passes.borrowed_parameters() {
-            if let Some(kind) = kinds.get_mut(&parameter) {
-                *kind = (*kind).min(Self::STRONGEST_CALLABLE_BORROW);
-            }
-        }
-    }
-
     fn lambda_requirements(&self, lambda: &TypedLambda, required: &mut RequiredKinds) {
-        let params: Vec<BindingId> = (lambda.params.iter())
-            .filter(|param| param.ty.holds_function())
-            .map(|param| param.binding)
-            .collect();
+        let params: Vec<BindingId> = ClosureTakers::closures_taken_by(lambda).collect();
         let mut uses = ParameterUses::under(self.passes.carried().kept_passes(&params));
         self.require_block(&lambda.body, &params, &mut uses);
         if lambda.body.repeats() {
@@ -809,7 +797,7 @@ impl<'a> ClosureKinds<'a> {
             if self.written_parameter_kinds.contains_key(param) {
                 continue;
             }
-            uses.require_in(required, *param);
+            uses.require_in(required, *param, self.closure_passes.strongest_kind(*param));
         }
     }
 
@@ -876,7 +864,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn require_leaf(&self, leaf: &TypedLeaf, params: &[BindingId], uses: &mut ParameterUses<'_>) {
         if let TypedLeaf::Local(binding) = leaf {
-            let taken = self.origin(*binding);
+            let taken = self.passes.origin(*binding);
             if params.contains(&taken) {
                 uses.record_kept_use(taken);
             }
@@ -919,16 +907,12 @@ impl<'a> ClosureKinds<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &callee.kind else {
             return false;
         };
-        let called = self.origin(*binding);
+        let called = self.passes.origin(*binding);
         if !params.contains(&called) {
             return false;
         }
         uses.record_call(called);
         true
-    }
-
-    fn origin(&self, binding: BindingId) -> BindingId {
-        self.passes.origin(binding)
     }
 
     fn require_arguments(
@@ -942,7 +926,7 @@ impl<'a> ClosureKinds<'a> {
             let passed = self.local_origin(argument);
             match passed.filter(|passed| params.contains(passed)) {
                 Some(passed) => uses.record_pass(passed, self.pass(callee, position, passed)),
-                None => match Callback::passed(argument, self.received(callee, position)) {
+                None => match Callback::passed(argument, self.widest_received(callee, position)) {
                     Some(callback) => self.require_callback(&callback, params, uses),
                     None => self.require_expression(&argument.value, params, uses),
                 },
@@ -952,7 +936,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn local_origin(&self, argument: &TypedArgument) -> Option<BindingId> {
         match &argument.value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(self.origin(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(self.passes.origin(*binding)),
             _ => None,
         }
     }
@@ -969,12 +953,23 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn pass(&self, callee: &TypedExpr, position: usize, passed: BindingId) -> Received {
+        if self.value_parameters.contains_key(&passed) {
+            return self.widest_received(callee, position);
+        }
         let received = self.received(callee, position);
         match self.function_parameters.target(callee, position) {
             Some(target) if self.passes.graph().reaches(target, passed) => {
                 received.through_a_cycle()
             }
             _ => received,
+        }
+    }
+
+    fn widest_received(&self, callee: &TypedExpr, position: usize) -> Received {
+        let received = self.received(callee, position);
+        match self.target(callee, position) {
+            Some(target) => received.widened_to(self.passes.widest().limit(target)),
+            None => received,
         }
     }
 

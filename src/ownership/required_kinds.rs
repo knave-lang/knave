@@ -1,11 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::carried_closures::CarriedClosures;
-use super::held_closures::KindMap;
+use super::held_closures::{KindMap, ParameterKinds};
 use super::pass_graph::PassGraph;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
 
+#[derive(PartialEq)]
 pub(super) struct RequiredKinds {
     kinds: FxHashMap<BindingId, ClosureKind>,
     kept: FxHashSet<BindingId>,
@@ -41,18 +42,37 @@ impl RequiredKinds {
         self
     }
 
+    pub(super) fn widest(
+        mut self,
+        parameters: impl Iterator<Item = BindingId>,
+        known: &ParameterKinds,
+    ) -> Self {
+        for parameter in parameters {
+            self.kinds.entry(parameter).or_insert(ClosureKind::FnOnce);
+            if known.kept_limit(parameter).is_some() {
+                self.keep(parameter);
+            }
+        }
+        self
+    }
+
     pub(super) fn limits(&self) -> KindMap {
         let limits = (self.kept.iter())
             .filter_map(|parameter| Some((*parameter, *self.kinds.get(parameter)?)));
         KindMap::from(limits.collect::<FxHashMap<_, _>>())
     }
 
-    pub(super) fn raised_to(mut self, passed: &KindMap) -> FxHashMap<BindingId, ClosureKind> {
-        for parameter in &self.kept {
-            if let Some(limit) = self.kinds.get_mut(parameter) {
-                *limit = (*limit).min(passed.kind(*parameter));
-            }
-        }
-        self.kinds
+    pub(super) fn raised_to(&self, passed: &KindMap, widest: &ParameterKinds) -> KindMap {
+        let raised = self.kinds.iter().map(|(parameter, required)| {
+            let passed = passed.kind(*parameter);
+            let followed = passed.min(widest.limit(*parameter));
+            let least = if self.kept.contains(parameter) {
+                passed.min(*required)
+            } else {
+                *required
+            };
+            (*parameter, least.max(followed))
+        });
+        KindMap::from(raised.collect::<FxHashMap<_, _>>())
     }
 }

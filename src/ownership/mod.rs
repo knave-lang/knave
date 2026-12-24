@@ -27,6 +27,7 @@ mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;
+mod closure_takers;
 mod closure_use_search;
 mod closure_uses;
 mod constant_values;

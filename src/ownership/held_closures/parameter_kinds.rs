@@ -11,19 +11,16 @@ pub(in crate::ownership) struct ParameterKinds {
 }
 
 impl ParameterKinds {
-    pub(in crate::ownership) fn written(kinds: FxHashMap<BindingId, ClosureKind>) -> Self {
-        Self {
-            kinds: KindMap::from(kinds),
-            kept_limits: KindMap::default(),
-        }
-    }
-
     pub(in crate::ownership) fn kinds(&self) -> &KindMap {
         &self.kinds
     }
 
     pub(in crate::ownership) fn kept_limit(&self, parameter: BindingId) -> Option<ClosureKind> {
         self.kept_limits.get(parameter)
+    }
+
+    pub(in crate::ownership) fn limit(&self, parameter: BindingId) -> ClosureKind {
+        (self.kept_limit(parameter)).unwrap_or_else(|| self.kinds.kind(parameter))
     }
 
     pub(in crate::ownership) fn has_kept_limits(&self, limits: &KindMap) -> bool {
@@ -40,5 +37,14 @@ impl ParameterKinds {
 
     pub(in crate::ownership) fn agree_with(&self, other: &Self) -> bool {
         self.kinds.agrees_with(&other.kinds) && self.has_kept_limits(&other.kept_limits)
+    }
+}
+
+impl From<FxHashMap<BindingId, ClosureKind>> for ParameterKinds {
+    fn from(written: FxHashMap<BindingId, ClosureKind>) -> Self {
+        Self {
+            kinds: KindMap::from(written),
+            kept_limits: KindMap::default(),
+        }
     }
 }

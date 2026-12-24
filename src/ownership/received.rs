@@ -15,6 +15,17 @@ impl Received {
         !matches!(self, Self::Called(_))
     }
 
+    pub(super) fn widened_to(self, widest: ClosureKind) -> Self {
+        match self {
+            Self::Called(kind) => Self::Called(kind.max(widest)),
+            Self::Kept { kind, limit } => Self::Kept {
+                kind,
+                limit: limit.max(widest),
+            },
+            Self::Stored => Self::Stored,
+        }
+    }
+
     pub(super) fn through_a_cycle(self) -> Self {
         match self {
             Self::Called(_) => Self::Called(ClosureKind::FnOnce),

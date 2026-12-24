@@ -96,8 +96,13 @@ impl<'p> ParameterUses<'p> {
         }
     }
 
-    pub(super) fn require_in(&self, required: &mut RequiredKinds, parameter: BindingId) {
-        required.require(parameter, self.kind(parameter));
+    pub(super) fn require_in(
+        &self,
+        required: &mut RequiredKinds,
+        parameter: BindingId,
+        strongest: ClosureKind,
+    ) {
+        required.require(parameter, self.kind(parameter).min(strongest));
         if self.kept_passes.follow_callers() && self.kept.contains(&parameter) {
             required.keep(parameter);
         }

@@ -107,7 +107,7 @@ A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets e
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -391,7 +391,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
    gh workflow run heavy-tests.yml --ref "$(git branch --show-current)" -f filter=<filter>
    ```
 
-   To run every test of `tests/cli.rs`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
+   To run every test of `tests/cli/`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
 
 2. Read the run's ID from the end of the run URL that `gh workflow run` prints.
 3. Run `gh run watch <run id> --interval 60 --exit-status` as a background shell command. The command exits when the run ends. It exits nonzero when a test fails, and steps 4 to 6 still apply.

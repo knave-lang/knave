@@ -45,7 +45,13 @@
 
 (defn make (f) (f))
 
+(def zero
+  (rust "Default::default()"
+    (where (a) (fn () a))))
+
 (defn main ()
+  (println (+ 1.5
+              (same (make (fn () (zero))) (port))))
   (println (+ 1.5 (make (fn () (port)))))
   (println (same ((fn () (port))) (the u8 3)))
   (println (match (none-of)

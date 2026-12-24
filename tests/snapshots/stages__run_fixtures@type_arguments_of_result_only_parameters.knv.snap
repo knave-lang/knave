@@ -3,6 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/type_arguments_of_result_only_parameters.knv
 ---
+81.5
+81.5
+2
+2
 85
 -78.5
 true

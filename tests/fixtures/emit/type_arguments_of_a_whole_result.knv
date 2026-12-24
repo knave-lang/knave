@@ -36,6 +36,11 @@
 
 (defn length (text) (len text))
 
+(type exact-length
+  (fn ((ref string)) int))
+
+(defn exact-length (text) (len text))
+
 (type year-of (fn ((ref car)) int))
 
 (defn year-of (car) (:year car))
@@ -94,10 +99,34 @@
     (println (scale m 2.0))
     (println (take n))))
 
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(impl container (pair a)
+  (type item a)
+  (size (self) 2))
+
+(type first-of
+  (where ((c (container item)) (item fresh))
+    (fn ((ref c)) (option item))))
+
+(defn first-of (c)
+  (if (= (size c) 0) none (some (build))))
+
 (defn main ()
+  (let (p (->pair 1.5 2.5))
+    (println (match (first-of (ref p))
+               ((some x) (+ x 1.0))
+               (none 0.5))
+             (:left p)
+             (:right p)))
   (read-after-an-operator)
   (println (total (ref (build))))
   (println (length (ref (the string (build)))))
+  (let (s (build))
+    (println (exact-length s))
+    (println (length (ref s))))
   (println (year-of (ref (build))))
   (println (:year (the car (build))))
   (let (v (build))

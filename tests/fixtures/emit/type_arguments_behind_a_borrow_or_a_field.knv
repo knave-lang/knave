@@ -143,6 +143,23 @@
     (println (take (:right pair))
              (take (left-of pair)))))
 
+(type inner
+  (where (a) (fn ((cell a)) a)))
+
+(defn inner (c)
+  (match c ((cell held _) held)))
+
+(type keep-cell
+  (where (a) (fn ((cell a)) (cell a))))
+
+(defn keep-cell (c) c)
+
+(defn opened ()
+  (let (x (inner (fill)))
+    (println (total x)))
+  (let (x (inner (keep-cell (fill))))
+    (println (total x))))
+
 (defn unsettled ()
   (println (+ 1.5 (:held (fill))))
   (println (:weight (the (cell float) (fill))))
@@ -155,6 +172,7 @@
   (settled)
   (beside-a-struct)
   (two-parameters)
+  (opened)
   (unsettled)
   (println (ok? (total-of-attempt))
            (ok? (total-of-try))))

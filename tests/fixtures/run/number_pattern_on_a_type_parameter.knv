@@ -117,6 +117,23 @@
     ((tree/node 1 (tree/node 2 _)) "one-two")
     (_ "other")))
 
+(defstruct (guarded a)
+  :held a
+  :id int)
+
+(impl destructor (guarded a)
+  (drop (self)
+    (println "dropped " (:id self))))
+
+(type held-name
+  (where ((a number))
+    (fn ((guarded a)) (ref str))))
+
+(defn held-name (x)
+  (match x
+    ((guarded 0 _) "zero")
+    (_ "many")))
+
 (type countdown
   (where ((a number)) (fn (a) (ref str))))
 
@@ -155,4 +172,6 @@
   (println (deep (tree/node 1 (tree/node 2 tree/leaf)))
            (deep (tree/node 1 (tree/node 3 tree/leaf))))
   (println (deep-ref (ref (tree/node 1 (tree/node 2 tree/leaf)))))
+  (println (held-name (->guarded 0 1)))
+  (println (held-name (->guarded 2.5 2)))
   (println (countdown 5)))

@@ -1,12 +1,13 @@
 use super::drop_scope::{ScopeLocal, ScopeStart};
 use super::expression_walk::ExpressionWalk;
+use super::item_sources::ItemSources;
 use super::named_closure::NamedClosure;
 use super::point_id::PointId;
 use super::result_spans::ResultSpans;
 use super::scope_end::{Yielding, YieldingForm};
 use super::walked::Walked;
 use crate::types::owners::{LiftedOwners, OwnerLifting};
-use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind};
+use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
 
 pub struct BlockWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -73,7 +74,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     fn bound(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr, at: PointId) -> Walked {
         let start = self.walk.builder().scopes().start();
         let read = self.walk.expr(value, at);
-        if let TypedExprKind::Fn(lambda) = &value.kind {
+        if let Some(lambda) = ItemSources::lambda_of(value, self.walk) {
             self.walk.name_closure(NamedClosure {
                 binding: binder.binding,
                 lambda,

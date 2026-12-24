@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::expression_walk::ExpressionWalk;
 use super::item_roots::ItemRoots;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedLambda};
@@ -21,24 +23,23 @@ impl<'c, 'w> ItemSources<'c, 'w> {
         Some(Self { walk, item })
     }
 
-    pub fn of_arguments(&self, arguments: &'w [TypedArgument]) -> Vec<Option<ItemRoots>> {
-        let closures: Vec<Option<ItemRoots>> = (arguments.iter())
+    pub fn of_arguments(&self, arguments: &'w [TypedArgument]) -> Vec<Option<Rc<ItemRoots>>> {
+        let closures: Vec<Option<Rc<ItemRoots>>> = (arguments.iter())
             .map(|argument| self.of_closure(&argument.value))
             .collect();
         let made_by_a_closure = (arguments.iter().zip(&closures))
-            .any(|(argument, roots)| self.makes_every_item(&argument.value, roots.as_ref()));
+            .any(|(argument, roots)| self.makes_every_item(&argument.value, roots.as_deref()));
         (closures.into_iter())
-            .map(|roots| roots.or_else(|| made_by_a_closure.then(ItemRoots::default)))
+            .map(|roots| roots.or_else(|| made_by_a_closure.then(Rc::default)))
             .collect()
     }
 
-    fn of_closure(&self, closure: &'w TypedExpr) -> Option<ItemRoots> {
+    fn of_closure(&self, closure: &'w TypedExpr) -> Option<Rc<ItemRoots>> {
         let result = Self::result_of(closure)?;
         if !(self.walk.rules().borrow_holding_types()).include(result) {
-            return Some(ItemRoots::default());
+            return Some(Rc::default());
         }
-        let facts = self.walk.facts_apart(Self::lambda_of(closure, self.walk)?);
-        Some(facts.origins().item_roots())
+        Some((self.walk).roots_of_the_result(Self::lambda_of(closure, self.walk)?))
     }
 
     fn makes_every_item(&self, closure: &'w TypedExpr, roots: Option<&ItemRoots>) -> bool {

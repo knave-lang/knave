@@ -1,9 +1,9 @@
+use super::argument_move::ArgumentMove;
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 use super::loan_rules::LoanRules;
-use super::part_moves::PartMoves;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::types::{
@@ -89,7 +89,7 @@ impl<'c> CallSite<'c> {
         &self,
         called: Holdings,
         passed: Vec<PassedHoldings>,
-        moves: impl Fn(usize) -> PartMoves,
+        moves: impl Fn(usize) -> ArgumentMove,
     ) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))

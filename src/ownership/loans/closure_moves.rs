@@ -112,8 +112,7 @@ impl<'c, 'w> CalledClosure<'c, 'w> {
         let Some(lambda) = ItemSources::lambda_of(self.closure, walk) else {
             return vec![PartMoves::spread(); self.taken.len()];
         };
-        let facts = walk.facts_apart(lambda);
-        let roots = facts.origins().item_roots();
+        let roots = walk.roots_of_the_result(lambda);
         (lambda.params.iter())
             .map(|parameter| roots.parts_held_from(parameter.binding))
             .collect()

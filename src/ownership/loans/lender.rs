@@ -2,7 +2,6 @@ use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::{Holdings, MovedParts};
-use super::item_roots::ItemRoots;
 use super::lending::Lending;
 use super::lent_temporary_value::LentTemporaryValue;
 use super::loan_id::LoanId;
@@ -11,6 +10,7 @@ use super::loan_table::LoanTable;
 use super::part_moves::PartMoves;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::root_moves::RootMoves;
 use super::value_use::ValueUse;
 use crate::source::Span;
 
@@ -40,14 +40,14 @@ impl<'l> Lender<'l> {
         Holdings::from(self.loans.record_temporary(temporary, self.point))
     }
 
-    pub fn made_into_items(&self, held: &Holdings, items: &ItemRoots) -> Holdings {
+    pub fn moved_by_root(&self, held: &Holdings, moves: &dyn RootMoves) -> Holdings {
         let moves_of_a_loan = |loan: LoanId| {
             (self.loans.loan(loan).lending()).map_or_else(PartMoves::unchanged, |lending| {
-                items.moves_of_a_loan_on(lending.lent().root())
+                moves.of_a_loan_on(lending.lent().root())
             })
         };
         let moves_of_a_value = |value: HeldValue| match value.role() {
-            HeldRole::Value => items.moves_of_a_value(value.binding()),
+            HeldRole::Value => moves.of_a_value(value.binding()),
             HeldRole::CallResult => PartMoves::unchanged(),
         };
         Holdings::from(MovedParts {
@@ -86,8 +86,9 @@ impl<'l> Lender<'l> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ControlFlowGraph, HeldRole, Holdings, ItemRoots, Lender, LoanTable, PointId};
+    use super::{ControlFlowGraph, HeldRole, Holdings, Lender, LoanTable, PointId};
     use crate::core::BindingId;
+    use crate::ownership::loans::item_roots::ItemRoots;
 
     #[test]
     fn what_a_called_closure_returned_stays_where_it_is_in_the_items() {
@@ -95,7 +96,7 @@ mod tests {
         let mut loans = LoanTable::default();
         let lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
         let held = Holdings::from(HeldRole::CallResult.of(BindingId::from_index(1)));
-        let made = lender.made_into_items(&held, &ItemRoots::default());
+        let made = lender.moved_by_root(&held, &ItemRoots::default());
         assert_eq!(made, held);
     }
 }

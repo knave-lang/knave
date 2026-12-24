@@ -1,6 +1,9 @@
+use super::argument_move::ArgumentMove;
+use super::borrow_holding_types::BorrowHoldingTypes;
 use super::call_site::CallSite;
 use super::closure_moves::ClosureMoves;
 use super::expression_walk::ExpressionWalk;
+use super::item_sources::ItemSources;
 use super::part_moves::PartMoves;
 use super::part_placement::PartPlacement;
 use super::signature_moves::SignatureMoves;
@@ -38,17 +41,56 @@ impl<'c, 'w> CallParts<'c, 'w> {
         }
     }
 
-    pub fn moves_to_result(&self, position: usize) -> PartMoves {
+    pub fn argument_move(&self, position: usize) -> ArgumentMove {
+        let moves = self.moves_to_result(position);
+        if self.is_read_to_its_end(position) {
+            ArgumentMove::of_items(moves)
+        } else {
+            moves.into()
+        }
+    }
+
+    fn moves_to_result(&self, position: usize) -> PartMoves {
         let (Some(parameter), Some(result)) = (self.parameter(position), self.result()) else {
             return PartMoves::spread();
         };
         match (&self.signature, parameter) {
             (CalledSignature::Emitted(_), _) => self.moves_as_emitted(parameter, result),
-            (_, Type::Function(_, _, item)) if self.makes_an_iterator(result) => {
-                TypeMoves::new(item, result).to_a_known_part()
+            (_, Type::Function(_, _, made))
+                if self.makes_an_iterator(result) || self.gives_only_what_it_makes(position) =>
+            {
+                TypeMoves::new(made, result).to_a_known_part()
             }
             _ => self.moves_of_a_value(parameter, result),
         }
+    }
+
+    pub fn gives_only_what_it_makes(&self, position: usize) -> bool {
+        let (CalledSignature::Template(_), Some(result), Some(Type::Function(_, _, made))) =
+            (&self.signature, self.result(), self.parameter(position))
+        else {
+            return false;
+        };
+        let closure = &self.site.arguments()[position].value;
+        !(self.walk.rules().borrow_holding_types()).can_keep_a_closure(result)
+            && !(TypeMoves::new(made, result).to_a_shared_part()).lose_everything()
+            && ItemSources::lambda_of(closure, self.walk).is_some()
+    }
+
+    fn is_read_to_its_end(&self, position: usize) -> bool {
+        let holding = self.walk.rules().borrow_holding_types();
+        let (Some(result), Type::Function(_, _, made)) = (self.result(), &self.site.callee().ty)
+        else {
+            return false;
+        };
+        (self.parameter(position)).is_some_and(|parameter| holding.is_iterator(parameter))
+            && !holding.can_keep_a_closure(result)
+            && !Self::holds_an_iterator(&TypeParts::of(made), holding)
+    }
+
+    fn holds_an_iterator(parts: &TypeParts<'_>, holding: &BorrowHoldingTypes<'_>) -> bool {
+        holding.is_iterator(parts.ty())
+            || (parts.inner().iter()).any(|inner| Self::holds_an_iterator(inner, holding))
     }
 
     pub fn moves_to_target(&self, value: usize, target: usize) -> PartMoves {

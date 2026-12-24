@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
@@ -5,12 +7,14 @@ use super::branches::Branches;
 use super::built_value::BuiltValue;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
+use super::captured_closures::CapturedClosures;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::declared_parts::DeclaredParts;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::item_roots::ItemRoots;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
@@ -19,6 +23,7 @@ use super::loop_walk::LoopWalk;
 use super::match_walk::MatchWalk;
 use super::named_closure::NamedClosure;
 use super::point_id::PointId;
+use super::result_roots::ResultRoots;
 use super::struct_update::StructUpdate;
 use super::type_moves::TypeMoves;
 use super::walked::Walked;
@@ -36,6 +41,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     body: WalkedBody<'w>,
     tail_calls: TailCalls<'w>,
+    roots: ResultRoots,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -45,6 +51,7 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             body: WalkedBody::default(),
             tail_calls: TailCalls::default(),
+            roots: ResultRoots::default(),
         }
     }
 
@@ -254,8 +261,18 @@ impl<'w> BodyWalk<'w> {
 }
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
-    fn facts_apart(&self, lambda: &'w TypedLambda) -> BodyFacts<'_> {
-        BodyWalk::new(self.rules).walk(lambda)
+    fn roots_of_the_result(&self, lambda: &'w TypedLambda) -> Rc<ItemRoots> {
+        self.roots.of(lambda, || {
+            let mut builder = BodyBuilder::default();
+            let captured = CapturedClosures::new(self.body.named_before(lambda), self.rules);
+            let apart = BodyWalk {
+                body: captured.lent_in(&mut builder),
+                builder,
+                roots: self.roots.clone(),
+                ..BodyWalk::new(self.rules)
+            };
+            apart.walk(lambda).origins().item_roots()
+        })
     }
 
     fn name_closure(&mut self, named: NamedClosure<'w>) {
@@ -264,6 +281,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn named_closure(&self, name: &TypedExpr) -> Option<&NamedClosure<'w>> {
         self.body.named_closure(name)
+    }
+
+    fn held_behind_names(&self, held: Holdings) -> Holdings {
+        self.body.held_behind_names(held)
     }
 
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

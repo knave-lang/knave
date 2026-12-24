@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::part_moves::PartMoves;
 use super::part_placement::PartPlacement;
+use super::root_moves::RootMoves;
 use crate::core::BindingId;
 
 #[derive(Default)]
@@ -9,6 +10,8 @@ pub struct ItemRoots {
     lent: RootParts,
     held: RootParts,
 }
+
+pub struct CallResult<'r>(pub &'r ItemRoots);
 
 type RootParts = FxHashMap<BindingId, Vec<PartPlacement>>;
 
@@ -26,14 +29,29 @@ impl ItemRoots {
     }
 
     pub fn parts_held_from(&self, root: BindingId) -> PartMoves {
-        PartMoves::from(self.held.get(&root).cloned().unwrap_or_default())
+        Self::parts(&self.held, root)
     }
 
-    pub fn moves_of_a_loan_on(&self, root: BindingId) -> PartMoves {
+    fn moves(parts: &RootParts, root: BindingId) -> PartMoves {
+        let moved = Self::parts(parts, root);
+        if moved.lose_everything() {
+            PartPlacement::COMPUTING.into()
+        } else {
+            moved
+        }
+    }
+
+    fn parts(parts: &RootParts, root: BindingId) -> PartMoves {
+        PartMoves::from(parts.get(&root).cloned().unwrap_or_default())
+    }
+}
+
+impl RootMoves for ItemRoots {
+    fn of_a_loan_on(&self, root: BindingId) -> PartMoves {
         Self::moves(&self.lent, root)
     }
 
-    pub fn moves_of_a_value(&self, root: BindingId) -> PartMoves {
+    fn of_a_value(&self, root: BindingId) -> PartMoves {
         let moves = Self::moves(&self.held, root);
         if moves.change_nothing() {
             moves
@@ -41,20 +59,21 @@ impl ItemRoots {
             moves.joined(PartPlacement::COMPUTING.into())
         }
     }
+}
 
-    fn moves(parts: &RootParts, root: BindingId) -> PartMoves {
-        let moved = parts.get(&root).cloned().unwrap_or_default();
-        if moved.is_empty() {
-            PartMoves::from(vec![PartPlacement::COMPUTING])
-        } else {
-            PartMoves::from(moved)
-        }
+impl RootMoves for CallResult<'_> {
+    fn of_a_loan_on(&self, root: BindingId) -> PartMoves {
+        ItemRoots::parts(&self.0.lent, root)
+    }
+
+    fn of_a_value(&self, root: BindingId) -> PartMoves {
+        ItemRoots::parts(&self.0.held, root)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ItemRoots, PartMoves, PartPlacement};
+    use super::{CallResult, ItemRoots, PartMoves, PartPlacement, RootMoves};
     use crate::core::BindingId;
     use crate::ownership::loans::value_part::ValuePart;
 
@@ -65,7 +84,7 @@ mod tests {
             let root = BindingId::from_index(1);
             let mut roots = ItemRoots::default();
             roots.hold(root, part);
-            roots.moves_of_a_value(root)
+            roots.of_a_value(root)
         }
     }
 
@@ -80,5 +99,15 @@ mod tests {
         let half = PartPlacement::moving(ValuePart::WHOLE, ValuePart::WHOLE.at(0));
         let moves = RootsFixture::moves_of_a_value_held_in(half);
         assert_eq!(moves, vec![half, PartPlacement::COMPUTING].into());
+    }
+
+    #[test]
+    fn a_root_that_a_call_result_does_not_borrow_is_lost_and_an_iterator_computes_with_it() {
+        let root = BindingId::from_index(1);
+        let roots = ItemRoots::default();
+        let result = CallResult(&roots);
+        assert!(result.of_a_loan_on(root).lose_everything());
+        assert!(result.of_a_value(root).lose_everything());
+        assert_eq!(roots.of_a_loan_on(root), PartPlacement::COMPUTING.into());
     }
 }

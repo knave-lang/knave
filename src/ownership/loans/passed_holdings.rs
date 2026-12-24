@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 use std::mem;
 
+use super::argument_move::ArgumentMove;
 use super::holdings::Holdings;
-use super::part_moves::PartMoves;
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -25,14 +25,14 @@ impl PassedHoldings {
         self.lent = mem::take(&mut self.lent).merged(lent);
     }
 
-    pub fn moved(self, moves: impl FnOnce() -> PartMoves) -> Self {
+    pub fn moved(self, moves: impl FnOnce() -> ArgumentMove) -> Self {
         if self.holds_nothing() && self.lent == Holdings::default() {
             return self;
         }
         let moves = moves();
         Self {
-            held: self.held.moved(&moves),
-            lent: self.lent.moved(&moves),
+            held: moves.carry(self.held),
+            lent: moves.carry(self.lent),
         }
     }
 

@@ -1,5 +1,8 @@
+use std::rc::Rc;
+
 use super::body_builder::BodyBuilder;
-use super::body_facts::BodyFacts;
+use super::holdings::Holdings;
+use super::item_roots::ItemRoots;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::named_closure::NamedClosure;
@@ -14,11 +17,13 @@ pub trait ExpressionWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
-    fn facts_apart(&self, lambda: &'w TypedLambda) -> BodyFacts<'_>;
+    fn roots_of_the_result(&self, lambda: &'w TypedLambda) -> Rc<ItemRoots>;
 
     fn name_closure(&mut self, named: NamedClosure<'w>);
 
     fn named_closure(&self, name: &TypedExpr) -> Option<&NamedClosure<'w>>;
+
+    fn held_behind_names(&self, held: Holdings) -> Holdings;
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
         let point = self.builder().join(&[read.end]);

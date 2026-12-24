@@ -5,7 +5,8 @@ use super::call_site::CallSite;
 use super::declared_parts::DeclaredParts;
 use super::drop_scope::ScopeStart;
 use super::expression_walk::ExpressionWalk;
-use super::holdings::{HeldByName, Holdings};
+use super::holdings::Holdings;
+use super::item_roots::CallResult;
 use super::item_sources::ItemSources;
 use super::kept_captures::KeptCaptures;
 use super::lent_temporaries::LentTemporaries;
@@ -48,7 +49,21 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.lend_temporaries(&mut passed, called.end);
         self.write(&passed, called.end);
         self.set_what_only_computes_apart(&mut passed, called.end);
-        Walked::holding(called.end, self.held_by_the_result(called.held, passed))
+        self.set_what_closures_make_apart(&mut passed, called.end);
+        self.held_by_the_result(called, passed)
+    }
+
+    fn set_what_closures_make_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
+        for (position, argument) in self.site.arguments().iter().enumerate() {
+            let gives_only_what_it_makes = CallParts::told_apart(&self.site, self.walk)
+                .is_some_and(|parts| parts.gives_only_what_it_makes(position));
+            if gives_only_what_it_makes {
+                let read = Walked::holding(point, passed[position].all().into_owned());
+                if let Some(made) = self.held_by_a_closure_result(&argument.value, &read) {
+                    passed[position] = PassedHoldings::kept(made);
+                }
+            }
+        }
     }
 
     fn write(&mut self, passed: &[PassedHoldings], point: PointId) {
@@ -56,15 +71,37 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.overwrite(passed, point);
     }
 
-    fn held_by_the_result(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
-        match CallParts::told_apart(&self.site, self.walk) {
-            Some(parts) => {
-                let spread = called.moved(&PartMoves::spread());
-                (self.site)
-                    .result_holdings(spread, passed, |position| parts.moves_to_result(position))
-            }
-            None => (self.site).result_holdings(called, passed, |_| PartMoves::unchanged()),
-        }
+    fn held_by_the_result(&mut self, called: Walked, passed: Vec<PassedHoldings>) -> Walked {
+        let made = if CallParts::told_apart(&self.site, self.walk).is_some() {
+            self.made_by_the_callee(&called)
+        } else {
+            called.held
+        };
+        let parts = CallParts::told_apart(&self.site, self.walk);
+        let held = (self.site).result_holdings(made, passed, |position| {
+            parts.as_ref().map_or_else(
+                || PartMoves::unchanged().into(),
+                |parts| parts.argument_move(position),
+            )
+        });
+        Walked::holding(called.end, held)
+    }
+
+    fn made_by_the_callee(&mut self, called: &Walked) -> Holdings {
+        (self.held_by_a_closure_result(self.site.callee(), called))
+            .unwrap_or_else(|| called.held.clone().moved(&PartMoves::spread()))
+    }
+
+    fn held_by_a_closure_result(
+        &mut self,
+        closure: &'w TypedExpr,
+        read: &Walked,
+    ) -> Option<Holdings> {
+        let lambda = ItemSources::lambda_of(closure, self.walk)?;
+        let results = self.walk.roots_of_the_result(lambda);
+        let held = self.walk.held_behind_names(read.held.clone());
+        let lender = self.walk.builder().lender(read.end);
+        Some(lender.moved_by_root(&held, &CallResult(&results)))
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
@@ -132,23 +169,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             return;
         };
         let roots = sources.of_arguments(self.site.arguments());
-        for ((passed, argument), items) in passed.iter_mut().zip(self.site.arguments()).zip(roots) {
+        for (passed, items) in passed.iter_mut().zip(roots) {
             if let Some(items) = items {
-                let held = self.held_behind_a_name(&argument.value, passed.all().into_owned());
+                let held = self.walk.held_behind_names(passed.all().into_owned());
                 let lender = self.walk.builder().lender(point);
-                *passed = PassedHoldings::kept(lender.made_into_items(&held, &items));
+                *passed = PassedHoldings::kept(lender.moved_by_root(&held, items.as_ref()));
             }
-        }
-    }
-
-    fn held_behind_a_name(&self, closure: &TypedExpr, held: Holdings) -> Holdings {
-        match self.walk.named_closure(closure) {
-            Some(named) => Holdings::from(HeldByName {
-                name: named.binding,
-                named: &named.held,
-                held,
-            }),
-            None => held,
         }
     }
 

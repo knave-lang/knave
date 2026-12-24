@@ -56,8 +56,7 @@ report_choice() {
 }
 
 count_beyond() {
-  local heads=$1
-  git rev-list --count HEAD^2 --not HEAD^1 $heads
+  commits_beyond "$1" | wc -l
 }
 
 write_choice() {

@@ -16,7 +16,10 @@ pub struct CallSignatures<'a> {
 }
 
 impl<'a> CallSignatures<'a> {
-    pub(super) fn of(modules: &[TypedModule], templates: &'a TemplateBorrows) -> Self {
+    pub(in crate::ownership) fn of(
+        modules: &[TypedModule],
+        templates: &'a TemplateBorrows,
+    ) -> Self {
         let declared = (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter(|definition| Self::is_generic_or_template(definition))
@@ -36,7 +39,7 @@ impl<'a> CallSignatures<'a> {
             )
     }
 
-    pub(super) fn signature(&self, callee: &TypedExpr) -> Option<Cow<'_, Type>> {
+    pub(in crate::ownership) fn signature(&self, callee: &TypedExpr) -> Option<Cow<'_, Type>> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
                 self.declared.get(function).map(Cow::Borrowed)
@@ -51,7 +54,7 @@ impl<'a> CallSignatures<'a> {
         }
     }
 
-    pub(super) fn is_generic(&self, callee: &TypedExpr, position: usize) -> bool {
+    pub(in crate::ownership) fn is_generic(&self, callee: &TypedExpr, position: usize) -> bool {
         self.signature(callee).is_some_and(|signature| {
             matches!(
                 Self::parameter(&signature, position),
@@ -60,7 +63,11 @@ impl<'a> CallSignatures<'a> {
         })
     }
 
-    pub(super) fn parameter_kind(&self, callee: &TypedExpr, position: usize) -> ClosureKind {
+    pub(in crate::ownership) fn parameter_kind(
+        &self,
+        callee: &TypedExpr,
+        position: usize,
+    ) -> ClosureKind {
         self.signature(callee)
             .and_then(|signature| {
                 Self::parameter(&signature, position).map(HeldClosureKinds::outermost)

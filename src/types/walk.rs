@@ -6,8 +6,7 @@ use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::typed::{
     LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPatternKind,
-    TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -309,10 +308,6 @@ impl TypedLambda {
 }
 
 impl TypedMatch {
-    pub fn binds_whole_value(&self) -> bool {
-        (self.arms.iter()).any(|arm| matches!(arm.pattern.kind, TypedPatternKind::Bind(_)))
-    }
-
     pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
         let unreachable = &self.coverage.unreachable_positions;
         let arms = self.arms.iter().enumerate();

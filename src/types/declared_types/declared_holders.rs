@@ -1,7 +1,7 @@
-use super::declarations::TypeDeclarations;
 use super::declared_parts::DeclaredParts;
 use super::enum_cases::EnumCases;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling, PairPosition};
+use crate::types::declarations::TypeDeclarations;
 
 #[derive(Clone, Copy)]
 pub struct DeclaredHolders<'a> {

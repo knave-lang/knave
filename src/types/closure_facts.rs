@@ -22,6 +22,15 @@ impl ClosureFacts {
         self.moved_captures.first().copied()
     }
 
+    pub fn capture_behind(&self, kind: ClosureKind) -> Option<BindingId> {
+        let capture = match kind {
+            ClosureKind::Fn => None,
+            ClosureKind::FnMut => self.changed_capture,
+            ClosureKind::FnOnce => self.first_moved_capture(),
+        };
+        capture.map(|(binding, _)| binding)
+    }
+
     pub fn copied_captures(&self) -> &[BindingId] {
         self.captures
             .as_deref()

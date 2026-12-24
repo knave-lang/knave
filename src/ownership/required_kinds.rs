@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::carried_closures::CarriedClosures;
-use super::kind_map::KindMap;
+use super::held_closures::KindMap;
 use super::pass_graph::PassGraph;
 use crate::core::BindingId;
 use crate::types::ClosureKind;

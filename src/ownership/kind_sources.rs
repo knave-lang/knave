@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use super::call_signatures::CallSignatures;
 use super::closure_passes::ClosurePasses;
 use super::closure_use_search::ClosureUseSearch;
 use super::function_parameters::FunctionParameters;
+use super::held_closures::CallSignatures;
 use super::instantiated_copies::InstantiatedCopies;
 use super::parameter_passes::ParameterPasses;
 use crate::core::{BindingArena, BindingId};

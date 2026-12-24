@@ -6,7 +6,6 @@ use crate::source::Span;
 use crate::types::TextSpelling;
 use crate::types::bounds::BoundOrigins;
 use crate::types::checker::TypeChecker;
-use crate::types::closure_carriage::ClosureCarriage;
 use crate::types::collection::Collection;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::collection_item::CollectionItem;
@@ -257,12 +256,9 @@ impl TemplateSchemes for TypeChecker {
     }
 
     fn register_inline(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme) {
-        let carriage = ClosureCarriage::new(self.declarations.traits().table());
-        let name = TemplateName::Inline(template, carriage.carried(scheme));
-        let rust_types = &self.declarations.types().rust_types;
-        self.records
-            .template_borrows
-            .register(name, scheme, rust_types);
+        let borrows = &mut self.records.template_borrows;
+        let name = TemplateName::inline(template, scheme, &self.declarations);
+        borrows.register(name, scheme, self.declarations.types().rust_types());
     }
 }
 

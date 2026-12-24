@@ -1,10 +1,10 @@
 use rustc_hash::FxHashSet;
 
-use super::function_uses::FunctionUses;
-use super::graph::DefinitionGraph;
 use super::pinning::InstantiationReport;
-use super::ty::{GenericId, Type};
 use crate::core::BindingId;
+use crate::types::function_uses::FunctionUses;
+use crate::types::graph::DefinitionGraph;
+use crate::types::ty::{GenericId, Type};
 
 pub struct UndecidedGenerics<'r> {
     report: &'r InstantiationReport,

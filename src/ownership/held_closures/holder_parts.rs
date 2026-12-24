@@ -10,16 +10,16 @@ use crate::types::{
 };
 
 #[derive(Clone, Copy)]
-pub(super) struct HolderParts<'a> {
+pub(in crate::ownership) struct HolderParts<'a> {
     declared: DeclaredHolders<'a>,
 }
 
 impl<'a> HolderParts<'a> {
-    pub(super) fn new(declared: DeclaredHolders<'a>) -> Self {
+    pub(in crate::ownership) fn new(declared: DeclaredHolders<'a>) -> Self {
         Self { declared }
     }
 
-    pub(super) fn raise_from_payloads(
+    pub(in crate::ownership) fn raise_from_payloads(
         &self,
         holder: &mut Type,
         variant: BindingId,
@@ -30,7 +30,12 @@ impl<'a> HolderParts<'a> {
         }
     }
 
-    pub(super) fn raise_from_field(&self, holder: &mut Type, label: &FieldLabel, value: &Type) {
+    pub(in crate::ownership) fn raise_from_field(
+        &self,
+        holder: &mut Type,
+        label: &FieldLabel,
+        value: &Type,
+    ) {
         if let Some(declared) = self.field(holder, label) {
             Self::raise_from_parts(holder, &declared, std::slice::from_ref(value));
         }
@@ -44,12 +49,16 @@ impl<'a> HolderParts<'a> {
         arguments.raise_in(holder, &declared.holder());
     }
 
-    pub(super) fn field_type(&self, holder: &Type, label: &FieldLabel) -> Option<Type> {
+    pub(in crate::ownership) fn field_type(
+        &self,
+        holder: &Type,
+        label: &FieldLabel,
+    ) -> Option<Type> {
         let declared = self.field(holder, label)?;
         Self::held_parts(&declared, holder).pop()
     }
 
-    pub(super) fn types_bound_in<'p>(
+    pub(in crate::ownership) fn types_bound_in<'p>(
         &self,
         matched: &'p TypedMatch,
         holder: Option<&Type>,
@@ -76,7 +85,7 @@ impl<'a> HolderParts<'a> {
             .collect()
     }
 
-    pub(super) fn bound_by<'p>(
+    pub(in crate::ownership) fn bound_by<'p>(
         &self,
         pattern: &'p TypedPattern,
         holder: &Type,

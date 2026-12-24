@@ -11,6 +11,10 @@ pub(super) struct TestedParts<'a> {
 }
 
 impl<'a> TestedParts<'a> {
+    pub(super) fn hold_the_whole_value(matched: &TypedMatch) -> bool {
+        (matched.arms.iter()).any(|arm| matches!(arm.pattern.kind, TypedPatternKind::Bind(_)))
+    }
+
     pub(super) fn move_in(matched: &TypedMatch, program: &'a TypedProgram) -> bool {
         (matched.arms.iter()).any(|arm| Self::opens_a_part(&arm.pattern))
             && Self::new(program).are_taken_by(matched)

@@ -1,10 +1,10 @@
 use crate::core::RustTemplate;
 use crate::types::{GenericId, SyntheticTemplate, Type};
 
-pub(super) struct InlineSignature;
+pub(in crate::ownership) struct InlineSignature;
 
 impl InlineSignature {
-    pub(super) fn of(template: &RustTemplate, instantiated: &Type) -> Option<Type> {
+    pub(in crate::ownership) fn of(template: &RustTemplate, instantiated: &Type) -> Option<Type> {
         if !SyntheticTemplate::stores_item(template) {
             return None;
         }

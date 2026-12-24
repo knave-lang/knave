@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, GenericParam, Type};
 use crate::core::BindingId;
+use crate::types::ty::{GenericId, GenericParam, Type};
 
 pub struct DeclaredParts<'a> {
     owner: BindingId,

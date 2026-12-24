@@ -3,28 +3,20 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::binding_closures::BindingClosures;
-use super::call_signatures::CallSignatures;
 use super::callback::Callback;
-use super::capture_report::CaptureReport;
 use super::captured_move::CapturedMove;
 use super::carried_closures::CarriedClosures;
 use super::closure_passes::ClosurePasses;
-use super::closure_value::ClosureValue;
-use super::closure_values::{ClosureValues, FoundClosures};
-use super::copying::Copying;
 use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
-use super::held_closure_kinds::HeldClosureKinds;
-use super::held_types::HeldTypes;
-use super::holder_parts::HolderParts;
+use super::held_closures::{
+    BindingClosures, CallSignatures, CaptureReport, ChangedHolders, ClosureValue, ClosureValues,
+    Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap, KindMaps,
+    KnownKinds, ParameterKinds,
+};
 use super::instantiated_copies::InstantiatedCopies;
-use super::kind_map::KindMap;
-use super::kind_maps::KindMaps;
 use super::kind_sources::KindSources;
-use super::known_kinds::KnownKinds;
 use super::lambda_address::LambdaAddress;
-use super::parameter_kinds::ParameterKinds;
 use super::parameter_uses::ParameterUses;
 use super::pass_graph::PassGraph;
 use super::problems::OwnershipProblems;
@@ -486,7 +478,8 @@ impl<'a> ClosureKinds<'a> {
     ) {
         self.scan_callee(callee, own, report);
         self.scan_arguments(Some(callee), arguments, own, report);
-        for (holder, held) in self.values().changed_holders(callee, arguments) {
+        let changed = ChangedHolders::new(self.values(), &self.signatures, self.parts());
+        for (holder, held) in changed.by_call(callee, arguments) {
             self.register_held(holder, held);
         }
     }
@@ -638,7 +631,7 @@ impl<'a> ClosureKinds<'a> {
     ) -> CaptureReport {
         match matched.value.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
-            Some(place) if !matched.binds_whole_value() => {
+            Some(place) if !TestedParts::hold_the_whole_value(matched) => {
                 let copying = self.copying_of_matched_parts(matched, held);
                 self.take_place(&place, matched.value.span, copying)
             }

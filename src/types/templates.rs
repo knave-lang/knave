@@ -2,6 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::closure_carriage::ClosureCarriage;
+use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
@@ -19,7 +21,16 @@ pub enum TemplateName<'a> {
     Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
 }
 
-impl TemplateName<'_> {
+impl<'a> TemplateName<'a> {
+    pub fn inline(
+        template: &'a Rc<RustTemplate>,
+        scheme: &'a Scheme,
+        declarations: &Declarations,
+    ) -> Self {
+        let carriage = ClosureCarriage::new(declarations.traits().table());
+        Self::Inline(template, carriage.carried(scheme))
+    }
+
     fn author(&self) -> TemplateAuthor {
         match self {
             Self::Declared(_, _, author) => *author,

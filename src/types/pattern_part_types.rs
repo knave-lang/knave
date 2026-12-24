@@ -1,4 +1,4 @@
-use super::enum_cases::EnumCases;
+use super::declared_types::EnumCases;
 use super::ty::Type;
 use super::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 use crate::core::BindingId;

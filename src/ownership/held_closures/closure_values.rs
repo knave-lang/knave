@@ -1,36 +1,27 @@
 use std::rc::Rc;
 
-use super::binding_closures::BindingClosures;
 use super::call_signatures::CallSignatures;
 use super::closure_value::ClosureValue;
+use super::found_closures::FoundClosures;
 use super::given_kinds::GivenKinds;
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
-use super::held_types::HeldTypes;
 use super::holder_parts::HolderParts;
-use super::kind_map::KindMap;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
     ClosureKind, FieldOrder, Type, TypedArgument, TypedBlock, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
-pub(super) struct FoundClosures<'k> {
-    pub(super) parameters: &'k KindMap,
-    pub(super) bindings: &'k BindingClosures,
-    pub(super) results: &'k HeldTypes,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct ClosureValues<'k> {
+pub(in crate::ownership) struct ClosureValues<'k> {
     found: FoundClosures<'k>,
     signatures: &'k CallSignatures<'k>,
     parts: HolderParts<'k>,
 }
 
 impl<'k> ClosureValues<'k> {
-    pub(super) fn new(
+    pub(in crate::ownership) fn new(
         found: FoundClosures<'k>,
         signatures: &'k CallSignatures<'k>,
         parts: HolderParts<'k>,
@@ -42,12 +33,12 @@ impl<'k> ClosureValues<'k> {
         }
     }
 
-    pub(super) fn binding_kinds(&self, binding: BindingId) -> GivenKinds {
+    pub(in crate::ownership) fn binding_kinds(&self, binding: BindingId) -> GivenKinds {
         (self.found.bindings.kinds().get(binding))
             .unwrap_or_else(|| GivenKinds::always(self.found.parameters.kind(binding)))
     }
 
-    pub(super) fn kinds(&self, value: &TypedExpr) -> GivenKinds {
+    pub(in crate::ownership) fn kinds(&self, value: &TypedExpr) -> GivenKinds {
         if !matches!(value.ty, Type::Function(..)) {
             return GivenKinds::CALLABLE_AGAIN;
         }
@@ -111,7 +102,7 @@ impl<'k> ClosureValues<'k> {
     }
 
     fn field_kind(&self, owner: &TypedExpr, label: &FieldLabel) -> ClosureKind {
-        let owner = HeldValues { closures: *self }.ty(owner);
+        let owner = self.ty(owner);
         (self.parts.field_type(&owner, label))
             .map_or(ClosureKind::Fn, |field| HeldClosureKinds::outermost(&field))
     }
@@ -122,19 +113,15 @@ impl<'k> ClosureValues<'k> {
         })
     }
 
-    pub(super) fn held_type(&self, value: &TypedExpr) -> Option<Type> {
-        (value.ty.holds_function()).then(|| HeldValues { closures: *self }.ty(value))
+    pub(in crate::ownership) fn held_type(&self, value: &TypedExpr) -> Option<Type> {
+        (value.ty.holds_function()).then(|| self.ty(value))
     }
 
-    pub(super) fn changed_holders(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Vec<(BindingId, Type)> {
-        HeldValues { closures: *self }.changed_by_call(callee, arguments)
+    pub(super) fn ty(&self, value: &TypedExpr) -> Type {
+        HeldValues { closures: *self }.ty(value)
     }
 
-    pub(super) fn closure(&self, value: &TypedExpr) -> Option<Rc<ClosureValue>> {
+    pub(in crate::ownership) fn closure(&self, value: &TypedExpr) -> Option<Rc<ClosureValue>> {
         if !matches!(value.ty, Type::Function(..)) {
             return None;
         }
@@ -156,25 +143,14 @@ impl<'k> ClosureValues<'k> {
         }
     }
 
-    pub(super) fn capture(&self, value: &TypedExpr) -> Option<BindingId> {
+    pub(in crate::ownership) fn capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => Self::lambda_capture(lambda),
+            TypedExprKind::Fn(lambda) => lambda.facts.capture_behind(lambda.kind),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.found.bindings.capture_of(*binding)
             }
             TypedExprKind::Call(callee, _) => self.returned_by(callee)?.capture,
             _ => None,
-        }
-    }
-
-    fn lambda_capture(lambda: &TypedLambda) -> Option<BindingId> {
-        match lambda.kind {
-            ClosureKind::Fn => None,
-            ClosureKind::FnMut => lambda.facts.changed_capture.map(|(binding, _)| binding),
-            ClosureKind::FnOnce => lambda
-                .facts
-                .first_moved_capture()
-                .map(|(binding, _)| binding),
         }
     }
 }
@@ -270,61 +246,9 @@ impl HeldValues<'_> {
         if let Some(signature) = self.closures.signatures.signature(callee)
             && let Type::Function(_, parameters, result) = signature.as_ref()
         {
-            self.type_arguments(parameters, arguments)
-                .raise_in(held, result);
+            let held_type = |argument: &TypedExpr| self.closures.held_type(argument);
+            HeldTypeArguments::given(parameters, arguments, held_type).raise_in(held, result);
         }
-    }
-
-    fn changed_by_call(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Vec<(BindingId, Type)> {
-        if !(arguments.iter()).any(|argument| argument.value.ty.holds_function()) {
-            return Vec::new();
-        }
-        let signature = self.closures.signatures.signature(callee);
-        let Some(parameters) = signature.as_deref().and_then(Type::parameters) else {
-            return Vec::new();
-        };
-        let bound = self.type_arguments(parameters, arguments);
-        (parameters.iter().zip(arguments))
-            .filter(|(parameter, argument)| {
-                matches!(parameter, Type::Mut(..)) && argument.value.ty.holds_function()
-            })
-            .filter_map(|(parameter, argument)| {
-                let mut held = self.ty(&argument.value);
-                bound.raise_in(&mut held, parameter);
-                self.changed_root(&argument.value, held)
-            })
-            .collect()
-    }
-
-    fn changed_root(&self, place: &TypedExpr, held: Type) -> Option<(BindingId, Type)> {
-        match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some((*binding, held)),
-            TypedExprKind::Borrow(_, lent) => self.changed_root(lent, held),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let mut changed = self.ty(owner);
-                (self.closures.parts).raise_from_field(&mut changed, label, &held);
-                self.changed_root(owner, changed)
-            }
-            _ => None,
-        }
-    }
-
-    fn type_arguments(
-        &self,
-        parameters: &[Type],
-        arguments: &[TypedArgument],
-    ) -> HeldTypeArguments {
-        let mut bound = HeldTypeArguments::default();
-        for (parameter, argument) in parameters.iter().zip(arguments) {
-            if argument.value.ty.holds_function() {
-                bound.bind(parameter, &self.ty(&argument.value));
-            }
-        }
-        bound
     }
 
     fn raise_from_control(&self, held: &mut Type, control: &TypedControl) {

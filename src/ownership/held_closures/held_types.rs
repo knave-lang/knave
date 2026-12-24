@@ -5,12 +5,12 @@ use crate::core::BindingId;
 use crate::types::{ClosureKind, Type};
 
 #[derive(Clone, Default, PartialEq)]
-pub(super) struct HeldTypes {
+pub(in crate::ownership) struct HeldTypes {
     stronger_than_fn: FxHashMap<BindingId, Type>,
 }
 
 impl HeldTypes {
-    pub(super) fn record(&mut self, binding: BindingId, ty: Type) {
+    pub(in crate::ownership) fn record(&mut self, binding: BindingId, ty: Type) {
         if HeldClosureKinds::of(&ty).are_callable_again() {
             self.stronger_than_fn.remove(&binding);
         } else {
@@ -18,16 +18,16 @@ impl HeldTypes {
         }
     }
 
-    pub(super) fn get(&self, binding: BindingId) -> Option<&Type> {
+    pub(in crate::ownership) fn get(&self, binding: BindingId) -> Option<&Type> {
         self.stronger_than_fn.get(&binding)
     }
 
-    pub(super) fn kind(&self, binding: BindingId) -> ClosureKind {
+    pub(in crate::ownership) fn kind(&self, binding: BindingId) -> ClosureKind {
         self.get(binding)
             .map_or(ClosureKind::Fn, HeldClosureKinds::outermost)
     }
 
-    pub(super) fn clear(&mut self) {
+    pub(in crate::ownership) fn clear(&mut self) {
         self.stronger_than_fn.clear();
     }
 }

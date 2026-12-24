@@ -3,8 +3,8 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::inline_scheme::InlineScheme;
-use super::ty::Scheme;
 use crate::core::RustTemplate;
+use crate::types::ty::Scheme;
 
 struct CarriedScheme {
     template: Rc<RustTemplate>,

@@ -3,7 +3,7 @@ use super::held_types::HeldTypes;
 use super::kind_maps::KindMaps;
 use super::parameter_kinds::ParameterKinds;
 
-pub(super) struct KnownKinds {
+pub(in crate::ownership) struct KnownKinds {
     parameters: ParameterKinds,
     bindings: BoundKinds,
     held: HeldTypes,
@@ -11,7 +11,7 @@ pub(super) struct KnownKinds {
 }
 
 impl KnownKinds {
-    pub(super) fn of(maps: KindMaps<'_>) -> Self {
+    pub(in crate::ownership) fn of(maps: KindMaps<'_>) -> Self {
         Self {
             parameters: maps.parameters.clone(),
             bindings: maps.bindings.clone(),
@@ -20,7 +20,7 @@ impl KnownKinds {
         }
     }
 
-    pub(super) fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
+    pub(in crate::ownership) fn agrees_with(&self, maps: KindMaps<'_>) -> bool {
         self.parameters.agree_with(maps.parameters)
             && self.bindings.agree_with(maps.bindings)
             && self.held == *maps.held
@@ -32,8 +32,8 @@ impl KnownKinds {
 mod tests {
     use super::*;
     use crate::core::BindingId;
-    use crate::ownership::given_kinds::GivenKinds;
-    use crate::ownership::kind_map::KindMap;
+    use crate::ownership::held_closures::KindMap;
+    use crate::ownership::held_closures::given_kinds::GivenKinds;
     use crate::types::{ClosureKind, Type};
 
     #[derive(Default)]

@@ -1,6 +1,6 @@
 use std::borrow::Borrow;
 
-use super::copying::Copying;
+use super::held_closures::Copying;
 use super::undecided_copies::UndecidedCopies;
 use crate::types::{ClosureKind, CopyRules, SingleInstantiations, Type, TypedProgram};
 

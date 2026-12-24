@@ -1,30 +1,30 @@
 use crate::types::{ClosureKind, Type};
 
-pub(super) struct HeldClosureKinds<'t> {
+pub(in crate::ownership) struct HeldClosureKinds<'t> {
     source: &'t Type,
 }
 
 impl<'t> HeldClosureKinds<'t> {
-    pub(super) fn of(source: &'t Type) -> Self {
+    pub(in crate::ownership) fn of(source: &'t Type) -> Self {
         Self { source }
     }
 
-    pub(super) fn raise_in(&self, holder: &mut Type) {
+    pub(in crate::ownership) fn raise_in(&self, holder: &mut Type) {
         Self::raise(holder, self.source);
     }
 
-    pub(super) fn are_callable_again(&self) -> bool {
+    pub(in crate::ownership) fn are_callable_again(&self) -> bool {
         Self::all_are_fn(self.source)
     }
 
-    pub(super) fn outermost(ty: &Type) -> ClosureKind {
+    pub(in crate::ownership) fn outermost(ty: &Type) -> ClosureKind {
         match ty {
             Type::Function(kind, _, _) => *kind,
             _ => ClosureKind::Fn,
         }
     }
 
-    pub(super) fn all_fn(ty: &Type) -> Type {
+    pub(in crate::ownership) fn all_fn(ty: &Type) -> Type {
         match ty {
             Type::Function(_, parameters, result) => {
                 Type::Function(ClosureKind::Fn, parameters.clone(), result.clone())

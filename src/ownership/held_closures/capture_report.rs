@@ -14,13 +14,13 @@ struct CaptureMove {
 }
 
 #[derive(Clone, Default)]
-pub(super) struct CaptureReport {
+pub(in crate::ownership) struct CaptureReport {
     moved: BTreeMap<BindingId, CaptureMove>,
     changed: BTreeMap<BindingId, Span>,
 }
 
 impl CaptureReport {
-    pub(super) fn take(&mut self, binding: BindingId, span: Span, copying: Copying) {
+    pub(in crate::ownership) fn take(&mut self, binding: BindingId, span: Span, copying: Copying) {
         if copying != Copying::Copies {
             self.add_move(binding, CaptureMove { span, copying });
         }
@@ -32,11 +32,11 @@ impl CaptureReport {
             .or_insert(found);
     }
 
-    pub(super) fn change(&mut self, binding: BindingId, span: Span) {
+    pub(in crate::ownership) fn change(&mut self, binding: BindingId, span: Span) {
         self.changed.entry(binding).or_insert(span);
     }
 
-    pub(super) fn merge(&mut self, other: Self) {
+    pub(in crate::ownership) fn merge(&mut self, other: Self) {
         for (binding, found) in other.moved {
             self.add_move(binding, found);
         }
@@ -45,7 +45,7 @@ impl CaptureReport {
         }
     }
 
-    pub(super) fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
+    pub(in crate::ownership) fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
         Self {
             moved: Self::entries_outside(&self.moved, own),
             changed: Self::entries_outside(&self.changed, own),
@@ -62,7 +62,7 @@ impl CaptureReport {
             .collect()
     }
 
-    pub(super) fn kind(&self) -> ClosureKind {
+    pub(in crate::ownership) fn kind(&self) -> ClosureKind {
         if self.moved.is_empty() {
             self.kind_without_moves()
         } else {
@@ -86,7 +86,7 @@ impl CaptureReport {
         }
     }
 
-    pub(super) fn write_facts(self, facts: &mut ClosureFacts) {
+    pub(in crate::ownership) fn write_facts(self, facts: &mut ClosureFacts) {
         facts.kind_when_taken = self.kind_when_taken();
         facts.changed_capture =
             (self.changed.first_key_value()).map(|(binding, span)| (*binding, *span));
@@ -96,7 +96,7 @@ impl CaptureReport {
     }
 
     #[cfg(test)]
-    pub(super) fn takes(&self, binding: BindingId) -> bool {
+    pub(in crate::ownership) fn takes(&self, binding: BindingId) -> bool {
         self.moved.contains_key(&binding)
     }
 }

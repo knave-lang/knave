@@ -1,7 +1,7 @@
-use super::declarations::TypeDeclarations;
-use super::enums::{EnumDefinition, VariantDefinition};
-use super::ty::Type;
 use crate::core::{BindingArena, BindingId, BindingKind, VariantInfo};
+use crate::types::declarations::TypeDeclarations;
+use crate::types::enums::{EnumDefinition, VariantDefinition};
+use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
 pub struct EnumCases<'p> {

@@ -221,7 +221,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
-        typed.ownership.single_instantiations = self.single_instantiations(&instantiations, &typed);
+        typed.ownership.single_instantiations = self.single_instantiations(&instantiations);
         let ownership = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
@@ -231,17 +231,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         })
     }
 
-    fn single_instantiations(
-        &self,
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-    ) -> SingleInstantiations {
-        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitution = definitions
-            .filter_map(|definition| report.one_type(definition.binding))
-            .flatten()
-            .collect();
-        SingleInstantiations::new(substitution, UndecidedGenerics::of(report, &self.graph))
+    fn single_instantiations(&self, report: &InstantiationReport) -> SingleInstantiations {
+        SingleInstantiations::new(
+            report.one_types(),
+            UndecidedGenerics::of(report, &self.graph),
+        )
     }
 
     fn check_types(

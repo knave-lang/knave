@@ -2,14 +2,14 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
-use super::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
-use super::graph::DefinitionGraph;
-use super::instantiation_target::InstantiationTarget;
-use super::ty::{GenericId, Type};
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
-use super::written_signatures::WrittenSignatures;
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
+use crate::types::graph::DefinitionGraph;
+use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::ty::{GenericId, Type};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::written_signatures::WrittenSignatures;
 
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
@@ -35,12 +35,19 @@ impl InstantiationReport {
             .is_none_or(FunctionUses::is_unused)
     }
 
-    pub(super) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
+    pub(in crate::types) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
         self.entries.get(&binding)
     }
 
     pub fn one_type(&self, binding: BindingId) -> Option<FxHashMap<GenericId, Type>> {
         self.substitutions.get(&binding).cloned()
+    }
+
+    pub fn one_types(&self) -> FxHashMap<GenericId, Type> {
+        let substitutions = self.substitutions.values().flatten();
+        substitutions
+            .map(|(generic, ty)| (*generic, ty.clone()))
+            .collect()
     }
 
     pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
@@ -106,7 +113,7 @@ impl InstantiationReport {
 
     fn collect_callee(
         callee: &TypedExpr,
-        arguments: &[super::typed::TypedArgument],
+        arguments: &[crate::types::typed::TypedArgument],
         enclosing: BindingId,
         targets: &FxHashMap<BindingId, InstantiationTarget>,
         groups: &FxHashMap<BindingId, usize>,

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::ty::{Bound, GenericId, Lifetime, Scheme, Type};
+use crate::types::ty::{Bound, GenericId, Lifetime, Scheme, Type};
 
 pub enum InlineScheme {
     One(Rc<Scheme>),

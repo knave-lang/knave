@@ -1,4 +1,4 @@
-use super::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, Type};
 
 pub struct RestoredGeneric {
     generic: GenericId,

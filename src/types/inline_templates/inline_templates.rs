@@ -5,11 +5,11 @@ use rustc_hash::FxHashMap;
 
 use super::carried_schemes::CarriedSchemes;
 use super::inline_scheme::InlineScheme;
-use super::registered_template::RegisteredTemplate;
-use super::synthetic_template::SyntheticTemplate;
-use super::template_ties::TemplateTies;
-use super::ty::Scheme;
 use crate::core::RustTemplate;
+use crate::types::registered_template::RegisteredTemplate;
+use crate::types::synthetic_template::SyntheticTemplate;
+use crate::types::template_ties::TemplateTies;
+use crate::types::ty::Scheme;
 
 #[derive(Default)]
 pub struct InlineTemplates {

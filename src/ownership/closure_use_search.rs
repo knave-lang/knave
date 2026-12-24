@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::aliases::LetAliases;
-use super::call_signatures::CallSignatures;
 use super::closure_uses::ClosureUses;
 use super::function_parameters::FunctionParameters;
+use super::held_closures::CallSignatures;
 use super::subtree::Subtree;
 use crate::core::BindingId;
 use crate::types::{

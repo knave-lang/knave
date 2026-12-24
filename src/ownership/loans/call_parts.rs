@@ -61,6 +61,20 @@ impl<'c, 'w> CallParts<'c, 'w> {
         {
             return TypeMoves::new(item, self.result).to_a_known_part();
         }
+        self.moves_of_a_value(parameter)
+    }
+
+    pub fn moves_to_target(&self, value: usize, target: usize) -> PartMoves {
+        if self.are_joined_by_the_callee() {
+            return PartMoves::spread();
+        }
+        match (self.parameters.get(value), self.parameters.get(target)) {
+            (Some(value), Some(target)) => TypeMoves::new(value, target).to_a_known_part(),
+            _ => PartMoves::spread(),
+        }
+    }
+
+    fn moves_of_a_value(&self, parameter: &Type) -> PartMoves {
         let direct = TypeMoves::new(parameter, self.result).to_a_possible_part();
         let called = self.through_closures(parameter);
         let computes =
@@ -72,16 +86,6 @@ impl<'c, 'w> CallParts<'c, 'w> {
             moves.joined(PartPlacement::COMPUTING.into())
         } else {
             moves
-        }
-    }
-
-    pub fn moves_to_target(&self, value: usize, target: usize) -> PartMoves {
-        if self.are_joined_by_the_callee() {
-            return PartMoves::spread();
-        }
-        match (self.parameters.get(value), self.parameters.get(target)) {
-            (Some(value), Some(target)) => TypeMoves::new(value, target).to_a_known_part(),
-            _ => PartMoves::spread(),
         }
     }
 

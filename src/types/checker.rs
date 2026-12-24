@@ -2,10 +2,7 @@ mod collection_capabilities;
 mod rust_scheme_context;
 pub(super) mod typing_session;
 
-use std::ops::ControlFlow;
-use std::rc::Rc;
-
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::access::{DeferralAccess, GenericAccess};
 use super::body_scope::BodyScope;
@@ -18,7 +15,6 @@ use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
-use super::copy::InferredCopies;
 use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
@@ -46,14 +42,8 @@ use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
-use super::literal_state::LiteralState;
-use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
-use super::open_annotations::OpenAnnotations;
-use super::open_read_settlement::OpenReadSettlement;
 use super::passing::PassingTables;
 use super::pending::DecidedBorrows;
 use super::program_end_checks::ProgramEndChecks;
@@ -62,7 +52,7 @@ use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
 use super::reports::Reports;
 use super::round_errors::RoundErrors;
-use super::round_facts::RoundFacts;
+use super::runs::RoundFacts;
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
@@ -70,7 +60,7 @@ use super::shared_definitions::SharedDefinitions;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
 use super::ty::{Scheme, Type};
-use super::typed::{Borrow, TypedProgram};
+use super::typed::Borrow;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unifier::Unifier;
@@ -81,7 +71,7 @@ use super::written_type_owners::WrittenTypeOwners;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostic;
 use typing_session::TypingSession;
 
 pub struct TypeChecker {
@@ -523,49 +513,7 @@ impl TypeChecker {
 }
 
 impl TypeChecker {
-    pub fn check<Inline: super::InlineSchemes>(
-        program: &crate::expand::Program,
-        graph: &DefinitionGraph,
-        changed_structs: &FxHashSet<BindingId>,
-        inferred_copies: &InferredCopies,
-        pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
-    ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
-        let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Inline>(program.bindings.clone());
-            checker.records.checking = facts.checking();
-            checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
-                inferred_copies.clone(),
-                literal_parameters,
-            );
-            checker.deferred.vector_bases = facts.vector_bases().clone();
-            checker.deferred.open_annotations =
-                OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
-            checker
-        };
-        let mut facts = RoundFacts::default();
-        loop {
-            let round = configured(&facts).check_program(program, graph, &facts);
-            let settled =
-                OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
-            match settled.next() {
-                ControlFlow::Break(checked) => return checked,
-                ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
-            }
-        }
-    }
-
-    fn check_program(
+    pub(super) fn check_program(
         mut self,
         program: &crate::expand::Program,
         graph: &DefinitionGraph,

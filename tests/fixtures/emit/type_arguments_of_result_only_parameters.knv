@@ -76,7 +76,6 @@
   (println (= (the u8 80) (port)))
   (println (+ 1.5 (convert-to 3)))
   (println (+ 1.5 (make port)))
-  (println (+ 1.5 (make (fn () (port)))))
   (println (take (+ (port) (port))))
   (println (+ (the int 1) (- (port)))))
 
@@ -109,7 +108,10 @@
   (println (:left (new pair (left (port)) (right 2.5))))
   (println (match (shape/circle (port))
              ((shape/circle r) r)
-             (shape/dot 0.0))))
+             (shape/dot 0.0)))
+  (println (match shape/dot
+             ((shape/circle r) r)
+             (shape/dot 0.5))))
 
 (defn bindings ()
   (let (n (port)) (println (take n)))
@@ -140,6 +142,7 @@
   (let (m (hash-map "a" 2.5))
     (println (len (assoc m "b" (port)))))
   (let (t 1.5)
+    (println t)
     (set! t (port))
     (println t)
     (set! t (+ t (port)))

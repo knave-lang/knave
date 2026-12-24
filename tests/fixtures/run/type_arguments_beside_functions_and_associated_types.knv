@@ -31,7 +31,23 @@
 (defn stack-of ()
   (new stack (items (vec))))
 
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type make
+  (where ((a clone)) (fn ((fn () a)) a)))
+
+(defn make (f) (f))
+
 (defn main ()
+  (println (+ 1.5 (make (fn () (port)))))
+  (println (same ((fn () (port))) (the u8 3)))
   (println (match (none-of)
              ((some f) (f 1))
              (none (the int 0))))

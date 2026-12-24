@@ -30,7 +30,6 @@ fn main() {
         let f = || port::<u8>();
         println!("{}", same(f(), 2))
     }
-    println!("{}", same({ port::<u8>() }, 3));
     println!("{}", same(Default::default(), 4));
     println!("{}", 1.5 + same(port::<f64>(), Default::default()))
 }
@@ -231,4 +230,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_through_a_stored_function_or_a_template.knv"]; const ENCODED: &'static str = r"'$#(;#'2'$%$%#'$'&#()#+5'$%$%#+$'&#()#/3'$%$%#/$')#48#2.'$#;?#2>'##@A#2D$'##@C$#2C$'##E$H$#2G$'##;I$#2='##,J$#24'$&()#2&'%#48#3.'$#;?#42'##@D$#48'##E$F$#4>'##E$H$#4='##J$N$#4B'##J$P$#4A'##@Q$#47'##;R$#41'##,S$#4('$&()#3&'%#7A#56'##7C$#55'##4C$#5.'$#;?#62'##@A#68'##@C$#67'##E$F$#6;'##;G$#61'##,H$#6('$&()#5&'$#7;#70'##>H$#7>'##>J$#7='##<L$#75'##N$O$#7F$'##7P$#7/'##(Q$#7&'$#7;#80'##<N$#85'##P$Q$#95'##7R$#8/'##(S$#8&'$#7:#:2'##=A#;3'##BM$#;9'##BO$#;8'##Q$C%#<8'##=D%#;2$##7D%#:/'##(E%#:&'$5$%#1$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_through_a_stored_function_or_a_template.knv"]; const ENCODED: &'static str = r"'$#(;#'2'$%$%#'$'&#()#+5'$%$%#+$'&#()#/3'$%$%#/$')#48#2.'$#;?#2>'##@A#2D$'##@C$#2C$'##E$H$#2G$'##;I$#2='##,J$#24'$&()#2&'%#48#3.'$#;?#42'##@D$#48'##E$F$#4>'##E$H$#4='##J$N$#4B'##J$P$#4A'##@Q$#47'##;R$#41'##,S$#4('$&()#3&'%#7A#56'##7C$#55'##4C$#5.'$#;?#62'##@A#68'##@C$#67'##E$F$#6;'##;G$#61'##,H$#6('$&()#5&'$#7;#70'##<N$#75'##P$Q$#85'##7R$#7/'##(S$#7&'$#7:#92'##=A#:3'##BM$#:9'##BO$#:8'##Q$C%#;8'##=D%#:2$##7D%#9/'##(E%#9&'$4$%#1$"; }

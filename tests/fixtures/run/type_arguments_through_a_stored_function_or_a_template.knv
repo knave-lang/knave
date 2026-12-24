@@ -17,7 +17,6 @@
     (println (take (same (f) (port)))))
   (let (f (fn () (port)))
     (println (same (f) (the u8 2))))
-  (println (same ((fn () (port))) (the u8 3)))
   (println (same (rust "Default::default()" (where (a) a))
                  (the u8 4)))
   (println (+ 1.5

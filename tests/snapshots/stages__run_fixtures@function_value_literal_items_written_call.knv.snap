@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/run/function_value_literal_items_written_call.knv
 ---
 error[L0401]: mismatched types
@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                    ^^^^^^^^^^^ expected `int`, found `u16`
   |
   = note: `b` defaulted to `int`, because `small?` is called with `u16` and passed as a value with `u8`
-  = help: give `small?` a type parameter with a `type` signature, such as `(type small? (where ((a partial-ord number)) (fn (a) bool)))`, so that each use takes its own type
+  = help: give `small?` one parameter type with a `type` signature, and pass that type at every use
   = note: run `knave doc L0401` for an explanation

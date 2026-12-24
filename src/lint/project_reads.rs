@@ -60,15 +60,13 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             },
         );
         for module in program.project_modules() {
-            if let Some(span) = module.first_form() {
-                let read = ReadModule {
-                    program,
-                    module,
-                    span,
-                };
-                self.add_module(&read, &mut host)
-                    .map_err(|failure| self.rules.failure(failure, self.sources))?;
-            }
+            let read = ReadModule {
+                program,
+                module,
+                span: module.first_form_or_file_start(),
+            };
+            self.add_module(&read, &mut host)
+                .map_err(|failure| self.rules.failure(failure, self.sources))?;
         }
         self.add_unseen_uses(program);
         Ok(())

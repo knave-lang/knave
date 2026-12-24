@@ -69,11 +69,10 @@ impl Expander<'_> {
     const EMPTY_REQUIRES_HELP: &'static str =
         "name each trait that Rust requires, as in `(requires partial-eq)`, or remove the clause";
 
-    pub(super) fn expand_module_body(&mut self, module: ModuleId, forms: Vec<Form>) {
+    pub(super) fn expand_module_body(&mut self, mut core: CoreModule, forms: Vec<Form>) {
+        let module = core.id;
         let outer_module = self.current_module.replace(module);
         let (pending, budgets) = self.register_definitions(module, forms);
-        let path = self.modules.get(module).path();
-        let mut core = self.text_modules.empty_module(module, path);
         let (impls, rest) = pending.partition(|item| matches!(item, PendingItem::Impl(..)));
         let (exports, rest) = rest.partition(|item| matches!(item, PendingItem::Export(..)));
         self.lower_pending_group(module, rest, &budgets, &mut core);

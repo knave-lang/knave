@@ -236,4 +236,17 @@ mod tests {
         let fixture = ConstantFixture::new(ConstantFixture::READS_A_LOCAL);
         assert!(!fixture.is_last_local_const());
     }
+
+    #[test]
+    fn settling_a_definition_answers_for_it_and_what_it_reads() {
+        let fixture = ConstantFixture::new(ConstantFixture::ADDS_TO_A_CONSTANT);
+        let program = fixture.typed.program();
+        let definitions = DefinitionTable::of(program);
+        let answers = ConstantAnswers::default();
+        let next = fixture.typed.definition("next").binding;
+        ConstantDefinitions::new(program, &definitions, &answers).settle(next);
+        assert_eq!(answers.answer(next), Some(true));
+        let base = fixture.typed.definition("base").binding;
+        assert_eq!(answers.answer(base), Some(true));
+    }
 }

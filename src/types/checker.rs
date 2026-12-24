@@ -1,20 +1,12 @@
 mod collection_capabilities;
-mod discharge_rechecks;
-mod generalization_context;
 mod rust_scheme_context;
-mod structural_use_records;
+pub(super) mod typing_session;
 
-use std::ops::ControlFlow;
-use std::rc::Rc;
+use rustc_hash::FxHashMap;
 
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use super::admissible_types::AdmissibleTypes;
+use super::access::{DeferralAccess, GenericAccess};
 use super::body_scope::BodyScope;
-use super::borrowed_items::BorrowedItemsHelp;
-use super::borrowed_items_sources::BorrowedItemsSources;
-use super::bounds::{BoundOrigins, ImplBounds};
-use super::callee_borrows::CalleeBorrows;
+use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
@@ -23,13 +15,9 @@ use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
-use super::copy::InferredCopies;
-use super::copy_requirement::CopyRequirement;
-use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
 use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
-use super::declarations::DeclaredTypes;
 use super::declarations::GenericDeclarations;
 use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
@@ -38,93 +26,53 @@ use super::definition_facts::DefinitionFacts;
 use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
-use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
-use super::entry_success::EntrySuccess;
 use super::expectation::Expectation;
-use super::explanation_sources::ExplanationSources;
-use super::fields::{FieldBoundProblems, StructFieldTraits};
+use super::fields::StructFieldTraits;
+use super::finalize::Finalizer;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
-use super::generalization::{
-    GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
-};
+use super::generalization::MentionedGenerics;
 use super::generic_registry::GenericRegistry;
-use super::global_types::GlobalTypes;
 use super::graph::{Definition, DefinitionGraph};
 use super::group_recording::GroupRecording;
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
-use super::index_checks::IndexChecks;
-use super::instantiation::Instantiation;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
-use super::literal_state::LiteralState;
-use super::locals::Locals;
-use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
-use super::obligation_queue::ObligationQueue;
-use super::obligations::{
-    MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
-    SolverSources, SolverState,
-};
-use super::open_annotations::OpenAnnotations;
-use super::open_collections::OpenCollections;
-use super::open_read_settlement::OpenReadSettlement;
-use super::passing::ArgumentPassing;
-use super::passing::PassingFacts;
+use super::obligations::ObligationPass;
 use super::passing::PassingTables;
-use super::passing::SharedCall;
-use super::passing::SharedGroup;
-use super::passing::SharedMemberPassing;
-use super::passing::SharedVariableGroup;
-use super::pattern_typing::PatternTyping;
-use super::peeling::ReferencePeeling;
-use super::pinnable_variables::PinnableVariables;
-use super::place_types::PlaceTypes;
-use super::prelude_types::PreludeTypes;
+use super::pending::DecidedBorrows;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
 use super::projection_facts::ProjectionFacts;
-use super::recursive_try_warning::RecursiveTryWarning;
-use super::reopened_positions::ReopenedPositions;
 use super::reports::Reports;
 use super::round_errors::RoundErrors;
-use super::round_facts::RoundFacts;
-use super::row_settlement::RowSettlement;
+use super::runs::RoundFacts;
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
-use super::signature_names::SignatureNames;
-use super::string_views::StringViews;
-use super::structural::StructuralTraitPass;
 use super::trait_claim_check::TraitClaimCheck;
-use super::traits::{DerivePass, DerivePassSources, DeriveRules};
-use super::try_conversion::TryConversion;
-use super::ty::{Bound, Scheme, Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::typed::TypedProgram;
+use super::traits::{DerivePass, DerivePassSources};
+use super::ty::{Scheme, Type};
+use super::typed::Borrow;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
-use super::unification::Unification;
-use super::unifier::{LiteralKind, Unifier};
-use super::unproven_bound_sources::UnprovenBoundSources;
-use super::variable_linking::VariableLinking;
-use super::variant_candidates::VariantCandidates;
-use super::variant_payloads::VariantPayloads;
+use super::unifier::Unifier;
 use super::vector_parameters::VectorParameters;
-use super::wrapper::FunctionValueWrapper;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
+use super::written_type_owners::WrittenTypeOwners;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
-use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::source::Span;
+use crate::diagnostic::Diagnostic;
+use typing_session::TypingSession;
 
 pub struct TypeChecker {
     pub(super) bindings: BindingArena,
@@ -133,7 +81,6 @@ pub struct TypeChecker {
     pub(super) collected: CollectedFacts,
     pub(super) generics: GenericRegistry,
     pub(super) schemes: SchemeEnvironment,
-    pub(super) scope: BodyScope,
     pub(super) deferred: DeferredDecisions,
     pub(super) records: TypingRecords,
     pub(super) reports: Reports,
@@ -148,7 +95,6 @@ impl TypeChecker {
             collected: CollectedFacts::default(),
             generics: GenericRegistry::default(),
             schemes: SchemeEnvironment::default(),
-            scope: BodyScope::default(),
             deferred: DeferredDecisions::default(),
             records: TypingRecords::new(Inline::template_borrows()),
             reports: Reports::default(),
@@ -204,58 +150,23 @@ impl TypeChecker {
         absorption.settle(uses, &self.unifier, self.declarations.traits().impls());
     }
 
-    pub(super) fn admissible_types(&self) -> AdmissibleTypes<'_> {
-        AdmissibleTypes::new(self.generics.params(), &self.declarations.traits().table)
-    }
-
-    pub(super) fn copy_rules(&self) -> super::copy::CopyRules<'_> {
-        self.passing_tables().copy_rules()
-    }
-
-    pub(super) fn expected_borrow(&self) -> super::expected_borrow::ExpectedBorrow<'_> {
-        super::expected_borrow::ExpectedBorrow::new(self.passing_tables(), &self.unifier)
-    }
-
-    pub(super) fn open_read(&self) -> super::open_read::OpenRead<'_> {
-        super::open_read::OpenRead::new(self.copy_rules())
-    }
-
-    pub(super) fn field_bounds(&self) -> super::fields::FieldBounds<'_> {
-        super::fields::FieldBounds::new(&self.unifier, &self.declarations, &self.bindings)
-    }
-
-    pub(super) fn open_field_reads(&mut self) -> super::fields::OpenFieldReads<'_> {
-        let reads = self.deferred.open_annotations.reads_mut();
-        super::fields::OpenFieldReads::new(&mut self.unifier, reads, &self.declarations)
-    }
-
-    pub(super) fn declared_types(&self) -> DeclaredTypes<'_> {
-        self.passing_tables().declared_types()
+    pub(super) fn session(&mut self) -> TypingSession<'_> {
+        TypingSession {
+            bindings: &mut self.bindings,
+            declarations: &self.declarations,
+            unifier: &mut self.unifier,
+            generics: &mut self.generics,
+            collected: &mut self.collected,
+            schemes: &mut self.schemes,
+            deferred: &mut self.deferred,
+            records: &mut self.records,
+            reports: &mut self.reports,
+            scope: BodyScope::default(),
+        }
     }
 
     pub(super) fn declared_traits(&self) -> DeclaredTraits<'_> {
         DeclaredTraits::new(self.declarations.traits())
-    }
-
-    pub(super) fn derive_rules(&self) -> DeriveRules<'_> {
-        DeriveRules::of(&self.declarations, &self.records.changed_structs)
-    }
-
-    pub(super) fn reference_peeling(&self) -> ReferencePeeling<'_> {
-        ReferencePeeling::new(&self.unifier)
-    }
-
-    fn explanation_sources(&self) -> ExplanationSources<'_> {
-        ExplanationSources {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            display: self.display(),
-            derive_rules: self.derive_rules(),
-        }
-    }
-
-    fn row_settlement(&self) -> RowSettlement<'_> {
-        RowSettlement::new(&self.unifier, &self.declarations.traits().table)
     }
 
     fn clause_check(&mut self) -> ClauseCheck<'_> {
@@ -264,193 +175,12 @@ impl TypeChecker {
         ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
     }
 
-    pub(super) fn index_checks(&self) -> IndexChecks<'_> {
-        IndexChecks::new(&self.records.template_borrows, self.declarations.types())
-    }
-
-    pub(super) fn prelude_types(&self) -> PreludeTypes<'_> {
-        PreludeTypes::new(&self.declarations.types().rust_types)
-    }
-
-    pub(super) fn function_value_wrapper(&mut self) -> FunctionValueWrapper<'_> {
-        FunctionValueWrapper::new(&mut self.bindings)
-    }
-
-    pub(super) fn place_types(&self) -> PlaceTypes<'_> {
-        PlaceTypes::new(&self.unifier, self.declared_types())
-    }
-
-    pub(super) fn string_views(&self) -> StringViews<'_> {
-        StringViews::new(&self.unifier, self.place_types())
-    }
-
-    pub(super) fn shared_variable_group<'g>(
-        &'g self,
-        group: &'g SharedGroup,
-        callee: Option<&'g TypedExpr>,
-    ) -> SharedVariableGroup<'g> {
-        let callee = CalleeBorrows::new(callee, &self.records.template_borrows);
-        let call = SharedCall { group, callee };
-        SharedVariableGroup::new(call, self.passing_tables(), &self.unifier)
-    }
-
-    pub(super) fn shared_member_passing<'c>(
-        &'c self,
-        callee: Option<&'c TypedExpr>,
-    ) -> SharedMemberPassing<'c> {
-        let callee = CalleeBorrows::new(callee, &self.records.template_borrows);
-        SharedMemberPassing::new(self.place_types(), &self.unifier, callee)
-    }
-
     fn definition_facts(&mut self) -> DefinitionFacts<'_> {
         DefinitionFacts::new(&mut self.collected)
     }
 
-    pub(super) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
-        let (tables, unifier, _, _) = self.passing_borrows();
-        VariantCandidates::new(tables, unifier)
-    }
-
-    pub(super) fn pattern_typing(&mut self) -> PatternTyping<'_> {
-        let (tables, unifier, _, locals) = self.passing_borrows();
-        PatternTyping::new(tables, unifier, locals)
-    }
-
-    pub(super) fn unification(&mut self) -> Unification<'_> {
-        let (tables, unifier, _, _) = self.passing_borrows();
-        tables.unification(unifier)
-    }
-
-    pub(super) fn match_coverage(&self) -> MatchCoverage<'_> {
-        let catalog = ConstructorCatalog::new(
-            self.reference_peeling(),
-            self.declarations.types(),
-            VariantPayloads::new(self.declarations.types()),
-        );
-        let text = WitnessText::new(&self.bindings, &self.declarations.types().enums);
-        MatchCoverage::new(&self.bindings, catalog, text)
-    }
-
-    pub(super) fn require_copy(&mut self, value: &Type, origins: BoundOrigins) {
-        CopyRequirement::new(self.collected.copy_trait, &mut self.unifier).require(value, origins);
-    }
-
-    pub(super) fn argument_passing(&mut self) -> ArgumentPassing<'_> {
-        let (tables, unifier, deferred, _) = self.passing_borrows();
-        ArgumentPassing::new(tables, unifier, deferred)
-    }
-
-    fn reopened_positions(&mut self) -> ReopenedPositions<'_> {
-        let (tables, unifier, deferred, _) = self.passing_borrows();
-        ReopenedPositions::new(tables, unifier, deferred)
-    }
-
-    fn passing_borrows(
-        &mut self,
-    ) -> (
-        PassingTables<'_>,
-        &mut Unifier,
-        &mut DeferredDecisions,
-        &mut Locals,
-    ) {
-        let tables = PassingTables {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            generics: self.generics.params(),
-            collected: &self.collected,
-            enclosing: self.scope.innermost_span(),
-        };
-        (
-            tables,
-            &mut self.unifier,
-            &mut self.deferred,
-            self.scope.locals_mut(),
-        )
-    }
-
-    pub(super) fn open_collections(&mut self) -> OpenCollections<'_> {
-        let (tables, unifier, deferred, _) = self.passing_borrows();
-        OpenCollections::new(tables, unifier, deferred)
-    }
-
-    pub(super) fn try_conversion(&mut self) -> TryConversion<'_> {
-        let (tables, unifier, deferred, _) = self.passing_borrows();
-        TryConversion::new(tables, unifier, deferred)
-    }
-
-    pub(super) fn recursive_try_warning_report(
-        &mut self,
-        value: &TypedExpr,
-        span: Span,
-    ) -> Option<Result<(), Diagnostic>> {
-        let prelude = &self.collected.checking_facts.prelude_definitions;
-        let group = self.schemes.order.recursive_group();
-        let warning = RecursiveTryWarning::new(group, &self.bindings, prelude);
-        warning.report_once(value, span, &mut self.reports.reported_unknown_try_groups)
-    }
-
-    pub(super) fn passing_facts(&self) -> PassingFacts<'_> {
-        PassingFacts::new(self.passing_tables(), &self.unifier)
-    }
-
-    fn passing_tables(&self) -> PassingTables<'_> {
-        PassingTables {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            generics: self.generics.params(),
-            collected: &self.collected,
-            enclosing: self.scope.innermost_span(),
-        }
-    }
-
-    fn signature_names(&self) -> SignatureNames<'_> {
-        let environment = &self.schemes;
-        SignatureNames::new(&environment.schemes, &environment.component, &self.generics)
-    }
-
-    pub(super) fn borrowing_help(&self) -> BorrowedItemsHelp<'_> {
-        BorrowedItemsHelp::new(BorrowedItemsSources {
-            written_parameters: &self.collected.checking_facts.written_parameters,
-            bindings: &self.bindings,
-            unifier: &self.unifier,
-            rust_types: &self.declarations.types().rust_types,
-            display: self.display(),
-        })
-    }
-
     pub(super) fn display(&self) -> TypeDisplay<'_> {
-        self.passing_tables().display()
-    }
-
-    pub(super) fn record_macro_field_read(&mut self, label: &crate::core::FieldLabel, span: Span) {
-        let origins = &self.collected.call_origins;
-        if let (None, Some(name)) = (origins.macro_name(label.span), origins.macro_name(span)) {
-            self.records.macro_field_reads.insert(span, name);
-        }
-    }
-
-    fn variable_linking(&mut self) -> VariableLinking<'_> {
-        VariableLinking::new(&mut self.unifier, &self.declarations.traits().table)
-    }
-
-    fn pinnable_variables(&self) -> PinnableVariables<'_> {
-        PinnableVariables::new(&self.unifier)
-    }
-
-    fn generalization(&mut self, span: Span) -> Generalization<'_> {
-        Generalization::new(&mut self.unifier, &mut self.generics, span)
-    }
-
-    fn generalizable_variables(&self) -> GeneralizableVariables<'_> {
-        GeneralizableVariables::new(
-            &self.collected.signatures,
-            &self.schemes.component,
-            self.read_variables(),
-        )
-    }
-
-    fn scheme_generics(&self) -> SchemeGenerics<'_> {
-        SchemeGenerics::new(self.read_variables(), &self.generics)
+        TypeDisplay::of_declarations(&self.bindings, self.generics.params(), &self.declarations)
     }
 
     pub(super) fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
@@ -464,19 +194,17 @@ impl TypeChecker {
     }
 
     fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>) {
-        let facts = WrittenTypeFacts {
+        WrittenTypeOwners {
             bindings: &self.bindings,
             declarations: &self.declarations,
-            trait_arguments: &self.collected.checking_facts.trait_arguments,
-            type_arities: &self.collected.type_arities,
-        };
-        let generics = GenericDeclarations::new(&mut self.generics, &mut self.unifier);
-        let records = WrittenTypeRecords {
-            projection_check: &mut self.deferred.projection_check,
-            diagnostics: &mut self.reports.diagnostics,
-        };
-        let lowering = WrittenTypeLowering::new(facts, generics, records);
-        (lowering, facts)
+            collected: &self.collected,
+            generics: GenericDeclarations::new(&mut self.generics, &mut self.unifier),
+            records: WrittenTypeRecords {
+                projection_check: &mut self.deferred.projection_check,
+                diagnostics: &mut self.reports.diagnostics,
+            },
+        }
+        .into_parts()
     }
 
     pub(super) fn written_types(&mut self) -> WrittenTypeLowering<'_> {
@@ -538,29 +266,6 @@ impl TypeChecker {
         (&mut self.deferred.projection_check, facts)
     }
 
-    pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
-        let implied = &self.schemes.implied_bounds;
-        Instantiation::new(&self.generics, implied, &mut self.unifier)
-    }
-
-    pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
-        let implied = &self.schemes.implied_bounds;
-        let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
-        GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
-    }
-
-    fn obligation_solver(&mut self, pass: ObligationPass) -> ObligationSolver<'_> {
-        let state = SolverState {
-            unifier: &mut self.unifier,
-            implied_bounds: &mut self.schemes.implied_bounds,
-        };
-        let sources = SolverSources {
-            declarations: &self.declarations,
-            generics: self.generics.params(),
-        };
-        ObligationSolver::new(state, sources, pass)
-    }
-
     fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
         let mut assignment = RustSchemeAssignment::new(self);
         let inferred: Vec<&Definition> = members
@@ -588,20 +293,21 @@ impl TypeChecker {
                 }
             }
         }
-        let failed_writes = self.open_collections().close();
+        let failed_writes = self.session().open_collections().close();
         self.reports.diagnostics.extend(failed_writes);
         let decided = self.decide_pending_borrows();
-        self.reopened_positions().close();
+        self.session().reopened_positions().close();
         for (binding, value) in &mut typed {
             decided.patch(value);
             self.borrow_viewed_result(*binding, value);
         }
-        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Deferring);
+        ObligationDischarge::new(&mut self.session())
+            .discharge_obligations(ObligationPass::Deferring);
         let generics: Vec<(BindingId, &TypedExpr)> = typed
             .iter()
             .map(|(binding, value)| (*binding, value))
             .collect();
-        ComponentGeneralization::new(self)
+        ComponentGeneralization::new(&mut self.session())
             .generalize_component(&generics, signatures.most_params());
         let mut results = Vec::new();
         for (binding, value) in typed {
@@ -682,7 +388,8 @@ impl TypeChecker {
         }
         if let Some(pinned) = self.schemes.schemes.pinned(member.binding).cloned() {
             let pinned = self.open_unpinned_parameters(&pinned);
-            let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
+            let reopened =
+                (self.session().reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.schemes.component.expect(member.binding, reopened);
             return;
         }
@@ -699,6 +406,20 @@ impl TypeChecker {
         pinned.substitute(&fresh)
     }
 
+    fn decide_pending_borrows(&mut self) -> DecidedBorrows {
+        let pending = std::mem::take(&mut self.deferred.borrows.of_arguments);
+        let mut decided = FxHashMap::default();
+        for (id, pending) in pending.iter().enumerate() {
+            let decision = self.session().argument_passing().decide(pending);
+            let borrow = decision.unwrap_or_else(|diagnostic| {
+                self.reports.diagnostics.push(diagnostic);
+                Borrow::None
+            });
+            decided.insert(id, borrow);
+        }
+        DecidedBorrows::new(decided)
+    }
+
     fn unwritten_shape(&mut self, value: &Expr) -> Type {
         let ExprKind::Fn(lambda) = value.kind() else {
             return self.unifier.fresh();
@@ -708,12 +429,11 @@ impl TypeChecker {
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
-        self.scope.locals_mut().clear();
         let expected = self.schemes.component.expected(member.binding).clone();
         let signatures = &self.collected.signatures;
         let signature = signatures.get(&member.binding).map(|(_, span)| *span);
         let expectation = Expectation::of_definition(&expected, signature);
-        self.type_child_against(member.value, expectation)
+        self.session().type_child_against(member.value, expectation)
     }
 
     fn finish_scheme(
@@ -733,7 +453,7 @@ impl TypeChecker {
             };
         }
         if matches!(value.kind, TypedExprKind::Fn(_)) {
-            let mut params = self.scheme_generics().mentioned_in(&inferred);
+            let mut params = self.session().scheme_generics().mentioned_in(&inferred);
             for param in &mut params {
                 for bound in &mut param.bounds {
                     bound.argument = bound
@@ -752,32 +472,6 @@ impl TypeChecker {
         Scheme::monomorphic(inferred)
     }
 
-    fn entry_success(&mut self) -> EntrySuccess<'_> {
-        EntrySuccess::new(&mut self.unifier, &self.declarations.types().enums)
-    }
-
-    fn read_variables(&self) -> ReadVariables<'_> {
-        let fields = self.declarations.traits().rust_paths().field_traits();
-        ReadVariables::new(fields.bindings(), &self.unifier, &self.generics)
-    }
-
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
-        self.generalization(span).default_literal(var, literal);
-    }
-
-    pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = self.type_variables().self_plain_bounds(var);
-        self.declarations
-            .traits()
-            .table
-            .inclusions()
-            .generic_bounds(bounds)
-    }
-
-    pub(super) fn type_variables(&self) -> TypeVariables<'_> {
-        TypeVariables::new(&self.unifier)
-    }
-
     fn implementation_check(&self) -> ImplementationCheck<'_> {
         ImplementationCheck::new(&self.bindings, &self.declarations, self.display())
     }
@@ -790,55 +484,33 @@ impl TypeChecker {
         StructFieldTraits::new(&self.declarations, self.generics.params())
     }
 
+    fn finalizer(&mut self) -> Finalizer<'_> {
+        let state = FinalizerState {
+            unifier: &mut self.unifier,
+            generics: &mut self.generics,
+            records: &mut self.records,
+            reports: &mut self.reports,
+            open_annotations: &mut self.deferred.open_annotations,
+        };
+        let held_types = &self.collected.body_held_types;
+        let sources = FinalizerSources::new(&self.declarations, &self.bindings, held_types);
+        Finalizer::new(state, sources)
+    }
+
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
-        TraitClaimCheck::new(self.passing_tables(), &self.unifier)
+        let tables = PassingTables {
+            declarations: &self.declarations,
+            bindings: &self.bindings,
+            generics: self.generics.params(),
+            collected: &self.collected,
+            enclosing: None,
+        };
+        TraitClaimCheck::new(tables, &self.unifier)
     }
 }
 
 impl TypeChecker {
-    pub fn check<Inline: super::InlineSchemes>(
-        program: &crate::expand::Program,
-        graph: &DefinitionGraph,
-        changed_structs: &FxHashSet<BindingId>,
-        inferred_copies: &InferredCopies,
-        pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
-    ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
-        let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Inline>(program.bindings.clone());
-            checker.records.checking = facts.checking();
-            checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
-                inferred_copies.clone(),
-                literal_parameters,
-            );
-            checker.deferred.vector_bases = facts.vector_bases().clone();
-            checker.deferred.open_annotations =
-                OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
-            checker
-        };
-        let mut facts = RoundFacts::default();
-        loop {
-            let round = configured(&facts).check_program(program, graph, &facts);
-            let settled =
-                OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
-            match settled.next() {
-                ControlFlow::Break(checked) => return checked,
-                ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
-            }
-        }
-    }
-
-    fn check_program(
+    pub(super) fn check_program(
         mut self,
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
@@ -851,7 +523,8 @@ impl TypeChecker {
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
-        super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
+        self.finalizer()
+            .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
@@ -860,14 +533,14 @@ impl TypeChecker {
         if !shared.is_empty() {
             return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.records.checking);
         }
-        ObligationDischarge::new(&mut self).discharge_obligations(ObligationPass::Final);
+        ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
         let errors = RoundErrors::of(&self.reports.diagnostics, program, shared);
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
-        let unsettled = self.open_collections().unsettled();
+        let unsettled = self.session().open_collections().unsettled();
         let typed_modules = program
             .modules
             .iter()
@@ -894,57 +567,6 @@ impl TypeChecker {
     }
 }
 
-impl DischargeContext for TypeChecker {
-    fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
-        let obligations = self.unifier.obligations().take();
-        self.obligation_solver(pass).discharge_all(obligations)
-    }
-
-    fn obligations(&mut self) -> &mut ObligationQueue {
-        self.unifier.obligations()
-    }
-
-    fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
-    }
-
-    fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_> {
-        UnprovenBoundSources {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            unifier: &self.unifier,
-            display: self.display(),
-            projection_check: &self.deferred.projection_check,
-            signature_names: self.signature_names(),
-        }
-    }
-
-    fn row_settlement(&self) -> RowSettlement<'_> {
-        TypeChecker::row_settlement(self)
-    }
-
-    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        MissingTraitExplanation::new(self.explanation_sources())
-    }
-
-    fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
-        OpenItemExplanation::new(&self.unifier, self.explanation_sources())
-    }
-
-    fn hold_open_read(
-        &mut self,
-        problems: FieldBoundProblems,
-        read: String,
-        origins: BoundOrigins,
-    ) {
-        self.deferred.open_annotations.hold(problems, read, origins);
-    }
-
-    fn report(&mut self, diagnostic: Diagnostic) {
-        self.reports.diagnostics.push(diagnostic);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
@@ -953,8 +575,12 @@ mod tests {
     use crate::core::{
         BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
+    use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::MacroFieldReads;
     use crate::types::graph::Definition;
+    use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -983,7 +609,7 @@ mod tests {
                 spelling: FieldSpelling::Keyword,
             };
             let span = MacroCallSites::span(read);
-            self.checker.record_macro_field_read(&label, span);
+            self.checker.session().record_macro_field_read(&label, span);
             self.checker.records.macro_field_reads.get(&span).cloned()
         }
     }
@@ -1024,5 +650,35 @@ mod tests {
         let checked = checker.check_component(&[&member]);
         assert_eq!(checked.len(), 1);
         assert!(checker.schemes.order.recursive_group().is_empty());
+    }
+
+    #[test]
+    fn a_later_group_does_not_follow_an_earlier_group_s_error() {
+        let mut fixture = CollectedProgramFixture::new(
+            "(type before (fn (i64) i64))
+            (defn before (n) n)
+            (type broken (fn (i64) bool))
+            (defn broken (n) n)
+            (type after (fn (i64) i64))
+            (defn after (n) n)",
+        );
+        let (checker, graph) = fixture.checker_and_graph();
+        let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
+        checker.check_definitions(None, &graph, &mut absorption);
+        let follows =
+            ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
+        assert_eq!(follows, [false, true, false]);
+    }
+
+    #[test]
+    fn collecting_declarations_reports_a_projection_without_its_bound() {
+        let fixture = CollectedProgramFixture::new(
+            "(defstruct (reading target) :value target :problem (parse-error target))
+            (defn main ())",
+        );
+        assert_eq!(
+            fixture.reported_codes(),
+            [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]
+        );
     }
 }

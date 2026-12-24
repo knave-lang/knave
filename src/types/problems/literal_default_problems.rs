@@ -1,4 +1,4 @@
-use crate::types::literal_default::LiteralDefault;
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::pasted_type::PastedType;
 
 pub struct LiteralDefaultProblems;
@@ -13,16 +13,9 @@ impl LiteralDefaultProblems {
         )
     }
 
-    pub fn help(default: &LiteralDefault, function: &str) -> String {
-        if default.values.is_empty() {
-            return format!(
-                "give `{function}` one parameter type with a `type` signature, such as `(type {function} {})`, and pass that type at every call",
-                default.signature
-            );
-        }
+    pub fn help(function: &str) -> String {
         format!(
-            "give `{function}` a type parameter with a `type` signature, such as `(type {function} {})`, so that each use takes its own type",
-            default.generic_signature
+            "give `{function}` one parameter type with a `type` signature, and pass that type at every use"
         )
     }
 

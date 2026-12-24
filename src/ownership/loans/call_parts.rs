@@ -105,3 +105,37 @@ impl<'c, 'w> CallParts<'c, 'w> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::CallParts;
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
+    use crate::ownership::kept_borrows::KeptBorrows;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::body_walk::BodyWalk;
+    use crate::ownership::loans::call_site::CallSite;
+    use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::loans::whole_values_kept::WholeValuesKept;
+    use crate::ownership::result_ties::ResultTies;
+    use crate::types::PassedCall;
+
+    struct PartsFixture;
+
+    impl PartsFixture {
+        fn are_told_apart(kept: impl KeptBorrows + 'static) -> bool {
+            let source = LambdaSource::new(
+                "(defn main ()\n  (local halves (clone (pair 1 2)))\n  (println (first halves)))",
+            );
+            let rules = LoanRules::new(source.program(), ResultTies::new(source.program()), kept);
+            let call = PassedCall::of(source.bound("halves")).expect("the value is a call");
+            let site = CallSite::new(call.callee, call.arguments, &rules);
+            CallParts::told_apart(&site, &BodyWalk::new(&rules)).is_some()
+        }
+    }
+
+    #[test]
+    fn the_parts_of_a_call_are_told_apart_only_where_the_rules_tell_parts_apart() {
+        assert!(PartsFixture::are_told_apart(EveryBorrowKept));
+        assert!(!PartsFixture::are_told_apart(WholeValuesKept));
+    }
+}

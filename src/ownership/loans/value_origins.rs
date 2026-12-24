@@ -91,3 +91,27 @@ impl<'b> ValueOrigins<'b> {
         Some(self.loans.loan(loan).lending()?.lent())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::every_borrow_kept::EveryBorrowKept;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::body_walk::BodyWalk;
+    use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::result_ties::ResultTies;
+
+    #[test]
+    fn an_item_that_borrows_a_captured_local_is_held_from_the_local() {
+        let source = LambdaSource::new(
+            "(defn main ()\n  (local name (str \"a\"))\n  (local lend (fn () (ref name)))\n  (println (lend)))",
+        );
+        let rules = LoanRules::new(
+            source.program(),
+            ResultTies::new(source.program()),
+            EveryBorrowKept,
+        );
+        let facts = BodyWalk::new(&rules).walk(source.lambda("lend"));
+        let name = source.binder("name").binding;
+        assert!(facts.origins().item_roots().are_held_from(name));
+    }
+}

@@ -73,3 +73,14 @@ error[L0520]: `kept` keeps a borrow of a local value
    |
    = help: store a copy with `(clone ...)`, so `kept` owns its values
    = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/half_of_what_a_function_returns_is_kept.knv:94:38
+   |
+93 |   (let (year (str "1998")
+   |         ---- this owns the value
+94 |         halves (pair (ref name) (ref year)))
+   |                                      ^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation

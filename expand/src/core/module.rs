@@ -6,7 +6,7 @@ use super::{
     StructuralClause, TextOrigin, TextView, TypeBinder, TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::rust_trait_path::RustTraitPath;
-use crate::source::Span;
+use crate::source::{SourceId, Span};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
@@ -219,6 +219,7 @@ pub enum VariantPayload {
 pub struct CoreModule {
     pub id: ModuleId,
     pub path: ModulePath,
+    pub source: SourceId,
     pub items: Vec<Item>,
     exports: ModuleExports,
     #[serde(deserialize_with = "crate::shared_text::SharedText::decode_optional")]
@@ -272,22 +273,23 @@ impl ItemKind {
 }
 
 impl CoreModule {
-    pub fn new(id: ModuleId, path: ModulePath, library: Option<Rc<str>>) -> Self {
+    pub fn new(id: ModuleId, path: ModulePath, source: SourceId) -> Self {
         Self {
             id,
             path,
+            source,
             items: Vec::new(),
             exports: ModuleExports::default(),
-            library,
+            library: None,
             origin: TextOrigin::Written,
             lint_facts: LintFacts::default(),
         }
     }
 
-    pub fn embedded(id: ModuleId, path: ModulePath) -> Self {
+    pub fn embedded(id: ModuleId, path: ModulePath, source: SourceId) -> Self {
         Self {
             origin: TextOrigin::Embedded,
-            ..Self::new(id, path, None)
+            ..Self::new(id, path, source)
         }
     }
 

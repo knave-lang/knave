@@ -56,11 +56,8 @@ mod tests {
     fn only_a_struct_type_names_a_struct() {
         let fixture =
             CollectedProgramFixture::new("(defstruct plotted-point :x i64) (defn main ())");
-        assert!(
-            fixture
-                .checker
-                .names_struct(&fixture.type_named("plotted-point"))
-        );
-        assert!(!fixture.checker.names_struct(&Type::bool()));
+        let checker = fixture.checker();
+        assert!(checker.names_struct(&fixture.type_named("plotted-point")));
+        assert!(!checker.names_struct(&Type::bool()));
     }
 }

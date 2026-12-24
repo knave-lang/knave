@@ -64,7 +64,8 @@ mod tests {
 
     #[test]
     fn a_string_is_no_small_copy() {
-        let checker = CollectedProgramFixture::new("(defn main ())").checker;
+        let fixture = CollectedProgramFixture::new("(defn main ())");
+        let checker = fixture.checker();
         assert!(checker.is_small_copy(&Type::bool()));
         assert!(!checker.is_small_copy(&Type::Primitive(PrimitiveType::String)));
     }

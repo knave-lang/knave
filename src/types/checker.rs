@@ -894,10 +894,10 @@ mod tests {
     use crate::core::{
         BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
-    use crate::diagnostic::{Diagnostic, DiagnosticCode};
+    use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
-    use crate::types::graph::{Definition, DefinitionGraph};
+    use crate::types::graph::Definition;
     use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
@@ -980,13 +980,11 @@ mod tests {
             (type after (fn (i64) i64))
             (defn after (n) n)",
         );
-        let graph = DefinitionGraph::of(fixture.source.program());
-        let checker = &mut fixture.checker;
+        let (checker, graph) = fixture.checker_and_graph();
         let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
         checker.check_definitions(None, &graph, &mut absorption);
-        let outcomes = &fixture.checker.schemes.outcomes;
-        let follows = ["before", "broken", "after"]
-            .map(|name| outcomes.follows_reported_error(fixture.source.binding_named(name)));
+        let follows =
+            ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
         assert_eq!(follows, [false, true, false]);
     }
 
@@ -996,10 +994,9 @@ mod tests {
             "(defstruct (reading target) :value target :problem (parse-error target))
             (defn main ())",
         );
-        let codes: Vec<_> = (&fixture.checker.reports.diagnostics)
-            .into_iter()
-            .map(Diagnostic::code)
-            .collect();
-        assert_eq!(codes, [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]);
+        assert_eq!(
+            fixture.reported_codes(),
+            [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]
+        );
     }
 }

@@ -58,7 +58,8 @@ mod tests {
 
     #[test]
     fn only_the_box_of_the_prelude_is_a_box() {
-        let checker = CollectedProgramFixture::new("(defn main ())").checker;
+        let fixture = CollectedProgramFixture::new("(defn main ())");
+        let checker = fixture.checker();
         let rust_types = checker.declarations.types().rust_types();
         let box_binding = rust_types
             .box_binding()

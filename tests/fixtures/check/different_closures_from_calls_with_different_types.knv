@@ -1,0 +1,31 @@
+(defn labeler (name)
+  (fn () (str "hi " name)))
+
+(defn filled (items)
+  (fn ()
+    (match (get items 0)
+      ((some _) true)
+      (none false))))
+
+(defn counter (items)
+  (fn () (len items)))
+
+(defn text-beside-owned-text (flag (lent (ref str)) (owned string))
+  (println ((if flag (labeler lent) (labeler owned)))))
+
+(defn items-of-different-types (flag (years (vec int))
+                                     (names (vec string)))
+  (println ((if flag (filled years) (filled names)))))
+
+(defn one-borrow-more (flag (lent (ref (ref (vec int))))
+                            (owned (vec int)))
+  (println ((if flag (counter lent) (counter owned)))))
+
+(defn main ()
+  (let (years (vec 2019)
+        lent (ref years))
+    (text-beside-owned-text true "ada" (str "bo"))
+    (one-borrow-more true (ref lent) (vec 1 2))
+    (items-of-different-types true
+                              (vec 1)
+                              (vec (str "cy")))))

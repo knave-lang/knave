@@ -1,15 +1,13 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
-
 use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
+use super::instantiated_call::InstantiatedCall;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use crate::ownership::closure_results::ClosureResults;
 use crate::types::{
-    DefinitionTable, GenericId, SchemeBindings, Type, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct CalledShapes<'p, 'd> {
@@ -86,7 +84,7 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
     ) -> ClosureIdentity<'p> {
         ClosureIdentity::Returned(Rc::new(ReturnedClosure {
             function: definition.binding,
-            type_arguments: Self::type_arguments(definition, instantiated),
+            type_arguments: InstantiatedCall::new(definition, instantiated).type_arguments(),
             passed: (passed.iter().enumerate())
                 .map(|(position, shape)| {
                     let function = shape.function().cloned();
@@ -94,18 +92,6 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
                 })
                 .collect(),
         }))
-    }
-
-    fn type_arguments(
-        definition: &TypedDefinition,
-        instantiated: &Type,
-    ) -> FxHashMap<GenericId, Type> {
-        (SchemeBindings::new(definition)
-            .by_generic(instantiated)
-            .into_iter())
-        .filter(|(_, argument)| !argument.holds_function())
-        .map(|(generic, argument)| (generic, argument.without_written_lifetimes()))
-        .collect()
     }
 
     fn keeps_type_of(&self, definition: &TypedDefinition, position: usize) -> bool {

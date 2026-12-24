@@ -1,0 +1,53 @@
+(deftrait sized
+  (size (fn ((ref self)) int)))
+
+(defstruct plot
+  :rows int)
+
+(impl sized plot
+  (size (self) (:rows self)))
+
+(type sizer
+  (where ((a sized))
+    (fn ((ref a)) (fn () int))))
+
+(defn sizer (item) (fn () (size item)))
+
+(defn counter (items)
+  (fn () (len items)))
+
+(defn labeler (name)
+  (fn () (str "hi " name)))
+
+(defn filled (items)
+  (fn ()
+    (match (get items 0)
+      ((some _) true)
+      (none false))))
+
+(defn show-count ((rows (ref (option (vec int))))
+                  (spare (vec int)))
+  (println ((match rows
+              ((some row) (counter row))
+              (none (counter spare))))))
+
+(defn sized-plot (flag (lent (ref plot)) (owned plot))
+  (println ((if flag (sizer lent) (sizer owned)))))
+
+(defn main ()
+  (let (rows (vec (vec 1 2) (vec 3))
+        spare (vec 4 5 6)
+        lent (ref spare)
+        names (vec (str "ada") (str "bo"))
+        name (str "cy")
+        flag (> (len spare) 2))
+    (println ((match (get rows 0)
+                ((some row) (counter row))
+                (none (counter spare)))))
+    (println ((if flag (counter lent) (counter spare))))
+    (println ((match (get names 5)
+                ((some found) (labeler found))
+                (none (labeler name)))))
+    (println ((if flag (filled lent) (filled spare))))
+    (show-count none spare)
+    (sized-plot flag (->plot 7) (->plot 8))))

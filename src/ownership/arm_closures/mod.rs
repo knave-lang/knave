@@ -6,6 +6,7 @@ mod closure_identity;
 mod closure_shape;
 mod declared_shapes;
 mod holder_shapes;
+mod instantiated_call;
 mod lambda_results;
 mod local_shapes;
 mod parameter_shapes;

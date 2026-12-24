@@ -113,6 +113,7 @@ mod rust_positions;
 mod rust_template_local;
 mod scanned_part;
 mod short_form;
+mod signature_slot;
 mod slice_coercions;
 mod slice_place;
 mod stored_functions;

@@ -45,4 +45,21 @@ impl WaitingLocals {
             _ => (value.children().into_iter()).any(|child| self.are_mentioned_in(child)),
         }
     }
+
+    pub(super) fn are_out_of_reach_of(&self, holder: BindingId, value: &TypedExpr) -> bool {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
+                self.is_derived(local) || !self.shares_every_instantiation(holder, local)
+            }
+            _ => {
+                (value.children().into_iter()).any(|child| self.are_out_of_reach_of(holder, child))
+            }
+        }
+    }
+
+    fn shares_every_instantiation(&self, holder: BindingId, local: BindingId) -> bool {
+        let held = self.instantiations_of(holder);
+        (self.instantiations_of(local).iter())
+            .all(|waiting| held.iter().any(|each| each.span == waiting.span))
+    }
 }

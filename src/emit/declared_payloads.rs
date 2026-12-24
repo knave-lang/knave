@@ -29,6 +29,24 @@ impl<'a> DeclaredPayloads<'a> {
         }
     }
 
+    pub(super) fn of_field(
+        program: &'a TypedProgram,
+        owner: &Type,
+        label: &FieldLabel,
+    ) -> Option<Self> {
+        match owner {
+            Type::Ref(_, held) | Type::Mut(_, held) => Self::of_field(program, held, label),
+            Type::Named(binding, _) => {
+                let definition = program.declarations.types().structs().get(*binding)?;
+                Some(Self {
+                    generics: &definition.params,
+                    types: vec![definition.field(&label.name)?],
+                })
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn of_variant(program: &'a TypedProgram, binding: BindingId) -> Self {
         let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
             program.bindings.get(binding).kind()
@@ -45,6 +63,15 @@ impl<'a> DeclaredPayloads<'a> {
             generics: &definition.params,
             types: definition.variants[index].payload_types(),
         }
+    }
+
+    pub(super) fn fix_every_generic(&self) -> bool {
+        (self.generics.iter())
+            .all(|generic| (self.types.iter()).any(|declared| declared.mentions(generic.id)))
+    }
+
+    pub(super) fn are_generic(&self) -> bool {
+        (self.types.iter()).all(|declared| matches!(declared, Type::Generic(_)))
     }
 
     pub(super) fn generics(&self) -> &'a [GenericParam] {

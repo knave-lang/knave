@@ -1,7 +1,7 @@
 use super::called_templates::CalledTemplates;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::declared_payloads::DeclaredPayloads;
-use super::demand::{Demand, Settling};
+use super::demand::{Demand, Head, Settling};
 use super::fixity::Fixity;
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
@@ -9,7 +9,8 @@ use super::generic_positions::GenericPositions;
 use super::template_reading::TemplateReading;
 use super::type_flow::TypeFlow;
 use super::waiting_locals::WaitingLocals;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::FieldLabel;
+use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct ArgumentDemands<'a> {
     callees: &'a GenericCallees<'a>,
@@ -72,7 +73,7 @@ impl<'a> ArgumentDemands<'a> {
             }
         };
         if reading == TemplateReading::ReceiverAndComponents {
-            demands[Self::RECEIVER] = demands[Self::RECEIVER].with_known_head();
+            demands[Self::RECEIVER] = demands[Self::RECEIVER].with_head(Head::Read);
         }
         let conversions = self
             .callees
@@ -113,9 +114,29 @@ impl<'a> ArgumentDemands<'a> {
 
     pub(super) fn of_stored(&self, collection: &TypedExpr, demand: Demand) -> Demand {
         let collection_is_open = self.judge.all(&[collection], self.waiting)[0] != Fixity::Evident;
-        match collection_is_open && demand.settling != Settling::Settled {
+        match collection_is_open && demand.settling() != Settling::Settled {
             true => Demand::of(Settling::Linked),
             false => Demand::SETTLED,
+        }
+    }
+
+    pub(super) fn of_owner(&self, owner: &TypedExpr, label: &FieldLabel, demand: Demand) -> Demand {
+        let demanded = DeclaredPayloads::of_field(self.callees.program(), &owner.ty, label)
+            .filter(DeclaredPayloads::fix_every_generic)
+            .map_or(Demand::OPEN, |field| {
+                if field.are_generic() {
+                    demand.of_opened()
+                } else {
+                    demand
+                }
+            });
+        demanded.with_head(Head::Read)
+    }
+
+    pub(super) fn of_updated(&self, base: &TypedExpr, demand: Demand) -> Demand {
+        match &base.ty {
+            Type::Named(_, arguments) if arguments.is_empty() => Demand::SETTLED,
+            _ => demand.with_head(demand.head().of_component()),
         }
     }
 

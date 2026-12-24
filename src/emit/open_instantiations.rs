@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::argument_demands::ArgumentDemands;
 use super::declared_payloads::DeclaredPayloads;
-use super::demand::{Demand, Settling};
+use super::demand::{Demand, Head, Settling};
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::instantiation_ledger::InstantiationLedger;
@@ -10,10 +10,10 @@ use super::let_annotation::LetAnnotation;
 use super::open_literals::OpenLiterals;
 use super::result_only_functions::ResultOnlyFunctions;
 use super::type_context::TypeContext;
-use crate::core::BindingId;
+use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
-    Borrow, Collection, FieldOrder, PassedCall, TypedArgument, TypedBinder, TypedBlock,
+    Borrow, Collection, FieldOrder, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch, TypedProgram,
     TypedStructExpr,
 };
@@ -38,7 +38,7 @@ impl OpenInstantiations {
             callees,
             result_only,
             judge: FixityJudge::new(callees, open_literals),
-            ledger: InstantiationLedger::new(callees.program(), result_only),
+            ledger: InstantiationLedger::new(result_only),
         };
         search.expr(value, Demand::SETTLED);
         Self {
@@ -79,17 +79,36 @@ impl OpenInstantiationSearch<'_> {
 
     fn wrapper(&mut self, expr: &TypedExpr, demand: Demand) {
         match &expr.kind {
-            TypedExprKind::Borrow(_, value) => self.expr(value, demand.behind_a_borrow()),
-            TypedExprKind::Deref(value) => self.expr(value, demand.with_known_head()),
+            TypedExprKind::Borrow(_, value) => self.borrowed(value, demand),
+            TypedExprKind::Deref(value) => self.dereferenced(value, demand),
             TypedExprKind::Try { value, .. } => self.tried(value, demand),
             TypedExprKind::TraitObject(value, _) => self.expr(value, Demand::READ),
             _ => self.composition(expr, demand),
         }
     }
 
+    fn borrowed(&mut self, value: &TypedExpr, demand: Demand) {
+        self.expr(value, self.demand_behind_a_borrow(&value.ty, demand));
+    }
+
+    fn demand_behind_a_borrow(&self, borrowed: &Type, demand: Demand) -> Demand {
+        let rust_types = self.program.declarations.types().rust_types();
+        demand.behind_a_borrow(borrowed, rust_types)
+    }
+
+    fn dereferenced(&mut self, value: &TypedExpr, demand: Demand) {
+        match &value.kind {
+            TypedExprKind::Borrow(_, borrowed) => self.expr(borrowed, demand),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.field(owner, label, demand)
+            }
+            _ => self.expr(value, demand.with_head(Head::Read)),
+        }
+    }
+
     fn composition(&mut self, expr: &TypedExpr, demand: Demand) {
         match &expr.kind {
-            TypedExprKind::Struct(structure) => self.structure(structure, demand),
+            TypedExprKind::Struct(structure) => self.structure(structure, &expr.ty, demand),
             TypedExprKind::Variant(binding, payloads, order) => {
                 self.variant(*binding, (payloads, order), demand)
             }
@@ -118,7 +137,7 @@ impl OpenInstantiationSearch<'_> {
         if leaves_error_open {
             self.expr(value, Demand::READ);
         } else {
-            self.expr(value, demand.with_known_head());
+            self.expr(value, demand.of_opened().with_head(Head::Read));
         }
     }
 
@@ -131,7 +150,7 @@ impl OpenInstantiationSearch<'_> {
         let rust_types = self.program.declarations.types().rust_types();
         let is_map =
             Collection::of(&value.ty, rust_types).is_some_and(|collection| collection.is_map());
-        self.expr(value, demand.with_known_head());
+        self.expr(value, demand.with_head(Head::Read));
         let stored = self.demands().of_stored(value, demand);
         for key in keys {
             self.expr(key, if is_map { stored } else { Demand::READ });
@@ -149,12 +168,16 @@ impl OpenInstantiationSearch<'_> {
     }
 
     fn argument(&mut self, argument: &TypedArgument, demand: Demand) {
-        let demand = match argument.borrow {
-            Borrow::Shared | Borrow::Mutable => demand.behind_a_borrow(),
-            Borrow::Deref(_) | Borrow::Collapse(_) | Borrow::Pending(_) => demand.with_known_head(),
-            Borrow::None | Borrow::Passthrough | Borrow::Reborrow => demand,
-        };
-        self.expr(&argument.value, demand);
+        match argument.borrow {
+            Borrow::Shared | Borrow::Mutable => self.borrowed(&argument.value, demand),
+            Borrow::Deref(_) => self.dereferenced(&argument.value, demand),
+            Borrow::Collapse(_) | Borrow::Pending(_) => {
+                self.expr(&argument.value, demand.with_head(Head::Read))
+            }
+            Borrow::None | Borrow::Passthrough | Borrow::Reborrow => {
+                self.expr(&argument.value, demand)
+            }
+        }
     }
 
     fn control(&mut self, control: &TypedControl, demand: Demand) {
@@ -199,14 +222,14 @@ impl OpenInstantiationSearch<'_> {
         if LetAnnotation::new(self.program).context(binder) == TypeContext::Known {
             return self.expr(value, Demand::SETTLED);
         }
-        let is_derived = self.ledger.waiting().are_mentioned_in(value);
         self.expr(value, Demand::of(Settling::Waits(binder.binding)));
-        if is_derived {
+        let waiting = self.ledger.waiting();
+        if waiting.are_out_of_reach_of(binder.binding, value) {
             self.ledger.derive(binder.binding);
         }
     }
 
-    fn structure(&mut self, structure: &TypedStructExpr, demand: Demand) {
+    fn structure(&mut self, structure: &TypedStructExpr, ty: &Type, demand: Demand) {
         match structure {
             TypedStructExpr::New(binding, fields) => {
                 let declared = DeclaredPayloads::of_struct(self.program, *binding, fields);
@@ -214,13 +237,22 @@ impl OpenInstantiationSearch<'_> {
                 self.payloads(&declared, &values, demand);
             }
             TypedStructExpr::Update(_, base, fields) => {
-                self.expr(base, demand);
+                self.expr(base, self.demands().of_updated(base, demand));
                 for (_, value) in fields {
                     self.expr(value, Demand::SETTLED);
                 }
             }
-            TypedStructExpr::Field(owner, _) => self.expr(owner, Demand::OPEN.with_known_head()),
+            TypedStructExpr::Field(owner, label) => match ty {
+                Type::Ref(_, read) | Type::Mut(_, read) => {
+                    self.field(owner, label, self.demand_behind_a_borrow(read, demand))
+                }
+                _ => self.field(owner, label, demand),
+            },
         }
+    }
+
+    fn field(&mut self, owner: &TypedExpr, label: &FieldLabel, demand: Demand) {
+        self.expr(owner, self.demands().of_owner(owner, label, demand));
     }
 
     fn variant(

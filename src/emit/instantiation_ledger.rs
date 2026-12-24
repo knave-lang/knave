@@ -1,24 +1,22 @@
 use rustc_hash::FxHashSet;
 
-use super::demand::{Demand, Settling};
+use super::demand::{Demand, Head, Settling};
 use super::instantiation_progress::{Instantiation, InstantiationProgress};
 use super::result_only_functions::ResultOnlyFunctions;
 use super::waiting_locals::WaitingLocals;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct InstantiationLedger<'a> {
-    program: &'a TypedProgram,
     result_only: &'a ResultOnlyFunctions,
     waiting: WaitingLocals,
     progress: InstantiationProgress,
 }
 
 impl<'a> InstantiationLedger<'a> {
-    pub(super) fn new(program: &'a TypedProgram, result_only: &'a ResultOnlyFunctions) -> Self {
+    pub(super) fn new(result_only: &'a ResultOnlyFunctions) -> Self {
         Self {
-            program,
             result_only,
             waiting: WaitingLocals::default(),
             progress: InstantiationProgress::default(),
@@ -39,7 +37,7 @@ impl<'a> InstantiationLedger<'a> {
 
     pub(super) fn write_what_types(&mut self, expr: &TypedExpr, demand: Demand) {
         let is_leaf = matches!(expr.kind, TypedExprKind::Leaf(_));
-        if demand.reads_a_type() && !is_leaf && self.waiting.are_mentioned_in(expr) {
+        if demand.settling() == Settling::Read && !is_leaf && self.waiting.are_mentioned_in(expr) {
             self.progress.write_every_waiting();
         }
     }
@@ -47,7 +45,7 @@ impl<'a> InstantiationLedger<'a> {
     pub(super) fn leaf(&mut self, leaf: &TypedLeaf, value: &TypedExpr, demand: Demand) {
         match leaf {
             TypedLeaf::Global(function) => self.function(*function, value, demand),
-            TypedLeaf::Local(local) => self.local(*local, &value.ty, demand),
+            TypedLeaf::Local(local) => self.local(*local, demand),
             _ => {}
         }
     }
@@ -60,47 +58,56 @@ impl<'a> InstantiationLedger<'a> {
             span: value.span,
             is_whole_type: parameters.are_the_whole_result(),
         };
-        if self.needs_a_known_head(instantiation, &value.ty, demand) {
+        if Self::needs_a_known_head(instantiation, demand) {
             return self.progress.write(instantiation);
         }
-        match demand.settling {
+        match demand.settling() {
             Settling::Settled | Settling::Linked => {}
             Settling::Waits(local) => {
-                self.waiting.wait(local, instantiation);
                 self.progress.wait(instantiation);
+                self.wait(local, instantiation, demand);
             }
             Settling::Open | Settling::Read => self.progress.write(instantiation),
         }
     }
 
-    fn local(&mut self, local: BindingId, ty: &Type, demand: Demand) {
-        if demand.reads_a_type() && self.waiting.is_derived(local) {
+    fn local(&mut self, local: BindingId, demand: Demand) {
+        let reads_a_type = demand.settling() == Settling::Read || demand.head() == Head::Read;
+        if reads_a_type && self.waiting.is_derived(local) {
             self.progress.write_every_waiting();
         }
         for instantiation in self.waiting.instantiations_of(local) {
-            if self.needs_a_known_head(instantiation, ty, demand) {
+            if Self::needs_a_known_head(instantiation, demand) {
                 self.progress.write_if_waiting(instantiation);
             } else {
-                self.use_waiting(instantiation, demand.settling);
+                self.use_waiting(instantiation, demand);
             }
         }
     }
 
-    fn use_waiting(&mut self, instantiation: Instantiation, settling: Settling) {
-        match settling {
+    fn use_waiting(&mut self, instantiation: Instantiation, demand: Demand) {
+        match demand.settling() {
             Settling::Settled => self.progress.settle_if_waiting(instantiation),
             Settling::Read => self.progress.write_if_waiting(instantiation),
-            Settling::Waits(receiving) => self.waiting.wait(receiving, instantiation),
+            Settling::Waits(receiving) => self.wait(receiving, instantiation, demand),
             Settling::Linked | Settling::Open => {}
         }
     }
 
-    fn needs_a_known_head(&self, instantiation: Instantiation, ty: &Type, demand: Demand) -> bool {
-        let rust_types = self.program.declarations.types().rust_types();
-        let returned = match ty {
-            Type::Function(_, _, result) => result,
-            _ => ty,
+    fn wait(&mut self, local: BindingId, instantiation: Instantiation, demand: Demand) {
+        let is_whole_type = match demand.head() {
+            Head::Part => false,
+            Head::Whole => instantiation.is_whole_type,
+            Head::Opened | Head::Read => true,
         };
-        instantiation.is_whole_type && demand.head.is_read_from(returned, rust_types)
+        let held = Instantiation {
+            is_whole_type,
+            ..instantiation
+        };
+        self.waiting.wait(local, held);
+    }
+
+    fn needs_a_known_head(instantiation: Instantiation, demand: Demand) -> bool {
+        instantiation.is_whole_type && demand.head() == Head::Read
     }
 }

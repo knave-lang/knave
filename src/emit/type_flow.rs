@@ -1,6 +1,7 @@
-use super::demand::{Demand, Settling};
+use super::demand::{Demand, Head, Settling};
 use super::fixity::Fixity;
 use super::generic_positions::GenericPositions;
+use super::signature_slot::SignatureSlot;
 
 pub(super) struct TypeFlow<'g> {
     positions: Option<&'g GenericPositions>,
@@ -19,7 +20,7 @@ impl<'g> TypeFlow<'g> {
         let Some(positions) = self.positions else {
             return Fixity::Evident;
         };
-        (positions.in_result().iter())
+        (positions.at(SignatureSlot::Result).iter())
             .map(|generic| {
                 (self.anchor(*generic)).map_or(Fixity::Unfixed, |anchor| self.fixities[anchor])
             })
@@ -34,19 +35,22 @@ impl<'g> TypeFlow<'g> {
     }
 
     fn demand(&self, position: usize, outer: Demand) -> Demand {
-        let generics = self
-            .positions
-            .map_or(&[][..], |positions| positions.at(position));
+        let generics = self.positions.map_or(&[][..], |positions| {
+            positions.at(SignatureSlot::Parameter(position))
+        });
         (generics.iter())
             .map(|generic| self.demand_of_generic(*generic, position, outer))
-            .fold(Demand::SETTLED, Demand::stricter)
+            .reduce(Demand::combined)
+            .unwrap_or(Demand::SETTLED)
     }
 
     fn demand_of_generic(&self, generic: usize, position: usize, outer: Demand) -> Demand {
-        let is_in_result =
-            (self.positions).is_some_and(|positions| positions.in_result().contains(&generic));
-        if is_in_result && outer.settling == Settling::Settled {
-            return outer;
+        let through_result = self.demand_through_result(generic, position, outer);
+        if let Some(demand) = through_result
+            && demand.settling() == Settling::Settled
+            && demand.head() != Head::Read
+        {
+            return demand;
         }
         let anchor = (self.anchor(generic))
             .filter(|anchor| *anchor != position)
@@ -54,15 +58,37 @@ impl<'g> TypeFlow<'g> {
         match anchor {
             Some(Fixity::Evident) => Demand::SETTLED,
             Some(Fixity::Derived | Fixity::OpenCall) => Demand::of(Settling::Linked),
-            _ if is_in_result => outer,
-            _ => Demand::OPEN,
+            _ => through_result.unwrap_or(Demand::OPEN),
         }
+    }
+
+    fn demand_through_result(
+        &self,
+        generic: usize,
+        position: usize,
+        outer: Demand,
+    ) -> Option<Demand> {
+        let positions =
+            (self.positions).filter(|each| each.at(SignatureSlot::Result).contains(&generic))?;
+        Some(
+            if positions.whole_at(SignatureSlot::Result) != Some(generic) {
+                outer.with_head(outer.head().of_component())
+            } else if positions.whole_at(SignatureSlot::Parameter(position)) == Some(generic) {
+                outer
+            } else {
+                outer.of_opened()
+            },
+        )
     }
 
     fn anchor(&self, generic: usize) -> Option<usize> {
         let positions = self.positions?;
         (0..self.fixities.len())
-            .filter(|position| positions.at(*position).contains(&generic))
+            .filter(|position| {
+                positions
+                    .at(SignatureSlot::Parameter(*position))
+                    .contains(&generic)
+            })
             .min_by_key(|position| self.fixities[*position])
     }
 }

@@ -18,9 +18,9 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::match_walk::MatchWalk;
 use super::named_closure::NamedClosure;
-use super::part_moves::PartMoves;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
+use super::type_moves::TypeMoves;
 use super::walked::Walked;
 use super::walked_body::WalkedBody;
 use super::written_borrow::WrittenBorrow;
@@ -144,10 +144,11 @@ impl<'w> BodyWalk<'w> {
     ) -> Walked {
         let read = self.expr(collection, at);
         let moved = self.moved_after(read, collection);
-        let written = self.sequence(written, moved.end);
-        let end = written.end;
-        let written = written.held.moved(&PartMoves::spread());
-        Walked::holding(end, moved.held.merged(written))
+        written.fold(moved, |updated, part| {
+            let next = self.expr(part, updated.end);
+            let moves = TypeMoves::new(&part.ty, collection.ty.referent()).to_a_known_part();
+            Walked::holding(next.end, updated.held.merged(next.held.moved(&moves)))
+        })
     }
 
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

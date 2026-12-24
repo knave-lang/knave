@@ -853,7 +853,8 @@ impl TypeChecker {
         let mut copies = CopyCheck::new(&mut self).finish(graph);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
-        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared);
+        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
+            .map(|errors| errors.including(copies.failed()));
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);

@@ -12,6 +12,7 @@ use crate::types::typed::{TypedDefinition, TypedModule};
 pub(in crate::types) struct CheckedCopies {
     copies: FieldCopies,
     unplaced: FxHashMap<BindingId, Vec<TypedDefinition>>,
+    failed: Vec<BindingId>,
 }
 
 impl CheckedCopies {
@@ -19,12 +20,21 @@ impl CheckedCopies {
         Self {
             copies: FieldCopies::new(plan, copied),
             unplaced: FxHashMap::default(),
+            failed: Vec::new(),
         }
     }
 
     pub(super) fn add(&mut self, key: CopyKey, copy: TypedDefinition) {
         self.copies.add(key.clone(), copy.binding);
         self.unplaced.entry(key.reader).or_default().push(copy);
+    }
+
+    pub(super) fn fail(&mut self, copies: &[BindingId]) {
+        self.failed.extend_from_slice(copies);
+    }
+
+    pub(in crate::types) fn failed(&self) -> &[BindingId] {
+        &self.failed
     }
 
     pub(in crate::types) fn place_in(&mut self, mut module: TypedModule) -> TypedModule {

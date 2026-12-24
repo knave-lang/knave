@@ -14,6 +14,7 @@ mod copy_family;
 mod copy_fit;
 mod copy_key;
 mod copy_name;
+mod copy_outcomes;
 mod copy_pins;
 mod copy_placement;
 mod copy_plan;

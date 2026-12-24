@@ -26,7 +26,7 @@ impl<'p> CopyFamilies<'p> {
         families
     }
 
-    fn calls(&self, family: &[CopyKey], called: &CopyKey) -> bool {
+    pub(super) fn calls(&self, family: &[CopyKey], called: &CopyKey) -> bool {
         (family.iter()).any(|member| self.plan.sites().calls(member, called))
     }
 }

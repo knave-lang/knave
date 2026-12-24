@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
 use super::checked_copies::CheckedCopies;
-use super::checked_readers::CheckedReaders;
 use super::copied_expr::CopiedExpr;
 use super::copy_check_context::CopyCheckContext;
 use super::copy_families::CopyFamilies;
 use super::copy_family::CopyFamily;
 use super::copy_key::CopyKey;
+use super::copy_outcomes::CopyOutcomes;
 use super::copy_plan::CopyPlan;
 use crate::core::{BinderOrigin, BindingId, Expr};
 use crate::source::Span;
@@ -48,22 +48,31 @@ impl<'c, C: CopyCheckContext> CopyCheck<'c, C> {
         let context = std::mem::take(self.context.copy_context());
         let mut checked = CheckedCopies::new(Rc::clone(&self.plan), context.copied);
         let plan = Rc::clone(&self.plan);
-        let readers = CheckedReaders::new(&plan, graph);
-        let mut failures = Vec::new();
-        for mut family in context.families {
-            let (keys, copies): (Vec<CopyKey>, Vec<BindingId>) = family.copies.into_iter().unzip();
-            self.context.finish_copies(&copies, &mut family.checked);
-            let problems = (&family.checked.problems).into_iter().cloned();
-            failures.extend(problems.map(|problem| readers.failure(&keys, problem)));
-            for (key, copy) in keys.into_iter().zip(copies) {
-                let typed = family.checked.typed.remove(&copy);
-                if let Some(definition) = typed {
-                    checked.add(key, definition);
-                }
+        let mut outcomes = CopyOutcomes::new(&plan, graph);
+        for family in context.families {
+            self.finish_family(family, &mut outcomes, &mut checked);
+        }
+        self.context.report_copies(&outcomes.into_failures());
+        checked
+    }
+
+    fn finish_family(
+        &mut self,
+        mut family: CopyFamily,
+        outcomes: &mut CopyOutcomes,
+        checked: &mut CheckedCopies,
+    ) {
+        let (keys, copies): (Vec<CopyKey>, Vec<BindingId>) = family.copies.into_iter().unzip();
+        self.context.finish_copies(&copies, &mut family.checked);
+        outcomes.finish_family(&keys, &family.checked.problems);
+        if outcomes.has_failed(&keys) {
+            checked.fail(&copies);
+        }
+        for (key, copy) in keys.into_iter().zip(copies) {
+            if let Some(definition) = family.checked.typed.remove(&copy) {
+                checked.add(key, definition);
             }
         }
-        self.context.report_copies(&failures);
-        checked
     }
 
     fn copied(&mut self, readers: &[&Definition]) -> Vec<CopiedReader> {

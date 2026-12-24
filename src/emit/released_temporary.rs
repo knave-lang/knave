@@ -2,6 +2,7 @@ use super::borrow_reach::BorrowReach;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::owner_rules::OwnerRules;
+use super::sure_arm::SureArm;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::PromotedConstants;
@@ -186,7 +187,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         if !std::ptr::eq(&*matched.value, child) {
             return self.arm_step(matched, child);
         }
-        match matched.sole_sure_arm(self.rules.program()) {
+        match SureArm::sole_of(matched, self.rules.program()) {
             Some(arm) => self.inner_form_step(BoundNames::Pattern(&arm.pattern), path),
             None => Step::Carries,
         }

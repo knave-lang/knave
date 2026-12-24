@@ -6,7 +6,7 @@ use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::typed::{
     LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -308,14 +308,6 @@ impl TypedLambda {
 }
 
 impl TypedMatch {
-    pub fn sole_sure_arm(&self, program: &TypedProgram) -> Option<&TypedArm> {
-        let enums = program.declarations.types().enums();
-        match self.arms.as_slice() {
-            [arm] if arm.pattern.is_sure(&program.bindings, enums) => Some(arm),
-            _ => None,
-        }
-    }
-
     pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
         let unreachable = &self.coverage.unreachable_positions;
         let arms = self.arms.iter().enumerate();

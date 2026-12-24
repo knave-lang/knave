@@ -43,6 +43,7 @@ mod dropped_value_problems;
 mod escaping_lambdas;
 mod every_borrow_kept;
 mod field_read_use;
+mod findings;
 mod found_move;
 mod function_value;
 mod function_values;
@@ -208,6 +209,7 @@ use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
+use findings::OwnershipFindings;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
@@ -257,36 +259,6 @@ pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
-
-struct OwnershipFindings {
-    inferred_copies: InferredCopies,
-    refusals: Diagnostics,
-    postponed: Diagnostics,
-    part_moves: PartMoveReports,
-    warnings: Diagnostics,
-}
-
-impl OwnershipFindings {
-    fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        if self.refusals.has_errors() {
-            self.refusals.extend(self.postponed);
-            self.refusals.extend(self.part_moves.into_decided());
-            self.refusals.extend(self.warnings);
-            return Err(self.refusals);
-        }
-        program.warnings.extend(self.warnings);
-        Ok(OwnershipVerdict {
-            inferred_copies: self.inferred_copies,
-            postponed: self.postponed,
-            part_moves: self.part_moves,
-        })
-    }
-
-    fn waived(self, program: &mut TypedProgram) -> InferredCopies {
-        program.warnings.extend(self.warnings);
-        self.inferred_copies
-    }
-}
 
 impl OwnershipChecker {
     pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {

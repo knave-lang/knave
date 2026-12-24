@@ -37,6 +37,7 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
+use super::sure_arm::SureArm;
 use super::template::Template;
 use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
@@ -379,7 +380,7 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = matched.sole_sure_arm(self.program)?;
+                let arm = SureArm::sole_of(matched, self.program)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
@@ -534,7 +535,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = matched.sole_sure_arm(self.program) {
+        if let Some(arm) = SureArm::sole_of(matched, self.program) {
             return self.sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -661,7 +662,7 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = matched.sole_sure_arm(self.program)?;
+        let arm = SureArm::sole_of(matched, self.program)?;
         let contents = self.sure_arm_contents(&matched.value, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }

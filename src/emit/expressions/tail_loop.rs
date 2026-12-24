@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::sure_arm::SureArm;
 use crate::emit::type_context::TypeContext;
 use crate::types::{
     TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
@@ -240,7 +241,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = matched.sole_sure_arm(self.program) {
+        if let Some(arm) = SureArm::sole_of(matched, self.program) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();

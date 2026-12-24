@@ -26,8 +26,8 @@ impl CollectedProgramFixture {
         Self { checker, source }
     }
 
-    pub(super) fn checker(&self) -> &TypeChecker {
-        &self.checker
+    pub(super) fn checker(&mut self) -> &mut TypeChecker {
+        &mut self.checker
     }
 
     pub(super) fn checker_and_graph(&mut self) -> (&mut TypeChecker, DefinitionGraph<'_>) {

@@ -337,6 +337,9 @@ impl<'a> ModeRewrite<'a> {
             return;
         };
         let instantiated = Self::instantiated_params(callee);
+        if !self.function_params.contains_key(&function) {
+            Self::collapse_written_borrows(arguments, instantiated);
+        }
         let params = self
             .function_params
             .get(&function)
@@ -367,6 +370,15 @@ impl<'a> ModeRewrite<'a> {
     fn dereference_collapsed_borrow(argument: &mut TypedArgument) {
         if let Borrow::Collapse(levels) = argument.borrow {
             argument.borrow = Borrow::Deref(levels);
+        }
+    }
+
+    fn collapse_written_borrows(arguments: &mut [TypedArgument], instantiated: &[Type]) {
+        for (argument, parameter) in arguments.iter_mut().zip(instantiated) {
+            let layers = argument.layers_taken_off_for(Some(parameter));
+            if layers > 0 && argument.borrow == Borrow::None {
+                argument.borrow = Borrow::Collapse(layers);
+            }
         }
     }
 

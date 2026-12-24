@@ -985,6 +985,7 @@
           installedProfile nixpkgs.legacyPackages.${system}
             self.packages.${system}.default;
         lint-clean = lintClean nixpkgs.legacyPackages.${system} self.packages.${system}.default;
+        ci-scripts = workflowScripts nixpkgs.legacyPackages.${system} "ci";
         macos-scripts = workflowScripts nixpkgs.legacyPackages.${system} "macos";
         mutation-scripts = workflowScripts nixpkgs.legacyPackages.${system} "mutation";
         release-scripts = workflowScripts nixpkgs.legacyPackages.${system} "release";

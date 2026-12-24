@@ -1,3 +1,4 @@
+use super::associated_item::AssociatedItem;
 use super::closure_hold::ClosureHold;
 use super::held_arguments::HeldArguments;
 use super::held_closures::HeldClosures;
@@ -63,7 +64,7 @@ impl<'a> ClosureHolds<'a> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
-            TypedExprKind::Assoc(base, ..) => self.of(base).moved_whole(),
+            TypedExprKind::Assoc(base, keys, item) => self.of_assoc(base, keys.len(), item),
             TypedExprKind::Try { value, .. } => self.of_tried(value),
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
@@ -76,6 +77,12 @@ impl<'a> ClosureHolds<'a> {
             | TypedExprKind::Assign(_)
             | TypedExprKind::TraitObject(..) => HeldClosures::all(&value.ty, ClosureHold::Unknown),
         }
+    }
+
+    fn of_assoc(&self, base: &TypedExpr, depth: usize, item: &TypedExpr) -> HeldClosures {
+        let mut held = self.of(base);
+        AssociatedItem::new(self.of(item)).join_in(&mut held, depth);
+        held.borrowed()
     }
 
     fn of_tried(&self, tried: &TypedExpr) -> HeldClosures {

@@ -1,29 +1,26 @@
+mod reader_survey;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
-use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingDefinitions, CopyingReaders};
+use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders};
 use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
-use super::problems::InferredBoundProblems;
-use super::reaching_reads::ReachingReads;
-use super::reader_shape::ReaderShape;
 use super::round_facts::RoundFacts;
 use super::settled_read::SettledRead;
-use super::settlement::FailureKind;
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
 use super::ty::Type;
 use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
-use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
 use crate::source::Span;
 
@@ -44,24 +41,8 @@ struct ReadTally {
     pinned: FxHashMap<Span, BindingId>,
     waiting_reads: FxHashSet<Span>,
     agreed: FxHashMap<Span, Type>,
+    may_settle: bool,
     verdicts: SettlementVerdicts,
-}
-
-struct ReaderSurvey<'s> {
-    report: &'s InstantiationReport,
-    typed: &'s TypedProgram,
-    misfits: FxHashSet<BindingId>,
-    definitions: &'s CopyingDefinitions,
-    plan: &'s CopyPlan,
-}
-
-enum ReaderRead {
-    Agreed(Type),
-    Pinned(BindingId),
-    Unreached,
-    Copied,
-    Waiting(Diagnostic),
-    Refused(Diagnostic),
 }
 
 impl<'p> OpenReadSettlement<'p> {
@@ -132,13 +113,12 @@ impl<'p> OpenReadSettlement<'p> {
         let plan = CopyPlanner::new(&report, typed, &definitions.copying)
             .plan()
             .joined(self.facts.copies());
-        let survey = ReaderSurvey {
-            report: &report,
-            typed,
+        let copies = SurveyedCopies {
             misfits,
             definitions: &definitions,
             plan: &plan,
         };
+        let survey = ReaderSurvey::new(&report, typed, copies);
         let mut tally = ReadTally::new(self.facts.settled_reads().as_ref().clone());
         for reader in open {
             let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
@@ -172,71 +152,6 @@ impl<'p> OpenReadSettlement<'p> {
     }
 }
 
-impl ReaderSurvey<'_> {
-    fn read(&self, reader: &FieldReader, pinned: Option<BindingId>) -> ReaderRead {
-        if self.is_copied(reader) {
-            return ReaderRead::Copied;
-        }
-        if self.awaits_a_call(reader) {
-            return ReaderRead::Unreached;
-        }
-        if self.definitions.withheld.contains(&reader.binding) {
-            return self.withheld_read(reader);
-        }
-        match pinned {
-            Some(owner) => ReaderRead::Pinned(owner),
-            None => self.reaching_read(reader),
-        }
-    }
-
-    fn is_copied(&self, reader: &FieldReader) -> bool {
-        self.plan.serves(reader.binding) && !self.misfits.contains(&reader.binding)
-    }
-
-    fn awaits_a_call(&self, reader: &FieldReader) -> bool {
-        self.definitions.copying.contains(&reader.binding)
-            && !self.misfits.contains(&reader.binding)
-    }
-
-    fn withheld_read(&self, reader: &FieldReader) -> ReaderRead {
-        match self.definitions.open_read(reader) {
-            Some(read) => ReaderRead::Refused(Self::open_struct(reader, read)),
-            None => ReaderRead::Unreached,
-        }
-    }
-
-    fn reaching_read(&self, reader: &FieldReader) -> ReaderRead {
-        let Some(read) = reader.inferred_at.first() else {
-            return ReaderRead::Unreached;
-        };
-        let problems = InferredBoundProblems::new(&reader.field, read);
-        let Ok(reads) = ReachingReads::new(self.report, self.typed).of(reader) else {
-            return ReaderRead::Waiting(Self::open_struct(reader, read));
-        };
-        match reads.distinct().as_slice() {
-            [] => ReaderRead::Unreached,
-            [_] if ReaderShape::new(self.typed).changes_a_field(reader) => {
-                let changes = WrittenRefusal::Use(UseRefusal::ChangesField);
-                ReaderRead::Refused(problems.unkept(changes, None))
-            }
-            [reached] => ReaderRead::Agreed(reached.read.read.clone()),
-            _ if let Some(open) = self.definitions.open_read(reader) => {
-                ReaderRead::Refused(Self::open_struct(reader, open))
-            }
-            _ if reads.reads_function() => {
-                let function = WrittenRefusal::Read(ReadRefusal::Function);
-                ReaderRead::Refused(problems.unkept(function, None))
-            }
-            _ => ReaderRead::Refused(problems.differing_reads(&reads.shown(self.typed))),
-        }
-    }
-
-    fn open_struct(reader: &FieldReader, read: Span) -> Diagnostic {
-        let problems = InferredBoundProblems::new(&reader.field, read);
-        problems.unkept(WrittenRefusal::Read(ReadRefusal::OpenStruct), None)
-    }
-}
-
 impl ReadTally {
     fn new(settled: FxHashMap<Span, SettledRead>) -> Self {
         Self {
@@ -244,6 +159,7 @@ impl ReadTally {
             pinned: FxHashMap::default(),
             waiting_reads: FxHashSet::default(),
             agreed: FxHashMap::default(),
+            may_settle: true,
             verdicts: SettlementVerdicts::default(),
         }
     }
@@ -260,7 +176,11 @@ impl ReadTally {
                 self.waiting_reads.extend(spans);
                 self.verdicts.wait(refusal)
             }
-            ReaderRead::Refused(refusal) => self.verdicts.refuse(spans, refusal),
+            ReaderRead::RefusedWhileOpen(refusal) => self.verdicts.refuse(spans, refusal),
+            ReaderRead::Refused(refusal) => {
+                self.may_settle = false;
+                self.verdicts.refuse(spans, refusal)
+            }
         }
     }
 
@@ -275,8 +195,7 @@ impl ReadTally {
                 .into_iter()
                 .map(|(span, read)| (span, SettledRead::Read(read))),
         );
-        let refused = self.verdicts.failure_kind() == Some(FailureKind::Refused);
-        if !refused && self.settled.len() > known {
+        if self.may_settle && self.settled.len() > known {
             OpenReadOutcome::Settled(self.settled)
         } else {
             OpenReadOutcome::Unsettled(self.verdicts)

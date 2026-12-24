@@ -50,7 +50,9 @@ impl SettlementVerdicts {
         match self.failure_kind()? {
             FailureKind::Refused => {
                 let refusals = self.refused.into_iter().map(|(_, refusal)| refusal);
-                Some(SettlementFailure::Refused(refusals.collect()))
+                Some(SettlementFailure::Refused(
+                    Diagnostics::from_iter(refusals).distinct(),
+                ))
             }
             FailureKind::Waiting => Some(SettlementFailure::Waiting(self.waiting)),
         }

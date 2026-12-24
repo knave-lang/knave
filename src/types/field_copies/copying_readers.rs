@@ -55,10 +55,12 @@ impl<'r> CopyingReaders<'r> {
                 pinned: is_pinned(reader),
             })
             .collect();
-        let open_reads = Self::open_reads(&surveyed);
+        let open_reads = Self::spans(surveyed.iter().filter(|found| found.is_open()));
         let blocked = Self::blocked(&surveyed, &open_reads);
-        let starts = Self::differing(&surveyed)
+        let differing: Vec<&SurveyedReader> = Self::differing(&surveyed)
             .chain(Self::disagreeing(&surveyed))
+            .collect();
+        let starts = (differing.iter())
             .map(|start| start.reader.binding)
             .collect();
         let spread = ReaderSpread::of(self.report, readers, &self.groups);
@@ -68,6 +70,7 @@ impl<'r> CopyingReaders<'r> {
             copying,
             withheld,
             open_reads,
+            differing_reads: Self::spans(differing.into_iter()),
         }
     }
 
@@ -81,9 +84,9 @@ impl<'r> CopyingReaders<'r> {
         read.collect()
     }
 
-    fn open_reads(surveyed: &[SurveyedReader]) -> FxHashSet<Span> {
-        let open = surveyed.iter().filter(|found| found.is_open());
-        open.flat_map(|found| found.reader.inferred_at.spans())
+    fn spans<'s>(found: impl Iterator<Item = &'s SurveyedReader<'s>>) -> FxHashSet<Span> {
+        found
+            .flat_map(|found| found.reader.inferred_at.spans())
             .collect()
     }
 

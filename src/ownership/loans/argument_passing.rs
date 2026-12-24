@@ -20,7 +20,6 @@ pub struct PassedArgument {
     place: Option<LoanPlace>,
     span: Span,
     held: PlaceHoldings,
-    copied_references: usize,
 }
 
 pub struct Lends {
@@ -36,8 +35,6 @@ pub struct Moves;
 pub struct Holds;
 
 pub struct Copies;
-
-pub struct CopiesBorrows;
 
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
@@ -72,7 +69,6 @@ impl dyn Passing {
             Borrow::Deref(references) => {
                 <dyn Passing>::dereferenced(&argument.value.ty, references, rules)
             }
-            Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
             _ => <dyn Passing>::unadjusted(argument, rules),
         }
@@ -115,20 +111,9 @@ impl dyn Passing {
             _ => ty,
         });
         if rules.borrow_holding_types().include(copied) {
-            &CopiesBorrows
+            &Holds
         } else {
             &Copies
-        }
-    }
-
-    fn collapsed(argument: &TypedArgument) -> &'static dyn Passing {
-        if argument
-            .layers_collapsed_onto_a_shared_reference()
-            .is_some()
-        {
-            &CopiesBorrows
-        } else {
-            &Holds
         }
     }
 
@@ -158,21 +143,27 @@ impl dyn Passing {
 }
 
 impl PassedArgument {
-    pub fn new(argument: &TypedArgument, held: PlaceHoldings) -> Self {
+    pub fn new(argument: &TypedArgument, layers_taken_off: usize, held: PlaceHoldings) -> Self {
         Self {
             place: LoanPlace::of(&argument.value),
             span: argument.value.span,
-            held,
-            copied_references: Self::copied_references(argument),
+            held: Self::behind(&argument.value.ty, layers_taken_off, held),
         }
     }
 
-    fn copied_references(argument: &TypedArgument) -> usize {
-        match argument.borrow {
-            Borrow::Deref(references) => references,
-            _ => argument
-                .layers_collapsed_onto_a_shared_reference()
-                .unwrap_or_default(),
+    fn behind(passed: &Type, layers: usize, held: PlaceHoldings) -> PlaceHoldings {
+        if layers == 0 {
+            return held;
+        }
+        let reference = PlaceHoldings::from(held.reference());
+        let (landed, reached) = (0..layers).fold((passed, reference), |(ty, held), _| match ty {
+            Type::Ref(_, referent) => (&**referent, held.referent(ReferenceKind::Shared)),
+            Type::Mut(_, referent) => (&**referent, held.referent(ReferenceKind::Mutable)),
+            _ => (ty, held),
+        });
+        match landed {
+            Type::Mut(..) => reached.reference().into(),
+            _ => reached.read().into(),
         }
     }
 }
@@ -222,20 +213,6 @@ impl Passing for Copies {
     }
 }
 
-impl Passing for CopiesBorrows {
-    fn takes_the_place(&self) -> bool {
-        false
-    }
-
-    fn pass(&self, argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
-        let references = 0..argument.copied_references;
-        let copied = references.fold(argument.held, |held, _| {
-            held.referent(ReferenceKind::Shared)
-        });
-        PassedHoldings::kept(copied.read())
-    }
-}
-
 impl Passing for Holds {
     fn takes_the_place(&self) -> bool {
         false
@@ -252,10 +229,12 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::SlotMove;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
+    use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
@@ -277,6 +256,17 @@ mod tests {
     }
 
     impl PassingFixture {
+        const OUTER: LoanId = LoanId::new(0);
+        const INNER: LoanId = LoanId::new(1);
+
+        fn loans_behind_one_layer(passed: &Type) -> Vec<LoanId> {
+            let held = Holdings::from(Self::INNER)
+                .moved(&SlotMove::INTO_A_REFERENCE.into())
+                .merged(Holdings::from(Self::OUTER));
+            let behind = PassedArgument::behind(passed, 1, held.into()).read();
+            behind.loans().map(|(_, loan)| loan).collect()
+        }
+
         fn binding_of(argument: &TypedArgument) -> BindingId {
             match argument.value.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(binding)) => binding,
@@ -322,7 +312,7 @@ mod tests {
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
-            let passed = passing.pass(PassedArgument::new(&argument, held.into()), &mut lender);
+            let passed = passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender);
             passed.received().values().next().is_some()
         }
 
@@ -339,7 +329,7 @@ mod tests {
             let passed = {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
-                passing.pass(PassedArgument::new(&argument, held.into()), &mut lender)
+                passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender)
             };
             let names = LoanNames::new(&self.source.program().bindings, &self.sources);
             let accesses = graph
@@ -366,6 +356,24 @@ mod tests {
                 passes_its_own_holdings: passed.received().values().next().is_some(),
             }
         }
+    }
+
+    #[test]
+    fn a_layer_taken_off_leaves_the_loans_of_the_outer_shared_reference() {
+        let twice = Type::shared(Type::shared(Type::unit()));
+        assert_eq!(
+            PassingFixture::loans_behind_one_layer(&twice),
+            [PassingFixture::INNER]
+        );
+    }
+
+    #[test]
+    fn a_layer_taken_off_a_mut_borrow_keeps_the_loans_of_the_outer_reference() {
+        let changing = Type::shared(Type::mutable(Type::unit()));
+        assert_eq!(
+            PassingFixture::loans_behind_one_layer(&changing),
+            [PassingFixture::OUTER, PassingFixture::INNER]
+        );
     }
 
     #[test]

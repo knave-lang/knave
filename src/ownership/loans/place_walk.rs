@@ -28,6 +28,10 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
                     held: self.field(walked.held, place, (owner, label)),
                 }
             }
+            TypedExprKind::Deref(reference) => {
+                let coerced = self.walk.rules().kept_borrows().layers_coerced_away(place);
+                self.referent(reference, 1 + coerced, at)
+            }
             _ => {
                 let walked = self.walk.expr(place, at);
                 WalkedPlace {
@@ -35,6 +39,20 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
                     held: PlaceHoldings::from(walked.held),
                 }
             }
+        }
+    }
+
+    pub fn referent(
+        &mut self,
+        reference: &'w TypedExpr,
+        layers: usize,
+        at: PointId,
+    ) -> WalkedPlace {
+        let walked = self.walk(reference, at);
+        let crossed = (self.walk.rules().fields()).stored_references_within(reference, layers);
+        WalkedPlace {
+            end: walked.end,
+            held: (crossed.into_iter()).fold(walked.held.dereferenced(), PlaceHoldings::referent),
         }
     }
 

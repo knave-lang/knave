@@ -2,7 +2,7 @@ use super::holdings::Holdings;
 use super::loan_rules::LoanRules;
 use crate::core::ArgumentArrangement;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
-use crate::types::{Type, TypedExpr};
+use crate::types::{Type, TypedExpr, TypedExprKind};
 
 pub struct OutlivedBorrows<'r> {
     rules: &'r LoanRules<'r>,
@@ -13,14 +13,39 @@ impl<'r> OutlivedBorrows<'r> {
         Self { rules }
     }
 
-    pub fn links_given_by(&self, callee: &TypedExpr) -> SlotLinks {
-        match &callee.ty {
-            Type::Function(_, _, result)
-                if self.nests_a_borrow(result) && !self.only_arranges_arguments(callee) =>
-            {
-                self.links_in(result)
-            }
-            _ => SlotMove::STAY.into(),
+    pub fn kept_in(&self, expr: &TypedExpr, held: Holdings) -> Holdings {
+        match self.type_given_by_a_call(expr) {
+            Some(given) => self.kept_as(given, held),
+            None => held,
+        }
+    }
+
+    fn type_given_by_a_call<'e>(&self, expr: &'e TypedExpr) -> Option<&'e Type> {
+        match &expr.kind {
+            TypedExprKind::Call(callee, _) => self.type_given_by(callee),
+            TypedExprKind::Try { .. } => Some(&expr.ty),
+            TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => None,
+        }
+    }
+
+    fn type_given_by<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
+        match (&callee.kind, &callee.ty) {
+            (TypedExprKind::Fn(_), _) => None,
+            (_, Type::Function(_, _, result)) => (self.nests_a_borrow(result)
+                && !self.only_arranges_arguments(callee))
+            .then_some(result),
+            _ => None,
         }
     }
 

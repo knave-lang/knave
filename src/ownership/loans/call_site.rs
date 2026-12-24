@@ -63,10 +63,11 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn parameter(&self, position: usize) -> Option<&'c Type> {
-        match &self.callee.ty {
-            Type::Function(_, parameters, _) => parameters.get(position),
-            _ => None,
+        PassedCall {
+            callee: self.callee,
+            arguments: self.arguments,
         }
+        .parameter(position)
     }
 
     pub fn result_holdings(

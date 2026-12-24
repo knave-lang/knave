@@ -22,6 +22,18 @@ impl TypedArgument {
         matches!(layer, Type::Ref(..)).then_some(levels)
     }
 
+    pub fn layers_taken_off_for(&self, parameter: Option<&Type>) -> usize {
+        match self.borrow {
+            Borrow::Deref(layers) | Borrow::Collapse(layers) => layers,
+            _ => parameter
+                .filter(|parameter| parameter.is_reference())
+                .map_or(0, |parameter| {
+                    (self.value.ty.depth_of_references_and_muts())
+                        .saturating_sub(parameter.depth_of_references_and_muts())
+                }),
+        }
+    }
+
     pub fn lends_field_place_to(&self, mode: Option<ParamMode>) -> bool {
         mode == Some(ParamMode::Mut) && self.lends_its_place() && self.passes_field_place()
     }
@@ -89,6 +101,14 @@ mod tests {
                 borrow,
             }
             .layers_collapsed_onto_a_shared_reference()
+        }
+
+        fn layers_taken_off(borrow: Borrow, parameter: Option<&Type>) -> usize {
+            TypedArgument {
+                value: Self::literal(Type::shared(Type::shared(Type::bool()))),
+                borrow,
+            }
+            .layers_taken_off_for(parameter)
         }
 
         fn literal(ty: Type) -> TypedExpr {
@@ -219,6 +239,27 @@ mod tests {
     fn a_collapse_onto_a_mutable_reference_strips_nothing() {
         let mutable_text = Type::shared(Type::mutable(Type::str_ref()));
         assert_eq!(ArgumentFixture::collapsed(mutable_text, 1), None);
+    }
+
+    #[test]
+    fn a_reference_parameter_takes_off_the_references_that_it_does_not_name() {
+        let borrowed = Type::shared(Type::bool());
+        let twice = Type::shared(borrowed.clone());
+        let value = Type::bool();
+        let as_written = |parameter| ArgumentFixture::layers_taken_off(Borrow::None, parameter);
+        assert_eq!(as_written(Some(&borrowed)), 1);
+        assert_eq!(as_written(Some(&twice)), 0);
+        assert_eq!(as_written(Some(&value)), 0);
+        assert_eq!(as_written(None), 0);
+    }
+
+    #[test]
+    fn a_written_dereference_takes_off_its_own_layers() {
+        let borrowed = Type::shared(Type::bool());
+        for borrow in [Borrow::Deref(2), Borrow::Collapse(2)] {
+            let taken_off = ArgumentFixture::layers_taken_off(borrow, Some(&borrowed));
+            assert_eq!(taken_off, 2, "{borrow:?}");
+        }
     }
 
     #[test]

@@ -17,14 +17,13 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::lost_borrows::LostBorrows;
 use super::match_walk::MatchWalk;
+use super::outlived_borrows::OutlivedBorrows;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
-use crate::ownership::loan_slots::{
-    ElidedLifetimes, Signature, SignatureLinks, SlotLinks, SlotMove,
-};
+use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
 use crate::source::Span;
 use crate::types::{
     PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -83,10 +82,14 @@ impl<'w> BodyWalk<'w> {
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
-            TypedExprKind::Borrow(kind, inner) => self.borrowed(*kind, inner, at),
+            TypedExprKind::Borrow(kind, inner) => self.borrowed((*kind, &expr.ty), inner, at),
             TypedExprKind::Deref(reference) => self.dereferenced(reference, at),
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.field_read(expr, at),
-            _ => self.computed(expr, at),
+            _ => {
+                let computed = self.computed(expr, at);
+                let held = OutlivedBorrows::new(self.rules).kept_in(expr, computed.held);
+                Walked::holding(computed.end, held)
+            }
         }
     }
 
@@ -122,11 +125,16 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
+    fn borrowed(
+        &mut self,
+        (kind, borrow): (ReferenceKind, &Type),
+        inner: &'w TypedExpr,
+        at: PointId,
+    ) -> Walked {
         let read = PlaceWalk::new(self).walk(inner, at);
         let held = Walked::holding(
             read.end,
-            if self.rules.borrow_holding_types().is_a_view(&inner.ty) {
+            if self.is_read_as_a_borrow(inner, borrow) {
                 read.held.reference()
             } else {
                 read.held.borrowed()
@@ -141,9 +149,13 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
+    fn is_read_as_a_borrow(&self, inner: &TypedExpr, borrow: &Type) -> bool {
+        inner.ty == *borrow || self.rules.borrow_holding_types().is_a_view(&inner.ty)
+    }
+
     fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.expr(reference, at);
-        Walked::holding(read.end, read.held.moved(&SlotMove::TO_THE_REFERENT.into()))
+        let referent = PlaceWalk::new(self).referent(reference, 1, at);
+        Walked::holding(referent.end, referent.held.read())
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

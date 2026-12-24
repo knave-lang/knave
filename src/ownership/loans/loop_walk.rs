@@ -1,6 +1,6 @@
-use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::fitted_passing::FittedPassing;
 use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -48,9 +48,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passings = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
+            .map(|(argument, parameter)| FittedPassing::new(argument, Some(&parameter.ty), rules))
             .collect();
-        let values = ArgumentValues::new(arguments, passings);
+        let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, at);
         let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();

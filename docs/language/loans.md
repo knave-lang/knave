@@ -65,7 +65,13 @@ The same holds for each of these borrows:
 - a borrow held by a binder of a `loop` or by a parameter of a function called where it is written
 - a borrow inside a value that a call takes or returns: with `(local g (vec (ref p)))`, a pattern on `(at g 0)` keeps lending both halves of `p`, and `(second (at g 0))` lends only the second
 
-A template that only arranges its arguments, as the one of `pair` does, is not such a call.
+A template that only arranges its arguments, as the one of `pair` does, is not such a call. `try` is one, because Rust's `?` calls a function.
+
+A borrow into a dereferenced value borrows through the reference, so it keeps what the reference lends: `(ref (second (deref (at v 0))))` keeps lending `v` and both halves of the item, and `(second (deref (at v 0)))` lends only the second.
+
+A call that takes one reference and is passed a reference to a reference reads through the outer one, so with `(local q (ref p))`, `(clone (ref q))` lends the two halves of `p` apart, as `(clone q)` does.
+
+A pattern on such a `clone` of a borrow that no local holds, as `(clone (ref (ref p)))`, keeps every loan that the borrow holds, because the emitted Rust can copy the inner reference there.
 
 ## Parts through a passed function
 

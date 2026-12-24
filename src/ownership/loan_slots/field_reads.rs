@@ -58,6 +58,17 @@ impl<'p> FieldReads<'p> {
         crossed
     }
 
+    pub fn stored_references_within(
+        &self,
+        reference: &TypedExpr,
+        layers: usize,
+    ) -> Vec<ReferenceKind> {
+        let mut stored = self.stored_references(reference);
+        let added = reference.ty.depth_of_references_and_muts() - stored.len();
+        stored.truncate(layers.saturating_sub(added));
+        stored
+    }
+
     fn stores_a_mut(&self, place: &TypedExpr) -> bool {
         match &place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {

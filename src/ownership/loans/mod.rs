@@ -21,6 +21,7 @@ mod conflict_wording;
 mod control_flow_graph;
 mod escaping_loans;
 mod expression_walk;
+mod fitted_passing;
 mod held_value;
 mod holders_by_loan;
 mod holdings;

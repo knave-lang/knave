@@ -1,7 +1,7 @@
 use super::every_borrow_kept::EveryBorrowKept;
 use super::loan_slots::WantedSlots;
 use super::loans::{BodyWalk, LoanRules, PassedFlows};
-use super::result_source::ResultSource;
+use super::result_source::{KeptArgument, ResultSource};
 use super::result_ties::ResultTies;
 use crate::core::EarlyDrops;
 use crate::types::{PassedCall, TypedExpr, TypedProgram};
@@ -32,12 +32,17 @@ impl<'p> CallResultSources<'p> {
             .enumerate()
             .filter_map(|(position, argument)| {
                 let tie = ties.tie_at(position)?;
-                let passed = match &flows {
+                let wanted = match &flows {
                     Some(flows) => wanted.reaching(&flows.links(position)),
                     None => wanted.reaching(&self.rules.ties().links(call.callee, position)),
                 };
-                let kept = (argument, passed);
-                (!kept.1.is_empty()).then(|| ResultSource::kept_by_call(tie, kept, self.program))
+                let kept = KeptArgument {
+                    argument,
+                    parameter: call.parameter(position),
+                    wanted,
+                };
+                (!kept.wanted.is_empty())
+                    .then(|| ResultSource::kept_by_call(tie, kept, self.program))
             })
             .collect();
         Some(sources)
@@ -53,7 +58,11 @@ impl<'p> CallResultSources<'p> {
             (call.arguments.iter().enumerate())
                 .filter(|(position, _)| drops.include_temporaries_of(*position))
                 .filter_map(|(position, argument)| {
-                    let kept = (argument, WantedSlots::all());
+                    let kept = KeptArgument {
+                        argument,
+                        parameter: call.parameter(position),
+                        wanted: WantedSlots::all(),
+                    };
                     let tie = ties?.tie_at(position)?;
                     Some(ResultSource::kept_by_call(tie, kept, self.program))
                 })

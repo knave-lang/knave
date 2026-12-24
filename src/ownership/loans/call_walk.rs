@@ -1,10 +1,9 @@
-use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::lost_borrows::LostBorrows;
-use super::outlived_borrows::OutlivedBorrows;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
@@ -31,15 +30,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             flows.captured(&mut self.walk.builder().lender(called.end))
         });
         let held = kept.merged(captured).merged(lost);
-        Walked::holding(called.end, self.with_outlived_borrows(held))
-    }
-
-    fn with_outlived_borrows(&self, held: Holdings) -> Holdings {
-        if held.is_empty() {
-            return held;
-        }
-        let outlived = OutlivedBorrows::new(self.walk.rules());
-        held.moved(&outlived.links_given_by(self.site.callee()))
+        Walked::holding(called.end, held)
     }
 
     fn lost_borrow(&self, called: &Holdings, flows: Option<&PassedFlows<'_>>) -> Holdings {
@@ -67,10 +58,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             .iter()
             .enumerate()
             .map(|(position, argument)| {
-                <dyn Passing>::of(argument, self.site.parameter(position), rules)
+                FittedPassing::new(argument, self.site.parameter(position), rules)
             })
             .collect();
-        let values = ArgumentValues::new(self.site.arguments(), passings);
+        let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));

@@ -24,6 +24,10 @@ impl PlaceHoldings {
         self.linked(|links| links.with(added))
     }
 
+    pub fn dereferenced(self) -> Self {
+        self.linked(PlaceLinks::dereferenced)
+    }
+
     fn linked(self, link: impl FnOnce(PlaceLinks) -> PlaceLinks) -> Self {
         if self.is_empty() {
             return self;

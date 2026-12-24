@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_into_a_dereferenced_local_leaves_the_other_borrow_free.knv
+---
+bcb

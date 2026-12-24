@@ -662,6 +662,9 @@ mod tests {
             (def longer
               (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
                 (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (defn closure-under-owned-value ()
+              (local n (len ((fn (w) w) (ref (announced \"a\")))))
+              n)
             (defn template-under-owned-value ()
               (local n (len (longer (as-str (announced \"a\")) \"b\")))
               n)
@@ -1188,6 +1191,14 @@ mod tests {
     #[test]
     fn keeps_a_temporary_of_a_statement_whose_value_ends_with_it() {
         assert_eq!(LiftFixture::new().lifted_statement("as-str-argument"), 0);
+    }
+
+    #[test]
+    fn lifts_a_temporary_of_a_called_closure_in_a_statement() {
+        assert_eq!(
+            LiftFixture::new().lifted_statement("closure-under-owned-value"),
+            1
+        );
     }
 
     #[test]

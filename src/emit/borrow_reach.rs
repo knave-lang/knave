@@ -219,7 +219,8 @@ mod tests {
             (defn pick (f text) text)
             (defstruct opened :file (ref file) :count int)
             (def fill! (rust \"{0}.file = {1}\"
-              (where ('a) (fn ((mut opened) (ref 'a file)) unit))))";
+              (where ('a) (fn ((mut opened) (ref 'a file)) unit))))
+            (def recount! (rust \"{0}.count = 2\" (fn ((mut opened)) unit)))";
 
         fn new(block: &str) -> Self {
             Self {
@@ -324,6 +325,7 @@ mod tests {
                 "((fn (h) (println (size h))) g) \"s\"",
                 "(match (size g) (1 \"s\") (_ \"t\"))",
                 "(loop (i 0) (if (< i (size g)) (recur (+ i 1)) \"s\"))",
+                "(local o (->opened :file g :count 1)) (recount! o) \"s\"",
             ],
             false,
         );

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, Literal, Pattern};
+use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::arm_coverage::ArmCoverage;
@@ -8,7 +8,6 @@ use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     MatchJudging, PatternLowering, SmallCopies, TypeArguments, VariantOwners,
 };
-use crate::types::open_literals::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedPattern};
 
@@ -18,15 +17,7 @@ impl PatternLowering for TypeChecker {
         pattern: &Pattern,
         matched: &Type,
     ) -> Result<TypedPattern, Diagnostic> {
-        let lowered = self
-            .pattern_typing()
-            .lower_pattern(pattern, matched, None)?;
-        for (literal, ty) in lowered.literals() {
-            if let Literal::Number(number) = literal {
-                (self.generics.literals_mut()).record_number(ty, LiteralKind::of(number.value()));
-            }
-        }
-        Ok(lowered)
+        self.pattern_typing().lower_pattern(pattern, matched, None)
     }
 }
 

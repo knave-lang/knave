@@ -1,7 +1,0 @@
-(defn first-size (xs)
-  (println (at xs 0))
-  3)
-
-(defn main ()
-  (println (the u8 (first-size (vec "a"))))
-  (println (the u16 (first-size (vec "b")))))

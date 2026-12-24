@@ -1,8 +1,0 @@
-(defn keep (x) x)
-
-(defn total (x) (+ (keep x) 1))
-
-(defn main ()
-  (println (keep "text"))
-  (println (total (the u8 5)))
-  (println (total (the u16 7))))

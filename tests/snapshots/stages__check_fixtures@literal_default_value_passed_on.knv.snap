@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                                      ^^^^^ expected `i16`, found `int`
   |
   = note: `x` defaulted to `int`, because `raise` is called with `int` and passed as a value with `i16`
-  = help: give `raise` one parameter type with a `type` signature, such as `(type raise (fn (int) int))`, and pass that type at every call
+  = help: give `raise` one parameter type with a `type` signature, and pass that type at every use
   = note: run `knave doc L0401` for an explanation

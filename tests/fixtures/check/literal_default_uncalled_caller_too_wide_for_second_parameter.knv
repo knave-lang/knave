@@ -1,9 +1,0 @@
-(defn total (label x)
-  (println label)
-  (+ x 1))
-
-(defn relay (x) (+ 300 (total "sum" x)))
-
-(defn main ()
-  (println (total "short" (the u8 7)))
-  (println (total "long" (the u16 5))))

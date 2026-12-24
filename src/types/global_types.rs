@@ -26,9 +26,6 @@ impl<'a> GlobalTypes<'a> {
         if let Some(expected) = self.environment.component.expected_if_member(binding) {
             return expected.clone();
         }
-        if let Some(open) = self.environment.mode.open_scheme_of(binding) {
-            return self.instantiation.instantiate_open(open);
-        }
         match self.environment.schemes.scheme(binding) {
             Some(scheme) => self.instantiation.instantiate(scheme),
             None => self.unknown_type(binding),
@@ -97,7 +94,7 @@ mod tests {
 
         fn global_type(&mut self) -> Type {
             let implied = &self.environment.implied_bounds;
-            let instantiation = Instantiation::new(&mut self.generics, implied, &mut self.unifier);
+            let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
             GlobalTypes::new(&self.environment, &self.bindings, instantiation).of(self.global)
         }
     }

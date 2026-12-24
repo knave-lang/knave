@@ -2,11 +2,10 @@ use super::generalization_rules::GeneralizationRules;
 use crate::source::Span;
 use crate::types::declarations::GenericDeclarations;
 use crate::types::generic_registry::GenericRegistry;
-use crate::types::open_literals::LiteralKind;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{GenericParam, Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
-use crate::types::unifier::Unifier;
+use crate::types::unifier::{LiteralKind, Unifier};
 
 pub(in crate::types) struct Generalization<'a> {
     unifier: &'a mut Unifier,
@@ -77,7 +76,7 @@ impl<'a> Generalization<'a> {
         let param =
             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
         if let Some(literal) = literal {
-            self.generics.literals_mut().mark(param.id, literal);
+            self.generics.mark_literal(param.id, literal);
         }
         Some(param)
     }
@@ -92,7 +91,7 @@ mod tests {
     use crate::types::Type;
     use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::literal_parameters::LiteralParameters;
-    use crate::types::open_literals::LiteralKind;
+    use crate::types::unifier::LiteralKind;
 
     #[test]
     fn each_open_variable_becomes_the_next_named_generic() {

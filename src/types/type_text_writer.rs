@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::bound_arguments::BoundArguments;
 use super::checker::TypeChecker;
 use super::inferred_text::InferredText;
 use super::passing::ParameterNames;
@@ -52,17 +51,19 @@ impl TypeTextWriter {
             .map(|var| OpenVariable::of(checker, var))
             .collect();
         let mut names = self.free_names();
-        let mut params: Vec<GenericParam> = open
+        let params: Vec<GenericParam> = open
             .into_iter()
             .map(|variable| {
                 let name = names.next().expect("parameter names never run out");
                 variable.generalize(checker, &name)
             })
             .collect();
-        BoundArguments::new(&checker.unifier).resolve(&mut params);
         Scheme {
             lifetimes: Vec::new(),
-            params,
+            params: params
+                .into_iter()
+                .map(|param| Self::with_named_bounds(checker, param))
+                .collect(),
             body: checker.unifier.resolve(operand),
         }
     }
@@ -105,6 +106,16 @@ impl TypeTextWriter {
         (0..)
             .map(ParameterNames::at)
             .filter(|name| !self.enclosing_names.contains(name))
+    }
+
+    fn with_named_bounds(checker: &TypeChecker, mut param: GenericParam) -> GenericParam {
+        for bound in &mut param.bounds {
+            bound.argument = bound
+                .argument
+                .as_ref()
+                .map(|argument| checker.unifier.resolve(argument));
+        }
+        param
     }
 }
 

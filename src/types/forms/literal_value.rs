@@ -1,11 +1,12 @@
 use super::{ExpressionForm, LiteralUnknowns};
 use crate::core::{Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
+use crate::reader::NumberValue;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::open_literals::LiteralKind;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct LiteralValue<'e> {
     literal: &'e Literal,
@@ -21,7 +22,10 @@ impl<'e> LiteralValue<'e> {
         match self.literal {
             Literal::String(_) => Type::str_ref(),
             Literal::Bool(_) => Type::Primitive(PrimitiveType::Bool),
-            Literal::Number(number) => context.fresh_literal(LiteralKind::of(number.value())),
+            Literal::Number(number) => match number.value() {
+                NumberValue::Integer(_) => context.fresh_literal(LiteralKind::Integer),
+                NumberValue::Float(_) => context.fresh_literal(LiteralKind::Float),
+            },
         }
     }
 }
@@ -49,8 +53,8 @@ mod tests {
     use crate::reader::{Number, NumberValue};
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpressionForm, LiteralUnknowns};
-    use crate::types::open_literals::LiteralKind;
     use crate::types::ty::Type;
+    use crate::types::unifier::LiteralKind;
 
     #[derive(Default)]
     struct LiteralFixture {

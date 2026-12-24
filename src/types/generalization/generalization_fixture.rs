@@ -9,12 +9,11 @@ use crate::source::{SourceId, Span};
 use crate::types::declarations::DeclarationsFixture;
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::literal_parameters::LiteralParameters;
-use crate::types::open_literals::LiteralKind;
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
-use crate::types::unifier::Unifier;
+use crate::types::unifier::{LiteralKind, Unifier};
 use crate::types::variable_linking::VariableLinking;
 use crate::types::{ClosureFacts, ClosureKind};
 
@@ -84,7 +83,7 @@ impl GeneralizationFixture {
 
     pub(in crate::types) fn literal_of(&self, var: TypeVar) -> Option<LiteralKind> {
         self.generic_of(var)
-            .and_then(|param| self.generics.literals().kind_of(param.id))
+            .and_then(|param| self.generics.literal(param.id))
     }
 
     pub(in crate::types) fn variables(&self) -> TypeVariables<'_> {

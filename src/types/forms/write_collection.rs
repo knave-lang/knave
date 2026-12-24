@@ -55,9 +55,8 @@ mod tests {
         CollectionLookups, OpenUnknowns, PlainTypeDisplays, ReferentCollections, TypeUnification,
         UnknownResolution, Unknowns, VectorShapes,
     };
-    use crate::types::open_literals::LiteralKind;
     use crate::types::ty::{Type, TypeVar};
-    use crate::types::unifier::UnifyError;
+    use crate::types::unifier::{LiteralKind, UnifyError};
 
     struct CollectionFixture {
         collections: CollectionFixtures,

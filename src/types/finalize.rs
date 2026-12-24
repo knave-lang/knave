@@ -1,11 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::admissible::Admissible;
-use super::bound_arguments::BoundArguments;
 use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
-use super::open_literals::LiteralKind;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
@@ -14,6 +12,7 @@ use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use super::unifier::LiteralKind;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
@@ -94,8 +93,6 @@ impl<'c> Finalizer<'c> {
         order: impl Iterator<Item = BindingId>,
         definitions: &mut FxHashMap<BindingId, TypedDefinition>,
     ) {
-        let literals = self.checker.generics.literals_mut();
-        literals.settle_open_uses(&self.checker.unifier);
         for binding in order {
             if let Some(definition) = definitions.get_mut(&binding) {
                 self.definition(definition);
@@ -113,7 +110,6 @@ impl<'c> Finalizer<'c> {
             &mut definition.scheme.body,
             OpenSite::Elsewhere(definition.span),
         );
-        BoundArguments::new(&self.checker.unifier).resolve(&mut definition.scheme.params);
         let closures = self.recorded.take_closure_types(definition.binding);
         self.checker.records.closure_types.extend(closures);
         if self.checker.records.holds_infer_forms {
@@ -278,9 +274,7 @@ impl<'c> Finalizer<'c> {
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
                 self.checker.reports.diagnostics.push(diagnostic);
             }
-            Type::Generic(generic)
-                if self.checker.generics.literals().kind_of(*generic).is_none() =>
-            {
+            Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
                 self.check_generic_literal(number, *generic, span);
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

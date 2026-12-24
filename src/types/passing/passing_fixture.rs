@@ -20,7 +20,6 @@ use crate::types::declarations::DeclarationsFixture;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::group_depths::GroupDepths;
 use crate::types::locals::Locals;
-use crate::types::open_literals::LiteralKind;
 use crate::types::pattern_typing::PatternTyping;
 use crate::types::pending::PendingBorrow;
 use crate::types::place_types::PlaceTypes;
@@ -30,7 +29,7 @@ use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
-use crate::types::unifier::Unifier;
+use crate::types::unifier::{LiteralKind, Unifier};
 use crate::types::variant_candidates::VariantCandidates;
 use crate::types::written_argument::WrittenArgument;
 

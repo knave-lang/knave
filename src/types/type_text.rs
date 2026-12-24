@@ -3,7 +3,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::inferred_text::InferredText;
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
+use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 use crate::core::{BindingId, Literal};
 
 #[derive(Clone, Debug, Default)]
@@ -17,12 +17,8 @@ impl TypeTexts {
         self.operands.insert(definition, operands);
     }
 
-    pub(super) fn value_and_operands_of<'a>(
-        &'a self,
-        definition: &'a TypedDefinition,
-    ) -> impl Iterator<Item = &'a TypedExpr> {
-        let operands = self.operands.get(&definition.binding);
-        std::iter::once(&definition.value).chain(operands.into_iter().flatten())
+    pub fn operands_of(&self, definition: BindingId) -> &[TypedExpr] {
+        self.operands.get(&definition).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn operands_mut(&mut self) -> impl Iterator<Item = &mut TypedExpr> {

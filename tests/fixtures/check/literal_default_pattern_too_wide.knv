@@ -1,6 +1,0 @@
-(defn size (x)
-  (match (+ x 1) (300 "big") (_ "small")))
-
-(defn main ()
-  (println (size (the u8 7)))
-  (println (size (the u16 5))))

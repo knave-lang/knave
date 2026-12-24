@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use crate::types::open_literals::LiteralGenerics;
+use super::literal_generics::LiteralGenerics;
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct UseTypes {
@@ -36,19 +36,13 @@ impl UseTypes {
         self
     }
 
-    pub(in crate::types) fn given_to_each(
+    fn given_to_each(
         &self,
         literals: &LiteralGenerics,
     ) -> impl Iterator<Item = (GenericId, Option<&Type>)> {
         (self.given.iter())
             .filter(|(param, _)| literals.contains(*param))
             .map(|(param, ty)| (*param, ty.as_ref()))
-    }
-
-    pub(in crate::types) fn param_given(&self, passed: &Type) -> Option<GenericId> {
-        (self.given.iter())
-            .find(|(_, ty)| ty.as_ref() == Some(passed))
-            .map(|(param, _)| *param)
     }
 
     pub(in crate::types) fn decided(&self, generic: GenericId) -> Option<&[Type]> {

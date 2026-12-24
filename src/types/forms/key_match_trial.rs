@@ -1,8 +1,8 @@
 use super::key_match::KeyMatch;
 use super::{LiteralKinds, UnificationTrials};
 use crate::source::Span;
-use crate::types::open_literals::LiteralKind;
 use crate::types::ty::Type;
+use crate::types::unifier::LiteralKind;
 
 pub(super) struct KeyMatchTrial<'c, C> {
     context: &'c C,

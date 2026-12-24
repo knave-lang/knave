@@ -1,9 +1,8 @@
 use super::form_fixtures::FormFixtures;
 use super::{
     BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
-    FunctionValues, GuidedChildTyping, IteratedArguments, MismatchReports, ParameterSharing,
-    PlaceReads, ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting,
-    UnknownResolution,
+    FunctionValues, GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads,
+    ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
 };
 use crate::core::{Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
@@ -126,16 +125,6 @@ impl IteratedArguments for ArgumentListFixture {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         Ok(value)
-    }
-}
-
-impl MismatchReports for ArgumentListFixture {
-    fn continue_after(&mut self, diagnostic: Diagnostic) -> Result<(), Diagnostic> {
-        Err(diagnostic)
-    }
-
-    fn result_after(&mut self, _arguments: &[Expr], result: Type) -> Type {
-        result
     }
 }
 

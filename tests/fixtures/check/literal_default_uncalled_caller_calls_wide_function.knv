@@ -1,9 +1,0 @@
-(defn total (x) (+ x 1))
-
-(defn shift (x) (+ x 300))
-
-(defn relay (x) (+ (total x) (shift x)))
-
-(defn main ()
-  (println (total (the u8 7)))
-  (println (total (the u16 5))))

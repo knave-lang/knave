@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::function_uses::UseTypes;
-use super::open_literals::LiteralGenerics;
+use super::function_uses::{LiteralGenerics, UseTypes};
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedProgram};
 use super::written_signatures::WrittenSignatures;
@@ -35,7 +34,7 @@ impl InstantiationTarget {
     fn of(definition: &TypedDefinition, typed: &TypedProgram, written: &WrittenSignatures) -> Self {
         let params = &definition.scheme.params;
         let literals = params.iter().filter_map(|param| {
-            let literal = typed.literal_generics.kind_of(param.id)?;
+            let literal = typed.literal_generics.get(&param.id)?;
             Some((param.id, literal.default_type()))
         });
         Self {
@@ -60,11 +59,6 @@ impl InstantiationTarget {
 
     pub(super) fn instantiated(&self, substitution: &FxHashMap<GenericId, Type>) -> Type {
         self.body.substitute(substitution)
-    }
-
-    pub(super) fn gives_literal_a_type_parameter(&self, actual: &Type) -> bool {
-        (self.types_given(actual).given_to_each(&self.literals))
-            .any(|(_, ty)| matches!(ty, Some(Type::Generic(_))))
     }
 
     pub(super) fn types_given(&self, actual: &Type) -> UseTypes {

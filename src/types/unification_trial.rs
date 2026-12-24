@@ -58,11 +58,10 @@ mod tests {
     use super::UnificationTrial;
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
-    use crate::types::open_literals::LiteralKind;
     use crate::types::projection::ProjectionTable;
     use crate::types::result_reopening::{DefaultedResult, ResultReopening};
     use crate::types::ty::Type;
-    use crate::types::unifier::Unifier;
+    use crate::types::unifier::{LiteralKind, Unifier};
 
     #[derive(Default)]
     struct TrialFixture {

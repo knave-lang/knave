@@ -4,13 +4,12 @@ use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::literal_defaults::LiteralDefaults;
-use super::open_literals::LiteralKind;
 use super::problems::{MismatchContext, TypeProblems};
 use super::result_reopening::ResultReopening;
 use super::spelled_apart::SpelledApart;
 use super::text_meet::TextMeet;
 use super::ty::{Type, TypeVar};
-use super::unifier::{Unifier, UnifyError};
+use super::unifier::{LiteralKind, Unifier, UnifyError};
 use super::view_coercion::ViewCoercion;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -21,7 +20,7 @@ pub(super) struct Unification<'a> {
     display: TypeDisplay<'a>,
     declarations: DeclaredTypes<'a>,
     enclosing: Option<Span>,
-    literal_defaults: Option<&'a LiteralDefaults>,
+    literal_defaults: &'a LiteralDefaults,
 }
 
 impl<'a> Unification<'a> {
@@ -35,7 +34,7 @@ impl<'a> Unification<'a> {
             display,
             declarations,
             enclosing: None,
-            literal_defaults: None,
+            literal_defaults: LiteralDefaults::none(),
         }
     }
 
@@ -46,7 +45,7 @@ impl<'a> Unification<'a> {
     ) -> Self {
         Self {
             enclosing,
-            literal_defaults: Some(literal_defaults),
+            literal_defaults,
             ..self
         }
     }
@@ -150,10 +149,7 @@ impl<'a> Unification<'a> {
         let expected = self.unifier.resolve(expectation.expected);
         let function = self.failed_defaulted_result(&expected, &self.unifier.resolve(found));
         let diagnostic = self.mismatch(expectation, found, span);
-        match self.literal_defaults {
-            Some(defaults) => defaults.explain_result_default(function, diagnostic),
-            None => diagnostic,
-        }
+        (self.literal_defaults).explain_result_default(function, diagnostic)
     }
 
     fn failed_defaulted_result(&self, expected: &Type, found: &Type) -> Option<BindingId> {
@@ -236,11 +232,9 @@ mod tests {
     use crate::types::display::TypeDisplay;
     use crate::types::expectation::Expectation;
     use crate::types::literal_defaults::LiteralDefaults;
-    use crate::types::open_literals::LiteralKind;
-    use crate::types::open_literals::OpenProgram;
     use crate::types::result_reopening::ResultReopening;
     use crate::types::typed::TypedDefinition;
-    use crate::types::unifier::Unifier;
+    use crate::types::unifier::{LiteralKind, Unifier};
     use crate::types::{
         DefinitionGraph, GenericId, GenericParam, InstantiationReport, Type, TypedProgram,
         TypedSource,
@@ -613,8 +607,7 @@ mod tests {
             let mut program = source.typed();
             let graph = DefinitionGraph::of(source.program());
             let report = InstantiationReport::of(source.program(), &graph, &program);
-            let open = OpenProgram::new(&report, &program);
-            let defaults = LiteralDefaults::of(open, open);
+            let defaults = LiteralDefaults::of(&report, &program);
             let types = program.declarations.take_types();
             Self {
                 program,

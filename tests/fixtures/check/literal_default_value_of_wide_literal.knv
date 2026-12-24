@@ -1,6 +1,0 @@
-(defn raise (x) (+ 300 x))
-
-(defn main ()
-  (local shorts (the (vec i16) (vec 3 7)))
-  (println (raise 5))
-  (println (count (map (iter shorts) raise))))

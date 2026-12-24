@@ -1,6 +1,0 @@
-(defn countdown (x)
-  (if (< x 1) x (countdown (- x 1))))
-
-(defn main ()
-  (println (countdown (the u8 5)))
-  (println (countdown (the u16 7))))

@@ -7,10 +7,9 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    CheckMode, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
-    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
-    LiteralDefaults, LiteralRule, MainResult, OpenProgram, ParameterBorrows, Pinning,
-    SignatureTrial, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
+    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
+    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -18,13 +17,10 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        CheckRuns::<Gate>::new(program, CheckMode::Program)
+        CheckRuns::<Gate>::new(program)
             .typed()
-            .and_then(Self::whole_program)
-    }
-
-    fn whole_program(typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        MainResult::check(typed).and_then(EndlessInstantiationCheck::check)
+            .and_then(MainResult::check)
+            .and_then(EndlessInstantiationCheck::check)
     }
 
     pub fn form_results(
@@ -37,8 +33,8 @@ impl ProgramChecker {
             &FxHashSet::default(),
             &InferredCopies::default(),
             &FxHashMap::default(),
-            LiteralRule::default(),
-            &CheckMode::Program,
+            LiteralDefaults::default(),
+            false,
         )
         .map_err(Self::errors_only)?;
         Ok(FormResults::of(&typed, printer))
@@ -50,139 +46,61 @@ impl ProgramChecker {
     }
 }
 
-#[derive(Clone, Default)]
-struct HeldErrors {
-    postponed: PostponedErrors,
-    part_moves: Diagnostics,
-}
-
-impl HeldErrors {
-    fn is_empty(&self) -> bool {
-        self.postponed.is_empty() && self.part_moves.is_empty()
-    }
-
-    fn confirmed_by(self, ownership: &mut OwnershipVerdict) -> Self {
-        let postponed = std::mem::take(&mut ownership.postponed);
-        Self {
-            postponed: self.postponed.confirmed_by(postponed),
-            part_moves: std::mem::take(&mut ownership.part_moves).into_all(),
-        }
-    }
-
-    fn joined_to_warnings(self, warnings: Diagnostics) -> Diagnostics {
-        let mut errors = self.postponed.joined_to(warnings);
-        errors.extend(self.part_moves);
-        errors
-    }
-
-    fn joined_to_errors(self, errors: Diagnostics) -> Diagnostics {
-        self.postponed.joined_to(errors)
-    }
-}
-
 struct CheckRuns<'a, Gate: OwnershipGate> {
     program: &'a Program,
     graph: DefinitionGraph<'a>,
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
-    held_errors: HeldErrors,
+    postponed: PostponedErrors,
+    part_moves: Diagnostics,
     pinning: Pinning,
-    mode: CheckMode,
-    literal_defaults: LiteralDefaults,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
+}
+
+#[derive(Clone, Default)]
+struct DefaultingRule {
+    literal_defaults: LiteralDefaults,
+    default_literal_parameters: bool,
 }
 
 struct CheckedProgram {
     program: TypedProgram,
     ownership: OwnershipVerdict,
     instantiations: InstantiationReport,
-    literals: LiteralRule,
-}
-
-impl CheckedProgram {
-    fn owned<Gate: OwnershipGate>(
-        mut typed: TypedProgram,
-        instantiations: InstantiationReport,
-        literals: LiteralRule,
-    ) -> Result<Self, Diagnostics> {
-        typed.ownership.single_instantiations =
-            Self::single_instantiations(&instantiations, &typed);
-        let ownership = Self::check_ownership::<Gate>(&mut typed)?;
-        Ok(Self {
-            program: typed,
-            ownership,
-            instantiations,
-            literals,
-        })
-    }
-
-    fn single_instantiations(
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-    ) -> SingleInstantiations {
-        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitution = definitions
-            .filter_map(|definition| report.one_type(definition.binding))
-            .flatten()
-            .collect();
-        SingleInstantiations::new(substitution)
-    }
-
-    fn check_ownership<Gate: OwnershipGate>(
-        typed: &mut TypedProgram,
-    ) -> Result<OwnershipVerdict, Diagnostics> {
-        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::verdict(typed) {
-            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => {
-                diagnostics.extend(verdict.postponed);
-                diagnostics.extend(verdict.part_moves.into_decided());
-            }
-            Err(ownership_errors) => diagnostics.extend(ownership_errors),
-        }
-        diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(diagnostics)
-    }
-
-    fn open_program(&self) -> OpenProgram<'_> {
-        OpenProgram::new(&self.instantiations, &self.program)
-    }
+    defaulting: DefaultingRule,
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program, mode: CheckMode) -> Self {
+    fn new(program: &'a Program) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
-            held_errors: HeldErrors::default(),
+            postponed: PostponedErrors::default(),
+            part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
-            mode,
-            literal_defaults: LiteralDefaults::default(),
             inferred_expressions: 0,
             gate: PhantomData,
         }
     }
 
-    fn typed(&mut self) -> Result<TypedProgram, Diagnostics> {
+    fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
         let mut typed = self.with_final_type_texts(last)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
-        self.without_held_errors(typed)
+        self.without_postponed_errors(typed)
     }
 
-    fn errors(mut self) -> Diagnostics {
-        (self.typed().and_then(ProgramChecker::whole_program).err()).unwrap_or_default()
-    }
-
-    fn without_held_errors(&mut self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        if self.held_errors.is_empty() {
+    fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        if self.postponed.is_empty() && self.part_moves.is_empty() {
             return Ok(typed);
         }
-        Err(std::mem::take(&mut self.held_errors).joined_to_warnings(typed.warnings))
+        let mut errors = self.postponed.joined_to(typed.warnings);
+        errors.extend(self.part_moves);
+        Err(errors)
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
@@ -192,7 +110,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         let borrows = ParameterBorrows::of(&typed);
         let shown = if self.needs_unpinned_type_texts() {
-            let unpinned = self.check_types(self.pinning.literal_pins(), last.literals)?;
+            let unpinned = self.check_types(self.pinning.literal_pins(), last.defaulting)?;
             self.inferred_expressions += unpinned.checking.inferred_expressions;
             borrows.shown_texts(&unpinned)
         } else {
@@ -211,49 +129,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         if self.is_settled(&first) {
             return Ok(first);
         }
-        let pinned = match self.pin_open_literals()? {
-            Some(pinned) if pinned.program.literal_generics.is_empty() => return Ok(pinned),
-            pinned => pinned,
+        let latest = match self.pin_open_literals()? {
+            Some(open) if open.program.literal_generics.is_empty() => return Ok(open),
+            Some(open) => open,
+            None => first,
         };
-        let latest = pinned.as_ref().unwrap_or(&first).open_program();
-        self.settle_literals(latest, first.open_program())
-    }
-
-    fn settle_literals(
-        &mut self,
-        latest: OpenProgram<'_>,
-        unpinned: OpenProgram<'_>,
-    ) -> Result<CheckedProgram, Diagnostics> {
-        self.literal_defaults = LiteralDefaults::of(latest, unpinned);
-        let held_errors = self.held_errors.clone();
-        let settled = self.pin_until_stable();
-        let Some(tried) = (settled.as_ref().err())
-            .and_then(|errors| self.tried_defaults(errors, latest, unpinned))
-        else {
-            return settled;
-        };
-        self.literal_defaults = tried;
-        self.held_errors = held_errors;
-        self.pin_until_stable()
-    }
-
-    fn tried_defaults(
-        &self,
-        errors: &Diagnostics,
-        latest: OpenProgram<'_>,
-        unpinned: OpenProgram<'_>,
-    ) -> Option<LiteralDefaults> {
-        if self.mode.is_trial() {
-            return None;
-        }
-        let errors_of =
-            |program: &Program, mode: CheckMode| CheckRuns::<Gate>::new(program, mode).errors();
-        let trial = (self.literal_defaults).trial_of_shown(SignatureTrial::new(
-            self.program,
-            errors,
-            &errors_of,
-        ))?;
-        Some(LiteralDefaults::tried(latest, unpinned, &trial))
+        self.pin_until_stable(LiteralDefaults::of(&latest.instantiations, &latest.program))
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -283,9 +164,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn pin_until_stable(&mut self) -> Result<CheckedProgram, Diagnostics> {
+    fn pin_until_stable(
+        &mut self,
+        literal_defaults: LiteralDefaults,
+    ) -> Result<CheckedProgram, Diagnostics> {
         loop {
-            let checked = self.defaulting_run()?;
+            let checked = self.defaulting_run(literal_defaults.clone())?;
             let next = self.new_pins(&checked.instantiations);
             if next.is_empty() {
                 return Ok(checked);
@@ -299,43 +183,70 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(LiteralRule::default())
+        self.attempt(DefaultingRule::default())
     }
 
-    fn defaulting_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(LiteralRule::defaulting(self.literal_defaults.clone()))
+    fn defaulting_run(
+        &mut self,
+        literal_defaults: LiteralDefaults,
+    ) -> Result<CheckedProgram, Diagnostics> {
+        self.attempt(DefaultingRule {
+            literal_defaults,
+            default_literal_parameters: true,
+        })
     }
 
-    fn attempt(&mut self, literals: LiteralRule) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_and_owned(literals) {
+    fn attempt(&mut self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
+        match self.typed_and_owned(defaulting) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 checked
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
-                self.held_errors =
-                    std::mem::take(&mut self.held_errors).confirmed_by(&mut checked.ownership);
+                self.postponed = std::mem::take(&mut self.postponed)
+                    .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
+                self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
                 Ok(checked)
             }
             Err(mut diagnostics) => {
                 diagnostics.extend(self.program.warnings.clone());
-                Err(std::mem::take(&mut self.held_errors).joined_to_errors(diagnostics))
+                Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
         }
     }
 
-    fn typed_and_owned(&self, literals: LiteralRule) -> Result<CheckedProgram, Diagnostics> {
-        let mut typed = self.check_types(self.pinning.pins(), literals.clone())?;
+    fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
+        let mut typed = self.check_types(self.pinning.pins(), defaulting.clone())?;
         let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
-        CheckedProgram::owned::<Gate>(typed, instantiations, literals)
+        typed.ownership.single_instantiations =
+            Self::single_instantiations(&instantiations, &typed);
+        let ownership = Self::check_ownership(&mut typed)?;
+        Ok(CheckedProgram {
+            program: typed,
+            ownership,
+            instantiations,
+            defaulting,
+        })
+    }
+
+    fn single_instantiations(
+        report: &InstantiationReport,
+        typed: &TypedProgram,
+    ) -> SingleInstantiations {
+        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
+        let substitution = definitions
+            .filter_map(|definition| report.one_type(definition.binding))
+            .flatten()
+            .collect();
+        SingleInstantiations::new(substitution)
     }
 
     fn check_types(
         &self,
         pins: &FxHashMap<BindingId, Type>,
-        literals: LiteralRule,
+        defaulting: DefaultingRule,
     ) -> Result<TypedProgram, Diagnostics> {
         TypeChecker::check::<Gate::Schemes>(
             self.program,
@@ -343,9 +254,23 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             &self.blocked,
             &self.inferred_copies,
             pins,
-            literals,
-            &self.mode,
+            defaulting.literal_defaults,
+            defaulting.default_literal_parameters,
         )
+    }
+
+    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
+        match Gate::verdict(typed) {
+            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+            Ok(verdict) => {
+                diagnostics.extend(verdict.postponed);
+                diagnostics.extend(verdict.part_moves.into_decided());
+            }
+            Err(ownership_errors) => diagnostics.extend(ownership_errors),
+        }
+        diagnostics.extend(std::mem::take(&mut typed.warnings));
+        Err(diagnostics)
     }
 
     fn inferred_copy_changed(typed: &TypedProgram) -> FxHashSet<BindingId> {
@@ -380,7 +305,7 @@ mod tests {
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{CheckMode, LiteralDefaults, TypedSource};
+    use crate::types::{LiteralDefaults, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -497,7 +422,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program(), CheckMode::Program)
+            CheckRuns::new(self.source.program())
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {
@@ -586,8 +511,8 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            runs.literal_defaults = LiteralDefaults::of(open.open_program(), open.open_program());
-            let defaulted = runs.defaulting_run().expect("the source checks");
+            let defaults = LiteralDefaults::of(&open.instantiations, &open.program);
+            let defaulted = runs.defaulting_run(defaults).expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }
     }

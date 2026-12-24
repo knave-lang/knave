@@ -1,6 +1,6 @@
 use crate::diagnostic::{Diagnostic, Diagnostics};
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct PostponedErrors {
     reports: Diagnostics,
 }

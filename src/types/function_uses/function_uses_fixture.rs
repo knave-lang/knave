@@ -3,8 +3,6 @@ use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 use crate::types::instantiation_target::InstantiationTarget;
-use crate::types::open_literals::OpenProgram;
-use crate::types::pinning::InstantiationReport;
 use crate::types::ty::{GenericId, Type};
 use crate::types::written_signatures::WrittenSignatures;
 use crate::types::{DefinitionGraph, TypedProgram, TypedSource};
@@ -12,7 +10,6 @@ use crate::types::{DefinitionGraph, TypedProgram, TypedSource};
 pub(in crate::types) struct FunctionUsesFixture {
     source: TypedSource,
     typed: TypedProgram,
-    report: InstantiationReport,
 }
 
 impl FunctionUsesFixture {
@@ -22,21 +19,16 @@ impl FunctionUsesFixture {
         let source = TypedSource::expand(Self::LITERAL_FUNCTION);
         let graph = DefinitionGraph::of(source.program());
         let typed = source.check(&graph);
-        let report = InstantiationReport::of(source.program(), &graph, &typed);
-        Self {
-            source,
-            typed,
-            report,
-        }
+        Self { source, typed }
     }
 
-    pub(in crate::types) fn open_program(&self) -> OpenProgram<'_> {
-        OpenProgram::new(&self.report, &self.typed)
+    pub(in crate::types) fn typed(&self) -> &TypedProgram {
+        &self.typed
     }
 
     pub(in crate::types) fn literal(&self) -> GenericId {
-        (self.typed.generics.keys().copied())
-            .find(|generic| self.typed.literal_generics.kind_of(*generic).is_some())
+        (self.typed.literal_generics.keys().copied())
+            .next()
             .expect("`x` is a literal")
     }
 

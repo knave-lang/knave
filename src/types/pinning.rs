@@ -2,10 +2,7 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
-use super::function_uses::UseKind;
-use super::function_uses::UseResolution;
-use super::function_uses::UseSite;
-use super::function_uses::{FunctionUses, SitedUse};
+use super::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
 use super::ty::{GenericId, Type};
@@ -74,7 +71,8 @@ impl InstantiationReport {
     ) {
         for module in &typed.modules {
             for definition in &module.definitions {
-                for checked in typed.type_texts.value_and_operands_of(definition) {
+                let operands = typed.type_texts.operands_of(definition.binding);
+                for checked in std::iter::once(&definition.value).chain(operands) {
                     Self::collect_expr(checked, definition.binding, targets, groups, sites);
                 }
             }

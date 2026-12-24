@@ -91,10 +91,10 @@ mod tests {
     use super::*;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::types::obligations::Implementor;
-    use crate::types::open_literals::LiteralKind;
     use crate::types::traits::LoweredRows;
     use crate::types::traits::RustTrait;
     use crate::types::ty::Scheme;
+    use crate::types::unifier::LiteralKind;
 
     struct RowSettlementFixture {
         unifier: Unifier,

@@ -1,7 +1,0 @@
-(defn zero () 0)
-
-(defn shift (x) (+ x 300 (zero)))
-
-(defn main ()
-  (println (+ (the u8 7) (zero)))
-  (println (+ (the u16 5) (zero))))

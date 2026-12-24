@@ -331,14 +331,13 @@ mod tests {
         ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
         UnknownResolution, VariantOwners,
     };
-    use crate::types::open_literals::LiteralKind;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{GenericId, Type};
     use crate::types::typed::{
         TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
         TypedPatternKind,
     };
-    use crate::types::unifier::{Unifier, UnifyError};
+    use crate::types::unifier::{LiteralKind, Unifier, UnifyError};
 
     const SHAPE: BindingId = BindingId::from_index(10);
     const COLOR: BindingId = BindingId::from_index(11);

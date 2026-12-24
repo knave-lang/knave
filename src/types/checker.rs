@@ -15,7 +15,6 @@ use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
 use super::bounds::{BoundOrigins, ImplBounds};
 use super::callee_borrows::CalleeBorrows;
-use super::check_mode::CheckMode;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::checked_program_owners::CheckedProgramOwners;
@@ -60,7 +59,8 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::index_checks::IndexChecks;
 use super::instantiation::Instantiation;
-use super::literal_rule::LiteralRule;
+use super::literal_defaults::LiteralDefaults;
+use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
 use super::locals::Locals;
 use super::macro_origins::MacroOrigins;
@@ -72,7 +72,6 @@ use super::obligations::{
 };
 use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
-use super::open_literals::LiteralKind;
 use super::open_read_settlement::OpenReadSettlement;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
@@ -112,7 +111,7 @@ use super::typed::TypedProgram;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
-use super::unifier::Unifier;
+use super::unifier::{LiteralKind, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
@@ -178,8 +177,8 @@ impl TypeChecker {
                 .map(|binding| by_binding[binding])
                 .collect();
             let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-            if self.schemes.is_blocked(dependencies, &bindings) {
-                self.schemes.outcomes.fail(bindings);
+            let outcomes = &mut self.schemes.outcomes;
+            if outcomes.fail_when_blocked(dependencies, &bindings) {
                 continue;
             }
             let reported_before = self.reports.diagnostics.len();
@@ -541,12 +540,12 @@ impl TypeChecker {
 
     pub(super) fn instantiation(&mut self) -> Instantiation<'_> {
         let implied = &self.schemes.implied_bounds;
-        Instantiation::new(&mut self.generics, implied, &mut self.unifier)
+        Instantiation::new(&self.generics, implied, &mut self.unifier)
     }
 
     pub(super) fn global_types(&mut self) -> GlobalTypes<'_> {
         let implied = &self.schemes.implied_bounds;
-        let instantiation = Instantiation::new(&mut self.generics, implied, &mut self.unifier);
+        let instantiation = Instantiation::new(&self.generics, implied, &mut self.unifier);
         GlobalTypes::new(&self.schemes, &self.bindings, instantiation)
     }
 
@@ -803,16 +802,24 @@ impl TypeChecker {
         changed_structs: &FxHashSet<BindingId>,
         inferred_copies: &InferredCopies,
         pinned: &FxHashMap<BindingId, Type>,
-        literals: LiteralRule,
-        mode: &CheckMode,
+        literal_defaults: LiteralDefaults,
+        default_literal_parameters: bool,
     ) -> Result<TypedProgram, Diagnostics> {
+        let literal_parameters = if default_literal_parameters {
+            LiteralParameters::Default
+        } else {
+            LiteralParameters::KeepOpen
+        };
         let configured = |facts: &RoundFacts| {
             let mut checker = Self::new::<Inline>(program.bindings.clone());
             checker.records.checking = facts.checking();
             checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone(), mode.clone());
-            checker.collected.literals =
-                LiteralState::new(literals.clone(), inferred_copies.clone());
+            checker.schemes = SchemeEnvironment::new(pinned.clone());
+            checker.collected.literals = LiteralState::new(
+                literal_defaults.clone(),
+                inferred_copies.clone(),
+                literal_parameters,
+            );
             checker.deferred.vector_bases = facts.vector_bases().clone();
             checker.deferred.open_annotations =
                 OpenAnnotations::new(Rc::clone(facts.settled_reads()));

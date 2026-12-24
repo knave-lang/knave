@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                    ^^^^^^^^^^ expected `int`, found `u8`
   |
   = note: `x` defaulted to `int`, because `bounce` is called with `u8` and with `u16`
-  = help: give `bounce` one parameter type with a `type` signature, such as `(type bounce (fn (u8) u8))`, and pass that type at every call
+  = help: give `bounce` one parameter type with a `type` signature, and pass that type at every use
   = note: run `knave doc L0401` for an explanation

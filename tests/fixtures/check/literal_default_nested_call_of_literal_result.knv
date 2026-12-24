@@ -1,6 +1,0 @@
-(defn size (x) (if (= x 1) 2 3))
-
-(defn main ()
-  (local narrow (the (vec u8) (vec 3 7)))
-  (println (count (map (iter narrow) size)))
-  (println (size (size 5))))

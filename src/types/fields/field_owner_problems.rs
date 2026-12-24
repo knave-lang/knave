@@ -3,10 +3,10 @@ use std::rc::Rc;
 use crate::core::{BoundField, FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::open_literals::LiteralKind;
 use crate::types::problems::TypeProblems;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
+use crate::types::unifier::LiteralKind;
 use crate::types::written_refusal::WrittenRefusal;
 
 pub(in crate::types) struct FieldOwnerProblems;

@@ -1,12 +1,12 @@
 use crate::core::{Expr, Lambda};
-use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::checker::TypeChecker;
 use crate::types::forms::{
     ClosureArguments, ClosureLiteral, CopiedOption, CopiedOptions, CopyValues, ExpectedFunction,
     ExpressionForm, FunctionValueWrapping, FunctionValues, IteratedArgument, IteratedArguments,
-    MismatchReports, ParameterSharing,
+    ParameterSharing,
 };
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::SharedVariables;
@@ -53,29 +53,6 @@ impl IteratedArguments for TypeChecker {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         IteratedArgument::new(parameter, site).iterate_collection(self, value)
-    }
-}
-
-impl MismatchReports for TypeChecker {
-    fn continue_after(&mut self, diagnostic: Diagnostic) -> Result<(), Diagnostic> {
-        let is_mismatch = diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES);
-        if !(is_mismatch && self.schemes.mode.is_trial()) {
-            return Err(diagnostic);
-        }
-        self.reports.diagnostics.push(diagnostic);
-        Ok(())
-    }
-
-    fn result_after(&mut self, arguments: &[Expr], result: Type) -> Type {
-        let is_refused = |argument: &Expr| {
-            (self.reports.diagnostics.in_source_order().into_iter())
-                .any(|error| error.primary().span() == argument.span())
-        };
-        if self.schemes.mode.is_trial() && arguments.iter().any(is_refused) {
-            self.unifier.fresh()
-        } else {
-            result
-        }
     }
 }
 

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_int_beside_two_equal_calls.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_int_beside_two_equal_calls.knv:5:17
+  |
+5 |   (println (bar (the i32 5)))
+  |                 ^^^^^^^^^^^ expected `int`, found `i32`
+  |
+  = note: `x` defaulted to `int`, because `bar` is called with `int` and with `i32`
+  = help: give `bar` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

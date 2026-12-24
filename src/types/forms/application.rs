@@ -1,6 +1,6 @@
 use super::{
-    ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, MismatchReports,
-    TypeCoercions, TypeFitting, UnknownResolution,
+    ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, TypeCoercions,
+    TypeFitting, UnknownResolution,
 };
 use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
@@ -72,7 +72,6 @@ where
     C: ChildTyping
         + CalleeFunctions
         + ArgumentTyping
-        + MismatchReports
         + UnknownResolution
         + TypeCoercions
         + TypeFitting
@@ -95,7 +94,7 @@ where
             context.type_arguments(Some(&callee), &expected_call, self.arguments)?;
         let call = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
-            ty: context.result_after(self.arguments, result),
+            ty: result,
             span: self.span,
         };
         Ok(match coercion {
@@ -172,8 +171,8 @@ mod tests {
     use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, MismatchReports,
-        TypeCoercions, TypeFitting, UnknownResolution,
+        ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, TypeCoercions,
+        TypeFitting, UnknownResolution,
     };
     use crate::types::function_shape::FunctionShape;
     use crate::types::ty::{Type, TypeVar};
@@ -282,16 +281,6 @@ mod tests {
             _value: &TypedExpr,
         ) -> Result<Borrow, Diagnostic> {
             unreachable!("a call passes every argument through `type_arguments`")
-        }
-    }
-
-    impl MismatchReports for ApplicationFixture {
-        fn continue_after(&mut self, diagnostic: Diagnostic) -> Result<(), Diagnostic> {
-            Err(diagnostic)
-        }
-
-        fn result_after(&mut self, _arguments: &[Expr], result: Type) -> Type {
-            result
         }
     }
 

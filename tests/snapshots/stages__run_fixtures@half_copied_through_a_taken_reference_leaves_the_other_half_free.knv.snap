@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_copied_through_a_taken_reference_leaves_the_other_half_free.knv
+---
+tryc
+true
+derefc
+localc

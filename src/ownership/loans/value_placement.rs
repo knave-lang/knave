@@ -22,4 +22,12 @@ impl ValuePlacement {
             })
         })
     }
+
+    pub fn is_joined_again_by_a_reader_of(self, whole: Self) -> bool {
+        let taken = self.part.taken();
+        self.layers.takes_one_layer()
+            && !whole.layers.takes_one_layer()
+            && (whole.part.placed(taken).zip(self.part.placed(taken)))
+                .is_some_and(|(carried, joined)| carried.behind(joined).is_some())
+    }
 }

@@ -42,6 +42,20 @@ impl LayerPlacement {
         .unless_empty()
     }
 
+    pub fn after(self, first: Self) -> Option<Self> {
+        let taken = |depth: LoanDepth| depth.shifted(-first.offset).unwrap_or(LoanDepth::TOP);
+        Self {
+            offset: first.offset + self.offset,
+            shallowest: first.shallowest.max(taken(self.shallowest)),
+            deepest: first.deepest.min(taken(self.deepest)),
+        }
+        .unless_empty()
+    }
+
+    pub fn takes_one_layer(self) -> bool {
+        self.shallowest == self.deepest
+    }
+
     fn unless_empty(self) -> Option<Self> {
         (self.shallowest <= self.deepest).then_some(self)
     }
@@ -129,5 +143,16 @@ mod tests {
             .outermost()
             .expect("an unmoved value has a top layer");
         assert_eq!(outermost.referent(), None);
+    }
+
+    #[test]
+    fn layers_moved_twice_are_the_layers_that_both_moves_take() {
+        let referent = LayerPlacement::UNMOVED.referent().unwrap();
+        let outermost = LayerPlacement::UNMOVED.outermost().unwrap();
+        let read = outermost.after(referent).unwrap();
+        assert!(read.takes_one_layer());
+        assert_eq!(read.placed(LoanDepth::at(1)), Some(LoanDepth::TOP));
+        assert_eq!(read.placed(LoanDepth::TOP), None);
+        assert_eq!(read.placed(LoanDepth::at(2)), None);
     }
 }

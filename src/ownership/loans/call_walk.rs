@@ -1,3 +1,4 @@
+use super::argument_move::ArgumentMove;
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_parts::CallParts;
@@ -11,6 +12,7 @@ use super::item_sources::ItemSources;
 use super::kept_captures::KeptCaptures;
 use super::lent_temporaries::LentTemporaries;
 use super::loan_place::LoanPlace;
+use super::outlived_borrows::OutlivedBorrows;
 use super::overwrite::Overwrite;
 use super::part_moves::PartMoves;
 use super::passed_holdings::PassedHoldings;
@@ -50,7 +52,15 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         self.write(&passed, called.end);
         self.set_what_only_computes_apart(&mut passed, called.end);
         self.set_what_closures_make_apart(&mut passed, called.end);
+        self.keep_outlived_borrows(&mut passed);
         self.held_by_the_result(called, passed)
+    }
+
+    fn keep_outlived_borrows(&self, passed: &mut [PassedHoldings]) {
+        let outlived = OutlivedBorrows::new(self.walk.rules());
+        for (position, passed) in passed.iter_mut().enumerate() {
+            passed.keep(|held| outlived.kept_by_an_argument(&self.site, position, held));
+        }
     }
 
     fn set_what_closures_make_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
@@ -80,7 +90,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let parts = CallParts::told_apart(&self.site, self.walk);
         let held = (self.site).result_holdings(made, passed, |position| {
             parts.as_ref().map_or_else(
-                || PartMoves::unchanged().into(),
+                || ArgumentMove::Whole(PartMoves::unchanged()),
                 |parts| parts.argument_move(position),
             )
         });

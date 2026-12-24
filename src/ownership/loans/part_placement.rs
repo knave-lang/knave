@@ -4,7 +4,14 @@ use super::value_part::ValuePart;
 pub struct PartPlacement {
     taken: ValuePart,
     put: ValuePart,
-    keeps_inner_parts: bool,
+    reach: Reach,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Reach {
+    EachInnerPart,
+    AllAsOne,
+    OnlyWhatIsInside,
 }
 
 impl PartPlacement {
@@ -15,7 +22,7 @@ impl PartPlacement {
         Self {
             taken,
             put,
-            keeps_inner_parts: true,
+            reach: Reach::EachInnerPart,
         }
     }
 
@@ -23,7 +30,15 @@ impl PartPlacement {
         Self {
             taken,
             put,
-            keeps_inner_parts: false,
+            reach: Reach::AllAsOne,
+        }
+    }
+
+    pub const fn gathering(part: ValuePart) -> Self {
+        Self {
+            taken: part,
+            put: part,
+            reach: Reach::OnlyWhatIsInside,
         }
     }
 
@@ -36,7 +51,7 @@ impl PartPlacement {
             return Some(Self::spread(source.taken, ValuePart::COMPUTING));
         }
         if let Some(inner) = source.put.behind(self.taken) {
-            return Some(if self.keeps_inner_parts {
+            return Some(if self.reach == Reach::EachInnerPart {
                 Self {
                     put: self.put.then(inner),
                     ..source
@@ -46,14 +61,13 @@ impl PartPlacement {
             });
         }
         let deeper = self.taken.behind(source.put)?;
-        Some(if source.keeps_inner_parts {
-            Self {
+        if source.reach == Reach::EachInnerPart {
+            return Some(Self {
                 taken: source.taken.then(deeper),
                 ..self
-            }
-        } else {
-            Self::spread(source.taken, self.put)
-        })
+            });
+        }
+        (self.reach != Reach::OnlyWhatIsInside).then(|| Self::spread(source.taken, self.put))
     }
 
     pub fn taken(self) -> ValuePart {
@@ -101,6 +115,18 @@ mod tests {
             left.placed(PlacementFixture::part(PlacementFixture::RIGHT)),
             None
         );
+    }
+
+    #[test]
+    fn what_is_gathered_at_a_part_leaves_out_what_the_whole_holds() {
+        let left = PlacementFixture::part(PlacementFixture::LEFT);
+        let gathered = PartPlacement::gathering(left);
+        assert_eq!(
+            gathered.placed(left.at(PlacementFixture::RIGHT)),
+            Some(left)
+        );
+        assert_eq!(gathered.placed(ValuePart::WHOLE), None);
+        assert_eq!(gathered.after(PartPlacement::UNMOVED), Some(gathered));
     }
 
     #[test]

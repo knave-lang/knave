@@ -10,7 +10,7 @@ use super::signature_moves::SignatureMoves;
 use super::type_moves::TypeMoves;
 use super::type_parts::TypeParts;
 use crate::ownership::call_ties::CalledSignature;
-use crate::types::Type;
+use crate::types::{Type, TypedLambda};
 
 pub struct CallParts<'c, 'w> {
     walk: &'c dyn ExpressionWalk<'w>,
@@ -44,10 +44,45 @@ impl<'c, 'w> CallParts<'c, 'w> {
     pub fn argument_move(&self, position: usize) -> ArgumentMove {
         let moves = self.moves_to_result(position);
         if self.is_read_to_its_end(position) {
-            ArgumentMove::of_items(moves)
+            ArgumentMove::Items(moves)
+        } else if self.copies_references_out_of(position) {
+            self.copied_from(moves)
         } else {
-            moves.into()
+            ArgumentMove::Whole(moves)
         }
+    }
+
+    fn copied_from(&self, moves: PartMoves) -> ArgumentMove {
+        if (self.result()).is_some_and(|result| self.makes_an_iterator(result)) {
+            ArgumentMove::CopiedItems(moves)
+        } else {
+            ArgumentMove::CopiedReferences(moves)
+        }
+    }
+
+    fn copies_references_out_of(&self, position: usize) -> bool {
+        self.reaches_the_result_only_through_a_closure(position)
+            && self.closure_over_each_item().is_some_and(|lambda| {
+                let roots = self.walk.roots_of_the_result(lambda);
+                (lambda.params.iter())
+                    .all(|parameter| roots.copy_references_out_of(parameter.binding))
+            })
+    }
+
+    fn reaches_the_result_only_through_a_closure(&self, position: usize) -> bool {
+        (self.parameter(position).zip(self.result())).is_some_and(|(parameter, result)| {
+            (TypeMoves::new(parameter, result).to_a_shared_part()).lose_everything()
+        })
+    }
+
+    fn closure_over_each_item(&self) -> Option<&'w TypedLambda> {
+        let ([_, Type::Function(_, taken, _)], [_, closure]) =
+            (self.parameters(), self.site.arguments())
+        else {
+            return None;
+        };
+        matches!(taken[..], [Type::Generic(_)])
+            .then(|| ItemSources::lambda_of(&closure.value, self.walk))?
     }
 
     fn moves_to_result(&self, position: usize) -> PartMoves {

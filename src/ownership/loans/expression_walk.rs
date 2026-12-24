@@ -36,6 +36,7 @@ pub trait ExpressionWalk<'w> {
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {
         match &place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.place_root(owner, at),
+            TypedExprKind::Deref(reference) => self.expr(reference, at),
             _ => self.expr(place, at),
         }
     }

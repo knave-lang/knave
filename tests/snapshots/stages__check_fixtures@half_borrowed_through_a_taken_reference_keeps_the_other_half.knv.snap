@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv
+---
+error[L0518]: `x` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:11:9
+   |
+ 7 |   (local w (pair (as-str x) (as-str y)))
+   |                          - `r` borrows `x` here
+...
+11 |   (set! x (str "c"))
+   |         ^ `x` changes here
+12 |   (println r x y)
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `x` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:22:9
+   |
+18 |   (local w (pair (as-str x) (as-str y)))
+   |                          - `r` borrows `x` here
+...
+22 |   (set! x (str "c"))
+   |         ^ `x` changes here
+23 |   (println r x y)
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `x` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:33:9
+   |
+30 |     (vec (pair (as-str x) (as-str y))))
+   |                        - `r` borrows `x` here
+...
+33 |   (set! x (str "c"))
+   |         ^ `x` changes here
+34 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `x` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:43:9
+   |
+40 |     (vec (->boxed :inner (pair (as-str x) (as-str y)))))
+   |                                        - `r` borrows `x` here
+...
+43 |   (set! x (str "c"))
+   |         ^ `x` changes here
+44 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `x` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:53:9
+   |
+49 |   (local w (pair (as-str x) (as-str y)))
+   |                          - `r` borrows `x` here
+...
+53 |   (set! x (str "c"))
+   |         ^ `x` changes here
+54 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:63:9
+   |
+59 |   (local w (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+63 |   (set! y (str "c"))
+   |         ^ `y` changes here
+64 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:70:28
+   |
+69 |   (local y (str "b"))
+   |          - this local is dropped when the function returns
+70 |   (local w (pair s (as-str y)))
+   |                            ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/half_borrowed_through_a_taken_reference_keeps_the_other_half.knv:71:28
+   |
+70 |   (local w (pair s (as-str y)))
+   |          - this local is dropped when the function returns
+71 |   (second (clone (ref (ref w)))))
+   |                            ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

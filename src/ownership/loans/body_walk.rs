@@ -4,20 +4,18 @@ use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::branches::Branches;
-use super::built_value::BuiltValue;
+use super::built_walk::BuiltWalk;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::captured_closures::CapturedClosures;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
-use super::declared_parts::DeclaredParts;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::item_roots::ItemRoots;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::match_walk::MatchWalk;
@@ -108,38 +106,16 @@ impl<'w> BodyWalk<'w> {
                 self.call(CallSite::new(callee, arguments, self.rules()), at)
             }
             _ if let Some(update) = StructUpdate::of(expr) => {
-                self.struct_updated(expr, &update, at)
+                BuiltWalk::new(self).updated(expr, &update, at)
             }
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
+            TypedExprKind::Try { .. } => BuiltWalk::new(self).tried(expr, at),
             TypedExprKind::Assoc(collection, keys, item) => {
                 let written = keys.iter().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
             }
-            _ => self.built(expr, at),
-        }
-    }
-
-    fn built(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let parts = BuiltValue::new(expr, DeclaredParts::from(self.rules)).parts();
-        (parts.iter()).fold(Walked::at(at), |walked, (part, moves)| {
-            let next = self.expr(part, walked.end);
-            Walked::holding(next.end, walked.held.merged(next.held.moved(moves)))
-        })
-    }
-
-    fn struct_updated(
-        &mut self,
-        expr: &'w TypedExpr,
-        update: &StructUpdate<'w>,
-        at: PointId,
-    ) -> Walked {
-        let read = self.expr(update.base(), at);
-        let written = self.built(expr, read.end);
-        if update.keeps_borrows_of_its_base(self.rules) {
-            Walked::holding(written.end, read.held.merged(written.held))
-        } else {
-            written
+            _ => BuiltWalk::new(self).built(expr, at),
         }
     }
 
@@ -209,7 +185,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = self.expr(LoanPlace::owner_at_the_root(owner), at);
+        let root = self.place_root(owner, at);
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match (stored.parts().place_of(expr)).filter(|_| expr.ty.is_reference()) {

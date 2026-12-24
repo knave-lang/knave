@@ -8,7 +8,6 @@ use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
-use super::part_placement::PartPlacement;
 use super::value_placement::ValuePlacement;
 use crate::core::BindingId;
 
@@ -48,20 +47,17 @@ impl ValueRegions {
         self.layered(held).map(|held| held.loan).collect()
     }
 
-    pub fn reached_from(&self, held: &Holdings) -> BTreeSet<(BindingId, PartPlacement)> {
+    pub fn reached_from(&self, held: &Holdings) -> BTreeSet<(BindingId, ValuePlacement)> {
         let mut reached = BTreeSet::new();
         let mut pending: Vec<HeldValue> = held.values().collect();
         while let Some(value) = pending.pop() {
-            if reached.insert((value.binding(), value.placement().part)) {
+            if reached.insert((value.binding(), value.placement())) {
                 pending.extend(self.sources(value.binding()).filter_map(|source| {
                     let part = value.placement().part.after(source.placement().part)?;
+                    let layers = (value.placement().layers).after(source.placement().layers)?;
                     let kept = value.kept_captures();
-                    (kept.include_what_computes() || !part.only_computes()).then(|| {
-                        source.narrowed(kept).moved_to(ValuePlacement {
-                            part,
-                            ..source.placement()
-                        })
-                    })
+                    (kept.include_what_computes() || !part.only_computes())
+                        .then(|| (source.narrowed(kept)).moved_to(ValuePlacement { layers, part }))
                 }));
             }
         }

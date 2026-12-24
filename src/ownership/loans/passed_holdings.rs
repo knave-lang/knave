@@ -17,12 +17,13 @@ impl PassedHoldings {
         }
     }
 
-    pub fn lending(self, lent: Holdings) -> Self {
-        Self { lent, ..self }
-    }
-
     pub fn lend(&mut self, lent: Holdings) {
         self.lent = mem::take(&mut self.lent).merged(lent);
+    }
+
+    pub fn keep(&mut self, kept: impl Fn(Holdings) -> Holdings) {
+        self.held = kept(mem::take(&mut self.held));
+        self.lent = kept(mem::take(&mut self.lent));
     }
 
     pub fn moved(self, moves: impl FnOnce() -> ArgumentMove) -> Self {

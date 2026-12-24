@@ -182,7 +182,9 @@ impl Passing for Lends {
             .place()
             .map(|place| lender.lend(Lending::new(place, self.kind, argument.span())))
             .unwrap_or_default();
-        argument.borrowed().lending(lent)
+        let mut passed = argument.borrowed();
+        passed.lend(lent);
+        passed
     }
 }
 

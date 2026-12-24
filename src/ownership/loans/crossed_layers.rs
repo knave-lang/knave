@@ -11,6 +11,11 @@ impl CrossedLayers {
         Self::from(ty.depth_of_references_and_muts())
     }
 
+    pub fn by_reading(reference: &Type, value: &Type) -> Self {
+        let read = reference.depth_of_references_and_muts();
+        Self::from(read.saturating_sub(value.depth_of_references_and_muts()))
+    }
+
     pub fn dropped_from(self, held: Holdings) -> Holdings {
         (0..self.count).fold(held, |held, _| held.referent())
     }

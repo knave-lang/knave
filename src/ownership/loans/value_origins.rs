@@ -6,6 +6,7 @@ use super::holdings::Holdings;
 use super::item_roots::ItemRoots;
 use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
+use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_place::RootTie;
 use super::loan_table::LoanTable;
@@ -39,8 +40,17 @@ impl<'b> ValueOrigins<'b> {
 
     pub fn item_roots(&self) -> ItemRoots {
         let mut roots = ItemRoots::default();
-        for (root, part) in self.regions.reached_from(self.returned) {
-            roots.hold(root, part);
+        let reached = self.regions.reached_from(self.returned);
+        for (root, placement) in &reached {
+            let is_joined_again = (reached.iter()).any(|(other, whole)| {
+                other == root && placement.is_joined_again_by_a_reader_of(*whole)
+            });
+            if !is_joined_again {
+                roots.hold(*root, placement.part);
+            }
+            if placement.layers.placed(LoanDepth::TOP).is_some() {
+                roots.borrow_from(*root);
+            }
         }
         for held in self.regions.layered(self.returned) {
             if let Some(lent) = self.place(held.loan) {

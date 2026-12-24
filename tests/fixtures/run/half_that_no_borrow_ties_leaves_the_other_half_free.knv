@@ -1,0 +1,46 @@
+(defn half-read-out-of-a-local ()
+  (local counts (vec 1 2))
+  (local both
+    (pair (str "owned") (ref counts)))
+  (local name (first (ref both)))
+  (push! counts 3)
+  (println name (len counts)))
+
+(defn copied-reference-read-out-of-a-collection ()
+  (local word (str "copied"))
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref word) (ref counts))))
+  (local name (first (at pairs 0)))
+  (push! counts 3)
+  (println name (len counts)))
+
+(defn copied-references-collected ()
+  (local word (str "collected"))
+  (local names (vec))
+  (let (counts (vec 1 2))
+    (local pairs
+      (vec (pair (ref word) (ref counts))))
+    (push! names
+           (collect (map (iter pairs)
+                      (fn (both) (first both))))))
+  (println (at (at names 0) 0)))
+
+(defn copied-reference-behind-a-mapped-pair ()
+  (local word (str "mapped"))
+  (local names (vec))
+  (let (counts (vec 1 2))
+    (local pairs
+      (vec (pair (ref word) (ref counts))))
+    (local numbered
+      (collect (map (iter pairs)
+                 (fn (both) (pair both 1)))))
+    (push! names
+           (first (first (at numbered 0)))))
+  (println (at names 0)))
+
+(defn main ()
+  (half-read-out-of-a-local)
+  (copied-reference-read-out-of-a-collection)
+  (copied-references-collected)
+  (copied-reference-behind-a-mapped-pair))

@@ -1,0 +1,132 @@
+(defstruct (sides l r)
+  :left l
+  :right r)
+
+(type view
+  (where (a b)
+    (fn ((ref (pair a b)))
+      (pair (ref a) (ref b)))))
+
+(defn view (both)
+  (pair (ref (first both))
+        (ref (second both))))
+
+(defn change-after-at ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name (first (at pairs 0)))
+  (push! counts 3)
+  (println name))
+
+(defn move-after-at ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name (first (at pairs 0)))
+  (local taken counts)
+  (println name (len taken)))
+
+(defn change-after-get ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name
+    (first (unwrap (get pairs 0))))
+  (push! counts 3)
+  (println name))
+
+(defn move-after-get ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name
+    (first (unwrap (get pairs 0))))
+  (local taken counts)
+  (println name (len taken)))
+
+(defn change-after-match ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name
+    (match (at pairs 0)
+      ((pair left right) left)))
+  (push! counts 3)
+  (println name))
+
+(defn move-after-match ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local name
+    (match (at pairs 0)
+      ((pair left right) left)))
+  (local taken counts)
+  (println name (len taken)))
+
+(defn change-after-collected-map ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local names
+    (collect (map (iter pairs)
+               (fn (both) (first both)))))
+  (push! counts 3)
+  (println (len names)))
+
+(defn move-after-collected-map ()
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (str "a") (ref counts))))
+  (local names
+    (collect (map (iter pairs)
+               (fn (both) (first both)))))
+  (local taken counts)
+  (println (len names) (len taken)))
+
+(defn change-after-field ()
+  (local counts (vec 1 2))
+  (local both
+    (vec (->sides :left (str "a") :right (ref counts))))
+  (local name (:left (at both 0)))
+  (push! counts 3)
+  (println name))
+
+(defn move-after-field ()
+  (local counts (vec 1 2))
+  (local both
+    (vec (->sides :left (str "a") :right (ref counts))))
+  (local name (:left (at both 0)))
+  (local taken counts)
+  (println name (len taken)))
+
+(defn change-after-generic-call ()
+  (local counts (vec 1 2))
+  (local both
+    (pair (str "a") (ref counts)))
+  (local name (first (view (ref both))))
+  (push! counts 3)
+  (println name))
+
+(defn move-after-generic-call ()
+  (local counts (vec 1 2))
+  (local both
+    (pair (str "a") (ref counts)))
+  (local name (first (view (ref both))))
+  (local taken counts)
+  (println name (len taken)))
+
+(defn main ()
+  (change-after-at)
+  (move-after-at)
+  (change-after-get)
+  (move-after-get)
+  (change-after-match)
+  (move-after-match)
+  (change-after-collected-map)
+  (move-after-collected-map)
+  (change-after-field)
+  (move-after-field)
+  (change-after-generic-call)
+  (move-after-generic-call))

@@ -63,6 +63,9 @@ impl<'r> StoredReferences<'r> {
                 let held = held.moved(&self.declared.read_along(place));
                 self.owner_lending(place, held).held_by_a_borrow()
             }
+            TypedExprKind::Deref(ref reference) => {
+                LentOwner::new(&reference.ty, held).held_by_a_borrow()
+            }
             _ => held.within(),
         }
     }
@@ -94,7 +97,7 @@ impl<'r> StoredReferences<'r> {
 
     fn owner_lending(&self, place: &TypedExpr, held: Holdings) -> LentOwner {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &place.kind else {
-            return LentOwner::new(&place.ty, held);
+            return LentOwner::new(Self::type_at_the_root(place), held);
         };
         let lending = if self.are_copied_as_a_reference(owner) {
             LentOwner::new(&owner.ty, self.copied_part(owner, held))
@@ -105,6 +108,13 @@ impl<'r> StoredReferences<'r> {
             lending
         } else {
             lending.without_its_contents()
+        }
+    }
+
+    fn type_at_the_root(place: &TypedExpr) -> &Type {
+        match &place.kind {
+            TypedExprKind::Deref(reference) => &reference.ty,
+            _ => &place.ty,
         }
     }
 
@@ -120,7 +130,8 @@ impl<'r> StoredReferences<'r> {
 
     fn reached_through(&self, read: &TypedExpr, held: Holdings) -> Holdings {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &read.kind else {
-            return held;
+            return CrossedLayers::by_reading(Self::type_at_the_root(read), &read.ty)
+                .dropped_from(held);
         };
         let behind = (self.layers_of(owner)).dropped_from(self.reached_through(owner, held));
         if !self.are_borrowed_by(read) && self.share_one_lifetime_in(&owner.ty) {

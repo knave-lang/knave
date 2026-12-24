@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::part_moves::PartMoves;
 use super::part_placement::PartPlacement;
@@ -9,6 +9,7 @@ use crate::core::BindingId;
 pub struct ItemRoots {
     lent: RootParts,
     held: RootParts,
+    borrowed: FxHashSet<BindingId>,
 }
 
 pub struct CallResult<'r>(pub &'r ItemRoots);
@@ -22,6 +23,14 @@ impl ItemRoots {
 
     pub fn hold(&mut self, root: BindingId, part: PartPlacement) {
         self.held.entry(root).or_default().push(part);
+    }
+
+    pub fn borrow_from(&mut self, root: BindingId) {
+        self.borrowed.insert(root);
+    }
+
+    pub fn copy_references_out_of(&self, root: BindingId) -> bool {
+        self.are_held_from(root) && !self.borrowed.contains(&root)
     }
 
     pub fn are_held_from(&self, root: BindingId) -> bool {

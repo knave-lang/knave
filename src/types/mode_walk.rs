@@ -9,7 +9,7 @@ use super::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedMatch, TypedStructExpr,
 };
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::{BindingId, FieldLabel, ReferenceKind};
 use crate::source::Span;
 
 pub struct ModeWalk<'d, D> {
@@ -42,9 +42,12 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             TypedExprKind::Recur(arguments) => self.recur(arguments),
             TypedExprKind::Fn(lambda) => self.closure_body(lambda),
             TypedExprKind::Control(control) => self.control(control, context),
-            TypedExprKind::Struct(structure) => {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 let owner_context = self.owner_context(&expr.ty, context);
-                self.structure(structure, owner_context)
+                self.expr(owner, owner_context)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
+                self.updated(base, fields)
             }
             _ => self.value(expr),
         }
@@ -74,15 +77,9 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
         self.recurrence = outer;
     }
 
-    fn structure(&mut self, structure: &TypedStructExpr, owner_context: ParamMode) {
-        match structure {
-            TypedStructExpr::Field(owner, _) => self.expr(owner, owner_context),
-            TypedStructExpr::New(_, fields) => self.moved(fields.iter().map(|(_, value)| value)),
-            TypedStructExpr::Update(_, base, fields) => {
-                self.update_base(base);
-                self.moved(fields.iter().map(|(_, value)| value));
-            }
-        }
+    fn updated(&mut self, base: &TypedExpr, fields: &[(FieldLabel, TypedExpr)]) {
+        self.update_base(base);
+        self.moved(fields.iter().map(|(_, value)| value));
     }
 
     fn update_base(&mut self, base: &TypedExpr) {

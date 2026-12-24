@@ -60,7 +60,7 @@ impl<'a> ModeRewrite<'a> {
             param_types,
             binding_types: FxHashMap::default(),
             added_references: FxHashSet::default(),
-            copy_binders: Self::copy_binders(functions, copy),
+            copy_binders: Self::copy_binders(functions, modes, copy),
             function_params,
             uncoerced_method_parameters,
             modes,
@@ -72,10 +72,16 @@ impl<'a> ModeRewrite<'a> {
         &self.views
     }
 
-    fn copy_binders(functions: &FunctionTable, copy: &CopyRules) -> FxHashSet<BindingId> {
+    fn copy_binders(
+        functions: &FunctionTable,
+        modes: &FxHashMap<BindingId, ParamMode>,
+        copy: &CopyRules,
+    ) -> FxHashSet<BindingId> {
         let mut binders = FxHashSet::default();
         for function in functions.definitions() {
-            let copied = function.params.iter().filter(|slot| copy.is_copy(&slot.ty));
+            let changed = (function.params.iter())
+                .filter(|slot| modes.get(&slot.binding) == Some(&ParamMode::Mut));
+            let copied = changed.filter(|slot| copy.is_copy(&slot.ty));
             binders.extend(copied.map(|slot| slot.binding));
             for expr in function.lambda.body.expressions() {
                 Self::collect_copy_binders(expr, copy, &mut binders);

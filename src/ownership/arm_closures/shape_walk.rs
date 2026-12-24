@@ -155,7 +155,10 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     fn leaf(&self, leaf: &TypedLeaf, ty: &Type) -> ClosureShape<'p> {
         match leaf {
             TypedLeaf::Local(local) => self.locals.of(*local),
-            TypedLeaf::Global(_) | TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {
+            TypedLeaf::Global(function) if matches!(ty, Type::Function(..)) => {
+                ClosureShape::Function(ClosureIdentity::NamedFunction(*function))
+            }
+            TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {
                 ClosureShape::Function(ClosureIdentity::PlainFunction)
             }
             _ => ClosureShape::Unknown,
@@ -193,7 +196,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             ClosureShape::Function(ClosureIdentity::Literal(literal)) => {
                 self.lambda_results.of(literal)
             }
-            _ => self.called.result_of(callee, &passed),
+            called => self.called.result_of(callee, &called, &passed),
         }
     }
 

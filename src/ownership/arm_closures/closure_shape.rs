@@ -62,10 +62,8 @@ impl<'p> ClosureShape<'p> {
     pub fn joined(&self, other: &Self) -> Self {
         match (self, other) {
             (Self::Unknown, known) | (known, Self::Unknown) => known.clone(),
-            (Self::Function(identity), Self::Function(other))
-                if identity.is_distinct_from(other) =>
-            {
-                Self::Function(ClosureIdentity::PlainFunction)
+            (Self::Function(identity), Self::Function(other)) => {
+                Self::Function(identity.joined(other))
             }
             (Self::Holder(owner, parts), Self::Holder(..)) => {
                 let pairs = parts.iter().zip(other.parts_of(*owner));

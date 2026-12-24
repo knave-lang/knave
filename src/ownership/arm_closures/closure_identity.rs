@@ -9,6 +9,8 @@ use crate::types::TypedExpr;
 #[derive(Clone)]
 pub enum ClosureIdentity<'p> {
     PlainFunction,
+    NamedFunction(BindingId),
+    FunctionPointer,
     BorrowedFunction,
     Literal(&'p TypedExpr),
     Parameter(BindingId),
@@ -24,10 +26,12 @@ impl ClosureIdentity<'_> {
     pub fn is_distinct_from(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::PlainFunction, Self::PlainFunction)
+            | (Self::FunctionPointer, Self::FunctionPointer)
             | (
                 Self::BorrowedFunction | Self::ClosureParameter(_),
                 Self::BorrowedFunction | Self::ClosureParameter(_),
             ) => false,
+            (Self::NamedFunction(function), Self::NamedFunction(other)) => function != other,
             (Self::Literal(literal), Self::Literal(other)) => !ptr::eq(*literal, *other),
             (Self::Parameter(parameter), Self::Parameter(other)) => parameter != other,
             (Self::Returned(returned), Self::Returned(other)) => {
@@ -38,9 +42,28 @@ impl ClosureIdentity<'_> {
         }
     }
 
+    pub fn joined(&self, other: &Self) -> Self {
+        match (self, other) {
+            _ if !self.is_distinct_from(other) => self.clone(),
+            (Self::FunctionPointer, _) | (_, Self::FunctionPointer) => Self::FunctionPointer,
+            _ => Self::PlainFunction,
+        }
+    }
+
+    pub fn gives_its_written_result(&self) -> bool {
+        match self {
+            Self::FunctionPointer
+            | Self::BorrowedFunction
+            | Self::Parameter(_)
+            | Self::ClosureParameter(_)
+            | Self::Returned(_) => true,
+            Self::PlainFunction | Self::NamedFunction(_) | Self::Literal(_) => false,
+        }
+    }
+
     fn becomes_a_pointer(&self) -> bool {
         match self {
-            Self::PlainFunction => true,
+            Self::PlainFunction | Self::NamedFunction(_) | Self::FunctionPointer => true,
             Self::Literal(literal) => Subtree::first_capture(literal).is_none(),
             Self::BorrowedFunction
             | Self::Parameter(_)

@@ -50,7 +50,9 @@ impl<'p> ArmClosureProblems<'p> {
 
     fn description(&self, identity: &ClosureIdentity<'_>) -> String {
         match identity {
-            ClosureIdentity::PlainFunction => "this is a plain function".to_owned(),
+            ClosureIdentity::PlainFunction
+            | ClosureIdentity::NamedFunction(_)
+            | ClosureIdentity::FunctionPointer => "this is a plain function".to_owned(),
             ClosureIdentity::BorrowedFunction => {
                 "this function is borrowed from a parameter".to_owned()
             }

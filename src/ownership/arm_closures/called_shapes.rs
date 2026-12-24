@@ -29,17 +29,45 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         }
     }
 
-    pub fn result_of(&self, callee: &TypedExpr, passed: &[ClosureShape<'p>]) -> ClosureShape<'p> {
+    pub fn result_of(
+        &self,
+        callee: &TypedExpr,
+        called: &ClosureShape<'p>,
+        passed: &[ClosureShape<'p>],
+    ) -> ClosureShape<'p> {
         if let TypedExprKind::Leaf(TypedLeaf::Rust(_)) = callee.kind {
             return Self::built_by_template(&callee.ty, passed);
         }
-        let Some(definition) = self.definitions.called_definition(callee) else {
-            return ClosureShape::Unknown;
-        };
+        match called.function() {
+            Some(ClosureIdentity::NamedFunction(function)) => (self.definitions)
+                .definition(*function)
+                .map_or(ClosureShape::Unknown, |definition| {
+                    self.result_of_definition(definition, &callee.ty, passed)
+                }),
+            Some(function) if function.gives_its_written_result() => {
+                Self::written_result(&callee.ty)
+            }
+            _ => ClosureShape::Unknown,
+        }
+    }
+
+    fn written_result(function: &Type) -> ClosureShape<'p> {
+        match function.referent() {
+            Type::Function(_, _, result) => ShapeBindings::shape_as_written(result),
+            _ => ClosureShape::Unknown,
+        }
+    }
+
+    fn result_of_definition(
+        &self,
+        definition: &TypedDefinition,
+        instantiated: &Type,
+        passed: &[ClosureShape<'p>],
+    ) -> ClosureShape<'p> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             return ClosureShape::Unknown;
         };
-        let returned = ClosureShape::Function(self.returned(definition, &callee.ty, passed));
+        let returned = ClosureShape::Function(self.returned(definition, instantiated, passed));
         if self.results.is_made_by(definition.binding) {
             return returned;
         }

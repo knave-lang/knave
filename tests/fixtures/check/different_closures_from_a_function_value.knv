@@ -1,0 +1,60 @@
+(defstruct factory
+  :make (fn (int) (fn () int)))
+
+(defn adder (by) (fn () (+ by 3)))
+
+(defn curried (by)
+  (fn (step) (fn () 3)))
+
+(defn from-a-typed-parameter (year (make (fn (int) (fn () int))))
+  (println ((if (> year 2000) (make 1) (fn () year)))))
+
+(defn from-an-untyped-parameter (year make)
+  (println ((match year
+              (2019 (make 1))
+              (_ (fn () year))))))
+
+(defn from-a-field (year (made factory))
+  (println ((if (> year 2000)
+              ((:make made) 1)
+              (fn () year)))))
+
+(defn from-a-held-result (year (make (fn (int) (option (fn () int)))))
+  (match (make 1)
+    ((some made)
+     (println ((match year
+                 (2019 made)
+                 (_ (fn () year))))))
+    (none (println 0))))
+
+(defn from-a-borrowed-function (year held)
+  (match held
+    ((some make)
+     (println ((if (> year 2000) (make 1) (fn () year)))))
+    (none (println 0))))
+
+(defn beside-a-parameter (year (given (fn () int))
+                               (make (fn (int) (fn () int))))
+  (println ((if (> year 2000) (make 1) given))))
+
+(defn main ()
+  (let (year 2019
+        make adder
+        step (curried 1)
+        show (fn ((make (fn (int) (fn () int))))
+               (println ((if (> year 2000) (make 1) (fn () year))))))
+    (from-a-typed-parameter year
+      (fn (by) (fn () 3)))
+    (from-an-untyped-parameter year
+      (fn (by) (fn () 3)))
+    (from-a-field year
+                  (->factory (fn (by) (fn () 3))))
+    (from-a-held-result year
+      (fn (by) (some (fn () 3))))
+    (from-a-borrowed-function year
+                              (some (fn (by) (fn () 3))))
+    (beside-a-parameter year (fn () 1)
+      (fn (by) (fn () 3)))
+    (show (fn (by) (fn () 3)))
+    (println ((if (> year 2000) (make 1) (fn () year))))
+    (println ((if (> year 2000) (step 1) (fn () year))))))

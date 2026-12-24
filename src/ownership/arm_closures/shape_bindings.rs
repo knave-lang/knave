@@ -17,10 +17,19 @@ impl<'p> ShapeBindings<'p> {
         }
     }
 
+    pub fn shape_as_written(ty: &Type) -> ClosureShape<'p> {
+        let function = if ty.is_reference() {
+            ClosureIdentity::BorrowedFunction
+        } else {
+            ClosureIdentity::FunctionPointer
+        };
+        Self::new(ClosureShape::Function(function)).instantiate(ty.referent())
+    }
+
     pub fn of_parameters(params: &[GenericParam], shapes: &[ClosureShape<'p>]) -> Self {
         let generics = params.iter().map(|param| param.id);
         Self {
-            declared_function: ClosureShape::Function(ClosureIdentity::PlainFunction),
+            declared_function: ClosureShape::Function(ClosureIdentity::FunctionPointer),
             shapes: generics.zip(shapes.iter().cloned()).collect(),
         }
     }

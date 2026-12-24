@@ -25,7 +25,7 @@ impl<'p> ParameterShapes<'p> {
             Type::Function(..) if !self.stored.contains(&parameter.binding) => {
                 ClosureShape::Function(ClosureIdentity::Parameter(parameter.binding))
             }
-            _ => Self::as_written(&parameter.ty),
+            _ => ShapeBindings::shape_as_written(&parameter.ty),
         }
     }
 
@@ -33,15 +33,6 @@ impl<'p> ParameterShapes<'p> {
         if self.borrowed.contains(&parameter.binding) {
             return ClosureShape::Function(ClosureIdentity::ClosureParameter(parameter.binding));
         }
-        Self::as_written(&parameter.ty)
-    }
-
-    fn as_written(ty: &Type) -> ClosureShape<'p> {
-        let function = if ty.is_reference() {
-            ClosureIdentity::BorrowedFunction
-        } else {
-            ClosureIdentity::PlainFunction
-        };
-        ShapeBindings::new(ClosureShape::Function(function)).instantiate(ty.referent())
+        ShapeBindings::shape_as_written(&parameter.ty)
     }
 }

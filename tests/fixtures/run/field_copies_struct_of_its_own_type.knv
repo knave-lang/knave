@@ -1,0 +1,15 @@
+(defstruct cat
+  :age int
+  :kittens (vec cat))
+
+(defstruct dog
+  :age u8
+  :kittens (vec dog))
+
+(defn show-ages (x)
+  (println (:age x))
+  (for-each (:kittens x) show-ages))
+
+(defn main ()
+  (show-ages (->cat 1 (vec (->cat 2 (vec)))))
+  (show-ages (->dog 3 (vec (->dog 4 (vec))))))

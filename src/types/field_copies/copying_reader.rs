@@ -93,8 +93,11 @@ impl<'p> CopyingReader<'p> {
 
     fn reads_from_fields(&self) -> impl Iterator<Item = GenericId> + '_ {
         let params = self.definition.scheme.params.iter();
-        (params.flat_map(|param| self.field_reads(param)))
-            .flat_map(|(_, read)| MentionedGenerics::of(read).into_ids())
+        params.flat_map(|param| {
+            (self.field_reads(param))
+                .flat_map(|(_, read)| MentionedGenerics::of(read).into_ids())
+                .filter(|read| *read != param.id)
+        })
     }
 
     fn field_reads<'s>(

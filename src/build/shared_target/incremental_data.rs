@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::directory_entries::DirectoryEntries;
 use super::program_name::ProgramName;
+use super::shared_path::SharedPath;
 use crate::build::build_plan::BuildPlan;
 
 pub struct IncrementalData {
@@ -17,7 +18,7 @@ impl IncrementalData {
         DirectoryEntries::of(&Self::directory_in(profile_directory))
             .into_iter()
             .map(|path| Self {
-                name: DirectoryEntries::name_of(&path),
+                name: SharedPath::name_of(&path),
                 path,
             })
             .collect()

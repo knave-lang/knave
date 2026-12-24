@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use super::directory_entries::DirectoryEntries;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
+use super::shared_path::SharedPath;
 
 pub struct BuiltProgram<'p> {
     path: &'p Path,
@@ -12,7 +13,7 @@ pub struct BuiltProgram<'p> {
 
 impl<'p> BuiltProgram<'p> {
     pub fn new(path: &'p Path) -> Self {
-        let file_name = DirectoryEntries::name_of(path);
+        let file_name = SharedPath::name_of(path);
         Self {
             path,
             crate_name: OutputName::without_extensions(&file_name).replace('-', "_"),
@@ -21,10 +22,10 @@ impl<'p> BuiltProgram<'p> {
 
     pub fn units(&self) -> BTreeSet<String> {
         let sources = self.possible_sources();
-        let written = DirectoryEntries::modified(self.path);
+        let written = SharedPath::modified(self.path);
         let (current, older): (Vec<_>, Vec<_>) = sources
             .into_iter()
-            .partition(|source| DirectoryEntries::modified(source) == written);
+            .partition(|source| SharedPath::modified(source) == written);
         let certain = Self::units_of(&current);
         if certain.is_empty() {
             return Self::units_of(&older);
@@ -35,7 +36,7 @@ impl<'p> BuiltProgram<'p> {
     fn possible_sources(&self) -> Vec<PathBuf> {
         let mut files = DirectoryEntries::of(&self.path.with_file_name(ProfileDirectory::CRATES));
         files.retain(|file| {
-            OutputName::parse(&DirectoryEntries::name_of(file))
+            OutputName::parse(&SharedPath::name_of(file))
                 .is_some_and(|name| name.stem() == self.crate_name)
         });
         files

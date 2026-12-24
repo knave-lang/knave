@@ -6,6 +6,7 @@ use super::directory_entries::DirectoryEntries;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
 use super::program_name::ProgramName;
+use super::shared_path::SharedPath;
 
 pub struct ProgramCompile<'c> {
     program: &'c str,
@@ -43,7 +44,7 @@ impl<'c> ProgramCompile<'c> {
         let profile_name = profile.name();
         DirectoryEntries::of(&profile.path().join(ProfileDirectory::CRATES))
             .iter()
-            .map(|file| DirectoryEntries::name_of(file))
+            .map(|file| SharedPath::name_of(file))
             .filter_map(|file| {
                 let name = OutputName::parse(&file)?;
                 ProgramName::all_that_wrote(&profile_name, name.stem())

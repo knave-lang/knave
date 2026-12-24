@@ -3,9 +3,9 @@ use std::time::SystemTime;
 
 use super::crate_fingerprint::CrateFingerprint;
 use super::crate_output::CrateOutput;
-use super::directory_entries::DirectoryEntries;
 use super::incremental_data::IncrementalData;
 use super::profile_directory::ProfileDirectory;
+use super::shared_path::SharedPath;
 
 pub struct UsedIncrementalData<'u> {
     path_packages: &'u BTreeSet<String>,
@@ -72,9 +72,7 @@ impl<'u> UsedIncrementalData<'u> {
         if !writer.compiles(data.crate_name()) {
             return false;
         }
-        let times = writer
-            .compile_time()
-            .zip(DirectoryEntries::modified(data.path()));
+        let times = writer.compile_time().zip(SharedPath::modified(data.path()));
         times.is_some_and(|(time, written)| {
             let end = time
                 .finish()

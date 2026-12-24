@@ -5,6 +5,7 @@ use super::directory_entries::DirectoryEntries;
 use super::incremental_data::IncrementalData;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
+use super::shared_path::SharedPath;
 
 pub struct CrateOutput {
     files: Vec<PathBuf>,
@@ -12,10 +13,9 @@ pub struct CrateOutput {
 
 impl CrateOutput {
     pub fn of(profile: &ProfileDirectory, unit: &str) -> Self {
-        let mut paths = profile.units();
+        let mut paths = profile.output_paths();
         paths.retain(|path| {
-            OutputName::parse(&DirectoryEntries::name_of(path))
-                .is_some_and(|name| name.unit() == unit)
+            OutputName::parse(&SharedPath::name_of(path)).is_some_and(|name| name.unit() == unit)
         });
         let nested = paths.iter().flat_map(|path| DirectoryEntries::of(path));
         Self {

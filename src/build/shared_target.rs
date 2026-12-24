@@ -17,6 +17,7 @@ mod program_name;
 mod program_record;
 mod program_records;
 mod reported_units;
+mod shared_path;
 mod sweep_mark;
 mod unhashed_crate;
 mod used_incremental_data;

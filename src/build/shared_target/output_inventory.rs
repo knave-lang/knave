@@ -2,13 +2,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::directory_entries::DirectoryEntries;
 use super::incremental_data::IncrementalData;
 use super::output_group::OutputGroup;
 use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
 use super::program_name::ProgramName;
 use super::program_record::ProgramRecord;
+use super::shared_path::SharedPath;
 
 #[derive(Default)]
 pub struct OutputInventory {
@@ -73,7 +73,7 @@ impl OutputInventory {
 
     fn add_profile(&mut self, profile: &ProfileDirectory, recorded: &BTreeSet<String>) {
         let profile_name = profile.name();
-        for path in profile.units() {
+        for path in profile.output_paths() {
             self.add_unit(&profile_name, path);
         }
         for path in profile.copied_files() {
@@ -88,7 +88,7 @@ impl OutputInventory {
     }
 
     fn add_unit(&mut self, profile: &str, path: PathBuf) {
-        let file_name = DirectoryEntries::name_of(&path);
+        let file_name = SharedPath::name_of(&path);
         if let Some(name) = OutputName::parse(&file_name) {
             let key = Self::key(profile, name.unit());
             self.claim(ProgramName::all_that_wrote(profile, name.stem()), &key);
@@ -97,7 +97,7 @@ impl OutputInventory {
     }
 
     fn add_copied_file(&mut self, profile: &str, path: PathBuf) {
-        let file_name = DirectoryEntries::name_of(&path);
+        let file_name = SharedPath::name_of(&path);
         let stem = OutputName::without_extensions(&file_name);
         let programs = ProgramName::all_that_wrote(profile, stem);
         if !programs.is_empty() {

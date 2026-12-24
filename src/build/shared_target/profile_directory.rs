@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use super::compiler_temporary::CompilerTemporary;
 use super::crate_fingerprint::CrateFingerprint;
 use super::directory_entries::DirectoryEntries;
+use super::shared_path::SharedPath;
 use crate::build::file_lock::FileLock;
 
 pub struct ProfileDirectory {
@@ -46,10 +47,10 @@ impl ProfileDirectory {
     }
 
     pub fn name(&self) -> String {
-        DirectoryEntries::name_of(&self.path)
+        SharedPath::name_of(&self.path)
     }
 
-    pub fn units(&self) -> Vec<PathBuf> {
+    pub fn output_paths(&self) -> Vec<PathBuf> {
         Self::FINGERPRINTS_THEN_OUTPUT
             .iter()
             .flat_map(|directory| DirectoryEntries::of(&self.path.join(directory)))
@@ -59,7 +60,7 @@ impl ProfileDirectory {
     pub fn compiler_temporaries(&self) -> Vec<PathBuf> {
         let mut directories = DirectoryEntries::of(&self.path.join(Self::CRATES));
         directories.retain(|path| {
-            path.is_dir() && CompilerTemporary::has_name(&DirectoryEntries::name_of(path))
+            path.is_dir() && CompilerTemporary::has_name(&SharedPath::name_of(path))
         });
         directories
     }

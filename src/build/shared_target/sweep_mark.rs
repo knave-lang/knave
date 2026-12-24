@@ -5,6 +5,7 @@ use std::time::SystemTime;
 
 use super::last_change::LastChange;
 use super::profile_directory::ProfileDirectory;
+use super::shared_path::SharedPath;
 
 pub struct SweepMark {
     file: PathBuf,
@@ -35,7 +36,7 @@ impl SweepMark {
     }
 
     fn written(&self) -> Option<SystemTime> {
-        fs::metadata(&self.file).ok()?.modified().ok()
+        SharedPath::modified(&self.file)
     }
 
     fn names_all(&self, programs: &BTreeSet<String>) -> bool {

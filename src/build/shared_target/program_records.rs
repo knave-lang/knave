@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use super::directory_entries::DirectoryEntries;
 use super::program_record::ProgramRecord;
+use super::shared_path::SharedPath;
 use super::sweep_mark::SweepMark;
 use crate::language::Language;
 
@@ -37,12 +38,9 @@ impl ProgramRecords {
     }
 
     pub fn newest_first(&self) -> Vec<ProgramRecord> {
-        let mut files: Vec<(SystemTime, String)> = fs::read_dir(&self.folder)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
-            .map(|(used, path)| (used, DirectoryEntries::name_of(&path)))
+        let mut files: Vec<(SystemTime, String)> = DirectoryEntries::of(&self.folder)
+            .iter()
+            .filter_map(|path| Some((SharedPath::modified(path)?, SharedPath::name_of(path))))
             .filter(|(_, program)| !program.starts_with(Self::UNFINISHED_PREFIX))
             .collect();
         files.sort_unstable_by(|left, right| right.cmp(left));
@@ -53,7 +51,7 @@ impl ProgramRecords {
     }
 
     pub fn time_of(&self, record: &ProgramRecord) -> Option<SystemTime> {
-        DirectoryEntries::modified(&self.folder.join(record.program()))
+        SharedPath::modified(&self.folder.join(record.program()))
     }
 
     pub fn save(&self, record: &ProgramRecord) -> io::Result<()> {

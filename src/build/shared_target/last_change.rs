@@ -1,10 +1,10 @@
 use std::ffi::OsStr;
-use std::fs;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
 use super::incremental_data::IncrementalData;
 use super::profile_directory::ProfileDirectory;
+use super::shared_path::SharedPath;
 
 pub struct LastChange;
 
@@ -18,7 +18,7 @@ impl LastChange {
             .chain([IncrementalData::directory_in(profile.path())])
             .chain(Self::incremental_data(profile))
             .chain(Self::programs(profile))
-            .filter_map(|path| fs::metadata(path).ok()?.modified().ok())
+            .filter_map(|path| SharedPath::modified(&path))
             .max()
     }
 

@@ -8,6 +8,7 @@ use super::compile_time::CompileTime;
 use super::directory_entries::DirectoryEntries;
 use super::fingerprint_hash::FingerprintHash;
 use super::output_name::OutputName;
+use super::shared_path::SharedPath;
 
 pub struct CrateFingerprint {
     path: PathBuf,
@@ -30,7 +31,7 @@ impl CrateFingerprint {
     }
 
     fn at(path: PathBuf) -> Option<Self> {
-        let folder = DirectoryEntries::name_of(&path);
+        let folder = SharedPath::name_of(&path);
         let name = OutputName::parse(&folder)?;
         Some(Self {
             package: name.stem().to_string(),
@@ -54,7 +55,7 @@ impl CrateFingerprint {
     pub fn compiles(&self, crate_name: &str) -> bool {
         DirectoryEntries::of(&self.path)
             .iter()
-            .map(|file| DirectoryEntries::name_of(file))
+            .map(|file| SharedPath::name_of(file))
             .any(|file| {
                 Self::CRATE_FILE_PREFIXES
                     .iter()

@@ -46,9 +46,6 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
                 let owner_context = self.owner_context(&expr.ty, context);
                 self.expr(owner, owner_context)
             }
-            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
-                self.updated(base, fields)
-            }
             _ => self.value(expr),
         }
     }
@@ -60,6 +57,9 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             }
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => {
                 self.expr(place, ParamMode::Mut)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
+                self.updated(base, fields)
             }
             _ => self.moved(expr.children()),
         }

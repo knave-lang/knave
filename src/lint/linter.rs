@@ -68,12 +68,10 @@ impl<'p> Linter<'p> {
             test_only: self.test_only,
         };
         let table = ModuleTable::new(self.program, self.sources, findings);
-        for linted in modules {
+        for mut linted in modules {
             let mut checker = self.checker(rules, &mut host, &linted)?;
+            self.check_definitions(rules, &mut checker, linted.take_definitions())?;
             let target = self.module_target(&table, &linted, &checker)?;
-            for definition in linted.into_definitions() {
-                self.check(rules, &mut checker, &self.definition_target(definition)?)?;
-            }
             self.check(rules, &mut checker, &target)?;
         }
         Ok(host.into_warnings())
@@ -124,6 +122,18 @@ impl<'p> Linter<'p> {
             origins: self.program.call_origins.as_ref(),
             sources: self.sources,
         }
+    }
+
+    fn check_definitions(
+        &self,
+        rules: &RuleProgram,
+        checker: &mut TargetChecker<'_, '_>,
+        definitions: Vec<ReadBackDefinition>,
+    ) -> Result<(), RuleFailure> {
+        for definition in definitions {
+            self.check(rules, checker, &self.definition_target(definition)?)?;
+        }
+        Ok(())
     }
 
     fn module_target(

@@ -179,18 +179,8 @@ impl TypeChecker {
         DefinitionFacts::new(&mut self.collected)
     }
 
-    fn passing_tables(&self) -> PassingTables<'_> {
-        PassingTables {
-            declarations: &self.declarations,
-            bindings: &self.bindings,
-            generics: self.generics.params(),
-            collected: &self.collected,
-            enclosing: None,
-        }
-    }
-
     pub(super) fn display(&self) -> TypeDisplay<'_> {
-        self.passing_tables().display()
+        TypeDisplay::of_declarations(&self.bindings, self.generics.params(), &self.declarations)
     }
 
     pub(super) fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
@@ -508,7 +498,14 @@ impl TypeChecker {
     }
 
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
-        TraitClaimCheck::new(self.passing_tables(), &self.unifier)
+        let tables = PassingTables {
+            declarations: &self.declarations,
+            bindings: &self.bindings,
+            generics: self.generics.params(),
+            collected: &self.collected,
+            enclosing: None,
+        };
+        TraitClaimCheck::new(tables, &self.unifier)
     }
 }
 

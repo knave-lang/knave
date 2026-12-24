@@ -1248,3 +1248,44 @@ fn a_failed_build_replaces_the_data_of_a_crate_that_it_compiled_with_other_setti
         ["answer-1other", unit]
     );
 }
+
+#[test]
+fn an_unchanged_build_keeps_the_recorded_unit_of_a_crate_that_nothing_links() {
+    let fixture = SharedTargetFixture::new("unhashed_recorded");
+    let compiled = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    fixture.record_build(SharedTargetFixture::FIRST, compiled, || {
+        fixture.compile_two_copies();
+        fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    let unchanged = SharedTargetFixture::fresh_unhashed_crate(Some(PathBuf::from("app")));
+    fixture.record_build(SharedTargetFixture::FIRST, unchanged, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}
+
+#[test]
+fn a_record_names_no_unit_of_another_package_whose_crate_has_the_same_name() {
+    let fixture = SharedTargetFixture::new("unhashed_same_crate_name");
+    let mut reported = SharedTargetFixture::unhashed_crate_compiled(1, None);
+    reported
+        .units
+        .unhashed_crates
+        .insert(UnhashedCrate::new("shapes", "answer"), 0);
+    fixture.record_build(SharedTargetFixture::FIRST, reported, || {
+        fixture.compile(
+            "cccccccccccccccc",
+            "dep-lib-answer",
+            SharedTargetFixture::INCREMENTAL_DATA,
+        );
+        fixture.write(".fingerprint/shapes-dddddddddddddddd/invoked.timestamp");
+        fixture.write(".fingerprint/shapes-dddddddddddddddd/dep-lib-answer");
+        fixture.wait_for_a_later_time();
+        fixture.start_program(SharedTargetFixture::FIRST);
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-0gqmmxg59a61m", "cccccccccccccccc"]
+    );
+}

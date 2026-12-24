@@ -1,4 +1,4 @@
-use super::{BindingSource, DeclarationSource, FactSource, RecordSource, SubstitutionSource};
+use super::{BindingAccess, DeclarationAccess, FactAccess, RecordAccess, SubstitutionAccess};
 use crate::core::{AutoborrowedReceiver, ParsedTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -20,7 +20,7 @@ use crate::types::try_source::TrySource;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr};
 
-pub(in crate::types) trait DeferralSource {
+pub(in crate::types) trait DeferralAccess {
     fn deferred(&self) -> &DeferredDecisions;
     fn deferred_mut(&mut self) -> &mut DeferredDecisions;
     fn passing_borrows(&mut self) -> PassingBorrows<'_>;
@@ -31,13 +31,13 @@ pub(in crate::types) trait DeferralSource {
     fn open_reads_beside_declarations(&mut self) -> OpenFieldReads<'_>;
 }
 
-impl<C: DeferralSource> DeferredKeyBorrows for C {
+impl<C: DeferralAccess> DeferredKeyBorrows for C {
     fn defer_key_borrow(&mut self, borrow: KeyBorrow) {
         self.deferred_mut().borrows.of_keys.push(borrow);
     }
 }
 
-impl<C: DeferralSource> DeferredCallChecks for C {
+impl<C: DeferralAccess> DeferredCallChecks for C {
     fn check_mode_later(&mut self, check: PendingModeCheck) {
         self.deferred_mut().mode_checks.push(check);
     }
@@ -47,19 +47,19 @@ impl<C: DeferralSource> DeferredCallChecks for C {
     }
 }
 
-impl<C: DeferralSource> OpenWrites for C {
+impl<C: DeferralAccess> OpenWrites for C {
     fn defer_open_write(&mut self, write: OpenWrite) {
         self.deferred_mut().open_writes.push(write);
     }
 }
 
-impl<C: DeferralSource> VectorBases for C {
+impl<C: DeferralAccess> VectorBases for C {
     fn is_vector_base(&self, span: Span) -> bool {
         self.deferred().vector_bases.contains(&span)
     }
 }
 
-impl<C: DeferralSource> TryConversions for C {
+impl<C: DeferralAccess> TryConversions for C {
     fn convert_try_error(
         &mut self,
         source: &TrySource,
@@ -72,7 +72,7 @@ impl<C: DeferralSource> TryConversions for C {
 
 impl<C> FieldReadSources for C
 where
-    C: DeferralSource + BindingSource + DeclarationSource + SubstitutionSource,
+    C: DeferralAccess + BindingAccess + DeclarationAccess + SubstitutionAccess,
 {
     fn field_bounds(&self) -> FieldBounds<'_> {
         FieldBounds::new(self.unifier(), self.declarations(), self.bindings())
@@ -83,14 +83,14 @@ where
     }
 }
 
-impl<C: FieldReadSources + PlainTypeDisplays + DeferralSource> UpdateBounds for C {
+impl<C: FieldReadSources + PlainTypeDisplays + DeferralAccess> UpdateBounds for C {
     fn unbound_update(&self, owner: &Type, span: Span) -> Diagnostic {
         let shown = self.show(owner);
         self.field_bounds().unbound_update(&shown, owner, span)
     }
 }
 
-impl<C: DeferralSource + FactSource + RecordSource> ArgumentPassings for C {
+impl<C: DeferralAccess + FactAccess + RecordAccess> ArgumentPassings for C {
     fn is_template_callee(&self, callee: &TypedExpr) -> bool {
         self.records().template_borrows.is_template(callee)
     }

@@ -5,9 +5,9 @@ use super::{
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
 use crate::types::passing::ParameterSlot;
-use crate::types::sources::FormContext;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
 

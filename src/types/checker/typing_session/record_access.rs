@@ -1,12 +1,12 @@
 use super::TypingSession;
 use crate::types::RustTypeTable;
+use crate::types::access::RecordAccess;
 use crate::types::definition_order::DefinitionOrder;
-use crate::types::sources::RecordSource;
 use crate::types::structural_uses::StructuralUses;
 use crate::types::templates::TemplateBorrows;
 use crate::types::typing_records::TypingRecords;
 
-impl RecordSource for TypingSession<'_> {
+impl RecordAccess for TypingSession<'_> {
     fn records(&self) -> &TypingRecords {
         self.records
     }

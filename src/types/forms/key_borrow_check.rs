@@ -9,10 +9,10 @@ use super::{
 use crate::core::BorrowTrait;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::collection::Collection;
 use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::key_borrow::KeyBorrow;
-use crate::types::sources::FormContext;
 use crate::types::ty::{Bound, Type};
 use crate::types::unifier::DeferredEquality;
 

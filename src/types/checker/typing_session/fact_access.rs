@@ -1,13 +1,13 @@
 use super::TypingSession;
+use crate::types::access::FactAccess;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::place_types::PlaceTypes;
-use crate::types::sources::FactSource;
 use crate::types::type_arities::TypeArities;
 use crate::types::unifier::Unifier;
 
-impl FactSource for TypingSession<'_> {
+impl FactAccess for TypingSession<'_> {
     fn collected(&self) -> &CollectedFacts {
         self.collected
     }

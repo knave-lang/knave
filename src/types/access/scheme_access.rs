@@ -4,8 +4,8 @@ use rustc_hash::FxHashSet;
 
 use super::receiver_scheme::ReceiverScheme;
 use super::{
-    BindingSource, DeclarationSource, DeferralSource, FactSource, GenericSource, RecordSource,
-    ReportSource, SubstitutionSource,
+    BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, GenericAccess, RecordAccess,
+    ReportAccess, SubstitutionAccess,
 };
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -37,7 +37,7 @@ use crate::types::type_variables::TypeVariables;
 use crate::types::unproven_bound_sources::UnprovenBoundSources;
 use crate::types::variable_linking::VariableLinking;
 
-pub(in crate::types) trait SchemeSource {
+pub(in crate::types) trait SchemeAccess {
     fn schemes(&self) -> &SchemeEnvironment;
     fn instantiation(&mut self) -> Instantiation<'_>;
     fn global_types(&mut self) -> GlobalTypes<'_>;
@@ -45,13 +45,13 @@ pub(in crate::types) trait SchemeSource {
     fn explanation_sources(&self) -> ExplanationSources<'_>;
 }
 
-impl<C: SchemeSource> SchemeInstantiation for C {
+impl<C: SchemeAccess> SchemeInstantiation for C {
     fn instantiate(&mut self, scheme: &Scheme) -> Type {
         self.instantiation().instantiate(scheme)
     }
 }
 
-impl<C: SchemeSource> ReportedErrors for C {
+impl<C: SchemeAccess> ReportedErrors for C {
     fn follows_reported_error(&self, function: BindingId) -> bool {
         self.schemes().outcomes.follows_reported_error(function)
     }
@@ -59,7 +59,7 @@ impl<C: SchemeSource> ReportedErrors for C {
 
 impl<C> GlobalReferences for C
 where
-    C: SchemeSource + BindingSource + DeclarationSource + FactSource + SubstitutionSource,
+    C: SchemeAccess + BindingAccess + DeclarationAccess + FactAccess + SubstitutionAccess,
 {
     fn is_unchecked(&self, binding: BindingId) -> bool {
         self.schemes().order.is_unchecked(binding)
@@ -106,15 +106,15 @@ where
 
 impl<C> DischargeContext for C
 where
-    C: SchemeSource
-        + BindingSource
-        + DeclarationSource
-        + DeferralSource
-        + FactSource
-        + GenericSource
-        + RecordSource
-        + ReportSource
-        + SubstitutionSource,
+    C: SchemeAccess
+        + BindingAccess
+        + DeclarationAccess
+        + DeferralAccess
+        + FactAccess
+        + GenericAccess
+        + RecordAccess
+        + ReportAccess
+        + SubstitutionAccess,
 {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
         let obligations = self.unifier_mut().obligations().take();
@@ -173,7 +173,7 @@ where
 
 impl<C> GeneralizationContext for C
 where
-    C: SchemeSource + DeclarationSource + FactSource + GenericSource + SubstitutionSource,
+    C: SchemeAccess + DeclarationAccess + FactAccess + GenericAccess + SubstitutionAccess,
 {
     fn is_entry(&self, binding: BindingId) -> bool {
         self.schemes().order.is_entry(binding)
@@ -206,14 +206,14 @@ where
     }
 
     fn variable_linking(&mut self) -> VariableLinking<'_> {
-        SubstitutionSource::variable_linking(self)
+        SubstitutionAccess::variable_linking(self)
     }
 
     fn entry_success(&mut self) -> EntrySuccess<'_> {
-        SubstitutionSource::entry_success(self)
+        SubstitutionAccess::entry_success(self)
     }
 
     fn generalization(&mut self, span: Span) -> Generalization<'_> {
-        GenericSource::generalization(self, span)
+        GenericAccess::generalization(self, span)
     }
 }

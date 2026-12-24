@@ -1,8 +1,8 @@
 use super::TypingSession;
 use crate::core::BindingArena;
-use crate::types::sources::BindingSource;
+use crate::types::access::BindingAccess;
 
-impl BindingSource for TypingSession<'_> {
+impl BindingAccess for TypingSession<'_> {
     fn bindings(&self) -> &BindingArena {
         self.bindings
     }

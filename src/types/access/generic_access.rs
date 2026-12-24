@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{BindingSource, DeclarationSource};
+use super::{BindingAccess, DeclarationAccess};
 use crate::core::{BindingId, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -16,7 +16,7 @@ use crate::types::unsized_arguments::UnsizedArguments;
 use crate::types::written_type_facts::WrittenTypeFacts;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 
-pub(in crate::types) trait GenericSource {
+pub(in crate::types) trait GenericAccess {
     fn generics(&self) -> &GenericRegistry;
     fn read_variables(&self) -> ReadVariables<'_>;
     fn scheme_generics(&self) -> SchemeGenerics<'_>;
@@ -25,7 +25,7 @@ pub(in crate::types) trait GenericSource {
     fn generalization(&mut self, span: Span) -> Generalization<'_>;
 }
 
-impl<C: GenericSource + BindingSource + DeclarationSource> AnnotationLowering for C {
+impl<C: GenericAccess + BindingAccess + DeclarationAccess> AnnotationLowering for C {
     fn lower_annotation(&mut self, annotation: &TypeExpr) -> Result<Type, Diagnostic> {
         let lowered = self
             .written_type_parts()
@@ -36,7 +36,7 @@ impl<C: GenericSource + BindingSource + DeclarationSource> AnnotationLowering fo
     }
 }
 
-impl<C: GenericSource + DeclarationSource> DeclaredFieldReads for C {
+impl<C: GenericAccess + DeclarationAccess> DeclaredFieldReads for C {
     fn declared_read(
         &self,
         owner: BindingId,

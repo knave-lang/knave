@@ -1,13 +1,13 @@
 use super::TypingSession;
+use crate::types::access::{FactAccess, SchemeAccess};
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
 use crate::types::obligations::{ObligationPass, ObligationSolver, SolverSources, SolverState};
 use crate::types::scheme_environment::SchemeEnvironment;
-use crate::types::sources::{FactSource, SchemeSource};
 use crate::types::traits::DeriveRules;
 
-impl SchemeSource for TypingSession<'_> {
+impl SchemeAccess for TypingSession<'_> {
     fn schemes(&self) -> &SchemeEnvironment {
         self.schemes
     }

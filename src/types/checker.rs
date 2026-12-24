@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::access::{DeferralAccess, GenericAccess};
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, RoundGrowth};
@@ -66,7 +67,6 @@ use super::rust_definition::RustDefinition;
 use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
-use super::sources::{DeferralSource, GenericSource};
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
 use super::ty::{Scheme, Type};

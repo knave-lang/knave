@@ -19,48 +19,48 @@ use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
 
-pub(in crate::types) trait DeclarationSource {
+pub(in crate::types) trait DeclarationAccess {
     fn declarations(&self) -> &Declarations;
     fn prelude_types(&self) -> PreludeTypes<'_>;
 }
 
-impl<C: DeclarationSource> VectorShapes for C {
+impl<C: DeclarationAccess> VectorShapes for C {
     fn nested_vector_of(&self, depth: usize, element: &Type) -> Type {
         self.prelude_types().nested_vector_of(depth, element)
     }
 }
 
-impl<C: DeclarationSource> IteratorShapes for C {
+impl<C: DeclarationAccess> IteratorShapes for C {
     fn iterator_of(&self, item: Type) -> Type {
         self.prelude_types().iterator_type(item)
     }
 }
 
-impl<C: DeclarationSource> OptionShapes for C {
+impl<C: DeclarationAccess> OptionShapes for C {
     fn option_of(&self, value: Type) -> Type {
         self.prelude_types().option_type(value)
     }
 }
 
-impl<C: DeclarationSource> SliceShapes for C {
+impl<C: DeclarationAccess> SliceShapes for C {
     fn slice_of(&self, element: Type) -> Type {
         self.prelude_types().slice_of(element)
     }
 }
 
-impl<C: DeclarationSource> PipelineShapes for C {
+impl<C: DeclarationAccess> PipelineShapes for C {
     fn is_pipeline(&self, ty: &Type) -> bool {
         self.prelude_types().is_pipeline(ty)
     }
 }
 
-impl<C: DeclarationSource> PairShapes for C {
+impl<C: DeclarationAccess> PairShapes for C {
     fn pair_of(&self, first: Type, second: Type) -> Type {
         self.prelude_types().pair_of(first, second)
     }
 }
 
-impl<C: DeclarationSource + CopyValues> PairParts for C {
+impl<C: DeclarationAccess + CopyValues> PairParts for C {
     fn pair_part(&self, read: &PositionalRead, pair: &Type) -> Option<PairPart> {
         read.pair_part(pair, &self.declarations().types().rust_types)
     }
@@ -70,19 +70,19 @@ impl<C: DeclarationSource + CopyValues> PairParts for C {
     }
 }
 
-impl<C: DeclarationSource> CollectionLookups for C {
+impl<C: DeclarationAccess> CollectionLookups for C {
     fn collection_of(&self, ty: &Type) -> Option<Collection> {
         Collection::of(ty, &self.declarations().types().rust_types)
     }
 }
 
-impl<C: DeclarationSource> ReferentCollections for C {
+impl<C: DeclarationAccess> ReferentCollections for C {
     fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
         Collection::of_referent(ty, &self.declarations().types().rust_types)
     }
 }
 
-impl<C: DeclarationSource> BoxedTypes for C {
+impl<C: DeclarationAccess> BoxedTypes for C {
     fn is_box(&self, ty: &Type) -> bool {
         self.declarations().types().is_box(ty)
     }
@@ -92,13 +92,13 @@ impl<C: DeclarationSource> BoxedTypes for C {
     }
 }
 
-impl<C: DeclarationSource> TrySources for C {
+impl<C: DeclarationAccess> TrySources for C {
     fn try_source(&self, operand: &Type) -> Option<TrySource> {
         TrySource::of(operand, self.declarations().types())
     }
 }
 
-impl<C: DeclarationSource> TraitSatisfaction for C {
+impl<C: DeclarationAccess> TraitSatisfaction for C {
     fn trait_at_path(&self, path: &str) -> Option<BindingId> {
         let table = &self.declarations().traits().table;
         table.with_paths(&[path]).first().copied()
@@ -117,7 +117,7 @@ impl<C: DeclarationSource> TraitSatisfaction for C {
     }
 }
 
-impl<C: DeclarationSource + MissingTraitReports> BoxCoercion for C {
+impl<C: DeclarationAccess + MissingTraitReports> BoxCoercion for C {
     fn require_boxed_trait(&mut self, trait_binding: BindingId, boxed: &Type, span: Span) {
         let bound = Bound::plain(trait_binding);
         if !self.satisfies(&bound, boxed) {
@@ -126,7 +126,7 @@ impl<C: DeclarationSource + MissingTraitReports> BoxCoercion for C {
     }
 }
 
-impl<C: DeclarationSource + ShallowResolution> StructDeclarations for C {
+impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
     fn instantiated_fields(&self, binding: BindingId, arguments: &[Type]) -> Vec<(Rc<str>, Type)> {
         self.declarations()
             .types()
@@ -157,7 +157,7 @@ impl<C: DeclarationSource + ShallowResolution> StructDeclarations for C {
     }
 }
 
-impl<C: DeclarationSource + ShallowResolution> StructBases for C {
+impl<C: DeclarationAccess + ShallowResolution> StructBases for C {
     fn explain_struct_base(&self, error: Diagnostic, base: &Type) -> Diagnostic {
         if self.names_struct(base) {
             error.with_help(TypeProblems::struct_base_help())

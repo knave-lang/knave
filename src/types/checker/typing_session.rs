@@ -1,16 +1,16 @@
-mod binding_source;
+mod binding_access;
 mod child_typing;
-mod declaration_source;
-mod deferral_source;
+mod declaration_access;
+mod deferral_access;
 mod expected_child_typing;
-mod fact_source;
-mod generic_source;
+mod fact_access;
+mod generic_access;
 mod operand_typing;
-mod record_source;
-mod report_source;
-mod scheme_source;
-mod scope_source;
-mod substitution_source;
+mod record_access;
+mod report_access;
+mod scheme_access;
+mod scope_access;
+mod substitution_access;
 
 use crate::core::BindingArena;
 use crate::types::body_scope::BodyScope;

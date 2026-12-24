@@ -1,4 +1,4 @@
-use super::DeferralSource;
+use super::DeferralAccess;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::types::body_scope::BodyScope;
@@ -15,36 +15,36 @@ use crate::types::ty::Type;
 use crate::types::typed::TypedPattern;
 use crate::types::variant_arm_reference::VariantArmReference;
 
-pub(in crate::types) trait ScopeSource {
+pub(in crate::types) trait ScopeAccess {
     fn scope(&self) -> &BodyScope;
     fn scope_mut(&mut self) -> &mut BodyScope;
 }
 
-impl<C: ScopeSource> InferredSpanHolder for C {
+impl<C: ScopeAccess> InferredSpanHolder for C {
     fn inferred_span_mut(&mut self) -> &mut InferredSpan {
         self.scope_mut().as_mut()
     }
 }
 
-impl<C: ScopeSource> LocalScope for C {
+impl<C: ScopeAccess> LocalScope for C {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
         self.scope_mut().locals_mut().bind(binding, ty);
     }
 }
 
-impl<C: ScopeSource> LocalTypes for C {
+impl<C: ScopeAccess> LocalTypes for C {
     fn local_type(&self, binding: BindingId) -> Type {
         self.scope().locals().type_of(binding)
     }
 }
 
-impl<C: ScopeSource> VariantArms for C {
+impl<C: ScopeAccess> VariantArms for C {
     fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
         self.scope().locals().variant_arm(binding)
     }
 }
 
-impl<C: ScopeSource> RecurTargets for C {
+impl<C: ScopeAccess> RecurTargets for C {
     fn recur_target(&self) -> RecurTarget {
         self.scope()
             .frame()
@@ -54,7 +54,7 @@ impl<C: ScopeSource> RecurTargets for C {
     }
 }
 
-impl<C: ScopeSource> TryTargets for C {
+impl<C: ScopeAccess> TryTargets for C {
     fn try_target(&self) -> TryTarget {
         self.scope()
             .frame()
@@ -64,7 +64,7 @@ impl<C: ScopeSource> TryTargets for C {
     }
 }
 
-impl<C: ScopeSource> FunctionFrames for C {
+impl<C: ScopeAccess> FunctionFrames for C {
     fn within_frame<T>(&mut self, frame: FunctionFrame, body: impl FnOnce(&mut Self) -> T) -> T {
         let enclosing = self.scope_mut().enter_frame(frame);
         let result = body(self);
@@ -77,7 +77,7 @@ impl<C: ScopeSource> FunctionFrames for C {
     }
 }
 
-impl<C: ScopeSource + DeferralSource> PatternLowering for C {
+impl<C: ScopeAccess + DeferralAccess> PatternLowering for C {
     fn lower_pattern(
         &mut self,
         pattern: &Pattern,

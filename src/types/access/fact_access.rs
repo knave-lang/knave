@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{BindingSource, DeclarationSource, SubstitutionSource};
+use super::{BindingAccess, DeclarationAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -30,7 +30,7 @@ use crate::types::type_paster::TypePaster;
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
 
-pub(in crate::types) trait FactSource {
+pub(in crate::types) trait FactAccess {
     fn collected(&self) -> &CollectedFacts;
     fn literals_beside_unifier(&mut self) -> (&mut LiteralState, &Unifier);
     fn arities_beside_unifier(&mut self) -> (&TypeArities, &mut Unifier);
@@ -39,13 +39,13 @@ pub(in crate::types) trait FactSource {
     fn place_types(&self) -> PlaceTypes<'_>;
 }
 
-impl<C: FactSource> MacroOriginLookups for C {
+impl<C: FactAccess> MacroOriginLookups for C {
     fn macro_name(&self, span: Span) -> Option<Rc<str>> {
         self.collected().call_origins.macro_name(span)
     }
 }
 
-impl<C: FactSource> CalleeParameterFacts for C {
+impl<C: FactAccess> CalleeParameterFacts for C {
     fn written_at(&self, function: BindingId, position: usize) -> bool {
         (self.collected().checking_facts.written_parameters).written_at(function, position)
     }
@@ -67,78 +67,78 @@ impl<C: FactSource> CalleeParameterFacts for C {
     }
 }
 
-impl<C: FactSource> CollectionAssumptions for C {
+impl<C: FactAccess> CollectionAssumptions for C {
     fn assume_unknown_collection(&mut self, target: &TypedExpr, assumption: CollectionAssumption) {
         let (literals, unifier) = self.literals_beside_unifier();
         literals.assume_unknown_collection(target, assumption, unifier);
     }
 }
 
-impl<C: FactSource> CopyDemands for C {
+impl<C: FactAccess> CopyDemands for C {
     fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
         self.collected().literals.copied_again_at(binding)
     }
 }
 
-impl<C: FactSource> LiteralParameterDefaults for C {
+impl<C: FactAccess> LiteralParameterDefaults for C {
     fn defaults_literal_parameters(&self) -> bool {
         self.collected().literals.literal_parameters() == LiteralParameters::Default
     }
 }
 
-impl<C: FactSource> ChangedArguments for C {
+impl<C: FactAccess> ChangedArguments for C {
     fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
         let modes = &self.collected().checking_facts.vector_modes;
         modes.changes_argument_at(callee, position)
     }
 }
 
-impl<C: FactSource> ProgramRustTypeLookups for C {
+impl<C: FactAccess> ProgramRustTypeLookups for C {
     fn holds_a_rust_type_of_the_program(&self, ty: &Type) -> bool {
         let program_rust_types = &self.collected().checking_facts.program_rust_types;
         program_rust_types.occur_in(ty)
     }
 }
 
-impl<C: FactSource> TypeArguments for C {
+impl<C: FactAccess> TypeArguments for C {
     fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
         let (arities, unifier) = self.arities_beside_unifier();
         arities.fresh_arguments(owner, unifier)
     }
 }
 
-impl<C: FactSource + SubstitutionSource> Obligations for C {
+impl<C: FactAccess + SubstitutionAccess> Obligations for C {
     fn require_copy(&mut self, value: &Type, origins: BoundOrigins) {
         let copy_trait = self.collected().copy_trait;
         CopyRequirement::new(copy_trait, self.unifier_mut()).require(value, origins);
     }
 }
 
-impl<C: FactSource> CopyTypes for C {
+impl<C: FactAccess> CopyTypes for C {
     fn is_copy(&self, ty: &Type) -> bool {
         self.passing_tables().copy_rules().is_copy(ty)
     }
 }
 
-impl<C: FactSource> SmallCopies for C {
+impl<C: FactAccess> SmallCopies for C {
     fn is_small_copy(&self, value: &Type) -> bool {
         self.passing_tables().copy_rules().is_small_copy(value)
     }
 }
 
-impl<C: FactSource> CopyValues for C {
+impl<C: FactAccess> CopyValues for C {
     fn holds_copy_value(&self, value: &Type) -> bool {
         self.passing_facts().holds_copy_value(value)
     }
 }
 
-impl<C: FactSource> CopyOnlyUnknowns for C {
+impl<C: FactAccess> CopyOnlyUnknowns for C {
     fn allows_only_copy_values(&self, var: TypeVar) -> bool {
         self.passing_facts().allows_only_copy_values(var)
     }
 }
 
-impl<C: FactSource> PlaceReads for C {
+impl<C: FactAccess> PlaceReads for C {
     fn read_type(&self, value: &TypedExpr) -> Type {
         self.place_types().read(value)
     }
@@ -152,9 +152,9 @@ impl<C: FactSource> PlaceReads for C {
     }
 }
 
-impl<C: FactSource + SubstitutionSource> FieldMoves for C {
+impl<C: FactAccess + SubstitutionAccess> FieldMoves for C {
     fn moved_base(&mut self, base: TypedExpr) -> TypedExpr {
-        if !FieldRead::new(&base, self.unifier()).is_owned() {
+        if !MovedFieldBase::new(&base, self.unifier()).is_owned() {
             return base;
         }
         let copy_rules = self.passing_tables().copy_rules();
@@ -165,31 +165,31 @@ impl<C: FactSource + SubstitutionSource> FieldMoves for C {
     }
 }
 
-impl<C: FactSource + SubstitutionSource> ExpectedBorrows for C {
+impl<C: FactAccess + SubstitutionAccess> ExpectedBorrows for C {
     fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
         ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected)
     }
 }
 
-impl<C: FactSource + SubstitutionSource> StringViewRules for C {
+impl<C: FactAccess + SubstitutionAccess> StringViewRules for C {
     fn string_views(&self) -> StringViews<'_> {
         StringViews::new(self.unifier(), self.place_types())
     }
 }
 
-impl<C: FactSource> PlainTypeDisplays for C {
+impl<C: FactAccess> PlainTypeDisplays for C {
     fn show(&self, ty: &Type) -> String {
         self.passing_tables().display().show(ty)
     }
 }
 
-impl<C: FactSource> PastedTypes for C {
+impl<C: FactAccess> PastedTypes for C {
     fn pasted(&self, ty: &Type) -> PastedType {
         TypePaster::paste(&self.passing_tables().display(), ty)
     }
 }
 
-impl<C: FactSource + BindingSource + DeclarationSource + SubstitutionSource>
+impl<C: FactAccess + BindingAccess + DeclarationAccess + SubstitutionAccess>
     BorrowedItemsExplanations for C
 {
     fn explain_borrowed_items(
@@ -209,12 +209,12 @@ impl<C: FactSource + BindingSource + DeclarationSource + SubstitutionSource>
     }
 }
 
-struct FieldRead<'a> {
+struct MovedFieldBase<'a> {
     base: &'a TypedExpr,
     unifier: &'a Unifier,
 }
 
-impl<'a> FieldRead<'a> {
+impl<'a> MovedFieldBase<'a> {
     fn new(base: &'a TypedExpr, unifier: &'a Unifier) -> Self {
         Self { base, unifier }
     }

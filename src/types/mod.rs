@@ -1,3 +1,4 @@
+mod access;
 mod admissible;
 mod admissible_types;
 mod argument_adoption;
@@ -282,7 +283,6 @@ mod signature_owner;
 mod signature_scheme;
 mod single_instantiations;
 mod size;
-mod sources;
 mod spelled_apart;
 mod stored_flows;
 mod string_view_calls;

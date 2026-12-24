@@ -1,5 +1,6 @@
 use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::types::access::FormContext;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
@@ -9,7 +10,6 @@ use crate::types::forms::{
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
-use crate::types::sources::FormContext;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
 

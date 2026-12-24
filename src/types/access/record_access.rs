@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{DeclarationSource, FactSource, GenericSource, ReportSource, SubstitutionSource};
+use super::{DeclarationAccess, FactAccess, GenericAccess, ReportAccess, SubstitutionAccess};
 use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -19,20 +19,20 @@ use crate::types::ty::Scheme;
 use crate::types::typed::TypedExpr;
 use crate::types::typing_records::TypingRecords;
 
-pub(in crate::types) trait RecordSource {
+pub(in crate::types) trait RecordAccess {
     fn records(&self) -> &TypingRecords;
     fn records_mut(&mut self) -> &mut TypingRecords;
     fn templates_beside_rust_types(&mut self) -> (&mut TemplateBorrows, &RustTypeTable);
     fn structural_uses_beside_order(&mut self) -> (&mut StructuralUses, &DefinitionOrder);
 }
 
-impl<C: RecordSource> TypeTextRecords for C {
+impl<C: RecordAccess> TypeTextRecords for C {
     fn note_type_text(&mut self) {
         self.records_mut().holds_infer_forms = true;
     }
 }
 
-impl<C: RecordSource + FactSource> MacroFieldReads for C {
+impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
     fn record_macro_field_read(&mut self, label: &FieldLabel, span: Span) {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
             self.records_mut().macro_field_reads.insert(span, name);
@@ -40,7 +40,7 @@ impl<C: RecordSource + FactSource> MacroFieldReads for C {
     }
 }
 
-impl<C: RecordSource + GenericSource + ReportSource> TemplateSchemes for C {
+impl<C: RecordAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
         Ok(lowered.reported_into(&mut self.reports_mut().diagnostics))
@@ -52,7 +52,7 @@ impl<C: RecordSource + GenericSource + ReportSource> TemplateSchemes for C {
     }
 }
 
-impl<C: RecordSource + FactSource + SubstitutionSource> SharedPassingRules for C {
+impl<C: RecordAccess + FactAccess + SubstitutionAccess> SharedPassingRules for C {
     fn shared_variable_group<'g>(
         &'g self,
         group: &'g SharedGroup,
@@ -72,7 +72,7 @@ impl<C: RecordSource + FactSource + SubstitutionSource> SharedPassingRules for C
     }
 }
 
-impl<C: RecordSource + DeclarationSource> StructuralUseRecords for C {
+impl<C: RecordAccess + DeclarationAccess> StructuralUseRecords for C {
     fn trait_declarations(&self) -> &TraitDeclarations {
         self.declarations().traits()
     }

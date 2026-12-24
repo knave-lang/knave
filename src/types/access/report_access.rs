@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::{BindingSource, DeclarationSource, SubstitutionSource};
+use super::{BindingAccess, DeclarationAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -14,12 +14,12 @@ use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedExpr};
 use crate::types::variant_payloads::VariantPayloads;
 
-pub(in crate::types) trait ReportSource {
+pub(in crate::types) trait ReportAccess {
     fn reports_mut(&mut self) -> &mut Reports;
     fn recursive_try_warning(&mut self) -> (RecursiveTryWarning<'_>, &mut FxHashSet<BindingId>);
 }
 
-impl<C: ReportSource> RecursiveTryWarnings for C {
+impl<C: ReportAccess> RecursiveTryWarnings for C {
     fn report_unknown_recursive_try(
         &mut self,
         value: &TypedExpr,
@@ -32,7 +32,7 @@ impl<C: ReportSource> RecursiveTryWarnings for C {
 
 impl<C> MatchJudging for C
 where
-    C: ReportSource + BindingSource + DeclarationSource + SubstitutionSource,
+    C: ReportAccess + BindingAccess + DeclarationAccess + SubstitutionAccess,
 {
     fn report_coverage(&mut self, matched: &Type, arms: &[TypedArm], span: Span) -> ArmCoverage {
         let types = self.declarations().types();

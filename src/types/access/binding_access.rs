@@ -4,12 +4,12 @@ use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 use crate::types::wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 
-pub(in crate::types) trait BindingSource {
+pub(in crate::types) trait BindingAccess {
     fn bindings(&self) -> &BindingArena;
     fn bindings_mut(&mut self) -> &mut BindingArena;
 }
 
-impl<C: BindingSource> Bindings for C {
+impl<C: BindingAccess> Bindings for C {
     fn binding_name(&self, binding: BindingId) -> String {
         self.bindings().get(binding).name().to_string()
     }
@@ -19,7 +19,7 @@ impl<C: BindingSource> Bindings for C {
     }
 }
 
-impl<C: BindingSource> FunctionValueWrappers for C {
+impl<C: BindingAccess> FunctionValueWrappers for C {
     fn prepare_wrapper(
         &mut self,
         expected_parameters: &[Type],

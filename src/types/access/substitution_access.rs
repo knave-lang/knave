@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::DeclarationSource;
+use super::DeclarationAccess;
 use crate::core::{BindingId, ClosureKind, Expr, FieldLabel, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -24,7 +24,7 @@ use crate::types::variable_linking::VariableLinking;
 use crate::types::variant_candidates::VariantCandidates;
 use crate::types::variant_site::VariantSite;
 
-pub(in crate::types) trait SubstitutionSource {
+pub(in crate::types) trait SubstitutionAccess {
     fn unifier(&self) -> &Unifier;
     fn unifier_mut(&mut self) -> &mut Unifier;
     fn unification(&mut self) -> Unification<'_>;
@@ -33,62 +33,62 @@ pub(in crate::types) trait SubstitutionSource {
     fn entry_success(&mut self) -> EntrySuccess<'_>;
 }
 
-impl<C: SubstitutionSource> Unknowns for C {
+impl<C: SubstitutionAccess> Unknowns for C {
     fn fresh(&mut self) -> Type {
         self.unifier_mut().fresh()
     }
 }
 
-impl<C: SubstitutionSource> LiteralUnknowns for C {
+impl<C: SubstitutionAccess> LiteralUnknowns for C {
     fn fresh_literal(&mut self, kind: LiteralKind) -> Type {
         self.unifier_mut().fresh_literal(kind)
     }
 }
 
-impl<C: SubstitutionSource> UnknownResolution for C {
+impl<C: SubstitutionAccess> UnknownResolution for C {
     fn resolve(&self, value: &Type) -> Type {
         self.unifier().resolve(value)
     }
 }
 
-impl<C: SubstitutionSource> ShallowResolution for C {
+impl<C: SubstitutionAccess> ShallowResolution for C {
     fn shallow(&self, value: &Type) -> Type {
         self.unifier().shallow(value)
     }
 }
 
-impl<C: SubstitutionSource> OpenUnknowns for C {
+impl<C: SubstitutionAccess> OpenUnknowns for C {
     fn is_open(&self, value: &Type) -> bool {
         matches!(value, Type::Var(var) if self.literal_kind(*var).is_none())
     }
 }
 
-impl<C: SubstitutionSource> LiteralChecks for C {
+impl<C: SubstitutionAccess> LiteralChecks for C {
     fn is_literal(&self, value: &Type) -> bool {
         matches!(value, Type::Var(var) if self.literal_kind(*var).is_some())
     }
 }
 
-impl<C: SubstitutionSource> LiteralKinds for C {
+impl<C: SubstitutionAccess> LiteralKinds for C {
     fn literal_kind(&self, var: TypeVar) -> Option<LiteralKind> {
         self.unifier().literal_kind(var)
     }
 }
 
-impl<C: SubstitutionSource> ReferenceLayers for C {
+impl<C: SubstitutionAccess> ReferenceLayers for C {
     fn referent(&self, ty: &Type) -> Type {
         let (referent, _) = ReferencePeeling::new(self.unifier()).peel(ty);
         referent
     }
 }
 
-impl<C: SubstitutionSource> TypeUnification for C {
+impl<C: SubstitutionAccess> TypeUnification for C {
     fn unify(&mut self, left: &Type, right: &Type, span: Span) -> Result<(), UnifyError> {
         self.unifier_mut().unify(left, right, span)
     }
 }
 
-impl<C: SubstitutionSource> TypeFitting for C {
+impl<C: SubstitutionAccess> TypeFitting for C {
     fn fit(
         &mut self,
         expectation: Expectation,
@@ -99,19 +99,19 @@ impl<C: SubstitutionSource> TypeFitting for C {
     }
 }
 
-impl<C: SubstitutionSource> TypeCoercions for C {
+impl<C: SubstitutionAccess> TypeCoercions for C {
     fn coerces(&mut self, expected: &Type, found: &Type, span: Span) -> bool {
         self.unification().coerces(expected, found, span)
     }
 }
 
-impl<C: SubstitutionSource> TypeDisplays for C {
+impl<C: SubstitutionAccess> TypeDisplays for C {
     fn describe(&mut self, ty: &Type) -> String {
         self.unification().describe(ty)
     }
 }
 
-impl<C: SubstitutionSource> CalleeFunctions for C {
+impl<C: SubstitutionAccess> CalleeFunctions for C {
     fn expect_function(
         &mut self,
         callee: &TypedExpr,
@@ -141,7 +141,7 @@ impl<C: SubstitutionSource> CalleeFunctions for C {
     }
 }
 
-impl<C: SubstitutionSource> VariantOwners for C {
+impl<C: SubstitutionAccess> VariantOwners for C {
     fn variant_owner(&mut self, variant: BindingId) -> BindingId {
         self.variant_candidates().variant_info(variant).owner
     }
@@ -151,7 +151,7 @@ impl<C: SubstitutionSource> VariantOwners for C {
     }
 }
 
-impl<C: SubstitutionSource + DeclarationSource> VariantSites for C {
+impl<C: SubstitutionAccess + DeclarationAccess> VariantSites for C {
     fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
         self.variant_candidates().variant_site(binding, expected)
     }
@@ -171,14 +171,14 @@ impl<C: SubstitutionSource + DeclarationSource> VariantSites for C {
     }
 }
 
-impl<C: SubstitutionSource + DeclarationSource> UnificationTrials for C {
+impl<C: SubstitutionAccess + DeclarationAccess> UnificationTrials for C {
     fn could_unify(&self, left: &Type, right: &Type, span: Span) -> bool {
         let projections = self.declarations().traits().table.projections();
         UnificationTrial::new(self.unifier(), projections).accepts(left, right, span)
     }
 }
 
-impl<C: SubstitutionSource + DeclarationSource> ParameterSharing for C {
+impl<C: SubstitutionAccess + DeclarationAccess> ParameterSharing for C {
     fn shared_variables(&self, parameters: &[Type]) -> SharedVariables {
         let traits = &self.declarations().traits().table;
         SharedVariables::of(parameters, self.unifier(), traits)

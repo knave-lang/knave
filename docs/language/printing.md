@@ -18,7 +18,7 @@ Each other part takes the prelude trait `printable`, which includes every `displ
 
 A `print` or `eprint` whose last part ends in a newline emits `println!` or `eprintln!` without that newline.
 
-`prn` and `pr-str` print a value as a form the reader reads, through the `show` trait, described under Printed forms.
+`prn` and `pr-str` print a value as a form the reader reads, through the `show` trait, described under [Printed forms](#printed-forms).
 
 `(display type (value) parts...)` implements `display` for a struct or enum the program defines, and makes the type printable with `print`, `println` and `str`.
 

@@ -103,8 +103,6 @@ A body that fixes the owner to a struct whose read differs from how the body use
 
 The expander carries keyword reads because a prelude macro per field would clash between two structs that share a field name.
 
-## Ownership
-
 ## Inferred traits
 
 A struct implements `clone`, `partial-eq`, `eq` and `hash` when all its field types do, and the emitted struct derives them.

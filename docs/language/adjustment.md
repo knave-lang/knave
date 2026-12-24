@@ -48,7 +48,7 @@ The function's callers never decide it.
 
 A `str` of literal parts only, such as `(str "a")`, passed to a parameter that takes `&str` this way passes the literal itself, so `(same-name b (str "a"))` emits `same_name(&b, "a")` with no `to_string`.
 
-A function passed to a `defn` parameter written with a function type, a `->` constructor included, whose parameter takes `&str` this way, is wrapped in a closure, as the Function values bullet says, so `(->checker plum?)` and `(kept plum?)` pass `|argument: &String| is_plum(argument)`.
+A function passed to a `defn` parameter written with a function type, a `->` constructor included, whose parameter takes `&str` this way, is wrapped in a closure, as [Function values](arguments.md#function-values) says, so `(->checker plum?)` and `(kept plum?)` pass `|argument: &String| is_plum(argument)`.
 
 A function passed to a `rust` form, such as `(map (iter names) plum?)`, or to a `defn` parameter whose type is a type variable, or named directly as the value of a local or of a `new` field, as `(new checker (:test plum?))`, keeps its parameter `&String`.
 
@@ -68,13 +68,13 @@ With `q` such a parameter, `(< (clone r) q)` emits `r.clone().as_str() < q`, whi
 
 `(add x 2)` with `x : (ref int)` passes where Rust's generic `add(x, 2)` fails, because the compiler writes the `*`.
 
-The Call sites and Dereferences bullets give the details.
+[Call sites](arguments.md#call-sites) and [Dereferences](arguments.md#dereferences) give the details.
 
 A written `ref` or `mut` is not adjusted: it meets a parameter with a written type as written, and a parameter with no written type as the mode its body infers.
 
 A written `deref` removes exactly one borrow.
 
-A result that is still a borrow meets its expected type by the rule of [8.1](#81-references-at-call-sites): the compiler adds one borrow, removes borrows, or copies a Copy value out, and does not iterate it.
+A result that is still a borrow meets its expected type by the rule of [The four places](#the-four-places): the compiler adds one borrow, removes borrows, or copies a Copy value out, and does not iterate it.
 
 So with `y : (ref (ref int))`, `(> (deref y) 2020)` emits `**y > 2020`, as `(> y 2020)` does, and `(let ((year int) (deref y) total 0) ...)` emits `let year: i64 = **y;`.
 

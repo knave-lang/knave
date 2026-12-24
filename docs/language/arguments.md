@@ -34,7 +34,7 @@ A `{&0}` argument stays usable after the call: `(if (> a b) a b)` moves neither 
 
 A receiver that names a static is written without `*`, because a method call dereferences it.
 
-Section 9 says when a borrowed array that a template casts with `as &[_]` loses that cast and its `&`.
+[Enums](enums.md#define-and-construct-an-enum) says when a borrowed array that a template casts with `as &[_]` loses that cast and its `&`.
 
 ## Dereferences
 
@@ -110,7 +110,7 @@ The closure passes each argument through the usual adjustments, and a Copy value
 
 A function parameter that the closure copies into takes the type the argument holds behind its borrows, before a literal in the body defaults it, as a closure's parameter takes its expected type: with `(defn small? (b) (< b 10))`, `(take-while (iter bytes) small?)` over a `(vec u8)` gives `small?` the type `(fn (u8) bool)` and emits `b < 10`.
 
-A function also called directly with a literal follows the Literals rule for two uses, so `(small? 5)` beside that use is an error, `L0401`, at the use that disagrees, whose note names the value use.
+A function also called directly with a literal follows [the rule for two uses of a literal](literals.md#how-a-literal-takes-its-type), so `(small? 5)` beside that use is an error, `L0401`, at the use that disagrees, whose note names the value use.
 
 Whenever a value use takes part in the disagreement, the help suggests the function's inferred signature with each type parameter declared, the bounds its body needs, and, for a literal's parameter, the trait whose implementors are the literal's types, `(type small? (where ((a partial-ord number)) (fn (a) bool)))`, so that each use takes its own type.
 

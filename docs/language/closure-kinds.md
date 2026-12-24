@@ -6,7 +6,7 @@ A closure's body decides its kind.
 
 A closure that moves a capture or a field of one, calls a captured `FnOnce` closure, or passes a capture to a parameter that owns it, unless its template borrows it, is `FnOnce`.
 
-A struct update moves its base's fields by the rule under Fields, so a closure that updates a capture moves it only when the update leaves out a field that is not Copy: with `(defstruct garage :name string :city string :size u16)` bound to `g`, `(fn () (assoc g :name (str "x") :city (str "York")))` stays `Fn`, because `size`, the only unlisted field, is Copy.
+A struct update moves its base's fields by the rule under [Fields](moves-and-updates.md#fields), so a closure that updates a capture moves it only when the update leaves out a field that is not Copy: with `(defstruct garage :name string :city string :size u16)` bound to `g`, `(fn () (assoc g :name (str "x") :city (str "York")))` stays `Fn`, because `size`, the only unlisted field, is Copy.
 
 Calling a local `FnOnce` closure moves it, so a second call is a use-after-move error, `L0501`.
 

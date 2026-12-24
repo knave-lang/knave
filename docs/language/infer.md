@@ -2,7 +2,7 @@
 
 ## What `infer` returns
 
-`(infer expression)` is a `(ref str)` that holds the expression's type as a `type` signature writes it, through the writer that every diagnostic's type uses ([RFC 0054](../../rfcs/0054-infer.md)), except that text prints as `str` in every representation, as the printing rules under Types say.
+`(infer expression)` is a `(ref str)` that holds the expression's type as a `type` signature writes it, through the writer that every diagnostic's type uses ([RFC 0054](../../rfcs/0054-infer.md)), except that text prints as `str` in every representation, as the printing rules under [Type syntax](types.md#type-syntax) say.
 
 The checker checks the expression in place, so it sees the enclosing scope, and its constraints count, bounds included: `(defn wrap (x) (println (infer (str x))) (some x))` generalizes to `(where ((a display)) (fn (a) (option a)))`.
 

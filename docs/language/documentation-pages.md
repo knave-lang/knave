@@ -16,7 +16,7 @@ The header block and a paragraph of docstring examples get a `knave` fence.
 
 A fenced block that the docstring writes stays as written, except that an opening fence with no language gets `knave`.
 
-Before it writes a page, `knave doc --write` lays out the code of each `knave` fence as `fmt` lays out docstring code (see Source formatting), with the shapes of the page's module.
+Before it writes a page, `knave doc --write` lays out the code of each `knave` fence as `fmt` lays out docstring code (see [Source formatting](source-formatting.md)), with the shapes of the page's module.
 
 The exception is that a fence keeps the written separation of its forms and adds no blank line: the header block keeps the blank line above its type line, a fenced example paragraph stays tight, and a fence from a docstring keeps the blank lines that `fmt` gave it ([RFC 0071](../../rfcs/0071-docstring-code-format.md)).
 
@@ -94,7 +94,7 @@ It combines with `--prelude` and `--errors`, and the three write into one folder
 
 `(header-shape (defn name parameters))` says that the header of a `defn` call is its name and its parameter list.
 
-`doc` shows the header of an undocumented definition (see Docstrings), and `knave fmt` reads the same shapes to keep a header on a call's first line (see Source formatting).
+`doc` shows the header of an undocumented definition (see [Docstrings](docstrings.md)), and `knave fmt` reads the same shapes to keep a header on a call's first line (see [Source formatting](source-formatting.md)).
 
 A `:docstring` after the shape states that the form takes a docstring as the first form after its header, when another form follows it: `(header-shape (defn name parameters) :docstring)`.
 
@@ -108,11 +108,11 @@ A `:docstring` alone cannot state this, because the formatter does not expand: `
 
 A `:one-per-line` after the shape states that the formatter does not fill runs of atoms in a broken call, so each later form takes its own line apart from keyword pairs, as the prelude states for `enum`.
 
-An `:arms` after the shape states that each list after the header, other than a keyword's value, is an arm, which stays on one line when it is at most as long as the fill width, whatever the number of lists inside it (see Source formatting): `(header-shape (match value) :arms)`, `(header-shape (cond) :arms)` and `(header-shape (defrule name) :docstring :arms)`.
+An `:arms` after the shape states that each list after the header, other than a keyword's value, is an arm, which stays on one line when it is at most as long as the fill width, whatever the number of lists inside it (see [Source formatting](source-formatting.md)): `(header-shape (match value) :arms)`, `(header-shape (cond) :arms)` and `(header-shape (defrule name) :docstring :arms)`.
 
 A user macro with arms opts in the same way.
 
-A `:bindings` after the shape states that the header's last form is a binding list, which alternates names and values and lays out one name and its value per line (see Source formatting), as `let`, `let-match`, `let-try` and `loop` do: `(header-shape (let bindings) :bindings)`.
+A `:bindings` after the shape states that the header's last form is a binding list, which alternates names and values and lays out one name and its value per line (see [Source formatting](source-formatting.md)), as `let`, `let-match`, `let-try` and `loop` do: `(header-shape (let bindings) :bindings)`.
 
 A `:methods` after the shape states that each list after the header whose head is a name with no shape of its own and whose second form is a list is a method, which lays out like a `defn` when a body follows that list: the name and that list stay on the first line, the body indents 2 columns, and the method stays on one line only when its body is one form.
 

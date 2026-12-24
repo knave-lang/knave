@@ -81,7 +81,7 @@ The prelude defines `ok` and `err` as macros over `result/ok` and `result/err`, 
 
 `none` is the `option/none` value.
 
-An enum gets the traits of a struct under 8.2, with its payloads in place of fields.
+An enum gets the traits of a struct under [Written traits](structs.md#written-traits), with its payloads in place of fields.
 
 Each structural trait that all payloads support is inferred, and `copy` is inferred when nothing changes the enum in place.
 

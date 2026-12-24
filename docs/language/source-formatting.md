@@ -26,11 +26,11 @@ A docstring counts as a body form, and a form with a docstring never stays on on
 
 An arm is a list after the header, other than a keyword's value, of a form whose shape carries `:arms`, and each arm decides alone, so one long arm does not break a short one.
 
-A list that breaks lays out by the head's header shape (see Header shapes).
+A list that breaks lays out by the head's header shape (see [Header shapes](documentation-pages.md#header-shapes)).
 
 A shaped list keeps its header on its first line and indents each later form 2 columns.
 
-A method of a form whose shape carries `:methods` keeps its name and the list after it on its first line when a body follows, a method without a body lays out as a `type` declaration of the same signature, and a blank line separates every two neighboring methods (see Header shapes).
+A method of a form whose shape carries `:methods` keeps its name and the list after it on its first line when a body follows, a method without a body lays out as a `type` declaration of the same signature, and a blank line separates every two neighboring methods (see [Header shapes](documentation-pages.md#header-shapes)).
 
 A `use` keeps its module path and first name on its first line, and an `export` keeps its first name there; both then fill each line with names up to the 60-column fill width, and each later line starts under the first name.
 

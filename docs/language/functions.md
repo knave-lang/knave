@@ -122,7 +122,7 @@ A `(type add ...)` signature names the positional function's type, with the para
 
 ## Loops
 
-A call to the enclosing function in tail position already compiles to a Rust `loop`, as the Bodies section says.
+A call to the enclosing function in tail position already compiles to a Rust `loop`, as [Bodies](#bodies) says.
 
 - A written `(recur argument...)` compiles to the same loop.
 - `recur` gives each parameter its new value as `set!` does.
@@ -156,7 +156,7 @@ This is the one rule in which a `loop` list differs from a `let` list.
 
 When no value names an earlier binder of its list, `loop` calls a `fn` of its names where it is written, with its values as the arguments.
 
-Otherwise it binds its list with `let` and calls that `fn` with the names, so each parameter reuses the binding of its name (see Bodies), and the loop emits each value into the loop's own binding:
+Otherwise it binds its list with `let` and calls that `fn` with the names, so each parameter reuses the binding of its name (see [Bodies](#bodies)), and the loop emits each value into the loop's own binding:
 
 ```lisp
 (defn countdown-sum (limit)

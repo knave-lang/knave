@@ -10,7 +10,7 @@ After it, `deftype` takes `(type "template")` clauses and `(format debug)`.
 
 `deftrait` takes the types that implement the trait, each a type, a `(with type type)` or a `where` around one, and the clauses `requires`, `includes`, `method`, `structural`, `help` and `associated`.
 
-[User-defined traits](#10-user-defined-traits) describes `method` and `help`, and the rest of this section describes the other forms.
+[Traits](traits.md) describes `method` and `help`, and the rest of this section describes the other forms.
 
 No type is a string, so a method named `rust` stays a method.
 

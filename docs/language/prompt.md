@@ -6,7 +6,7 @@
 
 - The expander classifies each input. An input that a file accepts at its top level, `use` included, is a definition. Any other input is an expression.
 - A definition replaces every earlier input that defines or imports a name it defines or imports, and takes the place of the first one. The redefinition takes effect, even when it drops a name ([RFC 0051](../../rfcs/0051-repl-redefinition.md)).
-- An expression runs as one form of `eval` against the buffer, and its result prints by the table above, so `(infer (vec 1 2))` prints the string `"(vec int)"`, quoted. A program that panics or exits nonzero gets a `note` with its exit code, and the buffer keeps its definitions.
+- An expression runs as one form of `eval` against the buffer, and its result prints by the table of [results](eval.md#run-forms-with-knave-eval), so `(infer (vec 1 2))` prints the string `"(vec int)"`, quoted. A program that panics or exits nonzero gets a `note` with its exit code, and the buffer keeps its definitions.
 - `--root <directory>` resolves `use`. It defaults to the project's source root inside a project, and otherwise to the current directory.
 - While the reader reports an unclosed list, `L0101`, or an unclosed string, `L0103`, the prompt reads the next line into the same text. Any other reader error rejects the text at once.
 - On a terminal, the prompt is `> `. Piped input shows no prompt.

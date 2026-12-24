@@ -95,8 +95,8 @@ That bound is per top-level form: a value that a compile-time `def` keeps lives 
 
 ## Meaning
 
-1. Each kernel form says what each of its positions holds: an expression, a binder, a type, a field label or a module path. The position table below lists them.
-2. A symbol in an expression or type position refers to the binding that its name, namespace and scopes resolve to (see Hygiene).
+1. Each kernel form says what each of its positions holds: an expression, a binder, a type, a field label or a module path. The position table of [The forms](kernel-forms.md#the-forms) lists them.
+2. A symbol in an expression or type position refers to the binding that its name, namespace and scopes resolve to (see [Hygiene](macros.md#hygiene)).
 3. Types and values are separate namespaces, and the position picks one. `str` can name both a type and a macro.
 4. In an expression position, a list whose head resolves to a kernel form or a macro is that form. Any other list is a call. In a type position, a list is a type application.
 5. A binder is `name` or `(name annotation)`, everywhere a name is bound. For a value the annotation is a type. For a type variable it is the traits the variable implements.

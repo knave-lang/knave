@@ -85,7 +85,7 @@ A term without a docstring gets its header, a blank line, then `No documentation
 
 The lookup rebuilds the header of every page from the macro call that defined the term, which `definition-call` returns, or `type-definition-call` for a documented struct.
 
-The header is as many leading forms of the call as the shape that the call's macro states with `header-shape` (see Header shapes), or the whole call when the call is shorter than the shape, so `(doc-page twice)` after `(defn twice (x) (* 2 x))` is `"(defn twice (x))\n\nNo documentation."`.
+The header is as many leading forms of the call as the shape that the call's macro states with `header-shape` (see [Header shapes](documentation-pages.md#header-shapes)), or the whole call when the call is shorter than the shape, so `(doc-page twice)` after `(defn twice (x) (* 2 x))` is `"(defn twice (x))\n\nNo documentation."`.
 
 A lookup reads the shapes of the module that defines the definer only, so a user definer states its shape in its own module.
 
@@ -154,7 +154,7 @@ A term that starts with `--` reads as a flag, so it goes after the end-of-option
 
 An unknown flag in place of the term is exit 2, and its error names that form.
 
-It expands `(doc-header <term>)` and `(doc-body <term>)` and prints the first followed by the second, so it can color the header apart from the docstring, as [Colors](#colors) states.
+It expands `(doc-header <term>)` and `(doc-body <term>)` and prints the first followed by the second, so it can color the header apart from the docstring, as [Colors](colors.md) states.
 
 **`knave doc <code>` prints the explanation of a diagnostic code, such as `knave doc L0501`.**
 

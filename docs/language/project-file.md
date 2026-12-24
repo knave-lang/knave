@@ -48,7 +48,7 @@ A project is a directory with a `project.knv` file ([RFC 0061](../../rfcs/0061-p
 - A crate dependency takes a version or a `:path`, and MAY take `:features`.
 - A library takes `:path`, or `:git` with `:rev`, and no version. `:rev` is a full 40-digit commit hash.
 - An unknown key or section is an error that suggests the closest name. A key, a section or a dependency given twice is an error.
-- The `lints` section sets the level of each lint, an `L08xx` code, by its name: `allow`, `warn` or `deny` (see Lints).
+- The `lints` section sets the level of each lint, an `L08xx` code, by its name: `allow`, `warn` or `deny` (see [Lints](lints.md)).
 
   A mistake in the section is one of these errors:
 

@@ -22,7 +22,7 @@ A function type elsewhere is not Copy, because its value may be a closure that o
 
 ## No hidden copies
 
-Copying heap data is always written `(clone x)`, which needs the `clone` trait. The one inferred allocation is the `Box` a recursive enum payload requires. A struct implements it when its fields do, as the Struct traits bullet says. `(ref x)` and `(mut x)` force a borrow.
+Copying heap data is always written `(clone x)`, which needs the `clone` trait. The one inferred allocation is the `Box` a recursive enum payload requires. A struct implements it when its fields do, as [Inferred traits](structs.md#inferred-traits) says. `(ref x)` and `(mut x)` force a borrow.
 
 ## Moves
 
@@ -92,7 +92,7 @@ A borrowed element passed where the same open element type is expected, as in `(
 
 A function whose callers pass both a vector and a map, or two map types, is an error, `L0457`, whose help asks for a `type` signature.
 
-A vector element assigns through the vector's slice, so such a parameter emits `&mut [T]` unless another use needs the vector, as 8.1 says.
+A vector element assigns through the vector's slice, so such a parameter emits `&mut [T]` unless another use needs the vector, as [The four places](adjustment.md#the-four-places) says.
 
 A field vector is a place too, so `(set! (at (:items order) 0) 9)` emits `order.items[0] = 9`.
 

@@ -21,7 +21,7 @@ Every other borrow of a `static` emits `&*NAME`, because Rust infers a type para
 
 ## Files, imports and exports
 
-- One file is one module. `(use text/format pad-left)` loads `text/format.knv` relative to the source root and binds `pad-left`. The source root is the project's source root (see Projects), or else the entry file's directory.
+- One file is one module. `(use text/format pad-left)` loads `text/format.knv` relative to the source root and binds `pad-left`. The source root is the project's source root (see [Find the project and its files](project-commands.md#find-the-project-and-its-files)), or else the entry file's directory.
 - Every part of a `use` path is a name: a `.` or `..` part, a leading, trailing or doubled `/` and an absolute path are `L0260`. `(use ./text/format)` is `L0260`, whose help writes the module path that loads the file the path leads to, here `text/format`.
 - Each file loads as one module: a `use` whose module path reaches a file that another module path already loaded, through a folder that is a symbolic link or the folder of a library inside the source root, binds to that module.
 

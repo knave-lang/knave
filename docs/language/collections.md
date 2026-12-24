@@ -95,10 +95,13 @@ A key that lacks its map's key traits is the existing missing-trait error.
 
   `count` as a value, as in `(let (counter count) ...)`, emits the path `crate::rt::count`.
 
-- `filter` passes each element to its test as a reference, as Rust does, and so do `find`, `take-while` and `max-by-key`. Over `(iter years)` the test's parameter is `(ref (ref int))`, so `(filter (iter years) (fn (y) (> (deref y) 2020)))` emits `years.iter().filter(|y: &&i64| **y > 2020)`: the comparison copies the year out of the borrow that `deref` leaves, as the Adjustment bullet says.
+- `filter` passes each element to its test as a reference, as Rust does, and so do `find`, `take-while` and `max-by-key`.
+
+  Over `(iter years)` the test's parameter is `(ref (ref int))`, so `(filter (iter years) (fn (y) (> (deref y) 2020)))` emits `years.iter().filter(|y: &&i64| **y > 2020)`: the comparison copies the year out of the borrow that `deref` leaves, as [Adjustment](adjustment.md#adjustment) says.
+
 - `(extend! items more)` takes an iterator and emits `items.extend(more)`.
 
-  A vector passes as `more` by the Adjustment bullet, so its items must be `copy`.
+  A vector passes as `more` by [Adjustment](adjustment.md#adjustment), so its items must be `copy`.
 
   For other items the source writes the clone, as `(extend! names (map more clone))`.
 

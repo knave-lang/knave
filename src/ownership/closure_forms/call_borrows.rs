@@ -17,8 +17,8 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    DefinitionTable, PassedCall, PositionTie, Type, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, PassedCall, PositionTie, Type, TypeLifetimes, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct CallBorrows<'p> {
@@ -67,12 +67,23 @@ impl<'p> CallBorrows<'p> {
             return InputBorrow::Of(self.given_by(passed.call, arguments));
         }
         match self.lenders.sharing_with_callback(passed) {
-            Some(sharing) => {
+            Some(sharing) if self.names_the_lifetime_of(input, &parameters[passed.callback]) => {
                 let arguments = self.shared((parameters, input), passed, sharing);
                 InputBorrow::Of(LendingArguments::of(arguments))
             }
-            None => InputBorrow::OfTheCall,
+            _ => InputBorrow::OfTheCall,
         }
+    }
+
+    fn names_the_lifetime_of(&self, input: &Type, callback: &Type) -> bool {
+        TypeLifetimes::of(input).names_written() || self.returns_a_borrow(callback)
+    }
+
+    fn returns_a_borrow(&self, callback: &Type) -> bool {
+        let Type::Function(_, _, result) = callback else {
+            return false;
+        };
+        self.layers.hold_a_borrow(result, BorrowDepth::OUTERMOST)
     }
 
     pub(super) fn passage_of_stored(&self, stored: StoredArgument) -> Passage {
@@ -218,9 +229,6 @@ impl<'p> CallBorrows<'p> {
         passed: CallbackInput,
         sharing: SharingPositions,
     ) -> Vec<BorrowingArgument> {
-        if !sharing.include(passed.callback) {
-            return Vec::new();
-        }
         let lifetimes = &SignatureLifetimes::new(self.program, signature, sharing);
         let reach = SignatureReach::new(signature, &passed.call.callee.ty, self.layers);
         (lifetimes.lenders().into_iter())

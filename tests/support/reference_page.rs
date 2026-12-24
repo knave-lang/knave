@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::thread;
 
@@ -7,6 +6,7 @@ use knave::cli::ReferencePages;
 use super::Fixture;
 use super::example_folder::ExampleFolder;
 use super::example_layout::ExampleLayout;
+use super::language_rules::GuidePage;
 
 pub struct ReferencePage {
     name: String,
@@ -39,18 +39,15 @@ impl ReferencePage {
     const MAXIMUM_PARALLEL_BUILDS: usize = 4;
 
     pub fn written() -> Vec<Self> {
-        let mut paths: Vec<PathBuf> = fs::read_dir(ReferencePages::FOLDER)
-            .expect("the reference folder is readable")
-            .map(|entry| entry.expect("a reference entry is readable").path())
-            .collect();
-        paths.sort();
-        paths.iter().map(Self::load).collect()
+        GuidePage::all_in(ReferencePages::FOLDER)
+            .iter()
+            .map(Self::of)
+            .collect()
     }
 
-    fn load(path: &PathBuf) -> Self {
-        let name = path.file_stem().expect("a page has a name");
-        let text = fs::read_to_string(path).expect("a reference page is readable");
-        Self::new(&name.to_string_lossy(), &text)
+    fn of(page: &GuidePage) -> Self {
+        let name = page.path().file_stem().expect("a page has a name");
+        Self::new(&name.to_string_lossy(), page.text())
     }
 
     pub fn new(name: &str, text: &str) -> Self {

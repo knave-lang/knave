@@ -39,6 +39,10 @@ impl GuidePage {
         &self.path
     }
 
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
     pub fn links(&self) -> impl Iterator<Item = PageLink<'_>> {
         self.lines_outside_code().flat_map(PageLink::all_in)
     }

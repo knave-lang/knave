@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_keeps_a_call_over_a_value_built_in_place.knv
+---
+error[L0520]: `kept` keeps a borrow of a temporary
+  --> check/vector_keeps_a_call_over_a_value_built_in_place.knv:14:23
+   |
+13 |          (either (ref printed)
+   |           ------ the result of this call borrows the temporary
+14 |                  (ref (some (clone name)))))
+   |                       ^^^^^^^^^^^^^^^^^^^ this temporary is dropped while `kept` still borrows it
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a temporary
+  --> check/vector_keeps_a_call_over_a_value_built_in_place.knv:22:23
+   |
+21 |          (either (ref printed)
+   |           ------ the result of this call borrows the temporary
+22 |                  (ref (fate/destroyed (clone name)))))
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary is dropped while `kept` still borrows it
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a temporary
+  --> check/vector_keeps_a_call_over_a_value_built_in_place.knv:30:23
+   |
+29 |          (either (ref printed)
+   |           ------ the result of this call borrows the temporary
+30 |                  (ref (try (some (clone name))))))
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary is dropped while `kept` still borrows it
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation

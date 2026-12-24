@@ -1,0 +1,37 @@
+(defenum fate
+  (destroyed string)
+  spared)
+
+(type either (where (a) (fn (a a) a)))
+
+(defn either (left right) left)
+
+(defn store-an-option (name)
+  (local kept (vec))
+  (local printed (some (clone name)))
+  (push! kept
+         (either (ref printed)
+                 (ref (some (clone name)))))
+  (println (len kept)))
+
+(defn store-a-case (name)
+  (local kept (vec))
+  (local printed (fate/destroyed (clone name)))
+  (push! kept
+         (either (ref printed)
+                 (ref (fate/destroyed (clone name)))))
+  (println (len kept)))
+
+(defn store-a-success (name)
+  (local kept (vec))
+  (local printed (clone name))
+  (push! kept
+         (either (ref printed)
+                 (ref (try (some (clone name))))))
+  (some (len kept)))
+
+(defn main ()
+  (local name (str "Goblin " "Lackey"))
+  (store-an-option (ref name))
+  (store-a-case (ref name))
+  (println (unwrap (store-a-success (ref name)))))

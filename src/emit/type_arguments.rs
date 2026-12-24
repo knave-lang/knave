@@ -91,4 +91,15 @@ mod tests {
         assert_eq!(shown.as_deref(), Some("\"int\""));
         assert_eq!(TargetLookup::text(|types| types.shown_name("other")), None);
     }
+
+    #[test]
+    fn a_reference_is_bound_only_by_a_parameter_of_its_own_type() {
+        let (bindings, generics) = (BindingArena::default(), FxHashMap::default());
+        let names = TypeNames::new(TypeDisplay::new(&bindings, &generics));
+        let bound = vec![("item".to_string(), Type::str_ref())];
+        let types = TypeArguments::new(bound, names, |_| "&str".to_string());
+        assert!(types.bind_a_reference(&Type::str_ref()));
+        assert!(!types.bind_a_reference(&Type::shared(Type::str_ref())));
+        assert!(!types.bind_a_reference(&Type::Primitive(PrimitiveType::I64)));
+    }
 }

@@ -4,6 +4,7 @@ expression: report
 input_file: tests/fixtures/run/branches_give_calls_that_lend_and_borrow.knv
 ---
 2
+2
 3
 hi cy
 true

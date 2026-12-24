@@ -5,6 +5,7 @@ use super::lend_flows::LendFlows;
 use super::lent_fields::LentFields;
 use super::lent_roots::LentRoots;
 use super::settled_types::SettledTypes;
+use super::stranded_calls::StrandedCalls;
 use crate::core::BindingId;
 use crate::ownership::signatures::SharedLifetimes;
 use crate::types::{ParameterRole, Type, TypedDefinition, TypedLambda, TypedProgram};
@@ -35,10 +36,21 @@ impl<'p> StrandedResult<'_, 'p> {
         } else {
             self.program.is_function_returning_borrow(result)
         };
+        let named = self
+            .program
+            .ownership
+            .regions
+            .of(ParameterRole::FlowsToResult, lambda);
+        let calls = StrandedCalls {
+            roots: &self.roots,
+            flows,
+            named: &named.iter().copied().filter(|_| names_a_lifetime).collect(),
+        };
+        let called = calls.of(lambda, tail);
         if has_no_signature || self.has_no_value(&held, result) {
-            held
+            held.merged(called)
         } else {
-            HeldLends::default()
+            called
         }
     }
 

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/called_closure_lends_a_field_from_the_prelude_to_the_result.knv
+---
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_from_the_prelude_to_the_result.knv:11:26
+   |
+11 |       (->slot :item (max (:name shown) (:name shown)))))
+   |                          ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_from_the_prelude_to_the_result.knv:11:40
+   |
+11 |       (->slot :item (max (:name shown) (:name shown)))))
+   |                                        ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_from_the_prelude_to_the_result.knv:18:12
+   |
+18 |       (max (:name shown) (:name shown))))
+   |            ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_from_the_prelude_to_the_result.knv:18:26
+   |
+18 |       (max (:name shown) (:name shown))))
+   |                          ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation

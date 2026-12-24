@@ -19,12 +19,26 @@ impl<'c, 'p> LentRoots<'c, 'p> {
         }
     }
 
+    pub(super) fn sources(&self) -> &BinderSources<'p> {
+        &self.sources
+    }
+
     pub(super) fn of(&self, argument: &'p TypedExpr) -> FxHashSet<BindingId> {
+        let mut reached = self.owners_of(argument);
+        reached.retain(|binding| !self.sources.include(*binding));
+        reached
+    }
+
+    pub(super) fn owners_of(&self, argument: &'p TypedExpr) -> FxHashSet<BindingId> {
+        let mut owners = FxHashSet::default();
         let mut reached = FxHashSet::default();
         let mut pending = vec![argument];
         while let Some(expr) = pending.pop() {
             match &expr.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                    if !self.sources.include(*binding) || !self.ties.keep_a_borrow(&expr.ty) {
+                        owners.insert(*binding);
+                    }
                     if reached.insert(*binding) {
                         pending.extend(self.sources.of(*binding));
                     }
@@ -32,8 +46,7 @@ impl<'c, 'p> LentRoots<'c, 'p> {
                 _ => pending.extend(self.lenders_of(expr)),
             }
         }
-        reached.retain(|binding| !self.sources.include(*binding));
-        reached
+        owners
     }
 
     fn lenders_of(&self, expr: &'p TypedExpr) -> Vec<&'p TypedExpr> {

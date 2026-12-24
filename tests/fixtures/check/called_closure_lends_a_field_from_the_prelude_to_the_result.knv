@@ -1,0 +1,26 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defstruct (slot item)
+  :item item)
+
+(defn boxed ((kept (ref card)) (other (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (->slot :item (max (:name shown) (:name shown)))))
+  (println (:year other))
+  (:item (choose kept)))
+
+(defn called-twice ((kept (ref card)) (other (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (max (:name shown) (:name shown))))
+  (println (choose other))
+  (choose kept))
+
+(defn main ()
+  (local kept (->card :name (str "Goblin Lackey") :year 1998))
+  (local other (->card :name (str "Mogg Fanatic") :year 1997))
+  (println (boxed (ref kept) (ref other)))
+  (println (called-twice (ref kept) (ref other))))

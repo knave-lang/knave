@@ -231,6 +231,28 @@ impl TypedControl {
                 .collect(),
         }
     }
+
+    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Match(matched) => {
+                let arms = matched.reachable_arms();
+                arms.filter_map(|arm| arm.body.tail()).collect()
+            }
+            _ => self.results(),
+        }
+    }
+
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
+                .collect(),
+        }
+    }
 }
 
 impl TypedStructExpr {
@@ -312,30 +334,6 @@ impl TypedMatch {
         let unreachable = &self.coverage.unreachable_positions;
         let arms = self.arms.iter().enumerate();
         arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
-    }
-}
-
-impl TypedControl {
-    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Match(matched) => {
-                let arms = matched.reachable_arms();
-                arms.filter_map(|arm| arm.body.tail()).collect()
-            }
-            _ => self.results(),
-        }
-    }
-
-    pub fn results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => matched
-                .arms
-                .iter()
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
-        }
     }
 }
 

@@ -166,3 +166,33 @@ impl<C: DeclarationAccess + ShallowResolution> StructBases for C {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::types::Type;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::{BoxedTypes, StructDeclarations};
+
+    #[test]
+    fn only_the_box_of_the_prelude_is_a_box() {
+        let mut fixture = CollectedProgramFixture::new("(defn main ())");
+        let checker = fixture.checker();
+        let rust_types = checker.declarations.types().rust_types();
+        let box_binding = rust_types
+            .box_binding()
+            .expect("the prelude declares a box");
+        let session = checker.session();
+        assert!(session.is_box(&Type::Named(box_binding, vec![Type::bool()])));
+        assert!(!session.is_box(&Type::bool()));
+    }
+
+    #[test]
+    fn only_a_struct_type_names_a_struct() {
+        let mut fixture =
+            CollectedProgramFixture::new("(defstruct plotted-point :x i64) (defn main ())");
+        let plotted_point = fixture.type_named("plotted-point");
+        let session = fixture.checker().session();
+        assert!(session.names_struct(&plotted_point));
+        assert!(!session.names_struct(&Type::bool()));
+    }
+}

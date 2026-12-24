@@ -229,3 +229,19 @@ impl<'a> MovedFieldBase<'a> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::core::PrimitiveType;
+    use crate::types::Type;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::SmallCopies;
+
+    #[test]
+    fn a_string_is_no_small_copy() {
+        let mut fixture = CollectedProgramFixture::new("(defn main ())");
+        let session = fixture.checker().session();
+        assert!(session.is_small_copy(&Type::bool()));
+        assert!(!session.is_small_copy(&Type::Primitive(PrimitiveType::String)));
+    }
+}

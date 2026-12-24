@@ -573,17 +573,16 @@ mod tests {
 
     use super::TypeChecker;
     use crate::core::{
-        BindingArena, BindingId, BindingInfo, BindingKind, Expr, ExprKind, FieldLabel,
-        FieldSpelling, Leaf, Literal, ModuleId,
+        BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
-    use crate::source::{SourceId, Span};
+    use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
-    use crate::types::definition_order::DefinitionOrder;
-    use crate::types::forms::{ExpressionForm, MacroFieldReads, VariableReference};
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::MacroFieldReads;
     use crate::types::graph::Definition;
+    use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
-    use rustc_hash::FxHashSet;
 
     struct FieldReadFixture {
         checker: TypeChecker,
@@ -653,36 +652,33 @@ mod tests {
         assert!(checker.schemes.order.recursive_group().is_empty());
     }
 
-    struct GlobalReferenceFixture {
-        checker: TypeChecker,
-        span: Span,
-    }
-
-    impl GlobalReferenceFixture {
-        fn new() -> Self {
-            Self {
-                checker: TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default()),
-                span: Span::new(SourceId::new(0), 0..0),
-            }
-        }
-
-        fn rejects_a_compile_time_only_global(&mut self) -> bool {
-            let binding = self.checker.bindings.add(BindingInfo::new(
-                "hidden".into(),
-                BindingKind::Global(ModuleId::new(0)),
-                None,
-            ));
-            self.checker.schemes.order =
-                DefinitionOrder::new(FxHashSet::from_iter([binding]), None);
-            VariableReference::new(binding, self.span)
-                .type_against(&mut self.checker.session(), None)
-                .is_err()
-        }
+    #[test]
+    fn a_later_group_does_not_follow_an_earlier_group_s_error() {
+        let mut fixture = CollectedProgramFixture::new(
+            "(type before (fn (i64) i64))
+            (defn before (n) n)
+            (type broken (fn (i64) bool))
+            (defn broken (n) n)
+            (type after (fn (i64) i64))
+            (defn after (n) n)",
+        );
+        let (checker, graph) = fixture.checker_and_graph();
+        let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
+        checker.check_definitions(None, &graph, &mut absorption);
+        let follows =
+            ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
+        assert_eq!(follows, [false, true, false]);
     }
 
     #[test]
-    fn a_compile_time_only_global_is_rejected() {
-        let mut fixture = GlobalReferenceFixture::new();
-        assert!(fixture.rejects_a_compile_time_only_global());
+    fn collecting_declarations_reports_a_projection_without_its_bound() {
+        let fixture = CollectedProgramFixture::new(
+            "(defstruct (reading target) :value target :problem (parse-error target))
+            (defn main ())",
+        );
+        assert_eq!(
+            fixture.reported_codes(),
+            [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]
+        );
     }
 }

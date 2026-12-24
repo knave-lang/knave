@@ -9,67 +9,6 @@ use crate::functions::SourceTree;
 use crate::loosened_limit::LoosenedLimit;
 use crate::parsed_source::ParsedSource;
 
-#[derive(Clone, Copy)]
-enum Bound {
-    Maximum,
-    Minimum,
-}
-
-impl Bound {
-    const MAXIMUM_PREFIX: &str = "MAXIMUM_";
-    const MINIMUM_PREFIX: &str = "MINIMUM_";
-
-    fn named_by(constant: &str) -> Option<Self> {
-        if constant.starts_with(Self::MAXIMUM_PREFIX) {
-            Some(Self::Maximum)
-        } else if constant.starts_with(Self::MINIMUM_PREFIX) {
-            Some(Self::Minimum)
-        } else {
-            None
-        }
-    }
-
-    fn strictest(self, values: &[f64]) -> f64 {
-        let values = values.iter().copied();
-        match self {
-            Self::Maximum => values.fold(f64::INFINITY, f64::min),
-            Self::Minimum => values.fold(f64::NEG_INFINITY, f64::max),
-        }
-    }
-}
-
-struct LimitConstant {
-    bound: Bound,
-    values: Vec<f64>,
-}
-
-impl LimitConstant {
-    fn new(bound: Bound) -> Self {
-        Self {
-            bound,
-            values: Vec::new(),
-        }
-    }
-
-    fn loosened_in(&self, name: &str, head: &[f64]) -> Option<LoosenedLimit> {
-        let base = self.bound.strictest(&self.values);
-        match head {
-            [] => Some(LoosenedLimit::removed(name, base)),
-            [value] => self
-                .is_loosened(base, *value)
-                .then(|| LoosenedLimit::changed(name, base, *value)),
-            values => Some(LoosenedLimit::repeated(name, base, values)),
-        }
-    }
-
-    fn is_loosened(&self, base: f64, head: f64) -> bool {
-        match self.bound {
-            Bound::Maximum => head > base,
-            Bound::Minimum => head < base,
-        }
-    }
-}
-
 #[derive(Default)]
 pub struct LimitConstants {
     limits: BTreeMap<String, LimitConstant>,
@@ -123,6 +62,67 @@ impl LimitConstants {
         self.limits
             .get(name)
             .map_or(&[], |limit| limit.values.as_slice())
+    }
+}
+
+struct LimitConstant {
+    bound: Bound,
+    values: Vec<f64>,
+}
+
+impl LimitConstant {
+    fn new(bound: Bound) -> Self {
+        Self {
+            bound,
+            values: Vec::new(),
+        }
+    }
+
+    fn loosened_in(&self, name: &str, head: &[f64]) -> Option<LoosenedLimit> {
+        let base = self.bound.strictest(&self.values);
+        match head {
+            [] => Some(LoosenedLimit::removed(name, base)),
+            [value] => self
+                .is_loosened(base, *value)
+                .then(|| LoosenedLimit::changed(name, base, *value)),
+            values => Some(LoosenedLimit::repeated(name, base, values)),
+        }
+    }
+
+    fn is_loosened(&self, base: f64, head: f64) -> bool {
+        match self.bound {
+            Bound::Maximum => head > base,
+            Bound::Minimum => head < base,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Bound {
+    Maximum,
+    Minimum,
+}
+
+impl Bound {
+    const MAXIMUM_PREFIX: &str = "MAXIMUM_";
+    const MINIMUM_PREFIX: &str = "MINIMUM_";
+
+    fn named_by(constant: &str) -> Option<Self> {
+        if constant.starts_with(Self::MAXIMUM_PREFIX) {
+            Some(Self::Maximum)
+        } else if constant.starts_with(Self::MINIMUM_PREFIX) {
+            Some(Self::Minimum)
+        } else {
+            None
+        }
+    }
+
+    fn strictest(self, values: &[f64]) -> f64 {
+        let values = values.iter().copied();
+        match self {
+            Self::Maximum => values.fold(f64::INFINITY, f64::min),
+            Self::Minimum => values.fold(f64::NEG_INFINITY, f64::max),
+        }
     }
 }
 

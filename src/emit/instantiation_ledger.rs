@@ -6,7 +6,7 @@ use super::result_only_functions::ResultOnlyFunctions;
 use super::waiting_locals::WaitingLocals;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{Type, TypedExpr, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct InstantiationLedger<'a> {
     program: &'a TypedProgram,
@@ -37,13 +37,22 @@ impl<'a> InstantiationLedger<'a> {
         self.progress.into_unsettled()
     }
 
-    pub(super) fn write_what_types(&mut self, expr: &TypedExpr) {
-        if self.waiting.are_mentioned_in(expr) {
+    pub(super) fn write_what_types(&mut self, expr: &TypedExpr, demand: Demand) {
+        let is_leaf = matches!(expr.kind, TypedExprKind::Leaf(_));
+        if demand.reads_a_type() && !is_leaf && self.waiting.are_mentioned_in(expr) {
             self.progress.write_every_waiting();
         }
     }
 
-    pub(super) fn function(&mut self, function: BindingId, value: &TypedExpr, demand: Demand) {
+    pub(super) fn leaf(&mut self, leaf: &TypedLeaf, value: &TypedExpr, demand: Demand) {
+        match leaf {
+            TypedLeaf::Global(function) => self.function(*function, value, demand),
+            TypedLeaf::Local(local) => self.local(*local, &value.ty, demand),
+            _ => {}
+        }
+    }
+
+    fn function(&mut self, function: BindingId, value: &TypedExpr, demand: Demand) {
         let Some(parameters) = self.result_only.get(function) else {
             return;
         };
@@ -64,7 +73,7 @@ impl<'a> InstantiationLedger<'a> {
         }
     }
 
-    pub(super) fn local(&mut self, local: BindingId, ty: &Type, demand: Demand) {
+    fn local(&mut self, local: BindingId, ty: &Type, demand: Demand) {
         if demand.reads_a_type() && self.waiting.is_derived(local) {
             self.progress.write_every_waiting();
         }

@@ -68,13 +68,19 @@ impl<'a> FixityJudge<'a> {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &value.ty, waiting),
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, waiting),
             TypedExprKind::Recur(_) => Fixity::Unfixed,
-            TypedExprKind::Borrow(_, inner)
-            | TypedExprKind::Deref(inner)
-            | TypedExprKind::Try { value: inner, .. } => self.kind(inner, waiting),
             TypedExprKind::Control(control) => match BoundLiteral::of(value) {
                 Some(literal) => self.kind(literal, waiting),
                 None => self.control(control, waiting),
             },
+            _ => self.composition(value, waiting),
+        }
+    }
+
+    fn composition(&self, value: &TypedExpr, waiting: &WaitingLocals) -> Fixity {
+        match &value.kind {
+            TypedExprKind::Borrow(_, inner)
+            | TypedExprKind::Deref(inner)
+            | TypedExprKind::Try { value: inner, .. } => self.kind(inner, waiting),
             TypedExprKind::Assoc(value, _, item) => {
                 (self.kind(value, waiting)).min(self.kind(item, waiting))
             }
@@ -153,26 +159,15 @@ impl<'a> FixityJudge<'a> {
     }
 
     fn call(&self, call: &PassedCall, waiting: &WaitingLocals) -> Fixity {
-        let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        match CalleeDefinitions::new(self.callees.plan()).of(call.callee) {
-            CalleeDefinition::Function => {
-                let callee = self.kind(call.callee, waiting);
-                if callee == Fixity::OpenCall {
-                    return callee;
-                }
-                self.passed(call.callee, self.all(&values, waiting))
-            }
-            CalleeDefinition::Template { .. } => self.template_call(call, waiting),
-            CalleeDefinition::Unknown => match call.callee.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(local)) if waiting.is_waiting(local) => {
-                    Fixity::OpenCall
-                }
-                TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
-                    self.passed(call.callee, self.all(&values, waiting))
-                }
-                _ => Fixity::Evident,
-            },
+        let definition = CalleeDefinitions::new(self.callees.plan()).of(call.callee);
+        if matches!(definition, CalleeDefinition::Template { .. }) {
+            return self.template_call(call, waiting);
         }
+        if self.kind(call.callee, waiting) == Fixity::OpenCall {
+            return Fixity::OpenCall;
+        }
+        let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
+        self.passed(call.callee, self.all(&values, waiting))
     }
 
     fn template_call(&self, call: &PassedCall, waiting: &WaitingLocals) -> Fixity {

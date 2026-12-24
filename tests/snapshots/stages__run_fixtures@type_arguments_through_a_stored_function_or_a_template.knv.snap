@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_through_a_stored_function_or_a_template.knv
+---
+2.5
+80
+2
+3
+4
+1.5

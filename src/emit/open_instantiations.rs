@@ -61,28 +61,34 @@ struct OpenInstantiationSearch<'a> {
 
 impl OpenInstantiationSearch<'_> {
     fn expr(&mut self, expr: &TypedExpr, demand: Demand) {
-        if demand.reads_a_type() && !matches!(expr.kind, TypedExprKind::Leaf(_)) {
-            self.ledger.write_what_types(expr);
-        }
+        self.ledger.write_what_types(expr, demand);
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                self.ledger.function(*function, expr, demand)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.ledger.local(*local, &expr.ty, demand)
-            }
-            TypedExprKind::Leaf(_) => {}
+            TypedExprKind::Leaf(leaf) => self.ledger.leaf(leaf, expr, demand),
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, demand),
+            TypedExprKind::Control(control) => self.control(control, demand),
+            TypedExprKind::Recur(arguments) => self.recursion(arguments),
+            _ => self.wrapper(expr, demand),
+        }
+    }
+
+    fn recursion(&mut self, arguments: &[TypedArgument]) {
+        for argument in arguments {
+            self.argument(argument, Demand::SETTLED);
+        }
+    }
+
+    fn wrapper(&mut self, expr: &TypedExpr, demand: Demand) {
+        match &expr.kind {
             TypedExprKind::Borrow(_, value) => self.expr(value, demand.behind_a_borrow()),
             TypedExprKind::Deref(value) => self.expr(value, demand.with_known_head()),
             TypedExprKind::Try { value, .. } => self.tried(value, demand),
             TypedExprKind::TraitObject(value, _) => self.expr(value, Demand::READ),
-            TypedExprKind::Recur(arguments) => {
-                for argument in arguments {
-                    self.argument(argument, Demand::SETTLED);
-                }
-            }
-            TypedExprKind::Control(control) => self.control(control, demand),
+            _ => self.composition(expr, demand),
+        }
+    }
+
+    fn composition(&mut self, expr: &TypedExpr, demand: Demand) {
+        match &expr.kind {
             TypedExprKind::Struct(structure) => self.structure(structure, demand),
             TypedExprKind::Variant(binding, payloads, order) => {
                 self.variant(*binding, (payloads, order), demand)

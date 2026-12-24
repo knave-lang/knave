@@ -57,12 +57,16 @@ impl TemplateReading {
             TemplateExpression::Reference { value, .. } => Self::is_built_from_placeholders(value),
             TemplateExpression::Macro(path) => matches!(path[..], [Self::COMPONENT_MACRO]),
             TemplateExpression::Call(callee, arguments) => {
-                *callee.unwrapped() == TemplateExpression::Path(Self::BOX_CONSTRUCTOR.to_vec())
-                    && Self::are_placeholders(arguments)
+                Self::boxes_a_placeholder(callee, arguments)
             }
             TemplateExpression::Assignment(None, _, value) => value.placeholder().is_some(),
             _ => false,
         }
+    }
+
+    fn boxes_a_placeholder(callee: &TemplateExpression, arguments: &[TemplateExpression]) -> bool {
+        *callee.unwrapped() == TemplateExpression::Path(Self::BOX_CONSTRUCTOR.to_vec())
+            && Self::are_placeholders(arguments)
     }
 
     fn are_placeholders(expressions: &[TemplateExpression]) -> bool {

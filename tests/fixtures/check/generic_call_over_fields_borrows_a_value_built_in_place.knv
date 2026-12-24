@@ -1,0 +1,84 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defstruct slot
+  :card card)
+
+(defn larger (left right)
+  (if (> left right) left right))
+
+(defn returned (kept)
+  (larger (:name kept)
+          (:name (->card :name (str "Mogg Fanatic") :year 1997))))
+
+(defn returned-from-a-nested-struct (kept)
+  (larger (:name kept)
+          (:name (:card (->slot :card (->card :name (str "Mogg Fanatic")
+                                              :year 1997))))))
+
+(defn returned-in-a-vector (kept)
+  (vec (larger (:name kept)
+               (:name (->card :name (str "Mogg Fanatic") :year 1997)))))
+
+(defn passed-to-itself (kept turns best)
+  (if (> turns 0)
+    (passed-to-itself kept
+                      (- turns 1)
+                      (larger (:name kept)
+                              (:name (->card :name (str "Mogg Fanatic")
+                                             :year 1997))))
+    (println best)))
+
+(defn stored (kept)
+  (local names (vec))
+  (push! names
+         (larger (:name kept)
+                 (:name (->card :name (str "Mogg Fanatic") :year 1997))))
+  (println (len names)))
+
+(defn bound-by-a-loop (kept)
+  (println (loop (turn 0
+                  best (larger (:name kept)
+                               (:name (->card :name (str "Mogg Fanatic")
+                                              :year 1997))))
+             (if (< turn 2)
+               (recur (+ turn 1) best)
+               best))))
+
+(defn passed-to-the-next-turn (kept)
+  (println (loop (turn 0
+                  best (:name kept))
+             (if (< turn 2)
+               (recur (+ turn 1)
+                      (larger (:name kept)
+                              (:name (->card :name (str "Mogg Fanatic")
+                                             :year 1997))))
+               best))))
+
+(defn assigned (kept)
+  (local best
+    (larger (:name kept) (:name kept)))
+  (set! best
+        (larger (:name kept)
+                (:name (->card :name (str "Mogg Fanatic") :year 1997))))
+  (println best))
+
+(defn returned-by-a-closure (kept)
+  (local choose
+    (fn ()
+      (larger (:name kept)
+              (:name (->card :name (str "Mogg Fanatic") :year 1997)))))
+  (println (choose)))
+
+(defn main ()
+  (local kept (->card :name (str "Goblin Lackey") :year 1998))
+  (println (returned kept))
+  (println (returned-from-a-nested-struct kept))
+  (println (len (returned-in-a-vector kept)))
+  (passed-to-itself kept 1 (:name kept))
+  (stored kept)
+  (bound-by-a-loop kept)
+  (passed-to-the-next-turn kept)
+  (assigned kept)
+  (returned-by-a-closure kept))

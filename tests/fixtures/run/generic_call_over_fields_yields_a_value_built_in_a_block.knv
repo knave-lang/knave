@@ -1,0 +1,14 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defn larger (left right)
+  (if (> left right) left right))
+
+(defn main ()
+  (local kept (->card :name (str "Goblin Lackey") :year 1998))
+  (local name
+    (let (year 1997)
+      (larger (:name kept)
+              (:name (->card :name (str "Mogg Fanatic") :year year)))))
+  (println name))

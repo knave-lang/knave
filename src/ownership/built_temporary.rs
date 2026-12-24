@@ -1,3 +1,4 @@
+use super::loans::StoredParts;
 use super::promoted_constants::PromotedConstants;
 use crate::types::{
     ParameterModes, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
@@ -6,6 +7,7 @@ use crate::types::{
 pub(super) struct BuiltTemporary<'p> {
     constants: PromotedConstants<'p>,
     modes: &'p ParameterModes,
+    parts: StoredParts<'p>,
 }
 
 impl<'p> BuiltTemporary<'p> {
@@ -13,6 +15,7 @@ impl<'p> BuiltTemporary<'p> {
         Self {
             constants: PromotedConstants::new(program),
             modes: &program.ownership.parameter_modes,
+            parts: StoredParts::new(program.declarations.types()),
         }
     }
 
@@ -22,8 +25,12 @@ impl<'p> BuiltTemporary<'p> {
                 (control.tails().into_iter()).any(|branch| self.is_moved_out(branch))
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
-                !owner.ty.is_reference() && self.is_built_by(owner)
+                !self.parts.are_read_through(owner) && self.is_built_by(owner)
             }
+            TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Try { .. } => !self.constants.is_promoted(value),
             _ => self.constants.dropped_temporary(value).is_some(),
         }
     }

@@ -108,6 +108,10 @@ const RUSTC_SYNTAX_ERROR: &str = "(def doubled-sign (rust \"{0} + + 1\" (fn (i64
 const CRASHING_RUSTC: &str =
     "#!/bin/sh\necho 'rustc crashed before reporting anything' >&2\nexit 101\n";
 const SILENT_RUSTC: &str = "#!/bin/sh\nexit 0\n";
+const INTERRUPTED_CARGO: &str = r#"#!/bin/sh
+printf '{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["%s/debug/deps/libanswer-aaaaaaaaaaaaaaaa.rlib"],"executable":null}\n' "$CARGO_TARGET_DIR"
+kill -INT $$
+"#;
 const INTERRUPTED_RUSTC: &str = "#!/bin/sh\nkill -INT $$\n";
 const WAITING_RUSTC: &str = "#!/bin/sh\necho compiling > /dev/tty\nexec sleep 30\n";
 const WAITING_RUSTFMT: &str = "#!/bin/sh\necho formatting > /dev/tty\nexec sleep 30\n";
@@ -415,6 +419,20 @@ impl Sandbox {
     const CACHE_DIRECTORY: &str = "cache";
     const CARGO_TARGET_VARIABLE: &str = "CARGO_TARGET_DIR";
     const CARGO_BUILD_TARGET_VARIABLE: &str = "CARGO_BUILD_TARGET_DIR";
+    const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";
+    const COMPILER_WRAPPER_VARIABLE: &str = "RUSTC_WRAPPER";
+    const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];
+    const LOCK_IS_HELD: &str = "lock-is-held";
+    const LOCK_IS_RELEASED: &str = "lock-is-released";
+    const ONLY_A_C_LIBRARY: &str = r#"["cdylib"]"#;
+    const PROFILES: [(&str, &[&str]); 2] =
+        [("debug", &["build"]), ("release", &["build", "--release"])];
+    const OLD_OUTPUT: [&str; 4] = [
+        "app-00000000",
+        "deps/app_00000000-0000000000000000",
+        ".fingerprint/knave-program-0000000000000000",
+        "incremental/app_00000000-3dw4fop5ncnls",
+    ];
     const GIT_MESSAGE: &str = "git says:";
     const SANDBOX_MASK: &str = "<sandbox>";
     const TRANSLATING_CARGO: &str = r#"#!/bin/sh
@@ -908,6 +926,368 @@ exit 101
             .join(Self::CACHE_DIRECTORY)
             .join(Language::NAME)
             .join("target")
+    }
+
+    fn leave_old_output(target: &Path) -> Vec<PathBuf> {
+        let a_month = Duration::from_secs(30 * 24 * 60 * 60);
+        fs::create_dir_all(target.join("debug")).expect("the sandbox accepts directories");
+        fs::write(target.join("debug/.cargo-lock"), "").expect("the sandbox accepts files");
+        Self::OLD_OUTPUT
+            .iter()
+            .map(|name| {
+                let path = target.join("debug").join(name);
+                fs::create_dir_all(path.parent().expect("the output has a directory"))
+                    .expect("the sandbox accepts directories");
+                let file = fs::File::create(&path).expect("the sandbox accepts files");
+                file.set_modified(std::time::SystemTime::now() - a_month)
+                    .expect("the sandbox sets times");
+                path
+            })
+            .collect()
+    }
+
+    fn age(path: &Path, days: u64) {
+        if path.is_dir() {
+            for entry in fs::read_dir(path).expect("the sandbox lists directories") {
+                Self::age(&entry.expect("the sandbox lists its entries").path(), days);
+            }
+        }
+        let time = std::time::SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
+        fs::File::open(path)
+            .and_then(|file| file.set_modified(time))
+            .expect("the sandbox sets times");
+    }
+
+    fn assert_a_user_build_dir_took_the_crates(&self, build_directory: &Path) {
+        assert!(build_directory.join("debug/deps").is_dir());
+        assert!(!self.shared_target().join("debug/deps").exists());
+        let programs: Vec<String> = self
+            .shared_names("debug")
+            .into_iter()
+            .filter(|name| name.starts_with("app-") && !name.ends_with(".d"))
+            .collect();
+        assert_eq!(programs.len(), 1, "{programs:?}");
+    }
+
+    fn assert_an_old_dependency_stays(self) {
+        let build = || {
+            self.compiler_in("app", &["build"]).assert_exit_code(0);
+        };
+        let fingerprints = || {
+            let mut entries: Vec<_> = fs::read_dir(self.shared_target().join("debug/.fingerprint"))
+                .expect("the shared target holds fingerprints")
+                .map(|entry| {
+                    let path = entry.expect("the sandbox lists its entries").path();
+                    let written = fs::metadata(&path).and_then(|metadata| metadata.modified());
+                    (path, written.expect("the sandbox reads times"))
+                })
+                .collect();
+            entries.sort();
+            entries
+        };
+        Self::age(&self.directory.join("answer"), 60);
+        build();
+        Self::age(&self.shared_target().join("debug"), 30);
+        let built = fingerprints();
+        build();
+        assert_eq!(fingerprints(), built);
+    }
+
+    fn build_in_a_copy_of_app(&self, copy: &str) -> Outcome {
+        Self::copy_tree(&self.directory.join("app"), &self.directory.join(copy));
+        let mut command = self.command(Path::new(Self::COMPILER), &["build"]);
+        command
+            .current_dir(self.directory.join(copy))
+            .env_remove(Self::INCREMENTAL_VARIABLE);
+        Outcome::of(&mut command)
+    }
+
+    fn build_in_a_copy_of_the_crates(&self, copy: &str) -> Outcome {
+        self.build_in_a_copy_of_the_crates_with(copy, &["build"], &[])
+    }
+
+    fn build_in_a_copy_of_the_crates_with(
+        &self,
+        copy: &str,
+        arguments: &[&str],
+        environment: &[(&str, &Path)],
+    ) -> Outcome {
+        Outcome::of(&mut self.build_of_a_copy_of_the_crates(copy, arguments, environment))
+    }
+
+    fn build_of_a_copy_of_the_crates(
+        &self,
+        copy: &str,
+        arguments: &[&str],
+        environment: &[(&str, &Path)],
+    ) -> Command {
+        let directory = self.directory.join(copy);
+        if !directory.exists() {
+            Self::copy_tree(&Path::new(Self::FIXTURES).join("crates"), &directory);
+        }
+        let mut command = self.command(Path::new(Self::COMPILER), arguments);
+        command
+            .current_dir(directory.join("app"))
+            .env_remove(Self::INCREMENTAL_VARIABLE)
+            .env_remove(Self::COMPILER_WRAPPER_VARIABLE)
+            .envs(environment.iter().copied());
+        command
+    }
+
+    fn assert_a_build_that_waits_records_only_its_own_output(self, crate_types: &str) {
+        for copy in ["other", "live"] {
+            self.copy_the_crates_as(copy, crate_types);
+        }
+        let mut other = self.start_build_that_holds_the_lock("other");
+        let mut live = self
+            .build_of_a_copy_of_the_crates("live", &["build"], &[])
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the compiler starts");
+        let stderr = live.stderr.take().expect("the standard error is piped");
+        let mut stderr = BufReader::new(stderr);
+        let mut note = String::new();
+        stderr.read_line(&mut note).expect("the note is readable");
+        assert!(note.contains("waiting for another build in"), "{note}");
+        self.release_the_lock();
+        for build in [&mut other, &mut live] {
+            assert!(build.wait().expect("the build ends").success());
+        }
+        let recorded = self.recorded_output("live");
+        fs::remove_dir_all(self.shared_target()).expect("the sandbox removes directories");
+        self.build_in_a_copy_of_the_crates("live")
+            .assert_exit_code(0);
+        assert_eq!(recorded, self.recorded_output("live"), "{crate_types}");
+    }
+
+    fn start_build_that_holds_the_lock(&self, copy: &str) -> Child {
+        let script = format!(
+            "fn main() {{ std::fs::write({:?}, \"\").unwrap(); for _ in 0..12_000 {{ if std::path::Path::new({:?}).exists() {{ break; }} std::thread::sleep(std::time::Duration::from_millis(5)); }} }}",
+            self.directory.join(Self::LOCK_IS_HELD),
+            self.directory.join(Self::LOCK_IS_RELEASED),
+        );
+        fs::write(self.directory.join(copy).join("answer/build.rs"), script)
+            .expect("the sandbox accepts files");
+        let build = self
+            .build_of_a_copy_of_the_crates(copy, &["build"], &[])
+            .spawn()
+            .expect("the compiler starts");
+        let give_up = Instant::now() + Duration::from_secs(120);
+        while !self.directory.join(Self::LOCK_IS_HELD).exists() {
+            assert!(Instant::now() < give_up, "the build script never runs");
+            thread::sleep(Duration::from_millis(5));
+        }
+        build
+    }
+
+    fn release_the_lock(&self) {
+        fs::write(self.directory.join(Self::LOCK_IS_RELEASED), "")
+            .expect("the sandbox accepts files");
+    }
+
+    fn recorded_output(&self, copy: &str) -> String {
+        let records = format!("{}-programs", Language::NAME);
+        let project = self.directory.join(copy);
+        self.shared_names(&records)
+            .iter()
+            .map(|name| self.shared_target().join(&records).join(name))
+            .filter_map(|path| fs::read_to_string(path).ok())
+            .filter_map(|text| {
+                let (output, directory) = text.split_once('\n')?;
+                Path::new(directory)
+                    .starts_with(&project)
+                    .then(|| output.to_string())
+            })
+            .next()
+            .expect("the build left a record")
+    }
+
+    fn assert_release_data_lives_as_long_as_its_project(self, environment: &[(&str, &Path)]) {
+        let build = |copy| {
+            self.build_in_a_copy_of_the_crates_with(copy, &["build", "--release"], environment)
+                .assert_exit_code(0);
+        };
+        let program_data = || {
+            let mut names = self.shared_names("release/incremental");
+            names.retain(|name| name.starts_with("app_"));
+            names
+        };
+        build("first-copy");
+        let first_data = program_data();
+        assert_eq!(first_data.len(), 1, "{first_data:?}");
+        Self::age(&self.shared_target().join("release/incremental"), 1);
+        build("first-copy");
+        assert_eq!(program_data(), first_data);
+        self.delete_directory("first-copy");
+        build("second-copy");
+        let second_data = program_data();
+        assert_eq!(second_data.len(), 1, "{second_data:?}");
+        assert_ne!(second_data, first_data);
+    }
+
+    fn copy_the_crates_as(&self, copy: &str, crate_types: &str) {
+        let directory = self.directory.join(copy);
+        Self::copy_tree(&Path::new(Self::FIXTURES).join("crates"), &directory);
+        let manifest = directory.join("answer/Cargo.toml");
+        let text = fs::read_to_string(&manifest).expect("the sandbox reads files");
+        let library = format!("[lib]\ncrate-type = {crate_types}\n");
+        fs::write(manifest, text.replace("[lib]\n", &library)).expect("the sandbox accepts files");
+        if crate_types == Self::ONLY_A_C_LIBRARY {
+            let main = directory.join("app/src").join(Language::file_name("main"));
+            fs::write(main, "(defn main () (println 42))\n").expect("the sandbox accepts files");
+        }
+    }
+
+    fn build_a_copy_with(&self, copy: &str, arguments: &[&str]) {
+        let environment = [("CARGO_PROFILE_RELEASE_INCREMENTAL", Path::new("true"))];
+        self.build_in_a_copy_of_the_crates_with(copy, arguments, &environment)
+            .assert_exit_code(0);
+    }
+
+    fn crate_data_and_units(&self, profile: &str) -> [Vec<String>; 2] {
+        ["incremental", ".fingerprint"].map(|directory| {
+            let mut names = self.shared_names(&format!("{profile}/{directory}"));
+            names.retain(|name| name.starts_with("answer-"));
+            names.sort();
+            names
+        })
+    }
+
+    fn shared_directory_named(&self, parent: &str, prefix: &str) -> PathBuf {
+        let mut names = self.shared_names(parent);
+        names.retain(|name| name.starts_with(prefix));
+        assert_eq!(names.len(), 1, "{names:?}");
+        self.shared_target().join(parent).join(&names[0])
+    }
+
+    fn bytes_of(path: &Path) -> u64 {
+        let metadata = fs::symlink_metadata(path).expect("the sandbox reads sizes");
+        if !metadata.is_dir() {
+            return metadata.len();
+        }
+        fs::read_dir(path)
+            .expect("the sandbox lists directories")
+            .map(|entry| Self::bytes_of(&entry.expect("the sandbox lists its entries").path()))
+            .sum()
+    }
+
+    fn sweep_time(&self) -> std::time::SystemTime {
+        let mark = format!("{}-programs/.swept", Language::NAME);
+        fs::metadata(self.shared_target().join(mark))
+            .and_then(|metadata| metadata.modified())
+            .expect("the build marks its sweep")
+    }
+
+    fn assert_deleted_copies_leave_the_crates_of_a_live_project(crate_types: &str) {
+        for (profile, arguments) in Self::PROFILES {
+            let sandbox = Self::admitted(&format!("crate_types_{profile}_{}", crate_types.len()));
+            sandbox.copy_the_crates_as("live", crate_types);
+            sandbox.build_a_copy_with("live", arguments);
+            let [data, units] = sandbox.crate_data_and_units(profile);
+            assert_eq!([data.len(), units.len()], [1, 1], "{data:?} {units:?}");
+            for copy in ["first-copy", "second-copy"] {
+                sandbox.copy_the_crates_as(copy, crate_types);
+                sandbox.build_a_copy_with(copy, arguments);
+                sandbox.delete_directory(copy);
+            }
+            Self::age(&sandbox.shared_target(), 1);
+            sandbox.build_a_copy_with("live", arguments);
+            let [kept_data, kept_units] = sandbox.crate_data_and_units(profile);
+            assert_eq!(kept_data, data, "{crate_types}");
+            assert!(kept_units.contains(&units[0]), "{crate_types}");
+            let swept = sandbox.sweep_time();
+            let crates = sandbox.built_crates(profile);
+            sandbox.build_a_copy_with("live", arguments);
+            assert_eq!(sandbox.built_crates(profile), crates, "{crate_types}");
+            assert_eq!(sandbox.sweep_time(), swept, "{crate_types}");
+        }
+    }
+
+    fn built_crates(&self, profile: &str) -> Vec<(String, std::time::SystemTime)> {
+        let fingerprints = format!("{profile}/.fingerprint");
+        let mut starts: Vec<_> = self
+            .shared_names(&fingerprints)
+            .into_iter()
+            .map(|name| {
+                let mark = self.shared_target().join(&fingerprints).join(&name);
+                let started = fs::metadata(mark.join("invoked.timestamp"))
+                    .and_then(|metadata| metadata.modified());
+                (name, started.expect("the sandbox reads times"))
+            })
+            .collect();
+        starts.sort();
+        starts
+    }
+
+    fn delete_directory(&self, name: &str) {
+        fs::remove_dir_all(self.directory.join(name)).expect("the sandbox removes directories");
+    }
+
+    fn shared_names(&self, directory: &str) -> Vec<String> {
+        fs::read_dir(self.shared_target().join(directory))
+            .into_iter()
+            .flatten()
+            .map(|entry| entry.expect("the sandbox lists its entries").file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn built_crate_files(&self) -> Vec<(PathBuf, std::time::SystemTime)> {
+        let crates = self.shared_target().join("debug/deps");
+        self.shared_names("debug/deps")
+            .into_iter()
+            .filter(|name| name.starts_with("libanswer-"))
+            .map(|name| {
+                let path = crates.join(name);
+                let written = fs::metadata(&path).and_then(|metadata| metadata.modified());
+                (path, written.expect("the sandbox reads times"))
+            })
+            .collect()
+    }
+
+    fn grow_the_program_of_newest_build(&self, bytes: u64) {
+        let program = self
+            .programs_in_the_shared_target()
+            .into_iter()
+            .map(|file| self.shared_target().join("debug/deps").join(file))
+            .max_by_key(|path| {
+                fs::metadata(path)
+                    .and_then(|metadata| metadata.modified())
+                    .expect("the sandbox reads times")
+            })
+            .expect("the shared target holds a program");
+        let sparse =
+            fs::File::create(program.with_extension("grown")).expect("the sandbox accepts files");
+        sparse
+            .set_len(bytes)
+            .expect("the sandbox accepts sparse files");
+    }
+
+    fn programs_in_the_shared_target(&self) -> Vec<String> {
+        self.files_under(&format!(
+            "{}/{}/target/debug/deps",
+            Self::CACHE_DIRECTORY,
+            Language::NAME
+        ))
+        .into_iter()
+        .filter(|file| {
+            let name = Path::new(file).file_name().unwrap_or_default();
+            name.to_string_lossy().starts_with("app_") && !file.ends_with(".d")
+        })
+        .collect()
+    }
+
+    fn assert_a_build_keeps_old_output_in(self, variable: &str) {
+        let sandbox = self.with_fixture_tree("crates");
+        let own_target = sandbox.directory.join("own-target");
+        let old_output = Self::leave_old_output(&own_target);
+        let mut command = sandbox.command(Path::new(Self::COMPILER), &["build"]);
+        command
+            .current_dir(sandbox.directory.join("app"))
+            .env(variable, &own_target);
+        Outcome::of(&mut command).assert_exit_code(0);
+        assert!(own_target.join("debug/deps").is_dir());
+        assert!(old_output.iter().all(|path| path.exists()));
     }
 
     fn built_libraries_of(&self, crate_name: &str) -> usize {
@@ -12292,6 +12672,349 @@ fn a_user_cargo_target_dir_wins_over_the_shared_target() {
     Outcome::of(&mut command).assert_exit_code(0);
     assert!(sandbox.directory.join("own-target/debug").is_dir());
     assert!(!sandbox.shared_target().exists());
+}
+
+#[test]
+fn projects_in_deleted_directories_leave_one_program_in_the_shared_target() {
+    let sandbox = Sandbox::admitted("crate_deleted_projects").with_fixture_tree("crates");
+    for copy in ["first-copy", "second-copy", "third-copy"] {
+        sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
+        sandbox.delete_directory(copy);
+    }
+    let programs = sandbox.programs_in_the_shared_target();
+    assert_eq!(programs.len(), 1, "{programs:?}");
+    assert_eq!(sandbox.built_libraries_of("answer"), 1);
+}
+
+#[test]
+fn path_crates_in_deleted_directories_leave_the_incremental_data_of_one_build() {
+    let sandbox = Sandbox::admitted("crate_deleted_path_crates");
+    for copy in ["first-copy", "second-copy", "third-copy"] {
+        sandbox
+            .build_in_a_copy_of_the_crates(copy)
+            .assert_exit_code(0);
+        sandbox.delete_directory(copy);
+    }
+    let data = sandbox.shared_names("debug/incremental");
+    assert_eq!(data.len(), 1, "{data:?}");
+    assert!(data[0].starts_with("answer-"), "{data:?}");
+}
+
+#[test]
+fn an_unchanged_build_keeps_the_crates_of_a_program_that_passes_the_limit_alone() {
+    let sandbox = Sandbox::admitted("crate_alone_past_limit");
+    let build = || {
+        sandbox
+            .build_in_a_copy_of_the_crates("only-copy")
+            .assert_exit_code(0);
+    };
+    build();
+    sandbox.grow_the_program_of_newest_build(11_000_000_000);
+    let built = sandbox.built_crate_files();
+    build();
+    assert_eq!(sandbox.built_crate_files(), built);
+}
+
+#[test]
+fn an_unchanged_build_of_the_older_of_two_programs_past_the_limit_keeps_its_crates() {
+    let sandbox = Sandbox::admitted("crate_older_past_limit");
+    let build = |copy| {
+        sandbox
+            .build_in_a_copy_of_the_crates(copy)
+            .assert_exit_code(0);
+        sandbox.grow_the_program_of_newest_build(6_000_000_000);
+    };
+    build("older-copy");
+    let built = sandbox.built_crate_files();
+    build("newer-copy");
+    sandbox
+        .build_in_a_copy_of_the_crates("older-copy")
+        .assert_exit_code(0);
+    let left = sandbox.built_crate_files();
+    assert!(built.iter().all(|file| left.contains(file)), "{left:?}");
+}
+
+#[test]
+fn a_user_choice_of_incremental_compilation_reaches_a_path_crate() {
+    let sandbox = Sandbox::admitted("crate_incremental_choice");
+    let build = |copy, arguments: &[&str], choice| {
+        let environment = [(Sandbox::INCREMENTAL_VARIABLE, Path::new(choice))];
+        sandbox
+            .build_in_a_copy_of_the_crates_with(copy, arguments, &environment)
+            .assert_exit_code(0);
+    };
+    build("off-copy", &["build"], "0");
+    assert!(sandbox.shared_names("debug/incremental").is_empty());
+    build("on-copy", &["build", "--release"], "1");
+    let data = sandbox.shared_names("release/incremental");
+    assert_eq!(data.len(), 1, "{data:?}");
+    assert!(data[0].starts_with("answer-"), "{data:?}");
+}
+
+#[test]
+fn a_cargo_config_file_makes_a_release_program_incremental_while_its_project_exists() {
+    Sandbox::admitted("crate_release_config")
+        .with_file(".cargo/config.toml", "[build]\nincremental = true\n")
+        .assert_release_data_lives_as_long_as_its_project(&[]);
+}
+
+#[test]
+fn a_cargo_profile_variable_makes_a_release_program_incremental_while_its_project_exists() {
+    let environment = [("CARGO_PROFILE_RELEASE_INCREMENTAL", Path::new("true"))];
+    Sandbox::admitted("crate_release_variable")
+        .assert_release_data_lives_as_long_as_its_project(&environment);
+}
+
+#[test]
+fn an_unchanged_build_does_not_measure_the_shared_target() {
+    let sandbox = Sandbox::admitted("crate_sweep_once");
+    let build = || {
+        sandbox
+            .build_in_a_copy_of_the_crates("copy")
+            .assert_exit_code(0);
+        sandbox.sweep_time()
+    };
+    let measured = build();
+    assert_eq!(build(), measured);
+}
+
+#[test]
+fn a_debug_crate_build_keeps_its_incremental_data_in_its_build_directory() {
+    let sandbox = Sandbox::admitted("crate_incremental").with_fixture_tree("crates");
+    sandbox.build_in_a_copy_of_app("copy").assert_exit_code(0);
+    let incremental = sandbox
+        .directory
+        .join("copy/target")
+        .join(Language::NAME)
+        .join("app/incremental");
+    let sessions = fs::read_dir(incremental).expect("the build is incremental");
+    assert_eq!(sessions.count(), 1);
+}
+
+#[test]
+fn a_crate_build_removes_the_output_that_an_earlier_version_left() {
+    let sandbox = Sandbox::admitted("crate_earlier_output").with_fixture_tree("crates");
+    let old_output = Sandbox::leave_old_output(&sandbox.shared_target());
+    sandbox.compiler_in("app", &["build"]).assert_exit_code(0);
+    let left: Vec<&PathBuf> = old_output.iter().filter(|path| path.exists()).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_crate_build_removes_old_output_even_when_it_cannot_write_its_record() {
+    let sandbox = Sandbox::admitted("crate_full_disk").with_fixture_tree("crates");
+    let old_output = Sandbox::leave_old_output(&sandbox.shared_target());
+    let records = sandbox
+        .shared_target()
+        .join(format!("{}-programs", Language::NAME));
+    fs::write(records, "").expect("the sandbox accepts files");
+    let build = sandbox.compiler_in("app", &["build"]);
+    let stderr = build.assert_exit_code(2).stderr();
+    assert!(
+        stderr.starts_with("error: cannot record what the build uses in the shared target"),
+        "{stderr}"
+    );
+    assert!(old_output.iter().all(|path| !path.exists()));
+}
+
+#[test]
+fn an_old_dependency_with_a_build_script_stays_while_a_project_uses_it() {
+    Sandbox::admitted("crate_old_build_script")
+        .with_fixture_tree("crates")
+        .with_file("answer/build.rs", "fn main() {}\n")
+        .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn an_old_dependency_whose_files_have_no_hash_stays_while_a_project_uses_it() {
+    let sandbox = Sandbox::admitted("crate_old_cdylib").with_fixture_tree("crates");
+    let manifest = sandbox.written_file("answer/Cargo.toml");
+    sandbox
+        .with_file(
+            "answer/Cargo.toml",
+            &manifest.replace("[lib]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"),
+        )
+        .assert_an_old_dependency_stays();
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_cdylib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(Sandbox::ONLY_A_C_LIBRARY);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_cdylib_and_an_rlib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["cdylib", "rlib"]"#);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_dylib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["dylib"]"#);
+}
+
+#[test]
+fn deleted_copies_leave_the_crates_of_a_live_project_with_a_staticlib_and_an_rlib() {
+    Sandbox::assert_deleted_copies_leave_the_crates_of_a_live_project(r#"["staticlib", "rlib"]"#);
+}
+
+#[test]
+fn two_live_projects_keep_the_data_of_their_own_copy_of_a_crate_without_a_hash() {
+    let sandbox = Sandbox::admitted("crate_two_live");
+    let copies = ["first-copy", "second-copy"];
+    for copy in copies {
+        sandbox.copy_the_crates_as(copy, r#"["cdylib", "rlib"]"#);
+        sandbox.build_a_copy_with(copy, &["build"]);
+    }
+    let used = sandbox.crate_data_and_units("debug");
+    assert_eq!(used.each_ref().map(Vec::len), [2, 2], "{used:?}");
+    for copy in copies {
+        Sandbox::age(&sandbox.shared_target(), 1);
+        sandbox.build_a_copy_with(copy, &["build"]);
+        assert_eq!(sandbox.crate_data_and_units("debug"), used);
+    }
+}
+
+#[test]
+fn a_build_that_waits_records_only_its_own_copy_of_a_crate() {
+    Sandbox::admitted("crate_waits")
+        .assert_a_build_that_waits_records_only_its_own_output(r#"["rlib"]"#);
+}
+
+#[test]
+fn a_build_that_waits_records_only_its_own_copy_of_a_crate_without_a_hash() {
+    Sandbox::admitted("crate_waits_unhashed")
+        .assert_a_build_that_waits_records_only_its_own_output(r#"["cdylib", "rlib"]"#);
+}
+
+#[test]
+fn a_build_that_passes_the_limit_removes_the_other_profile_of_its_project() {
+    let sandbox = Sandbox::admitted("crate_other_profile");
+    sandbox
+        .build_in_a_copy_of_the_crates_with("copy", &["build", "--release"], &[])
+        .assert_exit_code(0);
+    let program = sandbox.shared_directory_named(
+        "release/.fingerprint",
+        &format!("{}-program-", Language::NAME),
+    );
+    let release_bytes = Sandbox::bytes_of(&sandbox.shared_target());
+    let bytes_left = 100_000;
+    fs::File::create(program.join("large-output"))
+        .and_then(|file| file.set_len(10_000_000_000 - release_bytes - bytes_left))
+        .expect("the sandbox accepts files");
+    sandbox
+        .build_in_a_copy_of_the_crates("copy")
+        .assert_exit_code(0);
+    assert!(!program.exists());
+}
+
+#[test]
+fn a_user_cargo_build_dir_keeps_its_output_and_the_shared_target_stays_bounded() {
+    let sandbox = Sandbox::admitted("crate_own_build_dir");
+    let own_build = sandbox.directory.join("own-build");
+    let old_output = Sandbox::leave_old_output(&own_build);
+    for copy in ["first-copy", "second-copy", "third-copy"] {
+        let environment = [("CARGO_BUILD_BUILD_DIR", own_build.as_path())];
+        sandbox
+            .build_in_a_copy_of_the_crates_with(copy, &["build"], &environment)
+            .assert_exit_code(0);
+        sandbox.delete_directory(copy);
+    }
+    assert!(old_output.iter().all(|path| path.exists()));
+    sandbox.assert_a_user_build_dir_took_the_crates(&own_build);
+}
+
+#[test]
+fn a_build_dir_in_a_cargo_config_file_reaches_cargo() {
+    let sandbox = Sandbox::admitted("crate_config_build_dir").with_file(
+        ".cargo/config.toml",
+        "[build]\nbuild-dir = \"config-build\"\n",
+    );
+    sandbox
+        .build_in_a_copy_of_the_crates("copy")
+        .assert_exit_code(0);
+    let config_build = sandbox.directory.join("config-build");
+    sandbox.assert_a_user_build_dir_took_the_crates(&config_build);
+}
+
+#[test]
+fn an_interrupted_crate_build_stops_quietly_and_records_the_crates_it_finished() {
+    let sandbox = Sandbox::admitted("crate_interrupted")
+        .with_fixture_tree("crates")
+        .with_executable("tools/cargo", INTERRUPTED_CARGO)
+        .with_executable("tools/rustfmt", PASSTHROUGH_RUSTFMT);
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["build"]);
+    command
+        .current_dir(sandbox.directory.join("app"))
+        .env("PATH", sandbox.directory.join("tools"));
+    assert_eq!(Outcome::of(&mut command).assert_exit_code(130).stderr(), "");
+    let records = sandbox
+        .shared_target()
+        .join(format!("{}-programs", Language::NAME));
+    let record = fs::read_dir(records)
+        .expect("the shared target holds records")
+        .next()
+        .expect("the build left a record")
+        .expect("the sandbox lists its entries");
+    let text = fs::read_to_string(record.path()).expect("the record is readable");
+    assert!(text.starts_with("aaaaaaaaaaaaaaaa\n"), "{text}");
+}
+
+#[test]
+fn a_crate_build_waits_while_another_command_removes_old_output() {
+    let sandbox = Sandbox::admitted("crate_during_removal").with_fixture_tree("crates");
+    sandbox.compiler_in("app", &["build"]).assert_exit_code(0);
+    let profile = sandbox.shared_target().join("debug");
+    let held = Sandbox::CARGO_LOCKS.map(|name| {
+        let lock = fs::File::create(profile.join(name)).expect("the lock file opens");
+        let locked = unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&lock), libc::LOCK_EX) };
+        assert_eq!(locked, 0);
+        lock
+    });
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["build"]);
+    let mut build = command
+        .current_dir(sandbox.directory.join("app"))
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the compiler starts");
+    let mut stderr = BufReader::new(build.stderr.take().expect("the standard error is piped"));
+    let mut note = String::new();
+    stderr
+        .read_line(&mut note)
+        .expect("the standard error is readable");
+    assert!(note.contains("waiting for another build in"), "{note}");
+    fs::remove_dir_all(profile.join(".fingerprint")).expect("the sandbox removes directories");
+    fs::remove_dir_all(profile.join("deps")).expect("the sandbox removes directories");
+    drop(held);
+    assert!(build.wait().expect("the build ends").success());
+    assert_eq!(sandbox.programs_in_the_shared_target().len(), 1);
+}
+
+#[test]
+fn crate_builds_at_once_succeed_while_each_removes_old_output() {
+    let sandbox = Sandbox::admitted("crate_builds_at_once").with_fixture_tree("crates");
+    Sandbox::leave_old_output(&sandbox.shared_target());
+    thread::scope(|scope| {
+        for copy in ["first-copy", "second-copy", "third-copy", "fourth-copy"] {
+            let sandbox = &sandbox;
+            scope.spawn(move || {
+                sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
+                sandbox.build_in_a_copy_of_app(copy).assert_exit_code(0);
+                sandbox.delete_directory(copy);
+            });
+        }
+    });
+}
+
+#[test]
+fn a_crate_build_removes_nothing_from_a_user_cargo_target_dir() {
+    Sandbox::admitted("crate_own_target_kept")
+        .assert_a_build_keeps_old_output_in(Sandbox::CARGO_TARGET_VARIABLE);
+}
+
+#[test]
+fn a_crate_build_removes_nothing_from_a_user_cargo_build_target_dir() {
+    Sandbox::admitted("crate_own_build_target_kept")
+        .assert_a_build_keeps_old_output_in(Sandbox::CARGO_BUILD_TARGET_VARIABLE);
 }
 
 #[test]

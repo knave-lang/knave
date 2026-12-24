@@ -11,6 +11,7 @@ use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
 use super::target_checker::TargetChecker;
+use super::target_tables::TargetTables;
 use super::test_only_exports::TestOnlyExports;
 use super::written_forms::WrittenForms;
 use crate::core::BindingId;
@@ -146,10 +147,9 @@ impl<'p> Linter<'p> {
             .reads_source()
             .then(|| self.source_table(linted))
             .transpose()?;
-        let target = table
-            .target(linted)
-            .map_err(|failure| RuleFailure::of(failure, self.sources))?;
-        Ok(target.with_source(source))
+        table
+            .target(linted, source)
+            .map_err(|failure| RuleFailure::of(failure, self.sources))
     }
 
     fn source_table(&self, linted: &LintedModule<'_>) -> Result<Value, RuleFailure> {
@@ -160,7 +160,8 @@ impl<'p> Linter<'p> {
     fn definition_target(&self, definition: ReadBackDefinition) -> Result<RuleTarget, RuleFailure> {
         let span = definition.form.span();
         let table = self.table(definition.table.into_entries(), span)?;
-        Ok(RuleTarget::for_definition(table, definition.name, span))
+        let tables = TargetTables::Definition(table);
+        Ok(RuleTarget::new(tables, definition.name, span))
     }
 
     fn table(&self, entries: Vec<Form>, span: Span) -> Result<Value, RuleFailure> {
@@ -202,6 +203,7 @@ mod tests {
         const CHAIN_STEP_LIMIT: u64 = 5_000;
         const VALUE_COUNT: usize = 40;
         const VALUES_STEP_LIMIT: u64 = 38_000;
+        const LOCALS_STEP_LIMIT: u64 = 11_700;
         const ONE_STEP: u64 = 1;
 
         fn is_helper_kept(step_limit: u64) -> Result<bool, Diagnostic> {
@@ -310,6 +312,13 @@ mod tests {
             ))
         }
 
+        fn unread_parameter_and_many_unread_locals() -> ExpandedSource {
+            let locals: String = (0..Self::VALUE_COUNT)
+                .map(|index| format!(" (local value{index} 1)"))
+                .collect();
+            ExpandedSource::expand(&format!("(export area)\n(def area (fn (width){locals} 1))"))
+        }
+
         fn short_definition_and_long_chain() -> ExpandedSource {
             let locals: String = (1..=Self::CHAIN_LENGTH)
                 .map(|index| format!(" (local v{index} (+ v{} 1))", index - 1))
@@ -404,6 +413,20 @@ mod tests {
             [
                 "`nesting-depth` was not checked in `fixture`",
                 "`wide` takes 4 parameters"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_definition_past_the_limit_keeps_the_warnings_of_the_rule_that_finishes_alone() {
+        let source = LinterFixture::unread_parameter_and_many_unread_locals();
+        let mut titles = source.warning_titles_within(LinterFixture::LOCALS_STEP_LIMIT);
+        titles.retain(|title| !title.starts_with("`value"));
+        assert_eq!(
+            titles,
+            [
+                "`unused-binding` was not checked in `area`",
+                "parameter `width` is never read"
             ]
         );
     }

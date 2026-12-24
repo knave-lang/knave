@@ -4,6 +4,10 @@
 
 (def rule-names (quote ()))
 
+(def definition-rule-names (quote ()))
+
+(def check-definition (fn (table) table))
+
 (def source-rule-names (quote ()))
 
 (def test-functions (fn (notes) notes))
@@ -17,6 +21,6 @@
 
 (def check-source (fn (entries) entries))
 
-(export check-module check-rule check-source
-        kept-definition? rule-names source-rule-names
-        test-functions)
+(export check-definition check-module check-rule
+        check-source definition-rule-names kept-definition?
+        rule-names source-rule-names test-functions)

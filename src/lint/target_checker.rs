@@ -27,7 +27,7 @@ impl<'c, 'h> TargetChecker<'c, 'h> {
     }
 
     pub fn reads_source(&self) -> bool {
-        !self.rules.run_over_source().is_empty()
+        !self.rules.of_sources().is_empty()
     }
 
     pub fn check(&mut self, target: &RuleTarget) -> Result<(), Diagnostic> {

@@ -5,32 +5,42 @@ use crate::reader::{Form, Symbol};
 use crate::source::Span;
 
 pub struct RuleNames {
-    run_alone: Vec<Form>,
-    run_over_source: Vec<Form>,
+    definition: Vec<Form>,
+    module: Vec<Form>,
+    source: Vec<Form>,
 }
 
 impl RuleNames {
-    pub fn new(mut rules: Vec<Form>, run_over_source: Vec<Form>) -> Self {
-        rules.retain(|rule| !Self::lists(&run_over_source, rule));
+    pub fn new(rules: Vec<Form>, definition: Vec<Form>, source: Vec<Form>) -> Self {
+        let module = rules
+            .into_iter()
+            .filter(|rule| !Self::lists(&definition, rule) && !Self::lists(&source, rule))
+            .collect();
         Self {
-            run_alone: rules,
-            run_over_source,
+            definition,
+            module,
+            source,
         }
     }
 
     pub fn listed(host: &mut RuleHost<'_>, span: Span) -> Result<Self, Diagnostic> {
         Ok(Self::new(
             host.listed_names(RuleEntry::Names, span)?,
+            host.listed_names(RuleEntry::DefinitionRules, span)?,
             host.listed_names(RuleEntry::SourceRules, span)?,
         ))
     }
 
-    pub fn run_alone(&self) -> &[Form] {
-        &self.run_alone
+    pub fn of_definitions(&self) -> &[Form] {
+        &self.definition
     }
 
-    pub fn run_over_source(&self) -> &[Form] {
-        &self.run_over_source
+    pub fn of_modules(&self) -> &[Form] {
+        &self.module
+    }
+
+    pub fn of_sources(&self) -> &[Form] {
+        &self.source
     }
 
     fn lists(rules: &[Form], rule: &Form) -> bool {

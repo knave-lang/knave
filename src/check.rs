@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{BindingId, StructDerives};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
@@ -138,7 +138,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
-        self.blocked = Self::inferred_copy_changed(&first.program);
+        self.blocked = InPlaceChanges::losing_inferred_copy(&first.program);
         self.inferred_copies = first.ownership.inferred_copies.clone();
         self.pinning.extend(Pinning::of(&first.instantiations));
     }
@@ -271,32 +271,6 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         diagnostics.extend(std::mem::take(&mut typed.warnings));
         Err(diagnostics)
-    }
-
-    fn inferred_copy_changed(typed: &TypedProgram) -> FxHashSet<BindingId> {
-        InPlaceChanges::of(typed)
-            .into_iter()
-            .filter(|binding| {
-                typed
-                    .declarations
-                    .types()
-                    .structs()
-                    .get(*binding)
-                    .is_some_and(|definition| {
-                        definition.written_derive.is_none()
-                            && definition.derives.contains(&StructDerives::COPY)
-                    })
-                    || typed
-                        .declarations
-                        .types()
-                        .enums()
-                        .get(*binding)
-                        .is_some_and(|definition| {
-                            definition.written_derive.is_none()
-                                && definition.derives.contains(&StructDerives::COPY)
-                        })
-            })
-            .collect()
     }
 }
 

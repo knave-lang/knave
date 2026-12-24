@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::{BindingId, ReferenceKind, StructDerives};
 use crate::types::{
     Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
     TypedStructExpr, WholeWrite,
@@ -29,6 +29,24 @@ impl InPlaceChanges {
                 || program.declarations.types().enums().get(*binding).is_some()
         });
         changed
+    }
+
+    pub fn losing_inferred_copy(program: &TypedProgram) -> FxHashSet<BindingId> {
+        let mut changed = Self::of(program);
+        changed.retain(|binding| Self::infers_copy(program, *binding));
+        changed
+    }
+
+    fn infers_copy(program: &TypedProgram, binding: BindingId) -> bool {
+        let types = program.declarations.types();
+        let derives = match types.structs().get(binding) {
+            Some(definition) => Some((&definition.written_derive, &definition.derives)),
+            None => (types.enums().get(binding))
+                .map(|definition| (&definition.written_derive, &definition.derives)),
+        };
+        derives.is_some_and(|(written, inferred)| {
+            written.is_none() && inferred.contains(&StructDerives::COPY)
+        })
     }
 
     fn expression(expr: &TypedExpr, changed: &mut FxHashSet<BindingId>) {

@@ -45,10 +45,9 @@ impl<'p> WrittenSignatures<'p> {
     }
 
     fn is_a_value_that_writes_a_lifetime(&self, callee: &TypedExpr) -> bool {
-        !self.program.template_borrows.is_template(callee)
-            && (self.definitions.called_definition(callee)).is_some_and(|definition| {
-                definition.value.lambda_value().is_none() && !definition.scheme.lifetimes.is_empty()
-            })
+        (self.definitions.called_definition(callee)).is_some_and(|definition| {
+            definition.value.lambda_value().is_none() && !definition.scheme.lifetimes.is_empty()
+        })
     }
 
     fn names_a_lifetime_once(made: &Type) -> bool {

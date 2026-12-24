@@ -1,11 +1,14 @@
 use super::borrow_verdicts::BorrowVerdicts;
 use super::judgement::Judgement;
 use super::searched_borrow::SearchedBorrow;
+use super::sought_borrow::SoughtBorrow;
 
 pub(super) trait VerdictSearch<'e> {
     fn judged(&mut self, borrow: SearchedBorrow<'e>) -> Judgement;
 
     fn verdicts(&mut self) -> &mut BorrowVerdicts<'e>;
+
+    fn presumes_short(&self, repeated: SoughtBorrow) -> bool;
 
     fn verdict(&mut self, borrow: SearchedBorrow<'e>) -> bool {
         if let Some(is_short) = self.verdicts().known(borrow) {
@@ -13,7 +16,7 @@ pub(super) trait VerdictSearch<'e> {
         }
         if self.verdicts().is_open(borrow) {
             self.verdicts().join_cycle_of(borrow);
-            return borrow.sought.is_in_a_part();
+            return self.presumes_short(borrow.sought);
         }
         self.searched(borrow)
     }
@@ -87,7 +90,6 @@ mod tests {
     use crate::ownership::closure_forms::found_borrow::FoundBorrow;
     use crate::ownership::closure_forms::passage::Passage;
     use crate::ownership::closure_forms::shortness_decision::ShortnessDecision;
-    use crate::ownership::closure_forms::sought_borrow::SoughtBorrow;
 
     #[derive(Default)]
     struct LocalGraph {
@@ -148,6 +150,10 @@ mod tests {
 
         fn verdicts(&mut self) -> &mut BorrowVerdicts<'static> {
             &mut self.verdicts
+        }
+
+        fn presumes_short(&self, repeated: SoughtBorrow) -> bool {
+            repeated.is_in_a_part()
         }
     }
 

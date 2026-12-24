@@ -32,8 +32,8 @@ impl SharingPositions {
 
     pub(super) fn leaving_the_outer_reference_of(self, positions: FxHashSet<usize>) -> Self {
         Self {
-            whole: &self.whole - &positions,
             beneath_a_reference: positions,
+            ..self
         }
     }
 

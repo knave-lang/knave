@@ -1,5 +1,8 @@
+use std::ptr;
+
 use rustc_hash::FxHashSet;
 
+use super::borrow_question::BorrowQuestion;
 use super::borrow_site::BorrowSite;
 use super::borrow_source::BorrowSource;
 use super::borrow_verdicts::BorrowVerdicts;
@@ -15,8 +18,8 @@ use super::lending_value::LendingValue;
 use super::passage::Passage;
 use super::passed_argument::PassedArgument;
 use super::searched_borrow::SearchedBorrow;
-use super::shortness_decision::ShortnessDecision;
 use super::sought_borrow::SoughtBorrow;
+use super::tied_call::TiedCall;
 use super::value_lenders::ValueLenders;
 use super::verdict_search::VerdictSearch;
 use crate::core::BindingId;
@@ -25,14 +28,20 @@ use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf, TypedStructE
 pub(super) struct ShortBorrowSearch<'s, 'e> {
     borrows: &'s DefinitionBorrows<'e>,
     tied: &'s FxHashSet<BindingId>,
+    question: BorrowQuestion<'e>,
     verdicts: BorrowVerdicts<'e>,
 }
 
 impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
-    pub(super) fn new(borrows: &'s DefinitionBorrows<'e>, tied: &'s FxHashSet<BindingId>) -> Self {
+    pub(super) fn new(
+        borrows: &'s DefinitionBorrows<'e>,
+        tied: &'s FxHashSet<BindingId>,
+        question: BorrowQuestion<'e>,
+    ) -> Self {
         Self {
             borrows,
             tied,
+            question,
             verdicts: BorrowVerdicts::default(),
         }
     }
@@ -66,19 +75,22 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         if sought.depth().is_outermost() {
             found.push(FoundBorrow {
                 passage: Passage::Certain,
-                judgement: Judgement::from(self.place(place)),
+                judgement: self.place(place).into(),
             });
         }
         found.extend(inside.map(|inside| self.lending(inside)));
-        ShortnessDecision::among(found).judgement(sought)
+        self.question.among(found, sought)
     }
 
     fn place(&mut self, place: &'e TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => self.question.about(true.into()).is_short,
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_by_field_of(owner),
             TypedExprKind::Deref(reference) => self.value(reference, SoughtBorrow::OUTERMOST),
-            _ => self.borrows.constants.dropped_temporary(place).is_some(),
+            _ => {
+                let is_dropped = self.borrows.constants.dropped_temporary(place).is_some();
+                self.question.about(is_dropped.into()).is_short
+            }
         }
     }
 
@@ -127,13 +139,12 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         let lenders = ValueLenders::new(self.borrows, sought);
         match lenders.call(value) {
             Some(call) => self.call(call, sought),
-            None => self.among_values(lenders.of(value), sought),
+            None => {
+                let question = self.question;
+                let values = lenders.of(value).into_iter();
+                question.among(values.map(|value| self.lending(value)), sought)
+            }
         }
-    }
-
-    fn among_values(&mut self, values: Vec<LendingValue<'e>>, sought: SoughtBorrow) -> Judgement {
-        let found = values.into_iter().map(|value| self.lending(value));
-        ShortnessDecision::among(found).judgement(sought)
     }
 
     fn lending(&mut self, lending: LendingValue<'e>) -> FoundBorrow {
@@ -144,6 +155,9 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
     }
 
     fn call(&mut self, call: PassedCall<'e>, sought: SoughtBorrow) -> Judgement {
+        if let Some(call) = TiedCall::of(call, self.borrows.aliases, self.tied) {
+            return self.tied_call(call);
+        }
         match &call.callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.local(*closure, sought).into(),
             _ => {
@@ -151,6 +165,20 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
                 self.among(held, call, sought)
             }
         }
+    }
+
+    fn tied_call(&mut self, call: TiedCall<'e>) -> Judgement {
+        if let BorrowQuestion::MayBeAShortResultOf(closure) = self.question
+            && ptr::eq(closure, call.closure)
+        {
+            return Self::new(self.borrows, self.tied, BorrowQuestion::MayBeShort).tied_call(call);
+        }
+        let question = self.question;
+        let found = (call.lent.into_iter()).map(|argument| FoundBorrow {
+            passage: Passage::Certain,
+            judgement: self.argument(argument, SoughtBorrow::OUTERMOST),
+        });
+        question.among(found, SoughtBorrow::OUTERMOST)
     }
 
     fn among(
@@ -169,7 +197,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
                 judgement: Judgement::from(false),
             });
         }
-        ShortnessDecision::among(found).judgement(sought)
+        self.question.among(found, sought)
     }
 
     fn borrowing(
@@ -203,13 +231,14 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     fn bound_local(&mut self, local: BindingId, sought: SoughtBorrow) -> Judgement {
         let borrows = self.borrows;
+        let question = self.question;
         let found = (borrows.sources.of(local).iter())
             .filter(|source| source.may_lend(sought.depth(), borrows.layers))
             .map(|source| FoundBorrow {
                 passage: source.passage(borrows.calls),
                 judgement: self.source(local, *source, sought),
             });
-        ShortnessDecision::among(found).judgement(sought)
+        question.among(found, sought)
     }
 
     fn source(
@@ -222,9 +251,9 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
             BorrowSource::Definition | BorrowSource::Closure => {
                 let is_short =
                     self.tied.contains(&local) || !self.borrows.long_lived.contains(&local);
-                is_short.into()
+                self.question.about(is_short.into())
             }
-            BorrowSource::AnyCaller => true.into(),
+            BorrowSource::AnyCaller => self.question.about(true.into()),
             BorrowSource::Value(value, bound) => {
                 let parts = KeptParts::new(self.borrows.layers);
                 self.value(value, parts.sought_in(&value.ty, bound, sought))
@@ -238,7 +267,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     pub(super) fn callback(&mut self, input: CallbackInput<'e>, sought: SoughtBorrow) -> Judgement {
         match self.borrows.calls.held_by_input(input, sought.depth()) {
-            InputBorrow::OfTheCall => true.into(),
+            InputBorrow::OfTheCall => self.question.about(true.into()),
             InputBorrow::Of(held) => self.among(held, input.call, sought),
         }
     }
@@ -254,5 +283,9 @@ impl<'e> VerdictSearch<'e> for ShortBorrowSearch<'_, 'e> {
 
     fn verdicts(&mut self) -> &mut BorrowVerdicts<'e> {
         &mut self.verdicts
+    }
+
+    fn presumes_short(&self, repeated: SoughtBorrow) -> bool {
+        self.question.presumes_short(repeated)
     }
 }

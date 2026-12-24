@@ -1,5 +1,6 @@
 mod borrow_depth;
 mod borrow_layers;
+mod borrow_question;
 mod borrow_site;
 mod borrow_source;
 mod borrow_verdicts;
@@ -29,6 +30,7 @@ mod signature_reach;
 mod sought_borrow;
 mod stored_argument;
 mod tie_search;
+mod tied_call;
 mod value_lenders;
 mod verdict_search;
 mod written_signatures;
@@ -90,6 +92,7 @@ impl ClosureFormChoice<'_> {
             sources: LocalSources::in_definition(&definition.value),
             calls: &self.calls,
             values: ReturnedValues::new(self.program),
+            aliases: &aliases,
             layers: BorrowLayers::new(self.program),
             constants: PromotedConstants::new(self.program),
             shares_a_lifetime: !enclosing.is_empty(),

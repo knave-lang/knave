@@ -40,10 +40,6 @@ impl<'p> SignatureLenders<'p> {
         SignatureLifetimes::new(self.program, signature, sharing)
     }
 
-    pub(super) fn declare_a_function(&self, callee: &TypedExpr) -> bool {
-        self.trait_method(callee).is_some() || !self.program.template_borrows.is_template(callee)
-    }
-
     pub(super) fn method_lifetimes(&self, callee: &TypedExpr) -> Option<Rc<MethodLifetimes>> {
         self.trait_method(callee)
             .map(|method| self.methods().lifetimes(method))

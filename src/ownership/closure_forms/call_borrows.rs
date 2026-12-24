@@ -118,11 +118,7 @@ impl<'p> CallBorrows<'p> {
         let lent = through_generics.and(lenders.map(|position| reach.lent(position, lifetimes)));
         match lifetimes {
             _ if lifetimes.leave_a_borrow_untied() => lent.and_maybe_a_long_one(),
-            _ if lifetimes.give_the_result_one()
-                && self.lenders.declare_a_function(call.callee) =>
-            {
-                lent.of_one_lifetime()
-            }
+            _ if lifetimes.give_the_result_one() => lent.of_one_lifetime(),
             _ => lent,
         }
     }

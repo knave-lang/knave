@@ -9,6 +9,7 @@ use crate::types::TypedExpr;
 #[derive(Clone)]
 pub enum ClosureIdentity<'p> {
     PlainFunction,
+    BorrowedFunction,
     Literal(&'p TypedExpr),
     Parameter(BindingId),
     ClosureParameter(BindingId),
@@ -23,7 +24,10 @@ impl ClosureIdentity<'_> {
     pub fn is_distinct_from(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::PlainFunction, Self::PlainFunction)
-            | (Self::ClosureParameter(_), Self::ClosureParameter(_)) => false,
+            | (
+                Self::BorrowedFunction | Self::ClosureParameter(_),
+                Self::BorrowedFunction | Self::ClosureParameter(_),
+            ) => false,
             (Self::Literal(literal), Self::Literal(other)) => !ptr::eq(*literal, *other),
             (Self::Parameter(parameter), Self::Parameter(other)) => parameter != other,
             (Self::Returned(returned), Self::Returned(other)) => {
@@ -38,7 +42,10 @@ impl ClosureIdentity<'_> {
         match self {
             Self::PlainFunction => true,
             Self::Literal(literal) => Subtree::first_capture(literal).is_none(),
-            Self::Parameter(_) | Self::ClosureParameter(_) | Self::Returned(_) => false,
+            Self::BorrowedFunction
+            | Self::Parameter(_)
+            | Self::ClosureParameter(_)
+            | Self::Returned(_) => false,
         }
     }
 }

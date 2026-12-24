@@ -2,9 +2,10 @@ use std::mem;
 
 use rustc_hash::FxHashMap;
 
+use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use crate::core::BindingId;
-use crate::types::TypedBinder;
+use crate::types::{Type, TypedBinder};
 
 #[derive(Default)]
 pub struct LocalShapes<'p> {
@@ -18,6 +19,19 @@ impl<'p> LocalShapes<'p> {
         if shape.is_known() {
             self.bound.insert(binder.binding, shape);
         }
+    }
+
+    pub fn bind_part(&mut self, binder: &TypedBinder, part: ClosureShape<'p>) {
+        let shape = if Self::borrows_a_function(&binder.ty) {
+            ClosureShape::Function(ClosureIdentity::BorrowedFunction)
+        } else {
+            part
+        };
+        self.bind(binder, shape);
+    }
+
+    fn borrows_a_function(ty: &Type) -> bool {
+        ty.is_reference() && matches!(ty.referent(), Type::Function(..))
     }
 
     pub fn assign(&mut self, local: BindingId, shape: &ClosureShape<'p>) {

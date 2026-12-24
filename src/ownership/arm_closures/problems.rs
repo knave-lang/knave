@@ -32,15 +32,28 @@ impl<'p> ArmClosureProblems<'p> {
                 let description = self.description(&function.identity);
                 diagnostic.with_label(Label::new(function.span, description))
             })
-            .with_note("a closure that captures a value has a type of its own")
+            .with_note(Self::reason(conflict))
             .with_help(format!(
                 "make the choice inside one closure, so that the {arms} give results instead of functions"
             ))
     }
 
+    fn reason(conflict: &ArmConflict<'_>) -> &'static str {
+        if (conflict.functions.iter())
+            .any(|function| matches!(function.identity, ClosureIdentity::BorrowedFunction))
+        {
+            "a borrow of a function has another type than the function"
+        } else {
+            "a closure that captures a value has a type of its own"
+        }
+    }
+
     fn description(&self, identity: &ClosureIdentity<'_>) -> String {
         match identity {
             ClosureIdentity::PlainFunction => "this is a plain function".to_owned(),
+            ClosureIdentity::BorrowedFunction => {
+                "this function is borrowed from a parameter".to_owned()
+            }
             ClosureIdentity::Literal(literal) => Subtree::first_capture(literal).map_or_else(
                 || "this closure captures nothing".to_owned(),
                 |captured| format!("this closure captures `{}`", self.name(captured)),

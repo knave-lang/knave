@@ -37,6 +37,11 @@ impl<'p> ParameterShapes<'p> {
     }
 
     fn as_written(ty: &Type) -> ClosureShape<'p> {
-        ShapeBindings::new(ClosureShape::Function(ClosureIdentity::PlainFunction)).instantiate(ty)
+        let function = if ty.is_reference() {
+            ClosureIdentity::BorrowedFunction
+        } else {
+            ClosureIdentity::PlainFunction
+        };
+        ShapeBindings::new(ClosureShape::Function(function)).instantiate(ty.referent())
     }
 }

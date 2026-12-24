@@ -231,7 +231,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
 
     fn bind_pattern(&mut self, pattern: &TypedPattern, value: &ClosureShape<'p>) {
         let (parts, declared) = match &pattern.kind {
-            TypedPatternKind::Bind(binder) => return self.locals.bind(binder, value.clone()),
+            TypedPatternKind::Bind(binder) => return self.locals.bind_part(binder, value.clone()),
             TypedPatternKind::Variant(variant, parts) => {
                 (parts, DeclaredShapes::of_variant(self.program, *variant))
             }

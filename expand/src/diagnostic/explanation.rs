@@ -344,8 +344,7 @@ impl Explanation {
     }
 
     pub fn text(&self) -> Option<&'static str> {
-        Self::WRITTEN
-            .iter()
+        (Self::WRITTEN.iter())
             .find(|(code, _)| *code == self.code.as_str())
             .map(|(_, text)| *text)
     }

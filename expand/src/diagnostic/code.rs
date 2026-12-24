@@ -329,8 +329,6 @@ impl DiagnosticCode {
     }
 
     pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-        Self::NAMED
-            .iter()
-            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
+        (Self::NAMED.iter()).map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
     }
 }

@@ -103,8 +103,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn lend_temporaries(&mut self, passed: &mut [PassedHoldings], point: PointId) {
         let rules = self.walk.rules();
+        let holding = rules.borrow_holding_types();
+        if !holding.include_the_result_of(self.site.callee()) {
+            return;
+        }
         if let [only] = self.site.arguments()
-            && !rules.borrow_holding_types().is_collected(&only.value)
+            && !holding.is_collected(&only.value)
         {
             return;
         }

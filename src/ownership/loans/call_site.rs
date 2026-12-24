@@ -49,7 +49,7 @@ impl<'c> CallSite<'c> {
         rules: &LoanRules<'_>,
     ) -> Option<LentTemporaryValue> {
         let holding = rules.borrow_holding_types();
-        let result = Self::result_of(self.callee).filter(|result| holding.include(result))?;
+        let result = Self::result_of(self.callee)?;
         let call = self.callee.span;
         Some(LentTemporaryValue {
             built: temporary.span,

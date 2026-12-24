@@ -20,24 +20,31 @@ impl<'c, 'w> CallParts<'c, 'w> {
         site: &'c CallSite<'w>,
         walk: &'c dyn ExpressionWalk<'w>,
     ) -> Option<Self> {
-        Self::told_apart(site, walk).filter(Self::reach_a_result_that_can_hold_a_borrow)
+        let holding = walk.rules().borrow_holding_types();
+        (Self::are_apart_in(site, walk) && holding.include_the_result_of(site.callee()))
+            .then(|| Self::of(site, walk))
     }
 
     pub fn told_apart(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Option<Self> {
+        Self::are_apart_in(site, walk).then(|| Self::of(site, walk))
+    }
+
+    fn are_apart_in(site: &CallSite<'w>, walk: &dyn ExpressionWalk<'w>) -> bool {
         let Type::Function(_, passed, returned) = &site.callee().ty else {
-            return None;
+            return false;
         };
-        let are_apart = passed.iter().any(TypeParts::exist_in) || TypeParts::exist_in(returned);
-        if !are_apart || !walk.rules().kept_borrows().parts_are_told_apart() {
-            return None;
-        }
+        walk.rules().kept_borrows().parts_are_told_apart()
+            && (passed.iter().any(TypeParts::exist_in) || TypeParts::exist_in(returned))
+    }
+
+    fn of(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Self {
         let signature = (walk.rules().ties().signature_of(site.callee()))
             .unwrap_or(CalledSignature::Template(&site.callee().ty));
-        Some(Self {
+        Self {
             walk,
             site,
             signature,
-        })
+        }
     }
 
     pub fn moves_to_result(&self, position: usize) -> PartMoves {
@@ -85,13 +92,6 @@ impl<'c, 'w> CallParts<'c, 'w> {
 
     fn closures(&self) -> ClosureMoves<'_, 'w> {
         ClosureMoves::new(self.walk, self.parameters(), self.site.arguments())
-    }
-
-    fn reach_a_result_that_can_hold_a_borrow(&self) -> bool {
-        let Type::Function(_, _, returned) = &self.site.callee().ty else {
-            return false;
-        };
-        (self.walk.rules().borrow_holding_types()).include(returned)
     }
 
     fn makes_an_iterator(&self, result: &Type) -> bool {

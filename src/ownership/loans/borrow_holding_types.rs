@@ -21,9 +21,18 @@ impl<'p> BorrowHoldingTypes<'p> {
     }
 
     pub fn include(&self, ty: &Type) -> bool {
-        (self.included).answer(ty, |ty| {
-            self.can_keep_a_closure(ty) || self.keeps_a_borrow(ty)
-        })
+        !Self::is_a_scalar(ty)
+            && (self.included).answer(ty, |ty| {
+                self.can_keep_a_closure(ty) || self.keeps_a_borrow(ty)
+            })
+    }
+
+    pub fn include_the_result_of(&self, callee: &TypedExpr) -> bool {
+        matches!(&callee.ty, Type::Function(_, _, result) if self.include(result))
+    }
+
+    fn is_a_scalar(ty: &Type) -> bool {
+        matches!(ty, Type::Primitive(_)) && !ty.is_held_as_view()
     }
 
     fn keeps_a_borrow(&self, ty: &Type) -> bool {

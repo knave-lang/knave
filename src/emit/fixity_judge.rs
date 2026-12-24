@@ -2,6 +2,7 @@ use super::bound_literal::BoundLiteral;
 use super::called_templates::CalledTemplates;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::declared_payloads::DeclaredPayloads;
+use super::fixed_result_call::FixedResultCall;
 use super::fixity::Fixity;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -11,7 +12,7 @@ use super::template_reading::TemplateReading;
 use super::type_context::TypeContext;
 use super::type_flow::TypeFlow;
 use super::waiting_locals::WaitingLocals;
-use crate::core::{BindingId, Literal, ParsedTemplate, RustTemplate, TypeExprKind};
+use crate::core::{BindingId, Literal, ParsedTemplate};
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedStructExpr,
@@ -111,7 +112,10 @@ impl<'a> FixityJudge<'a> {
             TypedLeaf::Global(binding) if self.declares_type_parameters(*binding) => {
                 Fixity::Unfixed
             }
-            TypedLeaf::Rust(template) if Self::has_type_parameters(template) => Fixity::Unfixed,
+            TypedLeaf::Global(binding) if self.hides_its_type(*binding, ty) => Fixity::Unfixed,
+            TypedLeaf::Rust(template) if !Self::shows_its_type(&template.template) => {
+                Fixity::Unfixed
+            }
             _ => Fixity::Evident,
         }
     }
@@ -121,8 +125,10 @@ impl<'a> FixityJudge<'a> {
             .is_some_and(|definition| !definition.scheme.params.is_empty())
     }
 
-    fn has_type_parameters(template: &RustTemplate) -> bool {
-        matches!(template.type_expr.kind(), TypeExprKind::Where(..))
+    fn hides_its_type(&self, binding: BindingId, ty: &Type) -> bool {
+        (CalledTemplates::new(self.callees.program(), self.callees.plan()))
+            .of_definition(binding, ty)
+            .is_some_and(|template| !Self::shows_its_type(&template.template))
     }
 
     fn block(&self, block: &TypedBlock, waiting: &WaitingLocals) -> Fixity {
@@ -151,9 +157,6 @@ impl<'a> FixityJudge<'a> {
         values: &[&TypedExpr],
         waiting: &WaitingLocals,
     ) -> Fixity {
-        if values.is_empty() && !declared.generics().is_empty() {
-            return Fixity::Unfixed;
-        }
         let positions = GenericPositions::of_fields(declared.generics(), declared.types());
         TypeFlow::new(Some(&positions), self.all(values, waiting)).result_fixity()
     }
@@ -176,16 +179,19 @@ impl<'a> FixityJudge<'a> {
         else {
             return Fixity::Evident;
         };
-        if Self::writes_a_type(&template.template) {
+        if Self::shows_its_type(&template.template) {
             return Fixity::Evident;
         }
-        let reading = TemplateReading::of(&template.template);
-        match self.passed(
-            call.callee,
-            self.template_arguments(call.arguments, waiting),
-        ) {
-            Fixity::OpenCall if !reading.holds_components() => Fixity::Evident,
-            fixity => fixity,
+        let arguments = self.template_arguments(call.arguments, waiting);
+        match TemplateReading::of(&template.template) {
+            TemplateReading::Unknown => Fixity::Unfixed,
+            TemplateReading::Operands => match self.passed(call.callee, arguments) {
+                Fixity::OpenCall => Fixity::Evident,
+                fixity => fixity,
+            },
+            TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
+                self.passed(call.callee, arguments)
+            }
         }
     }
 
@@ -195,8 +201,9 @@ impl<'a> FixityJudge<'a> {
         })
     }
 
-    fn writes_a_type(template: &str) -> bool {
-        ParsedTemplate::parse(template)
-            .is_ok_and(|parsed| parsed.named_type_parameters().next().is_some())
+    fn shows_its_type(template: &str) -> bool {
+        FixedResultCall::is_whole(template)
+            || ParsedTemplate::parse(template)
+                .is_ok_and(|parsed| parsed.named_type_parameters().next().is_some())
     }
 }

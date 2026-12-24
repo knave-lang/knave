@@ -16,4 +16,5 @@
   - an argument of a `rust` template whose text does not show where the type goes
 
 - A borrow that Rust coerces, as from `(vec float)` to `(ref (slice float))`, needs the type before the coercion, so `(total (keep (build)))` emits `total(&keep(build::<Vec<f64>>()))`.
+- A `rust` template settles a type only where its text shows the type. With `blank` a template `Default::default()` of type `(fn () float)`, `(+ 1.5 (same (port) (blank)))` emits `1.5 + same(port::<f64>(), Default::default())`.
 - When the compiler cannot show that Rust settles the type, it writes the type argument.

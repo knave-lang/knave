@@ -15,10 +15,6 @@ impl TemplateReading {
     const FORMAT_MACROS: [&'static str; 6] =
         ["eprint", "eprintln", "format", "panic", "print", "println"];
 
-    pub(super) fn holds_components(self) -> bool {
-        matches!(self, Self::Components | Self::ReceiverAndComponents)
-    }
-
     pub(super) fn of(template: &str) -> Self {
         let Ok(parsed) = ParsedTemplate::parse(template) else {
             return Self::Unknown;

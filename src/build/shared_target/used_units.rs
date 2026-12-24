@@ -2,20 +2,22 @@ use std::collections::BTreeSet;
 use std::time::SystemTime;
 
 use super::crate_fingerprint::CrateFingerprint;
+use super::crate_units::CrateUnits;
 use super::profile_directory::ProfileDirectory;
 use super::program_build::ProgramBuild;
+use super::recorded_output::RecordedOutput;
 use super::reported_units::ReportedUnits;
 
 pub struct UsedUnits<'u> {
     reported: &'u ReportedUnits,
-    last_recorded: &'u BTreeSet<String>,
+    last_recorded: &'u RecordedOutput,
     program_build: ProgramBuild<'u>,
 }
 
 impl<'u> UsedUnits<'u> {
     pub fn new(
         reported: &'u ReportedUnits,
-        last_recorded: &'u BTreeSet<String>,
+        last_recorded: &'u RecordedOutput,
         program_build: ProgramBuild<'u>,
     ) -> Self {
         Self {
@@ -25,15 +27,15 @@ impl<'u> UsedUnits<'u> {
         }
     }
 
-    pub fn names_in(&self, profiles: &[ProfileDirectory]) -> BTreeSet<String> {
+    pub fn units_in(&self, profiles: &[ProfileDirectory]) -> CrateUnits {
         let mut units = self.reported.hashed.clone();
         if !self.reported.unhashed_crates.is_empty() {
-            units.extend(self.unhashed_units(profiles));
+            self.add_unhashed_units(&mut units, profiles);
         }
         units
     }
 
-    fn unhashed_units(&self, profiles: &[ProfileDirectory]) -> BTreeSet<String> {
+    fn add_unhashed_units(&self, units: &mut CrateUnits, profiles: &[ProfileDirectory]) {
         let (unhashed, others): (Vec<_>, Vec<_>) = profiles
             .iter()
             .flat_map(|profile| CrateFingerprint::all_in(profile.path()))
@@ -43,16 +45,17 @@ impl<'u> UsedUnits<'u> {
             .has_compiled()
             .then(|| self.program_build.compile_start_in(profiles))
             .flatten();
-        self.reported
-            .unhashed_crates
-            .iter()
-            .flat_map(|(unhashed_crate, times_compiled)| {
-                let mut candidates: Vec<&CrateFingerprint> = unhashed.iter().collect();
-                candidates.retain(|candidate| unhashed_crate.is_compiled_by(candidate));
-                let compiled = Self::last_compiled(&candidates, *times_compiled, program_start);
-                self.units_of(&candidates, &linked, compiled)
-            })
-            .collect()
+        for (unhashed_crate, times_compiled) in &self.reported.unhashed_crates {
+            let mut candidates: Vec<&CrateFingerprint> = unhashed.iter().collect();
+            candidates.retain(|candidate| unhashed_crate.is_compiled_by(candidate));
+            let compiled = Self::last_compiled(&candidates, *times_compiled, program_start);
+            let used = self.units_of(&candidates, &linked, compiled);
+            if *times_compiled == 0 {
+                units.fresh.extend(used);
+            } else {
+                units.other.extend(used);
+            }
+        }
     }
 
     fn has_compiled(&self) -> bool {
@@ -132,18 +135,21 @@ impl<'u> UsedUnits<'u> {
         linked: &BTreeSet<String>,
         mut used: BTreeSet<String>,
     ) -> BTreeSet<String> {
-        used.extend(Self::chosen(candidates, linked));
+        used.extend(Self::chosen(candidates, |unit| linked.contains(unit)));
         if used.is_empty() {
-            return Self::chosen(candidates, self.last_recorded);
+            return Self::chosen(candidates, |unit| self.last_recorded.holds_unit(unit));
         }
         used
     }
 
-    fn chosen(candidates: &[&CrateFingerprint], units: &BTreeSet<String>) -> BTreeSet<String> {
+    fn chosen(
+        candidates: &[&CrateFingerprint],
+        is_used: impl Fn(&str) -> bool,
+    ) -> BTreeSet<String> {
         candidates
             .iter()
             .map(|candidate| candidate.unit())
-            .filter(|unit| units.contains(*unit))
+            .filter(|unit| is_used(unit))
             .map(str::to_string)
             .collect()
     }

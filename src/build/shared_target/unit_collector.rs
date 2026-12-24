@@ -43,27 +43,31 @@ impl<'r> UnitCollector<'r> {
         if Self::is_path_crate(record) {
             self.units.path_packages.extend(Self::package_name(record));
         }
-        self.units.hashed.extend(hashes);
+        if Self::is_fresh(record) {
+            self.units.hashed.fresh.extend(hashes);
+        } else {
+            self.units.hashed.other.extend(hashes);
+        }
     }
 
     pub fn add_build_script_run(&mut self, record: &Value) {
         let output = self.shared_path(&record["out_dir"]);
         self.units
             .hashed
+            .other
             .extend(output.and_then(OutputName::unit_of).map(str::to_string));
     }
 
     fn add_unhashed_crate(&mut self, record: &Value) {
         let target = record["target"]["name"].as_str();
         if let Some((package, target)) = Self::package_name(record).zip(target) {
-            let is_compiled = record["fresh"].as_bool() == Some(false);
             let unhashed_crate = UnhashedCrate::new(&package, target);
             let times_compiled = self
                 .units
                 .unhashed_crates
                 .entry(unhashed_crate)
                 .or_default();
-            *times_compiled += usize::from(is_compiled);
+            *times_compiled += usize::from(!Self::is_fresh(record));
         }
     }
 
@@ -71,6 +75,10 @@ impl<'r> UnitCollector<'r> {
         Path::new(path.as_str()?)
             .strip_prefix(self.shared_root?)
             .ok()
+    }
+
+    fn is_fresh(record: &Value) -> bool {
+        record["fresh"].as_bool() == Some(true)
     }
 
     fn is_path_crate(record: &Value) -> bool {
@@ -117,8 +125,17 @@ mod tests {
     #[test]
     fn a_crate_goes_by_the_hash_of_its_files() {
         let units = CollectorFixture::units_of_crates(&[CollectorFixture::HASHED_CRATE]);
-        assert_eq!(units.hashed, ["aaaaaaaaaaaaaaaa".to_string()].into());
+        assert_eq!(units.hashed.other, ["aaaaaaaaaaaaaaaa".to_string()].into());
         assert!(units.unhashed_crates.is_empty());
+    }
+
+    #[test]
+    fn a_crate_that_the_run_did_not_compile_goes_as_fresh() {
+        let record =
+            CollectorFixture::HASHED_CRATE.replace("\"target\"", "\"fresh\":true,\"target\"");
+        let units = CollectorFixture::units_of_crates(&[&record]);
+        assert_eq!(units.hashed.fresh, ["aaaaaaaaaaaaaaaa".to_string()].into());
+        assert!(units.hashed.other.is_empty());
     }
 
     #[test]
@@ -127,7 +144,7 @@ mod tests {
         let record = serde_json::from_str(CollectorFixture::BUILD_SCRIPT_RUN);
         collector.add_build_script_run(&record.expect("the record is JSON"));
         assert_eq!(
-            collector.units().hashed,
+            collector.units().hashed.other,
             ["bbbbbbbbbbbbbbbb".to_string()].into()
         );
     }
@@ -138,7 +155,7 @@ mod tests {
             CollectorFixture::UNHASHED_CRATE,
             CollectorFixture::UNHASHED_RENAMED_CRATE,
         ]);
-        assert!(units.hashed.is_empty());
+        assert!(units.hashed.other.is_empty());
         assert_eq!(
             units.unhashed_crates,
             [
@@ -162,7 +179,7 @@ mod tests {
     fn a_crate_that_cargo_built_outside_the_shared_target_is_left_out() {
         let units =
             CollectorFixture::units_of_crates(&[CollectorFixture::CRATE_IN_A_USER_DIRECTORY]);
-        assert!(units.hashed.is_empty());
+        assert!(units.hashed.other.is_empty());
         assert!(units.unhashed_crates.is_empty());
         assert!(units.path_packages.is_empty());
     }

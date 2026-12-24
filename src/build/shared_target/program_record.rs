@@ -1,21 +1,21 @@
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::program_name::ProgramName;
+use super::recorded_output::RecordedOutput;
 use crate::build::crate_lock::CrateLock;
 
 pub struct ProgramRecord {
     program: ProgramName,
     directory: PathBuf,
-    output_names: BTreeSet<String>,
+    output: RecordedOutput,
 }
 
 impl ProgramRecord {
-    pub fn new(program: ProgramName, directory: PathBuf, output_names: BTreeSet<String>) -> Self {
+    pub fn new(program: ProgramName, directory: PathBuf, output: RecordedOutput) -> Self {
         Self {
             program,
             directory,
-            output_names,
+            output,
         }
     }
 
@@ -23,12 +23,12 @@ impl ProgramRecord {
         &self.program
     }
 
-    pub fn output_names(&self) -> &BTreeSet<String> {
-        &self.output_names
+    pub fn output(&self) -> &RecordedOutput {
+        &self.output
     }
 
-    pub fn replace_output_names(&mut self, names: BTreeSet<String>) {
-        self.output_names = names;
+    pub fn replace_output(&mut self, output: RecordedOutput) {
+        self.output = output;
     }
 
     pub fn directory(&self) -> &Path {

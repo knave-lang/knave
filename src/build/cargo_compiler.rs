@@ -373,7 +373,7 @@ mod tests {
             Some(PathBuf::from("/target/debug/app-11111111"))
         );
         assert_eq!(
-            report.crates.units().hashed,
+            report.crates.units().hashed.other,
             ["bbbbbbbbbbbbbbbb", "cccccccccccccccc"]
                 .map(String::from)
                 .into()

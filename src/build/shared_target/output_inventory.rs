@@ -49,8 +49,8 @@ impl OutputInventory {
 
     fn recorded_keys(record: &ProgramRecord) -> impl Iterator<Item = OutputKey> {
         record
-            .output_names()
-            .iter()
+            .output()
+            .names()
             .map(|name| OutputKey::named(record.program().profile(), name))
     }
 

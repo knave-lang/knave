@@ -33,7 +33,7 @@ impl<'n> OutputName<'n> {
         self.stem
     }
 
-    fn is_unit(text: &str) -> bool {
+    pub fn is_unit(text: &str) -> bool {
         text.len() == Self::UNIT_DIGITS && text.bytes().all(|byte| byte.is_ascii_hexdigit())
     }
 }

@@ -3,54 +3,62 @@ use std::time::SystemTime;
 
 use super::crate_fingerprint::CrateFingerprint;
 use super::crate_output::CrateOutput;
+use super::crate_units::CrateUnits;
 use super::incremental_data::IncrementalData;
 use super::profile_directory::ProfileDirectory;
+use super::recorded_output::RecordedOutput;
 use super::shared_path::SharedPath;
 use crate::build::target_crate_name::TargetCrateName;
 
 pub struct UsedIncrementalData<'u> {
     path_packages: &'u BTreeSet<String>,
-    units: &'u BTreeSet<String>,
+    last_recorded: &'u RecordedOutput,
 }
 
 impl<'u> UsedIncrementalData<'u> {
-    pub fn new(path_packages: &'u BTreeSet<String>, units: &'u BTreeSet<String>) -> Self {
+    pub fn new(path_packages: &'u BTreeSet<String>, last_recorded: &'u RecordedOutput) -> Self {
         Self {
             path_packages,
-            units,
+            last_recorded,
         }
     }
 
-    pub fn names_in(&self, profiles: &[ProfileDirectory]) -> BTreeSet<String> {
-        if self.path_packages.is_empty() {
-            return BTreeSet::new();
+    pub fn output_of(&self, units: &CrateUnits, profiles: &[ProfileDirectory]) -> RecordedOutput {
+        let mut output = RecordedOutput::default();
+        let mut unknown = units.other.clone();
+        for unit in &units.fresh {
+            match self.last_recorded.data_of(unit) {
+                Some(data) => output.add(unit, data.iter().cloned()),
+                None => unknown.extend([unit.clone()]),
+            }
         }
-        profiles
-            .iter()
-            .flat_map(|profile| self.names_in_profile(profile))
-            .collect()
+        unknown.iter().for_each(|unit| output.add(unit, []));
+        if !self.path_packages.is_empty() {
+            for profile in profiles {
+                self.search(&unknown, profile, &mut output);
+            }
+        }
+        output
     }
 
-    fn names_in_profile(&self, profile: &ProfileDirectory) -> Vec<String> {
+    fn search(
+        &self,
+        units: &BTreeSet<String>,
+        profile: &ProfileDirectory,
+        output: &mut RecordedOutput,
+    ) {
         let fingerprints = CrateFingerprint::all_in(profile.path());
         let data = IncrementalData::all_in(profile.path());
-        fingerprints
-            .iter()
-            .filter(|fingerprint| self.is_writer(fingerprint))
-            .flat_map(|writer| {
+        for writer in &fingerprints {
+            if units.contains(writer.unit()) && self.path_packages.contains(writer.package()) {
                 let crate_names = writer.crate_names();
                 let mut written: Vec<&IncrementalData> = data.iter().collect();
                 written.retain(|data| crate_names.contains(&data.crate_name()));
                 written.retain(|data| Self::may_have_written(writer, data, &fingerprints));
-                Self::data_of(writer, written, profile)
-            })
-            .map(|data| data.name().to_string())
-            .collect()
-    }
-
-    fn is_writer(&self, fingerprint: &CrateFingerprint) -> bool {
-        self.path_packages.contains(fingerprint.package())
-            && self.units.contains(fingerprint.unit())
+                let found = Self::data_of(writer, written, profile).into_iter();
+                output.add(writer.unit(), found.map(|data| data.name().to_string()));
+            }
+        }
     }
 
     fn data_of<'d>(

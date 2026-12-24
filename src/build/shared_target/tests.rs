@@ -3,6 +3,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
+use super::crate_units::CrateUnits;
 use super::program_records::ProgramRecords;
 use super::unhashed_crate::UnhashedCrate;
 use super::{ProgramName, ProgramRecord, ReportedUnits, SharedTarget};
@@ -110,7 +111,10 @@ impl SharedTargetFixture {
 
     fn hashed_units(hashed: BTreeSet<String>) -> ReportedUnits {
         ReportedUnits {
-            hashed,
+            hashed: CrateUnits {
+                other: hashed,
+                ..CrateUnits::default()
+            },
             ..ReportedUnits::default()
         }
     }
@@ -203,12 +207,21 @@ impl SharedTargetFixture {
     fn path_crate(units: &[&str]) -> CargoRun {
         CargoRun {
             units: ReportedUnits {
-                hashed: units.iter().map(|unit| unit.to_string()).collect(),
+                hashed: CrateUnits {
+                    other: units.iter().map(|unit| unit.to_string()).collect(),
+                    ..CrateUnits::default()
+                },
                 path_packages: BTreeSet::from(["answer".to_string()]),
                 ..ReportedUnits::default()
             },
             built: Some(PathBuf::from("app")),
         }
+    }
+
+    fn fresh_path_crate(unit: &str) -> CargoRun {
+        let mut cargo_run = Self::path_crate(&[]);
+        cargo_run.units.hashed.fresh.insert(unit.to_string());
+        cargo_run
     }
 
     fn fresh_unhashed_crate(built: Option<PathBuf>) -> CargoRun {
@@ -291,12 +304,14 @@ impl SharedTargetFixture {
 
     fn recorded_names(&self, target_name: &str) -> Vec<String> {
         let program = ProgramName::of(Self::PROFILE, target_name);
-        ProgramRecords::under(&self.target())
+        let mut names: Vec<String> = ProgramRecords::under(&self.target())
             .newest_first()
             .iter()
             .find(|record| *record.program() == program)
-            .map(|record| record.output_names().iter().cloned().collect())
-            .unwrap_or_default()
+            .map(|record| record.output().names().map(str::to_string).collect())
+            .unwrap_or_default();
+        names.sort();
+        names
     }
 
     fn holds_incremental_data(&self) -> bool {
@@ -965,7 +980,11 @@ fn a_crate_without_a_hash_is_found_through_each_kind_of_crate_that_links_it() {
     fixture.link("hashed", "ffffffffffffffff", "cccccccccccccccc");
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
     let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
-    reported.units.hashed.insert("ffffffffffffffff".to_string());
+    reported
+        .units
+        .hashed
+        .other
+        .insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -1111,7 +1130,11 @@ fn crates_without_a_hash_that_link_each_other_end_the_search() {
     fixture.link("answer", "cccccccccccccccc", "dddddddddddddddd");
     fixture.link("answer", "dddddddddddddddd", "cccccccccccccccc");
     let mut reported = SharedTargetFixture::fresh_unhashed_crate(None);
-    reported.units.hashed.insert("ffffffffffffffff".to_string());
+    reported
+        .units
+        .hashed
+        .other
+        .insert("ffffffffffffffff".to_string());
     fixture.record_build(SharedTargetFixture::FIRST, reported, || {});
     assert_eq!(
         fixture.recorded_names(SharedTargetFixture::FIRST),
@@ -1159,4 +1182,69 @@ fn a_failed_build_that_adds_to_its_incremental_data_is_a_reason_to_sweep() {
     ));
     fixture.sweep();
     assert!(!fixture.holds_hidden_output());
+}
+
+#[test]
+fn an_unchanged_build_keeps_the_data_of_its_last_record_without_a_new_search() {
+    let fixture = SharedTargetFixture::new("no_new_search");
+    let own = "cccccccccccccccc";
+    let library = format!("deps/libanswer-{own}.rlib");
+    fixture.compile_at_once_with(own, "dep-lib-answer", "incremental/answer-1other");
+    fixture.write_text(&library, "1own-object");
+    let first = SharedTargetFixture::fresh_path_crate(own);
+    fixture.record_build(SharedTargetFixture::FIRST, first, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-1own", own]
+    );
+    fixture.write_text(&library, "1other-object");
+    let unchanged = SharedTargetFixture::fresh_path_crate(own);
+    fixture.record_build(SharedTargetFixture::FIRST, unchanged, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-1own", own]
+    );
+    let compiled = SharedTargetFixture::path_crate(&[own]);
+    fixture.record_build(SharedTargetFixture::FIRST, compiled, || {});
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-1other", own]
+    );
+}
+
+#[test]
+fn an_unchanged_build_keeps_the_data_of_a_crate_without_a_hash() {
+    let fixture = SharedTargetFixture::new("no_new_search_unhashed");
+    let own = "cccccccccccccccc";
+    let library = format!("build/answer-{own}/libanswer.so");
+    fixture.compile_at_once_with(own, "dep-lib-answer", "incremental/answer-1other");
+    fixture.write_text(&library, "1own-object");
+    fixture.link("program", SharedTargetFixture::FIRST_UNIT, own);
+    let built =
+        fixture.write_copied_program(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    for object in ["1own-object", "1other-object"] {
+        fixture.write_text(&library, object);
+        let fresh = SharedTargetFixture::fresh_unhashed_crate(Some(built.clone()));
+        fixture.record_build(SharedTargetFixture::FIRST, fresh, || {});
+        assert_eq!(
+            fixture.recorded_names(SharedTargetFixture::FIRST),
+            ["answer-1own", own]
+        );
+    }
+}
+
+#[test]
+fn a_failed_build_replaces_the_data_of_a_crate_that_it_compiled_with_other_settings() {
+    let fixture = SharedTargetFixture::new("failed_settings");
+    fixture.build_with_path_crate(SharedTargetFixture::FIRST, SharedTargetFixture::FIRST_UNIT);
+    let unit = SharedTargetFixture::DEPENDENCY_UNIT;
+    let mut failed = SharedTargetFixture::path_crate(&[unit]);
+    failed.built = None;
+    fixture.record_build(SharedTargetFixture::FIRST, failed, || {
+        fixture.compile(unit, "dep-lib-answer", "incremental/answer-1other");
+    });
+    assert_eq!(
+        fixture.recorded_names(SharedTargetFixture::FIRST),
+        ["answer-1other", unit]
+    );
 }

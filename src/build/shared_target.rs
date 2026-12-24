@@ -3,6 +3,7 @@ mod compile_time;
 mod compiler_temporary;
 mod crate_fingerprint;
 mod crate_output;
+mod crate_units;
 mod directory_entries;
 mod fingerprint_hash;
 mod incremental_data;
@@ -18,6 +19,7 @@ mod program_files;
 mod program_name;
 mod program_record;
 mod program_records;
+mod recorded_output;
 mod reported_units;
 mod shared_path;
 mod sweep_mark;
@@ -36,6 +38,7 @@ use program_build::ProgramBuild;
 use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
+use recorded_output::RecordedOutput;
 use reported_units::ReportedUnits;
 pub use unit_collector::UnitCollector;
 use used_incremental_data::UsedIncrementalData;
@@ -78,29 +81,27 @@ impl SharedTarget {
         reported: &ReportedUnits,
         built: Option<&Path>,
     ) -> io::Result<()> {
-        let mut names = self.names_of_used_output(&record, reported, built);
+        let mut output = self.used_output(&record, reported, built);
         if built.is_none() {
-            names.extend(record.output_names().iter().cloned());
+            output.add_missing_units_of(record.output());
         }
-        record.replace_output_names(names);
+        record.replace_output(output);
         self.records().save(&record)
     }
 
-    fn names_of_used_output(
+    fn used_output(
         &self,
         record: &ProgramRecord,
         reported: &ReportedUnits,
         built: Option<&Path>,
-    ) -> BTreeSet<String> {
+    ) -> RecordedOutput {
         let build_start = self.records().time_of(record);
         let program_build = ProgramBuild::new(record.program(), build_start, built);
         let mut profiles = ProfileDirectory::under(&self.root);
         profiles.retain(|profile| profile.name() == record.program().profile());
-        let mut names =
-            UsedUnits::new(reported, record.output_names(), program_build).names_in(&profiles);
-        let data = UsedIncrementalData::new(&reported.path_packages, &names).names_in(&profiles);
-        names.extend(data);
-        names
+        let units = UsedUnits::new(reported, record.output(), program_build).units_in(&profiles);
+        UsedIncrementalData::new(&reported.path_packages, record.output())
+            .output_of(&units, &profiles)
     }
 
     pub fn remove_unused_output(&self, profile: &str, target_name: &str) {

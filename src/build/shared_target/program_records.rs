@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::fs;
 use std::io;
 use std::path::{self, Path, PathBuf};
@@ -8,6 +7,7 @@ use std::time::SystemTime;
 use super::directory_entries::DirectoryEntries;
 use super::program_name::ProgramName;
 use super::program_record::ProgramRecord;
+use super::recorded_output::RecordedOutput;
 use super::shared_path::SharedPath;
 use super::sweep_mark::SweepMark;
 use crate::language::Language;
@@ -19,7 +19,6 @@ pub struct ProgramRecords {
 impl ProgramRecords {
     const FOLDER_SUFFIX: &str = "-programs";
     const UNFINISHED_PREFIX: &str = ".";
-    const NAME_SEPARATOR: &str = " ";
 
     pub fn under(target: &Path) -> Self {
         Self {
@@ -34,7 +33,7 @@ impl ProgramRecords {
     pub fn record_of(&self, program: &ProgramName, directory: &Path) -> ProgramRecord {
         self.read(program).unwrap_or_else(|| {
             let directory = path::absolute(directory).unwrap_or_else(|_| directory.to_path_buf());
-            ProgramRecord::new(program.clone(), directory, BTreeSet::new())
+            ProgramRecord::new(program.clone(), directory, RecordedOutput::default())
         })
     }
 
@@ -73,11 +72,11 @@ impl ProgramRecords {
 
     fn read(&self, program: &ProgramName) -> Option<ProgramRecord> {
         let text = fs::read_to_string(self.file_of(program)).ok()?;
-        let (names, directory) = text.split_once('\n')?;
+        let (output, directory) = text.split_once('\n')?;
         Some(ProgramRecord::new(
             program.clone(),
             PathBuf::from(directory),
-            names.split_whitespace().map(str::to_string).collect(),
+            RecordedOutput::parse(output),
         ))
     }
 
@@ -86,11 +85,6 @@ impl ProgramRecords {
     }
 
     fn render(record: &ProgramRecord) -> String {
-        let names: Vec<&str> = record.output_names().iter().map(String::as_str).collect();
-        format!(
-            "{}\n{}",
-            names.join(Self::NAME_SEPARATOR),
-            record.directory().display()
-        )
+        format!("{}\n{}", record.output(), record.directory().display())
     }
 }

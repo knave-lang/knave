@@ -7,6 +7,8 @@ use crate::types::TypedArgument;
 pub(super) struct CalleeParameters {
     sharing: Vec<bool>,
     higher_ranked: Vec<bool>,
+    eliding: Vec<bool>,
+    untraced: bool,
 }
 
 impl CalleeParameters {
@@ -14,7 +16,23 @@ impl CalleeParameters {
         Self {
             sharing,
             higher_ranked,
+            ..Self::default()
         }
+    }
+
+    pub(super) fn untraced() -> Self {
+        Self {
+            untraced: true,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn with_eliding(self, eliding: Vec<bool>) -> Self {
+        Self { eliding, ..self }
+    }
+
+    pub(super) fn elides(&self, position: usize) -> bool {
+        self.untraced || Self::marks(&self.eliding, position)
     }
 
     pub(super) fn matched<'e>(
@@ -32,10 +50,12 @@ impl CalleeParameters {
     }
 
     fn joined(&self, other: &Self) -> Self {
-        Self::new(
-            Self::either(&self.sharing, &other.sharing),
-            Self::either(&self.higher_ranked, &other.higher_ranked),
-        )
+        Self {
+            sharing: Self::either(&self.sharing, &other.sharing),
+            higher_ranked: Self::either(&self.higher_ranked, &other.higher_ranked),
+            eliding: Self::either(&self.eliding, &other.eliding),
+            untraced: self.untraced || other.untraced,
+        }
     }
 
     fn either(left: &[bool], right: &[bool]) -> Vec<bool> {

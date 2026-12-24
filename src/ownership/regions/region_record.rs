@@ -69,6 +69,11 @@ impl RegionRecord<'_> {
             flows,
             reassigned_parameters,
         } = self.analysis.analyse_function(function, lambda);
+        self.regions.record(
+            ParameterRole::SharesFunctionArgument,
+            lambda,
+            flows.lending.sharing.clone(),
+        );
         self.lambda(lambda, flows);
         let shared = self.analysis.analyse_shared_arguments(lambda);
         self.regions
@@ -154,7 +159,8 @@ mod tests {
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
-                ParameterRole::StoredTarget => None,
+                ParameterRole::StoredTarget => Some(ParameterRole::SharesFunctionArgument),
+                ParameterRole::SharesFunctionArgument => None,
             }
         }
     }

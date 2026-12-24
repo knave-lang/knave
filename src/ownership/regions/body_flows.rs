@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callee_parameters::CalleeParameters;
+use super::function_lending::LendingSearch;
 use super::lambda_flows::LambdaFlows;
 use super::local_borrow_calls::{BorrowPassingCall, LocalBorrowCalls};
 use super::region_rules::RegionRules;
@@ -63,9 +64,12 @@ impl<'r> BodyFlows<'r> {
             .collect();
         flows.retain(|binding| !higher_ranked.contains(binding));
         higher_ranked.extend(self.passed_to_higher_ranked(&calls));
+        let lending = LendingSearch::new(self.rules, lambda, &flows)
+            .lending(|callee| self.callee_parameters(callee));
         LambdaFlows {
             flows,
             higher_ranked,
+            lending,
             earliest_reached: self.earliest_reached,
         }
     }

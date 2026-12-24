@@ -11,6 +11,7 @@ use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSites;
+use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
@@ -23,6 +24,7 @@ pub(super) struct ResultBorrows<'a> {
     open_callees: RefCell<OpenCallees>,
     stores_by_definition: RefCell<FxHashMap<BindingId, Rc<DefinitionStores>>>,
     no_stores: Rc<DefinitionStores>,
+    value_parameters: ValueParameters<'a>,
 }
 
 impl<'a> ResultBorrows<'a> {
@@ -34,6 +36,7 @@ impl<'a> ResultBorrows<'a> {
             open_callees: RefCell::new(OpenCallees::default()),
             stores_by_definition: RefCell::new(FxHashMap::default()),
             no_stores: Rc::default(),
+            value_parameters: ValueParameters::new(program, definitions),
         }
     }
 
@@ -187,11 +190,15 @@ impl RegionRules for ResultBorrows<'_> {
         }
         match self.callee_lambda(callee) {
             Some(lambda) => self.visit(callee, lambda),
-            None => CalleeVisit::default(),
+            None => CalleeVisit::settled(CalleeParameters::untraced()),
         }
     }
 
     fn stores_of(&self, definition: BindingId) -> Rc<DefinitionStores> {
         self.definition_stores(definition)
+    }
+
+    fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {
+        self.value_parameters.contain(parameter)
     }
 }

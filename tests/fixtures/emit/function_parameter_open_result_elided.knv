@@ -1,0 +1,212 @@
+(deftrait made
+  (build
+    (fn ((fn ((ref str) int) self)) self))
+
+  (build-default (fn ((fn ((ref str) int) self)) self)
+    (argument-0 "default" 2)))
+
+(defstruct lot
+  :name string
+  :size int)
+
+(impl made lot
+  (build (constructor) (constructor "method" 1)))
+
+(type make-lot (fn ((ref str) int) lot))
+
+(defn make-lot (name size)
+  (->lot (str name) size))
+
+(type length (fn ((ref str)) int))
+
+(defn length (text) (len text))
+
+(type blank? (fn ((ref str)) bool))
+
+(defn blank? (text) (empty? text))
+
+(type next (fn ((ref int)) int))
+
+(defn next (number) (+ number 1))
+
+(type big? (fn ((ref int)) bool))
+
+(defn big? (number) (> number 1))
+
+(type measure-local
+  (where (b) (fn ((fn ((ref str)) b)) b)))
+
+(defn measure-local (measure)
+  (let (text (str "local"))
+    (measure (as-str text))))
+
+(type measure-local-through
+  (where (b) (fn ((fn ((ref str)) b)) b)))
+
+(defn measure-local-through (measure)
+  (measure-local measure))
+
+(type measure-both
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str)) b)))
+
+(defn measure-both (measure text)
+  (measure text)
+  (measure-local measure))
+
+(type measure-odd
+  (where (b)
+    (fn ((fn ((ref str)) b) int) b)))
+
+(defn measure-odd (measure count)
+  (if (= count 0)
+    (measure "odd")
+    (if (> count 100)
+      (measure-local measure)
+      (measure-odd measure (- count 1)))))
+
+(defn same (value) value)
+
+(type measure-same
+  (where (b) (fn ((fn ((ref str)) b)) b)))
+
+(defn measure-same (measure)
+  (let (text (str "same"))
+    ((same measure) (as-str text))))
+
+(type measure-stored
+  (where (b)
+    (fn ((fn ((ref str)) b) b) b)))
+
+(defn measure-stored (measure other)
+  (let (text (str "stored"))
+    (match (some measure)
+      ((some stored) (stored (as-str text)))
+      (none other))))
+
+(type measure-in-arm
+  (where (b)
+    (fn ((fn ((ref str)) b) (option string))
+      b)))
+
+(defn measure-in-arm (measure text)
+  (match text
+    ((some written)
+     (let (copied (str written "!"))
+       (measure (as-str copied))))
+    (none (measure "none"))))
+
+(type measure-in-block
+  (where (b)
+    (fn ((fn ((ref str)) b) bool) b)))
+
+(defn measure-in-block (measure plain)
+  (if plain
+    (measure "plain")
+    (do
+      (println "block")
+      (let (text (str "block"))
+        (measure (as-str text))))))
+
+(type build-method
+  (where ((b made))
+    (fn ((fn ((ref str) int) b)) b)))
+
+(defn build-method (constructor) (build constructor))
+
+(type build-default-method
+  (where ((b made))
+    (fn ((fn ((ref str) int) b)) b)))
+
+(defn build-default-method (constructor)
+  (build-default constructor))
+
+(type map-each
+  (where (a b)
+    (fn ((fn ((ref a)) b) (ref (vec a)))
+      (vec b))))
+
+(defn map-each (change items)
+  (collect (map (iter items) change)))
+
+(type measure-and-keep
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str))
+      (ref str))))
+
+(defn measure-and-keep (measure text)
+  (measure text)
+  text)
+
+(type measure-later
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str))
+      (fn () b))))
+
+(defn measure-later (measure text)
+  (fn () (measure text)))
+
+(type measure-written
+  (where ('x b)
+    (fn ((fn ((ref str)) b)
+         (ref 'x str)
+         (ref 'x str))
+      b)))
+
+(defn measure-written (measure text other)
+  (println other)
+  (measure text))
+
+(type change-twice!
+  (where (b)
+    (fn ((fn ((mut (vec int))) b)
+         (mut (vec int)))
+      b)))
+
+(defn change-twice! (change items)
+  (change items)
+  (change items))
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (items)
+  (push! items 1)
+  4)
+
+(type fill! (fn ((mut (vec int))) bool))
+
+(defn fill! (items)
+  (push! items 2)
+  true)
+
+(defn main ()
+  (println (measure-local-through length))
+  (println (measure-local-through blank?))
+  (println (measure-both length "both"))
+  (println (measure-both blank? "both"))
+  (println (measure-odd length 3))
+  (println (measure-odd blank? 3))
+  (println (measure-same length))
+  (println (measure-same blank?))
+  (println (measure-stored length 0))
+  (println (measure-stored blank? false))
+  (println (measure-in-arm length (some (str "arm"))))
+  (println (measure-in-arm blank? none))
+  (println (measure-in-block length false))
+  (println (measure-in-block blank? true))
+  (println (:name (build-method make-lot)))
+  (println (:name (build-default-method make-lot)))
+  (let (numbers (vec 1))
+    (push! numbers 2)
+    (println (len (map-each next (ref numbers))))
+    (println (len (map-each big? (ref numbers)))))
+  (println (measure-and-keep length "kept"))
+  (println (measure-and-keep blank? "kept"))
+  (println ((measure-later length "later")))
+  (println ((measure-later blank? "later")))
+  (println (measure-written length "text" "other"))
+  (println (measure-written blank? "text" "other"))
+  (let (items (vec 0))
+    (println (change-twice! grow! (mut items)))
+    (println (change-twice! fill! (mut items)))
+    (println (len items))))

@@ -32,14 +32,14 @@ struct SavedSections<'s> {
 impl SavedPrelude {
     pub fn build() -> Vec<u8> {
         let lint = ModulePath::new(EmbeddedModules::LINT);
-        Self::build_with_rules_of(LonePreludeModule::expanded(&lint))
+        Self::encoded_sections(LonePreludeModule::expanded(&lint))
     }
 
     pub fn build_with_rules(module_sources: ModuleSources, path: &ModulePath) -> Vec<u8> {
-        Self::build_with_rules_of(LonePreludeModule::expanded_from(module_sources, path))
+        Self::encoded_sections(LonePreludeModule::expanded_from(module_sources, path))
     }
 
-    fn build_with_rules_of(lint: LonePreludeModule) -> Vec<u8> {
+    fn encoded_sections(lint: LonePreludeModule) -> Vec<u8> {
         let sections = SavedSections {
             vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(&lint)),
             rules: &Self::encoded(&RuleTables::of(&lint)),

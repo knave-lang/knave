@@ -83,6 +83,14 @@ mod tests {
             let display = TypeDisplay::new(&typed.bindings, &typed.generics);
             !(LiteralUses::new(&entry, typed, &display).shown(literal)).is_empty()
         }
+
+        fn uses_disagree(passed: impl IntoIterator<Item = PrimitiveType>) -> bool {
+            let fixture = FunctionUsesFixture::new();
+            let entry = fixture.called_with_each(passed.into_iter().map(Type::Primitive));
+            let typed = fixture.typed();
+            let display = TypeDisplay::new(&typed.bindings, &typed.generics);
+            LiteralUses::new(&entry, typed, &display).disagree(fixture.literal())
+        }
     }
 
     #[test]
@@ -102,5 +110,21 @@ mod tests {
         assert!(!UsesFixture::shows_use_of(|_| Type::shared(Type::Var(
             TypeVar::new(0)
         ))));
+    }
+
+    #[test]
+    fn uses_of_one_type_do_not_disagree() {
+        assert!(!UsesFixture::uses_disagree([
+            PrimitiveType::U8,
+            PrimitiveType::U8
+        ]));
+    }
+
+    #[test]
+    fn uses_of_two_types_disagree() {
+        assert!(UsesFixture::uses_disagree([
+            PrimitiveType::U8,
+            PrimitiveType::I64
+        ]));
     }
 }

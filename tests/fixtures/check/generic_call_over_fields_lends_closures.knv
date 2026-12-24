@@ -1,0 +1,23 @@
+(defstruct (slot item)
+  :item item)
+
+(defn second-of (left right)
+  (if (> 1 2) left right))
+
+(defn store (years)
+  (local counts (vec))
+  (push! counts
+         (second-of (:item (->slot :item (fn () (len years))))
+                    (:item (->slot :item (fn () (len years))))))
+  (println (len counts)))
+
+(defn bind (years)
+  (local kept
+    (->slot :item (fn () (len years))))
+  (local count
+    (second-of (:item kept) (:item kept)))
+  (println (len (vec count))))
+
+(defn main ()
+  (store (vec 1998 2003))
+  (bind (vec 1998 2003)))

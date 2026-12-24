@@ -62,10 +62,20 @@ impl<'p> StrandedValues<'_, 'p> {
         let stored = CallArguments::new(self.ties, call).stored();
         let held = self
             .passed_by(call)
-            .merged(self.stored_twice_borrowed(&stored));
+            .merged(self.stored_twice_borrowed(&stored))
+            .merged(self.lent_functions(call));
         match &expr.kind {
             TypedExprKind::Assign(_) => held,
             _ => held.merged(self.emptied_into_another(&stored)),
+        }
+    }
+
+    fn lent_functions(&self, call: &PassedCall<'p>) -> HeldLends<'p> {
+        let lent = self.lent.of(call);
+        if (lent.arguments.iter()).any(|argument| KeptFunctions::are_borrowed_by(&argument.ty)) {
+            lent
+        } else {
+            HeldLends::default()
         }
     }
 

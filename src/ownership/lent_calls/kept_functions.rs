@@ -21,6 +21,10 @@ impl<'p> KeptFunctions<'p> {
         self.annotations.are_needed_by(ty)
     }
 
+    pub fn are_borrowed_by(ty: &Type) -> bool {
+        matches!(ty, Type::Ref(_, inner) if matches!(**inner, Type::Function(..)))
+    }
+
     pub fn are_in_data(ty: &Type) -> bool {
         match ty {
             Type::Ref(_, inner) | Type::Mut(_, inner) => Self::are_in_data(inner),

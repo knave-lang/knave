@@ -1,67 +1,157 @@
 # Closure choices
 
-## Functions with a type of their own
+## The rule
 
-An `if` or a `match` whose branches or arms give two functions that Rust cannot give one type is `L0523`, whether the choice is returned, bound or passed on.
+A choice is an `if` or a `match` whose branches or arms give functions, or values that hold functions.
 
-`(if flag (fn (y) (+ v y)) (fn (y) (- v y)))` is the error.
+A choice compiles only when Rust gives both functions one type, which needs the same parameter types in the emitted Rust, a borrow or a value included.
+
+The check reports a choice as `L0523` only when it is certain that Rust cannot join the two functions, so another choice can still fail in rustc.
+
+`(defn picked (flag v) (if flag (fn (y) (+ v y)) (fn (y) (- v y))))` is `L0523`.
 
 The compiler never adds a `Box` to join two types.
 
-Rust gives a type of its own to each capturing closure, to each function-typed parameter of a named function and to each closure that a call returns, except as the rules below say.
+## The type of each function
 
-Two such functions, or one of them beside any other function, are `L0523`.
+A closure that captures a value has a type of its own, even beside a closure with the same text.
 
-## Functions that share a type
+A named function, or a closure that captures nothing, can become a `fn` pointer with the parameter types and the result type of its emitted Rust.
 
-Named functions and closures that capture nothing coerce to one `fn` pointer, so `(if flag (fn () 1) (fn () 2))` compiles.
+A function-typed parameter of a named function has a type of its own, unless the body stores it in a field or a payload whose type holds a function type, which makes it a `fn` pointer.
 
-A choice that gives the same closure in every branch, such as `(if flag make make)`, compiles.
+A function-typed parameter of a closure is a borrowed trait object where [closure parameters](closure-parameters.md) says so, and a `fn` pointer elsewhere.
 
-## Parameters
+So with `(defn two () 2)`, the choice in `(let (p (fn (f) ((if flag f two)))) (p (fn () 1)))` is `L0523`.
 
-A parameter that the body stores in a field or a payload whose type holds a function type is a `fn` pointer, so with `(defstruct c :f (fn () int))`, `(defn go (flag (f (fn () int)) (g (fn () int))) (->c (if flag f g)))` compiles.
+A pattern borrows a function out of a parameter that the compiler emits as a reference, and a borrowed function has another type than the function itself.
 
-The function-typed parameters of a closure that a `let` binds without a written type, and that the program only calls, are all `&dyn Fn`. So `(fn (f g) ((if flag f g)))` compiles, but one of them beside any other function is `L0523`.
+So with `(defn next () 2)`, the inner choice in `(defn pick (flag o) (match o ((some g) ((if flag g next))) (none 0)))` is `L0523`.
 
-In any other closure, a function-typed parameter is a `fn` pointer.
+If the result type of a named function is a function type, the function that a call of it returns has a type of its own, for each called function and for each set of type arguments that Rust gives the call.
 
-A pattern borrows a function out of a parameter that the compiler emits as a reference, such as `o` in `(defn pick (flag o) (match o ((some g) ((if flag g next))) (none 0)))`, so `g` is `&fn`.
+So with `(defn counter (items) (fn () (len items)))`, a call that passes a `(ref str)` beside one that passes a `string` is `L0523`.
 
-Two such borrowed functions compile, and so does one beside a `&dyn Fn` parameter of a closure, but one beside any other function is `L0523`.
+A call of a function inside its own body gives the type that the function returns, when the call is the last thing that the body does and passes on the same function parameters.
 
-## Calls
-
-A call of a function inside the function's own body gives the type that the function returns, when the call is the last thing that the body does and passes on the same function parameters.
-
-So `(defn down (n) (if (= n 0) (fn () n) (down (- n 1))))` compiles, and so does a trait method that ends with such a call of itself on `self`.
-
-Two functions that call each other still return two types, so a choice between a closure that captures and a call of the other function is `L0523`.
+Two functions that call each other return two types, so with `(defn even (n) (if (= n 0) (fn () n) (odd (- n 1))))`, where `odd` calls `even` in the same way, the choice in each function is `L0523`.
 
 A function that comes out of a call of a function value is a `fn` pointer, when the function value is a parameter, a field, a local with a written type or itself the result of a call.
 
-So with `make` a `(fn (int) (fn () int))`, `(if flag (make 1) (fn () 5))` compiles, and `(if flag (make 1) (fn () year))` is `L0523`.
+So with `make` a parameter of type `(fn (int) (fn () int))` and `year` a captured local, `(if flag (make 1) (fn () year))` is `L0523`.
 
-Two calls of one function that returns a closure compile when Rust gives both calls the same type arguments.
+## Choices that compile
 
-So with `(defn counter (items) (fn () (len items)))`, which borrows its argument, a call that passes a `(vec int)` and one that passes a `(ref (vec int))` compile together, but a `(ref str)` beside a `string` is `L0523`.
+Each program is a run fixture under `tests/fixtures/run/`.
+
+Two closures that capture nothing, in `choice_of_closures_that_capture_nothing.knv`:
+
+```knave
+(defn main ()
+  (let (flag (= 1 1))
+    (println ((if flag (fn () 1) (fn () 2))))))
+```
+
+The same closure in both branches, in `choice_of_the_same_closure.knv`:
+
+```knave
+(defn main ()
+  (let (year 2019
+        make (fn () year))
+    (println ((if (> year 2000) make make)))))
+```
+
+Two parameters that the body stores in a field, in `choice_of_stored_parameters.knv`:
+
+```knave
+(defstruct counter
+  :next (fn () int))
+
+(defn chosen (flag (left (fn () int))
+                   (right (fn () int)))
+  (->counter (if flag left right)))
+
+(defn main ()
+  (println ((:next (chosen true (fn () 1) (fn () 2))))))
+```
+
+Two parameters of a closure that a `let` binds without a written type, in `choice_of_parameters_of_a_let_closure.knv`:
+
+```knave
+(defn main ()
+  (let (year 2019
+        pick (fn (left right)
+               ((if (> year 2000) left right))))
+    (println (pick (fn () year) (fn () 1)))))
+```
+
+Two functions that a pattern borrows out of parameters, in `choice_of_borrowed_functions.knv`:
+
+```knave
+(defn this-year () 2019)
+
+(defn last-year () 2018)
+
+(defn show-one (flag left right)
+  (match left
+    ((some make)
+     (match right
+       ((some made) (println ((if flag make made))))
+       (none (println 0))))
+    (none (println 0))))
+
+(defn main ()
+  (show-one true (some this-year) (some last-year)))
+```
+
+A closure beside a call of the enclosing function that is the last thing that the body does, in `choice_of_a_closure_or_a_tail_call.knv`:
+
+```knave
+(defn down (n)
+  (if (= n 0) (fn () n) (down (- n 1))))
+
+(defn main () (println ((down 3))))
+```
+
+A call of a function value beside a closure that captures nothing, in `choice_of_a_function_value_call.knv`:
+
+```knave
+(defn show (flag (make (fn (int) (fn () int))))
+  (println ((if flag (make 1) (fn () 5)))))
+
+(defn main ()
+  (show true (fn (by) (fn () 3))))
+```
+
+Two calls to which Rust gives the same type arguments, because the compiler emits `items` as a reference, in `choice_of_calls_that_lend_and_borrow.knv`:
+
+```knave
+(defn counter (items)
+  (fn () (len items)))
+
+(defn main ()
+  (let (spare (vec 4 5 6)
+        lent (ref spare))
+    (println ((if (> (len spare) 2)
+                (counter lent)
+                (counter spare))))))
+```
 
 ## What the check follows
 
-The check follows a function through a `let`, a pattern, a field, a call of a generic function and a value such as a `pair`, an `option` or a `vec` that holds it.
+The check can follow a function through a `let`, a pattern, a field, a call of a generic function and a value such as a `pair`, an `option` or a `vec` that holds it.
 
-It also follows a function that `try` takes out, that `assoc` keeps in a struct, that `set!` gives to a local or to a part of a local that held none, or that `recur` gives to a loop parameter that started with none.
+It can also follow a function that `try` takes out, that `assoc` keeps in a struct, that `set!` gives to a local or to a part of a local that held none, or that `recur` gives to a loop parameter that started with none.
 
-The place of the `set!` or the `recur` does not matter, because the local has one type.
+It can follow a `set!` or a `recur` that comes after the choice, because the local has one type.
 
 ## Choices that the check does not report
 
-The check reports a choice only when it is certain that Rust cannot join the two functions, so another choice can still fail in rustc.
-
 The cases that follow are examples, not the full set.
 
-The check stays silent, and rustc reports `E0308` unless the case names another code, for each of these:
+The check stays silent for each of these, and where Rust cannot join the two functions, rustc reports `E0308` unless the case names another code:
 
+- a named function that borrows its argument beside a function that takes it by value and captures nothing, as in `(if flag size keep)` or `(if flag size (fn (w) (+ 1 (len w))))` with `(defn size (v) (len v))` and `(defn keep (v) (let (w v) (len w)))`, when the choice is called with a `(vec int)`
 - a call of a function inside its own body that is not the last thing that the body does, when the compiler emits a parameter of the function as a reference, as in `(defn acc (n x) (let (r (if (= n 0) (fn () n) (acc (- n 1) x))) (println (len x)) r))`, which is `E0792`
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`

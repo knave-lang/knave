@@ -5,7 +5,9 @@ use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::loan_slots::{PartLinks, Slot, SlotLinks, SlotMove, SlotPath, SlotStep};
+use crate::ownership::loan_slots::{
+    PartLinks, PartMoves, Slot, SlotLinks, SlotMove, SlotPath, SlotStep,
+};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct BuiltValueWalk<'c, 'w> {
@@ -32,7 +34,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
                     .enumerate()
                     .fold(start, |walked, (written, payload)| {
                         self.part(walked, payload, |parts| {
-                            parts.variant_links(*variant, order.field_of(written))
+                            parts.variant_moves(*variant, order.field_of(written))
                         })
                     })
             }
@@ -40,7 +42,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
                 self.updated(collection, (keys, item), at)
             }
             TypedExprKind::Try { value, .. } => self.part(start, value, |_| {
-                Rc::new(SlotMove::out_of_the_first_argument().into())
+                Rc::new(PartMoves::out_of_the_first_argument())
             }),
             _ => built
                 .children()
@@ -67,7 +69,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     ) -> Walked {
         fields.iter().fold(start, |walked, (label, value)| {
             self.part(walked, value, |parts| {
-                parts.field_links(structure, &label.name)
+                parts.field_moves(structure, &label.name)
             })
         })
     }
@@ -84,7 +86,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
             .iter()
             .fold(moved, |walked, key| self.scattered(walked, key));
         self.part(keyed, item, |_| {
-            Rc::new(Self::into_item(&collection.ty, keys.len()))
+            Rc::new(Self::into_item(&collection.ty, keys.len()).into())
         })
     }
 
@@ -109,20 +111,20 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     }
 
     fn scattered(&mut self, walked: Walked, value: &'w TypedExpr) -> Walked {
-        self.part(walked, value, |_| Rc::new(SlotLinks::everywhere()))
+        self.part(walked, value, |_| Rc::new(PartMoves::everywhere()))
     }
 
     fn part(
         &mut self,
         walked: Walked,
         value: &'w TypedExpr,
-        links: impl FnOnce(&PartLinks) -> Rc<SlotLinks>,
+        moves: impl FnOnce(&PartLinks) -> Rc<PartMoves>,
     ) -> Walked {
         let next = self.walk.expr(value, walked.end);
         if next.held.is_empty() {
             return Walked::holding(next.end, walked.held);
         }
-        let links = links(self.walk.rules().fields().parts());
-        Walked::holding(next.end, walked.held.merged(next.held.moved(&links)))
+        let moves = moves(self.walk.rules().fields().parts());
+        Walked::holding(next.end, walked.held.merged(next.held.moved(moves.built())))
     }
 }

@@ -2,7 +2,7 @@ use super::expression_walk::ExpressionWalk;
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use crate::core::FieldLabel;
-use crate::ownership::loan_slots::{FieldReads, SlotLinks, StoredParts};
+use crate::ownership::loan_slots::{AddedReference, FieldReads, SlotLinks, StoredParts};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct PlaceWalk<'c, 'w> {
@@ -51,23 +51,21 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
         let whole = StoredParts::behind_references(&owner.ty);
         let kept = self.walk.rules().kept_borrows();
         let links = if kept.part_keeps_every_borrow(Self::part_read_by(read, fields), whole) {
-            fields.field_links(&owner.ty, label).reversed()
+            fields.field_moves(&owner.ty, label).read().clone()
         } else {
             SlotLinks::default()
         };
-        let held = (fields.stored_references(owner).into_iter())
+        (fields.stored_references(owner).into_iter())
             .fold(owned, PlaceHoldings::referent)
-            .part(&links);
-        if fields.borrows_its_field(read) {
-            held.borrowed_when_read()
-        } else {
-            held
-        }
+            .part(&links)
+            .with(fields.added_reference(read))
     }
 
     fn part_read_by<'e>(read: &'e TypedExpr, fields: &FieldReads<'_>) -> &'e Type {
         match &read.ty {
-            Type::Ref(_, part) if fields.borrows_its_field(read) => part,
+            Type::Ref(_, part) if fields.added_reference(read) == AddedReference::ToTheField => {
+                part
+            }
             part => part,
         }
     }

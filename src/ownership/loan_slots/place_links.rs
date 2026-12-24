@@ -1,3 +1,4 @@
+use super::added_reference::AddedReference;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use crate::core::ReferenceKind;
@@ -38,10 +39,17 @@ impl PlaceLinks {
         }
     }
 
-    pub fn borrowed_when_read(self) -> Self {
-        Self {
-            borrowed_when_read: true,
-            ..self
+    pub fn with(self, added: AddedReference) -> Self {
+        match added {
+            AddedReference::None => self,
+            AddedReference::ToTheField => Self {
+                borrowed_when_read: true,
+                ..self
+            },
+            AddedReference::ToACopy => Self {
+                stored: self.stored.then(&SlotMove::INTO_A_REFERENCE.into()),
+                ..self
+            },
         }
     }
 

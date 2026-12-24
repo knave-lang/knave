@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::part_moves::PartMoves;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
@@ -19,7 +20,7 @@ pub struct PartLinks<'p> {
     program: &'p TypedProgram,
     cases: EnumCases<'p>,
     slots: TypeSlots<'p>,
-    known: RefCell<FxHashMap<PartKey, Rc<SlotLinks>>>,
+    known: RefCell<FxHashMap<PartKey, Rc<PartMoves>>>,
 }
 
 struct Holder<'d> {
@@ -45,7 +46,7 @@ impl<'p> PartLinks<'p> {
         self.program
     }
 
-    pub fn variant_links(&self, variant: BindingId, field: usize) -> Rc<SlotLinks> {
+    pub fn variant_moves(&self, variant: BindingId, field: usize) -> Rc<PartMoves> {
         self.remembered((variant, field), || {
             let (definition, case) = self.cases.case(variant)?;
             let holder = Holder {
@@ -53,11 +54,11 @@ impl<'p> PartLinks<'p> {
                 params: &definition.params,
             };
             let payload = case.payload_types().get(field).copied()?;
-            Some(holder.links_from(&self.slots.of(payload)))
+            Some(holder.moves_of(&self.slots.of(payload)))
         })
     }
 
-    pub fn field_links(&self, structure: BindingId, name: &str) -> Rc<SlotLinks> {
+    pub fn field_moves(&self, structure: BindingId, name: &str) -> Rc<PartMoves> {
         let definition = self.program.declarations.types().structs().get(structure);
         let position = definition.and_then(|definition| {
             definition
@@ -66,12 +67,12 @@ impl<'p> PartLinks<'p> {
                 .position(|(field, _)| **field == *name)
         });
         match position {
-            Some(position) => self.field_links_at(structure, position),
-            None => Rc::new(SlotLinks::everywhere()),
+            Some(position) => self.field_moves_at(structure, position),
+            None => Rc::new(PartMoves::everywhere()),
         }
     }
 
-    pub fn field_links_at(&self, structure: BindingId, position: usize) -> Rc<SlotLinks> {
+    pub fn field_moves_at(&self, structure: BindingId, position: usize) -> Rc<PartMoves> {
         self.remembered((structure, position), || {
             let definition = self.program.declarations.types().structs().get(structure)?;
             let holder = Holder {
@@ -79,23 +80,24 @@ impl<'p> PartLinks<'p> {
                 params: &definition.params,
             };
             let (_, field) = definition.fields.get(position)?;
-            Some(holder.links_from(&self.slots.of(field)))
+            Some(holder.moves_of(&self.slots.of(field)))
         })
     }
 
-    fn remembered(&self, part: PartKey, find: impl FnOnce() -> Option<SlotLinks>) -> Rc<SlotLinks> {
+    fn remembered(&self, part: PartKey, find: impl FnOnce() -> Option<PartMoves>) -> Rc<PartMoves> {
         if let Some(known) = self.known.borrow().get(&part) {
             return Rc::clone(known);
         }
-        let links = Rc::new(find().unwrap_or_else(SlotLinks::everywhere));
+        let links = Rc::new(find().unwrap_or_else(PartMoves::everywhere));
         self.known.borrow_mut().insert(part, Rc::clone(&links));
         links
     }
 }
 
 impl Holder<'_> {
-    fn links_from(&self, part: &[TypeSlot]) -> SlotLinks {
-        part.iter().map(|held| self.link(held)).collect()
+    fn moves_of(&self, part: &[TypeSlot]) -> PartMoves {
+        let links: SlotLinks = part.iter().map(|held| self.link(held)).collect();
+        PartMoves::from(links)
     }
 
     fn link(&self, held: &TypeSlot) -> SlotMove {
@@ -134,7 +136,7 @@ mod tests {
     use super::PartLinks;
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{Slot, SlotLinks, SlotPath, SlotStep};
+    use crate::ownership::loan_slots::{PartMoves, Slot, SlotPath, SlotStep};
     use crate::types::{TypedExprKind, TypedStructExpr};
 
     struct PartFixture {
@@ -168,8 +170,10 @@ mod tests {
             }
         }
 
-        fn carried(links: &SlotLinks) -> Vec<Slot> {
-            links.carry(Slot::exact(SlotPath::REFERENT)).collect()
+        fn carried(part: &PartMoves) -> Vec<Slot> {
+            part.built()
+                .carry(Slot::exact(SlotPath::REFERENT))
+                .collect()
         }
 
         fn in_the_first_argument() -> Slot {
@@ -184,8 +188,8 @@ mod tests {
         let fixture = PartFixture::new();
         let parts = fixture.parts();
         let expected = [PartFixture::in_the_first_argument()];
-        let payload = parts.variant_links(fixture.variant(), 0);
-        let field = parts.field_links(fixture.structure(), "inner");
+        let payload = parts.variant_moves(fixture.variant(), 0);
+        let field = parts.field_moves(fixture.structure(), "inner");
         assert_eq!(PartFixture::carried(&payload), expected);
         assert_eq!(PartFixture::carried(&field), expected);
     }
@@ -193,17 +197,17 @@ mod tests {
     #[test]
     fn a_field_that_holds_no_borrow_carries_nothing() {
         let fixture = PartFixture::new();
-        let size = fixture.parts().field_links(fixture.structure(), "size");
-        assert!(size.is_empty());
+        let size = fixture.parts().field_moves(fixture.structure(), "size");
+        assert!(size.built().is_empty());
     }
 
     #[test]
     fn an_unknown_part_can_be_anywhere() {
         let fixture = PartFixture::new();
         let parts = fixture.parts();
-        let everywhere = SlotLinks::everywhere();
-        assert_eq!(*parts.variant_links(fixture.variant(), 3), everywhere);
-        assert_eq!(*parts.field_links(fixture.structure(), "none"), everywhere);
-        assert_eq!(*parts.field_links_at(fixture.structure(), 9), everywhere);
+        let everywhere = PartMoves::everywhere();
+        assert_eq!(*parts.variant_moves(fixture.variant(), 3), everywhere);
+        assert_eq!(*parts.field_moves(fixture.structure(), "none"), everywhere);
+        assert_eq!(*parts.field_moves_at(fixture.structure(), 9), everywhere);
     }
 }

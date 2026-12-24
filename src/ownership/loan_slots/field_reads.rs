@@ -1,7 +1,9 @@
 use std::iter;
 use std::rc::Rc;
 
+use super::added_reference::AddedReference;
 use super::part_links::PartLinks;
+use super::part_moves::PartMoves;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_path::SlotPath;
@@ -37,18 +39,18 @@ impl<'p> FieldReads<'p> {
         }
     }
 
-    pub fn borrows_its_field(&self, read: &TypedExpr) -> bool {
+    pub fn added_reference(&self, read: &TypedExpr) -> AddedReference {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                read.ty.is_reference() && !self.stored.are_references_in(&owner.ty, label)
+                self.stored.reference_added_by(&read.ty, (&owner.ty, label))
             }
-            _ => false,
+            _ => AddedReference::None,
         }
     }
 
     pub fn stored_references(&self, place: &TypedExpr) -> Vec<ReferenceKind> {
         let mut crossed: Vec<ReferenceKind> = Self::references_of(&place.ty).collect();
-        if self.borrows_its_field(place) {
+        if self.added_reference(place) == AddedReference::ToTheField {
             crossed.remove(0);
         } else if let Some(stored) = crossed.first_mut().filter(|_| self.stores_a_mut(place)) {
             *stored = ReferenceKind::Mutable;
@@ -75,13 +77,13 @@ impl<'p> FieldReads<'p> {
         }
     }
 
-    pub fn field_links(&self, owner: &Type, label: &FieldLabel) -> Rc<SlotLinks> {
+    pub fn field_moves(&self, owner: &Type, label: &FieldLabel) -> Rc<PartMoves> {
         if let FieldSpelling::Pair(position) = label.spelling {
-            return Rc::new(Self::into_argument(position.index()));
+            return Rc::new(PartMoves::from(Self::into_argument(position.index())));
         }
         match self.stored.struct_behind(owner) {
-            Some(structure) => self.parts.field_links(structure, &label.name),
-            None => Rc::new(SlotLinks::everywhere()),
+            Some(structure) => self.parts.field_moves(structure, &label.name),
+            None => Rc::new(PartMoves::everywhere()),
         }
     }
 

@@ -1,6 +1,6 @@
 use super::holdings::Holdings;
 use crate::core::ReferenceKind;
-use crate::ownership::loan_slots::{PlaceLinks, SlotLinks, SlotMove};
+use crate::ownership::loan_slots::{AddedReference, PlaceLinks, SlotLinks, SlotMove};
 
 pub struct PlaceHoldings {
     root: Holdings,
@@ -20,8 +20,8 @@ impl PlaceHoldings {
         self.linked(|place| place.part(links))
     }
 
-    pub fn borrowed_when_read(self) -> Self {
-        self.linked(PlaceLinks::borrowed_when_read)
+    pub fn with(self, added: AddedReference) -> Self {
+        self.linked(|links| links.with(added))
     }
 
     fn linked(self, link: impl FnOnce(PlaceLinks) -> PlaceLinks) -> Self {

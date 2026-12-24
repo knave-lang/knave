@@ -1,6 +1,7 @@
 use std::cell::LazyCell;
 
 use super::part_links::PartLinks;
+use super::part_moves::PartMoves;
 use super::place_links::PlaceLinks;
 use super::slot_links::SlotLinks;
 use crate::core::{BindingId, ReferenceKind};
@@ -65,7 +66,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
                 self.bound_parts(
                     parts,
                     |position| {
-                        (matched.reached).part(&self.parts.variant_links(*variant, position))
+                        (matched.reached).part(&self.parts.variant_moves(*variant, position))
                     },
                     |position| payload.get(position).cloned(),
                 )
@@ -75,7 +76,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
                 self.bound_parts(
                     parts,
                     |position| {
-                        (matched.reached).part(&self.parts.field_links_at(*structure, position))
+                        (matched.reached).part(&self.parts.field_moves_at(*structure, position))
                     },
                     |position| self.field_type(&matched, *structure, position),
                 )
@@ -136,9 +137,9 @@ impl Reached {
         }
     }
 
-    fn part(&self, links: &SlotLinks) -> Self {
+    fn part(&self, moves: &PartMoves) -> Self {
         Self {
-            links: self.links.clone().part(&links.reversed()),
+            links: self.links.clone().part(moves.read()),
             behind_a_reference: self.behind_a_reference,
         }
     }

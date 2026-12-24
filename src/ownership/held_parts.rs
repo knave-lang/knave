@@ -1,5 +1,7 @@
 use super::bound_locals::TakenPart;
-use super::loan_slots::{FieldReads, PatternLinks, SlotMove, WantedSlots};
+use super::loan_slots::{
+    AddedReference, FieldReads, PartMoves, PatternLinks, SlotMove, WantedSlots,
+};
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
     FieldOrder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
@@ -38,7 +40,7 @@ impl<'p> HeldParts<'p> {
             TypedExprKind::Try { value, .. } => {
                 vec![(
                     value,
-                    wanted.reaching(&SlotMove::out_of_the_first_argument().into()),
+                    wanted.reaching(PartMoves::out_of_the_first_argument().built()),
                 )]
             }
             _ => Self::of_the_children(holder),
@@ -69,8 +71,8 @@ impl<'p> HeldParts<'p> {
             .enumerate()
             .map(|(written, payload)| {
                 let field = order.field_of(written);
-                let links = self.fields.parts().variant_links(variant, field);
-                (payload, wanted.reaching(&links))
+                let moves = self.fields.parts().variant_moves(variant, field);
+                (payload, wanted.reaching(moves.built()))
             })
             .collect()
     }
@@ -81,14 +83,14 @@ impl<'p> HeldParts<'p> {
         read: &TypedExpr,
         wanted: &WantedSlots,
     ) -> WantedSlots {
-        let stored = if self.fields.borrows_its_field(read) {
-            wanted.of_the_referent()
-        } else {
-            wanted.clone()
+        let stored = match self.fields.added_reference(read) {
+            AddedReference::None => wanted.clone(),
+            AddedReference::ToTheField => wanted.of_the_referent(),
+            AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
         };
-        let links = self.fields.field_links(&owner.ty, label);
+        let moves = self.fields.field_moves(&owner.ty, label);
         stored
-            .reaching(&links.reversed())
+            .reaching(moves.read())
             .behind_references(self.fields.stored_references(owner).len())
     }
 
@@ -109,8 +111,8 @@ impl<'p> HeldParts<'p> {
         fields
             .iter()
             .map(|(label, value)| {
-                let links = self.fields.parts().field_links(structure, &label.name);
-                (value, wanted.reaching(&links))
+                let moves = self.fields.parts().field_moves(structure, &label.name);
+                (value, wanted.reaching(moves.built()))
             })
             .collect()
     }

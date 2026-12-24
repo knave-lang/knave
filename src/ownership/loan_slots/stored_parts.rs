@@ -1,3 +1,4 @@
+use super::added_reference::AddedReference;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
 use crate::types::{Type, TypeDeclarations};
@@ -14,6 +15,27 @@ impl<'r> StoredParts<'r> {
     pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {
         self.stored_part(owner, label)
             .is_some_and(|part| part.is_reference())
+    }
+
+    pub fn reference_added_by(&self, read: &Type, stored: (&Type, &FieldLabel)) -> AddedReference {
+        if !read.is_reference() {
+            return AddedReference::None;
+        }
+        match self.stored_part(stored.0, stored.1) {
+            Some(part) if part.is_reference() && !self.are_shallower_than(read, stored) => {
+                AddedReference::None
+            }
+            Some(Type::Ref(..)) => AddedReference::ToACopy,
+            _ => AddedReference::ToTheField,
+        }
+    }
+
+    fn are_shallower_than(&self, read: &Type, (owner, label): (&Type, &FieldLabel)) -> bool {
+        PartTypes::new(self.types)
+            .at(Self::behind_references(owner), label)
+            .is_some_and(|part| {
+                part.depth_of_references_and_muts() < read.depth_of_references_and_muts()
+            })
     }
 
     pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {

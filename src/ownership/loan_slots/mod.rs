@@ -1,3 +1,4 @@
+mod added_reference;
 mod callee_signatures;
 mod compiler_signature;
 mod field_reads;
@@ -6,6 +7,7 @@ mod function_links;
 mod hidden_calls;
 mod known_flows;
 mod part_links;
+mod part_moves;
 mod pattern_links;
 mod place_links;
 mod signature_links;
@@ -20,10 +22,12 @@ mod template_links;
 mod type_slots;
 mod wanted_slots;
 
+pub use added_reference::AddedReference;
 pub use callee_signatures::CalleeSignatures;
 pub use field_reads::FieldReads;
 pub use function_links::{FlowSource, FunctionLinks, PassedFunctions};
 pub use part_links::PartLinks;
+pub use part_moves::PartMoves;
 pub use pattern_links::PatternLinks;
 pub use place_links::PlaceLinks;
 pub use signature_links::{ElidedLifetimes, Signature, SignatureLinks};

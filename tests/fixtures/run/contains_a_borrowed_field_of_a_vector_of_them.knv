@@ -1,0 +1,15 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defn main ()
+  (local lackey
+    (->card :name (str "Goblin Lackey") :year 1998))
+  (local fanatic
+    (->card :name (str "Mogg Fanatic") :year 1997))
+  (local names
+    (vec (:name lackey) (:name lackey)))
+  (println (contains? names (:name lackey)))
+  (println (contains? names (:name fanatic)))
+  (println (contains? (vec (:year lackey) (:year lackey))
+                      (:year fanatic))))

@@ -43,6 +43,10 @@ impl<'p> TypeArguments<'p> {
             .map(|argument| argument.names.shown(&argument.ty, &argument.rust))
     }
 
+    pub fn bind_a_reference(&self, ty: &Type) -> bool {
+        ty.is_reference() && self.arguments.iter().any(|argument| argument.ty == *ty)
+    }
+
     fn argument(&self, parameter: &str) -> Option<&TypeArgument<'p>> {
         self.arguments
             .iter()

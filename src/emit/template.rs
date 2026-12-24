@@ -389,6 +389,12 @@ impl Template {
     }
 }
 
+impl<'t> From<&'t Template> for TemplatePlaceholders<'t> {
+    fn from(template: &'t Template) -> Self {
+        Self::of(&template.parsed)
+    }
+}
+
 struct PieceFilling<'t> {
     template: &'t Template,
     arguments: &'t [Code],

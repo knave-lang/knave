@@ -7,6 +7,7 @@ pub struct TemplatePlaceholders<'t> {
 
 impl<'t> TemplatePlaceholders<'t> {
     const FIELD_READ: char = '.';
+    const BORROW: char = '&';
 
     pub fn of(template: &'t ParsedTemplate) -> Self {
         Self { template }
@@ -15,6 +16,19 @@ impl<'t> TemplatePlaceholders<'t> {
     pub fn are_repeated_or_reordered(&self) -> bool {
         let order: Vec<usize> = self.template.placeholders().collect();
         order.windows(2).any(|pair| pair[0] >= pair[1])
+    }
+
+    pub fn borrow_again(&self, argument: usize) -> bool {
+        self.template.borrows(argument)
+            && (self.template.pieces().iter().enumerate())
+                .filter(|(_, piece)| piece.access_for(argument).is_some())
+                .all(|(position, _)| self.follows_a_borrow(position))
+    }
+
+    fn follows_a_borrow(&self, position: usize) -> bool {
+        let before =
+            (position.checked_sub(1)).and_then(|before| self.template.pieces().get(before));
+        matches!(before, Some(Piece::Literal(text)) if text.ends_with(Self::BORROW))
     }
 
     pub fn are_read_by_field(&self) -> bool {
@@ -82,5 +96,24 @@ mod tests {
     fn a_plain_argument_reads_no_field() {
         assert!(!ArgumentsFixture::are_read_by_field("{0}"));
         assert!(!ArgumentsFixture::are_read_by_field("{0} + 1"));
+    }
+
+    #[test]
+    fn an_argument_is_borrowed_again_only_when_every_use_follows_a_written_borrow() {
+        for (text, borrows_again) in [
+            ("{0}.contains(&{&1})", true),
+            ("{0}.contains({&1})", false),
+            ("{0}.contains(&{1})", false),
+            ("{&1}.contains(&{&1})", false),
+            ("{0}{&1}", false),
+            ("{0}", false),
+        ] {
+            let template = ArgumentsFixture::template(text);
+            assert_eq!(
+                TemplatePlaceholders::of(&template).borrow_again(1),
+                borrows_again,
+                "{text}"
+            );
+        }
     }
 }

@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::argument_roles::ArgumentRoles;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -53,7 +54,7 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SureArms,
+    LentPlaces, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SureArms,
     SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
     TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion,
@@ -1693,11 +1694,7 @@ impl<'a> ExpressionEmitter<'a> {
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
-        let roles: Vec<ArgumentRole> = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
-            .collect();
+        let roles = ArgumentRoles::new(&parsed, &types).of(arguments);
         let places: Vec<bool> = roles
             .iter()
             .map(|role| *role == ArgumentRole::MutPlace)
@@ -1980,24 +1977,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             TypeContext::Known
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

@@ -398,7 +398,11 @@ mod tests {
                 "unused-parameter",
                 "unreachable-definition",
                 "unused-import",
-                "exported-for-tests"
+                "exported-for-tests",
+                "nesting-depth",
+                "function-arguments",
+                "module-lines",
+                "function-lines"
             ]
         );
     }

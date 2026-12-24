@@ -1,0 +1,113 @@
+(use prelude/macros template)
+
+(use prelude/internal/source-entries code-entries entry-form
+                                     entry-lines headed-by?
+                                     next-entries)
+
+(use code empty? first keyword? len list? nth number-add
+          number-lt rest string warn)
+
+(export warn-long-functions warn-long-module
+        warn-wide-functions)
+
+(def module-lines-limit 150)
+
+(def warn-long-module
+  (fn (line-count)
+    (if (number-lt module-lines-limit line-count)
+      (warn (string "this module holds " line-count " lines")
+        line-count
+        "move the definitions that serve one purpose into a module of their own"
+        (template (:code module-lines
+                         :label (unquote (string "a module holds at most "
+                                                 module-lines-limit
+                                                 " lines")))))
+      (do))))
+
+(def function-lines-limit 15)
+
+(def warn-long-functions
+  (fn (entries)
+    (each-function (code-entries entries) warn-long-function)))
+
+(def warn-long-function
+  (fn (entry)
+    (if (number-lt function-lines-limit (entry-lines entry))
+      (warn (string "`"
+                    (function-name entry)
+                    "` spans "
+                    (entry-lines entry)
+                    " lines")
+        (function-name entry)
+        "move a part of it into a function of its own"
+        (template (:code function-lines
+                         :label (unquote (string "a function spans at most "
+                                                 function-lines-limit
+                                                 " lines")))))
+      (do))))
+
+(def function-arguments-limit 3)
+
+(def warn-wide-functions
+  (fn (entries)
+    (each-function (code-entries entries) warn-wide-function)))
+
+(def warn-wide-function
+  (fn (entry)
+    (local count (parameter-count (function-parameters entry)))
+    (if (number-lt function-arguments-limit count)
+      (warn (string "`"
+                    (function-name entry)
+                    "` takes " count " parameters")
+        (function-parameters entry)
+        "group the parameters that belong together into a struct, or split the function"
+        (template (:code function-arguments
+                         :label (unquote (string "a function takes at most "
+                                                 function-arguments-limit
+                                                 " parameters")))))
+      (do))))
+
+(def parameter-count
+  (fn (parameters)
+    (if (keyword-parameters? parameters)
+      (keyword-count parameters 0)
+      (len parameters))))
+
+(def keyword-parameters?
+  (fn (parameters)
+    (if (empty? parameters)
+      false
+      (keyword? (first parameters)))))
+
+(def keyword-count
+  (fn (parameters count)
+    (if (empty? parameters)
+      count
+      (recur (rest parameters)
+             (if (keyword? (first parameters))
+               (number-add count 1)
+               count)))))
+
+(def each-function
+  (fn (entries check)
+    (if (empty? entries)
+      (do)
+      (do
+        (if (function? (entry-form (first entries)))
+          (check (first entries))
+          (do))
+        (recur (next-entries entries) check)))))
+
+(def function?
+  (fn (form)
+    (if (headed-by? form (quote defn))
+      (if (number-lt 2 (len form))
+        (list? (nth form 2))
+        false)
+      false)))
+
+(def function-name
+  (fn (entry) (nth (entry-form entry) 1)))
+
+(def function-parameters
+  (fn (entry) (nth (entry-form entry) 2)))

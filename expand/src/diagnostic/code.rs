@@ -318,6 +318,10 @@ diagnostic_codes! {
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
     EXPORTED_FOR_TESTS = "L0812",
+    NESTING_DEPTH = "L0813",
+    FUNCTION_ARGUMENTS = "L0814",
+    MODULE_LINES = "L0815",
+    FUNCTION_LINES = "L0816",
 }
 
 impl DiagnosticCode {

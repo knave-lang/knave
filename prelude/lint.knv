@@ -7,6 +7,12 @@
 
 (use prelude/internal/code introducing-macro)
 (use prelude/internal/links link-names)
+(use prelude/internal/nesting-rule warn-deep-decisions)
+
+(use prelude/internal/size-rules warn-long-functions
+                                 warn-long-module
+                                 warn-wide-functions)
+
 (use prelude/internal/test-definition note-function)
 
 (use prelude/internal/macros docstring-notes-of doctests-key
@@ -346,6 +352,209 @@
 
   When only tests use the definition, remove it and its tests.")
 
+(document (nesting-depth entries)
+  "Reports a decision form that sits inside three other decision forms.
+
+  The decision forms are `if`, `when`, `unless`, `cond`, `match`,
+  `let-match` and `let-try`. The rule reports the fourth of four nested
+  ones, at its name, and no form nested deeper in it. A form counts in
+  every place inside another one, the last branch of an `if` included, and
+  a `cond` or a `match` counts once, whatever its number of arms. A
+  closure, a `let` and a call add no depth, and a decision form inside one
+  still counts.
+
+  The rule reads the source as written, so a decision form that a macro's
+  expansion adds does not count, and it knows a form by its name alone. It
+  reads nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a form, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (nesting-depth allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (if (< n 10)
+      \"small\"
+      (if (< n 100)
+        \"medium\"
+        (if (< n 1000)
+          \"large\"
+          (if (< n 10000) \"huge\" \"vast\")))))
+
+  (defn main () (println (size 5)))
+  ```
+
+  ## Fixes
+
+  Write a chain of tests as one `cond`:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (cond
+      ((< n 10) \"small\")
+      ((< n 100) \"medium\")
+      ((< n 1000) \"large\")
+      ((< n 10000) \"huge\")
+      (else \"vast\")))
+
+  (defn main () (println (size 5)))
+  ```
+
+  Or move the inner forms into a function of their own:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (if (< n 10)
+      \"small\"
+      (if (< n 100) \"medium\" (large-size n))))
+
+  (defn large-size (n)
+    (if (< n 1000)
+      \"large\"
+      (if (< n 10000) \"huge\" \"vast\")))
+
+  (defn main () (println (size 5)))
+  ```")
+
+(document (module-lines line-count)
+  "Reports a module of more than 150 lines.
+
+  The rule counts every line of the module's file, docstrings, comments and
+  blank lines included, and reports the module at its first form.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a module, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (module-lines allow))` in its project file.
+
+  ## Described example
+
+  A module past the limit is too long to show here. A file of 151 lines gets
+  the warning, and a file of 150 lines does not.
+
+  ## Fixes
+
+  Move the definitions that serve one purpose into a module of their own,
+  `export` the names that the first module still reads, and bring them in
+  with a `use`.")
+
+(document (function-lines entries)
+  "Reports a `defn` that spans more than 15 lines.
+
+  The rule counts the lines from the `(` of the `defn` to its `)`, its
+  docstring, comments and blank lines included, and reports the function at
+  its name. It reads the source as written, so the lines of a macro's
+  expansion do not count, and it knows a `defn` by its name alone. A
+  closure and a method count only as lines of the form that holds them. The
+  rule reads nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a function, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (function-lines allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn main ()
+    (println \"Monday\")
+    (println \"open from 9 to 5\")
+    (println \"Tuesday\")
+    (println \"open from 9 to 5\")
+    (println \"Wednesday\")
+    (println \"open from 9 to 5\")
+    (println \"Thursday\")
+    (println \"open from 9 to 5\")
+    (println \"Friday\")
+    (println \"open from 9 to 5\")
+    (println \"Saturday\")
+    (println \"open from 10 to 4\")
+    (println \"Sunday\")
+    (println \"closed\")
+    (println \"see you soon\"))
+  ```
+
+  ## Fixes
+
+  Move a part of the function into a function of its own:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn print-day (name hours)
+    (println name)
+    (println hours))
+
+  (defn main ()
+    (print-day \"Monday\" \"open from 9 to 5\")
+    (print-day \"Tuesday\" \"open from 9 to 5\")
+    (print-day \"Wednesday\" \"open from 9 to 5\")
+    (print-day \"Thursday\" \"open from 9 to 5\")
+    (print-day \"Friday\" \"open from 9 to 5\")
+    (print-day \"Saturday\" \"open from 10 to 4\")
+    (print-day \"Sunday\" \"closed\")
+    (println \"see you soon\"))
+  ```")
+
+(document (function-arguments entries)
+  "Reports a `defn` that takes more than three parameters.
+
+  The rule counts the names of a positional parameter list, or the keywords
+  of a list of keyword parameters, and reports the function at its
+  parameter list. It reads the source as written, and it knows a `defn` by
+  its name alone. A closure and a method are left out. The rule reads
+  nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a function, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (function-arguments allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn area (left top right bottom)
+    (* (- right left) (- bottom top)))
+
+  (defn main () (println (area 0 0 4 3)))
+  ```
+
+  ## Fixes
+
+  Group the parameters that belong together into a struct:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defstruct corner
+    :x int
+    :y int)
+
+  (defn area (start end)
+    (* (- (:x end) (:x start))
+       (- (:y end) (:y start))))
+
+  (defn main ()
+    (println (area (->corner :x 0 :y 0) (->corner :x 4 :y 3))))
+  ```")
+
 (document rule-names
   "Lists the name of each lint rule, as a symbol.
 
@@ -354,9 +563,10 @@
   listed name.")
 
 (def rule-names
-  (quote (unused-binding unused-parameter
-                         unreachable-definition
-                         unused-import exported-for-tests)))
+  (quote (unused-binding
+           unused-parameter unreachable-definition
+           unused-import exported-for-tests nesting-depth
+           function-arguments module-lines function-lines)))
 
 (document source-rule-names
   "Lists each rule of [rule-names] that reads the source of a module as
@@ -365,7 +575,9 @@
   `knave lint` hands [check-module] the forms of a module's source only
   when this list names a rule, because no other rule reads them.")
 
-(def source-rule-names (quote ()))
+(def source-rule-names
+  (quote (nesting-depth function-arguments module-lines
+                        function-lines)))
 
 (document (check-rule rule table)
   "Runs the lint rule that `rule` names over `table`, which holds one
@@ -526,13 +738,16 @@
   nothing reachable reads, each with the unreachable definitions that read
   it, each `use` with its names that the module never refers to, the notes
   that its macros added, its exported definitions that only tests read
-  outside it, and the forms of its source as written.
+  outside it, the forms of its source as written, and the number of lines
+  of that source.
 
   The forms of the source are a table with the entries of the table of
-  [check-rule], in the order of the source. They hold each macro call as
+  [check-rule], in the order of the source, each followed by the number of
+  lines that its form spans. They hold each macro call as
   written, not its expansion. A symbol of theirs names no binding, so each
   entry has the role `none` and no reads, and a rule matches a head by its
-  name. The table is empty unless [source-rule-names] names a rule.
+  name. The table is empty, and the source has 0 lines, unless
+  [source-rule-names] names a rule.
 
   The rule reports what it finds with `warn`. A name that [rule-names] does
   not list, or a rule that reads one definition at a time, runs nothing.
@@ -546,7 +761,35 @@
         (unused-import (nth module 1) (nth module 2))
         (if (value-eq rule (quote exported-for-tests))
           (exported-for-tests (nth module 3))
-          (do))))))
+          (check-source rule (nth module 4) (nth module 5)))))))
+
+(def nesting-depth
+  (fn (entries) (warn-deep-decisions entries)))
+
+(def module-lines
+  (fn (line-count) (warn-long-module line-count)))
+
+(def function-lines
+  (fn (entries) (warn-long-functions entries)))
+
+(def function-arguments
+  (fn (entries) (warn-wide-functions entries)))
+
+(def check-source
+  (fn (rule entries line-count)
+    (if (value-eq rule (quote module-lines))
+      (module-lines line-count)
+      (if (value-eq rule (quote nesting-depth))
+        (nesting-depth entries)
+        (check-functions rule entries)))))
+
+(def check-functions
+  (fn (rule entries)
+    (if (value-eq rule (quote function-lines))
+      (function-lines entries)
+      (if (value-eq rule (quote function-arguments))
+        (function-arguments entries)
+        (do)))))
 
 (document (kept-definition? name)
   "Answers whether the private top-level definition that `name` names is

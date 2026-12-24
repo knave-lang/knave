@@ -1,0 +1,35 @@
+(def closure (fn (a b c d) (+ a b c d)))
+
+(defn four (a b c d) (+ a b c d))
+
+(defn three (a b c) (+ a b c))
+
+(defn four-keywords (:a int :b int :c :d) (+ a b c d))
+
+(defn three-keywords (:a int :b int :c int) (+ a b c))
+
+(defn no-parameter () 1)
+
+(defmacro four-forms (a b c d)
+  (template (+ (unquote a)
+               (unquote b)
+               (unquote c)
+               (unquote d))))
+
+(defrule define-one
+  ((name) (defn name () 1)))
+
+(define-one one)
+
+(defn main ()
+  (comment
+    (defn scratch (a b c d) a)
+    (defn))
+  (println (closure 1 2 3 4)
+           (four 1 2 3 4)
+           (three 1 2 3))
+  (println (four-keywords :a 1 :b 2 :c 3 :d 4))
+  (println (three-keywords :a 1 :b 2 :c 3))
+  (println (no-parameter)
+           (four-forms 1 2 3 4)
+           (one)))

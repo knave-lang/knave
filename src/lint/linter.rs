@@ -11,12 +11,11 @@ use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
 use super::test_only_exports::TestOnlyExports;
-use super::written_forms::WrittenForms;
+use super::written_source::WrittenSource;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{Program, RuleEntry};
 use crate::interpret::{ListNesting, StepBudget, Warnings};
-use crate::reader::Form;
 use crate::source::{SourceMap, Span};
 
 pub struct Linter<'p> {
@@ -73,7 +72,7 @@ impl<'p> Linter<'p> {
         let table = ModuleTable::new(self.program, self.sources, findings);
         for linted in modules {
             let written = self
-                .written_forms(&mut host, &linted)
+                .written_source(&mut host, &linted)
                 .map_err(|failure| rules.failure(failure, self.sources))?;
             let target = table
                 .target(&linted, written)
@@ -116,16 +115,16 @@ impl<'p> Linter<'p> {
         }
     }
 
-    fn written_forms(
+    fn written_source(
         &self,
         host: &mut RuleHost<'_>,
         linted: &LintedModule<'_>,
-    ) -> Result<Vec<Form>, Diagnostic> {
+    ) -> Result<WrittenSource, Diagnostic> {
         let readers = host.listed_names(RuleEntry::SourceRules, linted.span())?;
         if readers.is_empty() {
-            return Ok(Vec::new());
+            return Ok(WrittenSource::default());
         }
-        Ok(WrittenForms::of(linted.module(), self.sources))
+        Ok(WrittenSource::of(linted.module(), self.sources))
     }
 
     fn check_definition(
@@ -185,6 +184,7 @@ mod tests {
     use crate::interpret::StepBudget;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::linted_modules::LintedModules;
+    use crate::lint::prelude_lints::PreludeLints;
     use crate::lint::rule_host::RuleHost;
     use crate::lint::rule_program::RuleProgram;
     use crate::modules::{EmbeddedModules, PublicPrelude};
@@ -271,9 +271,10 @@ mod tests {
 
         fn prelude_warnings(programs: &[ExpandedSource]) -> String {
             let mut rules = RuleProgram::of_built_prelude();
+            let lints = PreludeLints::read();
             let rendered: BTreeSet<String> = programs
                 .iter()
-                .flat_map(|source| Self::rendered_prelude_warnings(source, &mut rules))
+                .flat_map(|source| Self::rendered_prelude_warnings(source, &mut rules, &lints))
                 .collect();
             rendered.into_iter().collect::<Vec<_>>().join("\n")
         }
@@ -281,12 +282,14 @@ mod tests {
         fn rendered_prelude_warnings(
             source: &ExpandedSource,
             rules: &mut RuleProgram,
+            lints: &PreludeLints,
         ) -> Vec<String> {
             let warnings = Self::lint_prelude(source, rules, StepBudget::DEFAULT_LIMIT);
             let renderer = DiagnosticRenderer::plain(source.sources());
             warnings
                 .in_source_order()
                 .into_iter()
+                .filter(|warning| !lints.allow(warning))
                 .map(|warning| renderer.render(warning))
                 .collect()
         }
@@ -387,7 +390,7 @@ mod tests {
         let source = LinterFixture::short_definition_and_long_chain();
         assert_eq!(
             source.warning_codes_within(LinterFixture::CHAIN_STEP_LIMIT),
-            vec!["L0801", "L0805"]
+            vec!["L0805", "L0801", "L0805"]
         );
     }
 

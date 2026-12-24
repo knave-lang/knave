@@ -1,11 +1,11 @@
 use std::cell::RefCell;
 #[cfg(test)]
 use std::path::PathBuf;
-#[cfg(test)]
-use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
+#[cfg(test)]
+use super::built_prelude::BuiltPrelude;
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
 #[cfg(test)]
@@ -64,8 +64,7 @@ impl RuleProgram {
     const SOURCE_RULES: &str = "tests/fixtures/lint/source_rules";
 
     pub fn of_built_prelude() -> Self {
-        static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
-        Self::new(SavedPrelude::rules(&SAVED).expect("the saved lint rules load"))
+        Self::new(BuiltPrelude::rules())
     }
 
     pub fn of_source_rules(name: &str) -> Self {

@@ -67,7 +67,7 @@ mod trial_face;
 mod trial_lint_levels;
 mod trial_lints;
 mod trial_program;
-mod written_forms;
+mod written_source;
 
 pub use file_role::FileRole;
 pub use linted_program::LintedProgram;
@@ -91,10 +91,14 @@ pub use trial_lint_levels::TrialLintLevels;
 pub use trial_lints::TrialLints;
 
 #[cfg(test)]
+mod built_prelude;
+#[cfg(test)]
 mod declaration_need;
 #[cfg(test)]
 mod expanded_source;
 #[cfg(test)]
 mod import_kind_table;
+#[cfg(test)]
+mod prelude_lints;
 #[cfg(test)]
 mod trial_lint_fixture;

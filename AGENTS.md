@@ -151,7 +151,7 @@ The exceptions are:
 - If a change adds or grows a corpus entry, build the compiler with `cargo build --profile local`.
 - Then time the entry's emission with `bash -c 'time cargo run --profile local --quiet -- emit <entry> > /dev/null'`.
 - If that emission takes more than one second, shrink the entry.
-- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES` and `MAXIMUM_TEST_LINES` are quality limits.
+- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES`, `MAXIMUM_TEST_LINES` and the limits of `LanguageRulesCensus` are quality limits.
 - You MAY move a quality limit to another file of `xtask/src/` at the same value.
 - NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
 - NEVER define a quality limit more than once. `cargo xtask prepush` and CI refuse the repeat, and no trailer accepts it.
@@ -253,7 +253,7 @@ cargo test <narrowest test>
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
-**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If either command fails, do what its message says for each item it names.
+**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
 **If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 

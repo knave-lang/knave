@@ -38,12 +38,14 @@ impl<'p> ModuleTable<'p> {
         }
     }
 
-    pub fn target(&self, linted: &LintedModule) -> Result<Option<RuleTarget>, Diagnostic> {
+    pub fn target(
+        &self,
+        linted: &LintedModule,
+        written: Vec<Form>,
+    ) -> Result<RuleTarget, Diagnostic> {
         let module = linted.module();
         let recorded = module.lint_facts.imports();
-        let Some(span) = module.first_form() else {
-            return Ok(None);
-        };
+        let span = linted.span();
         let definitions = self
             .findings
             .reach
@@ -57,13 +59,14 @@ impl<'p> ModuleTable<'p> {
             SpannedForms::list(imports, span),
             SpannedForms::list(NoteForms::of(module, span), span),
             SpannedForms::list(self.test_only_exports(module, span), span),
+            SpannedForms::list(written, span),
         ];
         let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
-        Ok(Some(RuleTarget::for_module(
+        Ok(RuleTarget::for_module(
             table,
             module.path.as_str().into(),
             span,
-        )))
+        ))
     }
 
     fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {

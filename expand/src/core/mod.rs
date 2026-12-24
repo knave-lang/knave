@@ -35,6 +35,7 @@ mod map_operation;
 mod member_owners;
 mod mismatch_help;
 mod module;
+mod module_exports;
 mod module_id;
 mod module_path;
 mod named_types;
@@ -129,6 +130,7 @@ pub use module::{
     RustTypeDeclaration, TraitAssociatedType, TraitMethod, TraitRelations, VariantDeclaration,
     VariantPayload,
 };
+use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;

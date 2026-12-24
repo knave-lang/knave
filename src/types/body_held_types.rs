@@ -139,11 +139,15 @@ mod tests {
         }
 
         fn record_wrap_calling(&mut self, store: Type) {
+            self.record_wrap(vec![Type::shared(Self::generic())], store);
+        }
+
+        fn record_wrap(&mut self, parameters: Vec<Type>, store: Type) {
             let value = Self::leaf(TypedLeaf::Global(Self::STORE), store);
             let scheme = Scheme {
                 lifetimes: Vec::new(),
                 params: Vec::new(),
-                body: Self::function(vec![Type::shared(Self::generic())]),
+                body: Self::function(parameters),
             };
             let definition = TypedDefinition {
                 binding: Self::WRAP,
@@ -215,5 +219,20 @@ mod tests {
                 .held
                 .call_holds(&callee, &fixture.variable, &fixture.unifier)
         );
+    }
+
+    #[test]
+    fn a_callee_that_only_takes_a_view_through_a_closure_holds_nothing_by_its_body() {
+        let mut fixture = HeldFixture::new();
+        let generic = HeldFixture::generic();
+        let store = HeldFixture::function(vec![HeldFixture::option(generic.clone())]);
+        let reader = HeldFixture::function(vec![Type::shared(generic)]);
+        let counted = Type::Generic(GenericId::new(1));
+        fixture.record_wrap(vec![counted, reader], store);
+        let reader = HeldFixture::function(vec![Type::shared(fixture.variable.clone())]);
+        let callee_type = HeldFixture::function(vec![Type::bool(), reader]);
+        let callee = HeldFixture::leaf(fixture.wrap(), callee_type);
+        let holds = (fixture.held).call_holds(&callee, &fixture.variable, &fixture.unifier);
+        assert!(!holds);
     }
 }

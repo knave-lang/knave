@@ -4,6 +4,8 @@
 
 (def rule-names (quote ()))
 
+(def source-rule-names (quote ()))
+
 (def test-functions (fn (notes) notes))
 
 (def kept-definition? (fn (name) true))
@@ -14,4 +16,4 @@
   (fn (rule table) (total table)))
 
 (export check-module check-rule kept-definition? rule-names
-        test-functions)
+        source-rule-names test-functions)

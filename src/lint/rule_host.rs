@@ -9,7 +9,7 @@ use super::rule_program::RuleProgram;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
-use crate::expand::{MacroCallLookup, RuleEntries, RuleGlobal};
+use crate::expand::{MacroCallLookup, RuleEntry, RuleGlobal};
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
     ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
@@ -46,16 +46,16 @@ impl<'h> RuleHost<'h> {
         self.warnings
     }
 
-    pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let names = self.global_value(self.rules.entries().names(), span)?;
-        ListedNames::of_entry(RuleEntries::NAMES, &names, span)
+    pub fn listed_names(&mut self, entry: RuleEntry, span: Span) -> Result<Vec<Form>, Diagnostic> {
+        let names = self.entry_value(entry, span)?;
+        ListedNames::of_entry(entry.name(), &names, span)
     }
 
     pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let tests = self.global_value(self.rules.entries().tests(), span)?;
+        let tests = self.entry_value(RuleEntry::Tests, span)?;
         let functions =
             Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
-        ListedNames::of_entry(RuleEntries::TESTS, &functions, span)
+        ListedNames::of_entry(RuleEntry::Tests.name(), &functions, span)
     }
 
     pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
@@ -84,10 +84,14 @@ impl<'h> RuleHost<'h> {
         let span = binder.span();
         let budget = StepBudget::full();
         budget.set_limit(step_limit);
-        let kept = self.global_value(self.rules.entries().kept(), span)?;
+        let kept = self.entry_value(RuleEntry::Kept, span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
         Ok(matches!(answer, Value::Bool(true)))
+    }
+
+    fn entry_value(&mut self, entry: RuleEntry, span: Span) -> Result<Value, Diagnostic> {
+        self.global_value(self.rules.entries().binding(entry), span)
     }
 
     fn evaluate(&mut self, binding: BindingId, span: Span) -> Result<Value, Diagnostic> {
@@ -203,6 +207,7 @@ mod tests {
     use super::{ProgramFacts, RuleHost};
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::expand::RuleEntry;
     use crate::interpret::{Host, NameComparison, SourceQueries, StepBudget, Warnings};
     use crate::lint::binding_symbols::BindingSymbols;
     use crate::lint::bound_names::BoundNames;
@@ -383,7 +388,7 @@ mod tests {
         let fixture = HostFixture::new();
         let names = fixture
             .host()
-            .rule_names(fixture.source.span_of(HostFixture::CALL))
+            .listed_names(RuleEntry::Names, fixture.source.span_of(HostFixture::CALL))
             .expect("the rule names evaluate");
         let written: Vec<String> = names.iter().map(Form::to_string).collect();
         assert_eq!(

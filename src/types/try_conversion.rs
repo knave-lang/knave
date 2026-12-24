@@ -158,6 +158,8 @@ impl<'a> TryConversion<'a> {
 mod tests {
     use super::TryConversion;
     use crate::core::PrimitiveType;
+    use crate::diagnostic::DiagnosticCode;
+    use crate::types::passing::PassingFixture;
     use crate::types::{ClosureKind, Type, TypeVar};
 
     #[test]
@@ -173,5 +175,20 @@ mod tests {
             Box::new(Type::Var(TypeVar::new(0))),
         );
         assert!(!TryConversion::could_unify(&payload, &error));
+    }
+
+    #[test]
+    fn an_error_enum_with_a_type_parameter_takes_no_conversion() {
+        let mut fixture = PassingFixture::of_source(
+            "(defenum (failure a) (described string) (caused a)) (defn main ())",
+        );
+        let failure = Type::Named(fixture.binding("failure"), vec![Type::bool()]);
+        let converted = fixture.try_conversion().conversion_variant(
+            &failure,
+            &PassingFixture::string(),
+            PassingFixture::span(),
+        );
+        let refusal = converted.err().expect("the enum takes a type parameter");
+        assert_eq!(refusal.code(), Some(&DiagnosticCode::TRY_NO_CONVERSION));
     }
 }

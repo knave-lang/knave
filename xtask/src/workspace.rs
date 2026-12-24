@@ -6,6 +6,11 @@ use serde_json::Value;
 use crate::cargo::Cargo;
 use crate::failure::TaskFailure;
 
+pub struct PackageDirectories {
+    pub sources: BTreeSet<PathBuf>,
+    pub tests: BTreeSet<PathBuf>,
+}
+
 pub struct CargoWorkspace {
     root: PathBuf,
     packages: Vec<MemberPackage>,
@@ -16,6 +21,7 @@ impl CargoWorkspace {
     const METADATA: [&'static str; 4] = ["metadata", "--format-version", "1", "--no-deps"];
     const MANIFEST_PATH_FLAG: &'static str = "--manifest-path";
     const MANIFEST: &'static str = "Cargo.toml";
+    const TESTS_DIRECTORY: &'static str = "tests";
     const TOOLING_PACKAGE: &'static str = env!("CARGO_PKG_NAME");
 
     pub fn read(root: &Path) -> Result<Self, TaskFailure> {
@@ -41,10 +47,22 @@ impl CargoWorkspace {
         self.directories_of(&self.packages)
     }
 
-    pub fn source_directories_with_tooling(&self) -> BTreeSet<PathBuf> {
-        let mut directories = self.source_directories();
-        directories.extend(self.directories_of(&self.tooling));
-        directories
+    pub fn directories_with_tooling(&self) -> PackageDirectories {
+        let mut sources = self.source_directories();
+        sources.extend(self.directories_of(&self.tooling));
+        PackageDirectories {
+            sources,
+            tests: self.test_directories(),
+        }
+    }
+
+    fn test_directories(&self) -> BTreeSet<PathBuf> {
+        self.packages
+            .iter()
+            .chain(&self.tooling)
+            .filter_map(|package| package.manifest.parent())
+            .map(|directory| self.root.join(directory).join(Self::TESTS_DIRECTORY))
+            .collect()
     }
 
     pub fn manifest_of(&self, package_name: &str) -> Option<PathBuf> {
@@ -297,11 +315,28 @@ mod tests {
     fn adds_the_tooling_sources_on_request() {
         let root = WorkspaceFixture::root();
         assert_eq!(
-            WorkspaceFixture::workspace().source_directories_with_tooling(),
+            WorkspaceFixture::workspace()
+                .directories_with_tooling()
+                .sources,
             BTreeSet::from([
                 root.join("src"),
                 root.join("syntax/src"),
                 root.join("xtask/src")
+            ])
+        );
+    }
+
+    #[test]
+    fn each_package_and_its_tooling_may_keep_a_tests_directory() {
+        let root = WorkspaceFixture::root();
+        assert_eq!(
+            WorkspaceFixture::workspace()
+                .directories_with_tooling()
+                .tests,
+            BTreeSet::from([
+                root.join("tests"),
+                root.join("syntax/tests"),
+                root.join("xtask/tests")
             ])
         );
     }

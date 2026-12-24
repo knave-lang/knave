@@ -172,4 +172,4 @@ The project owner chose option A on 2026-12-22 (decision rm-a098, option `slots-
 
 ## Rule
 
-[docs/language.md: Ownership](../docs/language.md#ownership)
+[docs/language/loans.md](../docs/language/loans.md) and [docs/language/parameter-modes.md](../docs/language/parameter-modes.md)

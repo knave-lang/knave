@@ -18,7 +18,7 @@ pub struct ProductionLineCensus;
 
 impl ProductionLineCensus {
     const TEST_FILE_LINES: usize = 0;
-    const MAXIMUM_PRODUCTION_LINES: usize = 500;
+    const MAXIMUM_PRODUCTION_LINES: usize = 300;
     pub const LIMIT: Limit = Limit {
         name: "production_lines",
         maximum: Self::MAXIMUM_PRODUCTION_LINES,
@@ -131,8 +131,8 @@ mod tests {
     }
 
     #[test]
-    fn the_production_line_limit_is_500() {
-        assert_eq!(ProductionLineCensus::LIMIT.maximum, 500);
+    fn the_production_line_limit_is_300() {
+        assert_eq!(ProductionLineCensus::LIMIT.maximum, 300);
     }
 
     #[test]

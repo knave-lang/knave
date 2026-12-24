@@ -46,6 +46,11 @@ impl NextReleaseTask {
 pub struct SetVersionTask {
     #[arg(help = "The version to write into the crate, such as 0.1.1")]
     version: String,
+    #[arg(
+        long,
+        help = "The checkout whose version to write [default: this workspace]"
+    )]
+    workspace: Option<PathBuf>,
 }
 
 impl SetVersionTask {
@@ -58,7 +63,8 @@ impl SetVersionTask {
 
     fn write(&self, root: &Path) -> Result<(), TaskFailure> {
         let version = ReleaseVersion::parse(&self.version)?;
-        CrateVersion::new(root).set(&version)
+        let workspace = self.workspace.as_deref().unwrap_or(root);
+        CrateVersion::new(workspace).set(&version)
     }
 }
 
@@ -90,7 +96,70 @@ impl ReleaseNotesTask {
 
 #[cfg(test)]
 mod tests {
-    use super::NextReleaseTask;
+    use std::fs;
+    use std::path::Path;
+
+    use super::{NextReleaseTask, SetVersionTask};
+    use crate::temporary_repository::TemporaryRepository;
+
+    struct SetVersionFixture;
+
+    impl SetVersionFixture {
+        const FILES: [(&'static str, &'static str, &'static str); 2] = [
+            (
+                "Cargo.toml",
+                include_str!("../../fixtures/release/manifest.toml"),
+                include_str!("../../fixtures/release/versioned-manifest.toml"),
+            ),
+            (
+                "Cargo.lock",
+                include_str!("../../fixtures/release/lock.toml"),
+                include_str!("../../fixtures/release/versioned-lock.toml"),
+            ),
+        ];
+
+        fn unversioned_checkout(name: &str) -> TemporaryRepository {
+            let checkout = TemporaryRepository::outside_git(name);
+            for (file, unversioned, _) in Self::FILES {
+                checkout.write(file, unversioned);
+            }
+            checkout
+        }
+
+        fn is_versioned(checkout: &Path) -> bool {
+            Self::FILES.iter().all(|(file, _, versioned)| {
+                fs::read_to_string(checkout.join(file)).is_ok_and(|text| text == *versioned)
+            })
+        }
+    }
+
+    #[test]
+    fn the_version_goes_into_the_named_workspace_alone() {
+        let root = SetVersionFixture::unversioned_checkout("set-version-root");
+        let named = SetVersionFixture::unversioned_checkout("set-version-named");
+        let task = SetVersionTask {
+            version: "0.1.1".to_string(),
+            workspace: Some(named.root().to_path_buf()),
+        };
+
+        assert!(task.write(root.root()).is_ok());
+
+        assert!(SetVersionFixture::is_versioned(named.root()));
+        assert!(!SetVersionFixture::is_versioned(root.root()));
+    }
+
+    #[test]
+    fn the_version_goes_into_this_workspace_when_none_is_named() {
+        let root = SetVersionFixture::unversioned_checkout("set-version-default");
+        let task = SetVersionTask {
+            version: "0.1.1".to_string(),
+            workspace: None,
+        };
+
+        assert!(task.write(root.root()).is_ok());
+
+        assert!(SetVersionFixture::is_versioned(root.root()));
+    }
 
     struct NextReleaseFixture;
 

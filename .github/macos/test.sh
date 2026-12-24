@@ -9,7 +9,7 @@ readonly FIXTURES=$HERE/fixtures
 readonly RETRY_CALL='gh workflow run macos-retry.yml --ref main -f run_id=7'
 readonly ISSUE_NUMBER=1100
 
-export GITHUB_STEP_SUMMARY=$scratch/summary STATUSES=$scratch/statuses RUNS=$scratch/runs.json
+export GITHUB_STEP_SUMMARY=$scratch/summary STATUSES=$scratch/statuses
 export GITHUB_RUN_ID=7 GITHUB_SHA=$COMMIT_UNDER_TEST ISSUE_TITLE='macOS checks'
 
 main() {
@@ -32,7 +32,6 @@ main() {
   a_scheduled_shortage_leaves_the_issue
   a_run_with_no_macos_job_is_an_error
   a_retry_waits_for_the_run_to_complete
-  a_release_needs_a_passing_run
   echo "every test of $HERE passed"
 }
 
@@ -162,14 +161,6 @@ a_retry_waits_for_the_run_to_complete() {
   [[ $(cat "$CALLS") == $'gh read status\ngh read status\ngh run rerun 7 --failed' ]] || fail "the calls were: $(cat "$CALLS")"
 }
 
-a_release_needs_a_passing_run() {
-  expect_refusal '[]' 'no run exists'
-  expect_refusal '[{"conclusion":"","status":"queued"}]' 'the newest run is queued'
-  expect_refusal '[{"conclusion":"failure","status":"completed"}]' 'the newest run ended with failure'
-  echo '[{"conclusion":"","status":"pending"},{"conclusion":"success","status":"completed"}]' > "$RUNS"
-  COMMIT=$COMMIT_UNDER_TEST bash "$HERE/require-passing-run.sh" || fail "a passing run was refused"
-}
-
 report() {
   : > "$GITHUB_STEP_SUMMARY"
   GITHUB_EVENT_NAME=$2 run_on_jobs "$1" "$3" report.sh
@@ -182,15 +173,6 @@ request_retry() {
 run_on_jobs() {
   : > "$CALLS"
   JOBS=$1 GITHUB_RUN_ATTEMPT=$2 bash "$HERE/$3"
-}
-
-expect_refusal() {
-  local runs=$1 reason=$2 message
-  echo "$runs" > "$RUNS"
-  if message=$(COMMIT=$COMMIT_UNDER_TEST bash "$HERE/require-passing-run.sh"); then
-    fail "a commit was accepted although $reason"
-  fi
-  [[ $message == *"$reason"*'gh workflow run macos.yml --ref main'* ]] || fail "the refusal reads: $message"
 }
 
 expect_summary() {

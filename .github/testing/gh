@@ -7,8 +7,10 @@ main() {
     *"/jobs?per_page=100"*) answer "$JOBS" "$@" ;;
     *"/issues "*) answer "$ISSUES" "$@" ;;
     *"/actions/runs/"*) next_status ;;
-    "run list --workflow macos.yml --commit $COMMIT_UNDER_TEST "*) cat "$RUNS" ;;
+    "run list --workflow macos.yml --commit "*) recorded "$RUNS/macos/$6.json" ;;
+    "run list --workflow CI --event push --commit "*) recorded "$RUNS/ci/$8.json" ;;
     "run list"*) refuse "$@" ;;
+    *"/pulls --jq"*) answer <(recorded "$PULLS/$(commit_of_path "$2").json") "$@" ;;
     "issue create"*) record "$@" && echo "https://github.com/$GITHUB_REPOSITORY/issues/$CREATED_ISSUE_NUMBER" ;;
     *) record "$@" ;;
   esac
@@ -21,6 +23,18 @@ refuse() {
 
 record() {
   echo "gh $*" >> "$CALLS"
+}
+
+recorded() {
+  if [[ -f $1 ]]; then
+    cat "$1"
+  else
+    echo '[]'
+  fi
+}
+
+commit_of_path() {
+  basename "$(dirname "$1")"
 }
 
 next_status() {

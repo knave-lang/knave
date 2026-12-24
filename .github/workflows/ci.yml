@@ -235,6 +235,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/dev-shell
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -245,7 +246,9 @@ jobs:
           path: target/coverage/shards
           merge-multiple: true
       - name: Check coverage
-        run: nix develop .#ci -c cargo xtask coverage gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: nix develop .#ci -c cargo xtask coverage gate --base "$BASE"
 
   test-build-cache:
     name: test build cache

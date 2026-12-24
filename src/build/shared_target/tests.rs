@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::program_records::ProgramRecords;
-use super::{ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
+use super::{ProgramName, ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
 use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
 use crate::language::Language;
@@ -265,11 +265,11 @@ impl SharedTargetFixture {
     }
 
     fn recorded_names(&self, target_name: &str) -> Vec<String> {
-        let program = format!("{}-{}", Self::PROFILE, target_name.replace('-', "_"));
+        let program = ProgramName::of(Self::PROFILE, target_name);
         ProgramRecords::under(&self.target())
             .newest_first()
             .iter()
-            .find(|record| record.program() == program)
+            .find(|record| *record.program() == program)
             .map(|record| record.output_names().iter().cloned().collect())
             .unwrap_or_default()
     }

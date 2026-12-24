@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use super::output_inventory::OutputInventory;
+use super::output_key::OutputKey;
 use super::profile_directory::ProfileDirectory;
+use super::program_name::ProgramName;
 use super::program_record::ProgramRecord;
 use super::program_records::ProgramRecords;
 
@@ -10,10 +12,10 @@ pub struct OutputSweep {
     inventory: OutputInventory,
     records: ProgramRecords,
     maximum_bytes: u64,
-    kept: BTreeSet<String>,
+    kept: BTreeSet<OutputKey>,
     kept_bytes: u64,
-    dropped: BTreeSet<String>,
-    settled_abandoned: BTreeSet<String>,
+    dropped: BTreeSet<OutputKey>,
+    settled_abandoned: BTreeSet<ProgramName>,
     is_full: bool,
 }
 
@@ -33,7 +35,7 @@ impl OutputSweep {
         }
     }
 
-    pub fn run_keeping(mut self, program: &str) {
+    pub fn run_keeping(mut self, program: &ProgramName) {
         self.keep(self.young_temporaries());
         let (next, others): (Vec<_>, Vec<_>) = self
             .records
@@ -84,7 +86,7 @@ impl OutputSweep {
                 .any(|group| !group.is_older_than(Self::UNRECORDED_OUTPUT_AGE))
     }
 
-    fn young_temporaries(&self) -> BTreeSet<String> {
+    fn young_temporaries(&self) -> BTreeSet<OutputKey> {
         self.inventory
             .temporary_keys_younger_than(Self::UNRECORDED_OUTPUT_AGE)
     }
@@ -113,30 +115,30 @@ impl OutputSweep {
             self.drop_record(record, dependencies);
         } else {
             self.keep(dependencies);
-            self.settled_abandoned.insert(record.program().to_string());
+            self.settled_abandoned.insert(record.program().clone());
         }
     }
 
-    fn used_keys(&self, record: &ProgramRecord) -> BTreeSet<String> {
+    fn used_keys(&self, record: &ProgramRecord) -> BTreeSet<OutputKey> {
         let mut keys = self.inventory.dependency_keys(record);
         keys.extend(self.inventory.program_keys(record));
         keys
     }
 
-    fn fits(&self, keys: &BTreeSet<String>) -> bool {
+    fn fits(&self, keys: &BTreeSet<OutputKey>) -> bool {
         !self.is_full && self.kept_bytes + self.added_bytes(keys) <= self.maximum_bytes
     }
 
-    fn keep(&mut self, keys: BTreeSet<String>) {
+    fn keep(&mut self, keys: BTreeSet<OutputKey>) {
         self.kept_bytes += self.added_bytes(&keys);
         self.kept.extend(keys);
     }
 
-    fn added_bytes(&self, keys: &BTreeSet<String>) -> u64 {
+    fn added_bytes(&self, keys: &BTreeSet<OutputKey>) -> u64 {
         self.inventory.bytes(keys.difference(&self.kept))
     }
 
-    fn drop_record(&mut self, record: &ProgramRecord, keys: BTreeSet<String>) {
+    fn drop_record(&mut self, record: &ProgramRecord, keys: BTreeSet<OutputKey>) {
         self.dropped.extend(keys);
         self.records.remove(record);
     }

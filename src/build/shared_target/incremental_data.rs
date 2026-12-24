@@ -53,10 +53,10 @@ impl IncrementalData {
             .find_map(|file| Some(file.file_stem()?.to_str()?.to_string()))
     }
 
-    pub fn programs(&self, profile: &str) -> Vec<String> {
+    pub fn programs(&self, profile: &str) -> Vec<ProgramName> {
         if profile == BuildPlan::DEBUG_DIRECTORY {
             return Vec::new();
         }
-        ProgramName::all_that_wrote(profile, &self.crate_name().to_string())
+        ProgramName::all_that_wrote(profile, self.crate_name())
     }
 }

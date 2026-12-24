@@ -6,6 +6,7 @@ use std::process;
 use std::time::SystemTime;
 
 use super::directory_entries::DirectoryEntries;
+use super::program_name::ProgramName;
 use super::program_record::ProgramRecord;
 use super::shared_path::SharedPath;
 use super::sweep_mark::SweepMark;
@@ -30,10 +31,10 @@ impl ProgramRecords {
         SweepMark::in_folder(&self.folder)
     }
 
-    pub fn record_of(&self, program: &str, directory: &Path) -> ProgramRecord {
+    pub fn record_of(&self, program: &ProgramName, directory: &Path) -> ProgramRecord {
         self.read(program).unwrap_or_else(|| {
             let directory = path::absolute(directory).unwrap_or_else(|_| directory.to_path_buf());
-            ProgramRecord::new(program.to_string(), directory, BTreeSet::new())
+            ProgramRecord::new(program.clone(), directory, BTreeSet::new())
         })
     }
 
@@ -41,17 +42,17 @@ impl ProgramRecords {
         let mut files: Vec<(SystemTime, String)> = DirectoryEntries::of(&self.folder)
             .iter()
             .filter_map(|path| Some((SharedPath::modified(path)?, SharedPath::name_of(path))))
-            .filter(|(_, program)| !program.starts_with(Self::UNFINISHED_PREFIX))
+            .filter(|(_, file_name)| !file_name.starts_with(Self::UNFINISHED_PREFIX))
             .collect();
         files.sort_unstable_by(|left, right| right.cmp(left));
         files
             .iter()
-            .filter_map(|(_, program)| self.read(program))
+            .filter_map(|(_, file_name)| self.read(&ProgramName::parse(file_name)?))
             .collect()
     }
 
     pub fn time_of(&self, record: &ProgramRecord) -> Option<SystemTime> {
-        SharedPath::modified(&self.folder.join(record.program()))
+        SharedPath::modified(&self.file_of(record.program()))
     }
 
     pub fn save(&self, record: &ProgramRecord) -> io::Result<()> {
@@ -63,21 +64,25 @@ impl ProgramRecords {
             record.program()
         ));
         fs::write(&unfinished, Self::render(record))?;
-        fs::rename(unfinished, self.folder.join(record.program()))
+        fs::rename(unfinished, self.file_of(record.program()))
     }
 
     pub fn remove(&self, record: &ProgramRecord) {
-        fs::remove_file(self.folder.join(record.program())).ok();
+        fs::remove_file(self.file_of(record.program())).ok();
     }
 
-    fn read(&self, program: &str) -> Option<ProgramRecord> {
-        let text = fs::read_to_string(self.folder.join(program)).ok()?;
+    fn read(&self, program: &ProgramName) -> Option<ProgramRecord> {
+        let text = fs::read_to_string(self.file_of(program)).ok()?;
         let (names, directory) = text.split_once('\n')?;
         Some(ProgramRecord::new(
-            program.to_string(),
+            program.clone(),
             PathBuf::from(directory),
             names.split_whitespace().map(str::to_string).collect(),
         ))
+    }
+
+    fn file_of(&self, program: &ProgramName) -> PathBuf {
+        self.folder.join(program.to_string())
     }
 
     fn render(record: &ProgramRecord) -> String {

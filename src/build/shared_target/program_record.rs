@@ -1,16 +1,17 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use super::program_name::ProgramName;
 use crate::build::crate_lock::CrateLock;
 
 pub struct ProgramRecord {
-    program: String,
+    program: ProgramName,
     directory: PathBuf,
     output_names: BTreeSet<String>,
 }
 
 impl ProgramRecord {
-    pub fn new(program: String, directory: PathBuf, output_names: BTreeSet<String>) -> Self {
+    pub fn new(program: ProgramName, directory: PathBuf, output_names: BTreeSet<String>) -> Self {
         Self {
             program,
             directory,
@@ -18,7 +19,7 @@ impl ProgramRecord {
         }
     }
 
-    pub fn program(&self) -> &str {
+    pub fn program(&self) -> &ProgramName {
         &self.program
     }
 

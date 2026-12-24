@@ -5,6 +5,7 @@ use std::time::SystemTime;
 
 use super::last_change::LastChange;
 use super::profile_directory::ProfileDirectory;
+use super::program_name::ProgramName;
 use super::shared_path::SharedPath;
 
 pub struct SweepMark {
@@ -20,7 +21,7 @@ impl SweepMark {
         }
     }
 
-    pub fn covers(&self, profiles: &[ProfileDirectory], abandoned: &BTreeSet<String>) -> bool {
+    pub fn covers(&self, profiles: &[ProfileDirectory], abandoned: &BTreeSet<ProgramName>) -> bool {
         self.written().is_some_and(|written| {
             self.names_all(abandoned)
                 && profiles
@@ -30,8 +31,8 @@ impl SweepMark {
         })
     }
 
-    pub fn write(&self, abandoned: &BTreeSet<String>) {
-        let names: Vec<&str> = abandoned.iter().map(String::as_str).collect();
+    pub fn write(&self, abandoned: &BTreeSet<ProgramName>) {
+        let names: Vec<String> = abandoned.iter().map(ProgramName::to_string).collect();
         fs::write(&self.file, names.join("\n")).ok();
     }
 
@@ -39,11 +40,9 @@ impl SweepMark {
         SharedPath::modified(&self.file)
     }
 
-    fn names_all(&self, programs: &BTreeSet<String>) -> bool {
+    fn names_all(&self, programs: &BTreeSet<ProgramName>) -> bool {
         let text = fs::read_to_string(&self.file).unwrap_or_default();
-        let named: BTreeSet<&str> = text.lines().collect();
-        programs
-            .iter()
-            .all(|program| named.contains(program.as_str()))
+        let named: BTreeSet<ProgramName> = text.lines().filter_map(ProgramName::parse).collect();
+        programs.is_subset(&named)
     }
 }

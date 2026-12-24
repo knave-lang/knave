@@ -9,6 +9,7 @@ mod incremental_data;
 mod last_change;
 mod output_group;
 mod output_inventory;
+mod output_key;
 mod output_name;
 mod output_sweep;
 mod profile_directory;
@@ -91,7 +92,7 @@ impl SharedTarget {
         let build_start = self.records().time_of(record);
         let program_compile = ProgramCompile::new(record.program(), build_start);
         let mut profiles = ProfileDirectory::under(&self.root);
-        profiles.retain(|profile| profile.name() == ProgramName::profile_of(record.program()));
+        profiles.retain(|profile| profile.name() == record.program().profile());
         let mut names =
             UsedUnits::new(reported, record.output_names(), program_compile).names_in(&profiles);
         let data = UsedIncrementalData::new(&reported.path_packages, &names).names_in(&profiles);
@@ -115,12 +116,12 @@ impl SharedTarget {
             .run_keeping(&ProgramName::of(profile, target_name));
     }
 
-    fn abandoned_programs(records: &ProgramRecords) -> BTreeSet<String> {
+    fn abandoned_programs(records: &ProgramRecords) -> BTreeSet<ProgramName> {
         records
             .newest_first()
             .iter()
             .filter(|record| record.is_abandoned())
-            .map(|record| record.program().to_string())
+            .map(|record| record.program().clone())
             .collect()
     }
 

@@ -7,14 +7,15 @@ use super::output_name::OutputName;
 use super::profile_directory::ProfileDirectory;
 use super::program_name::ProgramName;
 use super::shared_path::SharedPath;
+use crate::build::target_crate_name::TargetCrateName;
 
 pub struct ProgramCompile<'c> {
-    program: &'c str,
+    program: &'c ProgramName,
     build_start: Option<SystemTime>,
 }
 
 impl<'c> ProgramCompile<'c> {
-    pub fn new(program: &'c str, build_start: Option<SystemTime>) -> Self {
+    pub fn new(program: &'c ProgramName, build_start: Option<SystemTime>) -> Self {
         Self {
             program,
             build_start,
@@ -47,9 +48,8 @@ impl<'c> ProgramCompile<'c> {
             .map(|file| SharedPath::name_of(file))
             .filter_map(|file| {
                 let name = OutputName::parse(&file)?;
-                ProgramName::all_that_wrote(&profile_name, name.stem())
-                    .iter()
-                    .any(|program| program == self.program)
+                ProgramName::all_that_wrote(&profile_name, TargetCrateName::of(name.stem()))
+                    .contains(self.program)
                     .then(|| name.unit().to_string())
             })
             .collect()

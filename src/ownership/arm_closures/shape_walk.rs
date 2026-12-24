@@ -1,5 +1,3 @@
-use rustc_hash::FxHashMap;
-
 use super::arm_conflict::ArmConflict;
 use super::arm_shapes::ArmShapes;
 use super::called_shapes::CalledShapes;
@@ -7,13 +5,14 @@ use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
 use super::holder_shapes::HolderShapes;
+use super::lambda_results::LambdaResults;
+use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::lambda_address::LambdaAddress;
 use crate::types::{
-    FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WholeWrite,
+    AssignmentPath, FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 
 pub struct ShapeWalk<'p, 'd> {
@@ -21,8 +20,9 @@ pub struct ShapeWalk<'p, 'd> {
     parameters: &'d ParameterShapes<'p>,
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
-    locals: FxHashMap<BindingId, ClosureShape<'p>>,
-    lambda_results: FxHashMap<LambdaAddress, ClosureShape<'p>>,
+    locals: LocalShapes<'p>,
+    entered: Vec<&'p [TypedBinder]>,
+    lambda_results: LambdaResults<'p>,
     conflicts: Vec<ArmConflict<'p>>,
 }
 
@@ -37,31 +37,42 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             parameters,
             called,
             holders: HolderShapes::new(program),
-            locals: FxHashMap::default(),
-            lambda_results: FxHashMap::default(),
+            locals: LocalShapes::default(),
+            entered: Vec::new(),
+            lambda_results: LambdaResults::default(),
             conflicts: Vec::new(),
         }
     }
 
     pub fn conflicts_in(mut self, definition: &'p TypedDefinition) -> Vec<ArmConflict<'p>> {
+        self.definition(definition);
+        while self.locals.take_growth() {
+            self.conflicts.clear();
+            self.definition(definition);
+        }
+        self.conflicts
+    }
+
+    fn definition(&mut self, definition: &'p TypedDefinition) {
         match &definition.value.kind {
             TypedExprKind::Fn(lambda) => {
                 for parameter in &lambda.params {
-                    self.bind(parameter, self.parameters.of_definition(parameter));
+                    self.locals
+                        .bind(parameter, self.parameters.of_definition(parameter));
                 }
-                self.block(&lambda.body);
+                self.enter(lambda);
             }
             _ => {
                 self.expr(&definition.value);
             }
         }
-        self.conflicts
     }
 
-    fn bind(&mut self, binder: &TypedBinder, shape: ClosureShape<'p>) {
-        if shape.is_known() {
-            self.locals.insert(binder.binding, shape);
-        }
+    fn enter(&mut self, lambda: &'p TypedLambda) -> ClosureShape<'p> {
+        self.entered.push(&lambda.params);
+        let result = self.block(&lambda.body);
+        self.entered.pop();
+        result
     }
 
     fn block(&mut self, block: &'p TypedBlock) -> ClosureShape<'p> {
@@ -69,7 +80,8 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         for item in &block.items {
             last = self.expr(item.expr());
             if let TypedBodyItem::Let(binder, _) = item {
-                self.bind(binder, std::mem::replace(&mut last, ClosureShape::Unknown));
+                self.locals
+                    .bind(binder, std::mem::replace(&mut last, ClosureShape::Unknown));
             }
         }
         last
@@ -99,6 +111,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
                 HolderShapes::part_of_type(&value.ty, &expr.ty, &tried)
             }
             TypedExprKind::Assign(assignment) => self.assignment(assignment),
+            TypedExprKind::Recur(arguments) => self.recur(arguments),
             _ => self.children(expr),
         }
     }
@@ -109,10 +122,27 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             self.expr(&key.value);
         }
         let assigned = self.expr(&assignment.value().value);
-        if let Some(local) = WholeWrite::of(assignment).and_then(|write| write.local()) {
-            self.locals.entry(local).or_insert(assigned);
+        if assignment.path == AssignmentPath::Whole
+            && let Some((local, shape)) = self.holders.written(&assignment.place().value, assigned)
+        {
+            self.locals.assign(local, &shape);
         }
         ClosureShape::Unknown
+    }
+
+    fn recur(&mut self, arguments: &'p [TypedArgument]) -> ClosureShape<'p> {
+        let passed = self.passed(arguments);
+        let parameters = self.entered.last().copied().unwrap_or_default();
+        for (parameter, shape) in parameters.iter().zip(&passed) {
+            self.locals.assign(parameter.binding, shape);
+        }
+        ClosureShape::Unknown
+    }
+
+    fn passed(&mut self, arguments: &'p [TypedArgument]) -> Vec<ClosureShape<'p>> {
+        (arguments.iter())
+            .map(|argument| self.expr(&argument.value))
+            .collect()
     }
 
     fn children(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {
@@ -124,9 +154,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
 
     fn leaf(&self, leaf: &TypedLeaf, ty: &Type) -> ClosureShape<'p> {
         match leaf {
-            TypedLeaf::Local(local) => {
-                (self.locals.get(local).cloned()).unwrap_or(ClosureShape::Unknown)
-            }
+            TypedLeaf::Local(local) => self.locals.of(*local),
             TypedLeaf::Global(_) | TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {
                 ClosureShape::Function(ClosureIdentity::PlainFunction)
             }
@@ -136,13 +164,11 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
 
     fn literal(&mut self, expr: &'p TypedExpr, lambda: &'p TypedLambda) -> ClosureShape<'p> {
         for parameter in &lambda.params {
-            self.bind(parameter, self.parameters.of_closure(parameter));
+            self.locals
+                .bind(parameter, self.parameters.of_closure(parameter));
         }
-        let result = self.block(&lambda.body);
-        if result.is_known() {
-            self.lambda_results
-                .insert(LambdaAddress::of(lambda), result);
-        }
+        let result = self.enter(lambda);
+        self.lambda_results.record(lambda, result);
         ClosureShape::Function(ClosureIdentity::Literal(expr))
     }
 
@@ -152,30 +178,23 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         callee: &'p TypedExpr,
         arguments: &'p [TypedArgument],
     ) -> ClosureShape<'p> {
-        let passed: Vec<ClosureShape<'p>> = (arguments.iter())
-            .map(|argument| self.expr(&argument.value))
-            .collect();
+        let passed = self.passed(arguments);
         if let TypedExprKind::Fn(entered) = &callee.kind {
             for (parameter, shape) in entered.params.iter().zip(passed) {
-                self.bind(parameter, shape);
+                self.locals.bind(parameter, shape);
             }
-            return self.block(&entered.body);
+            return self.enter(entered);
         }
         let called = self.expr(callee);
         if !call.ty.holds_function() {
             return ClosureShape::Unknown;
         }
         match called {
-            ClosureShape::Function(ClosureIdentity::Literal(literal)) => self.result_of(literal),
+            ClosureShape::Function(ClosureIdentity::Literal(literal)) => {
+                self.lambda_results.of(literal)
+            }
             _ => self.called.result_of(callee, &passed),
         }
-    }
-
-    fn result_of(&self, literal: &TypedExpr) -> ClosureShape<'p> {
-        (literal.lambda_value())
-            .and_then(|lambda| self.lambda_results.get(&LambdaAddress::of(lambda)))
-            .cloned()
-            .unwrap_or(ClosureShape::Unknown)
     }
 
     fn control(&mut self, expr: &'p TypedExpr, control: &'p TypedControl) -> ClosureShape<'p> {
@@ -212,7 +231,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
 
     fn bind_pattern(&mut self, pattern: &TypedPattern, value: &ClosureShape<'p>) {
         let (parts, declared) = match &pattern.kind {
-            TypedPatternKind::Bind(binder) => return self.bind(binder, value.clone()),
+            TypedPatternKind::Bind(binder) => return self.locals.bind(binder, value.clone()),
             TypedPatternKind::Variant(variant, parts) => {
                 (parts, DeclaredShapes::of_variant(self.program, *variant))
             }

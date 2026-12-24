@@ -1,0 +1,88 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_taken_out_of_a_local_set_later.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:13:20
+   |
+13 |          (println ((if flag chosen (fn () (+ year round))))))
+   |                    ^^^^^^^^^------^----------------------^
+   |                    |        |      |
+   |                    |        |      this closure captures `year`
+   |                    |        this closure captures `year`
+   |                    one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:26:18
+   |
+26 |        (println ((match year (2019 chosen) (_ this-year)))))
+   |                  ^^^^^^^^^^^^^^^^^^------^^^^^---------^^
+   |                  |                 |          |
+   |                  |                 |          this is a plain function
+   |                  |                 this closure captures `year`
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:39:18
+   |
+39 |        (println ((if flag chosen (fn () (+ year round))))))
+   |                  ^^^^^^^^^------^----------------------^
+   |                  |        |      |
+   |                  |        |      this closure captures `year`
+   |                  |        this is a plain function
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:53:16
+   |
+53 |      (println ((if flag chosen (fn () year)))))
+   |                ^^^^^^^^^------^------------^
+   |                |        |      |
+   |                |        |      this closure captures `year`
+   |                |        this is a plain function
+   |                one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:62:16
+   |
+62 |      (println ((if flag chosen (fn () year)))))
+   |                ^^^^^^^^^------^------------^
+   |                |        |      |
+   |                |        |      this closure captures `year`
+   |                |        this is a plain function
+   |                one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_local_set_later.knv:70:18
+   |
+70 |        (println ((if flag chosen (fn () (+ year round))))))
+   |                  ^^^^^^^^^------^----------------------^
+   |                  |        |      |
+   |                  |        |      this closure captures `year`
+   |                  |        this is a plain function
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

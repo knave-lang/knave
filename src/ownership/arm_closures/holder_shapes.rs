@@ -1,7 +1,7 @@
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
 use crate::core::{BindingId, FieldLabel, FieldSpelling};
-use crate::types::{Type, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
 
 pub struct HolderShapes<'p> {
     program: &'p TypedProgram,
@@ -67,6 +67,37 @@ impl<'p> HolderShapes<'p> {
                 Some(DeclaredShapes::of_struct(self.program, owner)?.slot_of(shape, position))
             })
             .unwrap_or(ClosureShape::Unknown)
+    }
+
+    pub fn written(
+        &self,
+        place: &TypedExpr,
+        shape: ClosureShape<'p>,
+    ) -> Option<(BindingId, ClosureShape<'p>)> {
+        match &place.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some((*local, shape)),
+            TypedExprKind::Struct(TypedStructExpr::Field(holder, label)) => {
+                self.written(holder, self.around(&holder.ty, label, shape))
+            }
+            _ => None,
+        }
+    }
+
+    fn around(
+        &self,
+        holder: &Type,
+        label: &FieldLabel,
+        part: ClosureShape<'p>,
+    ) -> ClosureShape<'p> {
+        let Type::Named(owner, arguments) = holder.referent() else {
+            return ClosureShape::Unknown;
+        };
+        let FieldSpelling::Pair(position) = label.spelling else {
+            return self.new_struct(*owner, vec![(label, part)]);
+        };
+        let mut parts = vec![ClosureShape::Unknown; arguments.len()];
+        parts[position.index()] = part;
+        ClosureShape::holder(*owner, parts)
     }
 
     pub fn part_of_type(holder: &Type, part: &Type, shape: &ClosureShape<'p>) -> ClosureShape<'p> {

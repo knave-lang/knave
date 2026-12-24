@@ -2,14 +2,14 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::bounds::ImplBoundSeeds;
-use super::check_round::RoundGrowth;
-use super::settled_read::SettledRead;
-use super::typed::CheckWork;
 use crate::source::Span;
+use crate::types::bounds::ImplBoundSeeds;
+use crate::types::check_round::RoundGrowth;
+use crate::types::settled_read::SettledRead;
+use crate::types::typed::CheckWork;
 
 #[derive(Default)]
-pub(super) struct RoundFacts {
+pub(in crate::types) struct RoundFacts {
     vector_bases: FxHashSet<Span>,
     seeds: ImplBoundSeeds,
     checking: CheckWork,
@@ -18,27 +18,27 @@ pub(super) struct RoundFacts {
 }
 
 impl RoundFacts {
-    pub(super) fn vector_bases(&self) -> &FxHashSet<Span> {
+    pub(in crate::types) fn vector_bases(&self) -> &FxHashSet<Span> {
         &self.vector_bases
     }
 
-    pub(super) fn seeds(&self) -> &ImplBoundSeeds {
+    pub(in crate::types) fn seeds(&self) -> &ImplBoundSeeds {
         &self.seeds
     }
 
-    pub(super) fn shared_fields(&self) -> &FxHashSet<Rc<str>> {
+    pub(in crate::types) fn shared_fields(&self) -> &FxHashSet<Rc<str>> {
         &self.shared_fields
     }
 
-    pub(super) fn settled_reads(&self) -> &Rc<FxHashMap<Span, SettledRead>> {
+    pub(in crate::types) fn settled_reads(&self) -> &Rc<FxHashMap<Span, SettledRead>> {
         &self.settled_reads
     }
 
-    pub(super) fn checking(&self) -> CheckWork {
+    pub(in crate::types) fn checking(&self) -> CheckWork {
         self.checking
     }
 
-    pub(super) fn grow(&mut self, growth: RoundGrowth, checking: CheckWork) {
+    pub(in crate::types) fn grow(&mut self, growth: RoundGrowth, checking: CheckWork) {
         self.checking = checking;
         match growth {
             RoundGrowth::ImplBounds(seeds) => {

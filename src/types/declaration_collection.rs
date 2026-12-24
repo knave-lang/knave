@@ -13,7 +13,7 @@ use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
-use super::round_facts::RoundFacts;
+use super::runs::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;

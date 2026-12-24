@@ -11,9 +11,10 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
-    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
+    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
+    LiteralDefaults, MainResult, ParameterBorrows, Pinning, RunRules, SingleInstantiations, Type,
+    TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -31,16 +32,9 @@ impl ProgramChecker {
         program: &Program,
         printer: BindingId,
     ) -> Result<Vec<FormResult>, Diagnostics> {
-        let typed = TypeChecker::check::<DroppedInlineSchemes>(
-            program,
-            &DefinitionGraph::of(program),
-            &FxHashSet::default(),
-            &InferredCopies::default(),
-            &FxHashMap::default(),
-            LiteralDefaults::default(),
-            false,
-        )
-        .map_err(Self::errors_only)?;
+        let typed = CheckRun::new(program, &DefinitionGraph::of(program), RunRules::default())
+            .check::<DroppedInlineSchemes>()
+            .map_err(Self::errors_only)?;
         Ok(FormResults::of(&typed, printer))
     }
 
@@ -252,15 +246,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         pins: &FxHashMap<BindingId, Type>,
         defaulting: DefaultingRule,
     ) -> Result<TypedProgram, Diagnostics> {
-        TypeChecker::check::<Gate::Schemes>(
-            self.program,
-            &self.graph,
-            &self.blocked,
-            &self.inferred_copies,
-            pins,
-            defaulting.literal_defaults,
-            defaulting.default_literal_parameters,
-        )
+        let rules = RunRules {
+            changed_structs: self.blocked.clone(),
+            inferred_copies: self.inferred_copies.clone(),
+            pins: pins.clone(),
+            literal_defaults: defaulting.literal_defaults,
+            default_literal_parameters: defaulting.default_literal_parameters,
+        };
+        CheckRun::new(self.program, &self.graph, rules).check::<Gate::Schemes>()
     }
 
     fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {

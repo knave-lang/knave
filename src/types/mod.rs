@@ -238,7 +238,6 @@ mod read_settlements;
 mod reader_shape;
 mod rebuilt_type;
 mod receiver_kind;
-mod receiver_scheme;
 mod recorded_closures;
 mod recur_target;
 mod recursive_try_warning;

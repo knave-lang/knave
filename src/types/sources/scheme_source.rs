@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::receiver_scheme::ReceiverScheme;
 use super::{
     BindingSource, DeclarationSource, DeferralSource, FactSource, GenericSource, RecordSource,
     ReportSource, SubstitutionSource,
@@ -26,7 +27,6 @@ use crate::types::obligations::{
 };
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
-use crate::types::receiver_scheme::ReceiverScheme;
 use crate::types::result_reopening::ResultReopening;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;

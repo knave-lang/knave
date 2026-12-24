@@ -4,6 +4,7 @@ mod deferral_source;
 mod fact_source;
 mod form_context;
 mod generic_source;
+mod receiver_scheme;
 mod record_source;
 mod report_source;
 mod scheme_source;

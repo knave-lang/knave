@@ -1,5 +1,5 @@
-use super::ty::{Scheme, Type};
 use crate::core::BindingId;
+use crate::types::ty::{Scheme, Type};
 
 pub(super) struct ReceiverScheme<'s> {
     scheme: &'s Scheme,

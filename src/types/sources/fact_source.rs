@@ -25,6 +25,7 @@ use crate::types::pasted_type::PastedType;
 use crate::types::place_types::PlaceTypes;
 use crate::types::string_views::StringViews;
 use crate::types::ty::{Type, TypeVar};
+use crate::types::type_arities::TypeArities;
 use crate::types::type_paster::TypePaster;
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::Unifier;
@@ -32,6 +33,7 @@ use crate::types::unifier::Unifier;
 pub(in crate::types) trait FactSource {
     fn collected(&self) -> &CollectedFacts;
     fn literals_beside_unifier(&mut self) -> (&mut LiteralState, &Unifier);
+    fn arities_beside_unifier(&mut self) -> (&TypeArities, &mut Unifier);
     fn passing_tables(&self) -> PassingTables<'_>;
     fn passing_facts(&self) -> PassingFacts<'_>;
     fn place_types(&self) -> PlaceTypes<'_>;
@@ -98,10 +100,10 @@ impl<C: FactSource> ProgramRustTypeLookups for C {
     }
 }
 
-impl<C: FactSource + SubstitutionSource> TypeArguments for C {
+impl<C: FactSource> TypeArguments for C {
     fn fresh_arguments(&mut self, owner: BindingId) -> Vec<Type> {
-        let arity = self.collected().type_arities.arity(owner);
-        (0..arity).map(|_| self.unifier_mut().fresh()).collect()
+        let (arities, unifier) = self.arities_beside_unifier();
+        arities.fresh_arguments(owner, unifier)
     }
 }
 
@@ -152,7 +154,7 @@ impl<C: FactSource> PlaceReads for C {
 
 impl<C: FactSource + SubstitutionSource> FieldMoves for C {
     fn moved_base(&mut self, base: TypedExpr) -> TypedExpr {
-        if !OwnedFieldRead::of(&base, self.unifier()) {
+        if !FieldRead::new(&base, self.unifier()).is_owned() {
             return base;
         }
         let copy_rules = self.passing_tables().copy_rules();
@@ -207,14 +209,21 @@ impl<C: FactSource + BindingSource + DeclarationSource + SubstitutionSource>
     }
 }
 
-struct OwnedFieldRead;
+struct FieldRead<'a> {
+    base: &'a TypedExpr,
+    unifier: &'a Unifier,
+}
 
-impl OwnedFieldRead {
-    fn of(base: &TypedExpr, unifier: &Unifier) -> bool {
-        base.field_place().is_some_and(|place| {
+impl<'a> FieldRead<'a> {
+    fn new(base: &'a TypedExpr, unifier: &'a Unifier) -> Self {
+        Self { base, unifier }
+    }
+
+    fn is_owned(&self) -> bool {
+        self.base.field_place().is_some_and(|place| {
             place.reads_field()
                 && !matches!(
-                    unifier.shallow(place.root_type),
+                    self.unifier.shallow(place.root_type),
                     Type::Ref(..) | Type::Mut(..)
                 )
         })

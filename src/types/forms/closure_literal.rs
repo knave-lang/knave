@@ -1,5 +1,3 @@
-use crate::types::function_shape::FunctionShape;
-use crate::types::sources::FormContext;
 use std::rc::Rc;
 
 use super::{
@@ -13,10 +11,12 @@ use crate::source::Span;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
+use crate::types::function_shape::FunctionShape;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
+use crate::types::sources::FormContext;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
 use crate::types::{ClosureFacts, ClosureKind};
@@ -233,7 +233,6 @@ impl<C: FormContext> ClosureArguments for C {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::{TypedProgram, TypedSource};
     use std::rc::Rc;
 
     use super::ClosureLiteral;
@@ -260,6 +259,7 @@ mod tests {
     use crate::types::typed::{
         TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda,
     };
+    use crate::types::{TypedProgram, TypedSource};
 
     struct Fit {
         expected: Type,

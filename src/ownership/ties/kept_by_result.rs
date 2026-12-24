@@ -1,13 +1,17 @@
 use crate::core::BindingId;
+use crate::types::TemplateTies;
 
 pub enum KeptByResult {
-    Arguments(Vec<usize>),
+    Arguments(TemplateTies),
     ResultsOf(Vec<BindingId>),
 }
 
 impl KeptByResult {
-    pub fn includes_argument(&self, position: usize) -> bool {
-        matches!(self, Self::Arguments(positions) if positions.contains(&position))
+    pub fn argument_ties(&self) -> Option<&TemplateTies> {
+        match self {
+            Self::Arguments(ties) => Some(ties),
+            Self::ResultsOf(_) => None,
+        }
     }
 
     pub fn traced_closures(&self) -> &[BindingId] {

@@ -40,7 +40,16 @@ When the function's own result type can hold a closure, the call's result keeps 
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 
-This rule does not apply to a function that another call makes generic over its result, so with a call `(first-of 1 2)` in the program, the result of `first-of` keeps no loan of `g`.
+This rule does not apply to a function that another call makes generic over its result.
+
+The result of a call keeps the loans of an argument when the result's type names every type parameter through which the argument holds a loan, so with a call `(first-of 1 2)` in the program, the result of `(first-of f g)` keeps the loans of `f` and no loan of `g`.
+
+The argument may be a closure, an iterator, a reference or a value that holds one, such as an `option`, and the function may take the value out of a `mut` parameter, as `(pop! values)` does.
+
+The result keeps no such loan in two cases, and rustc checks the argument:
+
+- The parameter's own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
+- The result has another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a text and a `string`, or a struct of two fields. `check` does not tell which part a use reads. A `copy` value that borrows nothing, such as a number, is no such part.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 
@@ -48,7 +57,7 @@ A call whose result cannot hold a closure ends them, so `(collect (filter ...))`
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
 
-A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
+A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))` or one closure of a `pair` of two, lends nothing for now, and rustc checks that argument.
 
 ## rustc
 

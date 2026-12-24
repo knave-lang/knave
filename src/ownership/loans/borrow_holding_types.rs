@@ -1,5 +1,6 @@
 use super::shared_layers::SharedLayers;
 use super::type_memo::TypeMemo;
+use crate::ownership::ties::LendingTypes;
 use crate::types::{BorrowingTypes, Pipelines, Type, TypedProgram};
 
 pub struct BorrowHoldingTypes<'p> {
@@ -32,5 +33,20 @@ impl<'p> BorrowHoldingTypes<'p> {
 
     pub fn can_keep_a_closure(&self, ty: &Type) -> bool {
         self.pipelines.may_hold_a_closure(ty)
+    }
+}
+
+impl LendingTypes for BorrowHoldingTypes<'_> {
+    fn include(&self, ty: &Type) -> bool {
+        Self::include(self, ty)
+    }
+
+    fn include_behind(&self, referent: &Type) -> bool {
+        self.can_keep_a_closure(referent) || self.layers.exist_behind(referent)
+    }
+
+    fn include_apart_from_variables(&self, parameter: &Type) -> bool {
+        self.pipelines.is_pipeline(parameter)
+            || matches!(parameter, Type::Named(name, _) if self.program.definition_holds_borrow(*name))
     }
 }

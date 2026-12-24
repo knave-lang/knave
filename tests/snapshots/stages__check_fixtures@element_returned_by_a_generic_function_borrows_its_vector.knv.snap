@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/element_returned_by_a_generic_function_borrows_its_vector.knv
+---
+error[L0518]: `words` changes while `kept` still borrows it
+ --> check/element_returned_by_a_generic_function_borrows_its_vector.knv:7:10
+  |
+6 |   (local kept (first-of (at words 0) 1))
+  |                             ----- `kept` borrows `words` here
+7 |   (push! words "bolt")
+  |          ^^^^^ `words` changes here
+8 |   (println kept))
+  |            ---- `kept` is used here, after the change
+  |
+  = help: finish using `kept` before changing `words`, or copy what you need out of `words` first
+  = note: run `knave doc L0518` for an explanation

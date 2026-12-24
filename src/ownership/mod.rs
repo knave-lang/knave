@@ -28,6 +28,7 @@ mod closure_sinking;
 mod closure_value;
 mod constant_values;
 mod copied_reads;
+mod declared_lifetimes;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definitions;

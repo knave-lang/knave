@@ -1,0 +1,26 @@
+(defstruct (entry a b)
+  :label a
+  :value b)
+
+(defn labeled (label value) (pair label value))
+
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (second (labeled "year" 2019)))
+  (println (:value (->entry "year" 2019)))
+  (println (first-of 1 2))
+  (local title (str "Leaf"))
+  (local label
+    (first (labeled "title" (as-str title))))
+  (local field
+    (:label (->entry "name" (as-str title))))
+  (local kept
+    (first (first-of (pair "whole" (as-str title)) 1)))
+  (local base 1)
+  (local other 2)
+  (local read
+    (first (labeled (fn () base) (fn () other))))
+  (set! title (str "Ariya"))
+  (set! other 3)
+  (println label field kept title (read) other))

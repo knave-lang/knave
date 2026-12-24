@@ -1,0 +1,34 @@
+(defn first-of (a b) a)
+
+(defn second-of (a b) b)
+
+(defn some-first (a b) (some a))
+
+(defn pair-first (a b) (pair a (> 2 1)))
+
+(defn main ()
+  (println (first-of 1 2)
+           (second-of 1 2)
+           (unwrap (some-first 1 2))
+           (first (pair-first 1 2)))
+  (local base 1)
+  (local other 2)
+  (local kept
+    (first-of (fn () base) (fn () other)))
+  (set! other 3)
+  (println (kept) other)
+  (local second-kept
+    (second-of (fn () other) (fn () base)))
+  (set! other 4)
+  (println (second-kept) other)
+  (local option-kept
+    (some-first (fn () base) (fn () other)))
+  (set! other 5)
+  (match option-kept
+    ((some read) (println (read) other))
+    (none (println "none")))
+  (local pair-kept
+    (pair-first (fn () base) (fn () other)))
+  (set! other 6)
+  (local read (first pair-kept))
+  (println (read) other))

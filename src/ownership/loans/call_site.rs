@@ -12,7 +12,7 @@ use crate::types::{
 pub struct CallSite<'c> {
     callee: &'c TypedExpr,
     arguments: &'c [TypedArgument],
-    ties: Option<TemplateTies>,
+    ties: TemplateTies,
     result_keeps_closures: bool,
     kept: KeptByResult,
 }
@@ -25,12 +25,14 @@ impl<'c> CallSite<'c> {
     ) -> Self {
         let result_keeps_closures = Self::result_of(callee)
             .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
+        let kept = rules.ties().kept_by_the_result_of(callee);
+        let ties = rules.ties().of(PassedCall { callee, arguments });
         Self {
             callee,
             arguments,
-            ties: rules.ties().of(PassedCall { callee, arguments }),
+            ties: ties.unwrap_or_default() | kept.argument_ties().cloned().unwrap_or_default(),
             result_keeps_closures,
-            kept: rules.ties().kept_by_the_result_of(callee),
+            kept,
         }
     }
 
@@ -72,7 +74,7 @@ impl<'c> CallSite<'c> {
                 .into_iter()
                 .enumerate()
                 .fold(traced, |held, (position, passed)| {
-                    match self.tie_at(position) {
+                    match self.ties.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
                         Some(PositionTie::LentOutermost) => {
                             held.merged(Holdings::from(OutermostLayer(&passed.all())))
@@ -87,13 +89,6 @@ impl<'c> CallSite<'c> {
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }
-    }
-
-    fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept.includes_argument(position) {
-            return Some(PositionTie::Held);
-        }
-        self.ties.as_ref()?.tie_at(position)
     }
 }
 

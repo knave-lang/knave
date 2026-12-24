@@ -1,0 +1,12 @@
+(defn gather (items other) (collect items))
+
+(defn main ()
+  (println (len (gather (iter (vec 1)) 2)))
+  (local years (vec 1 2))
+  (local ages (vec 3 4))
+  (local kept
+    (gather (map (zip (iter years) (iter ages))
+              (fn (both) (first both)))
+            "a"))
+  (push! ages 5)
+  (println (len kept) (len ages)))

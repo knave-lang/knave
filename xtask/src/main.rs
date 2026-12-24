@@ -147,15 +147,9 @@ enum CoveragePart {
     #[command(
         about = "Check the floor, the CRAP limit and the badge against the shards' reports, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
-    Gate(CoverageGateTask),
+    Gate(BaseRevision),
     #[command(about = "Check the emitted Rust's lints")]
     EmittedLints,
-}
-
-#[derive(Args)]
-struct CoverageGateTask {
-    #[command(flatten)]
-    base: BaseRevision,
 }
 
 impl RatchetTask {
@@ -184,9 +178,7 @@ impl CoverageTask {
         match self.part {
             None => gate.run(&self.base.fork_point(workspace_root)?),
             Some(CoveragePart::Shard { shard }) => Self::run_shard(workspace_root, shard),
-            Some(CoveragePart::Gate(task)) => {
-                gate.run_on_shards(&task.base.fork_point(workspace_root)?)
-            }
+            Some(CoveragePart::Gate(base)) => gate.run_on_shards(&base.fork_point(workspace_root)?),
             Some(CoveragePart::EmittedLints) => gate.run_emitted_lints(),
         }
     }

@@ -12,7 +12,11 @@ Each call of the binding borrows that argument, so `apply` in `(let (apply (fn (
 
 A function-typed parameter of a closure whose own result borrows from its parameters follows [closure-results](closure-results.md).
 
-A closure whose own result holds no borrow gets no helper, so when the result of a function-typed parameter holds a borrow and its parameters hold none, that borrow takes the enclosing function's shared lifetime, or `'static` when the function has none: `(let (year-of (fn (make) (:year (make)))) ...)` in `main` emits `|make: &mut dyn FnMut() -> Car<'static>|`, and the same closure in a function with the shared lifetime emits `Car<'a>`.
+A closure whose own result holds no borrow gets no helper.
+
+In such a closure, when the result of a function-typed parameter holds a borrow and its parameters hold none, that borrow takes the enclosing function's shared lifetime, or `'static` when the function has none.
+
+So `(let (year-of (fn (make) (:year (make)))) ...)` in `main` emits `|make: &mut dyn FnMut() -> Car<'static>|`, and the same closure in a function with the shared lifetime emits `Car<'a>`.
 
 A call that passes such a closure a function whose car borrows a local or an unshared parameter is `L0512`, at the closure.
 

@@ -1,0 +1,26 @@
+name: Parallel tests research
+on:
+  push:
+    branches: [research-rm-5b0e]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, threads, processes, whole]
+        project: [rmap, kogworks]
+        include:
+          - { project: rmap, ref: deab656e, knave: 0.24.0 }
+          - { project: kogworks, ref: e9ac211a, knave: 0.23.1 }
+        exclude:
+          - { project: rmap, mode: whole }
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone -q "https://github.com/KarlHarnois/${{ matrix.project }}" project && git -C project checkout -q ${{ matrix.ref }}
+      - run: time cargo install knave --version ${{ matrix.knave }} --locked
+      - run: git config --global user.name probe && git config --global user.email probe@example.invalid
+      - run: bash research/parallel-tests/measure.sh project ${{ matrix.project }} ${{ matrix.mode }}

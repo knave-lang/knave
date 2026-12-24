@@ -1,6 +1,6 @@
-use crate::core::{BindingId, FieldLabel};
+use crate::core::FieldLabel;
 use crate::types::{
-    DefinitionTable, Lifetime, Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    DefinitionTable, Type, TypeLifetimes, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct WrittenSignatures<'p> {
@@ -28,9 +28,13 @@ impl<'p> WrittenSignatures<'p> {
 
     pub(super) fn name_a_lifetime_no_call_chooses(&self, callee: &TypedExpr) -> bool {
         match &callee.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => (self
-                .of_field(&owner.ty, label))
-            .is_some_and(|field| !Self::written_in(field).is_empty()),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                (self.of_field(&owner.ty, label)).is_some_and(|field| {
+                    !TypeLifetimes::of(field)
+                        .written_through_functions()
+                        .is_empty()
+                })
+            }
             TypedExprKind::Call(maker, _) => {
                 (self.of_definition(maker)).is_some_and(Self::names_a_lifetime_once)
             }
@@ -51,20 +55,9 @@ impl<'p> WrittenSignatures<'p> {
     }
 
     fn names_a_lifetime_once(made: &Type) -> bool {
-        let written = Self::written_in(made);
+        let written = TypeLifetimes::of(made).written_through_functions();
         (written.iter())
             .any(|lifetime| written.iter().filter(|other| *other == lifetime).count() == 1)
-    }
-
-    fn written_in(ty: &Type) -> Vec<BindingId> {
-        let own = match ty {
-            Type::Ref(Lifetime::Written(written), _) | Type::Mut(Lifetime::Written(written), _) => {
-                Some(*written)
-            }
-            _ => None,
-        };
-        let in_parts = ty.parts().into_iter().flat_map(Self::written_in);
-        own.into_iter().chain(in_parts).collect()
     }
 
     fn of_field(&self, owner: &Type, label: &FieldLabel) -> Option<&'p Type> {

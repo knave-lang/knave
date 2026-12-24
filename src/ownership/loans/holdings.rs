@@ -4,6 +4,7 @@ use super::capture_sets::CaptureSets;
 use super::held_through::HeldThrough;
 use super::held_until::HeldUntil;
 use super::held_value::HeldValue;
+use super::item_source::ItemSource;
 use super::kept_captures::KeptCaptures;
 use super::kept_loans::KeptLoans;
 use super::layer_marks::LayerMarks;
@@ -92,6 +93,7 @@ impl Holdings {
             loans: self
                 .loans()
                 .filter(|(layer, loan)| of_places.include(*layer, *loan, &self.captures))
+                .map(|(layer, loan)| (of_places.mark(layer), loan))
                 .collect(),
             values: self
                 .values()
@@ -217,7 +219,7 @@ impl From<LazyItems> for Holdings {
 
 impl From<CapturedByACallback> for Holdings {
     fn from(CapturedByACallback(held): CapturedByACallback) -> Self {
-        held.marked(HeldThrough::CallbackCapture)
+        held.marked(LayerMarks::from(HeldThrough::CallbackCapture) & ItemSource::Capture.into())
     }
 }
 

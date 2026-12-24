@@ -9,8 +9,7 @@ pub trait LayerChange {
         let marks = LayerMarks::from(layer);
         self.change(layer, shapes)
             .into_iter()
-            .map(|changed| changed & marks)
-            .filter(|changed| LayerMarks::from(*changed).place_the_loan())
+            .map(|changed| changed & marks & LayerMarks::from(changed))
             .collect()
     }
 }

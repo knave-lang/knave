@@ -1,4 +1,5 @@
 use super::capture_sets::CaptureSets;
+use super::certainty::Certainty;
 use super::held_through::HeldThrough;
 use super::kept_captures::KeptCaptures;
 use super::layer_marks::LayerMarks;
@@ -23,8 +24,14 @@ impl KeptLoans {
         self.captures
     }
 
-    pub fn marks(self) -> LayerMarks {
-        self.marks
+    pub fn mark(self, layer: LoanLayer) -> LoanLayer {
+        let marked = layer & self.marks;
+        let is_captured = LayerMarks::from(marked).through == HeldThrough::CallbackCapture;
+        if self.only_of_places && is_captured {
+            marked & Certainty::InOneOfSeveralParts
+        } else {
+            marked
+        }
     }
 
     pub fn narrowed(self, kept: KeptCaptures) -> Option<Self> {
@@ -51,12 +58,7 @@ impl KeptLoans {
     pub fn include(self, layer: LoanLayer, loan: LoanId, captures: &CaptureSets) -> bool {
         LayerMarks::from(layer).until.outlasts(self.captures)
             && captures.keeps(self.captures, loan)
-            && !self.leave_out(layer, loan)
-    }
-
-    fn leave_out(self, layer: LoanLayer, loan: LoanId) -> bool {
-        let through = LayerMarks::from(layer & self.marks).through;
-        self.only_of_places && (loan.lends_a_temporary() || through == HeldThrough::CallbackCapture)
+            && !(self.only_of_places && loan.lends_a_temporary())
     }
 }
 
@@ -64,6 +66,7 @@ impl KeptLoans {
 mod tests {
     use super::KeptLoans;
     use crate::ownership::loans::capture_sets::CaptureSets;
+    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::held_through::HeldThrough;
     use crate::ownership::loans::held_until::HeldUntil;
     use crate::ownership::loans::kept_captures::KeptCaptures;
@@ -80,19 +83,15 @@ mod tests {
     }
 
     #[test]
-    fn loans_kept_of_places_leave_out_a_loan_that_a_callback_captured() {
+    fn loans_kept_of_places_only_possibly_hold_a_loan_that_a_callback_captured() {
         let captured = HeldThrough::CallbackCapture;
-        let captures = CaptureSets::default();
-        let place = LoanId::new(0);
         let top = LoanLayer::TOP;
-        assert!(KeptLoans::ALL.include(top & captured, place, &captures));
+        let in_a_part = top & captured & Certainty::InOneOfSeveralParts;
         let of_places = KeptLoans::ALL.of_places();
-        assert!(!of_places.include(top & captured, place, &captures));
-        assert!(
-            !of_places
-                .marked(captured.into())
-                .include(top, place, &captures)
-        );
+        assert_eq!(KeptLoans::ALL.mark(top & captured), top & captured);
+        assert_eq!(of_places.mark(top), top);
+        assert_eq!(of_places.mark(top & captured), in_a_part);
+        assert_eq!(of_places.marked(captured.into()).mark(top), in_a_part);
     }
 
     #[test]

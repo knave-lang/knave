@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use super::certainty::Certainty;
 use super::depth_set::DepthSet;
 use super::layer_change::LayerChange;
+use super::layer_marks::LayerMarks;
 use super::loan_depth::LoanDepth;
 use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
@@ -66,12 +67,13 @@ impl FromIterator<ItemMove> for ItemMoves {
 
 impl LayerChange for ItemMoves {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
+        let source = LayerMarks::from(layer).source.through_a_callback();
         Certainty::EVERY
             .into_iter()
             .flat_map(|certainty| {
                 let reached = self.reached_from(layer.depths(), certainty);
                 let layers = reached.depths().map(LoanLayer::from);
-                layers.map(move |layer| layer & certainty)
+                layers.map(move |layer| layer & certainty & source)
             })
             .collect()
     }

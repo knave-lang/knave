@@ -1,6 +1,6 @@
-use super::certainty::Certainty;
 use super::declared_parts::DeclaredPart;
 use super::layer_change::LayerChange;
+use super::layer_marks::LayerMarks;
 use super::loan_layer::LoanLayer;
 use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
@@ -8,7 +8,7 @@ use super::loan_shapes::LoanShapes;
 pub struct ReadFrom<'w> {
     pub part: DeclaredPart<'w>,
     pub absent_references: usize,
-    pub unplaced: Certainty,
+    pub unplaced: LayerMarks,
 }
 
 impl<'w> ReadFrom<'w> {
@@ -16,7 +16,7 @@ impl<'w> ReadFrom<'w> {
         Self {
             part,
             absent_references: 0,
-            unplaced: Certainty::Certain,
+            unplaced: LayerMarks::NONE,
         }
     }
 }

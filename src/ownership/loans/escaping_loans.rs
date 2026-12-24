@@ -10,9 +10,10 @@ use crate::ownership::dropped_temporaries::DroppedTemporaries;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::problems::OwnershipProblems;
+use crate::source::Span;
 
 pub struct EscapingLoans<'b> {
-    escaped: Vec<(Certainty, &'b RecordedLoan<'b>)>,
+    escaped: Vec<(LayerMarks, &'b RecordedLoan<'b>)>,
     owned: OwnedValues<'b>,
     temporaries: DroppedTemporaries<'b>,
 }
@@ -28,7 +29,8 @@ impl<'b> EscapingLoans<'b> {
                 .origins()
                 .escapes()
                 .into_iter()
-                .map(|(layer, loan)| (LayerMarks::from(layer).certainty, loan))
+                .map(|(layer, loan)| (LayerMarks::from(layer), loan))
+                .filter(|(marks, _)| marks.may_reach_the_caller())
                 .collect(),
             owned,
             temporaries,
@@ -37,21 +39,31 @@ impl<'b> EscapingLoans<'b> {
 
     pub fn of_places(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
         let mut dropped_spans = FxHashSet::default();
-        self.escaped
-            .iter()
-            .filter_map(|(_, loan)| loan.of_place())
-            .map(|loan| loan.lending().lent())
-            .filter_map(|lent| Some((lent, self.owned.of(lent.root())?)))
-            .filter(|(lent, dropped)| !labeled.cover_any(&[lent.span(), dropped.span()]))
+        self.dropped_places()
+            .into_iter()
+            .filter(|(lent, dropped)| !labeled.cover_any(&[*lent, dropped.span()]))
             .filter(|(_, dropped)| dropped_spans.insert(dropped.span()))
-            .map(|(lent, dropped)| OwnershipProblems::local_borrow(lent.span(), &dropped))
+            .map(|(lent, dropped)| OwnershipProblems::local_borrow(lent, &dropped))
             .collect()
+    }
+
+    fn dropped_places(&self) -> Vec<(Span, DroppedValue)> {
+        let (placed, unplaced): (Vec<_>, Vec<_>) = self
+            .escaped
+            .iter()
+            .filter_map(|(marks, loan)| {
+                let lent = loan.of_place()?.lending().lent();
+                Some((*marks, (lent.span(), self.owned.of(lent.root())?)))
+            })
+            .partition(|(marks, _)| marks.place_the_loan());
+        let dropped = if placed.is_empty() { unplaced } else { placed };
+        dropped.into_iter().map(|(_, dropped)| dropped).collect()
     }
 
     pub fn of_temporaries(&self) -> Vec<DroppedValue> {
         self.escaped
             .iter()
-            .filter(|(certainty, _)| *certainty == Certainty::Certain)
+            .filter(|(marks, _)| marks.certainty == Certainty::Certain)
             .filter_map(|(_, loan)| match loan {
                 RecordedLoan::Temporary(value) => self.temporaries.lent_to_a_call(value),
                 RecordedLoan::Place(_) | RecordedLoan::Probe(_) => None,

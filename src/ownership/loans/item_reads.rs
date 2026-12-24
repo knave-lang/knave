@@ -30,6 +30,7 @@ impl ItemReads {
         callback
             .escapes()
             .into_iter()
+            .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
             .flat_map(|(layer, loan)| {
                 let certainty = LayerMarks::from(layer).certainty;
                 let depths = layer.depths().depths();

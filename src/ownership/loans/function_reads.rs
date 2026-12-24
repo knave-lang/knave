@@ -45,7 +45,7 @@ impl<'w> FunctionReads<'w> {
         }
         .held(&mut builder.lender(PointId::ENTRY));
         let passed = (0..parameters)
-            .map(|_| PassedHoldings::kept(probes.clone()))
+            .map(|_| PassedHoldings::from(probes.clone()))
             .collect();
         let items = CallbackItems::from(ItemReads::whole());
         let held = CallResult::new(&site, self.rules).holdings(passed, &items, builder.changes());

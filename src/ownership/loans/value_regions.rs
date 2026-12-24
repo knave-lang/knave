@@ -42,7 +42,9 @@ impl<'w> ValueRegions<'w> {
     pub fn held(&self) -> impl Iterator<Item = (BindingId, LoanId)> + '_ {
         self.loans
             .iter()
-            .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
+            .flat_map(|(binding, layers)| layers.loans().map(move |held| (*binding, held)))
+            .filter(|(_, (layer, _))| LayerMarks::from(*layer).place_the_loan())
+            .map(|(binding, (_, loan))| (binding, loan))
     }
 
     pub fn sources(&self) -> &ValueSources {
@@ -72,10 +74,11 @@ impl<'w> ValueRegions<'w> {
                 is_kept.then(|| (self.changes.layers(value.steps(), layer), loan))
             })
             .flat_map(move |(layers, loan)| {
-                let marks = value.kept().marks();
-                layers.into_iter().map(move |layer| (layer & marks, loan))
+                let kept = value.kept();
+                layers
+                    .into_iter()
+                    .map(move |layer| (kept.mark(layer), loan))
             })
-            .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
     }
 
     fn grow(&mut self) -> bool {

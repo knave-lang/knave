@@ -4,6 +4,7 @@ use std::rc::Rc;
 use super::absorbed_loans::AbsorbedLoans;
 use super::certainty::Certainty;
 use super::layer_change::LayerChange;
+use super::layer_marks::LayerMarks;
 use super::lent_lifetimes::LentLifetimes;
 use super::lent_positions::LentPositions;
 use super::loan_depth::LoanDepth;
@@ -58,26 +59,26 @@ impl LayerChange for ReturnedFrom<'_> {
     fn change(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         self.returned(layer, shapes).unwrap_or_else(|| {
             let unnamed = self.unnamed(LoanLayer::from(layer.depths()));
-            let certainty = self.certainty_of_an_unplaced_loan(layer, shapes);
-            unnamed.map(|kept| kept & certainty).into_iter().collect()
+            let marks = self.marks_of_an_unplaced_loan(layer, shapes);
+            unnamed.map(|kept| kept & marks).into_iter().collect()
         })
     }
 }
 
 impl ReturnedFrom<'_> {
-    fn certainty_of_an_unplaced_loan(
-        &self,
-        layer: LoanLayer,
-        shapes: &LoanShapes<'_>,
-    ) -> Certainty {
+    fn marks_of_an_unplaced_loan(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> LayerMarks {
         let is_known = self.holder == ResultHolder::Iterator
             || self.passed == PassedPart::Lent
             || self.lends_the_argument(layer, shapes);
         if is_known {
-            Certainty::Certain
+            return LayerMarks::NONE;
+        }
+        let reached = UnplacedLoans::new(shapes.program()).reach_a_part_of(self.argument);
+        let possible = LayerMarks::from(Certainty::Possible);
+        if self.holder == ResultHolder::Items {
+            possible & reached.certainty.into()
         } else {
-            let unplaced = UnplacedLoans::new(shapes.program());
-            Certainty::Possible & unplaced.reach_a_part_of(self.argument)
+            possible & reached
         }
     }
 

@@ -52,7 +52,7 @@ impl<'c, 'w> CallResult<'c, 'w> {
         items: &CallbackItems,
         changes: &mut LayerChanges<'w>,
     ) -> Holdings {
-        let mut returned = ReturnedHoldings::new(items, changes);
+        let mut returned = ReturnedHoldings::new(self.result_holder(), items, changes);
         passed
             .into_iter()
             .enumerate()

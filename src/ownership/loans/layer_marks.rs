@@ -3,12 +3,14 @@ use std::ops::BitAnd;
 use super::certainty::Certainty;
 use super::held_through::HeldThrough;
 use super::held_until::HeldUntil;
+use super::item_source::ItemSource;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LayerMarks {
     pub certainty: Certainty,
     pub until: HeldUntil,
     pub through: HeldThrough,
+    pub source: ItemSource,
 }
 
 impl LayerMarks {
@@ -16,21 +18,27 @@ impl LayerMarks {
         certainty: Certainty::Certain,
         until: HeldUntil::Dropped,
         through: HeldThrough::Value,
+        source: ItemSource::Unknown,
     };
 
     pub fn place_the_loan(self) -> bool {
         self.through == HeldThrough::Value || self.certainty != Certainty::InOneOfSeveralParts
+    }
+
+    pub fn may_reach_the_caller(self) -> bool {
+        self.place_the_loan() || self.source.is_named()
     }
 }
 
 impl BitAnd for LayerMarks {
     type Output = Self;
 
-    fn bitand(self, other: Self) -> Self {
+    fn bitand(self, later: Self) -> Self {
         Self {
-            certainty: self.certainty & other.certainty,
-            until: self.until.max(other.until),
-            through: self.through.max(other.through),
+            certainty: self.certainty & later.certainty,
+            until: self.until.max(later.until),
+            through: self.through.max(later.through),
+            source: self.source.then(later.source),
         }
     }
 }
@@ -62,12 +70,22 @@ impl From<HeldThrough> for LayerMarks {
     }
 }
 
+impl From<ItemSource> for LayerMarks {
+    fn from(source: ItemSource) -> Self {
+        Self {
+            source,
+            ..Self::NONE
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::LayerMarks;
     use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::held_through::HeldThrough;
     use crate::ownership::loans::held_until::HeldUntil;
+    use crate::ownership::loans::item_source::ItemSource;
 
     #[test]
     fn a_capture_that_one_of_several_parts_holds_places_no_loan() {
@@ -80,15 +98,27 @@ mod tests {
     }
 
     #[test]
+    fn a_capture_read_out_of_one_part_of_a_named_collections_items_only_reaches_the_caller() {
+        let in_a_part = LayerMarks::from(HeldThrough::CallbackCapture)
+            & LayerMarks::from(Certainty::InOneOfSeveralParts);
+        assert!(!in_a_part.may_reach_the_caller());
+        let read_from_a_name = in_a_part & ItemSource::NamedCollection.into();
+        assert!(read_from_a_name.may_reach_the_caller());
+        assert!(!read_from_a_name.place_the_loan());
+    }
+
+    #[test]
     fn joined_marks_keep_each_mark_of_either_side() {
         let every_mark = LayerMarks {
             certainty: Certainty::Possible,
             until: HeldUntil::ItemsRead,
             through: HeldThrough::CallbackCapture,
+            source: ItemSource::NamedCollection,
         };
         let joined = LayerMarks::from(Certainty::Possible)
             & LayerMarks::from(HeldUntil::ItemsRead)
-            & LayerMarks::from(HeldThrough::CallbackCapture);
+            & LayerMarks::from(HeldThrough::CallbackCapture)
+            & LayerMarks::from(ItemSource::NamedCollection);
         assert_eq!(joined, every_mark);
         assert_eq!(LayerMarks::NONE & every_mark, every_mark);
         assert_eq!(every_mark & LayerMarks::NONE, every_mark);

@@ -1,5 +1,7 @@
 use super::certainty::Certainty;
 use super::declared_parts::DeclaredParts;
+use super::item_source::ItemSource;
+use super::layer_marks::LayerMarks;
 use crate::core::BindingId;
 use crate::types::{Type, TypedProgram};
 
@@ -12,13 +14,13 @@ impl<'p> UnplacedLoans<'p> {
         Self { program }
     }
 
-    pub fn reach_a_part_of(&self, owner: &Type) -> Certainty {
+    pub fn reach_a_part_of(&self, owner: &Type) -> LayerMarks {
         match owner {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.reach_a_part_of(inner),
             Type::Named(named, arguments) if self.holds_loans_apart(*named, arguments) => {
-                Certainty::InOneOfSeveralParts
+                LayerMarks::from(Certainty::InOneOfSeveralParts) & ItemSource::SingleValue.into()
             }
-            _ => Certainty::Certain,
+            _ => LayerMarks::NONE,
         }
     }
 
@@ -58,7 +60,9 @@ mod tests {
                 Self::DECLARATIONS
             ));
             let owner: &Type = &source.bound("owner").ty;
-            UnplacedLoans::new(source.program()).reach_a_part_of(owner)
+            UnplacedLoans::new(source.program())
+                .reach_a_part_of(owner)
+                .certainty
         }
     }
 

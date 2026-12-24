@@ -1,5 +1,6 @@
 use super::argument_rules::ArgumentRules;
 use super::holdings::Holdings;
+use super::item_source::ItemSource;
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
 use super::lending::Lending;
@@ -110,6 +111,13 @@ impl<'w> PassedArgument<'w> {
         self.rules.lent(self.value, self.held, changes)
     }
 
+    fn item_source(&self) -> ItemSource {
+        match LoanPlace::of(self.value) {
+            Some(_) => ItemSource::NamedCollection,
+            None => ItemSource::Unknown,
+        }
+    }
+
     fn moved(self, changes: &mut LayerChanges<'_>) -> Holdings {
         self.rules.moved(self.value, self.held, changes)
     }
@@ -137,7 +145,8 @@ impl Passing for Lends {
             Some(place) => lender.lend(Lending::new(place, self.kind, argument.value.span)),
             None => lender.hold(RecordedLoan::Temporary(argument.value)),
         };
-        PassedHoldings::lending(argument.held, lent)
+        let source = argument.item_source();
+        PassedHoldings::lending(argument.held, lent).read_through(source)
     }
 }
 
@@ -158,7 +167,7 @@ impl Passing for Moves {
         if let Some(place) = LoanPlace::of(argument.value) {
             lender.move_out(place, argument.value.span);
         }
-        PassedHoldings::kept(argument.held)
+        PassedHoldings::from(argument.held)
     }
 }
 
@@ -176,7 +185,7 @@ impl Passing for Copies {
         _argument: PassedArgument<'w>,
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        PassedHoldings::kept(Holdings::default())
+        PassedHoldings::from(Holdings::default())
     }
 }
 
@@ -194,7 +203,8 @@ impl Passing for Holds {
         argument: PassedArgument<'w>,
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        PassedHoldings::kept(argument.held)
+        let source = argument.item_source();
+        PassedHoldings::from(argument.held).read_through(source)
     }
 }
 
@@ -212,7 +222,7 @@ impl Passing for Collapses {
         argument: PassedArgument<'w>,
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        PassedHoldings::kept(argument.held)
+        PassedHoldings::from(argument.held)
     }
 }
 

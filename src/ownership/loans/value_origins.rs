@@ -4,6 +4,7 @@ use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
+use super::layer_marks::LayerMarks;
 use super::loan_layer::LoanLayer;
 use super::loan_table::LoanTable;
 use super::recorded_loan::RecordedLoan;
@@ -66,6 +67,7 @@ impl<'b> ValueOrigins<'b> {
     fn lent(&self, held: &Holdings) -> Vec<BorrowOrigin> {
         self.regions
             .layers_of_holdings(held)
+            .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
             .filter_map(|(layer, loan)| Some((layer, self.loans.place_loan(loan)?)))
             .flat_map(|(layer, loan)| {
                 let root = loan.lending().lent().root();

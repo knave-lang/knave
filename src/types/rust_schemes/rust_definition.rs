@@ -1,18 +1,18 @@
 use std::rc::Rc;
 
-use super::graph::Definition;
-use super::schemes::Schemes;
-use super::ty::Scheme;
-use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, ExprKind, Leaf, RustTemplate};
+use crate::types::graph::Definition;
+use crate::types::schemes::Schemes;
+use crate::types::ty::Scheme;
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct RustDefinition<'d> {
+pub(in crate::types) struct RustDefinition<'d> {
     member: &'d Definition<'d>,
     template: &'d Rc<RustTemplate>,
 }
 
 impl<'d> RustDefinition<'d> {
-    pub(super) fn typed_in(
+    pub(in crate::types) fn typed_in(
         member: &'d Definition<'d>,
         schemes: &Schemes,
     ) -> Option<(BindingId, TypedDefinition)> {

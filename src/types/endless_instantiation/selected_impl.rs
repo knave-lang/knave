@@ -2,8 +2,8 @@ use super::{ImplSource, Instance};
 use crate::core::BindingId;
 use crate::types::obligations::{Implementor, ImplementorMatch, PatternMatch};
 use crate::types::ty::{Scheme, Type};
-use crate::types::typed_trait::TypedTrait;
-use crate::types::typed_trait_method::TypedTraitMethod;
+use crate::types::typed_traits::TypedTrait;
+use crate::types::typed_traits::TypedTraitMethod;
 
 pub(super) struct SelectedImpl<'p> {
     source: ImplSource<'p>,

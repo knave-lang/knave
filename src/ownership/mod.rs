@@ -114,6 +114,7 @@ mod owned_functions;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;
+mod ownership_findings;
 mod owning_parameter;
 mod owning_parameter_problems;
 mod owning_parameters;
@@ -225,6 +226,7 @@ use move_report::MoveReport;
 use moves::MoveChecker;
 use names::ChangingFunctionNames;
 use owned_functions::OwnedFunctions;
+use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -260,36 +262,6 @@ pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
-
-struct OwnershipFindings {
-    inferred_copies: InferredCopies,
-    refusals: Diagnostics,
-    postponed: Diagnostics,
-    part_moves: PartMoveReports,
-    warnings: Diagnostics,
-}
-
-impl OwnershipFindings {
-    fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        if self.refusals.has_errors() {
-            self.refusals.extend(self.postponed);
-            self.refusals.extend(self.part_moves.into_decided());
-            self.refusals.extend(self.warnings);
-            return Err(self.refusals);
-        }
-        program.warnings.extend(self.warnings);
-        Ok(OwnershipVerdict {
-            inferred_copies: self.inferred_copies,
-            postponed: self.postponed,
-            part_moves: self.part_moves,
-        })
-    }
-
-    fn waived(self, program: &mut TypedProgram) -> InferredCopies {
-        program.warnings.extend(self.warnings);
-        self.inferred_copies
-    }
-}
 
 impl OwnershipChecker {
     pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {

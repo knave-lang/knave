@@ -265,10 +265,8 @@ mod round_failure;
 mod row_settlement;
 mod runs;
 mod rust_annotations;
-mod rust_definition;
 mod rust_leaf;
-mod rust_scheme_assignment;
-mod rust_scheme_context;
+mod rust_schemes;
 mod rust_types;
 mod scheme_bindings;
 mod scheme_environment;
@@ -332,19 +330,15 @@ mod type_variables;
 mod typed;
 mod typed_argument;
 mod typed_assignment;
-mod typed_associated_type;
 mod typed_binder;
 mod typed_conversion;
-mod typed_impl_method;
 mod typed_module_builder;
 mod typed_pattern;
 #[cfg(test)]
 mod typed_program_fixture;
 #[cfg(test)]
 mod typed_source;
-mod typed_trait;
-mod typed_trait_impl;
-mod typed_trait_method;
+mod typed_traits;
 mod typing_records;
 mod unborrowed;
 mod undeclared_variant;
@@ -491,16 +485,14 @@ pub use typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
     TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
 };
-pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;
-pub use typed_impl_method::TypedImplMethod;
 #[cfg(test)]
 pub use typed_program_fixture::TypedProgramFixture;
 #[cfg(test)]
 pub use typed_source::TypedSource;
-pub use typed_trait::TypedTrait;
-pub use typed_trait_impl::TypedTraitImpl;
-pub use typed_trait_method::TypedTraitMethod;
+pub use typed_traits::{
+    TypedAssociatedType, TypedImplMethod, TypedTrait, TypedTraitImpl, TypedTraitMethod,
+};
 pub use unborrowed::Unborrowed;
 pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;

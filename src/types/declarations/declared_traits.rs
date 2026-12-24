@@ -2,7 +2,7 @@ use super::trait_declarations::TraitDeclarations;
 use crate::core::BindingId;
 use crate::types::impl_overlap::ImplementorOverlap;
 use crate::types::ty::Type;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed_traits::TypedTraitImpl;
 use crate::types::{ReceiverKind, TypedTrait};
 
 #[derive(Clone, Copy)]

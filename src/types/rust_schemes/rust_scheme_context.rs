@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use super::clause_check::ClauseCheck;
-use super::template_clauses::ClauseTarget;
-use super::ty::Scheme;
 use crate::core::{BindingId, RustTemplate};
 use crate::diagnostic::Diagnostic;
+use crate::types::clause_check::ClauseCheck;
+use crate::types::template_clauses::ClauseTarget;
+use crate::types::ty::Scheme;
 
-pub(super) trait RustSchemeContext {
+pub(in crate::types) trait RustSchemeContext {
     fn lower_template_reporting_unheld(
         &mut self,
         template: &RustTemplate,

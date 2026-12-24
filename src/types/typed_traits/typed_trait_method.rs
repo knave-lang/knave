@@ -1,5 +1,5 @@
-use super::receiver_kind::ReceiverKind;
 use crate::core::BindingId;
+use crate::types::receiver_kind::ReceiverKind;
 
 #[derive(Clone)]
 pub struct TypedTraitMethod {

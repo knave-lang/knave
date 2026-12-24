@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
-use super::traits::TraitMethodInfo;
-use super::ty::Bound;
 use super::typed_associated_type::TypedAssociatedType;
 use super::typed_trait_method::TypedTraitMethod;
 use crate::core::{BindingId, ModuleId};
+use crate::types::traits::TraitMethodInfo;
+use crate::types::ty::Bound;
 
 pub struct TypedTrait {
     pub binding: BindingId,
@@ -16,7 +16,7 @@ pub struct TypedTrait {
 }
 
 impl TypedTrait {
-    pub(super) fn method_info(&self, method: &TypedTraitMethod) -> TraitMethodInfo {
+    pub(in crate::types) fn method_info(&self, method: &TypedTraitMethod) -> TraitMethodInfo {
         TraitMethodInfo {
             trait_binding: self.binding,
             rust_name: self.rust_name.clone(),

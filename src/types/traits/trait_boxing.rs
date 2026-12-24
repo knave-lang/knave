@@ -2,7 +2,7 @@ use crate::core::{BindingArena, BindingId};
 use crate::types::declarations::DeclaredTraits;
 use crate::types::declarations::TraitDeclarations;
 use crate::types::receiver_kind::ReceiverKind;
-use crate::types::typed_trait::TypedTrait;
+use crate::types::typed_traits::TypedTrait;
 
 pub(in crate::types) struct TraitBoxing<'a> {
     traits: &'a TraitDeclarations,

@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::declarations::TraitDeclarations;
 use super::ty::Type;
-use super::typed_trait_impl::TypedTraitImpl;
+use super::typed_traits::TypedTraitImpl;
 use crate::core::BindingId;
 
 pub struct Destructors<'a> {

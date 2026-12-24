@@ -1,4 +1,5 @@
 use super::argument_start::ArgumentStart;
+use super::fragment::Precedence;
 use super::literal::Literal;
 use super::nesting::{Depth, Nesting};
 use super::open_calls::OpenCalls;
@@ -103,12 +104,23 @@ pub struct RustText<'a> {
 
 impl<'a> RustText<'a> {
     pub const ARGUMENT_ENDS: [char; 3] = [',', ')', ']'];
+    const UNARY_OPERATORS: [char; 4] = ['-', '!', '*', '&'];
 
     pub fn new(text: &'a str) -> Self {
         Self { text }
     }
 
-    pub fn has_top_level_operator(&self) -> bool {
+    pub fn precedence(&self) -> Precedence {
+        if self.has_top_level_operator() {
+            Precedence::Operator
+        } else if self.text.starts_with(Self::UNARY_OPERATORS) {
+            Precedence::Prefix
+        } else {
+            Precedence::Atom
+        }
+    }
+
+    fn has_top_level_operator(&self) -> bool {
         self.tokens().len() > 1
     }
 
@@ -255,7 +267,7 @@ impl<'a, N: Nesting<'a>> TokenScanner<'a, N> {
 
 #[cfg(test)]
 mod tests {
-    use super::RustText;
+    use super::{Precedence, RustText};
 
     struct TokenCase;
 
@@ -286,5 +298,18 @@ mod tests {
     #[test]
     fn a_lone_quote_at_the_end_opens_no_literal() {
         assert_eq!(TokenCase::tokens("x + y'"), ["x", "+", "y'"]);
+    }
+
+    #[test]
+    fn an_assignment_through_a_dereference_is_an_operator() {
+        assert_eq!(
+            RustText::new("*{0} = {1}").precedence(),
+            Precedence::Operator
+        );
+    }
+
+    #[test]
+    fn a_lone_dereference_stays_a_prefix() {
+        assert_eq!(RustText::new("*{0}").precedence(), Precedence::Prefix);
     }
 }

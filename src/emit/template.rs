@@ -31,7 +31,6 @@ pub struct Template {
 
 impl Template {
     const TEMPORARY_PREFIX: &str = "template_argument_";
-    const UNARY_OPERATORS: [char; 4] = ['-', '!', '*', '&'];
     const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
 
@@ -210,7 +209,7 @@ impl Template {
         }
         Ok(Code {
             fragments,
-            precedence: self.precedence(),
+            precedence: RustText::new(self.parsed.text().trim()).precedence(),
             bare_struct_literal,
         })
     }
@@ -343,21 +342,6 @@ impl Template {
             | Piece::BinderPlaceholder { .. }
             | Piece::FormatPlaceholder { .. } => None,
         }
-    }
-
-    fn precedence(&self) -> Precedence {
-        let text = self.parsed.text().trim();
-        if Self::has_top_level_operator(text) {
-            Precedence::Operator
-        } else if text.starts_with(Self::UNARY_OPERATORS) {
-            Precedence::Prefix
-        } else {
-            Precedence::Atom
-        }
-    }
-
-    fn has_top_level_operator(text: &str) -> bool {
-        RustText::new(text).has_top_level_operator()
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {
@@ -559,18 +543,6 @@ mod tests {
 
     fn operator(text: &str) -> Code {
         Code::with(text, Precedence::Operator)
-    }
-
-    #[test]
-    fn an_assignment_through_a_dereference_is_an_operator() {
-        let template = Template::new("*{0} = {1}");
-        assert_eq!(template.precedence(), Precedence::Operator);
-    }
-
-    #[test]
-    fn a_lone_dereference_stays_a_prefix() {
-        let template = Template::new("*{0}");
-        assert_eq!(template.precedence(), Precedence::Prefix);
     }
 
     #[test]

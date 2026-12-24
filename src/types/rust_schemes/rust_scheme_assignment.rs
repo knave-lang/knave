@@ -1,14 +1,14 @@
 use std::rc::Rc;
 
-use super::collection_capabilities::{CollectionReports, DeclarationLowerings};
-use super::graph::Definition;
 use super::rust_scheme_context::RustSchemeContext;
-use super::template_clauses::ClauseTarget;
-use super::ty::{Bound, Scheme};
 use crate::core::{BindingId, ExprKind, Leaf, RustClause, RustTemplate, TypeExpr, TypeExprKind};
 use crate::diagnostic::Diagnostic;
+use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
+use crate::types::graph::Definition;
+use crate::types::template_clauses::ClauseTarget;
+use crate::types::ty::{Bound, Scheme};
 
-pub(super) struct RustSchemeAssignment<'c, C> {
+pub(in crate::types) struct RustSchemeAssignment<'c, C> {
     context: &'c mut C,
 }
 
@@ -16,11 +16,11 @@ impl<'c, C> RustSchemeAssignment<'c, C>
 where
     C: CollectionReports + DeclarationLowerings + RustSchemeContext,
 {
-    pub(super) fn new(context: &'c mut C) -> Self {
+    pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
     }
 
-    pub(super) fn assign_rust_scheme(&mut self, member: &Definition) -> bool {
+    pub(in crate::types) fn assign_rust_scheme(&mut self, member: &Definition) -> bool {
         let ExprKind::Leaf(Leaf::Rust(template)) = member.value.kind() else {
             return false;
         };

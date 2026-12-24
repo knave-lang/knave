@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
-use super::ty::{GenericParam, Type};
 use super::typed_impl_method::TypedImplMethod;
 use crate::core::{BindingId, ModuleId};
 use crate::source::Span;
+use crate::types::ty::{GenericParam, Type};
 
 pub struct TypedTraitImpl {
     pub trait_binding: BindingId,

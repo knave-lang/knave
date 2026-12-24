@@ -1,14 +1,13 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::admissible::Admissible;
 use super::definition_records::DefinitionRecords;
 use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::literal_fit::LiteralFit;
+use super::number_literals::{LiteralRange, WrittenNumber};
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
-use super::ty::{GenericId, Type, TypeVar};
+use super::ty::{Type, TypeVar};
 use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
@@ -18,7 +17,6 @@ use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLea
 use super::unifier::LiteralKind;
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
-use crate::reader::Number;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
@@ -178,9 +176,7 @@ impl<'c> Finalizer<'c> {
             self.finalize_own_types(expr, site);
         }
         self.enclosure = enclosure;
-        if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
-            self.check_range(number, &expr.ty.clone(), expr.span);
-        }
+        self.check_literals(expr);
     }
 
     fn holds_open_literal(&self, value: &Type) -> bool {
@@ -278,57 +274,12 @@ impl<'c> Finalizer<'c> {
         }
     }
 
-    fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {
-        match ty {
-            _ if !LiteralFit::is_representable(number.value()) => {
-                let widest = PrimitiveType::F64.names().shown();
-                let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
-                self.state.reports.diagnostics.push(diagnostic);
+    fn check_literals(&mut self, expr: &TypedExpr) {
+        for written in WrittenNumber::all_directly_in(expr) {
+            let problem = LiteralRange::new(&self.state, self.sources).problem(&written);
+            if let Some(problem) = problem {
+                self.state.reports.diagnostics.push(problem);
             }
-            Type::Generic(generic) if self.state.generics.literal(*generic).is_none() => {
-                self.check_generic_literal(number, *generic, span);
-            }
-            Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
-                let diagnostic =
-                    TypeProblems::out_of_range(number.text(), primitive.names().shown(), span);
-                self.state.reports.diagnostics.push(diagnostic);
-            }
-            _ => {}
-        }
-    }
-
-    fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
-        let display = self.sources.display(self.state.generics);
-        let parameter = display.show(&Type::Generic(generic));
-        let diagnostic = match self
-            .sources
-            .admissible_types(self.state.generics)
-            .of(generic)
-        {
-            Admissible::Unbounded => Some(TypeProblems::literal_of_any_type(
-                number.text(),
-                &parameter,
-                span,
-            )),
-            Admissible::Open(types) | Admissible::Closed(types) => types
-                .iter()
-                .find(|candidate| !LiteralFit::fits(number.value(), candidate))
-                .map(|misfit| {
-                    let names: Vec<String> = types
-                        .iter()
-                        .map(|candidate| display.show(candidate))
-                        .collect();
-                    TypeProblems::literal_misfit(
-                        number.text(),
-                        &parameter,
-                        &display.show(misfit),
-                        &names,
-                        span,
-                    )
-                }),
-        };
-        if let Some(diagnostic) = diagnostic {
-            self.state.reports.diagnostics.push(diagnostic);
         }
     }
 }

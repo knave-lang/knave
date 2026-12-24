@@ -63,3 +63,21 @@ impl<'a> OpenRead<'a> {
         FieldRead { read, kind }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::OpenRead;
+    use crate::types::copy::CopyRules;
+    use crate::types::declarations::DeclarationsFixture;
+    use crate::types::read_kind::ReadKind;
+    use crate::types::ty::Type;
+
+    #[test]
+    fn a_field_declared_as_a_reference_reads_its_stored_borrow() {
+        let declared = DeclarationsFixture::new("(defn main () (do))");
+        let copy = CopyRules::new(declared.declarations(), declared.generics());
+        let read = OpenRead::new(copy).classified(&Type::str_ref(), Type::str_ref());
+        assert!(read.kind == ReadKind::StoredBorrow);
+        assert_eq!(read.read, Type::str_ref());
+    }
+}

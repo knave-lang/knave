@@ -670,4 +670,14 @@ mod tests {
             .map(|result| result.function);
         assert_eq!(reopened, Some(ReopenFixture::ZERO));
     }
+
+    #[test]
+    fn unified_variables_take_the_type_of_either() {
+        let mut unifier = Unifier::default();
+        let (first, second) = (unifier.fresh(), unifier.fresh());
+        let span = ReopenFixture::span();
+        assert!(unifier.unify(&first, &second, span).is_ok());
+        assert!(unifier.unify(&first, &Type::bool(), span).is_ok());
+        assert_eq!(unifier.resolve(&second), Type::bool());
+    }
 }

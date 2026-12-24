@@ -7,6 +7,7 @@ mod body_facts;
 mod body_walk;
 mod borrow_holding_types;
 mod borrow_origin;
+mod bound_local;
 mod built_value_walk;
 mod call_site;
 mod call_walk;

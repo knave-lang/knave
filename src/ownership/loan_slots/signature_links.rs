@@ -3,7 +3,6 @@ use std::cell::OnceCell;
 use super::function_flows::FunctionFlows;
 use super::function_links::{FlowSource, PassedFunctions};
 use super::known_flows::KnownFlows;
-use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
@@ -115,7 +114,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         };
         links.extend([link]);
         if Self::ends_on_a_reference(source, target) {
-            links.extend(self.outlived_beneath(source, target, sources));
+            links.extend(Self::outlived_beneath(source, target, sources));
         }
     }
 
@@ -127,30 +126,14 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
     }
 
     fn outlived_beneath<'s>(
-        &'s self,
         source: &'s TypeSlot<'t>,
         target: &'s TypeSlot<'t>,
         sources: &'s [TypeSlot<'t>],
     ) -> impl Iterator<Item = SlotMove> + 's {
         sources
             .iter()
-            .filter(|held| Self::is_beneath(held, source))
-            .filter(|held| !self.reaches_beneath(held, target))
-            .map(|held| SlotMove::onto(Self::region(held), target.slot.path()))
-    }
-
-    fn is_beneath(held: &TypeSlot, reference: &TypeSlot) -> bool {
-        held.slot != reference.slot
-            && held
-                .slot
-                .within(Slot::beneath(reference.slot.path()))
-                .is_some()
-    }
-
-    fn reaches_beneath(&self, held: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
-        self.result
-            .iter()
-            .any(|other| Self::is_beneath(other, target) && self.link(held, other).is_some())
+            .filter(|held| held.is_beneath(source))
+            .map(|held| SlotMove::onto(held.region(), target.slot.path()))
     }
 
     fn link(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> Option<SlotMove> {
@@ -205,14 +188,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
     }
 
     fn scattered(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
-        SlotMove::scattered(Self::region(source), target.slot.path())
-    }
-
-    fn region(source: &TypeSlot) -> Slot {
-        match source.origin {
-            SlotOrigin::Lifetime(_) => source.slot,
-            _ => Slot::beneath(source.slot.path()),
-        }
+        SlotMove::scattered(source.region(), target.slot.path())
     }
 }
 
@@ -379,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn a_borrow_beneath_a_kept_reference_reaches_the_result_that_does_not_name_it() {
+    fn a_kept_reference_keeps_each_borrow_beneath_it() {
         let read = SignatureFixture::typed(
             "(where ('a 'b) (fn ((ref 'a (pair (ref 'b str) i64))) (ref 'a i64)))",
         );
@@ -409,7 +385,7 @@ mod tests {
     }
 
     #[test]
-    fn unnamed_borrows_link_at_the_same_depth() {
+    fn unnamed_borrows_link_at_the_same_depth_and_onto_the_references_above() {
         let text_borrow = BuiltSignature::borrow(BuiltSignature::text());
         let read = BuiltSignature {
             parameters: vec![BuiltSignature::borrow(BuiltSignature::holding(vec![
@@ -420,7 +396,7 @@ mod tests {
         let item = [SlotStep::Referent, SignatureFixture::FIRST];
         let within = SignatureFixture::slot(&[SlotStep::Referent]);
         assert_eq!(read.carried_from(0, &[]), [Slot::TOP]);
-        assert_eq!(read.carried_from(0, &item), [within]);
+        assert_eq!(read.carried_from(0, &item), [Slot::TOP, within]);
     }
 
     #[test]

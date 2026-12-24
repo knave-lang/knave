@@ -1,5 +1,9 @@
+use std::iter;
+
 use super::hidden_calls::HiddenCalls;
 use super::slot::Slot;
+use super::slot_links::SlotLinks;
+use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
@@ -35,6 +39,15 @@ impl<'p> TypeSlots<'p> {
         let mut slots = Vec::new();
         self.collect(ty, Slot::exact(SlotPath::TOP), &mut slots);
         slots
+    }
+
+    pub fn written_out(&self, ty: &Type) -> SlotLinks {
+        let slots = self.of(ty);
+        let outlived = slots.iter().flat_map(|held| {
+            (held.references_above(&slots))
+                .map(|reference| SlotMove::landing(held.region(), reference.slot))
+        });
+        iter::once(SlotMove::STAY).chain(outlived).collect()
     }
 
     pub fn show_every_borrow(&self, ty: &Type) -> bool {

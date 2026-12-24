@@ -97,7 +97,14 @@ impl<'p> PartLinks<'p> {
 impl Holder<'_> {
     fn moves_of(&self, part: &[TypeSlot]) -> PartMoves {
         let links: SlotLinks = part.iter().map(|held| self.link(held)).collect();
-        PartMoves::from(links)
+        PartMoves::from(links).building_also(self.outlived_in(part))
+    }
+
+    fn outlived_in<'s>(&'s self, part: &'s [TypeSlot]) -> impl Iterator<Item = SlotMove> + 's {
+        part.iter().flat_map(move |held| {
+            (held.references_above(part))
+                .map(|reference| SlotMove::landing(held.region(), self.slot_of(reference.origin)))
+        })
     }
 
     fn link(&self, held: &TypeSlot) -> SlotMove {
@@ -106,10 +113,8 @@ impl Holder<'_> {
             SlotOrigin::Generic(_) if held.slot.is_exact() && target.is_exact() => {
                 SlotMove::subtree(held.slot.path(), target.path())
             }
-            SlotOrigin::Lifetime(_) if target.is_exact() => {
-                SlotMove::onto(held.slot, target.path())
-            }
-            _ => SlotMove::scattered(Slot::beneath(held.slot.path()), target.path()),
+            SlotOrigin::Lifetime(_) => SlotMove::landing(held.slot, target),
+            _ => SlotMove::scattered(held.region(), target.path()),
         }
     }
 

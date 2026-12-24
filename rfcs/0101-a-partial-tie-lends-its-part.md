@@ -44,7 +44,7 @@ Decision rm-d936 says that rustc rejecting the emitted Rust is always a bug.
 
 The loan check already records how many references deep a value holds each loan, as `LoanDepth`. A slot replaces that depth and also says which type argument holds the loan.
 
-**One rule moves loans through a call.** Each lifetime or type variable that a parameter's type and the result's type both name links a slot of the parameter to a slot of the result. A loan in the first slot of the argument moves to the second slot of the result. A loan in a slot that nothing links stays out of the result.
+**One rule moves loans through a call.** Each lifetime or type variable that a parameter's type and the result's type both name links a slot of the parameter to a slot of the result. A loan in the first slot of the argument moves to the second slot of the result. A loan in a slot that nothing links stays out of the result, with one exception: Rust lets no reference outlive what its referent holds. When a call links a reference to a reference of the result, the loans beneath the first also move to the slot of the second.
 
 For `(second (pair (as-str x) (as-str y)))`:
 

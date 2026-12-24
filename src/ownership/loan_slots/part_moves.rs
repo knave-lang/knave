@@ -26,6 +26,12 @@ impl PartMoves {
     pub fn read(&self) -> &SlotLinks {
         &self.read
     }
+
+    pub fn building_also(self, outlived: impl IntoIterator<Item = SlotMove>) -> Self {
+        let mut built = self.built;
+        built.extend(outlived);
+        Self { built, ..self }
+    }
 }
 
 impl From<SlotLinks> for PartMoves {

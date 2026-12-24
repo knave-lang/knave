@@ -1,0 +1,16 @@
+(defenum (shown a)
+  (shown (ref a))
+  hidden)
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local g (shown/shown (ref p)))
+  (local e "e")
+  (local r
+    (match g
+      ((shown/shown (pair _ b)) b)
+      (shown/hidden (ref e))))
+  (set! x (str "c"))
+  (println r x y))

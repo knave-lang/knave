@@ -74,7 +74,7 @@ impl SlotMove {
         Some(Self::landing(self.source(), next.carry(landed)?))
     }
 
-    fn landing(from: Slot, target: Slot) -> Self {
+    pub fn landing(from: Slot, target: Slot) -> Self {
         if target.is_exact() {
             Self::onto(from, target.path())
         } else {

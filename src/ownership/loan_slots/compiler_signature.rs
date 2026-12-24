@@ -174,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lookup_keeps_a_value_s_borrow_behind_the_borrow_it_returns() {
+    fn a_lookup_keeps_a_value_s_borrow_at_and_behind_the_borrow_it_returns() {
         let fixture = LookupFixture::new();
         let types = || {
             (
@@ -190,12 +190,12 @@ mod tests {
         assert_eq!(read(LookupFixture::KEY), [returned]);
         assert_eq!(
             read(LookupFixture::VALUE),
-            [returned.step(SlotStep::Referent)]
+            [returned, returned.step(SlotStep::Referent)]
         );
     }
 
     #[test]
-    fn a_key_read_from_a_map_keeps_only_the_borrow_of_a_key() {
+    fn a_key_read_from_a_map_keeps_a_value_s_borrow_out_of_the_key() {
         let fixture = LookupFixture::new();
         let read = |part| {
             let lent = CompilerSignature::shared(LookupFixture::borrow());
@@ -206,7 +206,10 @@ mod tests {
             fixture.carried(&SyntheticTemplate::KEYS, types, &[SlotStep::Referent, part])
         };
         let item = LookupFixture::slot(&[SlotStep::Argument(0)]);
-        assert_eq!(read(LookupFixture::KEY), [item.step(SlotStep::Referent)]);
+        assert_eq!(
+            read(LookupFixture::KEY),
+            [item, item.step(SlotStep::Referent)]
+        );
         assert_eq!(read(LookupFixture::VALUE), [item]);
     }
 
@@ -232,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn an_item_iterated_out_of_a_vector_keeps_its_borrow_behind_the_lent_one() {
+    fn an_item_iterated_out_of_a_vector_keeps_its_borrow_at_and_behind_the_lent_one() {
         let fixture = LookupFixture::new();
         let item = SlotStep::Argument(0);
         let types = (
@@ -247,7 +250,10 @@ mod tests {
                 types,
                 &[SlotStep::Referent, item]
             ),
-            [LookupFixture::slot(&[item, SlotStep::Referent])]
+            [
+                LookupFixture::slot(&[item]),
+                LookupFixture::slot(&[item, SlotStep::Referent])
+            ]
         );
     }
 

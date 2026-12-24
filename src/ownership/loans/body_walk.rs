@@ -1,5 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
+use super::bound_local::BoundLocal;
 use super::built_value_walk::BuiltValueWalk;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
@@ -233,7 +234,8 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                 TypedBodyItem::Let(binder, value) => {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
-                    self.builder.define(bound.end, binder, &bound.held);
+                    let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
+                    self.builder.define(bound.end, binder, &held);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

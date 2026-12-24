@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use super::graph::DefinitionGraph;
 use super::instantiation_target::InstantiationTarget;
+use super::single_instantiations::SingleInstantiations;
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use super::written_signatures::WrittenSignatures;
@@ -37,6 +38,15 @@ impl InstantiationReport {
 
     pub(super) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
         self.entries.get(&binding)
+    }
+
+    pub fn single_instantiations(&self, typed: &TypedProgram) -> SingleInstantiations {
+        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
+        let substitution = definitions
+            .filter_map(|definition| self.one_type(definition.binding))
+            .flatten()
+            .collect();
+        SingleInstantiations::new(substitution)
     }
 
     pub fn one_type(&self, binding: BindingId) -> Option<FxHashMap<GenericId, Type>> {

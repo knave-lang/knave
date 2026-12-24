@@ -35,12 +35,27 @@ def take_slot():
         if not queue: return None
         time.sleep(0.02)
 queue=list(shared)
+if 'shuffle' in opts:
+    import random; random.Random(int(opts['shuffle'])).shuffle(queue)
+shown=[0]
+def render():
+    while shown[0]<len(order) and order[shown[0]] in res:
+        n,rec,_,_,text=res[order[shown[0]]]; shown[0]+=1
+        print(f"test {n} ... "+(text+('' if text.endswith('\n') else '\n') if text else '')+('ok' if rec=='ok' else 'FAIL'))
+        if rec!='ok':
+            import re
+            p=[x.encode().decode('unicode_escape') for x in re.findall(r'"((?:[^"\\]|\\.)*)"',rec)]
+            print(f"FAIL {n} ({p[0]})")
+            rows=[p[1]]+([f"left:  {p[2]}",f"right: {p[3]}"]+p[4:] if rec.startswith('fail-equal') else p[2:])
+            for r in rows: print("    "+r)
 def loop(k):
     w=Worker()
     while queue:
         fd=take_slot() if slots and k else None
         with lock: i=queue.pop(0) if queue else None
         if i is not None: r=w.run(i); res[i]=r
+        if 'render' in opts:
+            with lock: render()
         if fd is not None: os.close(fd)
         if i is None: break
     w.stop()

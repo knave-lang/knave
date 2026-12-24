@@ -43,14 +43,20 @@
             }
         } else {
             let jobs: usize = std::env::var("PROTO_JOBS").unwrap().parse().unwrap();
+            let mut order: Vec<usize> = (0..tests.len()).collect();
+            if let Ok(seed) = std::env::var("PROTO_SHUFFLE") {
+                let seed: u64 = seed.parse().unwrap();
+                order.sort_by_key(|index| (*index as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15 ^ (seed << 17)).rotate_left(23).wrapping_mul(seed * 2 + 1));
+            }
             let next = std::sync::atomic::AtomicUsize::new(0);
             let results = std::sync::Mutex::new((0..tests.len()).map(|_| None).collect::<Vec<Option<(String, f64, f64)>>>());
             let began = std::time::Instant::now();
             std::thread::scope(|scope| {
                 for _ in 0..jobs {
                     std::thread::Builder::new().stack_size(8 << 20).spawn_scoped(scope, || loop {
-                        let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        if index >= tests.len() { break; }
+                        let place = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if place >= tests.len() { break; }
+                        let index = order[place];
                         let start = began.elapsed().as_secs_f64();
                         let record = proto_run(&tests[index], true);
                         results.lock().unwrap()[index] = Some((record, start, began.elapsed().as_secs_f64()));

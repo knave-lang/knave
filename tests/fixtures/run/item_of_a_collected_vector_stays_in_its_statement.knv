@@ -1,0 +1,24 @@
+(defn copy-the-first (name)
+  (local years (vec 1998 2003))
+  (clone (at (collect (map (iter years)
+                        (fn (year) (ref name))))
+             0)))
+
+(defn copy-the-last (name)
+  (local years (vec 1998 2003))
+  (clone (unwrap (last (collect (map (iter years)
+                                  (fn (year) (ref name))))))))
+
+(defn measure (name)
+  (local years (vec 1998 2003))
+  (local found
+    (at (collect (map (iter years)
+                   (fn (year) (ref name))))
+        0))
+  (len found))
+
+(defn main ()
+  (local name (str "Mogg Fanatic"))
+  (println (copy-the-first name)
+           (copy-the-last name)
+           (measure name)))

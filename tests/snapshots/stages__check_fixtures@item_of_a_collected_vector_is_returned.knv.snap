@@ -1,0 +1,69 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/item_of_a_collected_vector_is_returned.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/item_of_a_collected_vector_is_returned.knv:6:7
+  |
+6 |     (at (collect (map (iter years)
+  |  ____--_^
+  | |    |
+  | |    the result of this call borrows the temporary
+7 | |                  (fn (year) (ref name))))
+  | |_________________________________________^ this temporary value is dropped when the function returns
+  |
+  = help: copy the borrowed item with `(clone ...)`, so the copy owns its value
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/item_of_a_collected_vector_is_returned.knv:13:9
+   |
+13 |       (at (collect (map (iter years)
+   |  ______--_^
+   | |      |
+   | |      the result of this call borrows the temporary
+14 | |                    (fn (year) (ref name))))
+   | |___________________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: copy the borrowed item with `(clone ...)`, so the copy owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/item_of_a_collected_vector_is_returned.knv:23:7
+   |
+20 |   (local names
+   |          ----- this local is dropped when the function returns
+...
+23 |   (at names 0))
+   |       ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/item_of_a_collected_vector_is_returned.knv:27:17
+   |
+27 |     (unwrap (last (collect (map (iter years)
+   |  ____________----_^
+   | |            |
+   | |            the result of this call borrows the temporary
+28 | |                            (fn (year) (ref name)))))))
+   | |___________________________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: copy the borrowed item with `(clone ...)`, so the copy owns its value
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/item_of_a_collected_vector_is_returned.knv:32:7
+   |
+32 |     (at (collect (filter (map (iter years)
+   |  ____--_^
+   | |    |
+   | |    the result of this call borrows the temporary
+33 | |                          (fn (year) (:name card)))
+34 | |                        (fn (name) (> (len name) 0))))
+   | |_____________________________________________________^ this temporary value is dropped when the function returns
+   |
+   = help: copy the borrowed item with `(clone ...)`, so the copy owns its value
+   = note: run `knave doc L0510` for an explanation

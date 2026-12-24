@@ -10,5 +10,6 @@ pub struct LentTemporaryValue {
 pub enum TemporaryBorrower {
     Reference(Span),
     Holder(Span),
+    Item(Span),
     WrittenRef,
 }

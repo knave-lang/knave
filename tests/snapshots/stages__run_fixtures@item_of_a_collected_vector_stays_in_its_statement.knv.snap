@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/item_of_a_collected_vector_stays_in_its_statement.knv
+---
+Mogg FanaticMogg Fanatic12

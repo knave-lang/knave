@@ -2,7 +2,7 @@ use super::borrow_holding_types::BorrowHoldingTypes;
 use super::stored_references::StoredReferences;
 use crate::ownership::built_temporary::BuiltTemporary;
 use crate::types::{
-    Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporaries<'r> {
@@ -30,7 +30,19 @@ impl<'r> LentTemporaries<'r> {
             Borrow::None => self.behind(&argument.value),
             _ => None,
         };
-        built.filter(|built| !self.holding.include(built.ty.referent()))
+        built.filter(|built| !self.holding.include(built.ty.referent()) || self.is_collected(built))
+    }
+
+    pub fn collected_by<'e>(&self, argument: &'e TypedArgument) -> Option<&'e TypedExpr> {
+        (self.is_collected(&argument.value))
+            .then(|| self.lent_by(argument))
+            .flatten()
+    }
+
+    fn is_collected(&self, built: &TypedExpr) -> bool {
+        PassedCall::of(built).is_some_and(|call| {
+            (call.arguments.iter()).any(|argument| self.holding.is_iterator(&argument.value.ty))
+        })
     }
 
     fn behind<'e>(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {

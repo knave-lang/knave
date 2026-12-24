@@ -48,12 +48,14 @@ impl<'c> CallSite<'c> {
         temporary: &TypedExpr,
         rules: &LoanRules<'_>,
     ) -> Option<LentTemporaryValue> {
-        let result = Self::result_of(self.callee)
-            .filter(|result| rules.borrow_holding_types().include(result))?;
+        let holding = rules.borrow_holding_types();
+        let result = Self::result_of(self.callee).filter(|result| holding.include(result))?;
         let call = self.callee.span;
         Some(LentTemporaryValue {
             built: temporary.span,
-            borrower: if result.is_reference() {
+            borrower: if holding.include(temporary.ty.referent()) {
+                TemporaryBorrower::Item(call)
+            } else if result.is_reference() {
                 TemporaryBorrower::Reference(call)
             } else {
                 TemporaryBorrower::Holder(call)

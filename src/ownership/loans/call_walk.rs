@@ -102,14 +102,17 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn lend_temporaries(&mut self, passed: &mut [PassedHoldings], point: PointId) {
-        if passed.len() < 2 {
-            return;
-        }
         let rules = self.walk.rules();
         let temporaries = LentTemporaries::from(rules);
+        let is_only_argument = passed.len() == 1;
         for (passed, argument) in passed.iter_mut().zip(self.site.arguments()) {
-            let lent = (temporaries.lent_by(argument))
-                .and_then(|temporary| self.site.lent_to_the_result(temporary, rules));
+            let temporary = if is_only_argument {
+                temporaries.collected_by(argument)
+            } else {
+                temporaries.lent_by(argument)
+            };
+            let lent =
+                temporary.and_then(|temporary| self.site.lent_to_the_result(temporary, rules));
             if let Some(temporary) = lent {
                 passed.lend(self.walk.builder().lender(point).lend_temporary(temporary));
             }

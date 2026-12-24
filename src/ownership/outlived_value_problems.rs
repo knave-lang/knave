@@ -100,6 +100,9 @@ impl<'b> OutlivedValueProblems<'b> {
             TemporaryBorrower::Holder(call) => Self::lent_to_a_call(error, call).with_help(
                 "pass a copy of each borrowed argument with `(clone ...)`, so the result owns its values",
             ),
+            TemporaryBorrower::Item(call) => Self::lent_to_a_call(error, call).with_help(
+                "copy the borrowed item with `(clone ...)`, so the copy owns its value",
+            ),
             TemporaryBorrower::WrittenRef => error.with_help(
                 "pass each new value without `ref`, so the parameter owns its value",
             ),

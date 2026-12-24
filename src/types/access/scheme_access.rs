@@ -3,38 +3,25 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::receiver_scheme::ReceiverScheme;
-use super::{
-    BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, GenericAccess, RecordAccess,
-    ReportAccess, SubstitutionAccess,
-};
+use super::{BindingAccess, DeclarationAccess, FactAccess, GenericAccess, SubstitutionAccess};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TextSpelling;
-use crate::types::bounds::BoundOrigins;
-use crate::types::discharge_context::DischargeContext;
 use crate::types::entry_success::EntrySuccess;
 use crate::types::explanation_sources::ExplanationSources;
-use crate::types::fields::FieldBoundProblems;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
 use crate::types::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
 use crate::types::generalization_context::GeneralizationContext;
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
-use crate::types::obligation_queue::ObligationQueue;
-use crate::types::obligations::{
-    MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
-};
+use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::result_reopening::ResultReopening;
-use crate::types::row_settlement::RowSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;
-use crate::types::signature_names::SignatureNames;
-use crate::types::structural::StructuralTraitPass;
-use crate::types::ty::{Bound, Scheme, Type, TypeVar};
+use crate::types::ty::{Scheme, Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
-use crate::types::unproven_bound_sources::UnprovenBoundSources;
 use crate::types::variable_linking::VariableLinking;
 
 pub(in crate::types) trait SchemeAccess {
@@ -101,73 +88,6 @@ where
         }
         self.unifier_mut()
             .reopen_defaulted_result(instantiated, binding)
-    }
-}
-
-impl<C> DischargeContext for C
-where
-    C: SchemeAccess
-        + BindingAccess
-        + DeclarationAccess
-        + DeferralAccess
-        + FactAccess
-        + GenericAccess
-        + RecordAccess
-        + ReportAccess
-        + SubstitutionAccess,
-{
-    fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
-        let obligations = self.unifier_mut().obligations().take();
-        self.obligation_solver(pass).discharge_all(obligations)
-    }
-
-    fn obligations(&mut self) -> &mut ObligationQueue {
-        self.unifier_mut().obligations()
-    }
-
-    fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
-        StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
-    }
-
-    fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_> {
-        let environment = self.schemes();
-        UnprovenBoundSources {
-            declarations: self.declarations(),
-            bindings: self.bindings(),
-            unifier: self.unifier(),
-            display: self.passing_tables().display(),
-            projection_check: &self.deferred().projection_check,
-            signature_names: SignatureNames::new(
-                &environment.schemes,
-                &environment.component,
-                self.generics(),
-            ),
-        }
-    }
-
-    fn row_settlement(&self) -> RowSettlement<'_> {
-        RowSettlement::new(self.unifier(), &self.declarations().traits().table)
-    }
-
-    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
-        MissingTraitExplanation::new(self.explanation_sources())
-    }
-
-    fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
-        OpenItemExplanation::new(self.unifier(), self.explanation_sources())
-    }
-
-    fn hold_open_read(
-        &mut self,
-        problems: FieldBoundProblems,
-        read: String,
-        origins: BoundOrigins,
-    ) {
-        (self.deferred_mut().open_annotations).hold(problems, read, origins);
-    }
-
-    fn report(&mut self, diagnostic: Diagnostic) {
-        self.reports_mut().diagnostics.push(diagnostic);
     }
 }
 

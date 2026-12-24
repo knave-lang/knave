@@ -115,6 +115,7 @@ pub(super) use expression_form::ExpressionForm;
 pub(super) use field_access::FieldAccess;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
+pub(super) use key_borrow_check::KeyBorrowCheck;
 pub(super) use labeled_variant_construction::LabeledVariantConstruction;
 pub(super) use literal_value::LiteralValue;
 pub(super) use map_iteration::MapIteration;

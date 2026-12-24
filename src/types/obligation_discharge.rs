@@ -1,14 +1,27 @@
+use super::access::{
+    BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
+    RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
+};
 use super::associated::AssociatedValueCheck;
-use super::bounds::BoundOriginProblems;
+use super::bounds::{BoundOriginProblems, BoundOrigins};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
 use super::fields::{FieldBoundProblems, FieldReadSelection};
-use super::forms::{MissingTraitReports, TypeUnification, UnknownResolution};
+use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
-use super::obligations::{MissingTrait, ObligationPass, SolverEvent};
+use super::obligation_queue::ObligationQueue;
+use super::obligations::{
+    MissingTrait, MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
+};
 use super::problems::TypeProblems;
+use super::row_settlement::RowSettlement;
+use super::signature_names::SignatureNames;
+use super::structural::StructuralTraitPass;
 use super::ty::{Bound, GenericId, Type};
+use super::unifier::DeferredEquality;
+use super::unproven_bound_sources::UnprovenBoundSources;
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub(super) struct ObligationDischarge<'c, C> {
@@ -121,5 +134,88 @@ impl<C: DischargeContext + DischargeRechecks + TypeUnification + UnknownResoluti
 {
     fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         ObligationDischarge::new(self).report_missing_trait(bound, implementor, span);
+    }
+}
+
+impl<C> DischargeContext for C
+where
+    C: SchemeAccess
+        + BindingAccess
+        + DeclarationAccess
+        + DeferralAccess
+        + FactAccess
+        + GenericAccess
+        + RecordAccess
+        + ReportAccess
+        + SubstitutionAccess,
+{
+    fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
+        let obligations = self.unifier_mut().obligations().take();
+        self.obligation_solver(pass).discharge_all(obligations)
+    }
+
+    fn obligations(&mut self) -> &mut ObligationQueue {
+        self.unifier_mut().obligations()
+    }
+
+    fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
+        StructuralTraitPass::new(self).record_structural_use(bound, implementor, span);
+    }
+
+    fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_> {
+        let environment = self.schemes();
+        UnprovenBoundSources {
+            declarations: self.declarations(),
+            bindings: self.bindings(),
+            unifier: self.unifier(),
+            display: self.passing_tables().display(),
+            projection_check: &self.deferred().projection_check,
+            signature_names: SignatureNames::new(
+                &environment.schemes,
+                &environment.component,
+                self.generics(),
+            ),
+        }
+    }
+
+    fn row_settlement(&self) -> RowSettlement<'_> {
+        RowSettlement::new(self.unifier(), &self.declarations().traits().table)
+    }
+
+    fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_> {
+        MissingTraitExplanation::new(self.explanation_sources())
+    }
+
+    fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
+        OpenItemExplanation::new(self.unifier(), self.explanation_sources())
+    }
+
+    fn hold_open_read(
+        &mut self,
+        problems: FieldBoundProblems,
+        read: String,
+        origins: BoundOrigins,
+    ) {
+        (self.deferred_mut().open_annotations).hold(problems, read, origins);
+    }
+
+    fn report(&mut self, diagnostic: Diagnostic) {
+        self.reports_mut().diagnostics.push(diagnostic);
+    }
+}
+
+impl<C: FormContext> DischargeRechecks for C {
+    fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
+        self.unifier_mut().take_deferred()
+    }
+
+    fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
+        self.unification().plain_mismatch(expected, found, span)
+    }
+
+    fn recheck_key_borrows(&mut self) {
+        for borrow in std::mem::take(&mut self.deferred_mut().borrows.of_keys) {
+            KeyBorrowCheck::new(self).check_undecided(&borrow);
+        }
     }
 }

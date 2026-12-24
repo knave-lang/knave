@@ -7,14 +7,11 @@ use super::{
     UnknownResolution, Unknowns,
 };
 use crate::core::BorrowTrait;
-use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
 use crate::types::collection::Collection;
-use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::ty::{Bound, Type};
-use crate::types::unifier::DeferredEquality;
 
 type CandidateKind<Check> = fn(&mut Check, &KeyBorrow) -> Vec<KeyMatch>;
 
@@ -204,21 +201,5 @@ impl<C: FormContext> KeyBorrows for C {
             argument: argument.clone(),
             span,
         });
-    }
-}
-
-impl<C: FormContext> DischargeRechecks for C {
-    fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
-        self.unifier_mut().take_deferred()
-    }
-
-    fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
-        self.unification().plain_mismatch(expected, found, span)
-    }
-
-    fn recheck_key_borrows(&mut self) {
-        for borrow in std::mem::take(&mut self.deferred_mut().borrows.of_keys) {
-            KeyBorrowCheck::new(self).check_undecided(&borrow);
-        }
     }
 }

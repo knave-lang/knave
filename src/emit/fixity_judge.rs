@@ -106,17 +106,21 @@ impl<'a> FixityJudge<'a> {
             }
             TypedLeaf::Local(local) if waiting.is_waiting(*local) => Fixity::OpenCall,
             TypedLeaf::Local(_) if matches!(ty, Type::Function(..)) => Fixity::Unfixed,
-            TypedLeaf::Global(binding) if self.callees.result_only().get(*binding).is_some() => {
-                Fixity::OpenCall
-            }
-            TypedLeaf::Global(binding) if self.declares_type_parameters(*binding) => {
-                Fixity::Unfixed
-            }
-            TypedLeaf::Global(binding) if self.hides_its_type(*binding, ty) => Fixity::Unfixed,
+            TypedLeaf::Global(binding) => self.global(*binding, ty),
             TypedLeaf::Rust(template) if !Self::shows_its_type(&template.template) => {
                 Fixity::Unfixed
             }
             _ => Fixity::Evident,
+        }
+    }
+
+    fn global(&self, binding: BindingId, ty: &Type) -> Fixity {
+        if self.callees.result_only().get(binding).is_some() {
+            Fixity::OpenCall
+        } else if self.declares_type_parameters(binding) || self.hides_its_type(binding, ty) {
+            Fixity::Unfixed
+        } else {
+            Fixity::Evident
         }
     }
 

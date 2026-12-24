@@ -291,6 +291,7 @@ mod tests {
             (defn inner (x) x)
             (defn middle (x) (inner x))
             (defn outer (x) (middle x))
+            (defn spare (x) x)
             (defn main () (println (outer (the u16 1))))";
 
         fn new() -> Self {
@@ -317,5 +318,15 @@ mod tests {
         let pinned = ChainFixture::new().pinned_after_one_run();
         let expected = FxHashSet::from_iter(["inner", "middle", "outer"].map(String::from));
         assert_eq!(pinned, expected);
+    }
+
+    #[test]
+    fn a_function_without_a_caller_has_no_uses() {
+        let source = ChainFixture::new().source;
+        let program = source.program();
+        let graph = DefinitionGraph::of(program);
+        let report = InstantiationReport::of(program, &graph, &source.check(&graph));
+        assert!(report.has_no_uses(source.binding_named("spare")));
+        assert!(!report.has_no_uses(source.binding_named("inner")));
     }
 }

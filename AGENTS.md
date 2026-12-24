@@ -46,7 +46,7 @@ This file and the reference files it names are the living reference for working 
 
 - Before you add a feature to the compiler, write the feature as a prelude macro or a prelude function.
 - If the prelude can express a feature, NEVER add a kernel form for it.
-- If you add a kernel form, record why the prelude cannot express it in `docs/language.md`.
+- If you add a kernel form, record why the prelude cannot express it in `docs/language/kernel-forms.md`.
 - The compiler reads, checks, reports and emits. Every other feature belongs in the prelude.
 - NEVER make the compiler depend on how the prelude implements a form. To learn what a macro does, expand it.
 - NEVER restate in Rust a name or a fact that the prelude states, such as a trait's name. Read it from the prelude's bindings.
@@ -151,7 +151,7 @@ The exceptions are:
 - If a change adds or grows a corpus entry, build the compiler with `cargo build --profile local`.
 - Then time the entry's emission with `bash -c 'time cargo run --profile local --quiet -- emit <entry> > /dev/null'`.
 - If that emission takes more than one second, shrink the entry.
-- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES` and `MAXIMUM_TEST_LINES` are quality limits.
+- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES`, `MAXIMUM_TEST_LINES` and the limits of `LanguageRulesCensus` are quality limits.
 - You MAY move a quality limit to another file of `xtask/src/` at the same value.
 - NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
 - NEVER define a quality limit more than once. `cargo xtask prepush` and CI refuse the repeat, and no trailer accepts it.
@@ -176,7 +176,7 @@ The exceptions are:
 ### Commits
 
 - Make each commit one logical change.
-- Each commit MUST build. The `commit builds` job in CI checks every commit of a ready pull request.
+- Each commit MUST build. The `commit builds` job in CI checks each commit of a ready pull request, as `docs/pull-requests.md` says.
 - Commit only the paths of that change: name the paths in `git commit`, because the index can hold other staged files.
 
 ## Commands
@@ -243,17 +243,18 @@ cargo test <narrowest test>
 | a CLI command | `--test cli <full test name> -- --exact`, with the test's modules in the name, such as `run::program::run_prints_the_program_output` |
 | every test of `tests/cli/` | the `Heavy tests` workflow with `target=cli` |
 | a diagnostic code | `--test diagnostic_codes --test diagnostic_snapshots` |
-| a page of `docs/reference/` or its checks | `--test stages reference_` |
+| `docs/language.md`, a file of `docs/language/`, a page of `docs/reference/`, or their checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
+| `.github/ci/choose-commits.sh` or its tests | `bash .github/ci/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/release/` | `bash .github/release/test.sh` in place of `cargo test <narrowest test>` |
 | the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
-| `.github/issues/` or `.github/testing/` | `bash .github/macos/test.sh`, `bash .github/mutation/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/ci/test.sh`, `bash .github/macos/test.sh`, `bash .github/mutation/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
-**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If either command fails, do what its message says for each item it names.
+**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
 **If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 
@@ -287,7 +288,7 @@ cargo test <narrowest test>
 
 | Reference file | Read the file before you |
 | --- | --- |
-| `docs/language.md` | change the language or the Rust it emits |
+| `docs/language.md` | change the language or the Rust it emits. Then read each file whose row in that index covers the change |
 | `docs/diagnostics.md` | add or change an error or a warning |
 | `docs/reference/README.md` | add a page to the language reference |
 | `docs/reference/bindings.md` | change `let`, `set!` or `def`, or what they print |

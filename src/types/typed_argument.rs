@@ -224,4 +224,13 @@ mod tests {
         let mutable_text = Type::shared(Type::mutable(Type::str_ref()));
         assert_eq!(ArgumentFixture::collapsed(mutable_text, 1), None);
     }
+
+    #[test]
+    fn a_value_borrowed_for_a_reference_to_it_passes_no_reference() {
+        let argument = TypedArgument {
+            value: ArgumentFixture::literal(Type::bool()),
+            borrow: Borrow::Shared,
+        };
+        assert!(!argument.passes_reference_as_is(&Type::shared(Type::bool())));
+    }
 }

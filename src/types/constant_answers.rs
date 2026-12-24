@@ -41,3 +41,27 @@ impl ConstantAnswers {
         self.settlements.borrow_mut().insert(binding, settlement);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ConstantAnswers;
+    use crate::core::BindingId;
+
+    const LIMIT: BindingId = BindingId::from_index(0);
+
+    #[test]
+    fn a_definition_reached_again_while_it_settles_is_not_const() {
+        let answers = ConstantAnswers::default();
+        answers.begin_settling(LIMIT);
+        assert_eq!(answers.answer(LIMIT), Some(false));
+    }
+
+    #[test]
+    fn a_settled_definition_keeps_its_answer() {
+        let answers = ConstantAnswers::default();
+        answers.settle_as_const(LIMIT);
+        assert_eq!(answers.answer(LIMIT), Some(true));
+        answers.settle_as_not_const(LIMIT);
+        assert_eq!(answers.answer(LIMIT), Some(false));
+    }
+}

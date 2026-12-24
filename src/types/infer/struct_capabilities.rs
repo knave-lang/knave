@@ -45,3 +45,19 @@ impl UpdateBounds for TypeChecker {
         self.field_bounds().unbound_update(&shown, owner, span)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::types::Type;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::forms::StructDeclarations;
+
+    #[test]
+    fn only_a_struct_type_names_a_struct() {
+        let fixture =
+            CollectedProgramFixture::new("(defstruct plotted-point :x i64) (defn main ())");
+        let checker = fixture.checker();
+        assert!(checker.names_struct(&fixture.type_named("plotted-point")));
+        assert!(!checker.names_struct(&Type::bool()));
+    }
+}

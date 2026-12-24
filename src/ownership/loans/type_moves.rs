@@ -16,8 +16,8 @@ impl<'t> TypeMoves<'t> {
         Self { from, to }
     }
 
-    pub fn into_a_known_part(&self) -> PartMoves {
-        let moves = self.into_a_possible_part();
+    pub fn to_a_known_part(&self) -> PartMoves {
+        let moves = self.to_a_possible_part();
         if moves.lose_everything() {
             PartMoves::spread()
         } else {
@@ -25,13 +25,13 @@ impl<'t> TypeMoves<'t> {
         }
     }
 
-    pub fn into_a_possible_part(&self) -> PartMoves {
+    pub fn to_a_possible_part(&self) -> PartMoves {
         self.found(|lost| {
             (!lost.is_a_variable()).then(|| PartPlacement::spread(lost.part(), ValuePart::WHOLE))
         })
     }
 
-    pub fn into_a_shared_part(&self) -> PartMoves {
+    pub fn to_a_shared_part(&self) -> PartMoves {
         self.found(|_| None)
     }
 
@@ -94,7 +94,7 @@ mod tests {
     fn a_half_moves_to_its_place_in_the_pair() {
         let types = TypesFixture::new();
         let placed = PartPlacement::moving(ValuePart::WHOLE, TypesFixture::left_half());
-        let moves = TypeMoves::new(&types.left, &types.pair).into_a_possible_part();
+        let moves = TypeMoves::new(&types.left, &types.pair).to_a_possible_part();
         assert_eq!(moves, PartMoves::from(placed));
     }
 
@@ -102,7 +102,7 @@ mod tests {
     fn a_pair_gives_only_the_half_that_the_result_names() {
         let types = TypesFixture::new();
         let taken = PartPlacement::moving(TypesFixture::left_half(), ValuePart::WHOLE);
-        let moves = TypeMoves::new(&types.pair, &types.left).into_a_possible_part();
+        let moves = TypeMoves::new(&types.pair, &types.left).to_a_possible_part();
         assert_eq!(moves, PartMoves::from(taken));
     }
 
@@ -110,8 +110,8 @@ mod tests {
     fn a_variable_that_the_result_does_not_name_is_lost() {
         let types = TypesFixture::new();
         let moves = TypeMoves::new(&types.left, &types.right);
-        assert!(moves.into_a_possible_part().lose_everything());
-        assert_eq!(moves.into_a_known_part(), PartMoves::spread());
+        assert!(moves.to_a_possible_part().lose_everything());
+        assert_eq!(moves.to_a_known_part(), PartMoves::spread());
     }
 
     #[test]
@@ -119,7 +119,7 @@ mod tests {
         let types = TypesFixture::new();
         let number = Type::Primitive(PrimitiveType::I64);
         let moves = TypeMoves::new(&number, &types.pair);
-        assert_eq!(moves.into_a_possible_part(), PartMoves::spread());
-        assert!(moves.into_a_shared_part().lose_everything());
+        assert_eq!(moves.to_a_possible_part(), PartMoves::spread());
+        assert!(moves.to_a_shared_part().lose_everything());
     }
 }

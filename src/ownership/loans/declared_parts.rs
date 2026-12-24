@@ -21,11 +21,11 @@ struct DeclaredPart<'p> {
 
 impl DeclaredPart<'_> {
     fn read(&self) -> PartMoves {
-        TypeMoves::new(&self.whole, self.part).into_a_known_part()
+        TypeMoves::new(&self.whole, self.part).to_a_known_part()
     }
 
     fn written(&self) -> PartMoves {
-        TypeMoves::new(self.part, &self.whole).into_a_known_part()
+        TypeMoves::new(self.part, &self.whole).to_a_known_part()
     }
 }
 

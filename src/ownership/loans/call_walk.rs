@@ -57,7 +57,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             return (called, passed);
         };
         let passed = (passed.into_iter().enumerate())
-            .map(|(position, passed)| passed.moved(|| parts.into_result(position)))
+            .map(|(position, passed)| passed.moved(|| parts.moves_to_result(position)))
             .collect();
         let spread = called.held.moved(&PartMoves::spread());
         (Walked::holding(called.end, spread), passed)
@@ -158,7 +158,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             if let Some(place) = LoanPlace::of(target) {
                 let moves = CallParts::told_apart(&self.site, self.walk)
                     .map_or_else(PartMoves::unchanged, |parts| {
-                        parts.into_target(store.value, store.target)
+                        parts.moves_to_target(store.value, store.target)
                     });
                 let moves = DeclaredParts::from(self.walk.rules())
                     .written_along(target)

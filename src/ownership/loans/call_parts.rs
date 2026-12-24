@@ -35,7 +35,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
         })
     }
 
-    pub fn into_result(&self, position: usize) -> PartMoves {
+    pub fn moves_to_result(&self, position: usize) -> PartMoves {
         if self.are_joined_by_the_callee() {
             return PartMoves::spread();
         }
@@ -45,9 +45,9 @@ impl<'c, 'w> CallParts<'c, 'w> {
         if let Type::Function(_, _, item) = parameter
             && self.makes_an_iterator()
         {
-            return TypeMoves::new(item, self.result).into_a_known_part();
+            return TypeMoves::new(item, self.result).to_a_known_part();
         }
-        let direct = TypeMoves::new(parameter, self.result).into_a_possible_part();
+        let direct = TypeMoves::new(parameter, self.result).to_a_possible_part();
         let called = self.through_closures(parameter);
         let computes =
             self.makes_an_iterator() && direct.lose_everything() && !called.lose_everything();
@@ -61,12 +61,12 @@ impl<'c, 'w> CallParts<'c, 'w> {
         }
     }
 
-    pub fn into_target(&self, value: usize, target: usize) -> PartMoves {
+    pub fn moves_to_target(&self, value: usize, target: usize) -> PartMoves {
         if self.are_joined_by_the_callee() {
             return PartMoves::spread();
         }
         match (self.parameters.get(value), self.parameters.get(target)) {
-            (Some(value), Some(target)) => TypeMoves::new(value, target).into_a_known_part(),
+            (Some(value), Some(target)) => TypeMoves::new(value, target).to_a_known_part(),
             _ => PartMoves::spread(),
         }
     }
@@ -91,11 +91,11 @@ impl<'c, 'w> CallParts<'c, 'w> {
         let lambda = ItemSources::lambda_of(closure, self.walk)?;
         let facts = self.walk.facts_apart(lambda);
         let roots = facts.origins().item_roots();
-        let made = TypeMoves::new(made, self.result).into_a_possible_part();
+        let made = TypeMoves::new(made, self.result).to_a_possible_part();
         let moves = (taken.iter().zip(&lambda.params))
             .map(|(taken, bound)| {
                 let bound = roots.parts_held_from(bound.binding);
-                made.after(&bound.after(&TypeMoves::new(parameter, taken).into_a_shared_part()))
+                made.after(&bound.after(&TypeMoves::new(parameter, taken).to_a_shared_part()))
             })
             .collect();
         Some(moves)

@@ -1,0 +1,62 @@
+# The knave language
+
+These files hold the current rules of the language and of the Rust it emits, for whoever builds the compiler. [The language reference](reference/README.md) is for users of the language.
+
+**Read only the files whose row covers your change.**
+
+## Place a rule
+
+**Write each rule in exactly one file: the first row, from the top, whose "Holds" cell covers the rule.** If another file needs the rule, link to the rule from there.
+
+**If no row covers a rule, add a file and its row.** If a file would pass a limit of `cargo xtask file-sizes`, move one topic of the file to a new file with its own row.
+
+**Write one rule per paragraph or list item.**
+
+## Files
+
+| File | Holds |
+| --- | --- |
+| [kernel-forms](language/kernel-forms.md) | each kernel form's shape and positions, the kernel's type names, and why the prelude cannot express each one |
+| [prelude-names](language/prelude-names.md) | how a prelude name is chosen, and the names that break a rule |
+| [lints](language/lints.md) | `knave lint`, the levels, and what a lint reports |
+| [source-formatting](language/source-formatting.md) | `knave fmt` and its layout |
+| [tests](language/tests.md) | `deftest`, `assert`, `knave test` and doc tests |
+| [tasks](language/tasks.md) | `deftask`, `knave task` and exported tasks |
+| [libraries](language/libraries.md) | libraries by path and from git |
+| [project-file](language/project-file.md) | the keys, sections and layout of `project.knv` |
+| [project-commands](language/project-commands.md) | `knave new`, `upgrade`, `add` and `remove`, how a command finds its project, and builds through Cargo |
+| [colors](language/colors.md) | when and how the CLI colors its output |
+| [prompt](language/prompt.md) | `knave repl` |
+| [eval](language/eval.md) | `knave eval`, its JSON, and the exit code of `knave run` |
+| [documentation-pages](language/documentation-pages.md) | `knave doc --write` and `header-shape` |
+| [docstrings](language/docstrings.md) | docstrings, `doc` and its lookups, and `knave doc` |
+| [code-module](language/code-module.md) | the built-ins of the `code` module |
+| [macros](language/macros.md) | how macros run, `defmacro`, `template`, `defrule` and hygiene |
+| [infer](language/infer.md) | the text that `infer` returns |
+| [literals](language/literals.md) | the type that a number or string literal takes |
+| [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
+| [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce` |
+| [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
+| [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
+| [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
+| [loans](language/loans.md) | how long a borrow lasts, temporaries and `owner` bindings, and borrows of locals, `L0510` |
+| [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
+| [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
+| [arguments](language/arguments.md) | how a call passes each argument, and in which order |
+| [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
+| [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
+| [match](language/match.md) | patterns, arms and `let-match` |
+| [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
+| [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
+| [printing](language/printing.md) | printed forms, `show`, `display` and `println` |
+| [rust-types](language/rust-types.md) | `deftype`, and `deftrait` with a `rust` clause |
+| [traits](language/traits.md) | `deftrait`, `impl`, methods, destructors and trait objects |
+| [rust-templates](language/rust-templates.md) | `rust` templates, their clauses and placeholders |
+| [io-and-time](language/io-and-time.md) | files, standard input, time, and the result of `main` |
+| [collections](language/collections.md) | vectors, slices, maps and iterators |
+| [standard-types](language/standard-types.md) | the table of the prelude's types and functions |
+| [modules](language/modules.md) | the passes over a module body, `use` and `export` |
+| [functions](language/functions.md) | bodies, `let`, tail calls, `loop` and keyword parameters |
+| [emitted-rust](language/emitted-rust.md) | Rust names, panic locations and the layout of the emitted Rust |
+| [types](language/types.md) | type syntax, inference, bounds and how a type prints |
+| [syntax](language/syntax.md) | what the reader accepts, and what a form means |

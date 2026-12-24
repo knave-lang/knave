@@ -7,6 +7,7 @@ use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
 use super::ownership_facts::OwnershipFacts;
+use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
@@ -285,12 +286,6 @@ pub struct TypedProgram {
     pub type_texts: super::type_text::TypeTexts,
     pub warnings: Diagnostics,
     pub checking: CheckWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct CheckWork {
-    pub inferred_expressions: usize,
-    pub type_text_walks: usize,
 }
 
 impl TypedProgram {

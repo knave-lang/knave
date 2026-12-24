@@ -50,31 +50,20 @@ impl ComparedResults {
 
 #[cfg(test)]
 mod tests {
-    use clap::{Command, FromArgMatches, Subcommand};
-
     use super::*;
     use crate::bench::BenchTask;
+    use crate::bench::bench_command_fixture::BenchCommandFixture;
 
     struct ArgumentsFixture;
 
     impl ArgumentsFixture {
-        const COMMAND: &'static str = "bench";
-
         fn compared(arguments: &[&str]) -> ComparedResults {
-            match Self::parse(arguments) {
+            match BenchCommandFixture::parse(arguments) {
                 BenchTask::Compare { results, .. }
                 | BenchTask::CheckCounters(results)
                 | BenchTask::CheckInstructions(results) => results,
                 _ => panic!("{arguments:?} parsed to another task"),
             }
-        }
-
-        fn parse(arguments: &[&str]) -> BenchTask {
-            let command = BenchTask::augment_subcommands(Command::new(Self::COMMAND));
-            let matches = command
-                .try_get_matches_from([Self::COMMAND].iter().chain(arguments))
-                .unwrap();
-            BenchTask::from_arg_matches(&matches).unwrap()
         }
     }
 

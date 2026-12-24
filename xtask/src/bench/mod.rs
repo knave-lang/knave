@@ -1,4 +1,6 @@
 mod baseline_role;
+#[cfg(test)]
+mod bench_command_fixture;
 mod benchmark_profile;
 mod call_graph;
 mod callgrind;

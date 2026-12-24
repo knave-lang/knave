@@ -29,10 +29,8 @@ impl ResultPaths {
 
 #[cfg(test)]
 mod tests {
-    use clap::{Command, FromArgMatches, Subcommand};
-
     use super::*;
-    use crate::bench::BenchTask;
+    use crate::bench::bench_command_fixture::BenchCommandFixture;
     use crate::bench::results::{Counters, ProgramResult};
     use crate::temporary_repository::TemporaryRepository;
 
@@ -41,7 +39,6 @@ mod tests {
     }
 
     impl SavedResultsFixture {
-        const COMMAND: &'static str = "bench";
         const COUNTER: &'static str = "allocator.allocations";
 
         fn new(name: &str) -> Self {
@@ -54,21 +51,14 @@ mod tests {
             let accepted = self.save("accepted.tsv", before);
             let candidate = self.save("candidate.tsv", after);
             let arguments = [
-                Self::COMMAND,
                 "compare-accepted",
                 "--length=brief",
                 accepted.to_str().unwrap(),
                 candidate.to_str().unwrap(),
             ];
-            Self::parse(&arguments)
+            BenchCommandFixture::parse(&arguments)
                 .report(self.directory.root())
                 .unwrap()
-        }
-
-        fn parse(arguments: &[&str]) -> BenchTask {
-            let command = BenchTask::augment_subcommands(Command::new(Self::COMMAND));
-            let matches = command.try_get_matches_from(arguments).unwrap();
-            BenchTask::from_arg_matches(&matches).unwrap()
         }
 
         fn save(&self, file: &str, allocations: u64) -> PathBuf {

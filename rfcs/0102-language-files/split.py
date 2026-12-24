@@ -2,7 +2,7 @@ import re
 import sys
 from pathlib import Path
 
-LINE_LIMIT = 600
+LINE_LIMIT = 400
 WORD_LIMIT = 3500
 FENCE = "```"
 CUT = "cut"

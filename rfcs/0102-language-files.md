@@ -5,9 +5,9 @@
 
 ## Problem
 
-`docs/language.md` holds the rules in force of the language and of the Rust it emits. On main at `af6831e1e` it holds 71,027 words. Its longest line holds more than 17,000 characters, and 162 lines pass 600 characters. `AGENTS.md` tells an agent to read the file before a change to the language, so each such session reads all of it. The file grew from 57,882 words on 2026-12-05.
+`docs/language.md` holds the rules in force of the language and of the Rust it emits. On main at `9e93f38dd` it holds 71,127 words. Its longest line holds more than 17,000 characters, and 235 lines outside code blocks pass 400 characters. `AGENTS.md` tells an agent to read the file before a change to the language, so each such session reads all of it. The file grew from 57,882 words on 2026-12-05.
 
-Git merges by line, so two pull requests that change different rules of one line conflict. The rule on closures is one line, and so is the rule on loans. Twelve open pull requests change this file. Among eight of them that merge into main without a conflict in it, ten pairs conflict with each other in it.
+Git merges by line, so two pull requests that change different rules of one line conflict. The rule on closures is one line, and so is the rule on loans. Ten open pull requests change this file. Among the seven of them that merge into main without a conflict in it, ten pairs conflict with each other in it.
 
 This RFC is about the reference for people and agents who build the compiler. `docs/reference/` stays the reference for users, and neither moves into the other.
 
@@ -31,18 +31,18 @@ Take one file per topic, in the files, sizes and order below.
 
 ### Files
 
-The sizes are words, measured on the output of the [prototype script](0102-language-files/split.py) over main at `af6831e1e`, before any duplicate is cut. The index holds the topic of each file.
+The sizes are words, measured on the output of the [prototype script](0102-language-files/split.py) over main at `9e93f38dd`, before any duplicate is cut. The index holds the topic of each file.
 
 | Group | Files and words |
 | --- | --- |
 | Language | `syntax` 1,437, `types` 1,939, `literals` 984, `infer` 1,260, `functions` 1,889, `structs` 1,999, `enums` 1,799, `match` 1,023, `try` 446, `traits` 1,750, `growing-types` 878, `modules` 717 |
 | Ownership | `parameter-modes` 2,569, `adjustment` 2,301, `arguments` 2,181, `moves-and-updates` 1,895, `loans` 2,646, `lifetimes` 1,850, `closure-kinds` 551, `closure-parameters` 1,772, `closure-captures` 968 |
 | Prelude | `standard-types` 268, `collections` 1,503, `io-and-time` 887, `printing` 1,040, `prelude-names` 299 |
-| Macros and docs | `macros` 1,778, `code-module` 2,678, `docstrings` 2,774, `documentation-pages` 1,867 |
-| Rust | `kernel-forms` 2,834, `rust-templates` 2,857, `rust-types` 1,912, `emitted-rust` 825 |
-| Projects and commands | `project-file` 817, `project-commands` 2,869, `tasks` 2,214, `libraries` 671, `eval` 1,074, `prompt` 1,343, `colors` 531, `tests` 2,867, `lints` 2,460, `source-formatting` 1,952 |
+| Macros and docs | `macros` 1,778, `code-module` 2,733, `docstrings` 2,774, `documentation-pages` 1,867 |
+| Rust | `kernel-forms` 2,834, `rust-templates` 2,863, `rust-types` 1,912, `emitted-rust` 825 |
+| Projects and commands | `project-file` 817, `project-commands` 2,869, `tasks` 2,214, `libraries` 671, `eval` 1,074, `prompt` 1,343, `colors` 531, `tests` 2,867, `lints` 2,575, `source-formatting` 1,952 |
 
-The 44 files hold 71,174 words. The largest holds 2,869, and the index 688.
+The 44 files hold 71,350 words. The largest holds 2,869, and the index 688.
 
 ### The rule that places a rule
 
@@ -50,7 +50,7 @@ The 44 files hold 71,174 words. The largest holds 2,869, and the index 688.
 
 ### Where each section goes
 
-The [placement table](0102-language-files/placement.txt) is exact: each row names the text that starts a passage, the file that takes it and its new heading. The script reads that table. A passage runs to the next row, so every line of the source has one destination, and the script stops if a row's text is missing or out of order. A comparison of the words before and after found only heading text and list markers changed.
+The [placement table](0102-language-files/placement.txt) is exact: each row names the text that starts a passage, the file that takes it and its new heading. The script reads that table. A passage runs to the next row, so every line of the source has one destination, and the script stops if a row's text is missing or out of order. A comparison of the words before and after found only heading text and list markers changed, and the first cell of a table row repeated before each sentence that moves out of the row.
 
 | Section today | Files |
 | --- | --- |
@@ -117,30 +117,48 @@ The `unreachable-definition` docstring does not state the second label at the fi
 
 ### What an agent reads
 
-Today each change reads 71,027 words. The counts after the split include the 688 words of the index, and precede the later cuts.
+Today each change reads 71,127 words. The counts after the split include the 688 words of the index, and precede the later cuts.
 
 | Change | Files | Words after |
 | --- | --- | --- |
 | A new kernel form for control flow | `kernel-forms`, `functions` | 5,411 |
 | What a returned closure captures | `closure-captures` | 1,656 |
 | Any rule on closures and their borrows | the three closure files, `loans` | 6,625 |
-| A prelude function over collections, written as a `rust` template | `collections`, `prelude-names`, `rust-templates` | 5,347 |
+| A prelude function over collections, written as a `rust` template | `collections`, `prelude-names`, `rust-templates` | 5,353 |
 
-The open pull requests show the same. Of the nine that merge into main without a conflict in this file, six change rules of one file after the split, two of two files, and one of three.
+The open pull requests show the same. Of the seven that merge into main without a conflict in this file, four change rules of one file after the split, two of two files, and one of three.
 
 ### Limits and the check
 
-**The project owner approves three limits:**
+**Three limits hold, as decision rm-69bc sets them:**
 
 | Limit | Value | Largest at the split |
 | --- | --- | --- |
 | Words in a file of `docs/language/` | 3,500 | 2,869 |
 | Words in the index | 1,000 | 688 |
-| Characters in a line outside a fenced block, in both | 600 | 5 lines pass it, and the build rewrites them |
+| Characters in a line outside a fenced block, in both | 400 | 50 lines pass it, and the build rewrites them |
 
 `cargo xtask file-sizes` checks them, so `cargo xtask prepush` and CI's `File sizes` step run them with no new job. A `LanguageRulesCensus` in `xtask/src/` measures each limit with the `Ratchet` that holds the limit on Rust files. A pull request that adds a file over a limit, or grows one, fails unless a commit carries the `Rise-Accepted:` trailer that the project owner approves.
 
-**A line of more than 600 characters becomes one paragraph per sentence.** Two changes to two sentences then merge without a conflict, and a diff shows the sentence that changed. In a table, the sentences after the first of a long cell move under the table. Of about 2,600 sentences, only the five lines that the build rewrites stay over 600 characters.
+**A line of more than 400 characters becomes one paragraph per sentence.** Two changes to two sentences then merge without a conflict, and a diff shows the sentence that changed. In a table, the sentences after the first of a long cell move under the table. The script does this, and it leaves a line over the limit only where it finds no sentence end to split at.
+
+**The build rewrites the 50 lines that the script leaves over 400 characters.** The count covers the script's output outside code blocks. A line counts with its list marker, its indent and, for a sentence that moved out of a table row, the row's first cell. A table row counts as one line with all its cells.
+
+| Source of the line | Lines |
+| --- | --- |
+| A sentence of a paragraph | 19 |
+| A sentence of a list item | 28 |
+| A sentence that moved out of a table row, in `rust-templates` | 2 |
+| A whole table row, `rust-trait` in `kernel-forms`, in which no sentence passes the limit | 1 |
+
+**Four of these sentences can be read in two ways, so a rewrite could change the rule.** The build settles each reading from the compiler's behavior before it rewrites the sentence:
+
+| File | Start of the sentence | Unclear |
+| --- | --- | --- |
+| `adjustment` | "A written `(ref string)` parameter that the body only reads as a view" | whether a parameter of a function used as a value, and one of a trait method, are cases of text that "leaves the body" or exceptions of their own |
+| `closure-captures` | "A closure that reaches the result of a function or of a closure" | whether "directly or through another closure" covers all three exceptions or only the last |
+| `docstrings` | "The prelude documents `str`, `get`, `push!`" | whether "that no `defmacro` or `defn` defines this way" covers every module named or only the second group |
+| `loans` | "When the function's own result type can hold a closure" | whether "unless another call makes `first-of` generic over its result" limits the rule or only its example |
 
 Three tests in `tests/stages.rs`, named `reference_...` so that the present filter selects them, hold the rest:
 
@@ -230,7 +248,7 @@ No file under `skills/` names it. `flake.nix` does not name it, but its `agent-d
 The pull request of the split has these commits:
 
 1. **The move.** The script writes `docs/language/`, and the index replaces `docs/language.md`. The commit changes no other file except the prototype's folder, and no hand edits its output.
-2. **The rest.** The five long lines, the cross-references by section name such as "see Hygiene" and "the Adjustment bullet", the files in the table above, and the tests.
+2. **The rest.** The 50 long lines, the cross-references by section name such as "see Hygiene" and "the Adjustment bullet", the files in the table above, and the tests.
 3. **The limits.** The census in `xtask/`.
 
 Just before the merge, the author runs the script again on the head of main, so a pull request that merged in between loses nothing. The project owner merges the split when no other pull request that changes the file is about to merge.
@@ -250,12 +268,12 @@ git merge origin/main
 
 `git merge -s ours` is safe here only because the branch already holds the whole tree of the move, with its own edits placed by the same script. A conflict can arise only in the first merge, where it would arise today, or in the last one.
 
-The prototype tested this on the twelve open pull requests:
+The prototype tested this on the ten open pull requests, with main at `9e93f38dd`:
 
-- Eight port with no edit by hand. Three of them, #1050, #1066 and #1026, went through every command above in a scratch clone and ended with only their own changes under `docs/`.
+- Six port with no edit by hand: #1052, #1051, #1050, #1044, #1040 and #1026. Each went through the commands above in a scratch clone and ended with changes only in the files of the rules it changes.
 - #1062 rewrites the start of one passage, so the script stops and names the row. With that row's text changed to the new start, it ports.
 - #1022, #795 and #785 already conflict with main in `docs/language.md`, and resolve that first.
-- Of the ten pairs of the eight that conflict today, two still conflict after the split, both in `loans`.
+- Of the ten pairs that conflict today among the seven that merge into main, two still conflict after the split, both in `loans`.
 
 ## Build items
 
@@ -265,11 +283,10 @@ The prototype tested this on the twelve open pull requests:
 
 ## Decision
 
-Waiting for the project owner. The questions are:
+The project owner settled both questions on 2026-12-24:
 
-1. One file per topic in `docs/language/`, with `docs/language.md` as the index.
-2. The limits of 3,500 words for a file, 1,000 words for the index and 600 characters for a line.
-3. The numbered RFCs keep their links to the index, though the old anchors no longer name a heading.
+1. **The files (decision rm-ec07, option `topic-files`).** `docs/language.md` becomes the index over the 44 files of `docs/language/`, as this RFC lays them out. The numbered RFCs keep their links to the index, where an old anchor names no heading.
+2. **The limits (decision rm-69bc, option `three-limits` with one change).** A file holds at most 3,500 words, the index 1,000 words, and a line outside a code block 400 characters. This RFC first proposed 600 characters. The owner found that loose, because the typical sentence of `docs/language.md` holds about 110 characters.
 
 ## Rejected options and why
 

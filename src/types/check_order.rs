@@ -159,7 +159,7 @@ impl<'i> TypesReached<'i> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SameTraitCallees, TypesReached};
+    use super::{CheckOrder, SameTraitCallees, TypesReached};
     use crate::core::BindingId;
     use crate::types::constructed_types::ConstructedTypes;
     use crate::types::contained_types::ContainedTypes;
@@ -496,5 +496,28 @@ mod tests {
             ChainFixture::RECURSIVE_CALLS,
             "i64"
         ));
+    }
+
+    #[test]
+    fn a_method_that_names_its_own_trait_does_not_wait_for_the_other_impls() {
+        let source = TypedSource::expand(
+            "(trait outline (area (fn ((ref self)) i64)))
+            (defstruct circle :radius i64)
+            (impl outline circle
+              (area (c) (do (local (measure (fn ((ref (box outline))) i64)) (fn (s) 1)) 2)))
+            (defstruct square :side i64)
+            (impl outline square (area (s) 3))
+            (defn main ())",
+        );
+        let program = source.program();
+        let graph = DefinitionGraph::of(program);
+        let outline = source.binding_named("outline");
+        let methods = WrittenImpls::of(program)
+            .methods_of_trait(outline)
+            .expect("the source implements the trait")
+            .to_vec();
+        let references = DefinitionGraph::walked(program);
+        let order = CheckOrder::new(program, references, graph.dependencies());
+        assert_eq!(order.order(methods.clone().into_iter()), methods);
     }
 }

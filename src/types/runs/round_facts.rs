@@ -1,0 +1,88 @@
+use super::check_work::CheckWork;
+use super::learned_facts::LearnedFacts;
+use crate::types::bounds::ImplBoundSeeds;
+use crate::types::check_round::RoundGrowth;
+
+#[derive(Default)]
+pub(in crate::types) struct RoundFacts {
+    learned: LearnedFacts,
+    seeds: ImplBoundSeeds,
+    checking: CheckWork,
+}
+
+impl RoundFacts {
+    pub(in crate::types) fn starting_from(learned: LearnedFacts) -> Self {
+        Self {
+            learned,
+            ..Self::default()
+        }
+    }
+
+    pub(in crate::types) fn learned(&self) -> &LearnedFacts {
+        &self.learned
+    }
+
+    pub(in crate::types) fn into_learned(self) -> LearnedFacts {
+        self.learned
+    }
+
+    pub(in crate::types) fn seeds(&self) -> &ImplBoundSeeds {
+        &self.seeds
+    }
+
+    pub(in crate::types) fn checking(&self) -> CheckWork {
+        self.checking
+    }
+
+    pub(in crate::types) fn grow(&mut self, growth: RoundGrowth, checking: CheckWork) {
+        self.checking = checking;
+        match growth {
+            RoundGrowth::ImplBounds(seeds) => {
+                debug_assert!(
+                    seeds.strictly_extends(&self.seeds),
+                    "each rerun adds a bound"
+                );
+                self.seeds = seeds;
+            }
+            RoundGrowth::VectorBases(found) => self.learned.add_vector_bases(found),
+            RoundGrowth::SharedFields(fields) => self.learned.add_shared_fields(fields),
+            RoundGrowth::SettledReads(reads) => self.learned.settle_reads(reads),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::RoundFacts;
+    use crate::source::{SourceId, Span};
+    use crate::types::check_round::RoundGrowth;
+    use crate::types::runs::CheckWork;
+
+    struct RoundFactsFixture;
+
+    impl RoundFactsFixture {
+        fn base() -> Span {
+            Span::new(SourceId::new(0), 0..1)
+        }
+
+        fn grown_by_a_vector_base() -> RoundFacts {
+            let mut facts = RoundFacts::default();
+            let found: FxHashSet<Span> = [Self::base()].into_iter().collect();
+            facts.grow(RoundGrowth::VectorBases(found), CheckWork::default());
+            facts
+        }
+    }
+
+    #[test]
+    fn a_found_vector_base_joins_the_next_round() {
+        let facts = RoundFactsFixture::grown_by_a_vector_base();
+        assert!(
+            facts
+                .learned()
+                .vector_bases()
+                .contains(&RoundFactsFixture::base())
+        );
+    }
+}

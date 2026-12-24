@@ -1,5 +1,5 @@
 use super::binding_symbols::BindingSymbols;
-use super::read_back_table::ReadBackTable;
+use super::form_table::FormTable;
 use super::row_index::RowIndex;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId};
@@ -9,14 +9,14 @@ use crate::source::Span;
 pub struct ReadBackWriter<'w, 's> {
     arena: &'w BindingArena,
     symbols: &'w mut BindingSymbols<'s>,
-    table: &'w mut ReadBackTable,
+    table: &'w mut FormTable,
 }
 
 impl<'w, 's> ReadBackWriter<'w, 's> {
     pub fn new(
         arena: &'w BindingArena,
         symbols: &'w mut BindingSymbols<'s>,
-        table: &'w mut ReadBackTable,
+        table: &'w mut FormTable,
     ) -> Self {
         Self {
             arena,

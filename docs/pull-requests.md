@@ -6,6 +6,7 @@
 2. You MAY push to a draft pull request at any time.
 3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
+5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
 ## Issues
 
@@ -75,15 +76,38 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 - its count rose since the merge base
 - it was within the limit at the merge base
-- it did not exist at the merge base, which includes a subject that a rename or a move created
+- it did not exist at the merge base
+
+**If git detects that the pull request renamed a file, each subject of the file keeps its count from the merge base.** A moved file needs no trailer unless a count rose. Before you run a check locally, stage the new path with `git add`: git detects no rename to an untracked file. A subject that gets a new name, or that moves alone to another file, did not exist at the merge base.
 
 A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request lets the subject pass. One trailer MAY list several subjects of one limit. The step's message names `<limit>` and gives the trailer line. If the step fails on a subject, stop and report the subject to the project owner. NEVER add a `Rise-Accepted:` trailer before the project owner approves the rise.
 
-**NEVER squash-merge a pull request whose `Rise-Accepted:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the rise.
+**CI compares each quality limit with its value at the merge base.** `AGENTS.md` defines a quality limit. A quality limit fails in each of these cases:
+
+- it is a maximum that rose
+- it is a minimum that fell
+- the non-test code of `xtask/src/` no longer defines its constant, which includes a renamed constant
+- the non-test code of `xtask/src/` defines its constant more than once, whether or not the merge base defines it
+
+**CI finds a quality limit by the name of its constant and not by its file.** A quality limit that moves to another file of `xtask/src/` at the same value needs no trailer.
+
+**Each of these checks compares every quality limit:**
+
+| CI step | Command |
+| --- | --- |
+| `Design rules` | `cargo xtask design-rules` |
+| `File sizes` | `cargo xtask file-sizes` |
+| `Check coverage` | `cargo xtask coverage gate` |
+
+**If a check refuses a repeated quality limit, define the limit once.** No trailer accepts a repeat.
+
+A `Limit-Raised: <constant name>` trailer in a commit of the pull request lets every other refused change to a quality limit pass. One trailer MAY list several constant names. Only the project owner adds a `Limit-Raised:` trailer. If a check refuses any other change to a quality limit, restore the limit. If the change needs the looser limit, stop and report the refusal to the project owner. NEVER add a `Limit-Raised:` trailer.
+
+**NEVER squash-merge a pull request whose `Rise-Accepted:` or `Limit-Raised:` trailer sits outside its last commit.** The squashed message keeps only the last commit's trailers, so the push run on `main` refuses the change.
 
 **Run `git fetch origin` before `cargo xtask file-sizes`, `cargo xtask design-rules` or `cargo xtask prepush`.** Each of them measures against the merge base with `origin/main`.
 
-**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli.rs`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
+**Each `coverage (<shard>)` job runs `cargo xtask coverage shard <shard>` and ends after 25 minutes.** The `expand`, `check`, `emit` and `run` shards each run their stage's fixture test and its saved prelude test, and `emit` also runs the saved prelude test of the corpus. The `stages` shard runs each test of `tests/stages.rs` that no shard names, such as the `each_explanation_` tests. The `rest` shard runs the unit tests of every package and every other integration test target, such as `tests/cli/`. Each shard's log ends with its build time and the time of each test binary. `cargo xtask coverage shard --help` lists every shard. The `cargo (ubuntu-latest)` job checks the coverage of all shards together.
 
 **If CI fails, run these steps:**
 
@@ -96,6 +120,12 @@ A `Rise-Accepted: <limit> <subject>` trailer in a commit of the pull request let
 **If the `source-format` flake check fails, lay out each file it names with `cargo run --quiet -- fmt <file>`.** The check names each file by its Nix store path. Run the command on the same path in the repository.
 
 **If the `lint-clean` flake check fails, run `cargo run --quiet -- lint <file>` on each file it names and clear each warning.** The check names each file by its Nix store path. Run the command on the same path in the repository.
+
+**The `commit builds` job checks only the commits that no passing head of the pull request reaches.** A passing head is a head of the same pull request on which the job succeeded. The result of the run's other jobs does not matter. A job that failed, was cancelled, timed out or was skipped covers no commit. After a rewrite, the job checks each new commit. If the job cannot read the earlier runs, it checks every commit of the pull request. The job's log names each head that covers skipped commits. The log also counts the skipped and the checked commits.
+
+**A passing head covers every commit it reaches, even after the base branch of the pull request changes.** The job then skips commits of the old base that it never checked.
+
+**On each push to a pull request from a fork, the job can check every commit again.** GitHub can leave the pull request out of a fork's run. The job then finds no passing head.
 
 **If the `commit builds` job fails, rewrite the commit that its error names:** a later fix commit leaves that commit broken.
 
@@ -319,11 +349,43 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 ## Heavy tests
 
-**Run each heavy test run with the `Heavy tests` workflow.** `AGENTS.md` defines a heavy test run. The workflow runs on a draft pull request and a ready one.
+**The `Heavy tests` workflow runs a heavy test run on GitHub's runners.** `AGENTS.md` defines a heavy test run. The workflow runs on a draft pull request and a ready one.
 
 **The workflow tests the head of the branch on GitHub, so push before you dispatch.** A newer run with the same branch, target, filter and glob cancels the older run.
 
 **Dispatch one run per filter.** NEVER build filters in a shell loop.
+
+### When to request a heavy test run
+
+**CI on a ready pull request runs every heavy test, on the head merged with the base branch.** This table names the CI job that gives the answer of each heavy test run:
+
+| Heavy test run | CI job |
+| --- | --- |
+| `filter=check_fixtures` | `coverage (check)` |
+| `filter=run_fixtures` | `coverage (run)` |
+| `filter=emit_fixtures` | `coverage (emit)` |
+| `filter=each_explanation_` | `coverage (stages)` |
+| `target=cli` | `coverage (rest)` |
+| any other filter, or none | each `coverage` job that runs a test that the filter selects |
+
+**On a ready pull request, read the CI job and NEVER dispatch the heavy test run.** The one exception is a run whose new snapshots you will commit. For that run, follow the steps of the section "Snapshots from a run". If you can name the fixtures whose snapshots change, update their snapshots locally instead.
+
+**If a ready pull request conflicts with its base branch, GitHub starts no CI run.** Merge `origin/main` and push. NEVER dispatch heavy tests in place of CI.
+
+**If the pull request is a draft or does not exist yet, dispatch a heavy test run when both of these conditions hold:**
+
+- The test table of `AGENTS.md` names the run for your change, or you need the run's new snapshots.
+- You know of no other edit or merge to push before you read the result.
+
+**After a later push to that branch, dispatch a filter again only in these cases:**
+
+- The filter's last run failed on more than new snapshots that you accepted.
+- The section "Snapshots from a run" tells you to dispatch again.
+- The test table of `AGENTS.md` names the filter for an edit in that push.
+
+**A merge of `origin/main` that needs no conflict resolution is no reason to dispatch a filter again.** CI tests the merged code when the pull request is ready.
+
+### Run a heavy test run
 
 **A run's title is `Heavy tests target=<target> filter=<filter> glob=<glob> on <branch>`.** An input you leave out stays empty in the title, such as `filter= glob=`.
 
@@ -335,7 +397,7 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
    gh workflow run heavy-tests.yml --ref "$(git branch --show-current)" -f filter=<filter>
    ```
 
-   To run every test of `tests/cli.rs`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
+   To run every test of `tests/cli/`, dispatch `-f target=cli` with no filter. To narrow the fixtures, add `-f glob='<INSTA_GLOB_FILTER>'`, such as `-f glob='**/vector_*.knv'`.
 
 2. Read the run's ID from the end of the run URL that `gh workflow run` prints.
 3. Run `gh run watch <run id> --interval 60 --exit-status` as a background shell command. The command exits when the run ends. It exits nonzero when a test fails, and steps 4 to 6 still apply.
@@ -372,6 +434,41 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 ## Mutants
 
 **Run the hand-written mutants of a pull request with the `Pull request mutants` workflow.** The workflow tests each mutant on GitHub's runners and reports a verdict for each.
+
+### When to test the mutants
+
+**Dispatch the pull request's whole manifest once, on the head that is otherwise ready to merge.** A head is otherwise ready to merge when all of these conditions hold:
+
+- The pull request is ready and does not conflict with its base branch.
+- Every CI check passes.
+- The last CRAP forecast that this file requires passes.
+- Every finding of each finished review is fixed or answered. If no review has finished, this condition holds.
+- You know of no other edit to push.
+
+**If the pull request adds no condition and no match arm, it has no mutants and needs no run.**
+
+**NEVER dispatch the manifest before those conditions hold.** NEVER merge a pull request before each of its mutants has a verdict from a run after the last fix that changed the mutant, and you have acted on that verdict.
+
+**After that run, dispatch a manifest that holds only the mutants in this list:**
+
+- each mutant that a fix changes
+- each mutant that the verdict table says to rewrite or dispatch again
+- each mutant that has no verdict
+
+**A fix changes a mutant in each of these cases:**
+
+- The fix adds the condition or the match arm that the mutant tests.
+- The fix edits the function that holds the mutant's `old` text.
+- The fix adds a test to catch the mutant.
+- The fix edits or deletes a test that caught the mutant.
+
+**Before you dispatch that manifest, wait until the head is otherwise ready to merge.**
+
+**A merge of `origin/main` or a rebase changes a mutant only where you resolve a conflict in the mutant's function or its tests.** Treat that resolution as a fix. The `Nightly mutants` workflow tests the mutants of the merged code.
+
+**If you push a fix while a mutants run is unfinished, leave the run going.** Its verdicts hold for every mutant that the fix does not change.
+
+### Run a manifest
 
 **A manifest is a JSON array with one object per mutant.** Each object has these fields:
 

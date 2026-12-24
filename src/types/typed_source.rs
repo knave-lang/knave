@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use super::{CheckRun, DefinitionGraph, DroppedInlineSchemes, RunRules, TypedProgram};
+use super::{
+    CheckRun, DefinitionGraph, DroppedInlineSchemes, LearnedFacts, RunRules, TypedProgram,
+};
 use crate::core::{BindingId, CoreModule, ModulePath, TextOrigin};
 use crate::expand::{Expander, PreludeState, Program};
 use crate::language::Language;
@@ -88,8 +90,9 @@ impl TypedSource {
 
     pub fn check(&self, graph: &DefinitionGraph) -> TypedProgram {
         CheckRun::new(&self.program, graph, RunRules::default())
-            .check::<DroppedInlineSchemes>()
+            .check::<DroppedInlineSchemes>(&LearnedFacts::default())
             .expect("the source checks")
+            .program
     }
 
     fn file_name() -> String {

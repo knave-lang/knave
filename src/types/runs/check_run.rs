@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::learned_facts::LearnedFacts;
 use super::round_facts::RoundFacts;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
@@ -36,6 +37,11 @@ pub struct CheckRun<'r> {
     rules: RunRules,
 }
 
+pub struct CheckedRun {
+    pub program: TypedProgram,
+    pub learned: LearnedFacts,
+}
+
 impl<'r> CheckRun<'r> {
     pub fn new(program: &'r Program, graph: &'r DefinitionGraph<'r>, rules: RunRules) -> Self {
         Self {
@@ -45,15 +51,23 @@ impl<'r> CheckRun<'r> {
         }
     }
 
-    pub fn check<Inline: InlineSchemes>(&self) -> Result<TypedProgram, Diagnostics> {
-        let mut facts = RoundFacts::default();
+    pub fn check<Inline: InlineSchemes>(
+        &self,
+        learned: &LearnedFacts,
+    ) -> Result<CheckedRun, Diagnostics> {
+        let mut facts = RoundFacts::starting_from(learned.clone());
         loop {
             let round =
                 (self.checker::<Inline>(&facts)).check_program(self.program, self.graph, &facts);
-            let reads = facts.settled_reads();
+            let reads = facts.learned().settled_reads();
             let settled = OpenReadSettlement::new(self.program, self.graph, reads).after(round);
             match settled.next() {
-                ControlFlow::Break(checked) => return checked,
+                ControlFlow::Break(checked) => {
+                    return checked.map(|program| CheckedRun {
+                        program,
+                        learned: facts.into_learned(),
+                    });
+                }
                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
             }
         }
@@ -61,12 +75,14 @@ impl<'r> CheckRun<'r> {
 
     fn checker<Inline: InlineSchemes>(&self, facts: &RoundFacts) -> TypeChecker {
         let mut checker = TypeChecker::new::<Inline>(self.program.bindings.clone());
-        checker.records.checking = facts.checking();
+        let learned = facts.learned();
+        checker.records.checking = facts.checking().with_another_round();
         checker.records.changed_structs = self.rules.changed_structs.clone();
         checker.schemes = SchemeEnvironment::new(self.rules.pins.clone());
         checker.collected.literals = self.literals();
-        checker.deferred.vector_bases = facts.vector_bases().clone();
-        checker.deferred.open_annotations = OpenAnnotations::new(Rc::clone(facts.settled_reads()));
+        checker.deferred.vector_bases = learned.vector_bases().clone();
+        checker.deferred.open_annotations =
+            OpenAnnotations::new(Rc::clone(learned.settled_reads()));
         checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
         checker
     }

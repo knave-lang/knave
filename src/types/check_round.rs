@@ -5,8 +5,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
 use super::round_failure::RoundFailure;
+use super::runs::CheckWork;
 use super::settled_read::SettledRead;
-use super::typed::{CheckWork, TypedProgram};
+use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 

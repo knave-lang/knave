@@ -450,27 +450,37 @@ impl Parameterized for TypedLambda {
 
 #[cfg(test)]
 mod tests {
-    use super::TypedExprKind;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
-    #[test]
-    fn a_try_inside_a_nested_closure_leaves_the_enclosing_body_without_one() {
-        let typed = TypedProgramFixture::new(
-            "(type next-of (fn ((option i64)) (option i64)))
+    struct TryFixture {
+        typed: TypedProgramFixture,
+    }
+
+    impl TryFixture {
+        const SOURCE: &str = "
+            (type next-of (fn ((option i64)) (option i64)))
             (defn next-of (found) (some (+ (try found) 1)))
             (type outer (fn () (option i64)))
             (defn outer ()
               (local (step (fn ((option i64)) (option i64)))
                 (fn (found) (some (+ (try found) 1))))
-              (step (some 1)))",
-        );
-        let contains_try = |function| {
-            let TypedExprKind::Fn(lambda) = &typed.definition_value(function).kind else {
-                panic!("the source defines functions");
-            };
-            lambda.body.contains_try()
-        };
-        assert!(contains_try("next-of"));
-        assert!(!contains_try("outer"));
+              (step (some 1)))";
+
+        fn new() -> Self {
+            Self {
+                typed: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn body_contains_try(&self, function: &str) -> bool {
+            self.typed.lambda(function).body.contains_try()
+        }
+    }
+
+    #[test]
+    fn a_try_inside_a_nested_closure_leaves_the_enclosing_body_without_one() {
+        let fixture = TryFixture::new();
+        assert!(fixture.body_contains_try("next-of"));
+        assert!(!fixture.body_contains_try("outer"));
     }
 }

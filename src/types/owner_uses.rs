@@ -59,7 +59,6 @@ impl<'r> OwnerUses<'r> {
 #[cfg(test)]
 mod tests {
     use super::OwnerUses;
-    use crate::types::typed::TypedExprKind;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct UseFixture {
@@ -86,9 +85,7 @@ mod tests {
         }
 
         fn takes_first_parameter_by_value(&self, function: &str) -> bool {
-            let TypedExprKind::Fn(lambda) = &self.typed.definition_value(function).kind else {
-                panic!("`{function}` is a function");
-            };
+            let lambda = self.typed.lambda(function);
             let returned = lambda.body.tail().expect("the function returns a value");
             OwnerUses::uses_by_value(returned, lambda.params[0].binding)
         }

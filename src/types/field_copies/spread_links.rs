@@ -55,4 +55,9 @@ impl SpreadLinks {
         }
         reached
     }
+
+    #[cfg(test)]
+    pub(super) fn count(&self) -> usize {
+        self.next.values().map(FxHashSet::len).sum()
+    }
 }

@@ -160,6 +160,14 @@ mod tests {
             Self::called_by_main(&definitions, "first-age")
         }
 
+        fn reader_count(&self) -> usize {
+            FieldReaders::of(&self.source.typed()).len()
+        }
+
+        fn link_count(&self) -> usize {
+            self.with_spread(|spread| spread.links.count())
+        }
+
         fn spreads(&self, start: &str, reached: &[&str]) -> bool {
             let start = FxHashSet::from_iter([self.source.binding_named(start)]);
             let reached: FxHashSet<_> = (reached.iter())
@@ -193,5 +201,25 @@ mod tests {
             CopiedReaders::recursive_group()
                 .spreads("odd-age", &["odd-age", "even-age", "first-age"])
         );
+    }
+
+    #[test]
+    fn each_function_reads_a_field_once_however_often_it_calls_a_reader() {
+        assert_eq!(CopiedReaders::chain(4, 6).reader_count(), 5);
+    }
+
+    #[test]
+    fn repeated_calls_add_no_link() {
+        assert_eq!(
+            CopiedReaders::chain(4, 6).link_count(),
+            CopiedReaders::chain(4, 1).link_count()
+        );
+    }
+
+    #[test]
+    fn each_level_of_calls_adds_as_many_links_as_the_level_before() {
+        let [four, eight, twelve] =
+            [4, 8, 12].map(|depth| CopiedReaders::chain(depth, 2).link_count());
+        assert_eq!(twelve - eight, eight - four);
     }
 }

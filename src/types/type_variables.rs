@@ -42,7 +42,7 @@ impl<'a> TypeVariables<'a> {
     }
 
     pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let mut bounds = Vec::new();
+        let mut bounds: Vec<Bound> = Vec::new();
         for bound in self.unifier.bounds(var) {
             let bound = match &bound.argument {
                 Some(argument) => {
@@ -58,8 +58,9 @@ impl<'a> TypeVariables<'a> {
                 }
                 None => bound.clone(),
             };
-            if !bounds.contains(&bound) {
-                bounds.push(bound);
+            match bounds.iter_mut().find(|known| **known == bound) {
+                Some(known) => known.origins.inherit_reads(&bound.origins),
+                None => bounds.push(bound),
             }
         }
         bounds

@@ -2,7 +2,7 @@ use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::inferred_read::InferredRead;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoundOrigin {
     BorrowCopied(Span),
     CopiedAgain(Span),
@@ -47,7 +47,20 @@ impl BoundOrigins {
     }
 
     pub fn inherit(&mut self, required: &BoundOrigins) {
-        self.0.extend(required.0.iter().copied());
+        self.inherit_each(required.0.iter());
+    }
+
+    pub fn inherit_reads(&mut self, repeated: &BoundOrigins) {
+        let is_read = |origin: &&BoundOrigin| matches!(origin, BoundOrigin::InferredRead(_));
+        self.inherit_each(repeated.0.iter().filter(is_read));
+    }
+
+    fn inherit_each<'o>(&mut self, origins: impl Iterator<Item = &'o BoundOrigin>) {
+        for origin in origins {
+            if !self.0.contains(origin) {
+                self.0.push(*origin);
+            }
+        }
     }
 
     pub fn needed_in_impl_body(&self) -> Option<Span> {
@@ -67,5 +80,22 @@ impl BoundOrigins {
 
     pub fn as_slice(&self) -> &[BoundOrigin] {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BoundOrigin, BoundOrigins};
+    use crate::source::{SourceId, Span};
+    use crate::types::inferred_read::InferredRead;
+
+    #[test]
+    fn a_read_inherited_twice_stays_one_origin() {
+        let read = InferredRead::open(Span::new(SourceId::new(0), 0..1));
+        let required = BoundOrigins::of(BoundOrigin::InferredRead(read));
+        let mut origins = BoundOrigins::none();
+        origins.inherit(&required);
+        origins.inherit(&required);
+        assert_eq!(origins.as_slice(), required.as_slice());
     }
 }

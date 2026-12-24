@@ -282,6 +282,7 @@ mod settled_read;
 mod settlement_failure;
 mod settlement_verdicts;
 mod shared_definitions;
+mod shared_reads;
 mod short_pattern;
 mod shown_read_mismatch;
 mod signature_names;

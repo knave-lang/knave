@@ -1,4 +1,5 @@
 use super::TraitTable;
+use super::shared_reads::SharedReads;
 use super::traits::TraitArguments;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
@@ -17,6 +18,10 @@ impl<'a> VariableLinking<'a> {
 
     pub(super) fn link(&mut self, vars: &[TypeVar], span: Span) {
         while self.link_round(vars, span) {}
+    }
+
+    pub(super) fn share_reads(&mut self, vars: &[TypeVar], span: Span) -> bool {
+        SharedReads::new(self.unifier, self.traits).share(vars, span)
     }
 
     fn link_round(&mut self, vars: &[TypeVar], span: Span) -> bool {

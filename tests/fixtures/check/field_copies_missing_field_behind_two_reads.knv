@@ -1,0 +1,23 @@
+(defstruct cat
+  :v int)
+
+(defstruct dog
+  :v u8)
+
+(defstruct owl
+  :w u8)
+
+(defn a (x) (:v x))
+
+(defn b (x) (:v x))
+
+(defn f (x)
+  (println (a x))
+  (println (b x))
+  (println (a x)))
+
+(defn main ()
+  (f (->cat 1))
+  (f (->dog 2))
+  (f (->owl 3))
+  (f 3))

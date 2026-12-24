@@ -3,11 +3,7 @@
 (use code empty? first len number-lt prepend rest string
           symbol-name value-eq warn)
 
-(export decision-words depths-around depths-inside
-        warn-deep-decision)
-
-(def decision-words
-  " if when unless cond match let-match let-try ")
+(export depths-around depths-inside warn-deep-decision)
 
 (def depths-around
   (fn (entry open-depths)

@@ -8,8 +8,7 @@
 (use prelude/internal/code introducing-macro)
 (use prelude/internal/links link-names)
 
-(use prelude/internal/nesting-rule decision-words
-                                   depths-around
+(use prelude/internal/nesting-rule depths-around
                                    depths-inside
                                    warn-deep-decision)
 
@@ -788,6 +787,9 @@
     (if (function? word (entry-form entry))
       (do (function-arguments entry) (function-lines entry))
       (do))))
+
+(def decision-words
+  " if when unless cond match let-match let-try ")
 
 (def nesting-depth-limit 3)
 

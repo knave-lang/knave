@@ -1,6 +1,8 @@
 use super::EnumTable;
+use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use crate::core::{BindingArena, BindingKind, VariantInfo};
+use crate::source::Span;
 
 impl TypedPattern {
     pub fn is_sure(&self, bindings: &BindingArena, enums: &EnumTable) -> bool {
@@ -21,6 +23,18 @@ impl TypedPattern {
             }
             TypedPatternKind::Literal(..) => false,
             TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
+        }
+    }
+
+    pub(super) fn literal_types_mut(&mut self) -> Vec<(Span, &mut Type)> {
+        match &mut self.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => Vec::new(),
+            TypedPatternKind::Literal(_, ty) => vec![(self.span, ty)],
+            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
+                (patterns.iter_mut())
+                    .flat_map(TypedPattern::literal_types_mut)
+                    .collect()
+            }
         }
     }
 

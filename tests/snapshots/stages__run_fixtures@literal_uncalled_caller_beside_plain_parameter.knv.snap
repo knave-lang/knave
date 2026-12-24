@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uncalled_caller_beside_plain_parameter.knv
+---
+"plums"
+61.5

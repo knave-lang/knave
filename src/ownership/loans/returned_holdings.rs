@@ -14,20 +14,11 @@ use crate::types::PositionTie;
 pub struct ReturnedHoldings<'c, 'w> {
     items: &'c CallbackItems,
     changes: &'c mut LayerChanges<'w>,
-    holder: ResultHolder,
 }
 
 impl<'c, 'w> ReturnedHoldings<'c, 'w> {
-    pub fn new(
-        holder: ResultHolder,
-        items: &'c CallbackItems,
-        changes: &'c mut LayerChanges<'w>,
-    ) -> Self {
-        Self {
-            items,
-            changes,
-            holder,
-        }
+    pub fn new(items: &'c CallbackItems, changes: &'c mut LayerChanges<'w>) -> Self {
+        Self { items, changes }
     }
 
     pub fn through(
@@ -82,29 +73,10 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     }
 
     fn through_callbacks(&mut self, passed: PassedHoldings) -> Holdings {
-        let PassedParts { held, lent, source } = passed.into_parts();
-        let collection = held.merged(lent);
-        let held_by_items = match self.holder {
-            ResultHolder::Iterator => self.held_by_items(collection.clone(), source),
-            ResultHolder::Value | ResultHolder::Items => {
-                collection.clone().narrowed(KeptCaptures::Nothing)
-            }
-        };
+        let source = Holdings::from(passed);
+        let held_by_items = source.clone().narrowed(KeptCaptures::Nothing);
         let items = self.items.of(&held_by_items, self.changes);
-        Holdings::from(LazyItems {
-            source: collection,
-            items,
-        })
-    }
-
-    fn held_by_items(&mut self, collection: Holdings, source: ItemSource) -> Holdings {
-        let held = collection.narrowed(KeptCaptures::Nothing);
-        match source {
-            ItemSource::NamedCollection => {
-                ChangedHoldings::new(held, self.changes).by(ReadFromAName)
-            }
-            _ => held,
-        }
+        Holdings::from(LazyItems { source, items })
     }
 
     fn changed(
@@ -128,15 +100,24 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         source: ItemSource,
         returned: ReturnedFrom<'w>,
     ) -> Holdings {
-        let held_by_items = self.held_by_items(passed.clone(), source);
-        let items = ReturnedFrom {
+        let held_by_items = passed.clone().narrowed(KeptCaptures::Nothing);
+        let returned_items = ReturnedFrom {
             holder: ResultHolder::Items,
             ..returned.clone()
         };
+        let items = self.moved(held_by_items, returned_items);
         Holdings::from(LazyItems {
             source: self.moved(passed, returned),
-            items: self.moved(held_by_items, items),
+            items: self.read_from(source, items),
         })
+    }
+
+    fn read_from(&mut self, source: ItemSource, items: Holdings) -> Holdings {
+        if source.is_named() {
+            ChangedHoldings::new(items, self.changes).by(ReadFromAName)
+        } else {
+            items
+        }
     }
 
     fn moved(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {
@@ -157,7 +138,6 @@ mod tests {
     use crate::ownership::loans::loan_shapes::LoanShapes;
     use crate::ownership::loans::passed_holdings::PassedHoldings;
     use crate::ownership::loans::returned::Returned;
-    use crate::ownership::loans::returned_from::ResultHolder;
     use crate::types::{PositionTie, TypedSource};
 
     #[test]
@@ -167,7 +147,7 @@ mod tests {
         let mut changes = LayerChanges::new(&shapes);
         let items = CallbackItems::from(ItemReads::default());
         let passed = PassedHoldings::from(Holdings::from(LoanId::new(0)));
-        let held = ReturnedHoldings::new(ResultHolder::Value, &items, &mut changes).through(
+        let held = ReturnedHoldings::new(&items, &mut changes).through(
             PositionTie::Lent,
             passed,
             Returned::Possible,
@@ -185,7 +165,7 @@ mod tests {
         let stored = Holdings::from(LoanId::new(0));
         let borrow = Holdings::from(LoanId::new(1));
         let passed = PassedHoldings::lending(stored.clone().within(), borrow);
-        let held = ReturnedHoldings::new(ResultHolder::Value, &items, &mut changes).through(
+        let held = ReturnedHoldings::new(&items, &mut changes).through(
             PositionTie::HeldBeneath,
             passed,
             Returned::Whole,

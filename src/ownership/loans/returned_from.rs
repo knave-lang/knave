@@ -71,14 +71,10 @@ impl ReturnedFrom<'_> {
             || self.passed == PassedPart::Lent
             || self.lends_the_argument(layer, shapes);
         if is_known {
-            return LayerMarks::NONE;
-        }
-        let reached = UnplacedLoans::new(shapes.program()).reach_a_part_of(self.argument);
-        let possible = LayerMarks::from(Certainty::Possible);
-        if self.holder == ResultHolder::Items {
-            possible & reached.certainty.into()
+            LayerMarks::NONE
         } else {
-            possible & reached
+            let unplaced = UnplacedLoans::new(shapes.program());
+            LayerMarks::from(Certainty::Possible) & unplaced.reach_a_part_of(self.argument)
         }
     }
 

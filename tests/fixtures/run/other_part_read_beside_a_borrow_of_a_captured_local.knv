@@ -14,6 +14,13 @@
                 (fn (i) (pair (as-str own) "x"))))
     (collect (map pairs (fn (p) (second p))))))
 
+(defn over-an-unnamed-vector (s)
+  (let (own (str s "o"))
+    (collect (map (the (vec (pair (ref str) (ref str)))
+                       (collect (map (vec 0)
+                                  (fn (i) (pair (as-str own) "x")))))
+                  (fn (p) (second p))))))
+
 (defn over-a-lazy-struct (s)
   (let (own (str s "o"))
     (unwrap (find (map (map (vec 0)
@@ -81,6 +88,9 @@
                0)
            (at (the (vec (ref str))
                     (over-a-bound-iterator "a"))
+               0)
+           (at (the (vec (ref str))
+                    (over-an-unnamed-vector "a"))
                0)
            (over-a-lazy-struct "a")
            (over-a-found-item "a")

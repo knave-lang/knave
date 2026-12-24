@@ -1,8 +1,9 @@
 use knave::language::Language;
 
+use crate::expected_diagnostics::NEWER_COMPILER_WARNING;
 use crate::sandbox::Sandbox;
 use crate::snapshots::assert_snapshot;
-use crate::versions::{EARLIER_VERSION, FILLED_VERSION, NEWER_COMPILER_WARNING, NEWER_VERSION};
+use crate::versions::{EARLIER_VERSION, FILLED_VERSION, NEWER_VERSION};
 
 #[test]
 fn a_compiler_older_than_the_project_fails_check() {

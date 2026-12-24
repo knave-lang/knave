@@ -9,7 +9,6 @@ pub const TASK_WITH_A_PLACEHOLDER_LINK: &str = "(use code warn)
 ";
 pub const PROJECT: &str = "(defproject greeter)\n";
 pub const PROJECT_WITH_UNKNOWN_KEY: &str = "(defproject greeter :entyr \"src/main.knv\")\n";
-pub const MISSING_COMMIT: &str = "0000000000000000000000000000000000000000";
 pub const PROJECT_MARKS: &str = "(export bang)\n\n(def bang \"!\")\n";
 pub const PROJECT_SCRIPT: &str = "(use helper twice)\n\n(defn main ()\n  (println (twice 2)))\n";
 pub const PROJECT_HELPER: &str = "(export twice)\n\n(defn twice (n) (* 2 n))\n";

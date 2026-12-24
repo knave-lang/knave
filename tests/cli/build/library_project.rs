@@ -1,10 +1,11 @@
 use knave::language::Language;
 
+use crate::expected_diagnostics::{MISMATCHED_TYPES_ERROR, UNIMPLEMENTED_TRAIT_ERROR};
 use crate::library_project::LibraryProject;
 use crate::sandbox::Sandbox;
 use crate::shelf_library::{
-    MISMATCHED_TYPES_ERROR, MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_ENTRY,
-    SHELF_ENTRY_USING_LIBRARY, SHELF_LIBRARY, UNIMPLEMENTED_TRAIT_ERROR,
+    MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_ENTRY, SHELF_ENTRY_USING_LIBRARY,
+    SHELF_LIBRARY,
 };
 use crate::written_lib::WrittenLib;
 

@@ -15,9 +15,11 @@ mod eval;
 mod every_command;
 mod exact_name;
 mod expand;
+mod expected_diagnostics;
 mod exporting_project;
 mod fake_tools;
 mod fmt;
+mod git_libraries;
 #[path = "../heavy_run/mod.rs"]
 mod heavy_run;
 mod heavy_run_guard;

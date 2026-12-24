@@ -7,8 +7,8 @@ use std::time::Instant;
 use knave::language::Language;
 
 use crate::ending_process::EndingProcess;
+use crate::git_libraries::MISSING_COMMIT;
 use crate::outcome::Outcome;
-use crate::projects::MISSING_COMMIT;
 use crate::sandbox::Sandbox;
 use crate::snapshots::assert_snapshot;
 

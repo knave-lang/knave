@@ -6,9 +6,10 @@ use std::time::Instant;
 use knave::language::Language;
 
 use super::{FORMATTED, LOOP_CALL, LOOP_CALL_SHAPED};
+use crate::git_libraries::MISSING_COMMIT;
 use crate::outcome::Outcome;
 use crate::programs::LOOP_SHAPE;
-use crate::projects::{MISSING_COMMIT, PROJECT, PROJECT_WITH_UNKNOWN_KEY};
+use crate::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
 use crate::sandbox::Sandbox;
 use crate::snapshots::assert_snapshot;
 

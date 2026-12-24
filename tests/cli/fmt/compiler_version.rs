@@ -1,8 +1,9 @@
 use knave::language::Language;
 
 use super::{FORMATTED, UNFORMATTED};
+use crate::expected_diagnostics::COMPILER_TOO_OLD_ERROR;
 use crate::sandbox::Sandbox;
-use crate::versions::{COMPILER_TOO_OLD_ERROR, FILLED_VERSION, NEWER_VERSION};
+use crate::versions::{FILLED_VERSION, NEWER_VERSION};
 
 #[test]
 fn fmt_of_standard_input_refuses_under_an_older_compiler() {

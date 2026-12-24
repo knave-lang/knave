@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::code_fence::CodeFence;
+use knave::format::MarkdownFence;
+
 use super::page_link::PageLink;
 
 pub struct GuidePage {
@@ -60,7 +61,7 @@ impl GuidePage {
     }
 
     pub fn lines_outside_code(&self) -> impl Iterator<Item = &str> {
-        CodeFence::lines_outside(&self.text)
+        MarkdownFence::lines_outside(&self.text)
     }
 
     fn anchor_of(heading: &str) -> String {

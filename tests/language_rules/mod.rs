@@ -180,6 +180,12 @@ fn reference_link_shape_inside_a_code_fence_is_accepted() {
 }
 
 #[test]
+fn reference_link_shape_inside_an_indented_code_fence_is_accepted() {
+    let rules = SampleRules::with_loans("- Item:\n\n  ```rust\n  items[0](moves)\n  ```\n");
+    assert_eq!(rules.broken_links(), Vec::<String>::new());
+}
+
+#[test]
 fn reference_link_beside_code_that_does_not_resolve_names_the_file() {
     let after_each_code = [
         "`code` [a](moves)\n",

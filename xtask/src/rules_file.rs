@@ -1,11 +1,11 @@
+use knave_expand::format::MarkdownFence;
+
 pub struct RulesFile {
     relative: String,
     text: String,
 }
 
 impl RulesFile {
-    const FENCE: &str = "```";
-
     pub fn new(relative: String, text: String) -> Self {
         Self { relative, text }
     }
@@ -19,19 +19,10 @@ impl RulesFile {
     }
 
     pub fn longest_line_length(&self) -> usize {
-        self.lines_outside_code()
+        MarkdownFence::lines_outside(&self.text)
             .map(|line| line.chars().count())
             .max()
             .unwrap_or_default()
-    }
-
-    fn lines_outside_code(&self) -> impl Iterator<Item = &str> {
-        let mut inside_code = false;
-        self.text.lines().filter(move |line| {
-            let is_fence = line.trim_start().starts_with(Self::FENCE);
-            inside_code ^= is_fence;
-            !is_fence && !inside_code
-        })
     }
 }
 
@@ -61,6 +52,19 @@ mod tests {
     #[test]
     fn a_line_after_a_code_block_counts() {
         assert_eq!(RulesText::longest_line_length("```\na\n```\nabcd\n"), 4);
+    }
+
+    #[test]
+    fn a_line_after_a_code_span_that_starts_a_line_counts() {
+        assert_eq!(RulesText::longest_line_length("```a```\n\nabcdefgh\n"), 8);
+    }
+
+    #[test]
+    fn a_line_after_a_code_block_that_shows_a_shorter_fence_counts() {
+        assert_eq!(
+            RulesText::longest_line_length("````\n```\n````\nabcdefgh\n"),
+            8
+        );
     }
 
     #[test]

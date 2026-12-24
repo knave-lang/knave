@@ -1,4 +1,3 @@
-mod code_fence;
 mod code_span;
 mod guide_page;
 mod page_link;

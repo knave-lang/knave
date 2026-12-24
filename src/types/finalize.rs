@@ -6,6 +6,7 @@ use super::definition_records::DefinitionRecords;
 use super::literal_fit::LiteralFit;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
+use super::sources::DeferralSource;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
@@ -165,7 +166,7 @@ impl<'c> Finalizer<'c> {
             }
             self.finalize_type(&mut expr.ty, site);
             self.child(callee);
-            (self.checker.argument_passing()).write_view_borrows(callee, arguments);
+            (self.checker.session().argument_passing()).write_view_borrows(callee, arguments);
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);

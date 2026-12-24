@@ -1,8 +1,12 @@
-use super::{CollectionItemLookups, CopiedItems, IteratedArgumentTyping, SyntheticCall};
+use super::{
+    CollectionItemLookups, CollectionItems, CopiedItems, IteratedArgumentTyping, IteratedArguments,
+    SyntheticCall,
+};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
+use crate::types::sources::FormContext;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
@@ -86,5 +90,22 @@ impl<'a> IteratedArgument<'a> {
             item,
             collection: collection.ty().clone(),
         })
+    }
+}
+
+impl<C: FormContext> IteratedArguments for C {
+    fn iterate_argument(
+        &mut self,
+        parameter: &Type,
+        site: &ArgumentSite<'_>,
+        value: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        IteratedArgument::new(parameter, site).iterate_collection(self, value)
+    }
+}
+
+impl<C: CollectionItemLookups> CollectionItems for C {
+    fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+        IteratedArgument::collection_item(self, ty)
     }
 }

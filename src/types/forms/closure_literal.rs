@@ -1,9 +1,11 @@
+use crate::types::function_shape::FunctionShape;
+use crate::types::sources::FormContext;
 use std::rc::Rc;
 
 use super::{
-    AnnotationLowering, Body, BodyTyping, ClosureResultViewing, CopyDemands, ExpectedFunction,
-    ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution, TypeFitting,
-    Unknowns,
+    AnnotationLowering, Body, BodyTyping, ClosureArguments, ClosureResultViewing, CopyDemands,
+    ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution,
+    TypeFitting, Unknowns,
 };
 use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
@@ -11,7 +13,7 @@ use crate::source::Span;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
-use crate::types::inferred_span::InferredSpan;
+use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
@@ -49,7 +51,7 @@ where
         + Unknowns
         + CopyDemands
         + ShallowResolution
-        + AsMut<InferredSpan>,
+        + InferredSpanHolder,
 {
     fn type_against(
         &self,
@@ -109,7 +111,7 @@ impl ClosureLiteral<'_> {
         result: &Type,
     ) -> Result<TypedBlock, Diagnostic>
     where
-        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + AsMut<InferredSpan>,
+        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + InferredSpanHolder,
     {
         let frame = FunctionFrame::new(
             Self::parameter_types(params),
@@ -212,8 +214,26 @@ where
     }
 }
 
+impl<C: FormContext> ClosureArguments for C {
+    fn type_closure_argument(
+        &mut self,
+        lambda: &Lambda,
+        span: Span,
+        parameter: &FunctionShape,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let expectation = ExpectedFunction {
+            parameters: &parameter.parameters,
+            result: &parameter.result,
+            context: MismatchContext::Plain,
+            written: true,
+        };
+        ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::types::{TypedProgram, TypedSource};
     use std::rc::Rc;
 
     use super::ClosureLiteral;
@@ -233,7 +253,7 @@ mod tests {
         ShallowResolution, TypeFitting, Unknowns,
     };
     use crate::types::function_frame::FunctionFrame;
-    use crate::types::inferred_span::InferredSpan;
+    use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
     use crate::types::problems::MismatchContext;
     use crate::types::recur_target::RecurTarget;
     use crate::types::ty::{Type, TypeVar};
@@ -478,8 +498,8 @@ mod tests {
         }
     }
 
-    impl AsMut<InferredSpan> for ClosureFixture {
-        fn as_mut(&mut self) -> &mut InferredSpan {
+    impl InferredSpanHolder for ClosureFixture {
+        fn inferred_span_mut(&mut self) -> &mut InferredSpan {
             &mut self.inferring
         }
     }
@@ -684,5 +704,54 @@ mod tests {
                 Type::shared(ClosureFixture::text())
             )
         );
+    }
+
+    struct ClosureArgumentSource {
+        program: TypedProgram,
+    }
+
+    impl ClosureArgumentSource {
+        const PASSED_CLOSURE: &str = "(type apply (fn ((fn ((ref i64)) i64) (ref i64)) i64))
+(defn apply (f n) (f n))
+
+(defn main ()
+  (local n 4)
+  (println (apply (fn (m) (+ m 1)) (ref n))))";
+
+        fn new() -> Self {
+            Self {
+                program: TypedSource::expand(Self::PASSED_CLOSURE).typed(),
+            }
+        }
+
+        fn parameter(&self, name: &str) -> &TypedBinder {
+            self.program
+                .entry_module()
+                .definitions
+                .iter()
+                .flat_map(|definition| Self::closures_within(&definition.value))
+                .flat_map(|closure| &closure.params)
+                .find(|parameter| self.program.bindings.get(parameter.binding).name() == name)
+                .unwrap_or_else(|| panic!("a closure takes the parameter `{name}`"))
+        }
+
+        fn closures_within(value: &TypedExpr) -> Vec<&TypedLambda> {
+            let nested = value.children().into_iter().flat_map(Self::closures_within);
+            match &value.kind {
+                TypedExprKind::Fn(lambda) => {
+                    std::iter::once(lambda.as_ref()).chain(nested).collect()
+                }
+                _ => nested.collect(),
+            }
+        }
+    }
+
+    #[test]
+    fn a_closure_argument_parameter_is_written_by_the_callee_signature() {
+        let source = ClosureArgumentSource::new();
+
+        let parameter = source.parameter("m");
+
+        assert!(parameter.annotated);
     }
 }

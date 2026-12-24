@@ -1,5 +1,7 @@
-use super::{CopiedOptionTyping, SyntheticCall};
+use super::{CopiedOptionTyping, CopiedOptions, SyntheticCall};
+use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
+use crate::types::sources::FormContext;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
@@ -86,6 +88,32 @@ impl CopiedOption {
                 .first()
                 .filter(|item| matches!(item, Type::Var(_))),
             _ => None,
+        }
+    }
+}
+
+impl<C: FormContext> CopiedOptions for C {
+    fn returned_parameter_positions(&self, arguments: &[Expr]) -> &[usize] {
+        (self.scope().frame()).map_or(&[], |frame| frame.returned_parameter_positions(arguments))
+    }
+
+    fn default_beside_lent_copy(
+        &self,
+        parameters: &[Type],
+        position: usize,
+        option: &TypedExpr,
+    ) -> Option<usize> {
+        CopiedOption::of(self, option)?.default_position(self, parameters, position)
+    }
+
+    fn copy_out_if_allowed_beside(
+        &mut self,
+        default: &TypedExpr,
+        option: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        match CopiedOption::of(self, &option) {
+            Some(copied) if copied.copies_beside(self, default) => copied.copy_out(self, option),
+            _ => Ok(option),
         }
     }
 }

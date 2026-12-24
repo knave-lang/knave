@@ -3,7 +3,7 @@ use super::bounds::BoundOriginProblems;
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
 use super::fields::{FieldBoundProblems, FieldReadSelection};
-use super::forms::{TypeUnification, UnknownResolution};
+use super::forms::{MissingTraitReports, TypeUnification, UnknownResolution};
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
 use super::obligations::{MissingTrait, ObligationPass, SolverEvent};
@@ -113,5 +113,13 @@ where
     fn report_missing(&mut self, missing: MissingTrait<'_>) {
         let diagnostic = self.context.missing_trait_explanation().explain(missing);
         self.context.report(diagnostic);
+    }
+}
+
+impl<C: DischargeContext + DischargeRechecks + TypeUnification + UnknownResolution>
+    MissingTraitReports for C
+{
+    fn report_missing_trait(&mut self, bound: &Bound, implementor: &Type, span: Span) {
+        ObligationDischarge::new(self).report_missing_trait(bound, implementor, span);
     }
 }

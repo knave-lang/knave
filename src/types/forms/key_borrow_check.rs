@@ -2,13 +2,19 @@ use super::key_match::KeyMatch;
 use super::key_match_trial::KeyMatchTrial;
 use super::open_query_types::OpenQueryTypes;
 use super::{
-    DeferredKeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns, ProgramRustTypeLookups,
-    TraitSatisfaction, TypeUnification, UnificationTrials, UnknownResolution, Unknowns,
+    DeferredKeyBorrows, KeyBorrows, LiteralKinds, MissingTraitReports, OpenUnknowns,
+    ProgramRustTypeLookups, TraitSatisfaction, TypeUnification, UnificationTrials,
+    UnknownResolution, Unknowns,
 };
 use crate::core::BorrowTrait;
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::collection::Collection;
+use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::key_borrow::KeyBorrow;
+use crate::types::sources::FormContext;
 use crate::types::ty::{Bound, Type};
+use crate::types::unifier::DeferredEquality;
 
 type CandidateKind<Check> = fn(&mut Check, &KeyBorrow) -> Vec<KeyMatch>;
 
@@ -188,5 +194,31 @@ where
         let bound = self.borrow_of(&query);
         self.context
             .report_missing_trait(&bound, &borrow.key, borrow.span);
+    }
+}
+
+impl<C: FormContext> KeyBorrows for C {
+    fn require_key_borrow(&mut self, map: &Collection, argument: &Type, span: Span) {
+        KeyBorrowCheck::new(self).check(&KeyBorrow {
+            key: map.key().clone(),
+            argument: argument.clone(),
+            span,
+        });
+    }
+}
+
+impl<C: FormContext> DischargeRechecks for C {
+    fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
+        self.unifier_mut().take_deferred()
+    }
+
+    fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {
+        self.unification().plain_mismatch(expected, found, span)
+    }
+
+    fn recheck_key_borrows(&mut self) {
+        for borrow in std::mem::take(&mut self.deferred_mut().borrows.of_keys) {
+            KeyBorrowCheck::new(self).check_undecided(&borrow);
+        }
     }
 }

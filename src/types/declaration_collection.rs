@@ -3,11 +3,11 @@ use rustc_hash::FxHashMap;
 use super::associated::AssociatedValueCheck;
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
+    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
+    TraitRequirements,
 };
 use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
-use super::forms::Bindings;
 use super::graph::DefinitionGraph;
 use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
@@ -27,12 +27,12 @@ pub(super) struct DeclarationCollection<'c, C> {
 
 impl<'c, C> DeclarationCollection<'c, C>
 where
-    C: Bindings
-        + CollectedRecords
+    C: CollectedRecords
         + CollectionReports
         + DeclarationEntries
         + DeclarationLowerings
         + DeclarationPasses
+        + DeclaredNames
         + ImplementationJudgments
         + ProjectionRecords
         + TraitRequirements,
@@ -116,8 +116,8 @@ where
                 .lower_type_bound(&required.bound, &FxHashMap::default())?;
             if self.leads_back(&bound, declaration.binding) {
                 let cycle = TypeProblems::requirement_cycle(
-                    &self.context.binding_name(declaration.binding),
-                    &self.context.binding_name(bound.binding),
+                    &self.context.declared_name(declaration.binding),
+                    &self.context.declared_name(bound.binding),
                     required.span,
                 );
                 self.context.report(cycle);

@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::collection_capabilities::{CollectionReports, DeclarationEntries, DeclarationLowerings};
 use super::declarations::TraitDeclarations;
+use super::discharge_context::DischargeContext;
 use super::forms::Bindings;
 use super::problems::TypeProblems;
 use super::structural_use_records::StructuralUseRecords;
@@ -76,7 +77,7 @@ where
 
 impl<C> StructuralTraitPass<'_, C>
 where
-    C: Bindings + CollectionReports + StructuralUseRecords,
+    C: Bindings + DischargeContext + StructuralUseRecords,
 {
     pub(super) fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         for binding in self.generically_implemented(bound.binding) {

@@ -201,3 +201,12 @@ fn reference_link_beside_code_that_does_not_resolve_names_the_file() {
         );
     }
 }
+
+#[test]
+fn reference_link_to_a_heading_shape_inside_a_code_fence_names_the_file() {
+    let rules = SampleRules::with_loans("```sh\n# install\n```\n\n[a](#install)\n");
+    assert_eq!(
+        rules.broken_links(),
+        ["docs/language/loans.md links to `#install`, which names no page or heading"]
+    );
+}

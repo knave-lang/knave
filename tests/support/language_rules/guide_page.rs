@@ -53,8 +53,7 @@ impl GuidePage {
     }
 
     fn has_heading_anchor(&self, anchor: &str) -> bool {
-        self.text
-            .lines()
+        self.lines_outside_code()
             .filter_map(|line| line.strip_prefix(Self::HEADING_START))
             .map(|heading| Self::anchor_of(heading.trim_start_matches(Self::HEADING_START)))
             .any(|heading_anchor| heading_anchor == anchor)

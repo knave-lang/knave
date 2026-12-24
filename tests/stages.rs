@@ -22,9 +22,9 @@ use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
     FormatFailures, GuideLinks, HeaderAgreement, LintFixture, NotingProgram, PreludePages,
-    ReadBackAgreement, ReferenceIndex, ReferencePage, RunFolder, SavedPreludeAgreement,
-    ScratchFolder, SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource,
-    TestBinaryProbe,
+    ReadBackAgreement, RebuiltFolder, ReferenceIndex, ReferencePage, RunFolder,
+    SavedPreludeAgreement, ScratchFolder, SharedOutcomes, SkillPage, StageOutcome, StageRun,
+    StageTestSource, TestBinaryProbe,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -548,8 +548,9 @@ fn a_run_report_starts_from_the_shared_outcome() {
 
 const PROGRAMS_BUILT_AT_ONCE: usize = 4;
 const FILES_OF_AN_UNFINISHED_BUILD: usize = 10_000;
-const FILES_THAT_SLOW_A_DELETION: usize = 10_000;
 const LONGER_THAN_A_RUN_TAKES_TO_END: Duration = Duration::from_millis(500);
+const HUNG_BUILD: Duration = RunFolder::LONGEST_WAIT_FOR_RUNNING_BUILDS.saturating_mul(6);
+const WORKERS_OF_A_HUNG_RUN: usize = 2;
 
 #[test]
 fn a_program_that_ran_leaves_no_build_folder() {
@@ -606,15 +607,9 @@ fn a_run_that_ends_before_its_workers_leaves_no_build_folder() {
 fn a_test_may_end_while_its_worker_still_creates_a_build_folder() {
     let (started, start) = mpsc::channel();
     thread::spawn(move || {
-        let folder = ScratchFolder::named("recreated");
-        for file in 0..FILES_THAT_SLOW_A_DELETION {
-            fs::write(folder.path().join(file.to_string()), "").expect("the folder is writable");
-        }
+        let folder = RebuiltFolder::slow_to_delete();
         started.send(()).expect("the test awaits its worker");
-        let first_build = Instant::now();
-        while first_build.elapsed() < LONGER_THAN_A_RUN_TAKES_TO_END {
-            let _ = RunFolder::of_process().kept_during(|| fs::create_dir_all(folder.path()));
-        }
+        folder.rebuild_for(LONGER_THAN_A_RUN_TAKES_TO_END);
     });
     start.recv().expect("the worker creates its folder");
 }
@@ -624,6 +619,48 @@ fn a_run_that_ends_during_a_build_leaves_no_build_folder() {
     let run =
         TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_creates_a_build_folder");
     assert_eq!(run.temporary_files_left_behind(), 0);
+}
+
+#[test]
+fn a_run_awaits_its_running_builds_no_longer_than_they_take() {
+    let run =
+        TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_creates_a_build_folder");
+    let run_start = Instant::now();
+    assert!(run.output().status.success());
+    assert!(run_start.elapsed() < RunFolder::LONGEST_WAIT_FOR_RUNNING_BUILDS);
+}
+
+#[test]
+#[ignore = "holds the exit of its test process, so only a child test binary runs it"]
+fn a_test_may_end_while_its_worker_hangs_in_a_build() {
+    let (started, start) = mpsc::channel();
+    let hung_build_started = started.clone();
+    thread::spawn(move || {
+        RunFolder::of_process().kept_during(|| {
+            hung_build_started
+                .send(())
+                .expect("the test awaits its worker");
+            thread::sleep(HUNG_BUILD);
+        });
+    });
+    thread::spawn(move || {
+        let folder = RebuiltFolder::slow_to_delete();
+        started.send(()).expect("the test awaits its worker");
+        folder.rebuild_for(HUNG_BUILD);
+    });
+    for _ in 0..WORKERS_OF_A_HUNG_RUN {
+        start.recv().expect("each worker starts its build");
+    }
+}
+
+#[test]
+fn a_run_that_ends_during_a_hung_build_exits_and_leaves_no_build_folder() {
+    let run = TestBinaryProbe::of_test("a_test_may_end_while_its_worker_hangs_in_a_build");
+    let run_start = Instant::now();
+    assert_eq!(run.temporary_files_left_behind(), 0);
+    let run_time = run_start.elapsed();
+    assert!(run_time >= RunFolder::LONGEST_WAIT_FOR_RUNNING_BUILDS);
+    assert!(run_time < HUNG_BUILD, "the run took {run_time:?}");
 }
 
 const SHORT_DEADLINE: Duration = Duration::from_millis(50);

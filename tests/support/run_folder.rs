@@ -1,17 +1,20 @@
 use std::fs;
-use std::mem;
 use std::path::{Path, PathBuf};
 use std::process;
-use std::sync::{OnceLock, RwLock};
+use std::sync::OnceLock;
+use std::time::Duration;
 
 use knave::language::Language;
 
+use super::build_gate::BuildGate;
+
 pub struct RunFolder {
     path: PathBuf,
-    builds: RwLock<()>,
+    builds: BuildGate,
 }
 
 impl RunFolder {
+    pub const LONGEST_WAIT_FOR_RUNNING_BUILDS: Duration = Duration::from_secs(10);
     const ENDED: &str = "ended";
 
     pub fn of_process() -> &'static Self {
@@ -24,18 +27,14 @@ impl RunFolder {
     }
 
     pub fn kept_during<T>(&self, build: impl FnOnce() -> T) -> T {
-        let _running = self
-            .builds
-            .read()
-            .expect("no thread panics while ending the builds");
-        build()
+        self.builds.admit(build)
     }
 
     fn removed_at_exit() -> Self {
         let name = format!("{}-stages-{}", Language::NAME, process::id());
         let folder = Self {
             path: std::env::temp_dir().join(name),
-            builds: RwLock::new(()),
+            builds: BuildGate::open(),
         };
         folder.remove();
         fs::create_dir_all(&folder.path).expect("the temporary directory is writable");
@@ -46,12 +45,10 @@ impl RunFolder {
 
     extern "C" fn remove_of_process() {
         let folder = Self::of_process();
-        folder.await_running_builds_and_block_later_ones();
+        folder
+            .builds
+            .block_later_builds_and_await_running_ones(Self::LONGEST_WAIT_FOR_RUNNING_BUILDS);
         folder.remove();
-    }
-
-    fn await_running_builds_and_block_later_ones(&self) {
-        mem::forget(self.builds.write());
     }
 
     fn remove(&self) {

@@ -13,6 +13,7 @@ impl TestBinaryProbe {
     const SNAPSHOT_UPDATE: &str = "INSTA_UPDATE";
     const TEMPORARY_DIRECTORY: &str = "TMPDIR";
     const EXACT: &str = "--exact";
+    const INCLUDE_IGNORED: &str = "--include-ignored";
 
     pub fn of_test(test: &str) -> Self {
         let mut command = RunEnvironment::cleared_test_binary();
@@ -36,6 +37,7 @@ impl TestBinaryProbe {
     pub fn temporary_files_left_behind(mut self) -> usize {
         let temporary = ScratchFolder::named("temporary");
         self.command
+            .arg(Self::INCLUDE_IGNORED)
             .env(Self::TEMPORARY_DIRECTORY, temporary.path());
         let run = self.output();
         let output = String::from_utf8_lossy(&run.stdout);

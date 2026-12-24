@@ -108,6 +108,7 @@ mod outer_captures;
 mod owned_bindings;
 mod owned_closures;
 mod owned_functions;
+mod owned_next_values;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;

@@ -4,10 +4,12 @@ use super::callers::Callers;
 use super::copied_parameters::CopiedParameters;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
+use super::owned_next_values::OwnedNextValues;
 use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::{CopyRules, TailCalls, TailRecurrence};
 
 pub struct ModeInference<'a> {
@@ -36,7 +38,8 @@ impl<'a> ModeInference<'a> {
         while let Some(binding) = pending.pop() {
             let usage = self.usage(binding, inferred.modes());
             callers.record(binding, &usage.callees);
-            if inferred.raise(usage, self.copied) {
+            let owned = self.owned_next_values(binding, inferred.modes());
+            if inferred.raise(usage, self.copied) | inferred.own(owned) {
                 pending.extend([binding]);
                 pending.extend(callers.of_function(binding).iter().copied());
                 pending.extend(callers.of_functions(self.copied.copies_of_function(binding)));
@@ -95,6 +98,16 @@ impl<'a> ModeInference<'a> {
         let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
         UsageCollector::new(self.functions, modes, &self.copy, tracked)
             .collect(&function.lambda.body, recurrence)
+    }
+
+    fn owned_next_values(
+        &self,
+        binding: BindingId,
+        modes: &FxHashMap<BindingId, ParamMode>,
+    ) -> Vec<(BindingId, Span)> {
+        (self.functions.definition(binding)).map_or_else(Vec::new, |function| {
+            OwnedNextValues::new(&self.copy, modes).of(binding, function)
+        })
     }
 
     fn next_value_modes(

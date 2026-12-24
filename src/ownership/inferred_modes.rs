@@ -46,4 +46,13 @@ impl InferredModes {
         }
         changed
     }
+
+    pub fn own(&mut self, parameters: Vec<(BindingId, Span)>) -> bool {
+        let changed = !parameters.is_empty();
+        for (parameter, owning_use) in parameters {
+            self.modes.insert(parameter, ParamMode::Own);
+            self.first_owning_uses.insert(parameter, owning_use);
+        }
+        changed
+    }
 }

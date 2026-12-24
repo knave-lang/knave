@@ -1,13 +1,13 @@
 use std::fs;
 
 use super::NOT_UTF8;
-use crate::created_project_files::{
+use crate::support::created_project_files::{
     EVERY_OWNED_FILE, GITATTRIBUTES_FILE, OUTDATED_LINE, WORKFLOW_FILE,
 };
-use crate::expected_diagnostics::COMPILER_TOO_OLD_ERROR;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
-use crate::versions::{EARLIER_VERSION, FILLED_VERSION, NEWER_VERSION};
+use crate::support::expected_diagnostics::COMPILER_TOO_OLD_ERROR;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
+use crate::support::versions::{EARLIER_VERSION, FILLED_VERSION, NEWER_VERSION};
 
 #[test]
 fn upgrade_reads_every_knave_file_before_it_writes_one() {

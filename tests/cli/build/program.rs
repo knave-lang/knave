@@ -1,10 +1,10 @@
-use crate::fake_tools::{CRASHING_RUSTC, PASSTHROUGH_RUSTFMT};
-use crate::outcome::Outcome;
-use crate::panicking_program::PanickingProgram;
-use crate::programs::GREETING;
-use crate::projects::{PROJECT, PROJECT_HELPER, PROJECT_SCRIPT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::fake_tools::{CRASHING_RUSTC, PASSTHROUGH_RUSTFMT};
+use crate::support::outcome::Outcome;
+use crate::support::panicking_program::PanickingProgram;
+use crate::support::programs::GREETING;
+use crate::support::projects::{PROJECT, PROJECT_HELPER, PROJECT_SCRIPT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const PRINTS_A: &str = "(defn main () (println \"A\"))\n";
 const PRINTS_B: &str = "(defn main () (println \"B\"))\n";

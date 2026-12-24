@@ -3,7 +3,7 @@ mod project_files;
 mod usage;
 mod workflow;
 
-use crate::created_project_files::{
+use crate::support::created_project_files::{
     INTEGRATION_TESTS_KEEPER, STARTER_TASK_FILE, STARTER_TEST_FILE,
 };
 

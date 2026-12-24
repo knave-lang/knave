@@ -3,9 +3,9 @@ use std::os::unix::fs::PermissionsExt;
 
 use knave::language::Language;
 
-use crate::created_project_files::STARTER_TEST_FILE;
-use crate::sandbox::Sandbox;
-use crate::whole_project::WholeProject;
+use crate::support::created_project_files::STARTER_TEST_FILE;
+use crate::support::sandbox::Sandbox;
+use crate::support::whole_project::WholeProject;
 
 #[test]
 fn lint_resolves_source_modules_from_a_test_file() {

@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::programs::UNCLOSED;
-use crate::projects::{PROJECT, PROJECT_TESTS};
-use crate::sandbox::Sandbox;
+use crate::support::programs::UNCLOSED;
+use crate::support::projects::{PROJECT, PROJECT_TESTS};
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn test_runs_the_tests_of_every_module_of_a_directory() {

@@ -6,11 +6,11 @@ use std::time::Instant;
 
 use knave::language::Language;
 
-use crate::ending_process::EndingProcess;
-use crate::git_libraries::MISSING_COMMIT;
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::ending_process::EndingProcess;
+use crate::support::git_libraries::MISSING_COMMIT;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn a_fetched_git_library_needs_no_repository_again() {

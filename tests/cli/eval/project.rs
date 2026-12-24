@@ -1,7 +1,7 @@
 use super::SESSION;
-use crate::projects::PROJECT;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::PROJECT;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const SHAPES: &str = "(export circle)\n(defn circle (r) (* 3 r r))\n";
 const SHAPES_USER: &str = "(use shapes circle)\n";

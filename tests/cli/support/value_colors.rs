@@ -1,6 +1,6 @@
-use crate::keys::Keys;
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
+use crate::support::keys::Keys;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
 
 pub struct ValueColors;
 

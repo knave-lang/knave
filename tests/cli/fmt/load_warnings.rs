@@ -6,12 +6,12 @@ use std::time::Instant;
 use knave::language::Language;
 
 use super::{FORMATTED, LOOP_CALL, LOOP_CALL_SHAPED};
-use crate::git_libraries::MISSING_COMMIT;
-use crate::outcome::Outcome;
-use crate::programs::LOOP_SHAPE;
-use crate::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::git_libraries::MISSING_COMMIT;
+use crate::support::outcome::Outcome;
+use crate::support::programs::LOOP_SHAPE;
+use crate::support::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const LOOP_CALL_AS_CALL: &str = "(use shapes/loops dotimes)\n\n(dotimes (index 10)\n         (println \"first line of the body\")\n         (println index))\n";
 const UNREACHABLE_REPOSITORY: &str = "http://10.255.255.1/grid.git";

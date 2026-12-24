@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn a_second_test_run_through_cargo_rewrites_and_relinks_nothing() {

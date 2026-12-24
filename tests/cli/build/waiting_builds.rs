@@ -6,9 +6,9 @@ use std::process::Stdio;
 
 use knave::language::Language;
 
-use crate::fake_tools::PASSTHROUGH_RUSTFMT;
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::PASSTHROUGH_RUSTFMT;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
 
 const INTERRUPTED_CARGO: &str = r#"#!/bin/sh
 printf '{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["%s/debug/deps/libanswer-aaaaaaaaaaaaaaaa.rlib"],"executable":null}\n' "$CARGO_TARGET_DIR"

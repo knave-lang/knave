@@ -1,6 +1,6 @@
 use super::EVALUATED_GEOMETRY;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const GEOMETRY_DEFINITIONS: &str = "(defn area (w h) (* w h))\n(defn report ()\n  (println (area 4 5)))\n(do (defn twice (n) (* 2 n)))\n";
 const MIXED_TOP_LEVEL_DO: &str =

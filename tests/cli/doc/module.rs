@@ -1,5 +1,5 @@
 use super::{GEOMETRY, GEOMETRY_ENTRY};
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const DOCUMENTED_GEOMETRY: &str = "(module \"Shapes on a grid.\")\n\n(export area perimeter)\n\n(defn area (width height)\n  \"Multiplies two sides.\"\n  (* width height))\n\n(defn perimeter (width height)\n  (* 2 (+ width height)))\n\n(defn helper (x)\n  \"Not exported.\"\n  x)\n";
 const GEOMETRY_PAGE: &str = "(module geometry)\n\nShapes on a grid.\n\n(defn area (width height))\n    Multiplies two sides.\n(defn perimeter (width height))\n";

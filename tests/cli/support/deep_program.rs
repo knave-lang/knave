@@ -1,4 +1,4 @@
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const DEEP_NESTING: usize = 1000;
 

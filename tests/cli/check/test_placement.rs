@@ -1,6 +1,6 @@
-use crate::placed_tests_fixture::PlacedTestsFixture;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::placed_tests_fixture::PlacedTestsFixture;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn check_keeps_silent_on_a_test_in_a_library_under_the_tasks_directory() {

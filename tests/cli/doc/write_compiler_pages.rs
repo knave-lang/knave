@@ -4,7 +4,7 @@ use std::path::Path;
 use knave::cli::ReferencePages;
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const PRELUDE_PAGES: [&str; 26] = [
     "assoc",

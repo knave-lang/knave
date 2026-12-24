@@ -1,5 +1,5 @@
-use crate::programs::BARE_ARROW_AND_TILDE_FENCE;
-use crate::sandbox::Sandbox;
+use crate::support::programs::BARE_ARROW_AND_TILDE_FENCE;
+use crate::support::sandbox::Sandbox;
 
 const BARE_ARROW_AND_TILDE_FENCE_PAGE: &str = "# pick\n\n<a id=\"pick\"></a>\n\n## `pick`\n\n```knave\n(defn pick (x))\n\n(type pick (where (a) (fn (a) a)))\n```\n\nPicks a number.\n\n(pick   1)\n=>\n\n~~~knave\n(pick 2)\n=> 9\n~~~\n";
 const UNREADABLE_PAGE_FENCE: &str =

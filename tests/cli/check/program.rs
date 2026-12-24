@@ -1,6 +1,6 @@
-use crate::programs::{GREETING, MISSING_BANG, UNBOUND_NAME, UNREACHABLE_ARM};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::{GREETING, MISSING_BANG, UNBOUND_NAME, UNREACHABLE_ARM};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const MARKED_PROGRAM: &str = "\u{feff}(defn main () (println 1))\n";
 const USES_PRELUDE_DIRECTORY: &str =

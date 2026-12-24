@@ -2,10 +2,10 @@ use std::path::Path;
 
 use knave::build::EmittedFormatting;
 
-use crate::outcome::Outcome;
-use crate::panicking_program::PanickingProgram;
-use crate::programs::{GREETING, MISTYPED_SUM, OTHER_DEFINITION_FAILS};
-use crate::sandbox::Sandbox;
+use crate::support::outcome::Outcome;
+use crate::support::panicking_program::PanickingProgram;
+use crate::support::programs::{GREETING, MISTYPED_SUM, OTHER_DEFINITION_FAILS};
+use crate::support::sandbox::Sandbox;
 
 const BOUND_MODULE: &str = "(export person)\n\n(defstruct person :name string)\n";
 const BOUND_ENTRY: &str = "(use other/person person)\n\n(deftrait same\n  (rust \"std::ops::Add\")\n  i64\n  (with i64 person))\n\n(type matches (where ((a (same person))) (fn (a) bool)))\n(defn matches (x) true)\n\n(defn main () (println (matches 1)))\n";

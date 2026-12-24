@@ -1,7 +1,7 @@
 use knave::language::Language;
 
-use crate::projects::DOCUMENTED_PROJECT;
-use crate::sandbox::Sandbox;
+use crate::support::projects::DOCUMENTED_PROJECT;
+use crate::support::sandbox::Sandbox;
 
 const UNTYPED_SHAPES: &str = "(export point twice)\n\n(defstruct point \"A point.\" :x i64)\n\n(defrule twice \"Writes a form twice.\" ((x) (do x x)))\n";
 const UNTYPED_SHAPES_PAGE: &str = "# shapes\n\n<a id=\"point\"></a>\n\n## `point`\n\n```knave\n(defstruct point)\n```\n\nA point.\n\n<a id=\"twice\"></a>\n\n## `twice`\n\n```knave\n(defrule twice)\n```\n\nWrites a form twice.\n";

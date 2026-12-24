@@ -1,4 +1,4 @@
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn doc_prints_the_explanation_of_a_diagnostic_code() {

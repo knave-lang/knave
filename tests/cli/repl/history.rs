@@ -1,9 +1,9 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use crate::keys::Keys;
 use crate::repl::edited_session::EditedSession;
-use crate::sandbox::Sandbox;
+use crate::support::keys::Keys;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn repl_keeps_history_under_the_state_home() {

@@ -8,7 +8,7 @@ use knave::build::EmittedFormatting;
 
 use super::Sandbox;
 use crate::child_input::ChildInput;
-use crate::outcome::Outcome;
+use crate::support::outcome::Outcome;
 
 impl Sandbox {
     pub const INPUT_PATIENCE: Duration = Duration::from_secs(10);

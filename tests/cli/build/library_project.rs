@@ -1,13 +1,13 @@
 use knave::language::Language;
 
-use crate::expected_diagnostics::{MISMATCHED_TYPES_ERROR, UNIMPLEMENTED_TRAIT_ERROR};
-use crate::library_project::LibraryProject;
-use crate::sandbox::Sandbox;
-use crate::shelf_library::{
+use crate::support::expected_diagnostics::{MISMATCHED_TYPES_ERROR, UNIMPLEMENTED_TRAIT_ERROR};
+use crate::support::library_project::LibraryProject;
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::{
     MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_ENTRY, SHELF_ENTRY_USING_LIBRARY,
     SHELF_LIBRARY,
 };
-use crate::written_lib::WrittenLib;
+use crate::support::written_lib::WrittenLib;
 
 const SHELF_LIBRARY_WITH_A_PRIVATE_FUNCTION: &str = "(export shelve)\n\n(defn shelve (count) (twice count))\n\n(defn twice (count) (* 2 count))\n\n(defn spare () 1)\n";
 const MISTYPED_PRIVATE_SHELF_LIBRARY: &str =

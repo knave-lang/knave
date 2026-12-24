@@ -1,10 +1,10 @@
 use serde_json::json;
 
 use super::{EVALUATED_GEOMETRY, EXITS, SESSION};
-use crate::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
-use crate::outcome::Outcome;
-use crate::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
+use crate::support::outcome::Outcome;
+use crate::support::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
+use crate::support::sandbox::Sandbox;
 
 const COUNT_THEN_FAIL: &str = "(def exit (rust \"std::process::exit({0})\" (fn (i32) unit)))\n(type count-up (fn (i64) unit))\n(defn count-up (i)\n  (println i)\n  (if (< i 1000000) (recur (+ i 1)) (exit 7)))\n";
 

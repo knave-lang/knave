@@ -1,7 +1,7 @@
 use super::FORMATTED;
-use crate::programs::UNCLOSED;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::UNCLOSED;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn fmt_exits_2_when_an_unreadable_file_follows_a_reader_error() {

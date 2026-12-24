@@ -3,9 +3,9 @@ use std::process::{Command, Output, Stdio};
 use std::sync::mpsc;
 
 use super::Sandbox;
-use crate::keys::Keys;
-use crate::outcome::Outcome;
-use crate::terminal_screen::TerminalScreen;
+use crate::support::keys::Keys;
+use crate::support::outcome::Outcome;
+use crate::support::terminal_screen::TerminalScreen;
 
 impl Sandbox {
     const TERMINAL_RECORDER: &str = "script";

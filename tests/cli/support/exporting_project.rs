@@ -1,6 +1,6 @@
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const LINT_TASK: &str = "(deftask lint () (println \"no problems found\"))\n";
 

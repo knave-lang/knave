@@ -3,9 +3,9 @@ use std::fs;
 use knave::language::Language;
 
 use super::{LOOP_CALL, LOOP_CALL_SHAPED};
-use crate::programs::{LOOP_SHAPE, LOOPING_LIBRARY_ROOT};
-use crate::projects::PROJECT;
-use crate::sandbox::Sandbox;
+use crate::support::programs::{LOOP_SHAPE, LOOPING_LIBRARY_ROOT};
+use crate::support::projects::PROJECT;
+use crate::support::sandbox::Sandbox;
 
 const HEADLESS_LOOP_SHAPE: &str = "(use prelude/macros header-shape)\n\n(export dotimes)\n\n(defrule dotimes ((binding body ...) (do body ...)))\n\n(header-shape (dotimes))\n";
 const LOOPING_CALL: &str = "(use looping dotimes)\n\n(dotimes (index 10) (println \"first line of the body\") (println index))\n";

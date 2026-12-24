@@ -1,9 +1,9 @@
 use serde_json::json;
 
 use super::SESSION;
-use crate::programs::ASSERTING_PROGRAM;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::ASSERTING_PROGRAM;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const TOP_LEVEL_DO_OF_EXPRESSIONS: &str = "(defn square (n) (* n n))\n(do (prn (square 3)))\n";
 

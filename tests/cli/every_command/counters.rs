@@ -1,7 +1,7 @@
 use serde_json::json;
 
-use crate::fake_tools::FAILING_RUSTFMT;
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::FAILING_RUSTFMT;
+use crate::support::sandbox::Sandbox;
 
 const ARITHMETIC: &str = include_str!("../../fixtures/emit/arithmetic.knv");
 const EMPTY_MAIN: &str = "(def main (fn () (do)))\n";

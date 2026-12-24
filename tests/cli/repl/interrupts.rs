@@ -4,10 +4,10 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::fake_tools::{CRASHING_RUSTC, FAILING_RUSTFMT};
-use crate::keys::Keys;
 use crate::repl::edited_session::EditedSession;
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::{CRASHING_RUSTC, FAILING_RUSTFMT};
+use crate::support::keys::Keys;
+use crate::support::sandbox::Sandbox;
 
 const WAITING_RUSTC: &str = "#!/bin/sh\necho compiling > /dev/tty\nexec sleep 30\n";
 const WAITING_RUSTFMT: &str = "#!/bin/sh\necho formatting > /dev/tty\nexec sleep 30\n";

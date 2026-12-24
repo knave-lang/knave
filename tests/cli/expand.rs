@@ -1,5 +1,5 @@
-use crate::programs::GREETING;
-use crate::sandbox::Sandbox;
+use crate::support::programs::GREETING;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn expand_ends_quietly_when_its_reader_closes() {

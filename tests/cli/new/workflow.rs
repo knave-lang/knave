@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::VERSION_SLOT;
-use crate::created_project_files::{SETUP_KNAVE_ACTION, WORKFLOW_FILE};
-use crate::sandbox::Sandbox;
+use crate::support::created_project_files::{SETUP_KNAVE_ACTION, WORKFLOW_FILE};
+use crate::support::sandbox::Sandbox;
 
 const SETUP_KNAVE_SCRIPT_NAME: &str = "read-version.sh";
 const SETUP_KNAVE_SCRIPT_RUN: &str = "bash \"$GITHUB_ACTION_PATH/read-version.sh\"";

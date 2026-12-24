@@ -1,5 +1,5 @@
 use super::{GEOMETRY, GEOMETRY_ENTRY};
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const DOCUMENTED_TWICE: &str = "(defn twice (x)\n  \"Doubles a number.\n\n  Handy for widgets.\"\n  (* 2 x))\n\n(defn main () (println (twice 2)))\n";
 

@@ -1,6 +1,6 @@
 use super::TRUE_PAGE;
-use crate::programs::{OTHER_DEFINITION_FAILS, PAGE_PROGRAM, TWICE_PAGE};
-use crate::sandbox::Sandbox;
+use crate::support::programs::{OTHER_DEFINITION_FAILS, PAGE_PROGRAM, TWICE_PAGE};
+use crate::support::sandbox::Sandbox;
 
 const IF_PAGE: &str = "(if test then else)\n\nEvaluates `then` when the test is true, and `else` otherwise.\n\nIt emits a Rust `if` with an `else`.\n\n(if (> 2 1) \"yes\" \"no\")\n=> \"yes\"\n";
 const MACRO_STRUCT_BESIDE_A_DEF: &str = "(defrule my-struct ((n) (do (defstruct n \"A documented struct.\" :x i64))))\n(my-struct point)\n(def point 1)\n(defn main () (do))\n";

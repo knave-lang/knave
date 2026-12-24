@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
-use crate::shelf_library::SHELF_PROJECT;
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::SHELF_PROJECT;
 
 pub struct LibraryProject;
 

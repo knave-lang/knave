@@ -1,9 +1,9 @@
 use knave::language::Language;
 
 use super::{FORMATTED, UNFORMATTED, UNLAID_PROJECT};
-use crate::programs::{BARE_ARROW_AND_TILDE_FENCE, UNCLOSED};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::{BARE_ARROW_AND_TILDE_FENCE, UNCLOSED};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const BARE_ARROW_AND_TILDE_FENCE_LAID_OUT: &str = "(export pick)\n\n(defn pick (x)\n  \"Picks a number.\n\n  (pick   1)\n  =>\n\n  ~~~\n  (pick 2)\n  => 9\n  ~~~\"\n  x)\n";
 const BARE_NAMES_PROJECT: &str = "(defproject demo alpha beta gamma delta epsilon zeta eta theta iota kappa lambda)\n\n(libraries alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu)\n\n(dependencies alpha beta gamma delta epsilon zeta eta theta iota kappa lambda)\n\n(dev-dependencies alpha beta gamma delta epsilon zeta eta theta iota kappa lambda)\n";

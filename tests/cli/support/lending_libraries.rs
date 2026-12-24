@@ -1,4 +1,4 @@
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const LENDING_PROJECT: &str = "(defproject lint :knave \"99.0.0\" (exported-tasks check where) (lints (unused-binding deny)))\n";
 pub const LENT_TASKS: &str = "(deftask check (:path string \".\")

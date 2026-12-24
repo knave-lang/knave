@@ -1,9 +1,9 @@
 use knave::build::EmittedFormatting;
 
 use super::{EXITS, SESSION};
-use crate::outcome::Outcome;
-use crate::programs::ASSERTING_PROGRAM;
-use crate::sandbox::Sandbox;
+use crate::support::outcome::Outcome;
+use crate::support::programs::ASSERTING_PROGRAM;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn eval_exits_with_the_program_exit_code() {

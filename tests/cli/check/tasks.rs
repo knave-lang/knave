@@ -2,11 +2,11 @@ use std::fs;
 
 use knave::language::Language;
 
-use crate::lending_libraries::LendingLibraries;
-use crate::lints_fixture::LintsFixture;
-use crate::projects::{MISTYPED_TASK, PROJECT, TASK_MODULE, TASK_PROJECT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::lending_libraries::LendingLibraries;
+use crate::support::lints_fixture::LintsFixture;
+use crate::support::projects::{MISTYPED_TASK, PROJECT, TASK_MODULE, TASK_PROJECT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const OPEN_LOCAL: &str = "(defn main ()\n  (local x (parse \"1\"))\n  (println \"ok\"))\n";
 const SHARED_BROKEN: &str = "(export helper)\n\n(defn helper () (println (+ 1 \"x\")))\n";

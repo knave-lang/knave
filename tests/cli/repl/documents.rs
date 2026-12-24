@@ -1,5 +1,5 @@
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const PROMPT_DOC: &str =
     "(defn twice (x) \"Doubles a number.\" (* 2 x))\n(doc twice)\n(doc-page twice)\n";

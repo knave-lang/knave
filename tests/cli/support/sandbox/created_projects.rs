@@ -5,9 +5,9 @@ use std::process::Command;
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::created_project_files::{EVERY_OWNED_FILE, OUTDATED_LINE, READ_VERSION_SCRIPT};
-use crate::outcome::Outcome;
-use crate::versions::EARLIER_VERSION;
+use crate::support::created_project_files::{EVERY_OWNED_FILE, OUTDATED_LINE, READ_VERSION_SCRIPT};
+use crate::support::outcome::Outcome;
+use crate::support::versions::EARLIER_VERSION;
 
 const VERSION_MASK: &str = "<version>";
 

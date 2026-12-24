@@ -1,6 +1,6 @@
-use crate::programs::BARE_ARROW_AND_TILDE_FENCE;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::BARE_ARROW_AND_TILDE_FENCE;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const FAILING_DOC_EXAMPLE: &str = r#"(defn twice (x)
   "Doubles a number.

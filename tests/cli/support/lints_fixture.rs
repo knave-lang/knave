@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::programs::UNUSED_BINDING;
-use crate::projects::DOCUMENTED_PROJECT;
-use crate::sandbox::Sandbox;
+use crate::support::programs::UNUSED_BINDING;
+use crate::support::projects::DOCUMENTED_PROJECT;
+use crate::support::sandbox::Sandbox;
 
 pub struct LintsFixture;
 

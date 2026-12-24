@@ -1,7 +1,7 @@
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn run_uses_a_path_library_and_the_library_it_lists() {

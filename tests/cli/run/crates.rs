@@ -1,7 +1,7 @@
 use std::fs;
 
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn run_builds_a_program_with_a_path_crate_through_cargo() {

@@ -16,8 +16,8 @@ use std::process::Command;
 
 use knave::language::Language;
 
-use crate::exact_name::ExactName;
-use crate::heavy_run::HeavyTestRun;
+use crate::support::exact_name::ExactName;
+use crate::support::heavy_run::HeavyTestRun;
 
 pub struct Sandbox {
     pub directory: PathBuf,

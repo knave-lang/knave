@@ -1,7 +1,7 @@
-use crate::created_project_files::{
+use crate::support::created_project_files::{
     AGENT_SKILL_PATHS, INTEGRATION_TESTS_KEEPER, STARTER_TASK_FILE, STARTER_TEST_FILE,
 };
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn upgrade_writes_a_missing_copy_of_the_skill() {

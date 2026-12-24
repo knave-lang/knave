@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::expected_diagnostics::{COMPILER_TOO_OLD_ERROR, NEWER_COMPILER_WARNING};
-use crate::sandbox::Sandbox;
-use crate::versions::{FILLED_VERSION, NEWER_VERSION};
+use crate::support::expected_diagnostics::{COMPILER_TOO_OLD_ERROR, NEWER_COMPILER_WARNING};
+use crate::support::sandbox::Sandbox;
+use crate::support::versions::{FILLED_VERSION, NEWER_VERSION};
 
 const HELLO_TASK: &str = "(deftask hello ()\n  (println \"hello\"))\n";
 const VERSION_CHECKED_COMMANDS: [&[&str]; 4] =

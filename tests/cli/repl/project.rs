@@ -1,6 +1,6 @@
-use crate::projects::PROJECT;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::PROJECT;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn repl_resolves_use_from_the_project_source_root() {

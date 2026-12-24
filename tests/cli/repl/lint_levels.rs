@@ -1,4 +1,4 @@
-use crate::lints_fixture::LintsFixture;
+use crate::support::lints_fixture::LintsFixture;
 
 #[test]
 fn repl_accepts_a_definition_with_a_lint_of_no_level_and_prints_it() {

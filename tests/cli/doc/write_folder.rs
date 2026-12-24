@@ -3,12 +3,12 @@ use std::os::unix::fs::PermissionsExt;
 
 use knave::language::Language;
 
-use crate::projects::{
+use crate::support::projects::{
     DOCUMENTED_PROJECT, HELPER_TASK, HELPER_TASK_TEST, PROJECT, ROOT_ENTRY, ROOT_ENTRY_PROJECT,
 };
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
-use crate::whole_project::WholeProject;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
+use crate::support::whole_project::WholeProject;
 
 const AREA_SECTION: &str = "<a id=\"area\"></a>\n\n## `area`\n\n```knave\n(defn area (width height))\n\n(type area\n  (where ((a number)) (fn (a a) a)))\n```\n\nMultiplies two sides, as [option](https://knave-lang.org/docs/prelude/types/#option) does not.\n";
 

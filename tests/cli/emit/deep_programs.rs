@@ -1,4 +1,4 @@
-use crate::deep_program::DeepProgram;
+use crate::support::deep_program::DeepProgram;
 
 #[test]
 fn deep_blocks_emit_on_a_short_stack() {

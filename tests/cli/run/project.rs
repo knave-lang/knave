@@ -1,11 +1,11 @@
 use knave::language::Language;
 
-use crate::library_project::LibraryProject;
-use crate::projects::{PROJECT, PROJECT_HELPER, PROJECT_SCRIPT};
-use crate::sandbox::Sandbox;
-use crate::shelf_library::{SHELF_LIBRARY, SHELF_PROJECT, SHELF_TASK};
-use crate::snapshots::assert_snapshot;
-use crate::written_lib::WrittenLib;
+use crate::support::library_project::LibraryProject;
+use crate::support::projects::{PROJECT, PROJECT_HELPER, PROJECT_SCRIPT};
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::{SHELF_LIBRARY, SHELF_PROJECT, SHELF_TASK};
+use crate::support::snapshots::assert_snapshot;
+use crate::support::written_lib::WrittenLib;
 
 #[test]
 fn run_finds_the_project_from_a_subdirectory() {

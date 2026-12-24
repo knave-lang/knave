@@ -1,5 +1,5 @@
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn crate_requests_that_cannot_merge_are_an_error() {

@@ -1,6 +1,6 @@
 use super::EVERY_NEW_FILE;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const FAILING_GIT: &str = "#!/bin/sh\nexit 1\n";
 

@@ -1,7 +1,7 @@
 use super::{EVALUATED_GEOMETRY, SESSION};
-use crate::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::{AREA_OF_A_STRING, UNREACHABLE_ARM};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const TOP_LEVEL_AREA_OF_A_STRING: &str = "(defn area (w h) (* w h))\n(area 2 \"3\")\n";
 const UNREACHABLE_ARM_IN_A_BODY: &str =

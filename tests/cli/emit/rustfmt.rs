@@ -2,9 +2,9 @@ use std::time::{Duration, Instant};
 
 use knave::build::EmittedFormatting;
 
-use crate::fake_tools::FAILING_RUSTFMT;
-use crate::programs::GREETING;
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::FAILING_RUSTFMT;
+use crate::support::programs::GREETING;
+use crate::support::sandbox::Sandbox;
 
 const INTERRUPTED_RUSTFMT: &str = "#!/bin/sh\nkill -INT $$\n";
 

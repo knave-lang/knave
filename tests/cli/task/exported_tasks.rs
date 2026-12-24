@@ -1,5 +1,5 @@
-use crate::exporting_project::ExportingProject;
-use crate::snapshots::assert_snapshot;
+use crate::support::exporting_project::ExportingProject;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn an_exported_name_far_from_every_task_says_how_to_define_it() {

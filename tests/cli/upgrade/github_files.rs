@@ -2,13 +2,13 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use super::NOT_UTF8;
-use crate::created_project_files::{
+use crate::support::created_project_files::{
     EVERY_OWNED_FILE, GITATTRIBUTES_FILE, LINGUIST_LINE, OUTDATED_LINE, READ_VERSION_SCRIPT,
     SETUP_KNAVE_ACTION, WORKFLOW_FILE,
 };
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
-use crate::versions::EARLIER_VERSION;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
+use crate::support::versions::EARLIER_VERSION;
 
 const SETUP_KNAVE_FOLDER: &str = "demo-app/.github/actions/setup-knave";
 const ACTIONS_FOLDER: &str = "demo-app/.github/actions";

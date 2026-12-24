@@ -1,9 +1,9 @@
 use knave::language::Language;
 
-use crate::lints_fixture::LintsFixture;
-use crate::projects::DOCUMENTED_PROJECT;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::lints_fixture::LintsFixture;
+use crate::support::projects::DOCUMENTED_PROJECT;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn doc_write_fails_on_a_denied_unmatched_link() {

@@ -1,8 +1,8 @@
 use serde_json::json;
 
 use super::{EVALUATED_GEOMETRY, SESSION};
-use crate::programs::{PAGE_PROGRAM, TWICE_PAGE};
-use crate::sandbox::Sandbox;
+use crate::support::programs::{PAGE_PROGRAM, TWICE_PAGE};
+use crate::support::sandbox::Sandbox;
 
 const SCRATCH: &str = "(defn f (n) (* 2 n))\n\n(comment (f 1) (exit 3))\n";
 const SHADOWED_PRINTLN: &str = "(defn println (x) x)\n(defn square (n) (* n n))\n";

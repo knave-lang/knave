@@ -1,9 +1,9 @@
 use knave::language::Language;
 
 use super::{FORMATTED, UNFORMATTED, UNLAID_PROJECT};
-use crate::projects::PROJECT;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::PROJECT;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn fmt_formats_every_source_file_under_a_directory() {

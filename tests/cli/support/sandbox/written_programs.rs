@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::projects::{DOCUMENTED_PROJECT, PROJECT_MARKS, TASK_MODULE, TASK_PROJECT};
+use crate::support::projects::{DOCUMENTED_PROJECT, PROJECT_MARKS, TASK_MODULE, TASK_PROJECT};
 
 const DOCUMENTED_MAIN: &str =
     "(module \"Prints a greeting.\")\n\n(export main)\n\n(defn main () (println \"hi\"))\n";

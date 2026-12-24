@@ -1,9 +1,9 @@
 use knave::language::Language;
 
-use crate::exporting_project::ExportingProject;
-use crate::projects::{MISTYPED_TASK, TASK_PROJECT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::exporting_project::ExportingProject;
+use crate::support::projects::{MISTYPED_TASK, TASK_PROJECT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn check_without_an_unwritten_entry_checks_the_tasks_alone() {

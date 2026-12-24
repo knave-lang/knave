@@ -1,7 +1,7 @@
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::Duration;
 
-use crate::keys::Keys;
+use crate::support::keys::Keys;
 
 pub struct TerminalScreen {
     updates: Receiver<Vec<u8>>,

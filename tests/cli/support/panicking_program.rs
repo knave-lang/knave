@@ -1,8 +1,8 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
 
 const DIVISION_BY_ZERO: &str =
     "(defn half (number) (/ 10 number))\n\n(defn main ()\n  (println (half 0)))\n";

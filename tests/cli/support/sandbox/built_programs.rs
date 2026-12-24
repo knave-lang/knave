@@ -8,8 +8,8 @@ use knave::language::Language;
 
 use super::Sandbox;
 use crate::child_input::ChildInput;
-use crate::outcome::Outcome;
-use crate::terminal_screen::TerminalScreen;
+use crate::support::outcome::Outcome;
+use crate::support::terminal_screen::TerminalScreen;
 
 impl Sandbox {
     const BUILD_PARENT: &str = "target";

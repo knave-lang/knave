@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::lints_fixture::LintsFixture;
-use crate::projects::TASK_WITH_A_PLACEHOLDER_LINK;
-use crate::sandbox::Sandbox;
+use crate::support::lints_fixture::LintsFixture;
+use crate::support::projects::TASK_WITH_A_PLACEHOLDER_LINK;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn check_exits_zero_on_a_lint_that_the_task_tree_prints() {

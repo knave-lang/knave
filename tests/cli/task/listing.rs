@@ -1,6 +1,6 @@
-use crate::lending_libraries::LendingLibraries;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::lending_libraries::LendingLibraries;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn the_listing_shows_each_lending_library_as_a_block() {

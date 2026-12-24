@@ -1,10 +1,10 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use crate::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
-use crate::programs::{ASSERTING_PROGRAM, PADDING_TESTS};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
+use crate::support::programs::{ASSERTING_PROGRAM, PADDING_TESTS};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const CRASHING_TESTS: &str = r#"(use prelude/test assert deftest)
 

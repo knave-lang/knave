@@ -1,7 +1,7 @@
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn use_through_a_linked_folder_of_a_loaded_file_is_told_its_first_path() {

@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::projects::{PROJECT, PROJECT_MARKS};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::{PROJECT, PROJECT_MARKS};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const DOTTED_MARKS_TEST: &str = "(use ../src/text/marks bang)\n\n(use prelude/test assert deftest)\n\n(deftest bangs (assert (= bang \"!\")))\n";
 

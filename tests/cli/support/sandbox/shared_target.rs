@@ -5,7 +5,7 @@ use std::time::Duration;
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::outcome::Outcome;
+use crate::support::outcome::Outcome;
 
 impl Sandbox {
     pub const CARGO_LOCKS: [&str; 3] = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"];

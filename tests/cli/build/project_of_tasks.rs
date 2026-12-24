@@ -1,9 +1,9 @@
 use knave::language::Language;
 
-use crate::projects::MISTYPED_TASK;
-use crate::sandbox::Sandbox;
-use crate::shelf_library::{SHELF_PROJECT, SHELF_TASK};
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::MISTYPED_TASK;
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::{SHELF_PROJECT, SHELF_TASK};
+use crate::support::snapshots::assert_snapshot;
 
 struct ProjectOfTasks;
 

@@ -1,9 +1,9 @@
 use std::process::Command;
 
-use crate::outcome::Outcome;
-use crate::programs::PADDING_TESTS;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::outcome::Outcome;
+use crate::support::programs::PADDING_TESTS;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn test_lists_the_exports_that_no_test_writes() {

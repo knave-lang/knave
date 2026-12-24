@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::projects::{TASK_MODULE, TASK_PROJECT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::{TASK_MODULE, TASK_PROJECT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const CYCLE_FIRST_TASK: &str = "(use second)\n\n(deftask first () (println 1))\n";
 const CYCLE_SECOND_TASK: &str = "(use first)\n\n(deftask second () (println 2))\n";

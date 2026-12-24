@@ -3,7 +3,7 @@ use std::{fs, thread};
 
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn path_crates_in_deleted_directories_leave_the_incremental_data_of_one_build() {

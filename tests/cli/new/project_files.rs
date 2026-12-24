@@ -1,9 +1,9 @@
 use super::{EVERY_NEW_FILE, VERSION_SLOT};
-use crate::created_project_files::{
+use crate::support::created_project_files::{
     AGENT_SKILL_PATHS, GITATTRIBUTES_FILE, INTEGRATION_TESTS_KEEPER, LINGUIST_LINE,
     READ_VERSION_SCRIPT, SETUP_KNAVE_ACTION, STARTER_TASK_FILE, STARTER_TEST_FILE, WORKFLOW_FILE,
 };
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 const NEW_PROJECT_CHECKS: [&[&str]; 3] = [&["fmt", "--check"], &["lint"], &["test"]];
 const SETUP_KNAVE_STEP: &str = "      - uses: ./.github/actions/setup-knave\n";

@@ -1,6 +1,6 @@
-use crate::programs::{GREETING, PROMPT_DEFINITIONS, UNBOUND_NAME};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::{GREETING, PROMPT_DEFINITIONS, UNBOUND_NAME};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn help_lists_every_command() {

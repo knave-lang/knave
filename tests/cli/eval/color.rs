@@ -1,6 +1,6 @@
 use super::SESSION;
-use crate::sandbox::Sandbox;
-use crate::value_colors::ValueColors;
+use crate::support::sandbox::Sandbox;
+use crate::support::value_colors::ValueColors;
 
 #[test]
 fn color_follows_the_decision_in_eval_forms_that_do_not_read() {

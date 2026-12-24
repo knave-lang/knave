@@ -1,6 +1,6 @@
-use crate::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const PRELUDE_NAMED_ENTRY: &str = "(use prelude use def fn)\n(use prelude/text println)\n\n(def main (fn () (println \"hello\")))\n";
 

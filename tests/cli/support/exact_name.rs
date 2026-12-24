@@ -1,4 +1,4 @@
-use crate::heavy_run::{Narrowing, Selection, TestArguments};
+use crate::support::heavy_run::{Narrowing, Selection, TestArguments};
 
 pub struct ExactName {
     arguments: TestArguments,

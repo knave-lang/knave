@@ -7,7 +7,7 @@ use std::{fs, thread};
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::outcome::Outcome;
+use crate::support::outcome::Outcome;
 
 impl Sandbox {
     pub const INCREMENTAL_VARIABLE: &str = "CARGO_INCREMENTAL";

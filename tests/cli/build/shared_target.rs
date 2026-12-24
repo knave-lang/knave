@@ -3,8 +3,8 @@ use std::path::Path;
 
 use knave::language::Language;
 
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn a_crate_build_puts_cargo_output_in_the_shared_target() {

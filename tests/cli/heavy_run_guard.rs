@@ -1,7 +1,7 @@
 use std::process::Output;
 
-use crate::exact_name::ExactName;
-use crate::heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
+use crate::support::exact_name::ExactName;
+use crate::support::heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 
 #[test]
 fn a_cli_run_without_exact_names_no_test() {

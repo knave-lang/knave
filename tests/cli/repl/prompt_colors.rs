@@ -1,8 +1,8 @@
 use knave::diagnostic::DiagnosticRenderer;
 use knave::source::SourceMap;
 
-use crate::keys::Keys;
-use crate::sandbox::Sandbox;
+use crate::support::keys::Keys;
+use crate::support::sandbox::Sandbox;
 
 const PROMPT_EXIT_ON_A_TERMINAL: &[Keys] = &[
     Keys::AtPrompt("(def exit (rust \"std::process::exit({0})\" (fn (i32) unit)))\r"),

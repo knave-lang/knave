@@ -3,9 +3,9 @@ use std::path::Path;
 
 use knave::language::Language;
 
-use crate::outcome::Outcome;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn a_rustc_error_in_a_crate_build_maps_to_the_source() {

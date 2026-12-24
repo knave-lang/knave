@@ -2,9 +2,9 @@ use std::fs;
 
 use knave::language::Language;
 
-use crate::projects::{TASK_MODULE, TASK_PROJECT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::{TASK_MODULE, TASK_PROJECT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const MISNAMED_TASK: &str = "(deftask Tidy_up () (println \"x\"))\n";
 const REPEATED_TASK: &str = "(deftask where () (println \"again\"))\n";

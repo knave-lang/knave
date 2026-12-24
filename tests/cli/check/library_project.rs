@@ -1,16 +1,16 @@
 use knave::language::Language;
 
-use crate::expected_diagnostics::{
+use crate::support::expected_diagnostics::{
     MISMATCHED_TYPES_ERROR, UNIMPLEMENTED_TRAIT_ERROR, UNREADABLE_ENTRY,
 };
-use crate::library_project::LibraryProject;
-use crate::sandbox::Sandbox;
-use crate::shelf_library::{
+use crate::support::library_project::LibraryProject;
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::{
     MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_ENTRY, SHELF_ENTRY_USING_LIBRARY,
     SHELF_LIBRARY,
 };
-use crate::snapshots::assert_snapshot;
-use crate::written_lib::WrittenLib;
+use crate::support::snapshots::assert_snapshot;
+use crate::support::written_lib::WrittenLib;
 
 #[test]
 fn check_and_lint_pass_in_a_library_project_that_type_checks() {

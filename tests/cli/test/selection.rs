@@ -1,6 +1,6 @@
-use crate::programs::PADDING_TESTS;
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::programs::PADDING_TESTS;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 const UNIMPORTED_TESTS: &str = r#"(defn pad (text) (str " " text))
 

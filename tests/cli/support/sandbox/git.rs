@@ -8,8 +8,8 @@ use std::{env, fs, thread};
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::outcome::Outcome;
-use crate::programs::{LOOP_SHAPE, LOOPING_LIBRARY_ROOT};
+use crate::support::outcome::Outcome;
+use crate::support::programs::{LOOP_SHAPE, LOOPING_LIBRARY_ROOT};
 
 impl Sandbox {
     const GIT_MESSAGE: &str = "git says:";

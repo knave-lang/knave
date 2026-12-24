@@ -1,5 +1,5 @@
-use crate::panicking_program::PanickingProgram;
-use crate::sandbox::Sandbox;
+use crate::support::panicking_program::PanickingProgram;
+use crate::support::sandbox::Sandbox;
 
 const FAILED_MAIN: &str = "(defn fails () (the (result i64 string) (err (str \"boom\"))))\n(defn main () (local value (try (fails))) (ok value))\n";
 const REPORTING_MAIN: &str = "(defn works () (the (result i64 string) (ok 1)))\n(defn main ()\n  (eprintln \"working\")\n  (local value (try (works)))\n  (ok value))\n";

@@ -1,8 +1,8 @@
 use knave::language::Language;
 
 use crate::lint::needless_type_project::NeedlessTypeProject;
-use crate::sandbox::Sandbox;
-use crate::whole_project::WholeProject;
+use crate::support::sandbox::Sandbox;
+use crate::support::whole_project::WholeProject;
 
 #[test]
 fn lint_exits_one_on_a_denied_needless_type_that_check_does_not_print() {

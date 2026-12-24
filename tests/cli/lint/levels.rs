@@ -1,8 +1,8 @@
 use knave::language::Language;
 
-use crate::lints_fixture::LintsFixture;
-use crate::programs::UNUSED_BINDING;
-use crate::sandbox::Sandbox;
+use crate::support::lints_fixture::LintsFixture;
+use crate::support::programs::UNUSED_BINDING;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn lint_fails_on_a_lint_with_no_level() {

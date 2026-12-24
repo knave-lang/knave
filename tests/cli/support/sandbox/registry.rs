@@ -5,7 +5,7 @@ use std::path::Path;
 use knave::language::Language;
 
 use super::Sandbox;
-use crate::outcome::Outcome;
+use crate::support::outcome::Outcome;
 
 impl Sandbox {
     const TRANSLATING_CARGO: &str = r#"#!/bin/sh

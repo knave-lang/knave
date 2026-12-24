@@ -1,6 +1,6 @@
 use knave::language::Language;
 
-use crate::sandbox::Sandbox;
+use crate::support::sandbox::Sandbox;
 
 pub struct PlacedTestsFixture;
 

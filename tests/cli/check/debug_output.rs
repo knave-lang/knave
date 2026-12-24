@@ -1,5 +1,5 @@
-use crate::programs::MISTYPED_SUM;
-use crate::sandbox::Sandbox;
+use crate::support::programs::MISTYPED_SUM;
+use crate::support::sandbox::Sandbox;
 
 const HELD_ACROSS_PUSH: &str =
     "(defn main ()\n  (local v (vec 1 2))\n  (local r (at v 0))\n  (push! v 4)\n  (println r))\n";

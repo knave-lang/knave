@@ -1,5 +1,5 @@
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn repl_explains_a_literal_default_through_an_earlier_function_that_passes_its_parameter_on() {

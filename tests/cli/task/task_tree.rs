@@ -2,9 +2,9 @@ use std::fs;
 
 use knave::language::Language;
 
-use crate::projects::{TASK_MODULE, TASK_PROJECT};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::projects::{TASK_MODULE, TASK_PROJECT};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn task_cannot_reach_tests_through_a_dotted_entry_a_parent_path_or_a_link() {

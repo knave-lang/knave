@@ -1,6 +1,6 @@
-use crate::outcome::Outcome;
-use crate::programs::UNBOUND_NAME;
-use crate::sandbox::Sandbox;
+use crate::support::outcome::Outcome;
+use crate::support::programs::UNBOUND_NAME;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn color_diagnostics_on_a_terminal() {

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Stdio;
 
 use super::Sandbox;
-use crate::outcome::Outcome;
+use crate::support::outcome::Outcome;
 
 impl Sandbox {
     #[cfg(target_os = "linux")]

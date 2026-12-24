@@ -3,9 +3,11 @@ use std::path::Path;
 
 use knave::language::Language;
 
-use crate::lending_libraries::{LENT_TASKS, LendingLibraries, OTHER_LENDER, OTHER_LENT_TASK};
-use crate::sandbox::Sandbox;
-use crate::snapshots::assert_snapshot;
+use crate::support::lending_libraries::{
+    LENT_TASKS, LendingLibraries, OTHER_LENDER, OTHER_LENT_TASK,
+};
+use crate::support::sandbox::Sandbox;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn a_library_task_runs_with_its_arguments_and_no_library_lint() {

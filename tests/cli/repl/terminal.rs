@@ -1,8 +1,8 @@
-use crate::keys::Keys;
 use crate::repl::edited_session::EditedSession;
 use crate::repl::prompt_colors::PromptColors;
 use crate::repl::rendered_screen::RenderedScreen;
-use crate::terminal_screen::TerminalScreen;
+use crate::support::keys::Keys;
+use crate::support::terminal_screen::TerminalScreen;
 
 #[test]
 fn repl_edits_a_line_on_a_terminal() {

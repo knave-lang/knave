@@ -1,13 +1,13 @@
 use knave::language::Language;
 
-use crate::expected_diagnostics::UNREADABLE_ENTRY;
-use crate::exporting_project::ExportingProject;
-use crate::library_project::LibraryProject;
-use crate::programs::UNUSED_BINDING;
-use crate::projects::{DOCUMENTED_PROJECT, TASK_PROJECT, TASK_WITH_A_PLACEHOLDER_LINK};
-use crate::sandbox::Sandbox;
-use crate::shelf_library::{MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_PROJECT};
-use crate::snapshots::assert_snapshot;
+use crate::support::expected_diagnostics::UNREADABLE_ENTRY;
+use crate::support::exporting_project::ExportingProject;
+use crate::support::library_project::LibraryProject;
+use crate::support::programs::UNUSED_BINDING;
+use crate::support::projects::{DOCUMENTED_PROJECT, TASK_PROJECT, TASK_WITH_A_PLACEHOLDER_LINK};
+use crate::support::sandbox::Sandbox;
+use crate::support::shelf_library::{MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_PROJECT};
+use crate::support::snapshots::assert_snapshot;
 
 const UNCLOSED_SHELF_LIBRARY: &str = "(export shelve)\n\n(defn shelve (count)\n";
 const UNUSED_BINDING_SHELF_LIBRARY: &str =

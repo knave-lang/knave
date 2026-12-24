@@ -1,5 +1,5 @@
-use crate::programs::UNBOUND_NAME;
-use crate::sandbox::Sandbox;
+use crate::support::programs::UNBOUND_NAME;
+use crate::support::sandbox::Sandbox;
 
 #[test]
 fn doc_ends_quietly_when_its_reader_closes() {

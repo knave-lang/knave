@@ -1,7 +1,7 @@
-use crate::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
-use crate::outcome::Outcome;
-use crate::programs::{GREETING, UNBOUND_NAME};
-use crate::sandbox::Sandbox;
+use crate::support::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
+use crate::support::outcome::Outcome;
+use crate::support::programs::{GREETING, UNBOUND_NAME};
+use crate::support::sandbox::Sandbox;
 
 const ECHO: &str = "(def first-argument (rust \"std::env::args().nth(1).unwrap_or_default()\" string))\n\n(defn main ()\n  (println first-argument))\n";
 const EXIT_THREE: &str =

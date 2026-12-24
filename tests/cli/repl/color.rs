@@ -1,8 +1,8 @@
-use crate::keys::Keys;
-use crate::outcome::Outcome;
 use crate::repl::prompt_colors::PromptColors;
-use crate::sandbox::Sandbox;
-use crate::value_colors::ValueColors;
+use crate::support::keys::Keys;
+use crate::support::outcome::Outcome;
+use crate::support::sandbox::Sandbox;
+use crate::support::value_colors::ValueColors;
 
 #[test]
 fn color_repl_prompt_and_exit_note_on_a_terminal() {

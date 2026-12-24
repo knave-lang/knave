@@ -1,5 +1,5 @@
-use crate::placed_tests_fixture::PlacedTestsFixture;
-use crate::snapshots::assert_snapshot;
+use crate::support::placed_tests_fixture::PlacedTestsFixture;
+use crate::support::snapshots::assert_snapshot;
 
 #[test]
 fn test_keeps_silent_on_a_test_linked_under_the_tests_directory() {

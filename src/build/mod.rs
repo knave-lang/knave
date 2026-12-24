@@ -1,6 +1,7 @@
 mod build_plan;
 mod cargo_compiler;
 mod cargo_manifest;
+mod cargo_report;
 mod crate_lock;
 mod crate_resolver;
 mod directory_hash;

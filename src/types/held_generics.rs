@@ -153,7 +153,16 @@ mod tests {
             (defn count-any (sample) (fallback-count sample none))
             (type touch (where (a) (fn ((ref a)) i64)))
             (defn touch (sample) 0)
-            (defn main () (println (count-any 3)) (println (touch 3)))";
+            (type count-again (where (a) (fn ((ref a)) i64)))
+            (defn count-again (sample) (count-any sample))
+            (type take-one (where (a) (fn (a) i64)))
+            (defn take-one (item) 0)
+            (type give-one (where (a) (fn (a) i64)))
+            (defn give-one (item) (take-one item))
+            (defn main ()
+              (println (count-again 3))
+              (println (give-one 3))
+              (println (touch 3)))";
         const UNOWNED: usize = 1_000_000;
 
         fn new() -> Self {
@@ -172,9 +181,16 @@ mod tests {
         }
 
         fn holds(&self, generic: GenericId) -> bool {
+            self.holds_when_rewritten(generic, &FxHashMap::default())
+        }
+
+        fn holds_when_rewritten(
+            &self,
+            generic: GenericId,
+            rewritten: &FxHashMap<BindingId, Vec<Type>>,
+        ) -> bool {
             let checked_parameters = |function: BindingId| self.checked_parameters(function);
-            let passed = FxHashMap::default();
-            HeldGenerics::new(&self.program, &checked_parameters, &passed).holds(generic)
+            HeldGenerics::new(&self.program, &checked_parameters, rewritten).holds(generic)
         }
 
         fn checked_parameters(&self, function: BindingId) -> Option<Vec<Type>> {
@@ -201,5 +217,20 @@ mod tests {
     fn a_generic_no_definition_owns_is_not_held() {
         let fixture = HeldFixture::new();
         assert!(!fixture.holds(GenericId::new(HeldFixture::UNOWNED)));
+    }
+
+    #[test]
+    fn a_generic_that_only_a_callee_of_a_callee_stores_is_held() {
+        let fixture = HeldFixture::new();
+        assert!(fixture.holds(fixture.generic_of("count-again")));
+    }
+
+    #[test]
+    fn a_generic_passed_by_value_to_a_rewritten_parameter_is_held() {
+        let fixture = HeldFixture::new();
+        let taken = Type::Generic(fixture.generic_of("take-one"));
+        let rewritten =
+            FxHashMap::from_iter([(fixture.source.binding_named("take-one"), vec![taken])]);
+        assert!(fixture.holds_when_rewritten(fixture.generic_of("give-one"), &rewritten));
     }
 }

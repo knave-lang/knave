@@ -55,7 +55,7 @@ impl ComponentSignatures {
 mod tests {
     use super::ComponentSignatures;
     use crate::core::{BindingId, ClosureKind};
-    use crate::types::ty::{Scheme, Type};
+    use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
 
     const MEMBER: BindingId = BindingId::from_index(0);
 
@@ -67,6 +67,18 @@ mod tests {
             let body = Self::function(ClosureKind::Fn, result);
             signatures.record_lowered(MEMBER, Scheme::monomorphic(body));
             signatures
+        }
+
+        fn with_type_parameters(count: usize) -> Scheme {
+            let parameter = |index| GenericParam {
+                id: GenericId::new(index),
+                name: "a".into(),
+                bounds: Vec::new(),
+            };
+            Scheme {
+                params: (0..count).map(parameter).collect(),
+                ..Scheme::monomorphic(Type::unit())
+            }
         }
 
         fn function(kind: ClosureKind, result: Type) -> Type {
@@ -94,5 +106,15 @@ mod tests {
     #[test]
     fn an_unwritten_signature_has_no_function_result() {
         assert!(!ComponentSignatures::default().writes_function_result(MEMBER));
+    }
+
+    #[test]
+    fn the_most_type_parameters_of_a_signature_are_counted() {
+        let mut signatures = ComponentSignatures::default();
+        for (member, count) in [(0, 1), (1, 3), (2, 2)] {
+            let scheme = WrittenSignature::with_type_parameters(count);
+            signatures.record_lowered(BindingId::from_index(member), scheme);
+        }
+        assert_eq!(signatures.most_params(), 3);
     }
 }

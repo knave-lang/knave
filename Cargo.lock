@@ -810,6 +810,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "knave-agree",
+ "knave-expand",
  "proc-macro2",
  "quote",
  "serde_json",

@@ -4,10 +4,7 @@ mod generalization_context;
 mod rust_scheme_context;
 mod structural_use_records;
 
-use std::ops::ControlFlow;
-use std::rc::Rc;
-
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
@@ -22,7 +19,6 @@ use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
 use super::component_generalization::ComponentGeneralization;
 use super::component_signatures::ComponentSignatures;
-use super::copy::InferredCopies;
 use super::copy_requirement::CopyRequirement;
 use super::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
 use super::declaration_collection::DeclarationCollection;
@@ -60,20 +56,14 @@ use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::instantiation::Instantiation;
-use super::literal_defaults::LiteralDefaults;
-use super::literal_parameters::LiteralParameters;
-use super::literal_state::LiteralState;
 use super::locals::Locals;
-use super::macro_origins::MacroOrigins;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligation_queue::ObligationQueue;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, ObligationSolver, OpenItemExplanation, SolverEvent,
     SolverSources, SolverState,
 };
-use super::open_annotations::OpenAnnotations;
 use super::open_collections::OpenCollections;
-use super::open_read_settlement::OpenReadSettlement;
 use super::passing::ArgumentPassing;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -94,8 +84,8 @@ use super::recursive_try_warning::RecursiveTryWarning;
 use super::reopened_positions::ReopenedPositions;
 use super::reports::Reports;
 use super::round_errors::RoundErrors;
-use super::round_facts::RoundFacts;
 use super::row_settlement::RowSettlement;
+use super::runs::RoundFacts;
 use super::rust_definition::RustDefinition;
 use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
@@ -108,7 +98,6 @@ use super::traits::{DerivePass, DerivePassSources, DeriveRules};
 use super::try_conversion::TryConversion;
 use super::ty::{Bound, Scheme, Type};
 use super::type_variables::TypeVariables;
-use super::typed::TypedProgram;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unification::Unification;
@@ -124,7 +113,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub struct TypeChecker {
@@ -789,49 +778,7 @@ impl TypeChecker {
 }
 
 impl TypeChecker {
-    pub fn check<Inline: super::InlineSchemes>(
-        program: &crate::expand::Program,
-        graph: &DefinitionGraph,
-        changed_structs: &FxHashSet<BindingId>,
-        inferred_copies: &InferredCopies,
-        pinned: &FxHashMap<BindingId, Type>,
-        literal_defaults: LiteralDefaults,
-        default_literal_parameters: bool,
-    ) -> Result<TypedProgram, Diagnostics> {
-        let literal_parameters = if default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
-        let configured = |facts: &RoundFacts| {
-            let mut checker = Self::new::<Inline>(program.bindings.clone());
-            checker.records.checking = facts.checking();
-            checker.records.changed_structs = changed_structs.clone();
-            checker.schemes = SchemeEnvironment::new(pinned.clone());
-            checker.collected.literals = LiteralState::new(
-                literal_defaults.clone(),
-                inferred_copies.clone(),
-                literal_parameters,
-            );
-            checker.deferred.vector_bases = facts.vector_bases().clone();
-            checker.deferred.open_annotations =
-                OpenAnnotations::new(Rc::clone(facts.settled_reads()));
-            checker.collected.call_origins = MacroOrigins::new(Rc::clone(&program.call_origins));
-            checker
-        };
-        let mut facts = RoundFacts::default();
-        loop {
-            let round = configured(&facts).check_program(program, graph, &facts);
-            let settled =
-                OpenReadSettlement::new(program, graph, facts.settled_reads()).after(round);
-            match settled.next() {
-                ControlFlow::Break(checked) => return checked,
-                ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
-            }
-        }
-    }
-
-    fn check_program(
+    pub(super) fn check_program(
         mut self,
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
@@ -947,8 +894,11 @@ mod tests {
     use crate::core::{
         BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
     };
+    use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
+    use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::graph::Definition;
+    use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
 
@@ -1018,5 +968,35 @@ mod tests {
         let checked = checker.check_component(&[&member]);
         assert_eq!(checked.len(), 1);
         assert!(checker.schemes.order.recursive_group().is_empty());
+    }
+
+    #[test]
+    fn a_later_group_does_not_follow_an_earlier_group_s_error() {
+        let mut fixture = CollectedProgramFixture::new(
+            "(type before (fn (i64) i64))
+            (defn before (n) n)
+            (type broken (fn (i64) bool))
+            (defn broken (n) n)
+            (type after (fn (i64) i64))
+            (defn after (n) n)",
+        );
+        let (checker, graph) = fixture.checker_and_graph();
+        let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
+        checker.check_definitions(None, &graph, &mut absorption);
+        let follows =
+            ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
+        assert_eq!(follows, [false, true, false]);
+    }
+
+    #[test]
+    fn collecting_declarations_reports_a_projection_without_its_bound() {
+        let fixture = CollectedProgramFixture::new(
+            "(defstruct (reading target) :value target :problem (parse-error target))
+            (defn main ())",
+        );
+        assert_eq!(
+            fixture.reported_codes(),
+            [Some(&DiagnosticCode::PROJECTION_WITHOUT_BOUND)]
+        );
     }
 }

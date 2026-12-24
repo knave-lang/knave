@@ -331,6 +331,12 @@ mod tests {
     }
 
     #[test]
+    fn an_iterator_may_capture_an_iterator_argument() {
+        let written = "(where ('b) (fn ((iterator int) (ref 'b str)) (iterator (ref 'b str))))";
+        assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
     fn a_shared_borrow_of_an_unknown_rust_type_may_store_another_argument() {
         let written =
             "(where ('a 'b) (fn ((ref (cell label)) (ref 'a str) (ref 'b str)) (ref 'b str)))";

@@ -34,7 +34,6 @@ impl ChangingClosures {
                 for (parameter, argument) in lambda.params.iter().zip(arguments) {
                     self.bind(parameter, &argument.value);
                 }
-                self.locals(lambda.body.items.iter());
             }
             TypedExprKind::Fn(lambda) => self.locals(lambda.body.items.iter()),
             TypedExprKind::Control(TypedControl::Block(block)) => self.locals(block.items.iter()),

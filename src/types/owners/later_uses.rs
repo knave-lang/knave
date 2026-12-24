@@ -24,10 +24,8 @@ impl LaterUses {
     pub fn is_used_after(&self, local: BindingId, code: &TypedExpr) -> bool {
         let all = self.mentions.get(&local).map_or(&[][..], Vec::as_slice);
         let within = Self::mentions_within(code, local);
-        let (earlier, last) = all.split_at(all.len().saturating_sub(within.len()));
-        let is_within = |span: &Span| within.contains(span);
-        let is_last = last.iter().all(is_within) && !earlier.iter().any(is_within);
-        self.repeated.contains(&local) || !is_last
+        let earlier = &all[..all.len().saturating_sub(within.len())];
+        self.repeated.contains(&local) || earlier.iter().any(|span| within.contains(span))
     }
 
     fn mentions_within(code: &TypedExpr, local: BindingId) -> Vec<Span> {

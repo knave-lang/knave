@@ -34,10 +34,7 @@ impl StepSearch<'_, '_> {
         let (parent, child) = (path[0], path[1]);
         match &parent.kind {
             _ if PassedCall::of(parent).is_some() => self.call_step(parent, child),
-            TypedExprKind::Control(TypedControl::If(test, ..)) if std::ptr::eq(&**test, child) => {
-                BorrowStep::Ends
-            }
-            TypedExprKind::Control(TypedControl::If(..)) => BorrowStep::Escapes,
+            TypedExprKind::Control(TypedControl::If(test, ..)) => Self::if_step(test, child),
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 if self.is_emitted_alone(parent) {
                     BorrowStep::Carries
@@ -47,6 +44,14 @@ impl StepSearch<'_, '_> {
             }
             TypedExprKind::Control(TypedControl::Match(matched)) => self.match_step(matched, path),
             _ => BorrowStep::Carries,
+        }
+    }
+
+    fn if_step(test: &TypedExpr, child: &TypedExpr) -> BorrowStep {
+        if std::ptr::eq(test, child) {
+            BorrowStep::Ends
+        } else {
+            BorrowStep::Escapes
         }
     }
 

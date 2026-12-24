@@ -114,23 +114,31 @@ impl<'r, 'p> PatternReach<'r, 'p> {
         child: &TypedExpr,
         declared: &DeclaredParts<'_>,
     ) -> Option<LentPart> {
-        let origin = match &value.kind {
-            TypedExprKind::Variant(variant, values, order) => {
-                let field = order.field_of(Self::position_of(values, child)?);
-                (*self.variant_parts(*variant)?.types.get(field)?).clone()
-            }
-            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                self.field_type(*owner, fields, child)?
-            }
-            TypedExprKind::Call(callee, arguments) => {
-                return self.called_part(callee, Self::argument_of(arguments, child)?, declared);
-            }
-            _ => return None,
-        };
+        if let TypedExprKind::Call(callee, arguments) = &value.kind {
+            return self.called_part(callee, Self::argument_of(arguments, child)?, declared);
+        }
         Some(LentPart {
-            origin,
+            origin: self.built_from(value, child)?,
             parts: declared.as_declared(),
         })
+    }
+
+    fn built_from(self, value: &TypedExpr, child: &TypedExpr) -> Option<Type> {
+        match &value.kind {
+            TypedExprKind::Variant(variant, values, order) => {
+                let field = order.field_of(Self::position_of(values, child)?);
+                self.payload_type(*variant, field)
+            }
+            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
+                self.field_type(*owner, fields, child)
+            }
+            _ => None,
+        }
+    }
+
+    fn payload_type(self, variant: BindingId, field: usize) -> Option<Type> {
+        let payload = self.variant_parts(variant)?;
+        payload.types.get(field).copied().cloned()
     }
 
     fn field_type(
@@ -195,6 +203,9 @@ mod tests {
             (defstruct (listed a b) :one a :many (vec a) :two b)
             (defstruct fixed :one (ref string) :two int)
             (defstruct shared :one (ref string) :two (ref string))
+            (defstruct mixed :one (ref string) :two (ref str))
+            (def lines-and (rust \"({1}.lines(), {1}, {0}).0\" (where (a 'b)
+              (fn (a (ref 'b str)) (pair (iterator (ref 'b str)) (ref 'b str))))))
             (defstruct (apart 'a 'b) :one (ref 'a string) :two (ref 'b string))
             (type split (where ('a 'b)
               (fn ((ref 'a string) (ref 'b str)) (pair (ref 'a string) (ref 'b str)))))
@@ -329,6 +340,21 @@ mod tests {
             let second = format!("({callee} (ref (str \"s\")) (peek (make-text)))");
             assert_eq!(PatternFixture::reached("(pair g k)", &second), ["k"]);
         }
+    }
+
+    #[test]
+    fn a_part_reaches_the_name_of_another_type_that_shares_its_unnamed_lifetime() {
+        let mixed = "(->mixed :one (peek (make-text)) :two \"b\")";
+        assert_eq!(
+            PatternFixture::reached("(mixed :one g :two k)", mixed),
+            ["g", "k"]
+        );
+    }
+
+    #[test]
+    fn an_iterator_part_reaches_the_name_of_an_argument_that_it_may_capture() {
+        let value = "(lines-and (peek (make-text)) \"b\")";
+        assert_eq!(PatternFixture::reached("(pair g k)", value), ["g"]);
     }
 
     #[test]

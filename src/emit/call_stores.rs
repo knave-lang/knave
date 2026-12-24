@@ -81,12 +81,22 @@ mod tests {
                      (deftype (cell item) (rust \"std::cell::RefCell<{{0}}>\"))
                      (def fill (rust \"{{0}}.replace({{1}})\"
                        (where ('a) (fn ((ref (cell (ref 'a file))) (ref 'a file)) (ref 'a file)))))
+                     (def count-with! (rust \"count({{0}}, {{1}})\"
+                       (where ('a 'b) (fn ((mut (vec (ref 'a file))) (ref 'b file)) int))))
+                     (def move-all! (rust \"{{0}}.append({{1}})\"
+                       (where ('a) (fn ((mut (vec (ref 'a file))) (mut (vec (ref 'a file)))) unit))))
+                     (def new-cell (rust \"std::cell::RefCell::new({{0}})\"
+                       (where (a) (fn (a) (cell a)))))
+                     (def count-up! (rust \"count({{0}}, {{1}})\"
+                       (where ('a) (fn ((mut int) (ref 'a file)) (ref 'a file)))))
                      (defn put! (kept item) (push! kept item) item)
                      (defn compare (kept item) (println (len kept)) item)
                      (type build (fn ((ref file) (ref (cell (ref file)))) int))
                      (defn build (f kept-cell)
                        (local v (vec f))
+                       (local w (vec f))
                        (local n 1)
+                       (local own-cell (new-cell f))
                        (local plain (fn ((h (ref file))) h))
                        (local storing (fn ((h (ref file))) (push! v h) h))
                        (local x {call})
@@ -116,6 +126,26 @@ mod tests {
     #[test]
     fn a_call_stores_an_argument_in_the_local_that_it_changes() {
         assert_eq!(StoreFixture::targets("(put! v f)"), ["v"]);
+    }
+
+    #[test]
+    fn a_call_stores_an_argument_in_a_local_that_changes_inside() {
+        assert_eq!(StoreFixture::targets("(fill own-cell f)"), ["own-cell"]);
+    }
+
+    #[test]
+    fn a_call_stores_nothing_in_a_local_that_holds_no_borrow() {
+        assert!(StoreFixture::targets("(count-up! n f)").is_empty());
+    }
+
+    #[test]
+    fn a_call_stores_no_argument_in_itself() {
+        assert_eq!(StoreFixture::targets("(move-all! v w)"), ["v"]);
+    }
+
+    #[test]
+    fn a_call_whose_signature_keeps_an_argument_apart_stores_nothing() {
+        assert!(StoreFixture::targets("(count-with! v f)").is_empty());
     }
 
     #[test]

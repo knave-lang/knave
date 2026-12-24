@@ -209,11 +209,30 @@ mod tests {
               x)
             (deftype (sink item) (rust \"std::io::BufWriter<{0}>\"))
             (def sink-into (rust \"todo!()\" (where (a) (fn (a) (sink a)))))
-            (def sink! (rust \"{{ {0}; {1} }}\" (where (a) (fn ((mut (sink a)) a) a))))
+            (def sink! (rust \"std::convert::identity(({0}, {1})).1\" (where (a) (fn ((mut (sink a)) a) a))))
             (defn stored-in-a-value-that-drops (f)
               (local v (sink-into (peek f)))
               (local x (sink! v (peek (make-file))))
               1)
+            (type tag (fn ((ref file)) (pair (ref file) int)))
+            (defn tag (f) (pair f 1))
+            (defn number-of-a-tag ()
+              (local x (let-match ((pair _ k) (tag (peek (make-file)))) (+ k 1)))
+              x)
+            (defn stored-in-a-returned-local ()
+              (local x (do (local v (vec)) (local g (put! v (peek (make-file)))) v))
+              (len x))
+            (defn stored-in-an-inner-block ()
+              (local x (pair (do
+                (local v (vec)) (local g (put! v (peek (make-file)))) (println (len v)) \"s\") 1))
+              1)
+            (defn stored-and-read-in-the-block ()
+              (local v (vec))
+              (local x (do (local g (put! v (peek (make-file)))) (println (len v)) 1))
+              x)
+            (defn bound-in-the-second-arm (n)
+              (local x (match n (1 \"a\") (_ (local g (peek (make-file))) \"s\")))
+              (len x))
             (defn stored-for-nothing ()
               (local v (vec)) (println (len v)) (local x (put! v (peek (make-file)))) 1)
             (defn stored-and-read-at-once ()
@@ -293,6 +312,11 @@ mod tests {
                 "{function}"
             );
         }
+    }
+
+    #[test]
+    fn a_used_name_whose_type_holds_no_borrow_releases_the_temporary() {
+        ReleaseFixture::assert_released("number-of-a-tag");
     }
 
     #[test]
@@ -409,9 +433,21 @@ mod tests {
             "stored-below-a-pair",
             "stored-for-an-inner-body",
             "stored-in-a-value-that-drops",
+            "stored-and-read-in-the-block",
+            "stored-in-a-returned-local",
         ] {
             ReleaseFixture::assert_kept(function);
         }
+    }
+
+    #[test]
+    fn a_call_that_stores_the_borrow_in_a_name_of_an_inner_block_releases_the_temporary() {
+        ReleaseFixture::assert_released("stored-in-an-inner-block");
+    }
+
+    #[test]
+    fn a_local_of_a_later_arm_that_the_value_leaves_out_releases_the_temporary() {
+        ReleaseFixture::assert_released("bound-in-the-second-arm");
     }
 
     #[test]

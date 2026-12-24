@@ -1,6 +1,6 @@
 use super::item_source::ItemSource;
 use super::loan_place::LoanPlace;
-use crate::types::{TypedExpr, TypedExprKind};
+use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemOwner {
@@ -13,8 +13,15 @@ impl ItemOwner {
     pub fn of(collection: &TypedExpr) -> Self {
         match LoanPlace::of(collection) {
             None => Self::of_no_place(collection),
-            Some(_) if Self::is_behind_a_reference(collection) => Self::Reference,
+            Some(_) if collection.ty.is_reference() => Self::Reference,
             Some(_) => Self::Place,
+        }
+    }
+
+    pub fn of_borrowed(borrowed: &TypedExpr) -> Self {
+        match Self::of(borrowed) {
+            Self::Reference if LoanPlace::is_a_field_read(borrowed) => Self::Place,
+            owner => owner,
         }
     }
 
@@ -36,13 +43,13 @@ impl ItemOwner {
 
     fn of_no_place(collection: &TypedExpr) -> Self {
         match &collection.kind {
-            TypedExprKind::Borrow(_, borrowed) => Self::of(borrowed),
+            TypedExprKind::Borrow(_, borrowed) => Self::of_borrowed(borrowed),
+            TypedExprKind::Deref(_) => Self::Reference,
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                Self::of(LoanPlace::owner_at_the_root(collection))
+            }
             _ => Self::Temporary,
         }
-    }
-
-    fn is_behind_a_reference(place: &TypedExpr) -> bool {
-        place.ty.is_reference() || LoanPlace::owner_at_the_root(place).ty.is_reference()
     }
 }
 
@@ -62,6 +69,10 @@ mod tests {
               (local temporary (ref (vec 1)))
               (local alias lent)
               (local field (:items owned))
+              (local borrowed-field (ref (:items lent)))
+              (local double (ref lent))
+              (local read (deref double))
+              (local unnamed (:items (ref owned)))
               (local moved owned)
               (println 1))",
         );
@@ -72,5 +83,9 @@ mod tests {
         assert_eq!(owner("moved"), ItemOwner::Place);
         assert_eq!(owner("alias"), ItemOwner::Reference);
         assert_eq!(owner("field"), ItemOwner::Reference);
+        assert_eq!(owner("borrowed-field"), ItemOwner::Place);
+        assert_eq!(owner("double"), ItemOwner::Reference);
+        assert_eq!(owner("read"), ItemOwner::Reference);
+        assert_eq!(owner("unnamed"), ItemOwner::Place);
     }
 }

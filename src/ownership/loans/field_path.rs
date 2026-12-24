@@ -7,15 +7,22 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct FieldPath {
     crossed: Vec<ReferenceKind>,
+    copies_a_reference: bool,
     copies_its_value: bool,
 }
 
 impl FieldPath {
     pub fn of(field: &TypedExpr, stored: &StoredParts<'_>) -> Self {
+        let copies_a_reference = Self::reads_a_stored_reference(field, stored);
         Self {
             crossed: Self::crossed_by_the_owner_of(field, stored),
-            copies_its_value: !field.ty.is_reference() || Self::copies_a_reference(field, stored),
+            copies_a_reference,
+            copies_its_value: !field.ty.is_reference() || copies_a_reference,
         }
+    }
+
+    pub fn copies_a_reference(&self) -> bool {
+        self.copies_a_reference
     }
 
     pub fn copies_its_value(&self) -> bool {
@@ -42,14 +49,14 @@ impl FieldPath {
             return Vec::new();
         };
         let mut crossed = Self::crossed_by_the_owner_of(owner, stored);
-        if LoanPlace::is_a_field_read(owner) && !Self::copies_a_reference(owner, stored) {
+        if LoanPlace::is_a_field_read(owner) && !Self::reads_a_stored_reference(owner, stored) {
             return crossed;
         }
         crossed.extend(Self::references_around(&owner.ty));
         crossed
     }
 
-    fn copies_a_reference(read: &TypedExpr, stored: &StoredParts<'_>) -> bool {
+    fn reads_a_stored_reference(read: &TypedExpr, stored: &StoredParts<'_>) -> bool {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 stored.are_shared_in(&owner.ty, label)

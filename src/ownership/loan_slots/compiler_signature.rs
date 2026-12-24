@@ -119,7 +119,8 @@ mod tests {
     use super::CompilerSignature;
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{SignatureLinks, Slot, SlotPath, SlotStep, TypeSlots};
+    use crate::ownership::loan_slots::type_slots::TypeSlots;
+    use crate::ownership::loan_slots::{SignatureLinks, Slot, SlotPath, SlotStep};
     use crate::types::{ClosureKind, SyntheticTemplate, Type};
 
     struct LookupFixture {

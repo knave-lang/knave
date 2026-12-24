@@ -157,9 +157,10 @@ mod tests {
 
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::type_slots::TypeSlots;
     use crate::ownership::loan_slots::{
         ElidedLifetimes, FunctionLinks, PassedFunctions, Signature, SignatureLinks, Slot,
-        SlotLinks, SlotMove, SlotStep, TypeSlots,
+        SlotLinks, SlotMove, SlotStep,
     };
     use crate::types::{ClosureKind, GenericId, Type};
 

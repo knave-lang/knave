@@ -1,4 +1,4 @@
-use super::kept_temporary_problems::KeptValue;
+use crate::ownership::kept_temporary_problems::KeptValue;
 use crate::types::TypedExpr;
 
 pub struct LentValue<'e> {

@@ -1,3 +1,4 @@
+use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::point_id::PointId;
 use crate::ownership::loan_slots::SlotMove;
@@ -17,6 +18,17 @@ impl Walked {
 
     pub fn holding(end: PointId, held: Holdings) -> Self {
         Self { end, held }
+    }
+
+    pub fn joined(branches: impl IntoIterator<Item = Self>, builder: &mut BodyBuilder<'_>) -> Self {
+        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
+            .into_iter()
+            .map(|branch| (branch.end, branch.held))
+            .unzip();
+        Self {
+            end: builder.join(&ends),
+            held: held.into_iter().fold(Holdings::default(), Holdings::merged),
+        }
     }
 
     pub fn beneath(self, layers: usize) -> Self {

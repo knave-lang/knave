@@ -4,11 +4,9 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
-use super::callee_signatures::CalleeSignatures;
 use super::kept_by_result::KeptByResult;
-use super::loan_slots::{FlowSource, PassedFunctions, SlotLinks};
+use super::loan_slots::{CalleeSignatures, FlowSource, PassedFunctions, SlotLinks, TemplateLinks};
 use super::signature_ties::SignatureTies;
-use super::template_links::TemplateLinks;
 use crate::core::BindingId;
 use crate::types::{
     LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,

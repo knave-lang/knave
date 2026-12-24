@@ -1,0 +1,77 @@
+use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
+use super::loan_place::LoanPlace;
+use super::point_id::PointId;
+use super::walked::Walked;
+use crate::ownership::loan_slots::PatternLinks;
+use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern};
+
+pub struct MatchWalk<'c, 'w> {
+    walk: &'c mut dyn ExpressionWalk<'w>,
+}
+
+impl<'c, 'w> MatchWalk<'c, 'w> {
+    pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
+        Self { walk }
+    }
+
+    pub fn walk(mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
+        let value = self.walk.expr(&matched.value, at);
+        let arms: Vec<Walked> = matched
+            .arms
+            .iter()
+            .map(|arm| {
+                let bound = self.walk.builder().join(&[value.end]);
+                if let Some(place) = self.moved_by(arm, &matched.value) {
+                    self.walk
+                        .builder()
+                        .lender(bound)
+                        .move_out(place, matched.value.span);
+                }
+                self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
+                self.walk.block(&arm.body, bound)
+            })
+            .collect();
+        Walked::joined(arms, self.walk.builder())
+    }
+
+    fn bind(
+        &mut self,
+        pattern: &'w TypedPattern,
+        (matched, held): (&Type, &Holdings),
+        at: PointId,
+    ) {
+        if held.is_empty() || !self.binds_a_borrow(pattern) {
+            let nothing = Holdings::default();
+            for binder in pattern.binders() {
+                self.walk.builder().define(at, binder, &nothing);
+            }
+            return;
+        }
+        for (binder, links) in
+            PatternLinks::new(self.walk.rules().fields().parts()).of(pattern, matched)
+        {
+            let kept = self.walk.rules().kept_borrows();
+            let bound = if kept.part_keeps_every_borrow(&binder.ty, matched) {
+                held.clone().moved(&links)
+            } else {
+                Holdings::default()
+            };
+            self.walk.builder().define(at, binder, &bound);
+        }
+    }
+
+    fn binds_a_borrow(&self, pattern: &TypedPattern) -> bool {
+        let holding = self.walk.rules().borrow_holding_types();
+        (pattern.binders().into_iter()).any(|binder| holding.include(&binder.ty))
+    }
+
+    fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
+        let takes_a_value = arm
+            .pattern
+            .binders()
+            .into_iter()
+            .any(|binder| self.walk.rules().moves(&binder.ty));
+        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
+    }
+}

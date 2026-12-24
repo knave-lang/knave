@@ -221,7 +221,8 @@ mod tests {
     use super::{ElidedLifetimes, Signature, SignatureLinks};
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{Slot, SlotPath, SlotStep, TypeSlots};
+    use crate::ownership::loan_slots::type_slots::TypeSlots;
+    use crate::ownership::loan_slots::{Slot, SlotPath, SlotStep};
     use crate::types::{ClosureKind, GenericId, Lifetime, Type, TypedExprKind, TypedLeaf};
 
     struct SignatureFixture {

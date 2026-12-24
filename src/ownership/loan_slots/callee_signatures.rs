@@ -1,7 +1,8 @@
-use super::loan_slots::{
-    CompilerSignature, ElidedLifetimes, FlowSource, PassedFunctions, Signature, SignatureLinks,
-    SlotLinks, TypeSlots,
-};
+use super::compiler_signature::CompilerSignature;
+use super::function_links::{FlowSource, PassedFunctions};
+use super::signature_links::{ElidedLifetimes, Signature, SignatureLinks};
+use super::slot_links::SlotLinks;
+use super::type_slots::TypeSlots;
 use crate::types::{
     DefinitionTable, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedProgram,

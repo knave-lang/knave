@@ -51,6 +51,7 @@ mod loop_heads;
 mod loop_scope;
 mod loop_walk;
 mod lost_borrows;
+mod match_walk;
 mod passed_flows;
 mod passed_holdings;
 mod place_access;

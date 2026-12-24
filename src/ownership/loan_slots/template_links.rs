@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::loan_slots::SlotLinks;
+use super::slot_links::SlotLinks;
 use crate::types::Type;
 
 type LinksByType = Vec<(Type, Rc<SlotLinks>)>;

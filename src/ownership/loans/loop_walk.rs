@@ -1,6 +1,7 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
@@ -51,11 +52,13 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             .collect();
         let values = ArgumentValues::new(arguments, passings);
         let evaluated = values.evaluate(self.walk, at);
+        let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+            let held = outlived.kept_as(&parameter.ty, passed.all());
+            builder.define(point, parameter, &held);
         }
         point
     }

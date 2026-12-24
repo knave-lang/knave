@@ -17,7 +17,7 @@ impl<'w> BoundLocal<'w> {
         if held.is_empty() || !self.is_written_with_its_type(rules) {
             return held;
         }
-        held.moved(&OutlivedBorrows::new(rules).links_in(&self.binder.ty))
+        OutlivedBorrows::new(rules).kept_as(&self.binder.ty, held)
     }
 
     fn is_written_with_its_type(&self, rules: &LoanRules<'_>) -> bool {

@@ -1,3 +1,4 @@
+use super::holdings::Holdings;
 use super::loan_rules::LoanRules;
 use crate::core::ArgumentArrangement;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
@@ -21,6 +22,13 @@ impl<'r> OutlivedBorrows<'r> {
             }
             _ => SlotMove::STAY.into(),
         }
+    }
+
+    pub fn kept_as(&self, ty: &Type, held: Holdings) -> Holdings {
+        if held.is_empty() {
+            return held;
+        }
+        held.moved(&self.links_in(ty))
     }
 
     pub fn links_in(&self, ty: &Type) -> SlotLinks {

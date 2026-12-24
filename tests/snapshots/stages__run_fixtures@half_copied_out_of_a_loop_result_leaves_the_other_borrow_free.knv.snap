@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_copied_out_of_a_loop_result_leaves_the_other_borrow_free.knv
+---
+bcb

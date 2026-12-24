@@ -21,9 +21,9 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, GuideLinks, HeaderAgreement, HeavyRunProbe, LintFixture, NotingProgram,
-    PreludePages, ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement,
-    ScratchFolder, SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource,
+    FormatFailures, GuideLinks, HeaderAgreement, LintFixture, NotingProgram, PreludePages,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, ScratchFolder,
+    SharedOutcomes, SkillPage, StageOutcome, StageRun, StageTestSource, TestBinaryProbe,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -595,9 +595,10 @@ fn a_test_may_end_while_its_worker_still_writes_a_build_folder() {
 #[test]
 fn a_run_that_ends_before_its_workers_leaves_no_build_folder() {
     let temporary = ScratchFolder::named("temporary");
-    let run = HeavyRunProbe::of_test("a_test_may_end_while_its_worker_still_writes_a_build_folder")
-        .with_temporary_directory(temporary.path())
-        .output();
+    let run =
+        TestBinaryProbe::of_test("a_test_may_end_while_its_worker_still_writes_a_build_folder")
+            .with_temporary_directory(temporary.path())
+            .output();
     let output = String::from_utf8_lossy(&run.stdout);
     assert!(output.contains("1 passed"), "{output}");
     let left_behind = fs::read_dir(temporary.path()).expect("the temporary directory is readable");
@@ -1418,7 +1419,7 @@ fn a_heavy_fixture_filter_with_a_naming_glob_is_light() {
 
 #[test]
 fn a_local_heavy_stage_test_stops_before_any_fixture_with_the_refusal() {
-    let output = HeavyRunProbe::of_test("check_fixtures").output();
+    let output = TestBinaryProbe::of_test("check_fixtures").output();
     let errors = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success(), "{errors}");
     assert_eq!(errors.matches(HeavyTestRun::REFUSAL).count(), 1, "{errors}");
@@ -1426,7 +1427,7 @@ fn a_local_heavy_stage_test_stops_before_any_fixture_with_the_refusal() {
 
 #[test]
 fn the_owner_override_probe_prints_one_notice() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
+    let output = TestBinaryProbe::of_test("check_fixtures")
         .on_owner_override()
         .narrowed_by(SMALL_CHECK_FIXTURE_BY_WILDCARD)
         .output();
@@ -1441,7 +1442,7 @@ fn the_owner_override_probe_prints_one_notice() {
 
 #[test]
 fn a_local_heavy_stage_test_narrowed_to_named_fixtures_runs_and_counts_them() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
+    let output = TestBinaryProbe::of_test("check_fixtures")
         .narrowed_by(SMALL_CHECK_FIXTURE_BY_NAME)
         .output();
     let errors = String::from_utf8_lossy(&output.stderr);
@@ -1458,7 +1459,7 @@ fn a_local_heavy_stage_test_narrowed_to_named_fixtures_runs_and_counts_them() {
 
 #[test]
 fn a_named_glob_that_keeps_no_fixture_fails_the_stage_run() {
-    let output = HeavyRunProbe::of_test("check_fixtures")
+    let output = TestBinaryProbe::of_test("check_fixtures")
         .narrowed_by(NO_FIXTURE_BY_NAME)
         .output();
     let report = String::from_utf8_lossy(&output.stdout);

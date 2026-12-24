@@ -4,11 +4,11 @@ use std::process::{Command, Output};
 use super::fixture_glob::FixtureGlob;
 use crate::heavy_run::RunEnvironment;
 
-pub struct HeavyRunProbe {
+pub struct TestBinaryProbe {
     command: Command,
 }
 
-impl HeavyRunProbe {
+impl TestBinaryProbe {
     const SNAPSHOT_UPDATE: &str = "INSTA_UPDATE";
     const TEMPORARY_DIRECTORY: &str = "TMPDIR";
     const EXACT: &str = "--exact";

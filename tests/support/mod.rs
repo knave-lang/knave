@@ -9,7 +9,6 @@ mod fixture_queue;
 mod formatting;
 mod guide_links;
 mod headers;
-mod heavy_run_probe;
 mod held_panic;
 mod lint_fixture;
 mod noting_program;
@@ -26,6 +25,7 @@ mod skill_page;
 mod stage_outcome;
 mod stage_run;
 mod stage_test_source;
+mod test_binary_probe;
 
 use std::fs;
 use std::io::Read;
@@ -63,7 +63,6 @@ pub use fixture_queue::FixtureQueue;
 pub use formatting::{FormatFailures, ShapeLookup};
 pub use guide_links::GuideLinks;
 pub use headers::HeaderAgreement;
-pub use heavy_run_probe::HeavyRunProbe;
 pub use lint_fixture::LintFixture;
 pub use noting_program::NotingProgram;
 pub use read_back_agreement::ReadBackAgreement;
@@ -77,6 +76,7 @@ pub use skill_page::SkillPage;
 pub use stage_outcome::StageOutcome;
 pub use stage_run::StageRun;
 pub use stage_test_source::StageTestSource;
+pub use test_binary_probe::TestBinaryProbe;
 
 pub struct Fixture {
     sources: SourceMap,

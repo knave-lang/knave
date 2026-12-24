@@ -151,26 +151,6 @@ impl TraitTable {
             })
     }
 
-    pub fn implemented_exactly_by(&self, types: &[Type]) -> Option<BindingId> {
-        let mut matching = self
-            .traits
-            .iter()
-            .filter_map(|(binding, rust_trait)| Some((binding, rust_trait.rows().get()?)))
-            .filter(|(_, rows)| Self::implementors_are(rows, types))
-            .map(|(binding, _)| *binding);
-        let found = matching.next()?;
-        matching.next().is_none().then_some(found)
-    }
-
-    fn implementors_are(rows: &LoweredRows, types: &[Type]) -> bool {
-        rows.implementors().iter().len() == types.len()
-            && types.iter().all(|ty| {
-                rows.implementors()
-                    .iter()
-                    .any(|implementor| implementor.scheme.body == *ty)
-            })
-    }
-
     pub fn with_paths(&self, paths: &[&str]) -> Vec<BindingId> {
         let mut found: Vec<BindingId> = self
             .traits
@@ -482,30 +462,6 @@ mod tests {
                 .traits
                 .brings(&start, &|brought| brought.binding == unrelated)
         );
-    }
-
-    #[test]
-    fn the_trait_implemented_by_exactly_the_types_is_found() {
-        let mut fixture = TraitsFixture::new();
-        let numbers = [PrimitiveType::I64, PrimitiveType::U8];
-        fixture.add(
-            "printable",
-            &[PrimitiveType::I64, PrimitiveType::U8, PrimitiveType::Bool],
-        );
-        fixture.add("textual", &[PrimitiveType::Char, PrimitiveType::Bool]);
-        let integer = fixture.add("integer", &numbers);
-        let types = numbers.map(Type::Primitive);
-        assert_eq!(fixture.traits.implemented_exactly_by(&types), Some(integer));
-    }
-
-    #[test]
-    fn two_traits_implemented_by_exactly_the_types_find_none() {
-        let mut fixture = TraitsFixture::new();
-        let numbers = [PrimitiveType::I64, PrimitiveType::U8];
-        fixture.add("integer", &numbers);
-        fixture.add("countable", &numbers);
-        let types = numbers.map(Type::Primitive);
-        assert_eq!(fixture.traits.implemented_exactly_by(&types), None);
     }
 
     #[test]

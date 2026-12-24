@@ -15,8 +15,7 @@ impl ResultLiteralDefaultProblems {
     pub fn help(default: &ResultLiteralDefault) -> String {
         let function = &default.function;
         format!(
-            "give `{function}` one result type with a `type` signature, such as `(type {function} {})`, and use that type at every call",
-            default.signature
+            "give `{function}` one result type with a `type` signature, and use that type at every call"
         )
     }
 

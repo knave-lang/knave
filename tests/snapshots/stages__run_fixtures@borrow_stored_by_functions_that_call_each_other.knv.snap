@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_stored_by_functions_that_call_each_other.knv
+---
+(vec "b" "a")

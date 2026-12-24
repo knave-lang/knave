@@ -43,22 +43,19 @@ impl PrepushTask {
 
     fn attempt(&self, root: &Path) -> Result<ExitCode, TaskFailure> {
         let fork_point = self.base.fork_point(root)?;
-        let ratchets = Self::ratchet_checks(root, fork_point)?;
-        let checks = Self::checks(SourceFormat::check(root)?, ratchets);
+        let fork_checks = Self::fork_checks(root, fork_point)?;
+        let checks = Self::checks(SourceFormat::check(root)?, fork_checks);
         let checks: Vec<&dyn Check> = checks.iter().map(Box::as_ref).collect();
         Ok(Verdict::announce(&checks))
     }
 
-    fn checks(format: SourceFormat, ratchets: Vec<Box<dyn Check>>) -> Vec<Box<dyn Check>> {
+    fn checks(format: SourceFormat, fork_checks: Vec<Box<dyn Check>>) -> Vec<Box<dyn Check>> {
         let mut checks: Vec<Box<dyn Check>> = vec![Box::new(format)];
-        checks.extend(ratchets);
+        checks.extend(fork_checks);
         checks
     }
 
-    fn ratchet_checks(
-        root: &Path,
-        fork_point: ForkPoint,
-    ) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
+    fn fork_checks(root: &Path, fork_point: ForkPoint) -> Result<Vec<Box<dyn Check>>, TaskFailure> {
         RatchetGate::new(root, fork_point).checks(&[&DesignRules, &ProductionLineCensus])
     }
 }
@@ -102,21 +99,17 @@ mod tests {
     }
 
     #[test]
-    fn the_ratchets_hold_file_sizes_and_refuse_raises_since_the_fork_point() {
+    fn the_fork_checks_hold_file_sizes_design_rules_and_limits() {
         let root = WorkspaceFixture::repository_root();
         let head = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
-        let checks = PrepushTask::ratchet_checks(root, head).expect("the ratchets read");
+        let checks = PrepushTask::fork_checks(root, head).expect("the checks read");
         let summaries = PrepushCase::summaries(&checks);
-        assert!(
-            summaries
-                .iter()
-                .any(|summary| summary.contains("production lines")),
-            "{summaries:?}"
-        );
-        assert!(
-            summaries.iter().any(|summary| summary.contains("methods")),
-            "{summaries:?}"
-        );
+        for subject in ["production lines", "methods", "limits of xtask/src/"] {
+            assert!(
+                summaries.iter().any(|summary| summary.contains(subject)),
+                "no check of {subject} in {summaries:?}"
+            );
+        }
     }
 
     #[test]

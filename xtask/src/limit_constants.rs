@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprLit, Ident, ImplItemConst, ItemConst, Lit, Type};
+use syn::{Expr, ExprLit, Ident, ImplItemConst, ItemConst, Lit, TraitItemConst, Type};
 
 use crate::failure::TaskFailure;
 use crate::functions::SourceTree;
@@ -204,6 +204,13 @@ impl<'ast> Visit<'ast> for ConstantCollector<'ast> {
         self.collect(&constant.ident, &constant.ty, &constant.expr);
         visit::visit_impl_item_const(self, constant);
     }
+
+    fn visit_trait_item_const(&mut self, constant: &'ast TraitItemConst) {
+        if let Some((_, value)) = &constant.default {
+            self.collect(&constant.ident, &constant.ty, value);
+        }
+        visit::visit_trait_item_const(self, constant);
+    }
 }
 
 #[cfg(test)]
@@ -248,6 +255,23 @@ mod tests {
             ),
             [LoosenedLimit::changed("MINIMUM_COVERAGE", 99.0, 98.5)]
         );
+    }
+
+    #[test]
+    fn a_raised_default_of_a_trait_constant_is_loosened() {
+        assert_eq!(
+            LimitCase::loosened(
+                "trait Shape { const MAXIMUM_SIDES: usize = 5; }",
+                "trait Shape { const MAXIMUM_SIDES: usize = 50; }"
+            ),
+            [LoosenedLimit::changed("MAXIMUM_SIDES", 5.0, 50.0)]
+        );
+    }
+
+    #[test]
+    fn a_trait_constant_without_a_default_is_no_limit() {
+        let limits = LimitCase::limits("trait Shape { const MAXIMUM_SIDES: usize; }");
+        assert_eq!(limits.count(), 0);
     }
 
     #[test]

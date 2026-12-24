@@ -1,0 +1,866 @@
+diff --git a/src/emit/expressions.rs b/src/emit/expressions.rs
+index e2f21a8a7..912a10985 100644
+--- a/src/emit/expressions.rs
++++ b/src/emit/expressions.rs
+@@ -53,6 +53,7 @@ use crate::reader::{Number, NumberValue};
+ use crate::source::Span;
+ use crate::types::{
+     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
++    GenericParam,
+     LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings,
+     SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
+     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+@@ -170,6 +171,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
+ 
+ impl<'a> ExpressionEmitter<'a> {
+     const ETA_PARAMETER: &'static str = "argument_";
++    const NUMBER_GUARD_BINDING: &'static str = "number";
+     const STRING_GUARD_BINDING: &'static str = "text";
+     const BOX_BINDING: &'static str = "inner";
+     const COMPARED_OPERANDS: usize = 2;
+@@ -870,6 +872,17 @@ impl<'a> ExpressionEmitter<'a> {
+         place: PatternPlace<'_>,
+     ) -> PatternShape {
+         match literal {
++            Literal::Number(number) if matches!(ty, Type::Generic(_)) => {
++                let binding = self.locals.temporary(Self::NUMBER_GUARD_BINDING);
++                let value = self.converted_literal(number, ty);
++                PatternShape {
++                    guard: Code::atom(binding.clone()),
++                    binding: Code::atom(place.hidden(&binding).binding()),
++                    destructure: Code::atom("_"),
++                    guards: vec![Code::atom(format!("{binding} == {}", value.text()))],
++                    prologue: Vec::new(),
++                }
++            }
+             Literal::Number(number) => {
+                 let code = Code::atom(NumberLiteral::new(number, ty).digits());
+                 PatternShape::plain(code)
+@@ -1384,7 +1397,37 @@ impl<'a> ExpressionEmitter<'a> {
+             let types = self.definition_type_arguments(binding, ty);
+             return self.rust_value(&template, ty, types, span);
+         }
+-        self.global_paths().value(binding)
++        let path = self.global_paths().value(binding);
++        match self.result_only_arguments(binding, ty) {
++            Some(arguments) => Code::atom(format!("{}::<{arguments}>", path.text())),
++            None => path,
++        }
++    }
++
++    fn result_only_arguments(&self, binding: BindingId, ty: &Type) -> Option<String> {
++        let scheme = &self.plan.definition(binding)?.scheme;
++        let Type::Function(_, parameters, _) = &scheme.body else {
++            return None;
++        };
++        let in_parameters = |param: &GenericParam| {
++            parameters
++                .iter()
++                .any(|parameter| parameter.mentions(param.id))
++        };
++        if scheme.params.iter().all(in_parameters) {
++            return None;
++        }
++        let given = self.definition_type_bindings(binding, ty);
++        let shown = scheme.params.iter().map(|param| {
++            let passed = given.iter().find(|(name, _)| *name == *param.name);
++            match passed {
++                Some((_, passed)) if !in_parameters(param) => {
++                    self.types().show(passed, TypePosition::Value)
++                }
++                _ => "_".to_string(),
++            }
++        });
++        Some(shown.collect::<Vec<_>>().join(", "))
+     }
+ 
+     fn global_paths(&self) -> GlobalPaths<'a> {
+diff --git a/src/types/checker.rs b/src/types/checker.rs
+index 49e098de5..addf2efc7 100644
+--- a/src/types/checker.rs
++++ b/src/types/checker.rs
+@@ -819,7 +819,8 @@ impl TypeChecker {
+                 literal_defaults.clone(),
+                 inferred_copies.clone(),
+                 literal_parameters,
+-            );
++            )
++            .with_disputed(literal_defaults.disputed());
+             checker.deferred.vector_bases = facts.vector_bases().clone();
+             checker.deferred.open_annotations =
+                 OpenAnnotations::new(Rc::clone(facts.settled_reads()));
+diff --git a/src/types/checker/generalization_context.rs b/src/types/checker/generalization_context.rs
+index d09123ea8..19dd0aa2e 100644
+--- a/src/types/checker/generalization_context.rs
++++ b/src/types/checker/generalization_context.rs
+@@ -3,13 +3,14 @@ use std::rc::Rc;
+ use rustc_hash::FxHashSet;
+ 
+ use super::TypeChecker;
+-use crate::core::BindingId;
++use crate::core::{BindingId, PrimitiveType};
+ use crate::source::Span;
+ use crate::types::entry_success::EntrySuccess;
+ use crate::types::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
+ use crate::types::generalization_context::GeneralizationContext;
+ use crate::types::pinnable_variables::PinnableVariables;
+-use crate::types::ty::{Type, TypeVar};
++use crate::types::ty::{Bound, Type, TypeVar};
++use crate::types::unifier::LiteralKind;
+ use crate::types::type_variables::TypeVariables;
+ use crate::types::variable_linking::VariableLinking;
+ 
+@@ -34,10 +35,39 @@ impl GeneralizationContext for TypeChecker {
+         TypeChecker::pinnable_variables(self)
+     }
+ 
+-    fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules {
++    fn generalization_rules(
++        &self,
++        pinnable: FxHashSet<TypeVar>,
++        members: &[BindingId],
++    ) -> GeneralizationRules {
+         let literal_parameters = self.collected.literals.literal_parameters();
+         let inclusions = Rc::clone(self.declarations.traits().table.inclusions());
++        let mut disputed = Vec::new();
++        for member in members {
++            let inferred = (self.unifier).resolve(self.schemes.component.expected(*member));
++            for (var, passed) in self.collected.literals.disputed().variables(*member, &inferred) {
++                if disputed.iter().all(|(known, _)| *known != var) {
++                    disputed.push((var, passed));
++                }
++            }
++        }
++        let number_bounds = if disputed.is_empty() {
++            Vec::new()
++        } else {
++            let table = &self.declarations.traits().table;
++            [LiteralKind::Integer, LiteralKind::Float]
++                .into_iter()
++                .filter_map(|kind| {
++                    let accepted: Vec<Type> = PrimitiveType::all()
++                        .filter(|primitive| kind.accepts(*primitive))
++                        .map(Type::Primitive)
++                        .collect();
++                    Some((kind, Bound::plain(table.implemented_exactly_by(&accepted)?)))
++                })
++                .collect()
++        };
+         GeneralizationRules::new(pinnable, literal_parameters, inclusions)
++            .with_disputed(disputed, number_bounds)
+     }
+ 
+     fn variable_linking(&mut self) -> VariableLinking<'_> {
+diff --git a/src/types/component_generalization.rs b/src/types/component_generalization.rs
+index 206385e7d..3c03fbba7 100644
+--- a/src/types/component_generalization.rs
++++ b/src/types/component_generalization.rs
+@@ -7,7 +7,7 @@ use super::generalization_context::GeneralizationContext;
+ use super::generalized_parameters::GeneralizedParameters;
+ use super::obligation_discharge::ObligationDischarge;
+ use super::obligations::ObligationPass;
+-use super::ty::TypeVar;
++use super::ty::{Type, TypeVar};
+ use super::typed::TypedExpr;
+ use crate::core::BindingId;
+ use crate::source::Span;
+@@ -40,8 +40,16 @@ where
+         let vars = self.component_vars(members);
+         self.context.variable_linking().link(&vars, span);
+         self.settle_entry_success(members, span);
+-        let pinnable = self.context.pinnable_variables().of(members);
+-        let rules = self.context.generalization_rules(pinnable);
++        let mut pinnable = self.context.pinnable_variables().of(members);
++        let nested = self.context.pinnable_variables().nested(members);
++        if !nested.is_empty() {
++            let held = self.variables_of_compound_obligations();
++            pinnable.extend(nested.into_iter().filter(|var| !held.contains(var)));
++        }
++        let rules = {
++            let bindings: Vec<BindingId> = members.iter().map(|(binding, _)| *binding).collect();
++            self.context.generalization_rules(pinnable, &bindings)
++        };
+         let parameters = GeneralizedParameters::new(members, &vars);
+         ObligationDischarge::new(self.context).report_open_items(&parameters);
+         self.context
+@@ -50,6 +58,21 @@ where
+         ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
+     }
+ 
++    fn variables_of_compound_obligations(&mut self) -> FxHashSet<TypeVar> {
++        let waiting = self.context.obligations().take();
++        let mut held = FxHashSet::default();
++        for obligation in waiting {
++            let variables = self.context.type_variables();
++            let free = variables.free_in(&obligation.implementor);
++            let is_bare = matches!(obligation.implementor, Type::Var(_));
++            if !is_bare {
++                held.extend(free);
++            }
++            self.context.obligations().defer(obligation);
++        }
++        held
++    }
++
+     fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
+         let candidates = self.context.generalizable_variables().of(members);
+         if candidates.is_empty() {
+diff --git a/src/types/disputed_literals.rs b/src/types/disputed_literals.rs
+new file mode 100644
+index 000000000..46c5d8a17
+--- /dev/null
++++ b/src/types/disputed_literals.rs
+@@ -0,0 +1,158 @@
++use std::sync::Arc;
++
++use rustc_hash::FxHashMap;
++
++use super::admissible::Admissible;
++use super::admissible_types::AdmissibleTypes;
++use super::display::TypeDisplay;
++use super::function_uses::{FunctionUses, UseTypes};
++use super::pinning::InstantiationReport;
++use super::ty::{GenericId, Type, TypeVar};
++use super::typed::TypedProgram;
++use crate::core::BindingId;
++use crate::source::Span;
++
++#[derive(Clone)]
++pub(super) struct PassedNumber {
++    pub(super) ty: Type,
++    pub(super) shown: String,
++    pub(super) function: String,
++    pub(super) span: Span,
++}
++
++type PassedNumbers = Arc<[PassedNumber]>;
++
++#[derive(Clone, Default)]
++pub struct DisputedLiterals {
++    schemes: FxHashMap<BindingId, Type>,
++    passed: FxHashMap<GenericId, PassedNumbers>,
++}
++
++impl DisputedLiterals {
++    pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
++        if std::env::var_os("KNAVE_PROTOTYPE_OFF").is_some() {
++            return Self::default();
++        }
++        let mut passed: FxHashMap<GenericId, Vec<PassedNumber>> = FxHashMap::default();
++        let numbers = PassedTypes::new(typed);
++        for (binding, uses) in report.entries() {
++            if uses.target().is_written() {
++                continue;
++            }
++            for literal in uses.target().literals().iter() {
++                numbers.collect(*binding, uses, literal, passed.entry(literal).or_default());
++            }
++        }
++        passed.retain(|_, numbers| PassedTypes::disagree(numbers));
++        let schemes = (report.entries())
++            .filter(|(_, uses)| {
++                (uses.target().literals().iter()).any(|literal| passed.contains_key(&literal))
++            })
++            .map(|(binding, uses)| (*binding, uses.target().instantiated(&FxHashMap::default())))
++            .collect();
++        Self {
++            schemes,
++            passed: passed.into_iter().map(|(id, numbers)| (id, numbers.into())).collect(),
++        }
++    }
++
++    pub(super) fn variables(
++        &self,
++        binding: BindingId,
++        inferred: &Type,
++    ) -> Vec<(TypeVar, PassedNumbers)> {
++        let Some(scheme) = self.schemes.get(&binding) else {
++            return Vec::new();
++        };
++        let params: Vec<GenericId> = self.passed.keys().copied().collect();
++        let given = UseTypes::of(&params, scheme, inferred);
++        (self.passed.iter())
++            .filter_map(|(literal, numbers)| match given.given_to(*literal) {
++                Some(Type::Var(var)) => Some((*var, Arc::clone(numbers))),
++                _ => None,
++            })
++            .collect()
++    }
++}
++
++struct PassedTypes<'p> {
++    typed: &'p TypedProgram,
++    admissible: AdmissibleTypes<'p>,
++    display: TypeDisplay<'p>,
++}
++
++impl<'p> PassedTypes<'p> {
++    fn new(typed: &'p TypedProgram) -> Self {
++        Self {
++            typed,
++            admissible: AdmissibleTypes::new(&typed.generics, typed.declarations.traits().table()),
++            display: TypeDisplay::new(&typed.bindings, &typed.generics),
++        }
++    }
++
++    fn disagree(numbers: &[PassedNumber]) -> bool {
++        (numbers.iter()).any(|number| number.shown != numbers[0].shown || number.is_parameter())
++    }
++
++    fn collect(
++        &self,
++        binding: BindingId,
++        uses: &FunctionUses,
++        literal: GenericId,
++        numbers: &mut Vec<PassedNumber>,
++    ) {
++        for (span, used) in uses.spanned_uses_of(literal) {
++            for ty in used.traced(literal).unwrap_or_default() {
++                if self.is_known(ty) {
++                    self.add(binding, ty, span, numbers);
++                }
++            }
++        }
++    }
++
++    fn is_known(&self, ty: &Type) -> bool {
++        match ty {
++            Type::Generic(generic) => !self.typed.literal_generics.contains_key(generic),
++            _ => ty.is_concrete(),
++        }
++    }
++
++    fn is_number(ty: &Type) -> bool {
++        matches!(ty, Type::Primitive(primitive) if primitive.is_integer() || primitive.is_float())
++    }
++
++    fn add(&self, binding: BindingId, ty: &Type, span: Span, numbers: &mut Vec<PassedNumber>) {
++        let shown = self.display.show(ty);
++        if numbers.iter().any(|number| number.shown == shown) {
++            return;
++        }
++        let function = self.typed.bindings.get(binding).name().to_string();
++        let candidates = match ty {
++            Type::Generic(generic) => match self.admissible.of(*generic) {
++                Admissible::Open(types) | Admissible::Closed(types) => {
++                    types.into_iter().filter(Self::is_number).collect()
++                }
++                Admissible::Unbounded => Vec::new(),
++            },
++            _ => vec![ty.clone()],
++        };
++        numbers.extend(candidates.into_iter().map(|ty| PassedNumber {
++            ty,
++            shown: shown.clone(),
++            function: function.clone(),
++            span,
++        }));
++    }
++}
++
++impl PassedNumber {
++    fn is_parameter(&self) -> bool {
++        self.shown.chars().next().is_some() && {
++            let own = match &self.ty {
++                Type::Primitive(primitive) => primitive.names().shown().to_string(),
++                _ => String::new(),
++            };
++            own != self.shown
++        }
++    }
++}
+diff --git a/src/types/finalize.rs b/src/types/finalize.rs
+index 3834bd48b..69d7b643a 100644
+--- a/src/types/finalize.rs
++++ b/src/types/finalize.rs
+@@ -11,10 +11,10 @@ use super::type_paster::TypePaster;
+ use super::type_slot::TypeSlot;
+ use super::type_slots::TypeSlots;
+ use super::type_text_writer::TypeTextWriter;
+-use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
++use super::typed::{TypedControl, TypedPattern, TypedPatternKind, LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+ use super::unifier::LiteralKind;
+ use crate::core::{BindingId, Literal, PrimitiveType};
+-use crate::diagnostic::Diagnostic;
++use crate::diagnostic::{Diagnostic, Label};
+ use crate::reader::Number;
+ use crate::source::Span;
+ 
+@@ -169,6 +169,7 @@ impl<'c> Finalizer<'c> {
+         } else {
+             self.children(expr);
+             self.finalize_own_types(expr, site);
++            self.check_pattern_ranges(expr);
+         }
+         self.enclosure = enclosure;
+         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
+@@ -274,6 +275,9 @@ impl<'c> Finalizer<'c> {
+                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
+                 self.checker.reports.diagnostics.push(diagnostic);
+             }
++            Type::Generic(generic) if self.checker.generics.passed(*generic).is_some() => {
++                self.check_passed_types(number, *generic, span);
++            }
+             Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
+                 self.check_generic_literal(number, *generic, span);
+             }
+@@ -286,6 +290,54 @@ impl<'c> Finalizer<'c> {
+         }
+     }
+ 
++    fn check_pattern_ranges(&mut self, expr: &TypedExpr) {
++        let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind else {
++            return;
++        };
++        for arm in matched.arms.iter() {
++            self.check_pattern_range(&arm.pattern);
++        }
++    }
++
++    fn check_pattern_range(&mut self, pattern: &TypedPattern) {
++        match &pattern.kind {
++            TypedPatternKind::Literal(Literal::Number(number), Type::Generic(generic)) => {
++                self.check_passed_types(number, *generic, pattern.span);
++            }
++            TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
++                for part in parts {
++                    self.check_pattern_range(part);
++                }
++            }
++            _ => {}
++        }
++    }
++
++    fn check_passed_types(&mut self, number: &Number, generic: GenericId, span: Span) {
++        let passed = self.checker.generics.passed(generic);
++        let misfits = passed.iter().flat_map(|numbers| numbers.iter());
++        let misfit = misfits
++            .filter(|passed| !LiteralFit::fits(number.value(), &passed.ty))
++            .map(|passed| {
++                let Type::Primitive(primitive) = &passed.ty else {
++                    unreachable!("a literal takes a number type")
++                };
++                let name = primitive.names().shown();
++                let label = if passed.shown == name {
++                    format!("this use of `{}` takes `{name}`", passed.function)
++                } else {
++                    let (function, shown) = (&passed.function, &passed.shown);
++                    format!("this use of `{function}` takes `{shown}`, which can be `{name}`")
++                };
++                TypeProblems::out_of_range(number.text(), name, span)
++                    .with_label(Label::new(passed.span, label))
++            })
++            .next();
++        if let Some(misfit) = misfit {
++            self.checker.reports.diagnostics.push(misfit);
++        }
++    }
++
+     fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
+         let display = self.checker.display();
+         let parameter = display.show(&Type::Generic(generic));
+diff --git a/src/types/function_uses/function_uses.rs b/src/types/function_uses/function_uses.rs
+index 866c8e6c6..dfd671c05 100644
+--- a/src/types/function_uses/function_uses.rs
++++ b/src/types/function_uses/function_uses.rs
+@@ -48,6 +48,15 @@ impl FunctionUses {
+             .map(|(site, used)| (site.kind, used))
+     }
+ 
++    pub(in crate::types) fn spanned_uses_of(
++        &self,
++        generic: GenericId,
++    ) -> impl Iterator<Item = (crate::source::Span, &UseTypes)> {
++        self.sited(generic)
++            .zip(&self.uses)
++            .map(|(site, used)| (site.span, used))
++    }
++
+     pub(in crate::types) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
+         self.sited(generic)
+             .zip(&self.uses)
+diff --git a/src/types/function_uses/use_site.rs b/src/types/function_uses/use_site.rs
+index 07f7e9547..837bb4252 100644
+--- a/src/types/function_uses/use_site.rs
++++ b/src/types/function_uses/use_site.rs
+@@ -1,9 +1,11 @@
+ use super::use_kind::UseKind;
+ use crate::core::BindingId;
++use crate::source::Span;
+ use crate::types::ty::Type;
+ 
+ pub(in crate::types) struct UseSite {
+     pub(in crate::types) enclosing: BindingId,
+     pub(in crate::types) actual: Type,
+     pub(in crate::types) kind: UseKind,
++    pub(in crate::types) span: Span,
+ }
+diff --git a/src/types/generalization/generalization.rs b/src/types/generalization/generalization.rs
+index 4252f2eac..c6e33a8ba 100644
+--- a/src/types/generalization/generalization.rs
++++ b/src/types/generalization/generalization.rs
+@@ -69,7 +69,12 @@ impl<'a> Generalization<'a> {
+             return None;
+         }
+         let name = ParameterNames::at(position);
+-        let mut bounds = rules.generic_bounds(self.variables().self_plain_bounds(var));
++        let passed = rules.passed(var);
++        let mut own_bounds = self.variables().self_plain_bounds(var);
++        if let (Some(_), Some(literal)) = (&passed, literal) {
++            own_bounds.extend(rules.number_bound(literal));
++        }
++        let mut bounds = rules.generic_bounds(own_bounds);
+         bounds
+             .iter_mut()
+             .for_each(|bound| bound.origins.generalize());
+@@ -77,6 +82,9 @@ impl<'a> Generalization<'a> {
+             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
+         if let Some(literal) = literal {
+             self.generics.mark_literal(param.id, literal);
++            if let Some(passed) = passed {
++                self.generics.record_passed(param.id, passed);
++            }
+         }
+         Some(param)
+     }
+diff --git a/src/types/generalization/generalization_rules.rs b/src/types/generalization/generalization_rules.rs
+index 394b8331e..7afa6008b 100644
+--- a/src/types/generalization/generalization_rules.rs
++++ b/src/types/generalization/generalization_rules.rs
+@@ -1,15 +1,20 @@
+ use std::rc::Rc;
++use std::sync::Arc;
+ 
+ use rustc_hash::FxHashSet;
+ 
++use crate::types::disputed_literals::PassedNumber;
+ use crate::types::literal_parameters::LiteralParameters;
+ use crate::types::traits::TraitInclusions;
+ use crate::types::ty::{Bound, TypeVar};
++use crate::types::unifier::LiteralKind;
+ 
+ pub(in crate::types) struct GeneralizationRules {
+     pinnable: FxHashSet<TypeVar>,
+     literal_parameters: LiteralParameters,
+     inclusions: Rc<TraitInclusions>,
++    disputed: Vec<(TypeVar, Arc<[PassedNumber]>)>,
++    number_bounds: Vec<(LiteralKind, Bound)>,
+ }
+ 
+ impl GeneralizationRules {
+@@ -22,14 +27,41 @@ impl GeneralizationRules {
+             pinnable,
+             literal_parameters,
+             inclusions,
++            disputed: Vec::new(),
++            number_bounds: Vec::new(),
+         }
+     }
+ 
++    pub(in crate::types) fn with_disputed(
++        mut self,
++        disputed: Vec<(TypeVar, Arc<[PassedNumber]>)>,
++        number_bounds: Vec<(LiteralKind, Bound)>,
++    ) -> Self {
++        self.disputed = disputed;
++        self.number_bounds = number_bounds;
++        self
++    }
++
++    pub(in crate::types) fn passed(&self, var: TypeVar) -> Option<Arc<[PassedNumber]>> {
++        (self.disputed.iter())
++            .find(|(disputed, _)| *disputed == var)
++            .map(|(_, passed)| Arc::clone(passed))
++    }
++
++    pub(in crate::types) fn number_bound(&self, kind: LiteralKind) -> Option<Bound> {
++        (self.number_bounds.iter())
++            .find(|(bounded, _)| *bounded == kind)
++            .map(|(_, bound)| bound.clone())
++    }
++
+     pub(in crate::types) fn generic_bounds(&self, bounds: Vec<Bound>) -> Vec<Bound> {
+         self.inclusions.generic_bounds(bounds)
+     }
+ 
+     pub(in crate::types) fn defaults_literal(&self, var: TypeVar) -> bool {
++        if self.passed(var).is_some() {
++            return false;
++        }
+         self.literal_parameters == LiteralParameters::Default || !self.pinnable.contains(&var)
+     }
+ }
+diff --git a/src/types/generalization_context.rs b/src/types/generalization_context.rs
+index 8c85bf374..edc9ab562 100644
+--- a/src/types/generalization_context.rs
++++ b/src/types/generalization_context.rs
+@@ -15,7 +15,11 @@ pub(super) trait GeneralizationContext {
+     fn type_variables(&self) -> TypeVariables<'_>;
+     fn generalizable_variables(&self) -> GeneralizableVariables<'_>;
+     fn pinnable_variables(&self) -> PinnableVariables<'_>;
+-    fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules;
++    fn generalization_rules(
++        &self,
++        pinnable: FxHashSet<TypeVar>,
++        members: &[BindingId],
++    ) -> GeneralizationRules;
+     fn variable_linking(&mut self) -> VariableLinking<'_>;
+     fn entry_success(&mut self) -> EntrySuccess<'_>;
+     fn generalization(&mut self, span: Span) -> Generalization<'_>;
+diff --git a/src/types/generic_registry.rs b/src/types/generic_registry.rs
+index 26916a8c4..520c9fa92 100644
+--- a/src/types/generic_registry.rs
++++ b/src/types/generic_registry.rs
+@@ -1,9 +1,11 @@
+ use std::rc::Rc;
++use std::sync::Arc;
+ 
+ use rustc_hash::FxHashMap;
+ 
+ use super::declarations::DeclaredGenerics;
+ use super::ty::{Bound, GenericId, GenericParam};
++use super::disputed_literals::PassedNumber;
+ use super::unifier::LiteralKind;
+ 
+ #[derive(Default)]
+@@ -11,6 +13,7 @@ pub(super) struct GenericRegistry {
+     params: FxHashMap<GenericId, GenericParam>,
+     associated_types: FxHashMap<GenericId, Rc<str>>,
+     literals: FxHashMap<GenericId, LiteralKind>,
++    passed: FxHashMap<GenericId, Arc<[PassedNumber]>>,
+ }
+ 
+ impl GenericRegistry {
+@@ -36,6 +39,14 @@ impl GenericRegistry {
+         self.literals.insert(generic, literal);
+     }
+ 
++    pub(super) fn record_passed(&mut self, generic: GenericId, passed: Arc<[PassedNumber]>) {
++        self.passed.insert(generic, passed);
++    }
++
++    pub(super) fn passed(&self, generic: GenericId) -> Option<Arc<[PassedNumber]>> {
++        self.passed.get(&generic).cloned()
++    }
++
+     pub(super) fn param(&self, generic: GenericId) -> Option<&GenericParam> {
+         self.params.get(&generic)
+     }
+@@ -54,7 +65,9 @@ impl From<GenericRegistry> for DeclaredGenerics {
+         Self {
+             params: registry.params,
+             associated_types: registry.associated_types,
+-            literals: registry.literals,
++            literals: (registry.literals.into_iter())
++                .filter(|(generic, _)| !registry.passed.contains_key(generic))
++                .collect(),
+         }
+     }
+ }
+diff --git a/src/types/literal_defaults.rs b/src/types/literal_defaults.rs
+index d06af5bb2..3abbf83a0 100644
+--- a/src/types/literal_defaults.rs
++++ b/src/types/literal_defaults.rs
+@@ -1,6 +1,7 @@
+ use rustc_hash::{FxBuildHasher, FxHashMap};
+ 
+ use super::display::TypeDisplay;
++use super::disputed_literals::DisputedLiterals;
+ use super::function_uses::UseKind;
+ use super::literal_default::LiteralDefault;
+ use super::literal_uses::LiteralUses;
+@@ -17,6 +18,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode};
+ pub struct LiteralDefaults {
+     entries: FxHashMap<(BindingId, usize), LiteralDefault>,
+     results: FxHashMap<BindingId, ResultLiteralDefault>,
++    disputed: Option<DisputedLiterals>,
+ }
+ 
+ impl LiteralDefaults {
+@@ -28,7 +30,10 @@ impl LiteralDefaults {
+             typed,
+             display: &display,
+         };
+-        let mut defaults = Self::default();
++        let mut defaults = Self {
++            disputed: Some(DisputedLiterals::of(report, typed)),
++            ..Self::default()
++        };
+         for definition in typed.modules.iter().flat_map(|module| &module.definitions) {
+             if let Some(signature) = program.signature(definition) {
+                 defaults.collect(&signature);
+@@ -41,10 +46,15 @@ impl LiteralDefaults {
+         static NONE: LiteralDefaults = LiteralDefaults {
+             entries: FxHashMap::with_hasher(FxBuildHasher),
+             results: FxHashMap::with_hasher(FxBuildHasher),
++            disputed: None,
+         };
+         &NONE
+     }
+ 
++    pub(super) fn disputed(&self) -> DisputedLiterals {
++        self.disputed.clone().unwrap_or_default()
++    }
++
+     pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {
+         self.entries.get(&(binding, position))
+     }
+diff --git a/src/types/literal_state.rs b/src/types/literal_state.rs
+index 1222a9371..054acb68a 100644
+--- a/src/types/literal_state.rs
++++ b/src/types/literal_state.rs
+@@ -1,6 +1,7 @@
+ use super::assumed_collections::AssumedCollections;
+ use super::collection_assumption::CollectionAssumption;
+ use super::copy::InferredCopies;
++use super::disputed_literals::DisputedLiterals;
+ use super::literal_defaults::LiteralDefaults;
+ use super::literal_parameters::LiteralParameters;
+ use super::ty::Type;
+@@ -15,6 +16,7 @@ pub(super) struct LiteralState {
+     inferred_copies: InferredCopies,
+     assumed_collections: AssumedCollections,
+     literal_parameters: LiteralParameters,
++    disputed: DisputedLiterals,
+ }
+ 
+ impl LiteralState {
+@@ -28,9 +30,19 @@ impl LiteralState {
+             inferred_copies,
+             assumed_collections: AssumedCollections::default(),
+             literal_parameters,
++            disputed: DisputedLiterals::default(),
+         }
+     }
+ 
++    pub(super) fn with_disputed(mut self, disputed: DisputedLiterals) -> Self {
++        self.disputed = disputed;
++        self
++    }
++
++    pub(super) fn disputed(&self) -> &DisputedLiterals {
++        &self.disputed
++    }
++
+     pub(super) fn literal_defaults(&self) -> &LiteralDefaults {
+         &self.literal_defaults
+     }
+diff --git a/src/types/mod.rs b/src/types/mod.rs
+index e1c421cb2..c2453c09c 100644
+--- a/src/types/mod.rs
++++ b/src/types/mod.rs
+@@ -145,6 +145,7 @@ mod let_bindings;
+ mod lifetime_ties;
+ mod link_sources;
+ mod literal_default;
++mod disputed_literals;
+ mod literal_defaults;
+ mod literal_fit;
+ mod literal_parameters;
+@@ -426,6 +427,7 @@ pub use held_view_borrow::{HeldViewBorrow, PassedReference};
+ pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
+ pub use lent_places::LentPlaces;
+ pub use lifetime_ties::LifetimeTies;
++pub use disputed_literals::DisputedLiterals;
+ pub use literal_defaults::LiteralDefaults;
+ pub use literal_primitives::LiteralPrimitives;
+ pub use main_result::MainResult;
+diff --git a/src/types/pinnable_variables.rs b/src/types/pinnable_variables.rs
+index 9c4cdd919..ce1d572e1 100644
+--- a/src/types/pinnable_variables.rs
++++ b/src/types/pinnable_variables.rs
+@@ -21,6 +21,16 @@ impl<'a> PinnableVariables<'a> {
+         pinnable
+     }
+ 
++    pub(super) fn nested(&self, members: &[(BindingId, &TypedExpr)]) -> FxHashSet<TypeVar> {
++        if std::env::var_os("KNAVE_PROTOTYPE_NESTED").is_none() {
++            return FxHashSet::default();
++        }
++        Self::parameter_types(members)
++            .iter()
++            .flat_map(|parameter| self.variables().free_in(&self.unifier.resolve(parameter)))
++            .collect()
++    }
++
+     fn parameter_vars(&self, members: &[(BindingId, &TypedExpr)]) -> FxHashSet<TypeVar> {
+         Self::parameter_types(members)
+             .iter()
+diff --git a/src/types/pinning.rs b/src/types/pinning.rs
+index 53f89e1fd..3bdec9874 100644
+--- a/src/types/pinning.rs
++++ b/src/types/pinning.rs
+@@ -21,7 +21,7 @@ impl InstantiationReport {
+         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
+         let mut sites = FxHashMap::default();
+         Self::collect_uses(typed, &targets, &graph.component_indexes(), &mut sites);
+-        let entries = Self::entries(targets, sites);
++        let entries = Self::sited_entries(targets, sites);
+         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
+         Self {
+             entries,
+@@ -29,6 +29,10 @@ impl InstantiationReport {
+         }
+     }
+ 
++    pub(super) fn entries(&self) -> impl Iterator<Item = (&BindingId, &FunctionUses)> {
++        self.entries.iter()
++    }
++
+     pub fn has_no_uses(&self, binding: BindingId) -> bool {
+         self.entries
+             .get(&binding)
+@@ -51,7 +55,7 @@ impl InstantiationReport {
+         (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
+     }
+ 
+-    fn entries(
++    fn sited_entries(
+         targets: FxHashMap<BindingId, InstantiationTarget>,
+         mut sites: FxHashMap<BindingId, Vec<UseSite>>,
+     ) -> BTreeMap<BindingId, FunctionUses> {
+@@ -95,6 +99,7 @@ impl InstantiationReport {
+                 enclosing,
+                 actual: actual.clone(),
+                 kind: UseKind::Value,
++                span: expr.span,
+             };
+             Self::record(binding, site, targets, groups, sites);
+             return;
+@@ -118,6 +123,7 @@ impl InstantiationReport {
+                     enclosing,
+                     actual: callee.ty.clone(),
+                     kind: UseKind::Call,
++                    span: callee.span,
+                 };
+                 Self::record(*binding, site, targets, groups, sites);
+             }
+diff --git a/src/types/traits/traits.rs b/src/types/traits/traits.rs
+index b6fe6c651..acb6edd34 100644
+--- a/src/types/traits/traits.rs
++++ b/src/types/traits/traits.rs
+@@ -151,6 +151,24 @@ impl TraitTable {
+             })
+     }
+ 
++    pub fn implemented_exactly_by(&self, types: &[Type]) -> Option<BindingId> {
++        let mut matching = self
++            .traits
++            .iter()
++            .filter_map(|(binding, rust_trait)| Some((binding, rust_trait.rows().get()?)))
++            .filter(|(_, rows)| {
++                rows.implementors().iter().len() == types.len()
++                    && types.iter().all(|ty| {
++                        rows.implementors()
++                            .iter()
++                            .any(|implementor| implementor.scheme.body == *ty)
++                    })
++            })
++            .map(|(binding, _)| *binding);
++        let found = matching.next()?;
++        matching.next().is_none().then_some(found)
++    }
++
+     pub fn with_paths(&self, paths: &[&str]) -> Vec<BindingId> {
+         let mut found: Vec<BindingId> = self
+             .traits

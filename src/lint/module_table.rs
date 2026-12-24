@@ -5,7 +5,6 @@ use super::module_findings::ModuleFindings;
 use super::note_forms::NoteForms;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
-use super::written_source::WrittenSource;
 use std::rc::Rc;
 
 use crate::core::{
@@ -39,11 +38,7 @@ impl<'p> ModuleTable<'p> {
         }
     }
 
-    pub fn target(
-        &self,
-        linted: &LintedModule,
-        written: WrittenSource,
-    ) -> Result<RuleTarget, Diagnostic> {
+    pub fn target(&self, linted: &LintedModule) -> Result<RuleTarget, Diagnostic> {
         let module = linted.module();
         let recorded = module.lint_facts.imports();
         let span = linted.span();
@@ -55,14 +50,12 @@ impl<'p> ModuleTable<'p> {
             .map(|definition| self.definition(definition, span))
             .collect();
         let imports = recorded.iter().map(|import| self.import(import)).collect();
-        let line_count = SpannedForms::number(written.line_count() as i128, span.start());
         let parts = vec![
             SpannedForms::list(definitions, span),
             SpannedForms::list(imports, span),
             SpannedForms::list(NoteForms::of(module, span), span),
             SpannedForms::list(self.test_only_exports(module, span), span),
-            SpannedForms::list(written.into_entries(), span),
-            line_count,
+            SpannedForms::number(self.line_count(module) as i128, span.start()),
         ];
         let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
         Ok(RuleTarget::for_module(
@@ -70,6 +63,10 @@ impl<'p> ModuleTable<'p> {
             module.path.as_str().into(),
             span,
         ))
+    }
+
+    fn line_count(&self, module: &CoreModule) -> usize {
+        self.sources.file(module.source).text().lines().count()
     }
 
     fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {

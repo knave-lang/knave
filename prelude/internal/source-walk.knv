@@ -1,0 +1,42 @@
+(use prelude/internal/table-entries entry-depth entry-form
+                                    from-next-list)
+
+(use code empty? first number-lt rest string
+          string-contains? symbol-name symbol?)
+
+(export fold-code-forms word-among?)
+
+(def fold-code-forms
+  (fn (entries state visit)
+    (local remaining (from-next-list entries))
+    (if (empty? remaining)
+      state
+      (do
+        (local entry (first remaining))
+        (local word (head-word (entry-form entry)))
+        (if (word-among? unread-words word)
+          (recur (after-parts (entry-depth entry) (rest remaining))
+                 state visit)
+          (recur (rest remaining) (visit state word entry) visit))))))
+
+(def after-parts
+  (fn (depth entries)
+    (if (empty? entries)
+      entries
+      (if (number-lt depth (entry-depth (first entries)))
+        (recur depth (rest entries))
+        entries))))
+
+(def head-word
+  (fn (form)
+    (if (empty? form)
+      ""
+      (if (symbol? (first form))
+        (symbol-name (first form))
+        ""))))
+
+(def unread-words " quote comment ")
+
+(def word-among?
+  (fn (words word)
+    (string-contains? words (string " " word " "))))

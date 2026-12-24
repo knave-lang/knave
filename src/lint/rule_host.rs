@@ -62,9 +62,9 @@ impl<'h> RuleHost<'h> {
         let span = call.span;
         let budget = StepBudget::full();
         budget.set_limit(call.step_limit);
-        let check = self.global_value(call.entry, span)?;
+        let check = self.entry_value(call.entry, span)?;
         Interpreter::new(self, span, budget)
-            .call(&check, vec![Value::Form(call.rule), call.table], span)
+            .call(&check, call.arguments, span)
             .map(|_| ())
     }
 

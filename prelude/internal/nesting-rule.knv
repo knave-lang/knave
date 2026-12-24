@@ -1,60 +1,39 @@
-(use prelude/internal/source-entries code-entries decision?
-                                     entry-depth entry-form
-                                     next-entries)
+(use prelude/internal/table-entries entry-depth entry-form)
 
-(use code empty? first len list number-lt prepend rest
-          string symbol-name value-eq warn)
+(use code empty? first len number-lt prepend rest string
+          symbol-name value-eq warn)
 
-(export warn-deep-decisions)
+(export decision-words depths-around depths-inside
+        warn-deep-decision)
 
-(def nesting-limit 3)
-
-(def warn-deep-decisions
-  (fn (entries)
-    (warn-inside (code-entries entries) (list))))
-
-(def warn-inside
-  (fn (entries open-depths)
-    (if (empty? entries)
-      (do)
-      (recur (next-entries entries)
-             (depths-after (first entries)
-                           (depths-around (entry-depth (first entries))
-                                          open-depths))))))
-
-(def depths-after
-  (fn (entry around)
-    (if (decision? (entry-form entry))
-      (do
-        (warn-if-too-deep (entry-form entry) around)
-        (depths-with (entry-depth entry) around))
-      around)))
+(def decision-words
+  " if when unless cond match let-match let-try ")
 
 (def depths-around
-  (fn (depth open-depths)
+  (fn (entry open-depths)
     (if (empty? open-depths)
       open-depths
-      (if (number-lt (first open-depths) depth)
+      (if (number-lt (first open-depths) (entry-depth entry))
         open-depths
-        (recur depth (rest open-depths))))))
+        (recur entry (rest open-depths))))))
 
-(def depths-with
-  (fn (depth around)
-    (if (number-lt nesting-limit (len around))
-      around
-      (prepend depth around))))
+(def depths-inside
+  (fn (limit entry outer-depths)
+    (if (number-lt limit (len outer-depths))
+      outer-depths
+      (prepend (entry-depth entry) outer-depths))))
 
-(def warn-if-too-deep
-  (fn (form around)
-    (if (value-eq (len around) nesting-limit)
-      (warn-too-deep (first form))
+(def warn-deep-decision
+  (fn (limit entry outer-depths)
+    (if (value-eq (len outer-depths) limit)
+      (warn-too-deep limit (first (entry-form entry)))
       (do))))
 
 (def warn-too-deep
-  (fn (head)
+  (fn (limit head)
     (warn (string "`"
                   (symbol-name head)
-                  "` sits inside " nesting-limit
+                  "` sits inside " limit
                   " other decision forms")
       head
       "move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`"

@@ -4,18 +4,19 @@ use super::linted_module::LintedModule;
 use super::linted_modules::LintedModules;
 use super::module_findings::ModuleFindings;
 use super::module_table::ModuleTable;
-use super::problems::LintProblems;
 use super::read_back_definition::ReadBackDefinition;
 use super::rule_failure::RuleFailure;
 use super::rule_host::{ProgramFacts, RuleHost};
 use super::rule_program::RuleProgram;
 use super::rule_target::RuleTarget;
+use super::target_checker::TargetChecker;
 use super::test_only_exports::TestOnlyExports;
-use super::written_source::WrittenSource;
+use super::written_forms::WrittenForms;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::expand::{Program, RuleEntry};
-use crate::interpret::{ListNesting, StepBudget, Warnings};
+use crate::expand::Program;
+use crate::interpret::{ListNesting, StepBudget, Value};
+use crate::reader::Form;
 use crate::source::{SourceMap, Span};
 
 pub struct Linter<'p> {
@@ -71,16 +72,13 @@ impl<'p> Linter<'p> {
         };
         let table = ModuleTable::new(self.program, self.sources, findings);
         for linted in modules {
-            let written = self
-                .written_source(&mut host, &linted)
+            let mut checker = TargetChecker::new(&mut host, linted.span(), self.step_limit)
                 .map_err(|failure| rules.failure(failure, self.sources))?;
-            let target = table
-                .target(&linted, written)
-                .map_err(|failure| RuleFailure::of(failure, self.sources))?;
+            let target = self.module_target(&table, &linted, &checker)?;
             for definition in linted.into_definitions() {
-                self.check_definition(rules, &mut host, definition)?;
+                self.check(rules, &mut checker, &self.definition_target(definition)?)?;
             }
-            self.check_target(rules, &mut host, target)?;
+            self.check(rules, &mut checker, &target)?;
         }
         Ok(host.into_warnings())
     }
@@ -115,63 +113,47 @@ impl<'p> Linter<'p> {
         }
     }
 
-    fn written_source(
+    fn module_target(
         &self,
-        host: &mut RuleHost<'_>,
+        table: &ModuleTable<'_>,
         linted: &LintedModule<'_>,
-    ) -> Result<WrittenSource, Diagnostic> {
-        let readers = host.listed_names(RuleEntry::SourceRules, linted.span())?;
-        if readers.is_empty() {
-            return Ok(WrittenSource::default());
-        }
-        Ok(WrittenSource::of(linted.module(), self.sources))
+        checker: &TargetChecker<'_, '_>,
+    ) -> Result<RuleTarget, RuleFailure> {
+        let source = checker
+            .reads_source()
+            .then(|| self.source_table(linted))
+            .transpose()?;
+        let target = table
+            .target(linted)
+            .map_err(|failure| RuleFailure::of(failure, self.sources))?;
+        Ok(target.with_source(source))
     }
 
-    fn check_definition(
-        &self,
-        rules: &RuleProgram,
-        host: &mut RuleHost<'_>,
-        definition: ReadBackDefinition,
-    ) -> Result<(), RuleFailure> {
+    fn source_table(&self, linted: &LintedModule<'_>) -> Result<Value, RuleFailure> {
+        let entries = WrittenForms::entries_of(linted.module(), self.sources);
+        self.table(entries, linted.span())
+    }
+
+    fn definition_target(&self, definition: ReadBackDefinition) -> Result<RuleTarget, RuleFailure> {
         let span = definition.form.span();
-        let table = ListNesting::form_list(definition.table.into_entries(), span)
-            .map_err(|deep| RuleFailure::of(deep.at(span), self.sources))?;
-        let target = RuleTarget::for_definition(table, definition.name, span);
-        self.check_target(rules, host, target)
+        let table = self.table(definition.table.into_entries(), span)?;
+        Ok(RuleTarget::for_definition(table, definition.name, span))
     }
 
-    fn check_target(
-        &self,
-        rules: &RuleProgram,
-        host: &mut RuleHost<'_>,
-        target: RuleTarget,
-    ) -> Result<(), RuleFailure> {
-        let skipped = self
-            .skipped_rules(rules, host, &target)
-            .map_err(|failure| rules.failure(failure, self.sources))?;
-        if !skipped.is_empty() {
-            let warning = LintProblems::rule_skipped(&skipped, target.name(), target.span());
-            host.report_warning(warning);
-        }
-        Ok(())
+    fn table(&self, entries: Vec<Form>, span: Span) -> Result<Value, RuleFailure> {
+        ListNesting::form_list(entries, span)
+            .map_err(|deep| RuleFailure::of(deep.at(span), self.sources))
     }
 
-    fn skipped_rules(
+    fn check(
         &self,
         rules: &RuleProgram,
-        host: &mut RuleHost<'_>,
+        checker: &mut TargetChecker<'_, '_>,
         target: &RuleTarget,
-    ) -> Result<Vec<String>, Diagnostic> {
-        let mut skipped = Vec::new();
-        for rule in host.listed_names(RuleEntry::Names, target.span())? {
-            let call = target.call(rule.clone(), rules.entries(), self.step_limit);
-            match host.check_rule(call) {
-                Ok(()) => {}
-                Err(failure) if RuleHost::passed_budget(&failure) => skipped.push(rule.to_string()),
-                Err(failure) => return Err(failure),
-            }
-        }
-        Ok(skipped)
+    ) -> Result<(), RuleFailure> {
+        checker
+            .check(target)
+            .map_err(|failure| rules.failure(failure, self.sources))
     }
 }
 
@@ -367,6 +349,17 @@ mod tests {
             titles[1].ends_with("not checked in `fixture`"),
             "{titles:?}"
         );
+    }
+
+    #[test]
+    fn the_source_rules_past_their_budget_are_each_named() {
+        let source = ExpandedSource::expand("(defn main ())");
+        let titles = source.warning_titles_within(LinterFixture::TINY_STEP_LIMIT);
+        assert!(
+            titles[1].contains("`nesting-depth`, `function-arguments`, `function-lines`"),
+            "{titles:?}"
+        );
+        assert!(!titles[0].contains("`nesting-depth`"), "{titles:?}");
     }
 
     #[test]

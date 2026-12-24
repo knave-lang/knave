@@ -15,5 +15,8 @@
 (def check-rule
   (fn (rule table) (total table)))
 
-(export check-module check-rule kept-definition? rule-names
-        source-rule-names test-functions)
+(def check-source (fn (entries) entries))
+
+(export check-module check-rule check-source
+        kept-definition? rule-names source-rule-names
+        test-functions)

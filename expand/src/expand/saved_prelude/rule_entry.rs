@@ -2,6 +2,7 @@
 pub enum RuleEntry {
     Check,
     CheckModule,
+    CheckSource,
     Kept,
     Names,
     SourceRules,
@@ -9,9 +10,10 @@ pub enum RuleEntry {
 }
 
 impl RuleEntry {
-    pub(super) const ALL: [Self; 6] = [
+    pub(super) const ALL: [Self; 7] = [
         Self::Check,
         Self::CheckModule,
+        Self::CheckSource,
         Self::Kept,
         Self::Names,
         Self::SourceRules,
@@ -22,6 +24,7 @@ impl RuleEntry {
         match self {
             Self::Check => "check-rule",
             Self::CheckModule => "check-module",
+            Self::CheckSource => "check-source",
             Self::Kept => "kept-definition?",
             Self::Names => "rule-names",
             Self::SourceRules => "source-rule-names",

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_calls_of_a_method_of_a_later_implementation.knv
+---
+1
+0

@@ -7,7 +7,7 @@ pub(super) struct Demand {
     head: Head,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Settling {
     Settled,
     Linked,
@@ -68,28 +68,8 @@ impl Demand {
 
     pub(super) fn combined(self, other: Self) -> Self {
         Self {
-            settling: self.settling.stricter(other.settling),
+            settling: self.settling.max(other.settling),
             head: self.head.max(other.head),
-        }
-    }
-}
-
-impl Settling {
-    fn stricter(self, other: Self) -> Self {
-        if other.strictness() > self.strictness() {
-            other
-        } else {
-            self
-        }
-    }
-
-    fn strictness(self) -> usize {
-        match self {
-            Self::Settled => 0,
-            Self::Linked => 1,
-            Self::Waits(_) => 2,
-            Self::Open => 3,
-            Self::Read => 4,
         }
     }
 }

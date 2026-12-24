@@ -132,6 +132,17 @@
                               (new cell (held 1.5) (weight 1))))))
   (println (descend 2)))
 
+(type left-of
+  (where (a b) (fn ((both a b)) a)))
+
+(defn left-of (pair)
+  (match pair ((both left _) left)))
+
+(defn two-parameters ()
+  (let (pair (fill-both))
+    (println (take (:right pair))
+             (take (left-of pair)))))
+
 (defn unsettled ()
   (println (+ 1.5 (:held (fill))))
   (println (:weight (the (cell float) (fill))))
@@ -143,6 +154,7 @@
   (borrowed)
   (settled)
   (beside-a-struct)
+  (two-parameters)
   (unsettled)
   (println (ok? (total-of-attempt))
            (ok? (total-of-try))))

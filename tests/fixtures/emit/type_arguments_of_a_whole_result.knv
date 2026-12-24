@@ -88,7 +88,14 @@
 
 (defn identity (x) x)
 
+(defn read-after-an-operator ()
+  (let (n (build)
+        m (+ n n))
+    (println (scale m 2.0))
+    (println (take n))))
+
 (defn main ()
+  (read-after-an-operator)
   (println (total (ref (build))))
   (println (length (ref (the string (build)))))
   (println (year-of (ref (build))))

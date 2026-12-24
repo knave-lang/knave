@@ -8,6 +8,8 @@ mod body;
 mod body_fixture;
 mod borrowing;
 mod capabilities;
+#[cfg(test)]
+mod closure_fixture;
 mod closure_literal;
 #[cfg(test)]
 pub(in crate::types) mod collection_fixtures;
@@ -41,6 +43,8 @@ mod map_key_rules;
 mod map_lookup;
 mod map_update;
 mod map_write;
+#[cfg(test)]
+mod match_fixture;
 mod matched_text;
 mod open_query_types;
 mod open_set_at;
@@ -48,6 +52,7 @@ mod pair_part_read;
 mod passed_argument;
 mod passed_query;
 mod pattern_match;
+mod place_write;
 mod propagation;
 mod recurrence;
 mod sequence;
@@ -76,12 +81,12 @@ pub(super) use capabilities::{
     AnnotationLowering, ArgumentListTyping, ArgumentPassings, ArgumentTyping, AssociationTyping,
     Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews, BoxCoercion, BoxedTypes,
     CalleeFunctions, CalleeParameterFacts, CalleePassings, ChangedArguments, ChildTyping,
-    ClosureArguments, ClosureResultViewing, CollectionAssumptions, CollectionItemLookups,
-    CollectionItems, CollectionIterationTyping, CollectionLookups, CopiedOptionTyping,
-    CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, DeclaredFieldReads,
-    DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows, ExpectedChildTyping,
-    FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources, FunctionFrames,
-    FunctionValueWrappers, FunctionValues, GlobalReferences, GuidedChildTyping,
+    ClosureArguments, ClosureResultViewing, CollectionAssumptions, CollectionCallTyping,
+    CollectionItemLookups, CollectionItems, CollectionIterationTyping, CollectionLookups,
+    CopiedOptionTyping, CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues,
+    DeclaredFieldReads, DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows,
+    ExpectedChildTyping, FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources,
+    FunctionFrames, FunctionValueWrappers, FunctionValues, GlobalReferences,
     IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
     LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
     LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeys, MapLookupTyping,
@@ -103,16 +108,13 @@ pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use copied_items::CopiedItems;
-pub(super) use copied_option::CopiedOption;
 pub(super) use dereference::Dereference;
 pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
 pub(super) use field_access::FieldAccess;
-pub(super) use function_value_wrapping::FunctionValueWrapping;
 pub(super) use if_operands::IfOperands;
 pub(super) use inline_rust::InlineRust;
-pub(super) use iterated_argument::IteratedArgument;
 pub(super) use key_borrow_check::KeyBorrowCheck;
 pub(super) use labeled_variant_construction::LabeledVariantConstruction;
 pub(super) use literal_value::LiteralValue;

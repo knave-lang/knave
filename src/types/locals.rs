@@ -26,30 +26,4 @@ impl Locals {
     pub(super) fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
         self.variant_arms.get(&binding).copied()
     }
-
-    pub(super) fn clear(&mut self) {
-        self.types.clear();
-        self.variant_arms.clear();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Locals;
-    use crate::core::BindingId;
-    use crate::types::variant_arm_reference::VariantArmReference;
-
-    #[test]
-    fn a_cleared_local_is_no_longer_a_variant_arm() {
-        let matched = BindingId::from_index(0);
-        let mut locals = Locals::default();
-        let reference = VariantArmReference {
-            outer: None,
-            variant: BindingId::from_index(1),
-        };
-        locals.mark_variant_arm(matched, reference);
-        assert!(locals.variant_arm(matched).is_some());
-        locals.clear();
-        assert!(locals.variant_arm(matched).is_none());
-    }
 }

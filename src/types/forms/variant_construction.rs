@@ -256,6 +256,14 @@ mod tests {
     }
 
     impl ExpectedChildTyping for VariantFixture {
+        fn type_child_guided_by(
+            &mut self,
+            _child: &Expr,
+            _expectation: &Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            unreachable!("a variant fits each payload")
+        }
+
         fn type_child_against(
             &mut self,
             _child: &Expr,

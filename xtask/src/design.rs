@@ -2,6 +2,7 @@ mod defining_modules;
 mod module_address;
 mod module_graph;
 mod module_names;
+mod session_names;
 mod signatures;
 mod type_shapes;
 mod use_bindings;
@@ -11,6 +12,7 @@ use std::path::Path;
 
 use module_address::Stage;
 use module_graph::ModuleGraph;
+use session_names::SessionNames;
 use signatures::Signatures;
 use type_shapes::TypeShapes;
 
@@ -32,6 +34,7 @@ impl DesignRules {
     const MAXIMUM_FREE_FUNCTIONS: usize = 0;
     const MAXIMUM_CYCLE_LINKS_PER_MODULE: usize = 0;
     const MAXIMUM_LATER_STAGE_DEPENDENCIES_PER_MODULE: usize = 0;
+    const MAXIMUM_SESSION_NAMES_PER_FILE: usize = 0;
     const STAGE_ORDER: [Stage; 8] = [
         Stage::new("expand/src", "reader"),
         Stage::new("expand/src", "expand"),
@@ -113,8 +116,18 @@ impl DesignRules {
         ),
         advice: Self::EXTRACT_AN_OBJECT,
     };
+    const SESSION_NAMES: Limit = Limit {
+        name: "session_names_per_file",
+        maximum: Self::MAXIMUM_SESSION_NAMES_PER_FILE,
+        subjects: "files",
+        unit: Unit::new(
+            "use of the name `TypingSession`",
+            "uses of the name `TypingSession`",
+        ),
+        advice: "Take the context as a type parameter bounded by the capabilities that the code needs.",
+    };
 
-    fn measured(sources: &[ParsedSource]) -> [Measurement; 9] {
+    fn measured(sources: &[ParsedSource]) -> [Measurement; 10] {
         let [methods, non_private_methods, fields, inherent_impl_files] =
             TypeShapes::measure(sources).into_counts();
         let [arguments, bool_parameters, free_functions] =
@@ -156,6 +169,10 @@ impl DesignRules {
             Measurement {
                 limit: Self::LATER_STAGE_DEPENDENCIES,
                 counts: graph.later_stage_dependencies(&Self::STAGE_ORDER),
+            },
+            Measurement {
+                limit: Self::SESSION_NAMES,
+                counts: SessionNames::measure(sources),
             },
         ]
     }

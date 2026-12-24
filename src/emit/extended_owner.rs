@@ -1,7 +1,7 @@
 use super::called_templates::CalledTemplates;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
-use crate::types::{Borrow, RustType, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{RustType, TypedExpr, TypedExprKind, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub struct ExtendedOwner<'r, 'p> {
@@ -33,10 +33,8 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
 
     fn builds_a_pair(self, step: PathStep<'_>) -> bool {
         let templates = CalledTemplates::new(self.rules.program(), self.rules.plan());
-        step.passed_argument().is_some_and(|(call, position)| {
-            call.arguments[position].borrow == Borrow::None
-                && (templates.of(call.callee))
-                    .is_some_and(|template| *template.template == *RustType::PAIR_TEMPLATE)
-        })
+        (step.passed_argument())
+            .and_then(|(call, _)| templates.of(call.callee))
+            .is_some_and(|template| *template.template == *RustType::PAIR_TEMPLATE)
     }
 }

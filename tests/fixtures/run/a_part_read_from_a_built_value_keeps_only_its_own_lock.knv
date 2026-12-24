@@ -29,6 +29,10 @@
   :guard a
   :name b)
 
+(defstruct titled
+  :guard (ref guard)
+  :title string)
+
 (defenum (tree a b)
   (leaf a)
   (node a b))
@@ -85,4 +89,8 @@
     (loop (x (do
                (local p (pair (peek (lock-it c)) "n"))
                (second p)))
-      (println "block in a loop" x (free? c)))))
+      (println "block in a loop" x (free? c)))
+    (let-match ((pair x n) (pair (:title (->titled :guard (peek (lock-it c))
+                                                   :title (str "t")))
+                                 1))
+      (println "lent field" x n (free? c)))))

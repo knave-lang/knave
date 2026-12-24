@@ -25,10 +25,8 @@ struct HeldCarriage {
 
 impl HeldCarriage {
     fn add(&mut self, local: BindingId, carried: CarriedType) {
-        if !carried.is_free() {
-            let known = self.by_local.remove(&local).unwrap_or(CarriedType::Free);
-            self.by_local.insert(local, known.merged(carried));
-        }
+        let known = self.by_local.remove(&local).unwrap_or(CarriedType::Free);
+        self.by_local.insert(local, known.merged(carried));
     }
 }
 

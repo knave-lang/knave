@@ -110,7 +110,6 @@ impl<'p> CalledSignature<'p> {
     pub fn may_store(&self, position: usize, carried: &CarriedType, other: usize) -> bool {
         let sources = self.sources_of(position, carried);
         let place = &self.parameters[other];
-        let hidden = HiddenLifetimes::new(self.program);
         sources.are_mentioned_by(place)
             || match &self.callee {
                 CalleeKind::Template => {
@@ -120,7 +119,6 @@ impl<'p> CalledSignature<'p> {
                     sources.carries(Lifetime::Elided)
                         && sharing.contains(&position)
                         && sharing.contains(&other)
-                        && hidden.are_in(place)
                 }
                 CalleeKind::Function(SignatureTies::Elided) => false,
             }
@@ -294,8 +292,8 @@ mod tests {
 
     #[test]
     fn a_shared_borrow_of_a_plain_struct_stores_no_other_argument() {
-        let written = "(where ('a 'b) (fn ((ref 'a label) (ref 'b str)) (ref 'b str)))";
-        assert_eq!(SignatureFixture::untied_by_template(written), [0]);
+        let written = "(where ('a) (fn ((ref label) (ref 'a str)) unit))";
+        assert_eq!(SignatureFixture::untied_by_template(written), [0, 1]);
         let iterating =
             "(where ('a 'b) (fn ((ref 'a label) (ref 'b str)) (iterator (ref 'b str))))";
         assert!(SignatureFixture::untied_by_template(iterating).is_empty());
@@ -349,7 +347,8 @@ mod tests {
     #[test]
     fn two_function_arguments_may_link_through_a_third_type() {
         let written = "(where (a b c) (fn (a (fn (c) b) (fn (a) c)) b))";
-        assert!(!SignatureFixture::untied_by_template(written).contains(&0));
+        let borrow = CarriedType::Free.borrowed();
+        assert!(!SignatureFixture::carried_by_template(written, &borrow).is_free());
     }
 
     #[test]
@@ -412,5 +411,22 @@ mod tests {
     fn a_function_that_hides_one_argument_in_its_result_unties_the_rest() {
         let source = "(defn called (x y) (println x) (->label :text y))";
         assert_eq!(SignatureFixture::untied(source), [0]);
+    }
+
+    #[test]
+    fn an_argument_that_holds_no_borrow_is_stored_nowhere() {
+        let written = "(fn ((mut label) int) unit)";
+        assert!(SignatureFixture::untied_by_template(written).contains(&1));
+    }
+
+    #[test]
+    fn a_function_stores_nothing_in_a_place_apart_from_its_result() {
+        let fixture = SignatureFixture::new(
+            "(defn called (kept text) (println (:text kept)) (subs text 0 1))",
+        );
+        let signature =
+            CalledSignature::of_definition(fixture.typed.program(), fixture.definition("called"))
+                .expect("the definition is a function");
+        assert!(!signature.may_store(1, &CarriedType::Whole, 0));
     }
 }

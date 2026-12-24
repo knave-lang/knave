@@ -155,6 +155,8 @@ mod tests {
             &[
                 "(local v (vec)) (push! v g) v",
                 "(local r (pair (peek (ref other)) 1)) (local h (pair g 2)) (set! r h) r",
+                "(local v (vec)) (push! v g) (local w v) w",
+                "(local v (vec)) (local f (fn () (push! v g))) (f) v",
                 "(local v (vec)) (local w (vec g)) (for-each (iter w) (fn (y) (push! v (deref y)))) v",
                 "(local v (vec)) (if flag (push! v g) (do)) v",
                 "(local v (vec)) (local f (fn (h) (push! v h))) (f g) v",
@@ -188,6 +190,8 @@ mod tests {
                 "(local v (vec)) (println (size (tap! v g)) (len v)) \"s\"",
                 "(for-each (iter (vec 1 2)) (fn (y) (println y (size g)))) \"s\"",
                 "(loop (h g i 0) (if (< i 2) (recur g (+ i 1)) \"s\"))",
+                "(println (size g)) (local v (vec)) (println (size (tap! v (peek (ref other))))) v",
+                "(local f (fn (h) (pair (size h) 1))) (let-match ((pair n _) (f g)) n)",
             ],
             false,
         );

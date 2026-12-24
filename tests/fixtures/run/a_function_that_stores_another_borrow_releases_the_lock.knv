@@ -30,6 +30,16 @@
   (push! log g)
   (len log))
 
+(type put-text!
+  (where ('a 'b)
+    (fn ((mut (vec (ref 'b str)))
+         (pair (ref 'a guard) (ref 'b str)))
+      (ref 'b str))))
+
+(defn put-text! (log p)
+  (push! log (second p))
+  (second p))
+
 (defn main ()
   (let (c (new-cell)
         s (str "text")
@@ -48,6 +58,9 @@
       (println "loop" x (free? c)))
     ((fn (x) (println "closure" x (free? c)))
      (note! (lock-it c) log (as-str s)))
+    (loop (x (put-text! log
+                        (pair (peek (lock-it c)) (as-str s))))
+      (println "part" x (free? c)))
     (println (len log))
     (let (n (keep! (lock-it c) locks))
       (println "stored" n (free? c) (len locks)))))

@@ -67,13 +67,11 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
                 || owner.ty.is_reference()
                 || self.rules.held_borrows().drop_may_read(&owner.ty));
         let field = self.fields().read(owner, label, carried)?;
-        Some(
-            if lends_the_whole_owner || lends_the_field && !field.is_free() {
-                field.borrowed()
-            } else {
-                field
-            },
-        )
+        Some(if lends_the_whole_owner {
+            field.borrowed()
+        } else {
+            field
+        })
     }
 
     fn call(
@@ -94,7 +92,6 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
     pub fn passed(borrow: Borrow, carried: CarriedType) -> CarriedType {
         match borrow {
             Borrow::Shared | Borrow::Mutable => carried.borrowed(),
-            Borrow::Deref(_) | Borrow::Collapse(_) if !carried.is_free() => CarriedType::Whole,
             _ => carried,
         }
     }

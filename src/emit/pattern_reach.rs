@@ -11,11 +11,11 @@ impl<'p> PatternReach<'p> {
         Self { program }
     }
 
-    pub fn binders<'b>(
+    pub fn binders(
         self,
-        pattern: &'b TypedPattern,
+        pattern: &TypedPattern,
         carried: CarriedType,
-    ) -> Vec<(&'b TypedBinder, CarriedType)> {
+    ) -> Vec<(&TypedBinder, CarriedType)> {
         match (&pattern.kind, &carried) {
             (_, CarriedType::Free) => Vec::new(),
             (TypedPatternKind::Bind(binder), _) => vec![(binder, carried)],

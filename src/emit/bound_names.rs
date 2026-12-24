@@ -30,7 +30,6 @@ impl BoundNames<'_, '_> {
             Self::AlwaysUsed => false,
             Self::InBlock(binder, reach) => {
                 reach.follow(vec![(binder.binding, carried)]).stays_inside()
-                    || Self::ends_its_borrow(rules, binder)
             }
             Self::Local(binder) | Self::Parameter(binder) => Self::ends_its_borrow(rules, binder),
             Self::Pattern(pattern) => PatternReach::new(rules.program())

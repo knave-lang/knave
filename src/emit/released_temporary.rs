@@ -197,6 +197,36 @@ mod tests {
               (local x (match (some (peek (make-file))) ((some f) (push! v f) \"s\") (none \"t\")))
               (len v))
             (defn put! (kept item) (push! kept item) item)
+            (defstruct named :file file :name string)
+            (defstruct marked :file (ref file) :name string)
+            (impl destructor marked (drop (self) (println (free (:file self)))))
+            (defstruct noted :file (ref file) :name string)
+            (defn field-of-a-temporary ()
+              (local x (text-of (:name (->named :file (make-file) :name (make-text))))) (len x))
+            (defn field-beside-a-read-by-a-destructor ()
+              (local x (text-of (:name (->marked :file (peek (make-file)) :name (make-text))))) (len x))
+            (defn field-of-a-borrowed-owner ()
+              (local x (text-of (:name (same (ref (->noted :file (peek (make-file)) :name (make-text)))))))
+              (len x))
+            (defn copied-out-of-a-borrow ()
+              (local x (deref (same (ref (->opened :file (peek (make-file))))))) (free (:file x)))
+            (defn plain-result-of-a-closure ()
+              (local f (fn (g) (free g)))
+              (local x (pair (f (peek (make-file))) \"s\")) (len (second x)))
+            (defn stored-outside-and-never-read ()
+              (local v (vec))
+              (local x (do (local g (peek (make-file))) (println (free (put! v g))) 1))
+              x)
+            (defn field-in-a-variant ()
+              (local x (some (:name (->named :file (make-file) :name (make-text))))) (some? x))
+            (defn field-in-a-pair ()
+              (local x (pair (:name (->named :file (make-file) :name (make-text))) 1)) (second x))
+            (def shown (rust \"std::convert::identity({0})\"
+              (where ('a) (fn ((ref 'a string)) (ref 'a string)))))
+            (defn field-in-a-template ()
+              (local x (shown (:name (->named :file (make-file) :name (make-text))))) (len x))
+            (defn field-in-a-call ()
+              (local x (text-of (:name (->named :file (make-file) :name (make-text))))) (len x))
             (defstruct opened :file (ref file))
             (def fill! (rust \"{{ {0}.file = {1}; {1} }}\"
               (where ('a) (fn ((mut opened) (ref 'a file)) (ref 'a file)))))
@@ -521,5 +551,54 @@ mod tests {
         let fixture = ReleaseFixture::new();
         let names = BoundNames::Parameter(fixture.used_binder());
         assert!(!fixture.releases_value("dropping-constant", "(->loud :size 1)", names));
+    }
+
+    #[test]
+    fn a_borrowed_field_keeps_what_its_owner_still_reads() {
+        let fixture = ReleaseFixture::new();
+        let owner = "(->named :file (make-file) :name (make-text))";
+        assert!(!fixture.releases("field-of-a-temporary", owner));
+        for function in [
+            "field-beside-a-read-by-a-destructor",
+            "field-of-a-borrowed-owner",
+        ] {
+            assert!(
+                !fixture.releases(function, ReleaseFixture::TEMPORARY),
+                "{function}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_copied_out_of_a_borrow_releases_the_borrowed_place() {
+        let fixture = ReleaseFixture::new();
+        let place = "(->opened :file (peek (make-file)))";
+        assert!(fixture.releases("copied-out-of-a-borrow", place));
+    }
+
+    #[test]
+    fn a_plain_result_of_an_unknown_call_releases_the_temporary() {
+        let fixture = ReleaseFixture::new();
+        assert!(fixture.releases("plain-result-of-a-closure", ReleaseFixture::TEMPORARY));
+    }
+
+    #[test]
+    fn a_block_that_stores_the_borrow_in_an_unread_name_releases_the_temporary() {
+        let fixture = ReleaseFixture::new();
+        assert!(fixture.releases("stored-outside-and-never-read", ReleaseFixture::TEMPORARY));
+    }
+
+    #[test]
+    fn an_owner_that_rust_extends_stays_in_place_for_a_parameter() {
+        let fixture = ReleaseFixture::new();
+        let owner = "(->named :file (make-file) :name (make-text))";
+        let releases = |function: &str| {
+            let names = BoundNames::Parameter(fixture.used_binder());
+            fixture.releases_value(function, owner, names)
+        };
+        assert!(releases("field-in-a-variant"));
+        assert!(releases("field-in-a-pair"));
+        assert!(!releases("field-in-a-call"));
+        assert!(!releases("field-in-a-template"));
     }
 }

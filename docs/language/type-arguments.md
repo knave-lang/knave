@@ -1,0 +1,19 @@
+# Type arguments
+
+## When a call writes its type argument
+
+- A call of a function whose type parameter appears only in the result, as in `(type port (where ((a number)) (fn () a)))`, emits its type argument where Rust cannot infer it.
+
+  `(+ (port) (the u8 5))` emits `port::<u8>() + 5_u8`, because Rust picks an operator from the types of both operands.
+
+- A call that Rust can settle writes no type argument, so `(take (port))` emits `take(port())`.
+- A `let` that Rust settles from a later use writes none, so `(let (n (port)) (take n))` emits `let n = port();`.
+- A type parameter that an argument fixes is written as `_`, as in `convert_to::<_, f64>(3_i64)`.
+- Each of these places writes the type argument:
+
+  - an operand of an operator or a comparison
+  - a match scrutinee
+  - an argument of a `rust` template whose text does not show where the type goes
+
+- A borrow that Rust coerces, as from `(vec float)` to `(ref (slice float))`, needs the type before the coercion, so `(total (keep (build)))` emits `total(&keep(build::<Vec<f64>>()))`.
+- When the compiler cannot show that Rust settles the type, it writes the type argument.

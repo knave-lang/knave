@@ -1,0 +1,55 @@
+name: Agent job slot watch
+run-name: Agent job slot watch after slot ${{ inputs.last-slot }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      last-slot:
+        description: The slot whose job joins its group after this run starts
+        required: true
+        type: string
+      other-slots:
+        description: Every other slot, as a JSON array
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  closed-gate:
+    uses: ./.github/workflows/agent-job-gate.yml
+    concurrency:
+      group: agent-job-closed-gate-${{ github.run_id }}
+
+  other-slots:
+    strategy:
+      matrix:
+        slot: ${{ fromJSON(inputs.other-slots) }}
+    uses: ./.github/workflows/agent-job-free-slot.yml
+    concurrency:
+      group: agent-job-slot-${{ matrix.slot }}
+      queue: max
+
+  last-job:
+    name: wait until the last job joins its slot
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_SLOT: ${{ inputs.last-slot }}
+          SECONDS_BETWEEN_READS: 2
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/agent-jobs/slots.sh?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/slots.sh"
+          bash "$RUNNER_TEMP/slots.sh" await-last-job
+
+  last-slot:
+    needs: last-job
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/agent-job-free-slot.yml
+    concurrency:
+      group: agent-job-slot-${{ inputs.last-slot }}
+      queue: max

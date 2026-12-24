@@ -4,9 +4,13 @@ set -euo pipefail
 main() {
   case "$*" in
     "${REFUSED_CALL:-no call}"*) refuse "$@" ;;
+    *"/actions/runs/${WATCH_RUN:-no run}/jobs?"*) record read watch && answer <(next_watch_jobs) "$@" ;;
     *"/jobs?per_page=100"*) answer "$JOBS" "$@" ;;
     *"/issues "*) answer "$ISSUES" "$@" ;;
     *"/actions/runs/"*) next_status ;;
+    *"/workflows/agent-job-slot-watch.yml/runs?"*) answer "$WATCHES" "$@" ;;
+    *"/concurrency_groups?"*) record read groups && list_groups "$@" ;;
+    *"/agent-job-slot-watch.yml/dispatches "*) record "$@" && echo "$WATCH_RUN" ;;
     "run list --workflow macos.yml --commit "*) recorded "$RUNS/macos/$6.json" ;;
     "run list --workflow CI --event push --commit "*) recorded "$RUNS/ci/$8.json" ;;
     "run list"*) refuse "$@" ;;
@@ -39,8 +43,24 @@ commit_of_path() {
 
 next_status() {
   record read status
-  head -n 1 "$STATUSES"
-  sed -i 1d "$STATUSES"
+  next_line "$STATUSES"
+}
+
+list_groups() {
+  if [[ -s ${GROUP_REFUSALS:-} ]]; then
+    next_line "$GROUP_REFUSALS" > /dev/null
+    refuse "$@"
+  fi
+  answer "$ACTIVE_GROUPS" "$@"
+}
+
+next_watch_jobs() {
+  jq --argjson started "$(next_line "$WATCH_STARTS")" 'if $started then . else .jobs = [] end' "$WATCH_JOBS"
+}
+
+next_line() {
+  head -n 1 "$1"
+  sed -i 1d "$1"
 }
 
 answer() {

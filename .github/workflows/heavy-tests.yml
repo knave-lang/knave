@@ -29,22 +29,22 @@ env:
   CACHIX_CACHE: rslisp
 
 jobs:
+  slot:
+    uses: ./.github/workflows/agent-job-slot.yml
+    permissions:
+      actions: write
+      contents: read
+    concurrency:
+      group: agent-job-turn
+      queue: max
+
   heavy-tests:
+    needs: slot
     name: heavy tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
-      group: >-
-        agent-job-slot-${{ endsWith(github.run_number, '1') && '1'
-        || endsWith(github.run_number, '2') && '2'
-        || endsWith(github.run_number, '3') && '3'
-        || endsWith(github.run_number, '4') && '4'
-        || endsWith(github.run_number, '5') && '5'
-        || endsWith(github.run_number, '6') && '6'
-        || endsWith(github.run_number, '7') && '7'
-        || endsWith(github.run_number, '8') && '8'
-        || endsWith(github.run_number, '9') && '9'
-        || '0' }}
+      group: agent-job-slot-${{ needs.slot.outputs.slot }}
       queue: max
     env:
       RESULTS: target/heavy-tests

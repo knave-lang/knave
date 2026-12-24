@@ -1,0 +1,20 @@
+{
+  "total_count": 3,
+  "concurrency_groups": [
+    {
+      "group_name": "agent-job-slot-2",
+      "group_url": "https://api.github.com/repos/knave-lang/knave/actions/concurrency_groups/agent-job-slot-2",
+      "last_acquired_at": "2026-12-24T04:38:20Z"
+    },
+    {
+      "group_name": "ci-CI-refs/pull/1067/merge",
+      "group_url": "https://api.github.com/repos/knave-lang/knave/actions/concurrency_groups/ci-CI-refs%2Fpull%2F1067%2Fmerge",
+      "last_acquired_at": "2026-12-24T04:38:57Z"
+    },
+    {
+      "group_name": "agent-job-gate",
+      "group_url": "https://api.github.com/repos/knave-lang/knave/actions/concurrency_groups/agent-job-gate",
+      "last_acquired_at": "2026-12-24T04:54:05Z"
+    }
+  ]
+}

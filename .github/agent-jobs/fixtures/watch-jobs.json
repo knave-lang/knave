@@ -1,0 +1,89 @@
+{
+  "total_count": 12,
+  "jobs": [
+    {
+      "id": 159208347851,
+      "run_id": 51515997355,
+      "name": "wait until the last job joins its slot",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 159208348806,
+      "run_id": 51515997355,
+      "name": "other-slots (7) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159208349238,
+      "run_id": 51515997355,
+      "name": "other-slots (9) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349547,
+      "run_id": 51515997355,
+      "name": "other-slots (3) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349634,
+      "run_id": 51515997355,
+      "name": "other-slots (4) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159208349639,
+      "run_id": 51515997355,
+      "name": "other-slots (1) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349788,
+      "run_id": 51515997355,
+      "name": "other-slots (0) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349813,
+      "run_id": 51515997355,
+      "name": "other-slots (8) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349874,
+      "run_id": 51515997355,
+      "name": "other-slots (5) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208349900,
+      "run_id": 51515997355,
+      "name": "other-slots (2) / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 159208350140,
+      "run_id": 51515997355,
+      "name": "closed-gate / hold the gate until a slot is free",
+      "status": "completed",
+      "conclusion": "cancelled"
+    },
+    {
+      "id": 159208448285,
+      "run_id": 51515997355,
+      "name": "last-slot / open-gate / take no runner",
+      "status": "completed",
+      "conclusion": "cancelled"
+    }
+  ]
+}

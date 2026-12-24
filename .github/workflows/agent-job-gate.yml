@@ -1,0 +1,18 @@
+name: Agent job gate
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  hold:
+    name: hold the gate until a slot is free
+    # No runner has this label, so the job waits without one until a free slot cancels it.
+    runs-on: agent-job-gate-has-no-runner
+    concurrency:
+      group: agent-job-gate
+      queue: max
+    steps:
+      - run: exit 1

@@ -974,6 +974,7 @@
       checks = nixpkgs.lib.genAttrs supportedSystems (system: {
         default = self.packages.${system}.default;
         agent-docs = agentDocs nixpkgs.legacyPackages.${system};
+        agent-jobs-scripts = workflowScripts nixpkgs.legacyPackages.${system} "agent-jobs";
         build-slots = buildSlots nixpkgs.legacyPackages.${system};
         dev-shell-tools = devShellTools nixpkgs.legacyPackages.${system} self.devShells.${system}.default;
         installed-tools = installedTools nixpkgs.legacyPackages.${system} self.packages.${system}.default;

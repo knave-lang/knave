@@ -1,0 +1,14 @@
+name: Agent job free slot
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  open-gate:
+    uses: ./.github/workflows/agent-job-no-work.yml
+    concurrency:
+      group: agent-job-closed-gate-${{ github.run_id }}
+      cancel-in-progress: true

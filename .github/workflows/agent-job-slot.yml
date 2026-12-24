@@ -1,0 +1,59 @@
+name: Agent job slot
+
+on:
+  workflow_call:
+    outputs:
+      slot:
+        description: The number of the agent job slot that the caller's next job takes
+        value: ${{ jobs.choose.outputs.slot || jobs.choose-again.outputs.slot }}
+
+permissions:
+  actions: write
+  contents: read
+
+env:
+  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+  SECONDS_BETWEEN_READS: 2
+
+jobs:
+  choose:
+    name: choose a slot
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    concurrency:
+      group: agent-job-gate
+      queue: max
+    outputs:
+      slot: ${{ steps.choose.outputs.slot }}
+    steps:
+      - id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHOICE: first
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/agent-jobs/slots.sh?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/slots.sh"
+          bash "$RUNNER_TEMP/slots.sh" choose
+
+  choose-again:
+    name: choose a slot after the watch
+    needs: choose
+    if: ${{ needs.choose.outputs.slot == '' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    concurrency:
+      group: agent-job-gate
+      queue: max
+    outputs:
+      slot: ${{ steps.choose.outputs.slot }}
+    steps:
+      - id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHOICE: last
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/agent-jobs/slots.sh?ref=$GITHUB_SHA" \
+            --header 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/slots.sh"
+          bash "$RUNNER_TEMP/slots.sh" choose

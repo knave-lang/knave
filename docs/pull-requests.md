@@ -260,13 +260,25 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **The `Heavy tests`, `CRAP forecast` and `Pull request mutants` workflows together run at most 10 jobs at once.** GitHub runs at most 20 jobs at once for the account. These three workflows leave the other 10 to every other workflow, such as `CI` and `Release`. Every job of the three workflows counts, and each mutant shard is one job.
 
-**A run can wait for the cap.** GitHub shows its waiting job as `pending`. The run starts by itself when its slot frees. NEVER cancel a waiting run or dispatch it again because it waits.
+**A run can wait for the cap.** GitHub shows its waiting job, `choose a slot`, as `pending`. The run starts by itself when its turn comes and a slot is free. A waiting job holds no runner. NEVER cancel a waiting run or dispatch it again because it waits.
 
-**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. The last digit of the run number picks the group of a job. The shards of one mutants run take consecutive groups. A job waits for its own group, even when another group is free.
+**The cap is 10 concurrency groups, `agent-job-slot-0` to `agent-job-slot-9`, that the three workflows share.** Each group runs one job at a time. A job gets its slot in these steps:
 
-**At most 100 jobs can wait in one group.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
+1. The job's `choose a slot` job waits in the group `agent-job-turn`, which serves the waiting jobs of the three workflows in order of arrival.
+2. When its turn comes, `choose a slot` takes a free slot and passes the turn on. The job then runs in the group of that slot.
+3. If `choose a slot` takes the last free slot, it starts a run of the `Agent job slot watch` workflow. That run stops the next `choose a slot` until a slot frees.
+4. The watch run queues in all 10 slot groups without a runner. When any slot frees, the next `choose a slot` runs and cancels the watch run.
+5. If `choose a slot` finds no free slot, it starts a watch run too. The job then chooses again when a slot frees.
 
-**A run follows the workflow file of the branch it runs on.** If the branch's workflow file names no `agent-job-slot` group, merge `origin/main` before you dispatch.
+**A `cancelled` conclusion is the normal end of an `Agent job slot watch` run.** NEVER cancel a watch run yourself: the next job then waits behind a busy slot.
+
+**If a job ends for any reason, its slot frees by itself.** This holds for a job that fails, times out or is cancelled. After you cancel a run, do nothing about its slot.
+
+**At most 100 jobs can wait in `agent-job-turn`.** GitHub cancels a job that joins a full group. If GitHub cancels a run that no newer run replaced, dispatch the run again once. If GitHub cancels that run too, report the branch to the project owner.
+
+**To list the jobs that hold or wait for a turn, run `gh api repos/{owner}/{repo}/actions/concurrency_groups/agent-job-turn`.** The names of the busy slots are in `gh api repos/{owner}/{repo}/actions/concurrency_groups`. If a slot stays free for 10 minutes while a job waits and the account runs fewer than 20 jobs, report the newest `Agent job slot watch` run to the project owner.
+
+**A run follows the workflow file of the branch it runs on.** If the branch has no `.github/workflows/agent-job-slot.yml`, merge `origin/main` before you dispatch.
 
 **The tests in `xtask/src/agent_job_slots.rs` fail when a job of the three workflows breaks the cap.**
 

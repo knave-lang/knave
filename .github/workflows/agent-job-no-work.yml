@@ -1,0 +1,15 @@
+name: Agent job no work
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  no-work:
+    name: take no runner
+    if: ${{ false }}
+    runs-on: ubuntu-slim
+    steps:
+      - run: exit 1

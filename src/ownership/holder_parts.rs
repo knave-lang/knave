@@ -1,8 +1,12 @@
+use std::borrow::Cow;
+
+use rustc_hash::FxHashMap;
+
 use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedPattern, TypedPatternKind,
+    DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind,
 };
 
 #[derive(Clone, Copy)]
@@ -43,6 +47,33 @@ impl<'a> HolderParts<'a> {
     pub(super) fn field_type(&self, holder: &Type, label: &FieldLabel) -> Option<Type> {
         let declared = self.field(holder, label)?;
         Self::held_parts(&declared, holder).pop()
+    }
+
+    pub(super) fn types_bound_in<'p>(
+        &self,
+        matched: &'p TypedMatch,
+        holder: Option<&Type>,
+    ) -> impl Iterator<Item = Cow<'p, Type>> {
+        let mut holding = holder.map_or_else(FxHashMap::default, |holder| {
+            self.function_holding_parts(matched, holder)
+        });
+        (matched.arms.iter())
+            .flat_map(|arm| arm.pattern.binders())
+            .map(move |binder| match holding.remove(&binder.binding) {
+                Some(held) => Cow::Owned(held),
+                None => Cow::Borrowed(&binder.ty),
+            })
+    }
+
+    fn function_holding_parts(
+        &self,
+        matched: &TypedMatch,
+        holder: &Type,
+    ) -> FxHashMap<BindingId, Type> {
+        (matched.arms.iter())
+            .flat_map(|arm| self.bound_by(&arm.pattern, holder))
+            .map(|(binder, part)| (binder.binding, part))
+            .collect()
     }
 
     pub(super) fn bound_by<'p>(

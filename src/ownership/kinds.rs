@@ -650,17 +650,7 @@ impl<'a> ClosureKinds<'a> {
         if TestedParts::move_in(matched, self.copy.program()) {
             return Copying::Moves;
         }
-        let patterns = matched.arms.iter().map(|arm| &arm.pattern);
-        match held {
-            Some(held) => {
-                let bound = patterns.flat_map(|pattern| self.parts().bound_by(pattern, held));
-                self.copy.of_parts(bound.map(|(_, part)| part))
-            }
-            None => {
-                let binders = patterns.flat_map(TypedPattern::binders);
-                self.copy.of_parts(binders.map(|binder| &binder.ty))
-            }
-        }
+        (self.copy).of_parts(self.parts().types_bound_in(matched, held))
     }
 
     fn copying(&self, binding: BindingId, ty: &Type) -> Copying {

@@ -217,6 +217,10 @@ mod tests {
               (local f (fn ((g (ref file))) (some (pair (free g) (peek g)))))
               (local x (pair (match (f (peek (make-file))) ((some (pair n _)) n) (none 2)) \"s\"))
               (len (second x)))
+            (defn plain-name-of-an-unknown-result ()
+              (local f (fn ((g (ref file))) (pair (free g) (peek g))))
+              (local x (let-match ((pair n _) (f (peek (make-file)))) n))
+              (+ x 1))
             (defenum (side a) (left a) (right a))
             (defn arms-that-return-another-part ()
               (local x (second (match (side/left (peek (make-file)))
@@ -592,6 +596,7 @@ mod tests {
         for function in [
             "plain-result-of-a-closure",
             "plain-part-of-an-unknown-result",
+            "plain-name-of-an-unknown-result",
         ] {
             assert!(
                 fixture.releases(function, ReleaseFixture::TEMPORARY),

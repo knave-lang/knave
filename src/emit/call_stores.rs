@@ -111,6 +111,7 @@ mod tests {
                        (local own-cell (new-cell f))
                        (local plain (fn ((h (ref file))) h))
                        (local storing (fn ((h (ref file))) (push! v h) h))
+                       (local counting (fn ((count (mut int)) (h (ref file))) h))
                        (local x {call})
                        (println (len v) n)
                        1)
@@ -148,6 +149,7 @@ mod tests {
     #[test]
     fn a_call_stores_nothing_in_a_local_that_holds_no_borrow() {
         assert!(StoreFixture::targets("(count-up! n f)").is_empty());
+        assert!(StoreFixture::targets("(counting n f)").is_empty());
     }
 
     #[test]

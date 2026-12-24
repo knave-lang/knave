@@ -7,7 +7,6 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::admissible_types::AdmissibleTypes;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, RoundGrowth};
@@ -33,6 +32,9 @@ use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
 use super::expectation::Expectation;
 use super::fields::StructFieldTraits;
+use super::finalize::Finalizer;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
 use super::generalization::MentionedGenerics;
@@ -43,7 +45,6 @@ use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
-use super::index_checks::IndexChecks;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::literal_state::LiteralState;
@@ -68,12 +69,11 @@ use super::shared_definitions::SharedDefinitions;
 use super::sources::{DeferralSource, GenericSource};
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
-use super::ty::{Bound, Scheme, Type, TypeVar};
-use super::type_variables::TypeVariables;
+use super::ty::{Scheme, Type};
 use super::typed::{Borrow, TypedProgram};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
-use super::unifier::{LiteralKind, Unifier};
+use super::unifier::Unifier;
 use super::vector_parameters::VectorParameters;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
@@ -82,7 +82,6 @@ use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::source::Span;
 use typing_session::TypingSession;
 
 pub struct TypeChecker {
@@ -176,10 +175,6 @@ impl TypeChecker {
         }
     }
 
-    pub(super) fn admissible_types(&self) -> AdmissibleTypes<'_> {
-        AdmissibleTypes::new(self.generics.params(), &self.declarations.traits().table)
-    }
-
     pub(super) fn declared_traits(&self) -> DeclaredTraits<'_> {
         DeclaredTraits::new(self.declarations.traits())
     }
@@ -188,10 +183,6 @@ impl TypeChecker {
         let open = self.unifier.fresh();
         let chooser_bounds = ChooserBounds::new(&self.declarations, open);
         ClauseCheck::new(&self.declarations, chooser_bounds, self.display())
-    }
-
-    pub(super) fn index_checks(&self) -> IndexChecks<'_> {
-        IndexChecks::new(&self.records.template_borrows, self.declarations.types())
     }
 
     fn definition_facts(&mut self) -> DefinitionFacts<'_> {
@@ -501,25 +492,6 @@ impl TypeChecker {
         Scheme::monomorphic(inferred)
     }
 
-    pub(super) fn default_literal(&mut self, var: TypeVar, literal: LiteralKind, span: Span) {
-        self.session()
-            .generalization(span)
-            .default_literal(var, literal);
-    }
-
-    pub(super) fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
-        let bounds = self.type_variables().self_plain_bounds(var);
-        self.declarations
-            .traits()
-            .table
-            .inclusions()
-            .generic_bounds(bounds)
-    }
-
-    pub(super) fn type_variables(&self) -> TypeVariables<'_> {
-        TypeVariables::new(&self.unifier)
-    }
-
     fn implementation_check(&self) -> ImplementationCheck<'_> {
         ImplementationCheck::new(&self.bindings, &self.declarations, self.display())
     }
@@ -530,6 +502,19 @@ impl TypeChecker {
 
     fn struct_field_traits(&self) -> StructFieldTraits<'_> {
         StructFieldTraits::new(&self.declarations, self.generics.params())
+    }
+
+    fn finalizer(&mut self) -> Finalizer<'_> {
+        let state = FinalizerState {
+            unifier: &mut self.unifier,
+            generics: &mut self.generics,
+            records: &mut self.records,
+            reports: &mut self.reports,
+            open_annotations: &mut self.deferred.open_annotations,
+        };
+        let held_types = &self.collected.body_held_types;
+        let sources = FinalizerSources::new(&self.declarations, &self.bindings, held_types);
+        Finalizer::new(state, sources)
     }
 
     fn trait_claim_check(&self) -> TraitClaimCheck<'_> {
@@ -593,7 +578,8 @@ impl TypeChecker {
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
-        super::finalize::Finalizer::new(&mut self).definitions(graph.order(), &mut definitions);
+        self.finalizer()
+            .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);

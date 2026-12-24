@@ -11,7 +11,7 @@ pub struct HeavyTestRun<'a> {
 }
 
 impl<'a> HeavyTestRun<'a> {
-    pub const REFUSAL: &'static str = "error: this is a heavy test run, which runs on the `Heavy tests` workflow and not locally. Dispatch it as the Heavy tests section of docs/pull-requests.md says.";
+    pub const REFUSAL: &'static str = "error: this is a heavy test run, which runs on GitHub Actions and not locally. Get its result as the Heavy tests section of docs/pull-requests.md says.";
 
     const SHORT_REFUSAL: &'static str = "refused: heavy test run";
 

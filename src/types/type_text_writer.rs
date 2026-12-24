@@ -1,38 +1,45 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
-
-use super::checker::TypeChecker;
+use super::declarations::GenericDeclarations;
+use super::enclosing_definition::EnclosingDefinition;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
+use super::generalization::Generalization;
 use super::inferred_text::InferredText;
-use super::passing::ParameterNames;
 use super::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
+use super::type_variables::TypeVariables;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
 use crate::source::Span;
 
-pub struct TypeTextWriter {
-    definition: BindingId,
-    enclosing_names: FxHashSet<String>,
+pub(super) struct TypeTextWriter<'w, 'c> {
+    state: &'w mut FinalizerState<'c>,
+    sources: FinalizerSources<'c>,
+    enclosing: &'w EnclosingDefinition,
 }
 
-impl TypeTextWriter {
-    pub fn new(definition: BindingId, enclosing: &Scheme) -> Self {
-        let enclosing_names = enclosing
-            .params
-            .iter()
-            .map(|param| param.name.to_string())
-            .collect();
+impl<'w, 'c> TypeTextWriter<'w, 'c> {
+    pub(super) fn new(
+        state: &'w mut FinalizerState<'c>,
+        sources: FinalizerSources<'c>,
+        enclosing: &'w EnclosingDefinition,
+    ) -> Self {
         Self {
-            definition,
-            enclosing_names,
+            state,
+            sources,
+            enclosing,
         }
     }
 
-    pub fn write(&self, checker: &mut TypeChecker, operand: &TypedExpr) -> Rc<str> {
-        let scheme = self.generalize(checker, &operand.ty, operand.span);
-        let text: Rc<str> = checker.display().scheme(&scheme).into();
-        checker.records.type_texts.record(
-            self.definition,
+    pub(super) fn write(&mut self, operand: &TypedExpr) -> Rc<str> {
+        let scheme = self.generalize(&operand.ty, operand.span);
+        let text: Rc<str> = self
+            .sources
+            .display(self.state.generics)
+            .scheme(&scheme)
+            .into();
+        self.state.records.type_texts.record(
+            self.enclosing.binding(),
             InferredText::new(Rc::clone(&text), scheme, Self::named_definition(operand)),
         );
         text
@@ -45,45 +52,47 @@ impl TypeTextWriter {
         }
     }
 
-    fn generalize(&self, checker: &mut TypeChecker, operand: &Type, span: Span) -> Scheme {
-        let open: Vec<OpenVariable> = Self::open_vars(checker, operand, span)
+    fn generalize(&mut self, operand: &Type, span: Span) -> Scheme {
+        let open: Vec<OpenVariable> = self
+            .open_vars(operand, span)
             .into_iter()
-            .map(|var| OpenVariable::of(checker, var))
+            .map(|var| self.open_variable(var))
             .collect();
-        let mut names = self.free_names();
+        let mut names = self.enclosing.free_names();
         let params: Vec<GenericParam> = open
             .into_iter()
             .map(|variable| {
                 let name = names.next().expect("parameter names never run out");
-                variable.generalize(checker, &name)
+                self.generalize_variable(variable, &name)
             })
             .collect();
         Scheme {
             lifetimes: Vec::new(),
             params: params
                 .into_iter()
-                .map(|param| Self::with_named_bounds(checker, param))
+                .map(|param| self.with_named_bounds(param))
                 .collect(),
-            body: checker.unifier.resolve(operand),
+            body: self.state.unifier.resolve(operand),
         }
     }
 
-    fn open_vars(checker: &mut TypeChecker, operand: &Type, span: Span) -> Vec<TypeVar> {
+    fn open_vars(&mut self, operand: &Type, span: Span) -> Vec<TypeVar> {
         let mut open_vars = Vec::new();
-        for var in Self::vars_with_their_bounds(checker, operand) {
-            match checker.unifier.literal_kind(var) {
-                Some(literal) => checker.default_literal(var, literal, span),
+        for var in self.vars_with_their_bounds(operand) {
+            match self.state.unifier.literal_kind(var) {
+                Some(literal) => Generalization::new(self.state.unifier, self.state.generics, span)
+                    .default_literal(var, literal),
                 None => open_vars.push(var),
             }
         }
         open_vars
     }
 
-    fn vars_with_their_bounds(checker: &TypeChecker, operand: &Type) -> Vec<TypeVar> {
-        let mut vars = checker.type_variables().free_in(operand);
+    fn vars_with_their_bounds(&self, operand: &Type) -> Vec<TypeVar> {
+        let mut vars = self.type_variables().free_in(operand);
         let mut position = 0;
         while let Some(var) = vars.get(position).copied() {
-            for named in Self::vars_in_bounds(checker, var) {
+            for named in self.vars_in_bounds(var) {
                 if !vars.contains(&named) {
                     vars.push(named);
                 }
@@ -93,27 +102,44 @@ impl TypeTextWriter {
         vars
     }
 
-    fn vars_in_bounds(checker: &TypeChecker, var: TypeVar) -> Vec<TypeVar> {
-        checker
-            .self_plain_bounds(var)
+    fn vars_in_bounds(&self, var: TypeVar) -> Vec<TypeVar> {
+        self.self_plain_bounds(var)
             .iter()
             .filter_map(|bound| bound.argument.as_ref())
-            .flat_map(|argument| checker.type_variables().free_in(argument))
+            .flat_map(|argument| self.type_variables().free_in(argument))
             .collect()
     }
 
-    fn free_names(&self) -> impl Iterator<Item = String> + use<'_> {
-        (0..)
-            .map(ParameterNames::at)
-            .filter(|name| !self.enclosing_names.contains(name))
+    fn self_plain_bounds(&self, var: TypeVar) -> Vec<Bound> {
+        let bounds = self.type_variables().self_plain_bounds(var);
+        self.sources.generic_bounds(bounds)
     }
 
-    fn with_named_bounds(checker: &TypeChecker, mut param: GenericParam) -> GenericParam {
+    fn type_variables(&self) -> TypeVariables<'_> {
+        TypeVariables::new(self.state.unifier)
+    }
+
+    fn open_variable(&self, var: TypeVar) -> OpenVariable {
+        OpenVariable {
+            var,
+            bounds: self.self_plain_bounds(var),
+        }
+    }
+
+    fn generalize_variable(&mut self, variable: OpenVariable, name: &str) -> GenericParam {
+        GenericDeclarations::new(self.state.generics, self.state.unifier).generalize(
+            variable.var,
+            name,
+            variable.bounds,
+        )
+    }
+
+    fn with_named_bounds(&self, mut param: GenericParam) -> GenericParam {
         for bound in &mut param.bounds {
             bound.argument = bound
                 .argument
                 .as_ref()
-                .map(|argument| checker.unifier.resolve(argument));
+                .map(|argument| self.state.unifier.resolve(argument));
         }
         param
     }
@@ -122,19 +148,4 @@ impl TypeTextWriter {
 struct OpenVariable {
     var: TypeVar,
     bounds: Vec<Bound>,
-}
-
-impl OpenVariable {
-    fn of(checker: &TypeChecker, var: TypeVar) -> Self {
-        Self {
-            var,
-            bounds: checker.self_plain_bounds(var),
-        }
-    }
-
-    fn generalize(self, checker: &mut TypeChecker, name: &str) -> GenericParam {
-        checker
-            .generic_declarations()
-            .generalize(self.var, name, self.bounds)
-    }
 }

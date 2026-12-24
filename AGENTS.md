@@ -137,7 +137,7 @@ The exceptions are:
 - A test MUST reach every condition and match arm that a change adds.
 - Before you merge, test the pull request's mutants on GitHub's runners:
   1. Write a manifest with one mutant per new condition, negated, and one per new match arm, emptied.
-  2. Dispatch and watch the run, per the Mutants section of `docs/pull-requests.md`.
+  2. When the Mutants section of `docs/pull-requests.md` says to, dispatch and watch the run.
   3. Act on each verdict, per that section's verdict table. The run fails on a `missed`, `unapplied` or `invalid` verdict. For each `missed` mutant, add a test that fails on it, or show that the mutant does not change behavior.
 - A slow input is an input that runs longer than one second in a debug build.
 - If a bug shows only on a slow input, unit-test the structure that caused the bug.
@@ -215,7 +215,7 @@ cargo test <narrowest test>
 
 **A CLI run is a run of `cargo test --test cli`. A heavy test run is a heavy stage test, or a CLI run that names no test with `--exact`.**
 
-**Run each heavy test run on the `Heavy tests` workflow, as `docs/pull-requests.md` says.** Run every light stage test and every CLI test named with `--exact` locally. NEVER loop over test filters in the shell: dispatch one run per filter.
+**If the pull request is a draft or does not exist yet, run each heavy test run on the `Heavy tests` workflow, as `docs/pull-requests.md` says.** If the pull request is ready, read the result from CI, with the one exception that file names. Run every light stage test and every CLI test named with `--exact` locally. NEVER loop over test filters in the shell: dispatch one run per filter.
 
 **Off GitHub Actions, the test harness fails each heavy test before the test runs any fixture.**
 
@@ -227,7 +227,7 @@ cargo test <narrowest test>
 
 **NEVER prefix a command with `nix develop -c`.** In a dirty worktree, the prefix evaluates the flake again and copies the tracked files into `/nix/store`.
 
-**Replace `<narrowest test>` with the narrowest row of this table that covers the change:**
+**Replace `<narrowest test>` with the narrowest row of this table that covers the change.** If the pull request is ready, replace a row that names the `Heavy tests` workflow with the CI job that gives its answer, per `docs/pull-requests.md`.
 
 | The change touches | `<narrowest test>` |
 | --- | --- |

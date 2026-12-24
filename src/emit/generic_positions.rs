@@ -43,6 +43,13 @@ impl GenericPositions {
         }
     }
 
+    pub(super) fn of_branches(count: usize) -> Self {
+        Self {
+            parameters: vec![vec![0]; count],
+            result: vec![0],
+        }
+    }
+
     pub(super) fn of_template(type_expr: &TypeExpr) -> Option<Self> {
         let TypeExprKind::Where(binders, body) = type_expr.kind() else {
             return None;
@@ -109,6 +116,14 @@ impl GenericPositions {
             .chain(links[generic].iter().copied())
             .chain(linking)
             .collect()
+    }
+
+    pub(super) fn at(&self, position: usize) -> &[usize] {
+        self.parameters.get(position).map_or(&[], Vec::as_slice)
+    }
+
+    pub(super) fn in_result(&self) -> &[usize] {
+        &self.result
     }
 
     pub(super) fn contexts(

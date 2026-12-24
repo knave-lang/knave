@@ -1,0 +1,144 @@
+use crate::core::{ParsedTemplate, TemplateExpression};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum TemplateReading {
+    Components,
+    ReceiverAndComponents,
+    Operands,
+    Unknown,
+}
+
+impl TemplateReading {
+    const BOX_CONSTRUCTOR: [&'static str; 2] = ["Box", "new"];
+    const COMPONENT_MACRO: &'static str = "vec";
+    const COMPONENT_METHODS: [&'static str; 3] = ["{0}.insert(", "{0}.push(", "{0}.unwrap_or("];
+    const FORMAT_MACROS: [&'static str; 6] =
+        ["eprint", "eprintln", "format", "panic", "print", "println"];
+
+    pub(super) fn holds_components(self) -> bool {
+        matches!(self, Self::Components | Self::ReceiverAndComponents)
+    }
+
+    pub(super) fn of(template: &str) -> Self {
+        let Ok(parsed) = ParsedTemplate::parse(template) else {
+            return Self::Unknown;
+        };
+        let operation = parsed.operation();
+        let Ok(expression) = operation.expression() else {
+            return Self::Unknown;
+        };
+        match expression.unwrapped() {
+            TemplateExpression::MethodCall(_, arguments)
+                if Self::calls_component_method(template) && Self::are_placeholders(arguments) =>
+            {
+                Self::ReceiverAndComponents
+            }
+            TemplateExpression::Unary(..) | TemplateExpression::Binary(..) => Self::Operands,
+            TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
+            other if Self::is_built_from_placeholders(other) => Self::Components,
+            _ => Self::Unknown,
+        }
+    }
+
+    fn calls_component_method(template: &str) -> bool {
+        (Self::COMPONENT_METHODS.iter()).any(|method| template.starts_with(method))
+    }
+
+    fn is_format_macro(path: &[&str]) -> bool {
+        matches!(path, [name] if Self::FORMAT_MACROS.contains(name))
+    }
+
+    fn is_built_from_placeholders(expression: &TemplateExpression) -> bool {
+        match expression.unwrapped() {
+            TemplateExpression::Placeholder(_) => true,
+            TemplateExpression::Tuple(items) | TemplateExpression::Array(items) => {
+                Self::are_placeholders(items)
+            }
+            TemplateExpression::Reference { value, .. } => Self::is_built_from_placeholders(value),
+            TemplateExpression::Macro(path) => matches!(path[..], [Self::COMPONENT_MACRO]),
+            TemplateExpression::Call(callee, arguments) => {
+                *callee.unwrapped() == TemplateExpression::Path(Self::BOX_CONSTRUCTOR.to_vec())
+                    && Self::are_placeholders(arguments)
+            }
+            TemplateExpression::Assignment(None, _, value) => value.placeholder().is_some(),
+            _ => false,
+        }
+    }
+
+    fn are_placeholders(expressions: &[TemplateExpression]) -> bool {
+        (expressions.iter()).all(|expression| expression.placeholder().is_some())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TemplateReading;
+
+    #[test]
+    fn a_built_value_reads_its_components() {
+        for template in [
+            "{0}",
+            "({0}, {1})",
+            "vec![{0}, {1}]",
+            "&[{0}]",
+            "Box::new({0})",
+            "*{0} = {1}",
+            "{0}[{index 1}] = {2}",
+        ] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::Components,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_method_that_stores_an_argument_reads_its_receiver_first() {
+        for template in ["{0}.push({1})", "{0}.unwrap_or({1})"] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::ReceiverAndComponents,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_operator_or_a_format_macro_reads_operands() {
+        for template in [
+            "{0} + {1}",
+            "-{0}",
+            "{&0} == {&1}",
+            "println!(\"{{}}\", {0})",
+        ] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::Operands,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_other_template_reads_its_arguments_in_an_unknown_way() {
+        for template in [
+            "{0}.max({1})",
+            "{0}.push({1}.len())",
+            "({0}.len(), {1})",
+            "[{0}.len()]",
+            "Box::new({0}.len())",
+            "Some::new({0})",
+            "*{0} += {1}",
+            "*{0} = {1}.len()",
+            "assert!({0})",
+            "std::println!({0})",
+        ] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::Unknown,
+                "{template}"
+            );
+        }
+    }
+}

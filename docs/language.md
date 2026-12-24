@@ -227,6 +227,7 @@ A type parameter satisfies a trait when its `where` names the trait, or when eve
 
   `(+ x 300)` with `(n number)` is an error, because `n` can be `u8`. `(* x 0.5)` with `(n number)` is an error, because `n` can be an integer type. A literal whose parameter has no trait is an error, because the parameter can be any type. The conversion is exact for every allowed type, so Rust folds it into a constant.
 - A number pattern on a value of a type parameter follows the same rule. Rust has no pattern of an open type, so the pattern emits a guard: `(match x (0 "zero") (_ "many"))` with `(a number)` emits `number if number == A::from_literal(0) => "zero"`.
+- A call of a function whose type parameter appears only in the result, as in `(type port (where ((a number)) (fn () a)))`, emits its type argument where Rust cannot infer it. `(+ (port) (the u8 5))` emits `port::<u8>() + 5_u8`, because Rust picks an operator from the types of both operands. The rest of the call settles it elsewhere, so `(take (port))` emits `take(port())`. A parameter that an argument fixes is written as `_`, as in `convert_to::<_, f64>(3_i64)`. Every operand of an operator or a comparison writes the argument, a match scrutinee does, and so does an argument of a `rust` template whose text does not show where the type goes. A `let` that Rust settles from a later use writes none, so `(let (n (port)) (take n))` emits `let n = port();`.
 - A string literal has type `(ref str)`.
 
 ### Type texts

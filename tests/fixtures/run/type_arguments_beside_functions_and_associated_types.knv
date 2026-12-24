@@ -1,0 +1,55 @@
+(type none-of
+  (where (a) (fn () (option a))))
+
+(defn none-of () none)
+
+(type gather
+  (where (a) (fn () (vec a))))
+
+(defn gather () (vec))
+
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(defstruct (stack a)
+  :items (vec a))
+
+(impl container (stack a)
+  (type item a)
+  (size (s) (len (:items s))))
+
+(type two
+  (where ((c (container item)) item (r number))
+    (fn ((ref c)) r)))
+
+(defn two (c) 4)
+
+(type stack-of
+  (where (a) (fn () (stack a))))
+
+(defn stack-of ()
+  (new stack (items (vec))))
+
+(defn main ()
+  (println (match (none-of)
+             ((some f) (f 1))
+             (none (the int 0))))
+  (println (some? (the (option (fn (int) int)) (none-of))))
+  (println ((unwrap-or (none-of) (fn (x) (+ x 1)))
+            2))
+  (let (fs (gather))
+    (push! fs (fn (x) (+ x 1)))
+    (println (len fs)))
+  (let (fs (gather))
+    (println (len fs))
+    (push! fs (fn (x) (+ x (the int 1)))))
+  (println (+ 1.5
+              (two (ref (the (stack int) (stack-of))))))
+  (let (s (stack-of))
+    (println (size (ref s)))
+    (push! (:items s) (the u8 3)))
+  (for-each (iter (gather))
+    (fn (x) (println (+ x (the u8 1)))))
+  (println (sum (map (iter (gather))
+                  (fn (x) (+ x (the int 1)))))))

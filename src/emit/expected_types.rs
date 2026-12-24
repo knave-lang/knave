@@ -1,4 +1,5 @@
 use super::generic_callees::GenericCallees;
+use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
@@ -8,6 +9,7 @@ use crate::types::{TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
+    open_instantiations: OpenInstantiations,
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
 }
@@ -21,8 +23,10 @@ impl<'a> ExpectedTypes<'a> {
     where
         'c: 'a,
     {
+        let open_literals = OpenLiterals::of(program, callees, item);
         Self {
-            open_literals: OpenLiterals::of(program, callees, item),
+            open_instantiations: OpenInstantiations::of(callees, &open_literals, item),
+            open_literals,
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
         }
     }
@@ -33,6 +37,10 @@ impl<'a> ExpectedTypes<'a> {
         } else {
             context
         }
+    }
+
+    pub(super) fn leaves_instantiation_open(&self, function: Span) -> bool {
+        self.open_instantiations.contains(function)
     }
 
     pub(super) fn array_template(

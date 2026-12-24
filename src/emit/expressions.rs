@@ -33,6 +33,7 @@ use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
+use super::result_only_functions::ResultOnlyParameters;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
@@ -1338,7 +1339,17 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        self.global_paths().value(binding)
+        let path = self.global_paths().value(binding);
+        if !self.expected_types.leaves_instantiation_open(span) {
+            return path;
+        }
+        let types = self.definition_type_arguments(binding, ty);
+        let written = ResultOnlyParameters::of(self.program, self.plan, binding)
+            .and_then(|parameters| parameters.written(&types));
+        match written {
+            Some(arguments) => Code::atom(format!("{}::<{arguments}>", path.text())),
+            None => path,
+        }
     }
 
     fn global_paths(&self) -> GlobalPaths<'a> {
@@ -1653,7 +1664,7 @@ impl<'a> ExpressionEmitter<'a> {
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
-        let context = Self::argument_context(arguments);
+        let context = BoundLiteral::shared_argument_context(arguments);
         let roles: Vec<ArgumentRole> = arguments
             .iter()
             .enumerate()
@@ -1926,20 +1937,6 @@ impl<'a> ExpressionEmitter<'a> {
             UpdateArgument::inline(code)
         } else {
             UpdateArgument::named(self.locals.temporary(role), code)
-        }
-    }
-
-    fn argument_context(arguments: &[TypedArgument]) -> TypeContext {
-        let all_literals = arguments.iter().all(|argument| {
-            matches!(
-                argument.value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Literal(_))
-            )
-        });
-        if all_literals {
-            TypeContext::Unknown
-        } else {
-            TypeContext::Known
         }
     }
 

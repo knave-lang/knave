@@ -9,8 +9,8 @@ use super::held_type_arguments::HeldTypeArguments;
 use super::holder_parts::HolderParts;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    ClosureKind, FieldOrder, Type, TypedArgument, TypedBlock, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedStructExpr,
+    ClosureKind, FieldOrder, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -55,7 +55,18 @@ impl<'k> ClosureValues<'k> {
                 GivenKinds::always(self.field_kind(owner, label))
             }
             TypedExprKind::Try { value, .. } => GivenKinds::always(self.tried_kind(value)),
-            _ => GivenKinds::CALLABLE_AGAIN,
+            TypedExprKind::Leaf(
+                TypedLeaf::Global(_) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
+            )
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => GivenKinds::CALLABLE_AGAIN,
         }
     }
 
@@ -81,21 +92,8 @@ impl<'k> ClosureValues<'k> {
     }
 
     fn control_kinds(&self, control: &TypedControl) -> GivenKinds {
-        match control {
-            TypedControl::Block(block) => self.block_kinds(block),
-            TypedControl::If(_, then, otherwise) => {
-                GivenKinds::strongest([then, otherwise].map(|branch| self.kinds(branch)))
-            }
-            TypedControl::Match(matched) => {
-                GivenKinds::strongest(matched.arms.iter().map(|arm| self.block_kinds(&arm.body)))
-            }
-        }
-    }
-
-    fn block_kinds(&self, block: &TypedBlock) -> GivenKinds {
-        block
-            .tail()
-            .map_or(GivenKinds::CALLABLE_AGAIN, |value| self.kinds(value))
+        let tails = control.tails().into_iter();
+        GivenKinds::strongest(tails.map(|tail| self.kinds(tail)))
     }
 
     fn field_kind(&self, owner: &TypedExpr, label: &FieldLabel) -> ClosureKind {
@@ -201,8 +199,26 @@ impl HeldValues<'_> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.raise_from(held, inner),
             TypedExprKind::Try { value, .. } => self.raise_from_tried(held, value),
-            _ => {}
+            TypedExprKind::Assoc(base, keys, item) => {
+                self.raise_from(held, base);
+                self.raise_from_item(held, keys.len(), item);
+            }
+            TypedExprKind::Leaf(_)
+            | TypedExprKind::Fn(_)
+            | TypedExprKind::Call(..)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Recur(_)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Assign(_)
+            | TypedExprKind::TraitObject(..) => {}
         }
+    }
+
+    fn raise_from_item(&self, held: &mut Type, depth: usize, item: &TypedExpr) {
+        HeldClosureKinds::of(&self.ty_when_taken(item)).raise_item_in(held, depth);
     }
 
     fn success_type(&self, tried: &TypedExpr) -> Option<Type> {
@@ -249,23 +265,8 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_control(&self, held: &mut Type, control: &TypedControl) {
-        match control {
-            TypedControl::Block(block) => self.raise_from_block(held, block),
-            TypedControl::If(_, then, otherwise) => {
-                self.raise_from(held, then);
-                self.raise_from(held, otherwise);
-            }
-            TypedControl::Match(matched) => {
-                for arm in &matched.arms {
-                    self.raise_from_block(held, &arm.body);
-                }
-            }
-        }
-    }
-
-    fn raise_from_block(&self, held: &mut Type, block: &TypedBlock) {
-        if let Some(value) = block.tail() {
-            self.raise_from(held, value);
+        for tail in control.tails() {
+            self.raise_from(held, tail);
         }
     }
 

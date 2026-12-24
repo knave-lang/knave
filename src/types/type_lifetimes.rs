@@ -81,7 +81,8 @@ mod tests {
             vec![LifetimesFixture::reference(Lifetime::Elided)],
             Box::new(LifetimesFixture::reference(Lifetime::Written(written))),
         );
-        let lifetimes = TypeLifetimes::of(&function);
+        let borrowed = Type::Ref(Lifetime::Elided, Box::new(function));
+        let lifetimes = TypeLifetimes::of(&borrowed);
         assert_eq!(lifetimes.written_through_functions(), vec![written]);
         assert!(!lifetimes.names_written());
     }

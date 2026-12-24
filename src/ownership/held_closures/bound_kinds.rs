@@ -10,15 +10,15 @@ pub(in crate::ownership) struct BoundKinds {
 
 impl BoundKinds {
     pub(in crate::ownership) fn insert(&mut self, binding: BindingId, kinds: GivenKinds) {
-        self.named.insert(binding, kinds.named);
-        self.taken.insert(binding, kinds.taken);
+        self.named.insert(binding, kinds.named());
+        self.taken.insert(binding, kinds.taken());
     }
 
     pub(in crate::ownership) fn get(&self, binding: BindingId) -> Option<GivenKinds> {
-        Some(GivenKinds {
-            named: self.named.get(binding)?,
-            taken: self.taken.get(binding)?,
-        })
+        Some(GivenKinds::new(
+            self.named.get(binding)?,
+            self.taken.get(binding)?,
+        ))
     }
 
     pub(in crate::ownership) fn agree_with(&self, other: &Self) -> bool {

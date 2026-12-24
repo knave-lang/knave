@@ -53,6 +53,18 @@ mod tests {
             kinds
         }
 
+        fn parameters(kind: ClosureKind) -> ParameterKinds {
+            let mut parameters = ParameterKinds::default();
+            parameters.replace_kinds(Self::kinds(kind));
+            parameters
+        }
+
+        fn kept_parameters(limit: ClosureKind) -> ParameterKinds {
+            let mut parameters = ParameterKinds::default();
+            parameters.replace_kept_limits(Self::kinds(limit));
+            parameters
+        }
+
         fn bound(kinds: GivenKinds) -> BoundKinds {
             let mut bound = BoundKinds::default();
             bound.insert(Self::BINDING, kinds);
@@ -83,10 +95,7 @@ mod tests {
     #[test]
     fn an_absent_kind_agrees_with_fn() {
         let fixture = KindsFixture {
-            parameters: ParameterKinds {
-                kinds: KindsFixture::kinds(ClosureKind::Fn),
-                ..ParameterKinds::default()
-            },
+            parameters: KindsFixture::parameters(ClosureKind::Fn),
             bindings: KindsFixture::bound(GivenKinds::CALLABLE_AGAIN),
             held: KindsFixture::types(ClosureKind::Fn),
             results: KindsFixture::types(ClosureKind::Fn),
@@ -97,10 +106,7 @@ mod tests {
     #[test]
     fn an_absent_parameter_kind_disagrees_with_fn_mut() {
         let fixture = KindsFixture {
-            parameters: ParameterKinds {
-                kinds: KindsFixture::kinds(ClosureKind::FnMut),
-                ..ParameterKinds::default()
-            },
+            parameters: KindsFixture::parameters(ClosureKind::FnMut),
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());
@@ -109,10 +115,7 @@ mod tests {
     #[test]
     fn an_absent_limit_disagrees_with_fn() {
         let fixture = KindsFixture {
-            parameters: ParameterKinds {
-                kept_limits: KindsFixture::kinds(ClosureKind::Fn),
-                ..ParameterKinds::default()
-            },
+            parameters: KindsFixture::kept_parameters(ClosureKind::Fn),
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());
@@ -121,10 +124,7 @@ mod tests {
     #[test]
     fn an_absent_binding_kind_disagrees_with_fn_mut() {
         let fixture = KindsFixture {
-            bindings: KindsFixture::bound(GivenKinds {
-                named: ClosureKind::FnMut,
-                ..GivenKinds::CALLABLE_AGAIN
-            }),
+            bindings: KindsFixture::bound(GivenKinds::new(ClosureKind::FnMut, ClosureKind::Fn)),
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());
@@ -133,10 +133,7 @@ mod tests {
     #[test]
     fn an_absent_kind_of_a_taken_binding_disagrees_with_fn_mut() {
         let fixture = KindsFixture {
-            bindings: KindsFixture::bound(GivenKinds {
-                taken: ClosureKind::FnMut,
-                ..GivenKinds::CALLABLE_AGAIN
-            }),
+            bindings: KindsFixture::bound(GivenKinds::new(ClosureKind::Fn, ClosureKind::FnMut)),
             ..KindsFixture::default()
         };
         assert!(!fixture.agrees_with_nothing_known());

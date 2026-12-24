@@ -47,10 +47,7 @@ impl<'k> ClosureValues<'k> {
 
     fn function_kinds(&self, value: &TypedExpr) -> GivenKinds {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => GivenKinds {
-                named: lambda.kind,
-                taken: lambda.facts.kind_when_taken,
-            },
+            TypedExprKind::Fn(lambda) => GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kinds(*binding),
             TypedExprKind::Call(callee, arguments) => self.call_kinds(value, callee, arguments),
             TypedExprKind::Control(control) => self.control_kinds(control),
@@ -171,7 +168,7 @@ impl HeldValues<'_> {
     fn ty_when_taken(&self, value: &TypedExpr) -> Type {
         match &value.ty {
             Type::Function(_, parameters, result) => Type::Function(
-                self.closures.kinds(value).taken,
+                self.closures.kinds(value).taken(),
                 parameters.clone(),
                 result.clone(),
             ),
@@ -181,7 +178,7 @@ impl HeldValues<'_> {
 
     fn raise(&self, held: &mut Type, value: &TypedExpr) {
         match held {
-            Type::Function(kind, _, _) => *kind = self.closures.kinds(value).named,
+            Type::Function(kind, _, _) => *kind = self.closures.kinds(value).named(),
             _ => self.raise_holder(held, value),
         }
     }

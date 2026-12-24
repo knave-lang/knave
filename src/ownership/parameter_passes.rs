@@ -8,9 +8,9 @@ use crate::types::{ClosureKind, TypedModule, TypedProgram};
 
 #[derive(Default)]
 pub struct ParameterPasses {
-    pub(super) carried: CarriedClosures,
-    pub(super) graph: PassGraph,
-    pub(super) alias_origins: FxHashMap<BindingId, BindingId>,
+    carried: CarriedClosures,
+    graph: PassGraph,
+    alias_origins: FxHashMap<BindingId, BindingId>,
 }
 
 impl ParameterPasses {
@@ -35,5 +35,17 @@ impl ParameterPasses {
     ) -> Self {
         self.carried = self.carried.taken_by_functions(program, modules);
         self
+    }
+
+    pub(super) fn carried(&self) -> &CarriedClosures {
+        &self.carried
+    }
+
+    pub(super) fn graph(&self) -> &PassGraph {
+        &self.graph
+    }
+
+    pub(super) fn origin(&self, binding: BindingId) -> BindingId {
+        self.alias_origins.get(&binding).copied().unwrap_or(binding)
     }
 }

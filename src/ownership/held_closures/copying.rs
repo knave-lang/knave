@@ -10,7 +10,7 @@ pub(in crate::ownership) enum Copying {
 
 impl Copying {
     pub(in crate::ownership) fn of_closure(kinds: GivenKinds) -> Self {
-        match (kinds.named, kinds.taken) {
+        match (kinds.named(), kinds.taken()) {
             (ClosureKind::Fn, _) => Self::Copies,
             (_, ClosureKind::Fn) => Self::Undecided,
             _ => Self::Moves,
@@ -18,7 +18,7 @@ impl Copying {
     }
 
     pub(in crate::ownership) fn of_called(kinds: GivenKinds) -> Self {
-        match (kinds.named, kinds.taken) {
+        match (kinds.named(), kinds.taken()) {
             (_, ClosureKind::FnOnce) => Self::Moves,
             (ClosureKind::FnOnce, _) => Self::Undecided,
             _ => Self::Copies,

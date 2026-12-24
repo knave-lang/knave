@@ -42,13 +42,6 @@ impl LanguageRulesCensus {
         advice: "Write one sentence per paragraph, or turn the line into a list. `grep -nE '.{401}' <file>` finds the line.",
     };
 
-    fn read(root: &Path, relative: String) -> Result<RulesFile, TaskFailure> {
-        let path = root.join(&relative);
-        let text =
-            fs::read_to_string(&path).map_err(|error| TaskFailure::unreadable(&path, error))?;
-        Ok(RulesFile::new(relative, text))
-    }
-
     fn index(root: &Path) -> Result<Vec<RulesFile>, TaskFailure> {
         if root.join(Self::INDEX).is_file() {
             Ok(vec![Self::read(root, Self::INDEX.to_string())?])
@@ -68,6 +61,13 @@ impl LanguageRulesCensus {
             .collect()
     }
 
+    fn read(root: &Path, relative: String) -> Result<RulesFile, TaskFailure> {
+        let path = root.join(&relative);
+        let text =
+            fs::read_to_string(&path).map_err(|error| TaskFailure::unreadable(&path, error))?;
+        Ok(RulesFile::new(relative, text))
+    }
+
     fn markdown_names(folder: &Path) -> Result<Vec<String>, TaskFailure> {
         let entries =
             fs::read_dir(folder).map_err(|error| TaskFailure::unreadable(folder, error))?;
@@ -82,8 +82,8 @@ impl LanguageRulesCensus {
             .collect())
     }
 
-    fn words(files: &[RulesFile]) -> Counts {
-        Self::counts(files.iter(), RulesFile::words)
+    fn word_counts(files: &[RulesFile]) -> Counts {
+        Self::counts(files.iter(), RulesFile::word_count)
     }
 
     fn counts<'f>(
@@ -104,15 +104,15 @@ impl Census for LanguageRulesCensus {
         Ok(vec![
             Measurement {
                 limit: Self::FILE_WORDS,
-                counts: Self::words(&files),
+                counts: Self::word_counts(&files),
             },
             Measurement {
                 limit: Self::INDEX_WORDS,
-                counts: Self::words(&index),
+                counts: Self::word_counts(&index),
             },
             Measurement {
                 limit: Self::LINE_CHARACTERS,
-                counts: Self::counts(every_file, RulesFile::longest_line),
+                counts: Self::counts(every_file, RulesFile::longest_line_length),
             },
         ])
     }

@@ -39,15 +39,11 @@ impl GuidePage {
         &self.path
     }
 
-    pub fn lines_outside_code(&self) -> impl Iterator<Item = &str> {
-        CodeFence::lines_outside(&self.text)
-    }
-
     pub fn links(&self) -> impl Iterator<Item = PageLink<'_>> {
         self.lines_outside_code().flat_map(PageLink::all_in)
     }
 
-    pub fn resolves(&self, link: &PageLink) -> bool {
+    pub fn has_anchor_of(&self, link: &PageLink) -> bool {
         link.anchor()
             .is_none_or(|anchor| self.has_heading_anchor(anchor))
     }
@@ -57,6 +53,10 @@ impl GuidePage {
             .filter_map(|line| line.strip_prefix(Self::HEADING_START))
             .map(|heading| Self::anchor_of(heading.trim_start_matches(Self::HEADING_START)))
             .any(|heading_anchor| heading_anchor == anchor)
+    }
+
+    pub fn lines_outside_code(&self) -> impl Iterator<Item = &str> {
+        CodeFence::lines_outside(&self.text)
     }
 
     fn anchor_of(heading: &str) -> String {

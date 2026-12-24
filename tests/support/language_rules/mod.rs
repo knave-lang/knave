@@ -42,7 +42,7 @@ impl LanguageRules {
         let rows = self.rows();
         self.files
             .iter()
-            .map(|file| (file, Self::rows_of(file, &rows)))
+            .map(|file| (file, Self::row_count_of(file, &rows)))
             .filter(|(_, count)| *count != 1)
             .map(|(file, count)| {
                 format!(
@@ -54,7 +54,7 @@ impl LanguageRules {
             .collect()
     }
 
-    fn rows_of(file: &GuidePage, rows: &[PathBuf]) -> usize {
+    fn row_count_of(file: &GuidePage, rows: &[PathBuf]) -> usize {
         rows.iter().filter(|row| *row == file.path()).count()
     }
 
@@ -105,14 +105,14 @@ impl LanguageRules {
         let path = link.path_from(from.path());
         let mut pages = self.rule_pages().chain(&self.reference);
         match pages.find(|page| page.path() == path) {
-            Some(page) => !page.resolves(link),
+            Some(page) => !page.has_anchor_of(link),
             None => !Self::resolves_on_disk(link, &path),
         }
     }
 
     fn resolves_on_disk(link: &PageLink, path: &Path) -> bool {
         let is_whole_file = link.anchor().is_none();
-        path.is_file() && (is_whole_file || GuidePage::read(path).resolves(link))
+        path.is_file() && (is_whole_file || GuidePage::read(path).has_anchor_of(link))
     }
 
     fn rule_pages(&self) -> impl Iterator<Item = &GuidePage> {

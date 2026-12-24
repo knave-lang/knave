@@ -1,15 +1,17 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::coerced_reads::CoercedReads;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{CopyRules, Type, TypedProgram};
+use crate::types::{CopyRules, Type, TypedExpr, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
     kept: Box<dyn KeptBorrows + 'p>,
+    coerced: CoercedReads<'p>,
     fields: FieldReads<'p>,
     copy: CopyRules<'p>,
     moved: TypeMemo,
@@ -26,6 +28,7 @@ impl<'p> LoanRules<'p> {
             program,
             ties: Box::new(ties),
             kept: Box::new(kept),
+            coerced: CoercedReads::new(program),
             fields: FieldReads::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
             moved: TypeMemo::default(),
@@ -43,6 +46,10 @@ impl<'p> LoanRules<'p> {
 
     pub fn kept_borrows(&self) -> &(dyn KeptBorrows + 'p) {
         self.kept.as_ref()
+    }
+
+    pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
+        self.coerced.layers_coerced_away(read, self.kept_borrows())
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {

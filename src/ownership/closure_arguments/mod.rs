@@ -5,7 +5,6 @@ mod certain_ties;
 mod checker;
 mod closure_results;
 mod closure_tie;
-mod coerced_reads;
 mod elided_ties;
 mod enclosing_bodies;
 mod held_borrows;

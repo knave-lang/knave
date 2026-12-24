@@ -29,7 +29,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
                 }
             }
             TypedExprKind::Deref(reference) => {
-                let coerced = self.walk.rules().kept_borrows().layers_coerced_away(place);
+                let coerced = self.walk.rules().layers_coerced_away(place);
                 self.referent(reference, 1 + coerced, at)
             }
             _ => {

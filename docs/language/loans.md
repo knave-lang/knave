@@ -71,6 +71,8 @@ A borrow into a dereferenced value borrows through the reference, so it keeps wh
 
 A call that takes one reference and is passed a reference to a reference reads through the outer one, so with `(local q (ref p))`, `(clone (ref q))` lends the two halves of `p` apart, as `(clone q)` does.
 
+A place that takes a reference and is given a reference to a reference also reads through the outer one. With `(local k (:inner (->boxed :inner (ref p))))`, `(local (q (ref (pair (ref str) (ref str)))) k)` holds the loans of `p` one reference higher than `k` does.
+
 ## Parts through a passed function
 
 A closure or a named function passed to a call shows where each part of its argument goes, so the parts stay apart through the call when the callee's type ties its result to what the function returns: in `(collect (map ps (fn (p) (pair (second p) (first p)))))`, each item lends the two halves of `p` swapped.

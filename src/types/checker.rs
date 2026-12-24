@@ -4,9 +4,11 @@ mod discharge_rechecks;
 mod generalization_context;
 mod rust_scheme_context;
 mod structural_use_records;
+mod unwritten_types;
 
 use rustc_hash::FxHashMap;
 
+use self::unwritten_types::UnwrittenTypes;
 use super::body_scope::BodyScope;
 use super::borrowed_items::BorrowedItemsHelp;
 use super::borrowed_items_sources::BorrowedItemsSources;
@@ -47,7 +49,7 @@ use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::forms::ExpectedChildTyping;
 use super::generalization::{
-    GeneralizableVariables, Generalization, MentionedGenerics, ReadVariables, SchemeGenerics,
+    GeneralizableVariables, Generalization, ReadVariables, SchemeGenerics,
 };
 use super::generic_registry::GenericRegistry;
 use super::global_types::GlobalTypes;
@@ -114,7 +116,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_records::WrittenTypeRecords;
 use super::{TypedDefinition, TypedExpr, TypedExprKind};
-use crate::core::{BindingArena, BindingId, ClosureKind, Expr, ExprKind};
+use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -666,30 +668,17 @@ impl TypeChecker {
             return;
         }
         if let Some(pinned) = self.schemes.schemes.pinned(member.binding).cloned() {
-            let pinned = self.open_unpinned_parameters(&pinned);
+            let pinned = self.unwritten_types().of_pinned(&pinned);
             let reopened = (self.reopened_positions()).reopen_borrowed_copies(pinned, member.span);
             self.schemes.component.expect(member.binding, reopened);
             return;
         }
-        let shape = self.unwritten_shape(member.value);
+        let shape = self.unwritten_types().of_value(member.value);
         self.schemes.component.expect(member.binding, shape);
     }
 
-    fn open_unpinned_parameters(&mut self, pinned: &Type) -> Type {
-        let fresh = MentionedGenerics::of(pinned)
-            .into_ids()
-            .into_iter()
-            .map(|generic| (generic, self.unifier.fresh()))
-            .collect();
-        pinned.substitute(&fresh)
-    }
-
-    fn unwritten_shape(&mut self, value: &Expr) -> Type {
-        let ExprKind::Fn(lambda) = value.kind() else {
-            return self.unifier.fresh();
-        };
-        let parameters = lambda.params.iter().map(|_| self.unifier.fresh()).collect();
-        Type::Function(ClosureKind::Fn, parameters, Box::new(self.unifier.fresh()))
+    fn unwritten_types(&mut self) -> UnwrittenTypes<'_> {
+        UnwrittenTypes::new(&mut self.unifier)
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {

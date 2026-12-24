@@ -8,6 +8,7 @@ use crate::failure::TaskFailure;
 use crate::functions::SourceTree;
 use crate::loosened_limit::LoosenedLimit;
 use crate::parsed_source::ParsedSource;
+use crate::repeated_limit::RepeatedLimit;
 
 #[derive(Default)]
 pub struct LimitConstants {
@@ -58,6 +59,14 @@ impl LimitConstants {
             .collect()
     }
 
+    pub fn repeated(&self) -> Vec<RepeatedLimit> {
+        self.limits
+            .iter()
+            .filter(|(_, limit)| limit.is_repeated())
+            .map(|(name, limit)| RepeatedLimit::new(name, &limit.values))
+            .collect()
+    }
+
     fn values_of(&self, name: &str) -> &[f64] {
         self.limits
             .get(name)
@@ -85,8 +94,12 @@ impl LimitConstant {
             [value] => self
                 .is_loosened(base, *value)
                 .then(|| LoosenedLimit::changed(name, base, *value)),
-            values => Some(LoosenedLimit::repeated(name, base, values)),
+            _ => None,
         }
+    }
+
+    fn is_repeated(&self) -> bool {
+        self.values.len() > 1
     }
 
     fn is_loosened(&self, base: f64, head: f64) -> bool {
@@ -218,6 +231,7 @@ mod tests {
     use super::LimitConstants;
     use crate::loosened_limit::LoosenedLimit;
     use crate::parsed_source::ParsedSourceFixture;
+    use crate::repeated_limit::RepeatedLimit;
     use crate::workspace::WorkspaceFixture;
 
     struct LimitCase;
@@ -283,13 +297,24 @@ mod tests {
     }
 
     #[test]
-    fn a_limit_that_the_head_defines_twice_is_loosened() {
+    fn only_a_limit_defined_twice_is_repeated() {
+        let limits = LimitCase::limits(
+            "const MAXIMUM_CRAP: f64 = 8.0; const MAXIMUM_METHODS: usize = 7; struct Gate; impl Gate { const MAXIMUM_CRAP: f64 = 9.0; }",
+        );
+        assert_eq!(
+            limits.repeated(),
+            [RepeatedLimit::new("MAXIMUM_CRAP", &[8.0, 9.0])]
+        );
+    }
+
+    #[test]
+    fn a_limit_that_the_head_defines_twice_is_not_loosened() {
         assert_eq!(
             LimitCase::loosened(
                 "const MAXIMUM_CRAP: f64 = 8.0;",
-                "const MAXIMUM_CRAP: f64 = 8.0; struct Gate; impl Gate { const MAXIMUM_CRAP: f64 = 9.0; }"
+                "const MAXIMUM_CRAP: f64 = 8.0; mod loose { const MAXIMUM_CRAP: f64 = 9.0; }"
             ),
-            [LoosenedLimit::repeated("MAXIMUM_CRAP", 8.0, &[8.0, 9.0])]
+            []
         );
     }
 
@@ -339,6 +364,6 @@ mod tests {
         let limits = LimitConstants::read(WorkspaceFixture::repository_root())
             .expect("the repository reads");
         assert_eq!(limits.count(), 12);
-        assert_eq!(limits.loosened_in(&limits), []);
+        assert_eq!(limits.repeated(), []);
     }
 }

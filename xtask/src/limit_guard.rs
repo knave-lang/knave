@@ -8,11 +8,13 @@ use crate::limit_approvals::LimitApprovals;
 use crate::limit_constants::LimitConstants;
 use crate::loosened_limit::LoosenedLimit;
 use crate::ratchet::Unit;
+use crate::repeated_limit::RepeatedLimit;
 use crate::revision_tree::RevisionTree;
 
 pub struct LimitGuard {
     compared: usize,
-    refused: Vec<LoosenedLimit>,
+    loosened: Vec<LoosenedLimit>,
+    repeated: Vec<RepeatedLimit>,
 }
 
 impl LimitGuard {
@@ -31,34 +33,38 @@ impl LimitGuard {
     ) -> Result<Self, TaskFailure> {
         let head = LimitConstants::read(root)?;
         let base = LimitConstants::read(base.root())?;
-        let mut refused = base.loosened_in(&head);
-        refused.retain(|limit| !limit.is_accepted_by(approvals));
+        let mut loosened = base.loosened_in(&head);
+        loosened.retain(|limit| !limit.is_accepted_by(approvals));
         Ok(Self {
             compared: base.count(),
-            refused,
+            loosened,
+            repeated: head.repeated(),
         })
     }
 }
 
 impl Check for LimitGuard {
     fn passes(&self) -> bool {
-        self.refused.is_empty()
+        self.loosened.is_empty() && self.repeated.is_empty()
     }
 
     fn summary(&self) -> String {
         format!(
-            "{} of {}/ compared with the base: {} of them loosened without a `{}:` trailer",
+            "{} of {}/ compared with the base: {} loosened without a `{}:` trailer, {} defined more than once",
             Self::UNIT.count(self.compared),
             LimitConstants::DIRECTORY,
-            self.refused.len(),
-            LimitApprovals::TRAILER
+            self.loosened.len(),
+            LimitApprovals::TRAILER,
+            self.repeated.len()
         )
     }
 
     fn details(&self) -> String {
-        self.refused
-            .iter()
-            .map(|limit| format!("  {}\n", limit.refusal()))
+        let loosened = self.loosened.iter().map(LoosenedLimit::refusal);
+        let repeated = self.repeated.iter().map(RepeatedLimit::refusal);
+        loosened
+            .chain(repeated)
+            .map(|refusal| format!("  {refusal}\n"))
             .collect()
     }
 }
@@ -142,7 +148,7 @@ mod tests {
         branch.commit(LimitBranch::LOOSENED_LIMITS, "loosen");
         assert_eq!(
             branch.guard().summary(),
-            "2 limits of xtask/src/ compared with the base: 2 of them loosened without a `Limit-Raised:` trailer"
+            "2 limits of xtask/src/ compared with the base: 2 loosened without a `Limit-Raised:` trailer, 0 defined more than once"
         );
     }
 
@@ -217,15 +223,35 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_of_a_limit_in_another_file_is_refused() {
-        let branch = LimitBranch::forked("limits-copied");
+    fn no_trailer_accepts_a_repeat_of_a_limit() {
+        let branch = LimitBranch::forked("limits-repeated");
         branch
             .repository
             .write(LimitBranch::OTHER_FILE, "const MAXIMUM_CRAP: f64 = 9.0;\n");
-        let details = branch.guard().details();
-        assert!(
-            details.starts_with("  MAXIMUM_CRAP is defined 2 times"),
-            "{details}"
+        branch
+            .repository
+            .commit_all_with_message("repeat\n\nLimit-Raised: MAXIMUM_CRAP");
+        let guard = branch.guard();
+        assert!(!guard.passes());
+        assert_eq!(
+            guard.details(),
+            "  MAXIMUM_CRAP is defined 2 times, as 9 and 8. Define the limit once.\n"
+        );
+    }
+
+    #[test]
+    fn a_repeat_of_a_limit_that_the_base_lacks_is_refused() {
+        let branch = LimitBranch::forked("limits-new-repeated");
+        for file in [LimitBranch::OTHER_FILE, LimitBranch::NEW_FILE] {
+            branch
+                .repository
+                .write(file, "const MAXIMUM_FIELDS: usize = 5;\n");
+        }
+        let guard = branch.guard();
+        assert!(!guard.passes());
+        assert_eq!(
+            guard.details(),
+            "  MAXIMUM_FIELDS is defined 2 times, as 5 and 5. Define the limit once.\n"
         );
     }
 }

@@ -153,7 +153,8 @@ The exceptions are:
 - If that emission takes more than one second, shrink the entry.
 - A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`.
 - You MAY move a quality limit to another file of `xtask/src/` at the same value.
-- NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. NEVER define a quality limit twice without that approval. `cargo xtask prepush` and CI enforce both rules: they refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
+- NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
+- NEVER define a quality limit more than once. `cargo xtask prepush` and CI refuse the repeat, and no trailer accepts it.
 - NEVER add a `Limit-Raised:` trailer. Only the project owner adds one.
 - NEVER add a `Rise-Accepted:` trailer without the project owner's approval.
 - NEVER hide code from `cargo xtask coverage`, such as by moving branches into a macro: the gate cannot see inside a macro.

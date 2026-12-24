@@ -40,6 +40,7 @@ mod ratchet_gate;
 mod reduction_arguments;
 mod release;
 mod renames;
+mod repeated_limit;
 mod revision_tree;
 mod rise_approvals;
 mod source_file;

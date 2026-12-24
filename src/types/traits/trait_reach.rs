@@ -372,7 +372,11 @@ mod tests {
         }
 
         fn core_module(index: usize, path: &str, items: &[Item]) -> CoreModule {
-            let mut module = CoreModule::new(ModuleId::new(index), ModulePath::new(path), None);
+            let mut module = CoreModule::new(
+                ModuleId::new(index),
+                ModulePath::new(path),
+                SourceId::default(),
+            );
             module.items = items.to_vec();
             module
         }

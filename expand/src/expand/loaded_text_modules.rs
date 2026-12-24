@@ -8,7 +8,7 @@ use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
 use crate::core::{CoreModule, ModuleId, ModulePath, TextOrigin};
 use crate::modules::{ModuleRegistry, RealPath};
-use crate::source::SourceMap;
+use crate::source::{SourceId, SourceMap};
 
 #[derive(Default)]
 pub(super) struct LoadedTextModules {
@@ -66,11 +66,18 @@ impl LoadedTextModules {
             .or_else(|| modules.find(self.loaded_paths.get(path)?))
     }
 
-    pub(super) fn empty_module(&self, id: ModuleId, path: &ModulePath) -> CoreModule {
+    pub(super) fn empty_module(
+        &self,
+        id: ModuleId,
+        path: &ModulePath,
+        source: SourceId,
+    ) -> CoreModule {
         if self.embedded.contains(path) {
-            return CoreModule::embedded(id, path.clone());
+            return CoreModule::embedded(id, path.clone(), source);
         }
-        CoreModule::new(id, path.clone(), self.owner_of(path))
+        let mut module = CoreModule::new(id, path.clone(), source);
+        module.library = self.owner_of(path);
+        module
     }
 
     pub(super) fn owner_of(&self, path: &ModulePath) -> Option<Rc<str>> {

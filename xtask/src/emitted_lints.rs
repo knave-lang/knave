@@ -19,7 +19,9 @@ pub struct LintedProgram {
 impl<'a> EmittedLints<'a> {
     const SNAPSHOTS: &'static str = "tests/snapshots";
     const EMIT_PREFIX: &'static str = "stages__emit_fixtures@";
-    const CLI_EMITTED_PREFIX: &'static str = "cli__emitted_";
+    const CLI_PREFIX: &'static str = "cli__";
+    const MODULE_SEPARATOR: &'static str = "__";
+    const EMITTED_TEST_START: &'static str = "emitted_";
     const SNAPSHOT_SUFFIX: &'static str = ".snap";
     const FENCE: &'static str = "---\n";
     const HEADER_FENCES: usize = 2;
@@ -94,12 +96,19 @@ impl<'a> EmittedLints<'a> {
 
     fn emit_fixture(&self, path: &Path) -> Option<String> {
         let name = path.file_name()?.to_str()?;
-        if name.starts_with(Self::CLI_EMITTED_PREFIX) {
+        if Self::is_emitted_by_cli_test(name) {
             return name.strip_suffix(Self::SNAPSHOT_SUFFIX).map(str::to_string);
         }
         name.strip_prefix(Self::EMIT_PREFIX)?
             .strip_suffix(&self.snapshot_suffix)
             .map(str::to_string)
+    }
+
+    fn is_emitted_by_cli_test(snapshot_name: &str) -> bool {
+        snapshot_name
+            .strip_prefix(Self::CLI_PREFIX)
+            .and_then(|test_path| test_path.rsplit(Self::MODULE_SEPARATOR).next())
+            .is_some_and(|test_name| test_name.starts_with(Self::EMITTED_TEST_START))
     }
 
     fn program(snapshot: &str) -> Option<&str> {
@@ -203,12 +212,15 @@ mod tests {
 
     #[test]
     fn an_emitted_cli_snapshot_names_a_fixture() {
-        let emitted = Path::new("tests/snapshots/cli__emitted_task_runner.snap");
+        let emitted = Path::new("tests/snapshots/cli__task__runner__emitted_task_runner.snap");
+        let printed =
+            Path::new("tests/snapshots/cli__task__emitted_runner__task_prints_its_name.snap");
         let ending_in_the_prefix = Path::new("tests/snapshots/task_cli__emitted_.snap");
         assert_eq!(
             EmittedLintsFixture::ledger().emit_fixture(emitted),
-            Some("cli__emitted_task_runner".to_string())
+            Some("cli__task__runner__emitted_task_runner".to_string())
         );
+        assert_eq!(EmittedLintsFixture::ledger().emit_fixture(printed), None);
         assert_eq!(
             EmittedLintsFixture::ledger().emit_fixture(ending_in_the_prefix),
             None

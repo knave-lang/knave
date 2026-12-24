@@ -1,0 +1,13 @@
+(defn total (x) (+ 1 2 3 x))
+
+(defn even (x n)
+  (if (= n 0) (total x) (odd x (- n 1))))
+
+(defn odd (x n)
+  (if (= n 0) (total x) (even x (- n 1))))
+
+(defn relay (x) (odd x 3))
+
+(defn main ()
+  (println (relay 5))
+  (println (total 55.5)))

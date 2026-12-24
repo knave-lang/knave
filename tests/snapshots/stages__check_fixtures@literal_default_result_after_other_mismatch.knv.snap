@@ -10,5 +10,5 @@ error[L0401]: mismatched types
    |                      ^^^^^^^^^^^ expected `int`, found `i32`
    |
    = note: `limit` defaulted to `int`, because `count-up` is called with `int` and with `i32`
-   = help: give `count-up` one parameter type with a `type` signature, such as `(type count-up (fn (int) int))`, and pass that type at every call
+   = help: give `count-up` one parameter type with a `type` signature, and pass that type at every use
    = note: run `knave doc L0401` for an explanation

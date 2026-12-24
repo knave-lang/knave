@@ -17,7 +17,7 @@ use crate::types::forms::{
     LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
     PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
 };
-use crate::types::literal_default::LiteralDefault;
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};

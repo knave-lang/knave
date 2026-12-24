@@ -285,27 +285,39 @@ jobs:
         run: nix flake check
 
   commit-builds:
-    name: commit builds (${{ matrix.os }})
+    name: &commit-builds commit builds (${{ matrix.os }})
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     strategy:
       matrix:
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Choose the commits that no earlier run of this job passed on
+        id: choice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          JOB_NAME: *commit-builds
+        run: bash .github/ci/choose-commits.sh
       - uses: ./.github/actions/dev-shell
         with:
           build-cache: check
-      - name: Check each commit of the pull request
+      - name: Check each chosen commit
         shell: bash
         env:
           CARGO_INCREMENTAL: 1
+          COMMITS: ${{ steps.choice.outputs.commits }}
         run: |
-          for commit in $(git rev-list --reverse HEAD^1..HEAD^2); do
+          for commit in $COMMITS; do
             git checkout --quiet "$commit"
             nix develop .#ci -c cargo check --workspace --all-targets ||
               { echo "::error::$commit does not build"; exit 1; }

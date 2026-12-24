@@ -38,6 +38,8 @@ mod closure_annotations;
 mod closure_carriage;
 mod closure_facts;
 mod collected_facts;
+#[cfg(test)]
+mod collected_program_fixture;
 mod collection;
 mod collection_assumption;
 mod collection_call;

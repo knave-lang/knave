@@ -1,0 +1,21 @@
+{
+  "total_count": 13,
+  "jobs": [
+    {
+      "id": 157416385833,
+      "run_id": 50989489504,
+      "run_attempt": 1,
+      "name": "commit builds (${{ matrix.os }})",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 157416387372,
+      "run_id": 50989489504,
+      "run_attempt": 1,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
+}

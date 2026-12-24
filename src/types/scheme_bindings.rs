@@ -58,3 +58,25 @@ impl<'d> SchemeBindings<'d> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::SchemeBindings;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    #[test]
+    fn a_type_with_another_head_binds_no_parameter() {
+        let typed = TypedProgramFixture::new(
+            "(defenum (crate-of a) (full a) empty)
+            (defenum (sack-of a) (filled a) flat)
+            (type weigh (where (a) (fn ((crate-of a)) i64)))
+            (defn weigh (held) 1)
+            (type toss (fn ((sack-of i64)) i64))
+            (defn toss (held) 1)
+            (defn main ())",
+        );
+        let passed = &typed.definition("toss").scheme.body;
+        let bindings = SchemeBindings::new(typed.definition("weigh")).by_generic(passed);
+        assert!(bindings.is_empty());
+    }
+}

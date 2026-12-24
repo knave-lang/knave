@@ -10,10 +10,6 @@ impl KeptCaptures {
     pub fn narrowed(self, to: Self) -> Self {
         self.max(to)
     }
-
-    pub fn include_what_computes(self) -> bool {
-        matches!(self, Self::All | Self::ResultCaptures)
-    }
 }
 
 #[cfg(test)]

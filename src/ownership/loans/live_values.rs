@@ -3,13 +3,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::overwrite::Overwrite;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
-use super::value_part::ValuePart;
-use super::value_use::ValueUse;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct LiveValues {
-    live_before: FxHashMap<BindingId, Vec<LivePart>>,
+    live_before: FxHashMap<BindingId, FxHashSet<PointId>>,
 }
 
 impl LiveValues {
@@ -31,28 +29,24 @@ impl LiveValues {
         }
     }
 
-    pub fn holds_before(&self, point: PointId, value: BindingId, part: ValuePart) -> bool {
-        (self.live_before.get(&value).into_iter().flatten())
-            .any(|live| ValueUse::takes(live.taken, part) && live.before.contains(&point))
+    pub fn holds_before(&self, point: PointId, value: BindingId) -> bool {
+        self.live_before
+            .get(&value)
+            .is_some_and(|points| points.contains(&point))
     }
-}
-
-struct LivePart {
-    taken: ValuePart,
-    before: FxHashSet<PointId>,
 }
 
 struct LiveRanges<'g> {
     graph: &'g PointGraph,
     overwritten: &'g [Overwrite],
     predecessors: Vec<Vec<PointId>>,
-    uses: FxHashMap<BindingId, Vec<(ValuePart, PointId)>>,
+    uses: FxHashMap<BindingId, Vec<PointId>>,
 }
 
 impl<'g> LiveRanges<'g> {
     fn of(graph: &'g PointGraph, overwritten: &'g [Overwrite]) -> Self {
         let mut predecessors: Vec<Vec<PointId>> = graph.points().map(|_| Vec::new()).collect();
-        let mut uses: FxHashMap<BindingId, Vec<(ValuePart, PointId)>> = FxHashMap::default();
+        let mut uses: FxHashMap<BindingId, Vec<PointId>> = FxHashMap::default();
         for (point, facts) in graph.points() {
             for successor in facts.successors() {
                 predecessors[successor.index()].push(point);
@@ -60,9 +54,7 @@ impl<'g> LiveRanges<'g> {
             let read = (graph.used_values(point))
                 .filter(|used| !(overwritten.iter()).any(|written| written.is_written_by(used)));
             for used in read {
-                uses.entry(used.binding)
-                    .or_default()
-                    .push((used.taken, point));
+                uses.entry(used.binding).or_default().push(point);
             }
         }
         Self {
@@ -73,21 +65,14 @@ impl<'g> LiveRanges<'g> {
         }
     }
 
-    fn before_uses_of(&self, value: BindingId) -> Vec<LivePart> {
-        let mut used: FxHashMap<ValuePart, FxHashSet<PointId>> = FxHashMap::default();
-        for (taken, point) in self.uses.get(&value).into_iter().flatten() {
-            used.entry(*taken).or_default().insert(*point);
-        }
-        (used.into_iter())
-            .map(|(taken, uses)| LivePart {
-                taken,
-                before: self.before(value, uses),
-            })
-            .collect()
-    }
-
-    fn before(&self, value: BindingId, uses: FxHashSet<PointId>) -> FxHashSet<PointId> {
-        let mut live = uses;
+    fn before_uses_of(&self, value: BindingId) -> FxHashSet<PointId> {
+        let mut live: FxHashSet<PointId> = self
+            .uses
+            .get(&value)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect();
         let mut pending: Vec<PointId> = live.iter().copied().collect();
         while let Some(point) = pending.pop() {
             for before in &self.predecessors[point.index()] {
@@ -112,8 +97,6 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::value_part::ValuePart;
-    use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};
 
     #[test]
@@ -124,20 +107,17 @@ mod tests {
         graph.define(defined, value);
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
-        graph.using(
-            used,
-            ValueUse::of_whole(value, Span::new(SourceId::new(0), 0..1)),
-        );
+        graph.using(used, value, Span::new(SourceId::new(0), 0..1));
         let back = graph.join(&[used]);
         graph.link(back, head);
         let after = graph.join(&[back]);
         let live = LiveValues::of(&graph.finished(), &[], [value]);
-        assert!(!live.holds_before(defined, value, ValuePart::WHOLE));
-        assert!(live.holds_before(head, value, ValuePart::WHOLE));
-        assert!(live.holds_before(used, value, ValuePart::WHOLE));
-        assert!(live.holds_before(back, value, ValuePart::WHOLE));
-        assert!(!live.holds_before(after, value, ValuePart::WHOLE));
-        assert!(!live.holds_before(head, BindingId::from_index(8), ValuePart::WHOLE));
+        assert!(!live.holds_before(defined, value));
+        assert!(live.holds_before(head, value));
+        assert!(live.holds_before(used, value));
+        assert!(live.holds_before(back, value));
+        assert!(!live.holds_before(after, value));
+        assert!(!live.holds_before(head, BindingId::from_index(8)));
     }
 
     #[test]
@@ -147,13 +127,10 @@ mod tests {
         let start = graph.join(&[PointId::ENTRY]);
         let rebound = graph.join(&[start]);
         graph.define(rebound, value);
-        graph.using(
-            rebound,
-            ValueUse::of_whole(value, Span::new(SourceId::new(0), 0..1)),
-        );
+        graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
         let live = LiveValues::of(&graph.finished(), &[], [value]);
-        assert!(live.holds_before(rebound, value, ValuePart::WHOLE));
-        assert!(live.holds_before(start, value, ValuePart::WHOLE));
+        assert!(live.holds_before(rebound, value));
+        assert!(live.holds_before(start, value));
     }
 
     #[test]
@@ -165,9 +142,9 @@ mod tests {
         graph.define(defined, value);
         let between = graph.join(&[defined]);
         let replaced = graph.join(&[between]);
-        graph.using(replaced, ValueUse::of_whole(value, Span::new(source, 0..1)));
+        graph.using(replaced, value, Span::new(source, 0..1));
         let used = graph.join(&[replaced]);
-        graph.using(used, ValueUse::of_whole(value, Span::new(source, 2..3)));
+        graph.using(used, value, Span::new(source, 2..3));
         let overwrite = Overwrite {
             target: value,
             written_at: Span::new(source, 0..1),
@@ -175,8 +152,8 @@ mod tests {
             held: Holdings::default(),
         };
         let live = LiveValues::of(&graph.finished(), &[overwrite], [value]);
-        assert!(live.holds_before(used, value, ValuePart::WHOLE));
-        assert!(!live.holds_before(replaced, value, ValuePart::WHOLE));
-        assert!(!live.holds_before(between, value, ValuePart::WHOLE));
+        assert!(live.holds_before(used, value));
+        assert!(!live.holds_before(replaced, value));
+        assert!(!live.holds_before(between, value));
     }
 }

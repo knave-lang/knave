@@ -1,7 +1,6 @@
 use std::mem;
 
 use super::holdings::Holdings;
-use super::part_moves::PartMoves;
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -24,17 +23,6 @@ impl PassedHoldings {
         self.lent = mem::take(&mut self.lent).merged(lent);
     }
 
-    pub fn moved(self, moves: impl FnOnce() -> PartMoves) -> Self {
-        if self.holds_nothing() && self.lent == Holdings::default() {
-            return self;
-        }
-        let moves = moves();
-        Self {
-            held: self.held.moved(&moves),
-            lent: self.lent.moved(&moves),
-        }
-    }
-
     pub fn holds_nothing(&self) -> bool {
         self.held == Holdings::default()
     }
@@ -46,10 +34,8 @@ impl PassedHoldings {
     pub fn all(&self) -> Holdings {
         self.held.clone().merged(self.lent.clone())
     }
-}
 
-impl From<PassedHoldings> for Holdings {
-    fn from(passed: PassedHoldings) -> Self {
-        passed.held.merged(passed.lent)
+    pub fn into_all(self) -> Holdings {
+        self.held.merged(self.lent)
     }
 }

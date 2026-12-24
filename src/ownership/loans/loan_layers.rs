@@ -1,23 +1,22 @@
-use super::held_loan::HeldLoan;
 use super::loan_depth::LoanDepth;
-use super::part_moves::PartMoves;
+use super::loan_id::LoanId;
 use super::sorted_set::SortedSet;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct LoanLayers {
-    loans: SortedSet<HeldLoan>,
+    loans: SortedSet<(LoanDepth, LoanId)>,
 }
 
 impl LoanLayers {
-    pub fn insert(&mut self, held: HeldLoan) {
-        self.loans.insert(held);
+    pub fn insert(&mut self, depth: LoanDepth, loan: LoanId) {
+        self.loans.insert((depth, loan));
     }
 
-    pub fn holds(&self, held: HeldLoan) -> bool {
-        self.loans.contains(&held)
+    pub fn holds(&self, depth: LoanDepth, loan: LoanId) -> bool {
+        self.loans.contains(&(depth, loan))
     }
 
-    pub fn loans(&self) -> impl Iterator<Item = HeldLoan> + '_ {
+    pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         self.loans.iter()
     }
 
@@ -31,31 +30,27 @@ impl LoanLayers {
 
     pub fn outermost(&self) -> Self {
         self.loans()
-            .filter(|held| held.depth == LoanDepth::TOP)
+            .filter(|(depth, _)| *depth == LoanDepth::TOP)
             .collect()
-    }
-
-    pub fn moved(&self, moves: &PartMoves) -> Self {
-        self.loans().flat_map(|held| held.moved(moves)).collect()
     }
 
     fn shifted(&self, offset: isize) -> Self {
         self.loans()
-            .filter_map(|held| held.shifted(offset))
+            .filter_map(|(depth, loan)| Some((depth.shifted(offset)?, loan)))
             .collect()
     }
 }
 
-impl Extend<HeldLoan> for LoanLayers {
-    fn extend<T: IntoIterator<Item = HeldLoan>>(&mut self, loans: T) {
-        for held in loans {
-            self.insert(held);
+impl Extend<(LoanDepth, LoanId)> for LoanLayers {
+    fn extend<T: IntoIterator<Item = (LoanDepth, LoanId)>>(&mut self, loans: T) {
+        for (depth, loan) in loans {
+            self.insert(depth, loan);
         }
     }
 }
 
-impl FromIterator<HeldLoan> for LoanLayers {
-    fn from_iter<T: IntoIterator<Item = HeldLoan>>(loans: T) -> Self {
+impl FromIterator<(LoanDepth, LoanId)> for LoanLayers {
+    fn from_iter<T: IntoIterator<Item = (LoanDepth, LoanId)>>(loans: T) -> Self {
         let mut layers = Self::default();
         layers.extend(loans);
         layers
@@ -65,35 +60,21 @@ impl FromIterator<HeldLoan> for LoanLayers {
 #[cfg(test)]
 mod tests {
     use super::LoanLayers;
-    use crate::ownership::loans::held_loan::HeldLoan;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
 
-    struct LayersFixture;
-
-    impl LayersFixture {
-        fn at(depth: LoanDepth) -> HeldLoan {
-            HeldLoan {
-                depth,
-                ..HeldLoan::from(LoanId::new(1))
-            }
-        }
-    }
-
     #[test]
     fn a_loan_held_within_moves_one_layer_deeper_and_back_under_its_referent() {
-        let top: LoanLayers = [LayersFixture::at(LoanDepth::TOP)].into_iter().collect();
+        let top: LoanLayers = [(LoanDepth::TOP, LoanId::new(1))].into_iter().collect();
         let within = top.within();
-        assert!(within.holds(LayersFixture::at(LoanDepth::at(1))));
+        assert!(within.holds(LoanDepth::at(1), LoanId::new(1)));
         assert_eq!(within.referent(), top);
         assert_eq!(top.referent().loans().count(), 0);
     }
 
     #[test]
     fn a_loan_held_past_the_deepest_layer_is_kept_at_the_deepest() {
-        let deepest: LoanLayers = [LayersFixture::at(LoanDepth::DEEPEST)]
-            .into_iter()
-            .collect();
+        let deepest: LoanLayers = [(LoanDepth::DEEPEST, LoanId::new(1))].into_iter().collect();
         assert_eq!(deepest.within(), deepest);
         assert_eq!(deepest.referent(), deepest);
     }

@@ -13,7 +13,6 @@ use super::loop_scope::LoopScope;
 use super::outlived_loans::OutlivedLoans;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
-use super::value_use::ValueUse;
 use super::walked_body::WalkedBody;
 use crate::core::BindingId;
 use crate::source::Span;
@@ -36,7 +35,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
         let point = self.graph.join(&[at]);
-        self.graph.using(point, ValueUse::of_whole(binding, span));
+        self.graph.using(point, binding, span);
         point
     }
 

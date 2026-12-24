@@ -1,0 +1,55 @@
+(defn store-first (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years)))
+    (push! kept (first entry)))
+  (println (len kept)))
+
+(defn store-from-a-match (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years)))
+    (match entry
+      ((pair label _) (push! kept label))))
+  (println (len kept)))
+
+(defn store-each-first (names)
+  (local kept (vec))
+  (let (years (vec 1998 2003))
+    (extend! kept
+             (map (zip (iter names) (iter years))
+               (fn (entry) (first entry)))))
+  (println (len kept)))
+
+(defn yield-first (name)
+  (println (let (years (vec 1998 2003)
+                 entry (pair (ref name) (ref years)))
+             (first entry))))
+
+(defn pass-first-to-the-next-turn (name other)
+  (println (loop (turn 0
+                  latest (ref name))
+             (if (< turn 2)
+               (let (years (vec 1998 2003)
+                     entry (pair (ref other) (ref years)))
+                 (recur (+ turn 1) (first entry)))
+               latest))))
+
+(defn change-the-other-owner (name)
+  (local years (vec 1998 2003))
+  (local kept (vec))
+  (push! kept
+         (first (pair (ref name) (ref years))))
+  (push! years 2014)
+  (println (len kept)))
+
+(defn main ()
+  (local name (str "Goblin Lackey"))
+  (local other (str "Mogg Fanatic"))
+  (local names (vec (str "Goblin Lackey")))
+  (store-first name)
+  (store-from-a-match name)
+  (store-each-first names)
+  (yield-first name)
+  (pass-first-to-the-next-turn name other)
+  (change-the-other-owner name))

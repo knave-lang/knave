@@ -1,5 +1,4 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
-use super::declared_parts::DeclaredParts;
 use super::lent_temporaries::LentTemporaries;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
@@ -60,12 +59,6 @@ impl<'p> LoanRules<'p> {
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
         &self.borrow_holding
-    }
-}
-
-impl<'r> From<&'r LoanRules<'_>> for DeclaredParts<'r> {
-    fn from(rules: &'r LoanRules<'_>) -> Self {
-        Self::new(rules.program, rules.kept.as_ref())
     }
 }
 

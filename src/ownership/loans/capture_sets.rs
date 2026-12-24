@@ -11,6 +11,7 @@ pub struct CaptureSets {
 struct CapturedLoans {
     all: SortedSet<LoanId>,
     result_captures: SortedSet<LoanId>,
+    computing: SortedSet<LoanId>,
 }
 
 impl CaptureSets {
@@ -18,7 +19,14 @@ impl CaptureSets {
         Self::from(CapturedLoans {
             all,
             result_captures,
+            computing: SortedSet::default(),
         })
+    }
+
+    pub fn only_compute(&mut self, loans: impl IntoIterator<Item = LoanId>) {
+        for loan in loans {
+            self.captured.get_or_insert_default().computing.insert(loan);
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -50,12 +58,13 @@ impl From<CapturedLoans> for CaptureSets {
 
 impl CapturedLoans {
     fn is_empty(&self) -> bool {
-        self.all.is_empty()
+        self.all.is_empty() && self.computing.is_empty()
     }
 
     fn keeps(&self, kept: KeptCaptures, loan: LoanId) -> bool {
         match kept {
-            KeptCaptures::All | KeptCaptures::Items => true,
+            KeptCaptures::All => true,
+            KeptCaptures::Items => !self.computing.contains(&loan),
             KeptCaptures::ResultCaptures => {
                 !self.all.contains(&loan) || self.result_captures.contains(&loan)
             }
@@ -68,7 +77,7 @@ impl CapturedLoans {
             KeptCaptures::All | KeptCaptures::Items => CaptureSets::from(self.clone()),
             KeptCaptures::ResultCaptures => CaptureSets::from(Self {
                 all: self.result_captures.clone(),
-                result_captures: self.result_captures.clone(),
+                ..self.clone()
             }),
             KeptCaptures::Nothing => CaptureSets::default(),
         }
@@ -77,6 +86,7 @@ impl CapturedLoans {
     fn extend(&mut self, other: &Self) {
         self.all.extend(other.all.iter());
         self.result_captures.extend(other.result_captures.iter());
+        self.computing.extend(other.computing.iter());
     }
 }
 
@@ -150,5 +160,22 @@ mod tests {
             [SetsFixture::own(), SetsFixture::plain()]
         );
         assert!(sets.narrowed(KeptCaptures::Nothing).is_empty());
+    }
+
+    #[test]
+    fn a_loan_that_only_computes_is_no_part_of_an_item_even_in_a_result() {
+        let mut sets = CaptureSets::new(
+            SortedSet::from_iter([SetsFixture::own()]),
+            SortedSet::default(),
+        );
+        sets.only_compute([SetsFixture::own()]);
+        let result = sets.narrowed(KeptCaptures::ResultCaptures);
+        assert!(!result.is_empty());
+        for kept in [&sets, &result] {
+            assert_eq!(
+                SetsFixture::kept(kept, KeptCaptures::Items),
+                [SetsFixture::returned(), SetsFixture::plain()]
+            );
+        }
     }
 }

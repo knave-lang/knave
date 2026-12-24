@@ -36,14 +36,6 @@ impl CallTies for ResultTies<'_> {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }
 
-    fn declared(&self, callee: &TypedExpr) -> Option<&Type> {
-        Some(&self.definitions.called_definition(callee)?.value.ty)
-    }
-
-    fn shares_one_lifetime(&self, callee: &TypedExpr) -> bool {
-        self.called_function(callee).is_some()
-    }
-
     fn stores(&self, callee: &TypedExpr) -> Vec<Store> {
         match self.called_function(callee) {
             Some((_, lambda)) => self.stores_of_function(lambda),

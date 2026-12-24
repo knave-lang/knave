@@ -3,7 +3,6 @@ use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 use super::loan_rules::LoanRules;
-use super::part_moves::PartMoves;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::types::{
@@ -83,32 +82,25 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn result_holdings(
-        &self,
-        called: Holdings,
-        passed: Vec<PassedHoldings>,
-        moves: impl Fn(usize) -> PartMoves,
-    ) -> Holdings {
+    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
-        let held = passed
-            .into_iter()
-            .enumerate()
-            .fold(traced, |held, (position, passed)| {
-                let Some(tie) = self.tie_at(position) else {
-                    return held;
-                };
-                let passed = passed.moved(|| moves(position));
-                match tie {
-                    PositionTie::Lent => held.merged(Holdings::from(passed)),
-                    PositionTie::LentOutermost => {
-                        held.merged(Holdings::from(OutermostLayer(&Holdings::from(passed))))
+        let held =
+            passed
+                .into_iter()
+                .enumerate()
+                .fold(traced, |held, (position, passed)| {
+                    match self.tie_at(position) {
+                        Some(PositionTie::Lent) => held.merged(passed.into_all()),
+                        Some(PositionTie::LentOutermost) => {
+                            held.merged(Holdings::from(OutermostLayer(&passed.into_all())))
+                        }
+                        Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
+                        Some(PositionTie::Held) => held.merged(passed.into_all()),
+                        None => held,
                     }
-                    PositionTie::HeldBeneath => held.merged(passed.beneath()),
-                    PositionTie::Held => held.merged(Holdings::from(passed)),
-                }
-            });
+                });
         if self.result_keeps_closures {
             held.merged(called.narrowed(KeptCaptures::ResultCaptures))
         } else {

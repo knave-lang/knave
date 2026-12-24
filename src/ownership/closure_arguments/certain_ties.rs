@@ -44,14 +44,6 @@ impl CallTies for CertainTies<'_> {
             .map(|ties| self.whole_ties(call, ties))
     }
 
-    fn declared(&self, callee: &TypedExpr) -> Option<&Type> {
-        self.ties.declared(callee)
-    }
-
-    fn shares_one_lifetime(&self, callee: &TypedExpr) -> bool {
-        self.ties.shares_one_lifetime(callee)
-    }
-
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }

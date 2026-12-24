@@ -1,10 +1,10 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/half_of_a_pair_that_borrows_a_local_is_stored.knv
+input_file: tests/fixtures/check/half_of_a_pair_keeps_what_the_other_half_borrows.knv
 ---
 error[L0520]: `kept` keeps a borrow of a local value
- --> check/half_of_a_pair_that_borrows_a_local_is_stored.knv:4:37
+ --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:4:37
   |
 3 |   (let (years (vec 1998 2003)
   |         ----- this owns the value
@@ -15,7 +15,7 @@ error[L0520]: `kept` keeps a borrow of a local value
   = note: run `knave doc L0520` for an explanation
 
 error[L0520]: `kept` keeps a borrow of a local value
-  --> check/half_of_a_pair_that_borrows_a_local_is_stored.knv:11:37
+  --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:11:37
    |
 10 |   (let (years (vec 1998 2003)
    |         ----- this owns the value
@@ -26,7 +26,7 @@ error[L0520]: `kept` keeps a borrow of a local value
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: `kept` keeps a borrow of a local value
-  --> check/half_of_a_pair_that_borrows_a_local_is_stored.knv:20:43
+  --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:20:43
    |
 18 |   (let (years (vec 1998 2003))
    |         ----- this owns the value
@@ -37,25 +37,36 @@ error[L0520]: `kept` keeps a borrow of a local value
    = help: store a copy with `(clone ...)`, so `kept` owns its values
    = note: run `knave doc L0520` for an explanation
 
-error[L0520]: `kept` keeps a borrow of a local value
-  --> check/half_of_a_pair_that_borrows_a_local_is_stored.knv:27:37
+error[L0520]: `entry` keeps a borrow of a local value
+  --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:26:46
    |
-26 |   (let (years (vec 1998 2003)
-   |         ----- this owns the value
-27 |         entry (pair (ref name) (ref years)))
-   |                                     ^^^^^ this value is dropped while `kept` still borrows it
+25 |   (println (let (years (vec 1998 2003)
+   |                  ----- this owns the value
+26 |                  entry (pair (ref name) (ref years)))
+   |                                              ^^^^^ this value is dropped while `entry` still borrows it
    |
-   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = help: store a copy with `(clone ...)`, so `entry` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `latest` keeps a borrow of a local value
+  --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:34:51
+   |
+33 |                (let (years (vec 1998 2003)
+   |                      ----- this owns the value
+34 |                      entry (pair (ref other) (ref years)))
+   |                                                   ^^^^^ this value is dropped while `latest` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `latest` owns its values
    = note: run `knave doc L0520` for an explanation
 
 error[L0518]: `years` changes while `kept` still borrows it
-  --> check/half_of_a_pair_that_borrows_a_local_is_stored.knv:36:10
+  --> check/half_of_a_pair_keeps_what_the_other_half_borrows.knv:43:10
    |
-35 |          (second (pair (ref name) (ref years))))
-   |                                        ----- `kept` borrows `years` here
-36 |   (push! years 2014)
+42 |          (first (pair (ref name) (ref years))))
+   |                                       ----- `kept` borrows `years` here
+43 |   (push! years 2014)
    |          ^^^^^ `years` changes here
-37 |   (println (len kept)))
+44 |   (println (len kept)))
    |                 ---- `kept` is used here, after the change
    |
    = help: finish using `kept` before changing `years`, or copy what you need out of `years` first

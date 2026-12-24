@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use super::crossed_layers::CrossedLayers;
-use super::declared_parts::DeclaredParts;
 use super::holdings::Holdings;
 use super::lent_owner::LentOwner;
 use super::shared_layers::SharedLayers;
@@ -13,7 +12,6 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr
 pub struct StoredReferences<'r> {
     parts: StoredParts<'r>,
     shared: SharedLayers<'r>,
-    declared: DeclaredParts<'r>,
     kept: &'r dyn KeptBorrows,
     one_lifetime: &'r OneLifetimeStructs<'r>,
 }
@@ -27,7 +25,6 @@ impl<'r> StoredReferences<'r> {
         Self {
             parts: StoredParts::new(program.declarations.types()),
             shared: SharedLayers::new(program),
-            declared: DeclaredParts::new(program, kept),
             kept,
             one_lifetime,
         }
@@ -50,7 +47,6 @@ impl<'r> StoredReferences<'r> {
 
     pub fn held_by(&self, read: &TypedExpr, held: Holdings) -> Holdings {
         if self.are_borrowed_by(read) {
-            let held = held.moved(&self.declared.read_along(read));
             self.owner_lending(read, held).held()
         } else {
             self.copied_from(read, held)
@@ -60,7 +56,6 @@ impl<'r> StoredReferences<'r> {
     pub fn held_by_a_borrow_of(&self, place: &TypedExpr, held: Holdings) -> Holdings {
         match place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
-                let held = held.moved(&self.declared.read_along(place));
                 self.owner_lending(place, held).held_by_a_borrow()
             }
             _ => held.within(),
@@ -68,10 +63,6 @@ impl<'r> StoredReferences<'r> {
     }
 
     pub fn copied_from(&self, place: &TypedExpr, held: Holdings) -> Holdings {
-        self.copied_part(place, held.moved(&self.declared.read_along(place)))
-    }
-
-    fn copied_part(&self, place: &TypedExpr, held: Holdings) -> Holdings {
         if self.keep_every_borrow_along(place) {
             self.reached_through(place, held)
         } else {
@@ -97,7 +88,7 @@ impl<'r> StoredReferences<'r> {
             return LentOwner::new(&place.ty, held);
         };
         let lending = if self.are_copied_as_a_reference(owner) {
-            LentOwner::new(&owner.ty, self.copied_part(owner, held))
+            LentOwner::new(&owner.ty, self.copied_from(owner, held))
         } else {
             self.owner_lending(owner, held)
         };

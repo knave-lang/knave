@@ -42,7 +42,7 @@ impl CopyCheckContext for TypeChecker {
         self.unifier.obligations().replace(waiting);
         self.finalizer()
             .definitions(copies.iter().copied(), &mut started.typed);
-        ObligationDischarge::new(self).discharge_obligations(ObligationPass::Final);
+        ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         self.reports.warnings.split_off(warned);
         (started.problems).extend(self.reports.diagnostics.split_off(reported));
     }

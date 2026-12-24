@@ -1,10 +1,12 @@
 use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::types::access::FormContext;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts,
-    DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
+    ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
+    DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
+    UnknownResolution,
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
@@ -168,5 +170,22 @@ where
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
             && !self.context.written_at(slot.function, slot.position)
             && !matches!(self.context.shallow(found), Type::Function(..))
+    }
+}
+
+impl<C: FormContext> CalleePassings for C {
+    fn pass_call_argument(
+        &mut self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        CalleePassing::new(self).pass_call_argument(site, parameter, value)
+    }
+}
+
+impl<C: FormContext> LiteralDefaultNotes for C {
+    fn note_literal_default(&mut self, slot: ParameterSlot, diagnostic: Diagnostic) -> Diagnostic {
+        CalleePassing::new(self).explain_literal_default(slot, diagnostic)
     }
 }

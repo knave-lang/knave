@@ -29,16 +29,15 @@ impl ResultPaths {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use clap::{Command, FromArgMatches, Subcommand};
 
     use super::*;
     use crate::bench::BenchTask;
     use crate::bench::results::{Counters, ProgramResult};
+    use crate::temporary_repository::TemporaryRepository;
 
     struct SavedResultsFixture {
-        directory: PathBuf,
+        directory: TemporaryRepository,
     }
 
     impl SavedResultsFixture {
@@ -46,10 +45,9 @@ mod tests {
         const COUNTER: &'static str = "allocator.allocations";
 
         fn new(name: &str) -> Self {
-            let directory =
-                std::env::temp_dir().join(format!("xtask-paths-{name}-{}", std::process::id()));
-            fs::create_dir_all(&directory).unwrap();
-            Self { directory }
+            Self {
+                directory: TemporaryRepository::outside_git(name),
+            }
         }
 
         fn brief_report(&self, before: u64, after: u64) -> String {
@@ -62,7 +60,9 @@ mod tests {
                 accepted.to_str().unwrap(),
                 candidate.to_str().unwrap(),
             ];
-            Self::parse(&arguments).report(&self.directory).unwrap()
+            Self::parse(&arguments)
+                .report(self.directory.root())
+                .unwrap()
         }
 
         fn parse(arguments: &[&str]) -> BenchTask {
@@ -72,7 +72,7 @@ mod tests {
         }
 
         fn save(&self, file: &str, allocations: u64) -> PathBuf {
-            let path = self.directory.join(file);
+            let path = self.directory.root().join(file);
             let inventory = ProgramResult {
                 program: "inventory".to_string(),
                 measurement: None,
@@ -83,15 +83,9 @@ mod tests {
         }
     }
 
-    impl Drop for SavedResultsFixture {
-        fn drop(&mut self) {
-            fs::remove_dir_all(&self.directory).unwrap();
-        }
-    }
-
     #[test]
     fn compares_the_saved_candidate_with_the_saved_accepted_baseline() {
-        let fixture = SavedResultsFixture::new("accepted");
+        let fixture = SavedResultsFixture::new("saved-results");
         let report = fixture.brief_report(1_000, 1_100);
         assert!(
             report.contains("- `inventory` `allocator.allocations`: 1,000 to 1,100 (+10.00%)\n"),

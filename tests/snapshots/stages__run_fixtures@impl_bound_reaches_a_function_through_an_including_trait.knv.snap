@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/impl_bound_reaches_a_function_through_an_including_trait.knv
+---
+1111

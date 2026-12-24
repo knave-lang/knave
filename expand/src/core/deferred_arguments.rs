@@ -39,7 +39,9 @@ impl DeferredArguments {
 #[cfg(test)]
 mod tests {
     use super::DeferredArguments;
-    use crate::core::{ClausePassing, RustClause, RustTemplate, TypeExpr, TypeExprKind};
+    use crate::core::{
+        ClausePassing, RustClause, RustTemplate, TextOrigin, TypeExpr, TypeExprKind,
+    };
     use crate::source::{SourceId, Span};
 
     struct DeferralFixture;
@@ -57,6 +59,7 @@ mod tests {
                         passing: ClausePassing::default(),
                     })
                     .collect(),
+                origin: TextOrigin::Written,
             }
         }
 

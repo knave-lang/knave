@@ -7,8 +7,10 @@ use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use super::shared_member_passing::SharedMemberPassing;
 use super::shared_variable_group::SharedVariableGroup;
+use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::core::{
-    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TypeExpr, TypeExprKind,
+    BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextOrigin, TypeExpr,
+    TypeExprKind,
 };
 use crate::source::{SourceId, Span};
 use crate::types::borrow_rules::BorrowRules;
@@ -68,6 +70,12 @@ impl PassingFixture {
     pub(in crate::types) fn argument_passing(&mut self) -> ArgumentPassing<'_> {
         let (tables, unifier, deferred) = self.split();
         ArgumentPassing::new(tables, unifier, deferred)
+    }
+
+    pub(in crate::types) fn view_argument_borrows(&mut self) -> ViewArgumentBorrows<'_> {
+        let (tables, unifier, _) = self.split();
+        let types = tables.declarations.types();
+        ViewArgumentBorrows::new(types, &tables.collected.body_held_types, unifier)
     }
 
     pub(in crate::types) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
@@ -324,6 +332,7 @@ impl PassingFixture {
             template: Rc::from(text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, Self::span()),
             clauses: Vec::new(),
+            origin: TextOrigin::Written,
         };
         Self::expression(
             TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),

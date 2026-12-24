@@ -1,0 +1,21 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct (wrap a)
+  :value a)
+
+(defstruct (carry a)
+  :value a)
+
+(defn length (value) (len (str value)))
+
+(display (tag a) (t) "tag")
+
+(display (wrap a) (t)
+  (length (->carry t)))
+
+(display (carry a) (t)
+  (+ (length (->tag (clone (:value t))))
+     (length (->wrap (clone (:value t))))))
+
+(defn main () (println (->wrap 1)))

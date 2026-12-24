@@ -1,0 +1,20 @@
+(defstruct (tag a)
+  :value a)
+
+(trait growing
+  (depth (fn ((ref self)) int)))
+
+(defn depth-of (item) (depth item))
+
+(defn never-call-with (value f)
+  (let (kept (map (iter (vec value))
+               (fn (item) (f item))))
+    0))
+
+(impl growing (tag a)
+  (depth (t)
+    (never-call-with (->tag (vec (clone (:value t))))
+                     depth-of)))
+
+(defn main ()
+  (println (depth (->tag 1))))

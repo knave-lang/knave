@@ -1,0 +1,33 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(trait counted
+  (count-of (fn ((ref self)) int)))
+
+(impl counted int
+  (count-of (n) (clone n)))
+
+(defn copy-of (value) (clone value))
+
+(defn apply-to (action value) (action value))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (if (= (:depth t) 0)
+      (str "end")
+      (let (counters (the (vec (box counted))
+                          (vec (box (the int 1)))))
+        (reduce (iter counters) (apply-to copy-of (:value t))
+          (fn (copy counter)
+            (println (shown (->tag copy
+                                   (- (:depth t) (count-of counter)))))
+            (apply-to copy-of (:value t))))
+        (str "end")))))
+
+(defn main ()
+  (println (shown (->tag 1 2))))

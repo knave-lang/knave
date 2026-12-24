@@ -1,0 +1,14 @@
+(defstruct (tag a)
+  :value a
+  :depth int)
+
+(defrule width-of
+  ((value)
+   ((rust "(std::mem::size_of_val({0}) as i64)"
+      (where ((a display)) (fn ((ref a)) int)))
+    value)))
+
+(display (tag a) (t)
+  (str (width-of (->tag (:value t) 0))))
+
+(defn main () (println (->tag 1 2)))

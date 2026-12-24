@@ -1,0 +1,27 @@
+(defstruct (tag a)
+  :value (chain a)
+  :depth int)
+
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(trait shown
+  (shown (fn ((ref self)) (own str))))
+
+(defn again (value depth)
+  (if (= depth 0)
+    (str "end")
+    (shown (->tag (chain/link (clone value)
+                              (chain/link (clone value) chain/end))
+                  (- depth 1)))))
+
+(impl shown (tag a)
+  (shown (t)
+    (clone (:value t))
+    (match (:value t)
+      ((chain/link _ (chain/link v _)) (again v (:depth t)))
+      (_ (str "")))))
+
+(defn main ()
+  (println (shown (->tag (chain/link 1 (chain/link 1 chain/end)) 3))))

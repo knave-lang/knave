@@ -1,0 +1,5 @@
+(defstruct (holder a) :item a)
+(defn seven () 7)
+(type take (fn ((ref (holder (fn () int)))) int))
+(defn take (h) 1)
+(defn main () (local held (->holder :item seven)) (println (take (ref held))))

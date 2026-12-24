@@ -1,0 +1,1 @@
+(defn main () (let (xs (vec (str "a") (str "b"))) (println (loop (p (ref (at xs 0))) p))))

@@ -1,0 +1,6 @@
+(def size
+  (let (name (str "Leaf")
+        size (fn (make) (len (make))))
+    (size (fn () (as-str name)))))
+
+(defn main () (println size))

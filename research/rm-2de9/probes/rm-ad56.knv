@@ -1,0 +1,5 @@
+(defstruct holder :items (vec int))
+(defn main ()
+  (local h (->holder (vec 1 2)))
+  (local w (assoc (:items h) 0 5))
+  (println (len (:items h)) (len w)))

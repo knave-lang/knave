@@ -1,0 +1,4 @@
+(defn use-it (f n) (+ (f) n))
+(defn main ()
+  (local total 0)
+  (println (use-it (fn () (set! total (+ total 1)) total) total)))

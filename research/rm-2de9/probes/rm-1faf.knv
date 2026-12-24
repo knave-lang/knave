@@ -1,0 +1,4 @@
+(defn run-it (f) (f "x"))
+(defn main ()
+  (println (run-it (fn ((s (ref str))) s)))
+  (println (run-it (fn ((s (ref str))) (len s)))))

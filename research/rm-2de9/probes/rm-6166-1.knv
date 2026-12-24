@@ -1,0 +1,4 @@
+(defn main ()
+  (local own (str "a"))
+  (let (pick (fn (maybe) (match maybe ((some v) v) (none "none"))))
+    (println (pick (some (as-str own))))))

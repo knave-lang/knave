@@ -1,0 +1,2 @@
+(defn main ()
+  (let (mk (fn () (let (n 1) (set! n 2) (fn () n)))) (println ((mk)))))

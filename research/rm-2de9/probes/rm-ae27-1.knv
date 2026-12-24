@@ -1,0 +1,3 @@
+(defn keep! (names name) (push! names name))
+(defn relay! (names) (local t (str "a")) (keep! names (as-str t)) (println (len names)))
+(defn main () (local ns (vec "z")) (relay! ns) (println (len ns)))

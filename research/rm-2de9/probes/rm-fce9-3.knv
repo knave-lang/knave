@@ -1,0 +1,5 @@
+(defn main ()
+  (let (names (str "Leaf Ariya")
+        show (fn (make) (println (make))))
+    (for-each (split (as-str names) " ")
+      (fn (name) (show (fn () name))))))

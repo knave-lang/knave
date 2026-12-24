@@ -1,0 +1,5 @@
+(defn grow! (v) (push! v 9) 1)
+(defn main ()
+  (local v (vec 1))
+  (push! v (grow! v))
+  (println (len v)))

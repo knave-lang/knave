@@ -1,0 +1,8 @@
+(defstruct car
+  :make str)
+
+(defn show-both (left right)
+  (for-each (vec left right)
+    (fn (name) (println (:make (->car name))))))
+
+(defn main () (show-both "Leaf" "Ariya"))

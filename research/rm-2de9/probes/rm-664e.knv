@@ -1,0 +1,4 @@
+(defstruct car :model string)
+(deftrait picker (pick (fn (self (ref str) (ref str)) (ref str))))
+(impl picker car (pick (c a b) (if (= (:model c) a) a b)))
+(defn main () (println (pick (->car (str "x")) "x" "y")))

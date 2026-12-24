@@ -1,0 +1,8 @@
+(defn snd (a b) b)
+(type snd2 (where (t u) (fn (t u) u)))
+(defn snd2 (a b) b)
+(defn main ()
+  (local s (str "a"))
+  (local r (snd2 1 (as-str s)))
+  (set! s (str "b"))
+  (println r))

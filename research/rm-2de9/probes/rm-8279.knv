@@ -1,0 +1,3 @@
+(defn same ((o (ref (option int)))) o)
+(defn g () (let (x (same (some 3))) x))
+(defn main () (println (unwrap-or (deref (g)) 3)))

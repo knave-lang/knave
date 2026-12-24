@@ -1,0 +1,6 @@
+(defn main ()
+  (let (name (str "Leaf")
+        kept (vec "Ariya")
+        size (fn (make) (len (make))))
+    (push! kept (as-str name))
+    (println (size (fn () (deref (at kept 0)))))))

@@ -1,0 +1,5 @@
+(type or-some (where (a) (fn ((option a) a) (option a))))
+(defn or-some (o d) (if (some? o) o (some d)))
+(type f (fn ((ref (vec int)) int) (option (ref int))))
+(defn f (xs d) (or-some (first xs) d))
+(defn main () (println (some? (f (vec 1) 2))))

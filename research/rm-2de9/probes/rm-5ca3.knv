@@ -1,0 +1,2 @@
+(defn f (x) (let (name (str x) show (fn () (println name)) a (fn () (len name))) (show) a))
+(defn main () (println ((f "abc"))))

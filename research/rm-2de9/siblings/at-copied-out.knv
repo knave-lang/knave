@@ -1,0 +1,4 @@
+(defn second-name ((a (ref str)) (b (ref str)))
+  (local found (vec a b))
+  (deref (at found 1)))
+(defn main () (println (second-name "a" "b")))

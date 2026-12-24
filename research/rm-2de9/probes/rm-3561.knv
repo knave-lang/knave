@@ -1,0 +1,12 @@
+(type annpick (where (b) (fn ((ref str) (ref b)) (ref str))))
+
+(defn annpick (text other) text)
+
+(defn count-of (years)
+  (len (annpick "q" years)))
+
+(type count-of (fn ((ref (vec int))) int))
+
+(defn main ()
+  (local years (vec 1 2))
+  (println (count-of (ref years))))

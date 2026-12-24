@@ -1,0 +1,7 @@
+(def last-or
+  (rust "{1}.last().unwrap_or({0})"
+    (where (a) (fn (a (iterator a)) a))))
+
+(defn main ()
+  (local fallback (the int 0))
+  (prn (last-or fallback (the (vec int) (vec 8 9)))))

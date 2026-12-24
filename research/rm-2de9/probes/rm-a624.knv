@@ -1,0 +1,2 @@
+(deftrait counted (count-it (fn ((ref self)) (vec str))))
+(defn main () (println "ok"))

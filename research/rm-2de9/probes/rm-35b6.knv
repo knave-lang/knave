@@ -1,0 +1,6 @@
+(defstruct (tag a) :value a)
+(trait shown (shown (fn ((ref self) int) int)))
+(impl shown int (shown (n k) k))
+(impl shown (tag a) (shown (t k) (loop (v (clone (:value t)) n k) (if (= n 0) 0 (shown (->tag (vec (clone v))) (- n 1))))))
+(impl shown (vec a) (shown (v k) k))
+(defn main () (println (shown (->tag 1) 3)))

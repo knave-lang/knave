@@ -1,0 +1,3 @@
+(defstruct film :size int :tag str :own string)
+(defn r (x) (println (:size x)) (local v (vec "q")) (push! v (:tag x)) v)
+(defn main () (println (len (r (->film 1 "w" (str "o"))))))

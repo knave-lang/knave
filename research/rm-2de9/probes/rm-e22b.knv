@@ -1,0 +1,4 @@
+(trait ranked (rank (fn (self) int)))
+(impl ranked int (rank (n) n))
+(defn higher (x y) (if (> (rank x) (rank y)) x y))
+(defn main () (println (higher 1 2)))

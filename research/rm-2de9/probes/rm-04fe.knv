@@ -1,0 +1,4 @@
+(type count-or (where (a) (fn ((option a) a) int)))
+(defn count-or (o _d) (if (some? o) 1 0))
+(defn look ((o (option (mut int))) (d int)) (count-or o d))
+(defn main () (let (n 3) (println (look (some (mut n)) 9))))

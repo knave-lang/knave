@@ -1,0 +1,4 @@
+(defn main ()
+  (local own (str "n"))
+  (local f (fn ((s (ref str))) s))
+  (match (pair "lit" (as-str own)) ((pair a b) (println (f a) b))))

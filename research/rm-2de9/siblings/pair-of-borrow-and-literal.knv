@@ -1,0 +1,2 @@
+(defn label (n) (let (own (str n) both (pair "lit" (as-str own))) (first both)))
+(defn main () (println (label 3)))

@@ -1,0 +1,4 @@
+(defstruct ws :w (vec (ref str)))
+(defn g (o) (at (:w o) 0))
+(defn f (s) (deref (g (->ws :w (vec (trim s))))))
+(defn main () (println (f " a")))

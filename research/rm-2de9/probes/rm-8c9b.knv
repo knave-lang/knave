@@ -1,0 +1,3 @@
+(defstruct p :x int)
+(impl signed p)
+(defn main () (println (:x (->p 1))))

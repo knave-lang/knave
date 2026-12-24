@@ -1,0 +1,5 @@
+(defstruct car :make string :year i64)
+(defn pick-make (c) (max (:make c) (str "Bolt")))
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (pick-make c)))

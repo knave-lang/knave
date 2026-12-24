@@ -1,0 +1,4 @@
+(defn main ()
+  (local own (str "a"))
+  (let (kind (fn ((s (ref str))) (if (empty? s) "none" "some")))
+    (println (kind (as-str own)))))

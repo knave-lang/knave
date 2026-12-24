@@ -1,0 +1,4 @@
+(defn main ()
+  (local pick (fn ((s (ref str))) s))
+  (local r (let (own (str " a")) (pick (as-str own))))
+  (println r))

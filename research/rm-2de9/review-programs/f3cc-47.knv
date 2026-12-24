@@ -1,0 +1,3 @@
+(type g (where ('a 'b) (fn ((pair (ref 'a str) (ref 'b str)) (ref 'a str)) (ref 'a str))))
+(defn g (p q) q)
+(defn main () (local own (str "own")) (local same (fn ((s (ref str))) s)) (println (same (g (pair (as-str own) (as-str own)) "lit"))))

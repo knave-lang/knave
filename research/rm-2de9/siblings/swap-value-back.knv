@@ -1,0 +1,4 @@
+(defn main ()
+  (local out (vec "z"))
+  (let (own (str "a")) (push! out (as-str own)) (println (len out)) (pop! out))
+  (println "end"))

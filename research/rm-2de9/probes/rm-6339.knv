@@ -1,0 +1,4 @@
+(defstruct bag :counts (hash-map string int))
+(deftrait grow (grown (fn (self) int)))
+(impl grow bag (grown (self) (set! (:counts self) (hash-map (str "b") 1)) (len (:counts self))))
+(defn main () (println (grown (->bag (hash-map (str "a") 1)))))

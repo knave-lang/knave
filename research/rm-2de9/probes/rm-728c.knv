@@ -1,0 +1,3 @@
+(defstruct cat :v string)
+(defn last-of (x y k) (if (= k 0) (clone (:v x)) (last-of y (clone y) (- k 1))))
+(defn main () (println (last-of (->cat (str "a")) (->cat (str "b")) 1)))

@@ -1,0 +1,4 @@
+(defn main ()
+  (local out (vec 1))
+  (let (o (str "ab")) (push! out (len o)))
+  (println (len out)))

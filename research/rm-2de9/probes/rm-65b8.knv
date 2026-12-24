@@ -1,0 +1,2 @@
+(defn count-up (start) (local count start) (local g (fn () count)) (set! count (+ count 10)) g)
+(defn main () (println ((count-up 1))))

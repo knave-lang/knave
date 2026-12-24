@@ -1,0 +1,4 @@
+(defn bump! ((s (mut string))) (set! s (str s "x")) 1)
+(defn main ()
+  (local s (str "a"))
+  (println (str s (bump! s))))

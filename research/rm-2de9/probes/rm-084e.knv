@@ -1,0 +1,4 @@
+(type size (where ((a partial-eq number) (b number)) (fn (a) b)))
+(defn size (x) (if (= x 1) 2 3))
+(defn relay (x) (+ 30 (size x)))
+(defn main () (println (relay 6)))

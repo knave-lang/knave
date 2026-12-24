@@ -1,0 +1,2 @@
+(defn kind (n) (let (own (str n)) (if (some? (first (vec (as-str own)))) "some" "none")))
+(defn main () (println (kind 1)))

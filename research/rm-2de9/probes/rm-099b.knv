@@ -1,0 +1,3 @@
+(defstruct (reg f) :f f :name str)
+(defn seven () 7)
+(defn main () (local r (->reg seven "x")) (println (:name r)))

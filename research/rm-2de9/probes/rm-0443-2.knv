@@ -1,0 +1,2 @@
+(defn g (s) (let (y (as-str (str s "x")) h (fn () y)) (h)))
+(defn main () (println (g "a")))

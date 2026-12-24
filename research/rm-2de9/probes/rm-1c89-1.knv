@@ -1,0 +1,4 @@
+(defstruct car :make string :year i64)
+(defstruct (box a) :t a)
+(defn f (c) (:t (->box :t (:make c))))
+(defn main () (local c (->car (str "a") 1)) (println (f c)) (println (:year c)))

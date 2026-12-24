@@ -1,0 +1,7 @@
+(defstruct (tag a) :value a :depth int)
+(trait shown (shown (fn ((ref self)) (own str))))
+(impl shown int (shown (n) (str n)))
+(defn again (v n) (if (= n 0) (str "end") (shown (->tag (clone v) (- n 1)))))
+(defn relay (x) (again (:value x) (:depth x)))
+(impl shown (tag a) (shown (t) (clone (:value t)) (relay t)))
+(defn main () (println (shown (->tag 1 3))))

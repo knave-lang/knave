@@ -1,0 +1,4 @@
+(defstruct car :make str :year i64)
+(defn mk (c) (:make c))
+(defn f () (let (n (str "a") c (->car (as-str n) 1) r (ref c)) (mk r)))
+(defn main () (println (f)))

@@ -1,0 +1,6 @@
+(defn main ()
+  (local names (vec (str "a") (str "bb")))
+  (local out (vec))
+  (for-each names (fn (n) (push! out (len n))))
+  (push! names (str "c"))
+  (println (len out) (len names)))

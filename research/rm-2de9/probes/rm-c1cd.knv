@@ -1,0 +1,3 @@
+(defstruct kept :items (vec int))
+(defn f (k) (len (assoc (:items k) 0 9)))
+(defn main () (local k (->kept (vec 1))) (println (f k)) (println (len (:items k))))

@@ -1,0 +1,3 @@
+(defstruct car :make (ref str) :model (ref str))
+(defn label (n) (let (own (str n) c (->car "Leaf" (as-str own))) (:make c)))
+(defn main () (println (label 3)))

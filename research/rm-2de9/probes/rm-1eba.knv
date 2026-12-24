@@ -1,0 +1,6 @@
+(defstruct car :make string :year i64)
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (let (larger (fn (a b) (if (> a b) a b)))
+    (println (larger (:make c) (:make d)))))

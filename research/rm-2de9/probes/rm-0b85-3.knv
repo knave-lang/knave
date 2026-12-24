@@ -1,0 +1,2 @@
+(defstruct node :value int :next (option node))
+(defn main () (println (:value (->node 1 none))))

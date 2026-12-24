@@ -1,0 +1,2 @@
+(defn go (a) (unwrap (some a)))
+(defn main () (println (go "q")))

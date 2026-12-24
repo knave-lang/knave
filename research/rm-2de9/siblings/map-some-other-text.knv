@@ -1,0 +1,5 @@
+(defn main ()
+  (local y (str "b"))
+  (local r (unwrap (map-some (some (as-str y)) (fn (p) (if (empty? p) "none" "some")))))
+  (set! y (str "c"))
+  (println r y))

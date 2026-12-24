@@ -1,0 +1,6 @@
+(defn seven () 7)
+(defn eight () 8)
+(defstruct (shelf a) :item a :size int)
+(defn main ()
+  (local s (assoc (->shelf seven 1) :item eight))
+  (println (:size s)))

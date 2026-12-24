@@ -1,0 +1,28 @@
+(defstruct (tag a)
+  :value a)
+
+(defstruct (twin a b)
+  :left a
+  :right b)
+
+(trait growing
+  (depth (fn ((ref self)) int)))
+
+(impl growing (tag a)
+  (depth (t)
+    (depth-again (->tag (vec (clone (:value t)))))))
+
+(defn depth-again (value)
+  (+ (restart) (depth value)))
+
+(defn restart () (depth (->tag 1)))
+
+(defn twice (value)
+  (->twin (clone value) value))
+
+(defn main ()
+  (local small
+    (twice (twice (twice (twice 1)))))
+  (local large
+    (twice (twice (twice (twice small)))))
+  (println (depth (->tag large))))

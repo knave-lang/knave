@@ -1,0 +1,4 @@
+(defn main ()
+  (local r "z")
+  (if (> (len r) 0) (set! r (as-str (str "b"))) (println "no"))
+  (println r))

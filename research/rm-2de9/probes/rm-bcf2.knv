@@ -1,0 +1,6 @@
+(defn call-back (make) (make))
+
+(defn f (n)
+  (collect (map (vec (str n)) (fn (x) (call-back (fn () (as-str x)))))))
+
+(defn main () (println (len (the (vec (ref str)) (f "a")))))

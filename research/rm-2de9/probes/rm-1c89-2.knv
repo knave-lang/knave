@@ -1,0 +1,3 @@
+(defstruct car :make string :year i64)
+(defn f (c) (local t (:make c)) (local fs (vec)) (push! fs (fn () (len t))) fs)
+(defn main () (local c (->car (str "a") 1)) (println (len (f c))) (println (:year c)))

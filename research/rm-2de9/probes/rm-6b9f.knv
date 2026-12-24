@@ -1,0 +1,5 @@
+(defn double ((x int)) (* 2 x))
+(type pick (fn (bool) (option (fn (int) int))))
+(defn pick (b) (if b (some double) none))
+(defn f () (let (run (unwrap (pick true)) a (fn (x) (run x))) (println (run 1)) a))
+(defn main () (println ((f) 2)))

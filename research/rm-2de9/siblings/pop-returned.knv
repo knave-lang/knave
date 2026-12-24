@@ -1,0 +1,5 @@
+(defn last-name ((a (ref str)) (b (ref str)))
+  (local found (vec a))
+  (push! found b)
+  (unwrap-or (pop! found) a))
+(defn main () (println (last-name "a" "b")))

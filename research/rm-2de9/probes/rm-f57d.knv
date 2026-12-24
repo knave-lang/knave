@@ -1,0 +1,2 @@
+(defn main ()
+  (let (year 2019) (local f (fn () year)) (set! f (fn () (+ year 1))) (println (f))))

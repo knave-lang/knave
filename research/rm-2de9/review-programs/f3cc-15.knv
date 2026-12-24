@@ -1,0 +1,2 @@
+(defn mk () (let (f (fn ((s (ref str))) s)) f))
+(defn main () (local own (str "z")) (local g (mk)) (println (g (as-str own))))

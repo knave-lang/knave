@@ -1,0 +1,3 @@
+(defstruct car :make str :year int)
+(defn go (a c) (->car (unwrap (some c)) 3))
+(defn main () (println (:make (go "q" "r"))))

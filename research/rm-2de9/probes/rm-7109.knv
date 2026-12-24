@@ -1,0 +1,3 @@
+(type pick (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref str))))
+(defn pick (a b) a)
+(defn main () (println (pick "a" "b")))

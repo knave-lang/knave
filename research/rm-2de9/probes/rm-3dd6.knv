@@ -1,0 +1,5 @@
+(defn main ()
+  (local year 1)
+  (local fs (vec (fn () 2)))
+  (push! fs (fn () year))
+  (println (len fs)))

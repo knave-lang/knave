@@ -1,0 +1,5 @@
+(defstruct car :make str :year int)
+(defn main ()
+  (local make (str "a"))
+  (let (build (fn ((s (ref str))) (->car "x" (len s))))
+    (println (:make (build (as-str make))))))

@@ -1,0 +1,2 @@
+(defstruct car :a-b int :a_b int)
+(defn main () (println (:a-b (->car 1 2))))

@@ -1,0 +1,3 @@
+(defn hop (n a) (if (= n 0) a (hip (- n 1) a)))
+(defn hip (n a) (if (= n 0) a (hop (- n 1) a)))
+(defn main () (println ((hop 3 (fn () 5)))))

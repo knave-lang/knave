@@ -1,0 +1,2 @@
+(defn mk (b) (local f (fn ((s (ref str))) s)) (if b f f))
+(defn main () (println ((mk true) "a")))

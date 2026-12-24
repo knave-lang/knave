@@ -1,0 +1,3 @@
+(defn main ()
+  (local v (vec 1))
+  (let (h (fn () (push! v 2) (len v)) g (fn () (h))) (println (g)) (println (h)) (println (g))))

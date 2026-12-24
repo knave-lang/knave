@@ -1,0 +1,3 @@
+(defn go ((a str)) (let (size (fn (make) (len (make)))) (println (size (fn () a)))))
+
+(defn main () (go "q"))

@@ -1,0 +1,5 @@
+(defstruct line :name string :id int)
+(defn main ()
+  (local k (->line (str "n") 1))
+  (println (match k ((line :name "n" :id i) i) (_ 0)))
+  (println (match k ((line :name "n" :id i) i) (_ 0))))

@@ -1,0 +1,6 @@
+(type same? (where ((a eq)) (fn ((ref a) (ref a)) bool)))
+(defn same? (a b) (= a b))
+(defstruct page :file string)
+(defn made (s) (str s))
+(defn f (t p) (same? t (:file p)))
+(defn main () (local p (->page (str "a"))) (println (f (made "a") p)))

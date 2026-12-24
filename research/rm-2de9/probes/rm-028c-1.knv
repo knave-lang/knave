@@ -1,0 +1,4 @@
+(defn main ()
+  (let (show (fn (make) (println (make)))
+        again show)
+    (again (fn () "Leaf"))))

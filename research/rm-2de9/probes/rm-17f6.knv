@@ -1,0 +1,7 @@
+(defstruct car :make str :year int)
+(defn stamp! ((x (mut car))) (set! (:year x) 9) (:make x))
+(defn main ()
+  (local c (->car "Leaf" 1))
+  (local m (stamp! c))
+  (set! (:year c) 10)
+  (println m (:year c)))

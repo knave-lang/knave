@@ -1,0 +1,4 @@
+(defstruct bag :items (vec int))
+(type peek! (fn ((ref bag)) unit))
+(defn peek! (b) (push! (:items b) 1))
+(defn main () (local b (->bag (vec 1))) (peek! (ref b)) (println (len (:items b))))

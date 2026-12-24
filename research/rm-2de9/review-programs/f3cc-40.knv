@@ -1,0 +1,4 @@
+(deftrait fromself (fs (fn ((ref self) (ref str)) (ref str))))
+(defstruct tool :name string)
+(impl fromself tool (fs (self text) (as-str (:name self))))
+(defn main () (local same (fn ((s (ref str))) s)) (local t (->tool (str "nm"))) (println (same (fs t "ada"))))

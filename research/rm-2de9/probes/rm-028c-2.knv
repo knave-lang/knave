@@ -1,0 +1,7 @@
+(defstruct car
+  :make str)
+
+(defn main ()
+  (let ((show (fn ((fn () car)) unit))
+         (fn (make) (println (:make (make)))))
+    (show (fn () (->car "Leaf")))))

@@ -1,0 +1,6 @@
+(defstruct (box t) :v t)
+(type f (fn (int) _))
+(defn f (n) (:v (->box n)))
+(type g (fn (u8) _))
+(defn g (n) (:v (->box n)))
+(defn main () (println (f 1)) (println (g 2)))

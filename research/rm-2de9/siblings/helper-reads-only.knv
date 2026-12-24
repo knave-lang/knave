@@ -1,0 +1,5 @@
+(defn note! (names label) (when (empty? label) (push! names "none")))
+(defn main ()
+  (local ns (vec "z"))
+  (let (own (str "a")) (note! ns (as-str own)))
+  (println (len ns)))

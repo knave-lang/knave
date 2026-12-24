@@ -1,0 +1,3 @@
+(type f (where ((k hash eq)) (fn ((ref (hash-map k i64))) bool)))
+(defn f (m) (some? (get m 1)))
+(defn main () (println (f (hash-map 1 3))))

@@ -1,0 +1,6 @@
+(defn greeter (name) (let (own (str name)) (fn () (println own))))
+(defn main ()
+  (local s (str "a"))
+  (local g (greeter (as-str s)))
+  (set! s (str "b"))
+  (g) (println s))

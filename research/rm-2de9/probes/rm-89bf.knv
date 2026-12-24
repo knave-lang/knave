@@ -1,0 +1,3 @@
+(defstruct cat :name string)
+(defn both (x) (vec (:name x) (:name x)))
+(defn main () (println (len (both (->cat (str "a"))))))

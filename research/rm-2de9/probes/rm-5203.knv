@@ -1,0 +1,6 @@
+(defstruct car :make string)
+(defn build-leaf () (->car (str "Leaf")))
+(def call-maker (rust "({0})()" (fn ((ref (fn () car))) car)))
+(type show (fn ((vec (ref (fn () car)))) unit))
+(defn show (makers) (println (:make (call-maker (at makers 0)))))
+(defn main () (let (maker build-leaf) (show (vec (ref maker)))))

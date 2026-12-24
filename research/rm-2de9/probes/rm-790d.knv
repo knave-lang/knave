@@ -1,0 +1,5 @@
+(defstruct car :make string :year i64)
+(defn main ()
+  (local c (->car :make (str "a") :year 1))
+  (local v (vec (:make c)))
+  (println (contains? v (:make c))))

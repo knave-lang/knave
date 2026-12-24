@@ -1,0 +1,5 @@
+(deftrait dropping (rust "Drop") (drop (fn ((mut self)) unit)))
+(defstruct k :a int)
+(impl destructor k (drop (self) (println "a")))
+(impl dropping k (drop (self) (println "b")))
+(defn main () (println (:a (->k 1))))

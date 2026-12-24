@@ -1,0 +1,3 @@
+(defn tidy (s) (trim s))
+(defn f (n) (map-some (some (as-str (str " a" n))) tidy))
+(defn main () (println (unwrap (f 1))))

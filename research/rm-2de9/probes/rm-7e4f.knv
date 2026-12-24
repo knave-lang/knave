@@ -1,0 +1,7 @@
+(defstruct car :make str :year int)
+(defstruct deep :y (ref (ref str)) :n int)
+(defn go ((a (ref str)) (c (ref str)))
+  (let (f (fn (m) (:n (m))))
+    (println (f (fn () (->deep (ref a) 1))))
+    (if (= c "k") (->car a 1) (->car c 1))))
+(defn main () (println (:make (go "q" "r"))))

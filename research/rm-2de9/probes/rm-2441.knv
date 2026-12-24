@@ -1,0 +1,5 @@
+(type ping (where (a) (fn (a int) a)))
+(defn ping (x n) (if (> n 0) (pong x (- n 1)) x))
+(type pong (where (a) (fn (a int) a)))
+(defn pong (x n) (if (> n 0) (ping x (- n 1)) x))
+(defn main () (println (ping "a" 3)))

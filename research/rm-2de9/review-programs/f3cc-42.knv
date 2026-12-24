@@ -1,0 +1,5 @@
+(defstruct one :only (ref str))
+(defstruct plain :n int)
+(deftrait tr (mm (fn ((ref self) (ref str)) one)))
+(impl tr plain (mm (self x) (->one x)))
+(defn main () (local own (str "own")) (local t (->plain 1)) (local same (fn ((s (ref str))) s)) (println (same (:only (mm t (as-str own))))))

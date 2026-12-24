@@ -1,0 +1,7 @@
+(defn keep! (names name) (push! names name))
+(defn main ()
+  (local s (str "a"))
+  (local ns (vec "z"))
+  (for-each (vec 1 2) (fn (n) (keep! ns (as-str s))))
+  (set! s (str "b"))
+  (println (len ns)))

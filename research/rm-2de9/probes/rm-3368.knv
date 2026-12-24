@@ -1,0 +1,6 @@
+(defn fill! (names spare label n)
+  (push! spare label)
+  (if (= n 0) (len names) (recur spare names label (- n 1))))
+(defn main ()
+  (local a (vec "Leaf")) (local b (vec "Z"))
+  (println (fill! a b "q" 2)) (println (len a)))

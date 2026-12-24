@@ -1,0 +1,3 @@
+(defn sizer (xs) (fn () (len xs)))
+(defn make ((n int) (xs (vec int))) (sizer xs))
+(defn main () (println ((make 1 (vec 1 2)))))

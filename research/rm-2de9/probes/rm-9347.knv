@@ -1,0 +1,5 @@
+(def add! (rust "{0}.push({1})" (where (a) (fn ((mut (vec a)) a) unit))))
+(defn seven () 7)
+(defn ex! (v f) (add! v f))
+(defn reg! (v f) (ex! v f))
+(defn main () (local v (vec)) (reg! v seven) (println (len v)))

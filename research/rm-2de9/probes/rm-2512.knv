@@ -1,0 +1,3 @@
+(type size (where ((a number)) (fn (a) (ref str))))
+(defn size (x) (match x (1 "one") (_ "other")))
+(defn main () (println (size 1)))

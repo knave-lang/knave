@@ -1,0 +1,1 @@
+(defn main () (local own (str "own")) (local same (fn ((s (ref str))) s)) (loop ((x (ref str)) (as-str own) (y (ref str)) "lit" n 0) (if (< n 3) (recur y x (+ n 1)) (do (local p (pair x y)) (println (same (second p)))))))

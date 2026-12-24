@@ -1,0 +1,6 @@
+(defstruct (row a) :cells (vec a) :depth int)
+(trait shown (shown (fn ((ref self)) (own str))))
+(impl shown int (shown (n) (str n)))
+(defn again (cell depth) (if (= depth 0) (str "end") (shown (->row (vec (clone cell)) (- depth 1)))))
+(impl shown (row a) (shown (r) (clone (at (:cells r) 0)) (again (clone (ref (at (:cells r) 0))) (:depth r))))
+(defn main () (println (shown (->row (vec 1 2) 3))))

@@ -1,0 +1,4 @@
+(defn find (n)
+  (let (own (str n) names (hash-map "1" "one" "2" "two"))
+    (deref (unwrap (get names (as-str own))))))
+(defn main () (println (find 1)))

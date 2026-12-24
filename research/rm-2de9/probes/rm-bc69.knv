@@ -1,0 +1,2 @@
+(defn main ()
+  (let (year 2019 f (if (> year 2000) (fn () year) (fn () (+ year 1)))) (println (f))))

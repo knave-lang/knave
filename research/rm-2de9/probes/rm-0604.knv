@@ -1,0 +1,5 @@
+(def extend2!
+  (rust "{0}.extend({1})"
+    (where (a) (fn ((mut (vec a)) (iterator a)) unit))))
+(defn gather (items) (local out (vec)) (extend2! out items) out)
+(defn main () (println (len (gather (vec 1 2)))))

@@ -1,0 +1,4 @@
+(defn f (x)
+  (let (name (str x) g (fn () (len name)) apply (fn (h) (+ 1 (h))))
+    (fn () (+ (apply g) (g)))))
+(defn main () (println ((f "ab"))))

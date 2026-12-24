@@ -1,0 +1,3 @@
+(defstruct car :make string :year int)
+(defn f () (let (c (->car :make (str "L") :year 4) y (ref (:make c)) k (fn () (println (:make c)))) (println y) k))
+(defn main () ((f)))

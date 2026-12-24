@@ -1,0 +1,1 @@
+(defn main () (local own (str "own")) (local same (fn ((s (ref str))) s)) (local other (fn ((s (ref str))) (pair s "lit"))) (println (same (first (other (as-str own))))))

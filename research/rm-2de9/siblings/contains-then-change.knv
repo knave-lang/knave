@@ -1,0 +1,7 @@
+(defn add! (names label) (if (= label "a") (push! names "found") (push! names "other")))
+(defn main ()
+  (local ns (vec "z"))
+  (local s (str "a"))
+  (add! ns (as-str s))
+  (set! s (str "b"))
+  (println (len ns) s))

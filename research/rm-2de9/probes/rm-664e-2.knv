@@ -1,0 +1,4 @@
+(defstruct car :model str)
+(deftrait racer (rival (fn (self car (ref str)) (ref str))))
+(impl racer car (rival (c d s) s))
+(defn main () (println (rival (->car "x") (->car "z") "y")))

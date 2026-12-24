@@ -1,0 +1,4 @@
+(deftrait keeper (hold (fn ((ref self) (fn () int)) int) (self f) (f)))
+(defstruct shop :n int)
+(impl keeper shop (hold (self f) (+ (f) (f))))
+(defn main () (println (hold (->shop 3) (fn () 2))))

@@ -1,0 +1,4 @@
+(defn main ()
+  (local fs (vec))
+  (let (t (str "Zed")) (push! fs (fn () (len t))))
+  (println (len fs)))

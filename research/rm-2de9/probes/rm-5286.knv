@@ -1,0 +1,5 @@
+(defstruct (box a) :in a)
+
+(defn main ()
+  (let (size (fn (make) (len (make))))
+    (println (size (fn () (:in (->box (:in (->box "q")))))))))

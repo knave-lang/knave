@@ -1,0 +1,5 @@
+(defstruct car :make string :year int)
+(defn larger (a b) (if (> a b) a b))
+(defn main ()
+  (local c (->car (str "a") 1))
+  (println (larger (:make c) (:make c))) (println (:year c)))

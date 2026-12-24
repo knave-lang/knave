@@ -1,0 +1,4 @@
+(defn main ()
+  (local out (vec "z"))
+  (let (o (vec "a" "b")) (push! out (deref (at o 1))))
+  (println (len out)))

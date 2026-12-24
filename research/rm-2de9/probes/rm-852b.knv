@@ -1,0 +1,6 @@
+(defstruct car :make string :year i64)
+(defn larger (a b) (if (> a b) a b))
+(defn f (c d) (at (vec (larger (if (> 1 0) (:make c) (:make d)) (:make d))) 0))
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (f c c)))

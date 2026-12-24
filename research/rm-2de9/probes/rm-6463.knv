@@ -1,0 +1,3 @@
+(defenum ord2 (rust "std::cmp::Ordering") less)
+(impl destructor ord2 (drop (self) (println "x")))
+(defn main () (println "ok"))

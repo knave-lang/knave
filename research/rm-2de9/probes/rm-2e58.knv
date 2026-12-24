@@ -1,0 +1,4 @@
+(defn double (x) (* 2 x))
+(defn main ()
+  (let (mk (fn (g) (let (low (fn (x) (g x)) hi (fn (x) (+ 1 (g x)))) (fn (x) (+ (low x) (hi x))))))
+    (println ((mk double) 3))))

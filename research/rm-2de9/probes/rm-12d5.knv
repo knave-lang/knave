@@ -1,0 +1,4 @@
+(defstruct cat :v string)
+(type w (fn ((ref cat) cat int) cat))
+(defn w (x y k) (if (= k 0) y (recur y y (- k 1))))
+(defn main () (println (:v (w (->cat (str "a")) (->cat (str "b")) 1))))

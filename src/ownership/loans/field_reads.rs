@@ -3,7 +3,10 @@ use super::crossed_layers::CrossedLayers;
 use super::field_path::FieldPath;
 use super::field_references::FieldReferences;
 use super::holdings::Holdings;
+use super::item_owner::ItemOwner;
+use super::items_from::ItemsFrom;
 use super::layer_changes::LayerChanges;
+use super::loan_place::LoanPlace;
 use super::matched_value::MatchedValue;
 use super::read_from::ReadFrom;
 use super::stored_parts::StoredParts;
@@ -40,6 +43,9 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         let held = self.along(field, root);
         if path.crosses_a_reference() {
             CrossedLayers::from(path.layers_left_by_a_borrow()).dropped_from(held)
+        } else if LoanPlace::is_a_field_read(field) {
+            let source = ItemOwner::Place.when_borrowed();
+            ChangedHoldings::new(held.within(), self.changes).by(ItemsFrom { source })
         } else {
             held.within()
         }

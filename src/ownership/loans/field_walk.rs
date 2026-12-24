@@ -1,6 +1,7 @@
 use super::borrowed_value::BorrowedValue;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
+use super::item_owner::ItemOwner;
 use super::loan_place::LoanPlace;
 use super::place_reading::PlaceReading;
 use super::point_id::PointId;
@@ -54,6 +55,7 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
             None => {
                 let lender = self.walk.builder().lender(read.end);
                 read.beside_a_loan_of(LoanPlace::field_nearest_the_root(field), lender)
+                    .borrowed_from(ItemOwner::Temporary)
             }
         }
     }

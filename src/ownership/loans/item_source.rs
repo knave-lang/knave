@@ -3,6 +3,9 @@ pub enum ItemSource {
     Unknown,
     SingleValue,
     Capture,
+    BorrowedPlace,
+    BorrowedTemporary,
+    NamedReference,
     NamedCollection,
     CallbackOverAName,
 }
@@ -11,9 +14,16 @@ impl ItemSource {
     pub fn then(self, later: Self) -> Self {
         match (self, later) {
             (_, Self::Unknown)
-            | (Self::CallbackOverAName, Self::SingleValue | Self::NamedCollection) => self,
+            | (Self::NamedCollection, Self::BorrowedPlace | Self::BorrowedTemporary)
+            | (Self::BorrowedTemporary, Self::SingleValue | Self::NamedReference) => self,
+            (Self::CallbackOverAName, _) if later != Self::Capture => self,
+            (_, Self::NamedReference) => Self::NamedCollection,
             _ => later,
         }
+    }
+
+    pub fn has_a_name(self) -> bool {
+        matches!(self, Self::NamedReference | Self::NamedCollection)
     }
 
     pub fn through_a_callback(self) -> Self {
@@ -48,6 +58,32 @@ mod tests {
         assert_eq!(read.then(ItemSource::SingleValue), read);
         assert_eq!(read.then(ItemSource::NamedCollection), read);
         assert_eq!(read.then(ItemSource::Capture), ItemSource::Capture);
+    }
+
+    #[test]
+    fn a_reference_gives_its_name_to_every_item_but_those_of_a_borrowed_temporary() {
+        let read = |borrowed: ItemSource| borrowed.then(ItemSource::NamedReference);
+        let temporary = ItemSource::BorrowedTemporary;
+        assert_eq!(read(temporary), temporary);
+        assert_eq!(read(temporary.then(ItemSource::SingleValue)), temporary);
+        for named in [ItemSource::Unknown, ItemSource::BorrowedPlace] {
+            assert_eq!(read(named), ItemSource::NamedCollection);
+            assert_eq!(read(temporary.then(ItemSource::BorrowedPlace)), read(named));
+        }
+    }
+
+    #[test]
+    fn a_borrow_keeps_the_name_that_its_items_were_read_from() {
+        let named = ItemSource::NamedCollection;
+        for borrow in [ItemSource::BorrowedPlace, ItemSource::BorrowedTemporary] {
+            assert_eq!(named.then(borrow), named);
+            assert_eq!(borrow.then(named), named);
+            assert_eq!(
+                ItemSource::CallbackOverAName.then(borrow),
+                ItemSource::CallbackOverAName
+            );
+            assert!(!borrow.is_named());
+        }
     }
 
     #[test]

@@ -10,6 +10,7 @@ use super::field_reads::FieldReads;
 use super::field_walk::FieldWalk;
 use super::holding_rules::HoldingRules;
 use super::holdings::Holdings;
+use super::item_owner::ItemOwner;
 use super::layer_changes::LayerChanges;
 use super::matched_value::MatchedValue;
 use super::part_walk::PartWalk;
@@ -30,13 +31,14 @@ impl HoldingRules for PossibleHoldings {
         let root = walk.place_root(borrowed.value, at);
         let held = self.lent(borrowed.value, root.held, walk.builder().changes());
         let read = Walked::holding(root.end, held);
-        match borrowed.lending() {
+        let lent = match borrowed.lending() {
             Some(lending) => walk.lend_after(read, lending),
             None => {
                 let lender = walk.builder().lender(read.end);
                 read.beside_a_loan_of(borrowed.value, lender)
             }
-        }
+        };
+        lent.borrowed_from(ItemOwner::of(borrowed.value))
     }
 
     fn field_read<'w>(

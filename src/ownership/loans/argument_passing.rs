@@ -1,6 +1,6 @@
 use super::argument_rules::ArgumentRules;
-use super::holdings::Holdings;
-use super::item_source::ItemSource;
+use super::holdings::{BorrowedFrom, Holdings};
+use super::item_owner::ItemOwner;
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
 use super::lending::Lending;
@@ -111,13 +111,6 @@ impl<'w> PassedArgument<'w> {
         self.rules.lent(self.value, self.held, changes)
     }
 
-    fn item_source(&self) -> ItemSource {
-        match LoanPlace::of(self.value) {
-            Some(_) => ItemSource::NamedCollection,
-            None => ItemSource::Unknown,
-        }
-    }
-
     fn moved(self, changes: &mut LayerChanges<'_>) -> Holdings {
         self.rules.moved(self.value, self.held, changes)
     }
@@ -145,8 +138,10 @@ impl Passing for Lends {
             Some(place) => lender.lend(Lending::new(place, self.kind, argument.value.span)),
             None => lender.hold(RecordedLoan::Temporary(argument.value)),
         };
-        let source = argument.item_source();
-        PassedHoldings::lending(argument.held, lent).read_through(source)
+        let owner = ItemOwner::of(argument.value);
+        let borrowed = |held| Holdings::from(BorrowedFrom { owner, held });
+        PassedHoldings::lending(borrowed(argument.held), borrowed(lent))
+            .read_through(owner.when_read())
     }
 }
 
@@ -203,7 +198,7 @@ impl Passing for Holds {
         argument: PassedArgument<'w>,
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        let source = argument.item_source();
+        let source = ItemOwner::of(argument.value).when_read();
         PassedHoldings::from(argument.held).read_through(source)
     }
 }

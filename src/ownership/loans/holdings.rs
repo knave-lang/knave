@@ -4,6 +4,7 @@ use super::capture_sets::CaptureSets;
 use super::held_through::HeldThrough;
 use super::held_until::HeldUntil;
 use super::held_value::HeldValue;
+use super::item_owner::ItemOwner;
 use super::item_source::ItemSource;
 use super::kept_captures::KeptCaptures;
 use super::kept_loans::KeptLoans;
@@ -38,6 +39,11 @@ pub struct LentByPlaces {
 }
 
 pub struct CapturedByACallback(pub Holdings);
+
+pub struct BorrowedFrom {
+    pub owner: ItemOwner,
+    pub held: Holdings,
+}
 
 pub struct HeldParts {
     pub loans: LoanLayers,
@@ -220,6 +226,12 @@ impl From<LazyItems> for Holdings {
 impl From<CapturedByACallback> for Holdings {
     fn from(CapturedByACallback(held): CapturedByACallback) -> Self {
         held.marked(LayerMarks::from(HeldThrough::CallbackCapture) & ItemSource::Capture.into())
+    }
+}
+
+impl From<BorrowedFrom> for Holdings {
+    fn from(BorrowedFrom { owner, held }: BorrowedFrom) -> Self {
+        held.marked(owner.when_borrowed())
     }
 }
 

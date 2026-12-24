@@ -2,11 +2,11 @@ use super::callback_items::CallbackItems;
 use super::changed_holdings::ChangedHoldings;
 use super::holdings::{Holdings, LazyItems};
 use super::item_source::ItemSource;
+use super::items_from::ItemsFrom;
 use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::{PassedHoldings, PassedParts};
 use super::possibly_kept::PossiblyKept;
-use super::read_from_a_name::ReadFromAName;
 use super::returned::Returned;
 use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
 use crate::types::PositionTie;
@@ -113,8 +113,8 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     }
 
     fn read_from(&mut self, source: ItemSource, items: Holdings) -> Holdings {
-        if source.is_named() {
-            ChangedHoldings::new(items, self.changes).by(ReadFromAName)
+        if source.has_a_name() {
+            ChangedHoldings::new(items, self.changes).by(ItemsFrom { source })
         } else {
             items
         }

@@ -334,15 +334,16 @@ impl Fixture {
     }
 
     fn compiled(&self, emitted: &EmittedCrate) -> Result<BuiltProgram, Diagnostics> {
-        let program = self.planned_program();
-        let directory = program.directory().to_path_buf();
-        match RustCompiler::new(directory, BuildProfile::Debug).compile(
+        let name = self.module_name();
+        let folder = ScratchFolder::named(&format!("{}-{name}", self.stage_name()));
+        let binary = folder.path().join(name);
+        match RustCompiler::new(folder.path().to_path_buf(), BuildProfile::Debug).compile(
             emitted,
             "fixture",
-            program.binary(),
+            &binary,
             self.entry_span(),
         ) {
-            Ok(()) => Ok(program),
+            Ok(()) => Ok(BuiltProgram::new(folder, binary)),
             Err(BuildError::Program(diagnostics)) => Err(diagnostics),
             Err(BuildError::Environment(message)) => {
                 panic!("the build environment failed: {message}")
@@ -355,12 +356,6 @@ impl Fixture {
         let output = self.run(program.binary());
         let failed = !output.status.success();
         failed.then(|| String::from_utf8_lossy(&output.stderr).into_owned())
-    }
-
-    fn planned_program(&self) -> BuiltProgram {
-        let name = self.module_name();
-        let folder = ScratchFolder::named(&format!("{}-{name}", self.stage_name()));
-        BuiltProgram::planned_in(folder, &name)
     }
 
     fn stage_name(&self) -> String {

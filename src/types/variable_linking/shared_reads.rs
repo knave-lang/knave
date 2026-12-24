@@ -1,10 +1,10 @@
-use super::TraitTable;
-use super::fields::FieldReadSelection;
-use super::traits::OpenAnswer;
-use super::ty::{Type, TypeVar};
-use super::unifier::Unifier;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::TraitTable;
+use crate::types::fields::FieldReadSelection;
+use crate::types::traits::OpenAnswer;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::unifier::Unifier;
 
 pub(super) struct SharedReads<'a> {
     unifier: &'a mut Unifier,

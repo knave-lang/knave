@@ -1,6 +1,6 @@
 use crate::diagnostic::Diagnostics;
 
-pub(super) enum SettlementFailure {
+pub(in crate::types) enum SettlementFailure {
     Refused(Diagnostics),
     Waiting(Diagnostics),
 }

@@ -124,7 +124,7 @@ impl Unifier {
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {
         let bounds = &mut self.vars[var.index()].bounds;
         match bounds.iter_mut().find(|known| **known == bound) {
-            Some(known) => known.origins.inherit(&bound.origins),
+            Some(known) => known.origins.inherit(bound.origins.as_slice()),
             None => bounds.push(bound),
         }
     }

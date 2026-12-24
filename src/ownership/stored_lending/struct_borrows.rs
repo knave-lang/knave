@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::loans::StoredParts;
 use crate::core::{BindingId, FieldLabel};
+use crate::ownership::loans::StoredParts;
 use crate::types::{
     Borrow, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
     TypedArgument, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,

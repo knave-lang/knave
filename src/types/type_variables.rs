@@ -59,7 +59,12 @@ impl<'a> TypeVariables<'a> {
                 None => bound.clone(),
             };
             match bounds.iter_mut().find(|known| **known == bound) {
-                Some(known) => known.origins.inherit_reads(&bound.origins),
+                Some(known) => {
+                    let origins = bound.origins.as_slice().iter();
+                    known
+                        .origins
+                        .inherit(origins.filter(|origin| origin.is_inferred_read()));
+                }
                 None => bounds.push(bound),
             }
         }

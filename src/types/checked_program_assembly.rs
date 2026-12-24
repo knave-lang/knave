@@ -5,7 +5,7 @@ use super::field_copies::FieldCopies;
 use super::fields::FieldReaders;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
-use super::round_failure::RoundFailure;
+use super::settlement::RoundFailure;
 use super::typed::{TypedModule, TypedProgram};
 use crate::expand::Program;
 

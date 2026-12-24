@@ -1,10 +1,12 @@
+mod shared_reads;
+
 use super::TraitTable;
-use super::shared_reads::SharedReads;
 use super::traits::TraitArguments;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
+use shared_reads::SharedReads;
 
 pub(super) struct VariableLinking<'a> {
     unifier: &'a mut Unifier,

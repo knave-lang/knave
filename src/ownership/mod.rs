@@ -28,10 +28,12 @@ mod closure_results;
 mod closure_sinking;
 mod closure_value;
 mod constant_values;
+mod constructor_fields;
 mod copied_parameters;
 mod copied_reads;
 mod deferred_closure_locals;
 mod deferred_temporaries;
+mod definition_moves;
 mod definitions;
 mod destroyed_holder;
 mod destroyed_holders;
@@ -137,7 +139,6 @@ mod promoted_divisions;
 mod reach_search;
 mod reachable_changes;
 mod read_usage;
-mod reassigned_lenders;
 mod reference_param_at_value;
 mod refusals;
 mod regions;
@@ -161,8 +162,6 @@ mod slots;
 mod stored;
 mod stored_definitions;
 mod stored_lending;
-mod struct_borrow_walk;
-mod struct_borrows;
 mod subtree;
 mod sunk_closures;
 mod taken_fields;
@@ -200,7 +199,7 @@ use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, PendingModeCheck,
-    Pipelines, ProgramDefinitions, TypedDefinition, TypedExprKind, TypedProgram,
+    Pipelines, ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -212,6 +211,7 @@ use closure_results::ClosureResults;
 use copied_parameters::CopiedParameters;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
+use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
 use functions::{FunctionTable, ParamMode};
@@ -222,8 +222,6 @@ use kinds::{ClosureKinds, KindReport};
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::MoveReconciliation;
-use move_report::MoveReport;
-use moves::MoveChecker;
 use names::ChangingFunctionNames;
 use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
@@ -356,12 +354,9 @@ impl OwnershipChecker {
         let text = TextRewrite::of(program);
         text.apply(program);
         let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
-        FunctionValueModes::apply(program, &viewed_modes, &copied_reads)
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        StoredClosures::check(program)
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let changed_values = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
+        diagnostics.extend(changed_values.into_iter().collect());
+        diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
@@ -390,35 +385,27 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
-        let move_report = |definition: &TypedDefinition| match &definition.value.kind {
-            TypedExprKind::Fn(lambda) => MoveChecker::new(&stored_definitions, results, &undivided)
-                .owning_functions(owned_functions.passed_to(lambda))
-                .check(definition.binding, lambda),
-            _ if stored_definitions.contains(definition.binding) => {
-                MoveChecker::new(&stored_definitions, results, &undivided)
-                    .check_value(&definition.value)
-            }
-            _ => MoveReport::default(),
+        let definition_moves = DefinitionMoves {
+            stored: &stored_definitions,
+            results,
+            undivided: &undivided,
+            owned: &owned_functions,
         };
         let replaced = program.ownership.field_copies.replaced().into_iter();
         for reader in replaced.filter_map(|reader| definitions.definition(reader)) {
-            inferred_copies.extend(move_report(reader).inferred_copies);
+            inferred_copies.extend(definition_moves.of(reader).inferred_copies);
         }
         for definition in ProgramDefinitions::new(program).judged() {
-            returned_borrows
-                .check_definition(definition)
-                .into_iter()
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let report = move_report(definition);
+            let returned = returned_borrows.check_definition(definition);
+            diagnostics.extend(returned.into_iter().collect());
+            let report = definition_moves.of(definition);
             inferred_copies.extend(report.inferred_copies);
             let moves = reconciliation.of(&definition.value, report.problems);
             diagnostics.extend(moves.refusals);
             part_moves.extend(moves.part_moves);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
-            needs
-                .into_iter()
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
+            diagnostics.extend(needs.into_iter().collect());
         }
         Self::record_regions(program);
         LoanConflicts::of(program)

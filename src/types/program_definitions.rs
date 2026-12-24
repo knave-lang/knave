@@ -1,4 +1,4 @@
-use super::judged_definitions::JudgedDefinitions;
+use super::field_copies::JudgedDefinitions;
 use super::typed::{TypedDefinition, TypedModule, TypedProgram};
 use crate::core::BindingId;
 use crate::modules::ModuleSources;

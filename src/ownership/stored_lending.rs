@@ -1,11 +1,15 @@
-use super::reassigned_lenders::ReassignedLenders;
-use super::struct_borrow_walk::StructBorrowWalk;
-use super::struct_borrows::StructBorrows;
+mod reassigned_lenders;
+mod struct_borrow_walk;
+mod struct_borrows;
+
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, PlacedCopy, StoredLenders, TypedBinder, TypedDefinition, TypedLambda,
     TypedProgram,
 };
+use reassigned_lenders::ReassignedLenders;
+use struct_borrow_walk::StructBorrowWalk;
+use struct_borrows::StructBorrows;
 
 pub struct StoredLending<'p> {
     program: &'p TypedProgram,

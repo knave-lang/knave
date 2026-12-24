@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
-use super::field_copies::FieldCopies;
-use super::typed::{TypedDefinition, TypedModule};
+use super::copies::FieldCopies;
 use crate::core::BindingId;
+use crate::types::typed::{TypedDefinition, TypedModule};
 
 pub struct JudgedDefinitions {
     replaced: FxHashSet<BindingId>,

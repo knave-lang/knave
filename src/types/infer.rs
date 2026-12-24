@@ -5,6 +5,7 @@ mod closure_capabilities;
 mod field_capabilities;
 mod form_capabilities;
 mod function_value_capabilities;
+mod global_references;
 mod iteration_capabilities;
 mod map_key_capabilities;
 mod match_capabilities;

@@ -22,6 +22,10 @@ impl BoundOrigin {
         }
     }
 
+    pub fn is_inferred_read(&self) -> bool {
+        matches!(self, Self::InferredRead(_))
+    }
+
     pub fn encloses(&self, fault: Span) -> bool {
         match self {
             Self::BorrowCopied(copied) | Self::CopiedAgain(copied) => copied.contains(fault),
@@ -46,16 +50,7 @@ impl BoundOrigins {
         self.0.push(origin);
     }
 
-    pub fn inherit(&mut self, required: &BoundOrigins) {
-        self.inherit_each(required.0.iter());
-    }
-
-    pub fn inherit_reads(&mut self, repeated: &BoundOrigins) {
-        let is_read = |origin: &&BoundOrigin| matches!(origin, BoundOrigin::InferredRead(_));
-        self.inherit_each(repeated.0.iter().filter(is_read));
-    }
-
-    fn inherit_each<'o>(&mut self, origins: impl Iterator<Item = &'o BoundOrigin>) {
+    pub fn inherit<'o>(&mut self, origins: impl IntoIterator<Item = &'o BoundOrigin>) {
         for origin in origins {
             if !self.0.contains(origin) {
                 self.0.push(*origin);
@@ -94,8 +89,8 @@ mod tests {
         let read = InferredRead::open(Span::new(SourceId::new(0), 0..1));
         let required = BoundOrigins::of(BoundOrigin::InferredRead(read));
         let mut origins = BoundOrigins::none();
-        origins.inherit(&required);
-        origins.inherit(&required);
+        origins.inherit(required.as_slice());
+        origins.inherit(required.as_slice());
         assert_eq!(origins.as_slice(), required.as_slice());
     }
 }

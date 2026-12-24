@@ -1,18 +1,22 @@
 use super::failure_kind::FailureKind;
-use super::open_round_end::OpenRoundEnd;
 use super::settlement_failure::SettlementFailure;
 use super::settlement_verdicts::SettlementVerdicts;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
+use crate::types::open_round_end::OpenRoundEnd;
 
-pub(super) struct RoundFailure {
+pub(in crate::types) struct RoundFailure {
     reported: Diagnostics,
     open: OpenRoundEnd,
     trailing: Diagnostics,
 }
 
 impl RoundFailure {
-    pub(super) fn new(reported: Diagnostics, open: OpenRoundEnd, trailing: Diagnostics) -> Self {
+    pub(in crate::types) fn new(
+        reported: Diagnostics,
+        open: OpenRoundEnd,
+        trailing: Diagnostics,
+    ) -> Self {
         Self {
             reported,
             open,
@@ -20,15 +24,15 @@ impl RoundFailure {
         }
     }
 
-    pub(super) fn fails(reported: &Diagnostics, open: &OpenRoundEnd) -> bool {
+    pub(in crate::types) fn fails(reported: &Diagnostics, open: &OpenRoundEnd) -> bool {
         reported.has_errors() || !open.missing.is_empty() || !open.held.is_empty()
     }
 
-    pub(super) fn alone(self) -> Diagnostics {
+    pub(in crate::types) fn alone(self) -> Diagnostics {
         self.ended(SettlementVerdicts::default())
     }
 
-    pub(super) fn ended(mut self, verdicts: SettlementVerdicts) -> Diagnostics {
+    pub(in crate::types) fn ended(mut self, verdicts: SettlementVerdicts) -> Diagnostics {
         let bounds = self.shown_bounds(&verdicts);
         let missing = self.take_shown_missing(&verdicts);
         let Self {

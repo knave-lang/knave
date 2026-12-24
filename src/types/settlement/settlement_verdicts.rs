@@ -1,40 +1,44 @@
 use rustc_hash::FxHashMap;
 
 use super::failure_kind::FailureKind;
-use super::pasted_type::PastedType;
 use super::settlement_failure::SettlementFailure;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
+use crate::types::pasted_type::PastedType;
 
 #[derive(Default)]
-pub(super) struct SettlementVerdicts {
+pub(in crate::types) struct SettlementVerdicts {
     refused: Vec<(Vec<Span>, Diagnostic)>,
     waiting: Diagnostics,
     agreed: FxHashMap<Span, PastedType>,
 }
 
 impl SettlementVerdicts {
-    pub(super) fn refuse(&mut self, reads: impl Iterator<Item = Span>, refusal: Diagnostic) {
+    pub(in crate::types) fn refuse(
+        &mut self,
+        reads: impl Iterator<Item = Span>,
+        refusal: Diagnostic,
+    ) {
         self.refused.push((reads.collect(), refusal));
     }
 
-    pub(super) fn wait(&mut self, refusal: Diagnostic) {
+    pub(in crate::types) fn wait(&mut self, refusal: Diagnostic) {
         self.waiting.push(refusal);
     }
 
-    pub(super) fn agree(&mut self, read: Span, shown: PastedType) {
+    pub(in crate::types) fn agree(&mut self, read: Span, shown: PastedType) {
         self.agreed.insert(read, shown);
     }
 
-    pub(super) fn refuses_any(&self, reads: &[Span]) -> bool {
+    pub(in crate::types) fn refuses_any(&self, reads: &[Span]) -> bool {
         (self.refused.iter()).any(|(refused, _)| refused.iter().any(|read| reads.contains(read)))
     }
 
-    pub(super) fn agreed_read(&self, reads: &[Span]) -> Option<&PastedType> {
+    pub(in crate::types) fn agreed_read(&self, reads: &[Span]) -> Option<&PastedType> {
         (reads.iter()).find_map(|read| self.agreed.get(read))
     }
 
-    pub(super) fn failure_kind(&self) -> Option<FailureKind> {
+    pub(in crate::types) fn failure_kind(&self) -> Option<FailureKind> {
         if !self.refused.is_empty() {
             Some(FailureKind::Refused)
         } else {
@@ -42,7 +46,7 @@ impl SettlementVerdicts {
         }
     }
 
-    pub(super) fn into_failure(self) -> Option<SettlementFailure> {
+    pub(in crate::types) fn into_failure(self) -> Option<SettlementFailure> {
         match self.failure_kind()? {
             FailureKind::Refused => {
                 let refusals = self.refused.into_iter().map(|(_, refusal)| refusal);

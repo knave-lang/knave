@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::body_facts::BodyFacts;
 use super::certainty::Certainty;
 use super::labeled_spans::LabeledSpans;
+use super::layer_marks::LayerMarks;
 use super::recorded_loan::RecordedLoan;
 use crate::diagnostic::Diagnostic;
 use crate::ownership::dropped_temporaries::DroppedTemporaries;
@@ -27,7 +28,7 @@ impl<'b> EscapingLoans<'b> {
                 .origins()
                 .escapes()
                 .into_iter()
-                .map(|(layer, loan)| (Certainty::from(layer), loan))
+                .map(|(layer, loan)| (LayerMarks::from(layer).certainty, loan))
                 .collect(),
             owned,
             temporaries,

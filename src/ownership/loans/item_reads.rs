@@ -6,6 +6,7 @@ use super::followed_calls::FollowedCalls;
 use super::holdings::{Holdings, LentByPlaces};
 use super::item_moves::{ItemMove, ItemMoves};
 use super::layer_changes::LayerChanges;
+use super::layer_marks::LayerMarks;
 use super::loan_depth::LoanDepth;
 use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
@@ -30,7 +31,7 @@ impl ItemReads {
             .escapes()
             .into_iter()
             .flat_map(|(layer, loan)| {
-                let certainty = Certainty::from(layer);
+                let certainty = LayerMarks::from(layer).certainty;
                 let depths = layer.depths().depths();
                 depths.map(move |depth| (EscapedLayer { depth, certainty }, loan))
             })

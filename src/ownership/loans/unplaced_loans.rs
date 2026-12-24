@@ -16,7 +16,7 @@ impl<'p> UnplacedLoans<'p> {
         match owner {
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.reach_a_part_of(inner),
             Type::Named(named, arguments) if self.holds_loans_apart(*named, arguments) => {
-                Certainty::Possible
+                Certainty::InOneOfSeveralParts
             }
             _ => Certainty::Certain,
         }
@@ -70,7 +70,11 @@ mod tests {
             r#"(new apart (x "a") (y "b"))"#,
             r#"(new labeled (label "a") (value "b"))"#,
         ] {
-            assert_eq!(OwnerFixture::reached(owner), Certainty::Possible, "{owner}");
+            assert_eq!(
+                OwnerFixture::reached(owner),
+                Certainty::InOneOfSeveralParts,
+                "{owner}"
+            );
         }
     }
 

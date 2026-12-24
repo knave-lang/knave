@@ -4,6 +4,7 @@ use super::capture_sets::CaptureSets;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
+use super::layer_marks::LayerMarks;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
@@ -66,11 +67,15 @@ impl<'w> ValueRegions<'w> {
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanLayer, LoanId)> + '_ {
         self.layers_of(value.binding())
             .filter_map(move |(layer, loan)| {
-                let is_kept =
-                    value.role() == HeldRole::Value && value.kept().include(loan, &self.captures);
+                let is_kept = value.role() == HeldRole::Value
+                    && value.kept().include(layer, loan, &self.captures);
                 is_kept.then(|| (self.changes.layers(value.steps(), layer), loan))
             })
-            .flat_map(|(layers, loan)| layers.into_iter().map(move |layer| (layer, loan)))
+            .flat_map(move |(layers, loan)| {
+                let marks = value.kept().marks();
+                layers.into_iter().map(move |layer| (layer & marks, loan))
+            })
+            .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
     }
 
     fn grow(&mut self) -> bool {
@@ -124,7 +129,6 @@ mod tests {
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::{CaptureLoans, Holdings};
     use crate::ownership::loans::kept_captures::KeptCaptures;
-    use crate::ownership::loans::kept_loans::KeptLoans;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_shapes::LoanShapes;
@@ -238,17 +242,22 @@ mod tests {
             RegionFixture::loans_in(&resolved, &Holdings::from(held))
         };
         let kept = HeldValue::of(maker);
+        let narrowed_loans = |captures| {
+            kept.kept()
+                .narrowed(captures)
+                .map(|loans| loans_through(kept.keeping(loans)))
+        };
         assert_eq!(
             loans_through(kept),
             [LoanId::new(0), LoanId::new(1), LoanId::new(2)]
         );
         assert_eq!(
-            loans_through(kept.keeping(KeptLoans::ALL.narrowed(KeptCaptures::ResultCaptures))),
-            [LoanId::new(0), LoanId::new(2)]
+            narrowed_loans(KeptCaptures::ResultCaptures),
+            Some(vec![LoanId::new(0), LoanId::new(2)])
         );
         assert_eq!(
-            loans_through(kept.keeping(KeptLoans::ALL.narrowed(KeptCaptures::Nothing))),
-            [LoanId::new(2)]
+            narrowed_loans(KeptCaptures::Nothing),
+            Some(vec![LoanId::new(2)])
         );
     }
 }

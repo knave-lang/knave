@@ -66,7 +66,7 @@ impl FromIterator<ItemMove> for ItemMoves {
 
 impl LayerChange for ItemMoves {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        [Certainty::Certain, Certainty::Possible]
+        Certainty::EVERY
             .into_iter()
             .flat_map(|certainty| {
                 let reached = self.reached_from(layer.depths(), certainty);

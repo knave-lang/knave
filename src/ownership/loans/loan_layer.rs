@@ -1,7 +1,7 @@
 use std::ops::BitAnd;
 
-use super::certainty::Certainty;
 use super::depth_set::DepthSet;
+use super::layer_marks::LayerMarks;
 use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
 use super::shape_id::ShapeId;
@@ -11,7 +11,7 @@ pub struct LoanLayer {
     depths: DepthSet,
     shape: Option<ShapedLayer>,
     absent_references: u8,
-    certainty: Certainty,
+    marks: LayerMarks,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -37,7 +37,7 @@ impl LoanLayer {
         depths: DepthSet::TOP,
         shape: None,
         absent_references: 0,
-        certainty: Certainty::Certain,
+        marks: LayerMarks::NONE,
     };
 
     pub fn shaped(shape: ShapeId, depths: DepthSet) -> Self {
@@ -89,20 +89,20 @@ impl LoanLayer {
     }
 }
 
-impl BitAnd<Certainty> for LoanLayer {
+impl<M: Into<LayerMarks>> BitAnd<M> for LoanLayer {
     type Output = Self;
 
-    fn bitand(self, certainty: Certainty) -> Self {
+    fn bitand(self, marks: M) -> Self {
         Self {
-            certainty: self.certainty & certainty,
+            marks: self.marks & marks.into(),
             ..self
         }
     }
 }
 
-impl From<LoanLayer> for Certainty {
+impl From<LoanLayer> for LayerMarks {
     fn from(layer: LoanLayer) -> Self {
-        layer.certainty
+        layer.marks
     }
 }
 

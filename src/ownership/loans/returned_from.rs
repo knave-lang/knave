@@ -12,6 +12,7 @@ use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
 use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
+use super::unplaced_loans::UnplacedLoans;
 use crate::types::{GenericId, Lifetime, Type};
 
 #[derive(Clone)]
@@ -75,7 +76,8 @@ impl ReturnedFrom<'_> {
         if is_known {
             Certainty::Certain
         } else {
-            Certainty::Possible
+            let unplaced = UnplacedLoans::new(shapes.program());
+            Certainty::Possible & unplaced.reach_a_part_of(self.argument)
         }
     }
 
@@ -162,6 +164,7 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::layer_change::LayerChange;
+    use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_layer::LoanLayer;
     use crate::ownership::loans::loan_shapes::LoanShapes;
@@ -202,7 +205,7 @@ mod tests {
             let layer = LoanLayer::from(LoanDepth::at(depth));
             let layers = returned.change(layer, &shapes);
             assert_eq!(layers.len(), 1);
-            Certainty::from(layers[0])
+            LayerMarks::from(layers[0]).certainty
         }
     }
 

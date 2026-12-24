@@ -36,12 +36,13 @@ impl<'b> ValueOrigins<'b> {
     }
 
     pub fn of_binding(&self, binding: BindingId, kept: KeptCaptures) -> Vec<BorrowOrigin> {
-        let mut origins = self.lent(&Holdings::from(Self::narrowed(
-            HeldValue::of(binding),
-            kept,
-        )));
+        let mut origins = self.lent(&Holdings::from(HeldValue::of(binding)).narrowed(kept));
         let sources = Self::widest_first(self.regions.sources().of(binding));
-        origins.extend(sources.map(|source| BorrowOrigin::Held(Self::narrowed(source, kept))));
+        origins.extend(
+            sources
+                .filter_map(|source| Some(source.keeping(source.kept().narrowed(kept)?)))
+                .map(BorrowOrigin::Held),
+        );
         origins
     }
 
@@ -54,10 +55,6 @@ impl<'b> ValueOrigins<'b> {
 
     pub fn captures(&self, binding: BindingId) -> bool {
         !self.regions.sources().defines(binding)
-    }
-
-    fn narrowed(value: HeldValue, kept: KeptCaptures) -> HeldValue {
-        value.keeping(value.kept().narrowed(kept))
     }
 
     fn widest_first(values: impl Iterator<Item = HeldValue>) -> impl Iterator<Item = HeldValue> {

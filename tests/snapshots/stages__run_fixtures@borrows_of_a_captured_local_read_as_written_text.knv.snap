@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_of_a_captured_local_read_as_written_text.knv
+---
+oneone2
+longshortz
+many2
+many12
+part2
+written

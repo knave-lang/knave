@@ -4,6 +4,11 @@ use std::ops::BitAnd;
 pub enum Certainty {
     Certain,
     Possible,
+    InOneOfSeveralParts,
+}
+
+impl Certainty {
+    pub const EVERY: [Self; 3] = [Self::Certain, Self::Possible, Self::InOneOfSeveralParts];
 }
 
 impl BitAnd for Certainty {
@@ -25,5 +30,7 @@ mod tests {
         assert_eq!(certain & certain, certain);
         assert_eq!(certain & possible, possible);
         assert_eq!(possible & certain, possible);
+        let in_a_part = Certainty::InOneOfSeveralParts;
+        assert_eq!(possible & in_a_part, in_a_part);
     }
 }

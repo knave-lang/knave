@@ -4,7 +4,7 @@ use super::body_builder::BodyBuilder;
 use super::captured_place::CapturedPlace;
 use super::changed_holdings::ChangedHoldings;
 use super::held_value::HeldValue;
-use super::holdings::Holdings;
+use super::holdings::{CapturedByACallback, Holdings};
 use super::item_moves::ItemMoves;
 use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
@@ -47,7 +47,8 @@ impl CapturedReads {
 
     pub fn held_at(&self, point: PointId, builder: &mut BodyBuilder<'_>) -> Holdings {
         let places = self.held_places(point, builder);
-        places.merged(self.held_values(builder.changes()))
+        let held = places.merged(self.held_values(builder.changes()));
+        Holdings::from(CapturedByACallback(held))
     }
 
     fn held_places(&self, point: PointId, builder: &mut BodyBuilder<'_>) -> Holdings {

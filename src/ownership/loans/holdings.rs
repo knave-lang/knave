@@ -1,9 +1,12 @@
 use std::iter;
 
 use super::capture_sets::CaptureSets;
-use super::certainty::Certainty;
+use super::held_through::HeldThrough;
+use super::held_until::HeldUntil;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
+use super::kept_loans::KeptLoans;
+use super::layer_marks::LayerMarks;
 use super::layer_placement::LayerPlacement;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
@@ -33,6 +36,8 @@ pub struct LentByPlaces {
     pub held: Holdings,
 }
 
+pub struct CapturedByACallback(pub Holdings);
+
 pub struct HeldParts {
     pub loans: LoanLayers,
     pub captures: CaptureSets,
@@ -41,9 +46,6 @@ pub struct HeldParts {
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
-        if self.captures.is_empty() && self.values.is_empty() {
-            return self;
-        }
         let Self {
             loans,
             captures,
@@ -54,29 +56,48 @@ impl Holdings {
             captures: captures.narrowed(kept),
             values: values
                 .iter()
-                .map(|value| value.keeping(value.kept().narrowed(kept)))
+                .filter_map(|value| Some(value.keeping(value.kept().narrowed(kept)?)))
                 .collect(),
         }
     }
 
     fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
-        if captures.is_empty() {
+        let outlasts = |(layer, loan): &(LoanLayer, LoanId)| {
+            LayerMarks::from(*layer).until.outlasts(kept) && captures.keeps(kept, *loan)
+        };
+        if loans.loans().all(|held| outlasts(&held)) {
             return loans;
         }
-        loans
-            .loans()
-            .filter(|(_, loan)| captures.keeps(kept, *loan))
-            .collect()
+        loans.loans().filter(outlasts).collect()
     }
 
-    fn with_values_of_places(self) -> Self {
+    fn marked(self, marks: impl Into<LayerMarks>) -> Self {
+        let marks = marks.into();
         Self {
+            loans: self
+                .loans()
+                .map(|(layer, loan)| (layer & marks, loan))
+                .collect(),
             values: self
-                .values
-                .iter()
+                .values()
+                .map(|value| value.keeping(value.kept().marked(marks)))
+                .collect(),
+            captures: self.captures,
+        }
+    }
+
+    fn of_places(self) -> Self {
+        let of_places = KeptLoans::ALL.of_places();
+        Self {
+            loans: self
+                .loans()
+                .filter(|(layer, loan)| of_places.include(*layer, *loan, &self.captures))
+                .collect(),
+            values: self
+                .values()
                 .map(|value| value.keeping(value.kept().of_places()))
                 .collect(),
-            ..self
+            captures: self.captures,
         }
     }
 
@@ -184,35 +205,19 @@ impl From<OutermostLayer<'_>> for Holdings {
 
 impl From<LentByPlaces> for Holdings {
     fn from(lent: LentByPlaces) -> Self {
-        let held = lent.held.with_values_of_places();
-        let loans = held
-            .loans()
-            .filter(|(_, loan)| !loan.lends_a_temporary())
-            .collect();
-        Self { loans, ..held }
+        lent.held.of_places()
     }
 }
 
 impl From<LazyItems> for Holdings {
     fn from(lazy: LazyItems) -> Self {
-        let kept_by_items: SortedSet<LoanId> = lazy
-            .items
-            .loans()
-            .filter(|(layer, loan)| {
-                Certainty::from(*layer) == Certainty::Certain || !loan.lends_a_temporary()
-            })
-            .map(|(_, loan)| loan)
-            .collect();
-        let kept_until_read: SortedSet<LoanId> = lazy
-            .source
-            .loans()
-            .map(|(_, loan)| loan)
-            .filter(|loan| !kept_by_items.contains(loan))
-            .collect();
-        let mut held = lazy.source.with_values_of_places().merged(lazy.items);
-        held.captures
-            .extend(&CaptureSets::new(kept_until_read.clone(), kept_until_read));
-        held
+        lazy.source.marked(HeldUntil::ItemsRead).merged(lazy.items)
+    }
+}
+
+impl From<CapturedByACallback> for Holdings {
+    fn from(CapturedByACallback(held): CapturedByACallback) -> Self {
+        held.marked(HeldThrough::CallbackCapture)
     }
 }
 
@@ -228,12 +233,12 @@ impl From<LoanId> for Holdings {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::{CaptureLoans, Holdings, LazyItems};
     use crate::core::BindingId;
-    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
-    use crate::ownership::loans::kept_loans::KeptLoans;
     use crate::ownership::loans::layer_placement::LayerPlacement;
     use crate::ownership::loans::layer_steps::LayerSteps;
     use crate::ownership::loans::loan_depth::LoanDepth;
@@ -253,6 +258,13 @@ mod tests {
 
         fn values(holdings: &Holdings) -> Vec<HeldValue> {
             holdings.values().collect()
+        }
+
+        fn narrowed(value: BindingId, kept: KeptCaptures) -> Vec<HeldValue> {
+            Holdings::from(HeldValue::of(value))
+                .narrowed(kept)
+                .values()
+                .collect()
         }
     }
 
@@ -309,7 +321,7 @@ mod tests {
         assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::new(3)]);
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).keeping(KeptLoans::ALL.narrowed(KeptCaptures::Nothing))]
+            HoldingsFixture::narrowed(value, KeptCaptures::Nothing)
         );
     }
 
@@ -333,34 +345,28 @@ mod tests {
         );
         assert_eq!(
             HoldingsFixture::values(&held),
-            [HeldValue::of(value).keeping(KeptLoans::ALL.narrowed(KeptCaptures::ResultCaptures))]
+            HoldingsFixture::narrowed(value, KeptCaptures::ResultCaptures)
         );
     }
 
     #[test]
-    fn a_read_item_drops_the_loan_of_a_temporary_that_it_only_possibly_holds() {
-        let place = LoanId::new(1);
-        let temporary = LoanId::of_temporary(2);
-        let source = Holdings::from(place).merged(Holdings::from(temporary));
-        let layered = |loan, layer: LoanLayer| Holdings {
-            loans: [(layer, loan)].into_iter().collect(),
-            ..Holdings::default()
-        };
-        let possible = LoanLayer::TOP & Certainty::Possible;
-        let read = |temporary_layer| {
-            let items = layered(place, possible).merged(layered(temporary, temporary_layer));
-            let iterator = Holdings::from(LazyItems {
-                source: source.clone(),
-                items,
-            });
-            let held: Vec<LoanId> = iterator
-                .narrowed(KeptCaptures::Nothing)
-                .loans()
-                .map(|(_, loan)| loan)
-                .collect();
-            (held.contains(&place), held.contains(&temporary))
-        };
-        assert_eq!(read(possible), (true, false));
-        assert_eq!(read(LoanLayer::TOP), (true, true));
+    fn a_read_result_holds_what_the_items_hold_and_nothing_else_of_the_source() {
+        let read = LoanId::new(1);
+        let left = LoanId::new(2);
+        let source = BindingId::from_index(3);
+        let iterator = Holdings::from(LazyItems {
+            source: Holdings::from(read)
+                .merged(Holdings::from(left))
+                .merged(Holdings::from(HeldValue::of(source))),
+            items: Holdings::from(read),
+        });
+        let held_by =
+            |held: &Holdings| -> BTreeSet<LoanId> { held.loans().map(|(_, loan)| loan).collect() };
+        assert_eq!(held_by(&iterator), BTreeSet::from([read, left]));
+        assert_eq!(iterator.values().count(), 1);
+        assert_eq!(
+            iterator.narrowed(KeptCaptures::Nothing),
+            Holdings::from(read)
+        );
     }
 }

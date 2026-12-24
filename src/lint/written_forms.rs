@@ -1,11 +1,11 @@
-use super::read_back_table::ReadBackTable;
+use super::form_table::FormTable;
 use crate::core::CoreModule;
 use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
 
 #[derive(Default)]
 pub struct WrittenForms {
-    table: ReadBackTable,
+    table: FormTable,
 }
 
 impl WrittenForms {

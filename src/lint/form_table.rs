@@ -7,7 +7,7 @@ use crate::reader::Form;
 use crate::source::Span;
 
 #[derive(Default)]
-pub struct ReadBackTable {
+pub struct FormTable {
     rows: Vec<TableRow>,
     open_rows: Vec<RowIndex>,
 }
@@ -27,7 +27,7 @@ enum SymbolRole {
     Neither,
 }
 
-impl ReadBackTable {
+impl FormTable {
     const NO_PARENT: i128 = -1;
 
     pub fn open(&mut self) -> RowIndex {
@@ -134,7 +134,7 @@ impl SymbolRole {
 
 #[cfg(test)]
 mod tests {
-    use super::ReadBackTable;
+    use super::FormTable;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::reader::{Form, FormKind, Symbol};
     use crate::source::{SourceId, Span};
@@ -182,7 +182,7 @@ mod tests {
     fn closing_an_outer_row_first_is_refused() {
         let span = Span::new(SourceId::new(0), 0..0);
         let form = Form::new(FormKind::Symbol(Symbol::new("row")), span);
-        let mut table = ReadBackTable::default();
+        let mut table = FormTable::default();
         let outer = table.open();
         table.open();
         table.close(outer, &form);

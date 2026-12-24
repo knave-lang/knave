@@ -5,3 +5,5 @@ input_file: tests/fixtures/run/other_part_read_beside_a_borrow_of_a_captured_loc
 ---
 xxxxx
 xb
+b
+xx

@@ -77,3 +77,30 @@ impl<'b> ValueOrigins<'b> {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::loans::borrow_origin::BorrowOrigin;
+    use crate::ownership::loans::loan_source::LoanSource;
+
+    #[test]
+    fn a_result_has_no_origin_in_a_capture_that_one_of_several_parts_holds() {
+        let source = LoanSource::new(
+            r#"(defn main ()
+              (let (own (str "a"))
+                (collect (map (map (vec 0) (fn (i) (pair (as-str own) "x")))
+                              (fn (p) (second p))))))"#,
+        );
+        source.read_main(|facts, _| {
+            let origins = facts.origins();
+            let lends_a_place = |origin: &BorrowOrigin| matches!(origin, BorrowOrigin::Lent(..));
+            assert!(
+                origins
+                    .escapes()
+                    .iter()
+                    .any(|(_, loan)| loan.of_place().is_some())
+            );
+            assert!(!origins.of_result().iter().any(lends_a_place));
+        });
+    }
+}

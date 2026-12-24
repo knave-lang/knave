@@ -19,14 +19,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
         site: &'c CallSite<'w>,
         walk: &'c dyn ExpressionWalk<'w>,
     ) -> Option<Self> {
-        let Type::Function(_, _, returned) = &site.callee().ty else {
-            return None;
-        };
-        if walk.rules().borrow_holding_types().include(returned) {
-            Self::told_apart(site, walk)
-        } else {
-            None
-        }
+        Self::told_apart(site, walk).filter(Self::reach_a_result_that_can_hold_a_borrow)
     }
 
     pub fn told_apart(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Option<Self> {
@@ -120,6 +113,13 @@ impl<'c, 'w> CallParts<'c, 'w> {
             .map(|(given, bound)| made.after(&roots.parts_held_from(bound.binding).after(given)))
             .collect();
         Some(moves)
+    }
+
+    fn reach_a_result_that_can_hold_a_borrow(&self) -> bool {
+        let Type::Function(_, _, returned) = &self.site.callee().ty else {
+            return false;
+        };
+        (self.walk.rules().borrow_holding_types()).include(returned)
     }
 
     fn are_joined_by_the_callee(&self) -> bool {

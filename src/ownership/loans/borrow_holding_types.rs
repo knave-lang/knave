@@ -6,7 +6,7 @@ pub struct BorrowHoldingTypes<'p> {
     program: &'p TypedProgram,
     pipelines: Pipelines<'p>,
     layers: SharedLayers<'p>,
-    keeping_a_borrow: TypeMemo,
+    included: TypeMemo,
 }
 
 impl<'p> BorrowHoldingTypes<'p> {
@@ -15,15 +15,14 @@ impl<'p> BorrowHoldingTypes<'p> {
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             layers: SharedLayers::new(program),
-            keeping_a_borrow: TypeMemo::default(),
+            included: TypeMemo::default(),
         }
     }
 
     pub fn include(&self, ty: &Type) -> bool {
-        self.can_keep_a_closure(ty)
-            || self
-                .keeping_a_borrow
-                .answer(ty, |ty| self.keeps_a_borrow(ty))
+        (self.included).answer(ty, |ty| {
+            self.can_keep_a_closure(ty) || self.keeps_a_borrow(ty)
+        })
     }
 
     fn keeps_a_borrow(&self, ty: &Type) -> bool {

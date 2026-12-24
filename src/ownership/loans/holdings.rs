@@ -68,6 +68,9 @@ impl Holdings {
     }
 
     pub fn merged(mut self, other: Self) -> Self {
+        if self == Self::default() {
+            return other;
+        }
         self.loans.extend(other.loans.loans());
         self.captures.extend(&other.captures);
         self.values.extend(other.values.iter());

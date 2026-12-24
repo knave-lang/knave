@@ -1,0 +1,89 @@
+use std::ops::ControlFlow;
+use std::rc::Rc;
+
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::learned_facts::LearnedFacts;
+use super::round_facts::RoundFacts;
+use crate::core::BindingId;
+use crate::diagnostic::Diagnostics;
+use crate::expand::Program;
+use crate::types::InlineSchemes;
+use crate::types::checker::TypeChecker;
+use crate::types::copy::InferredCopies;
+use crate::types::defaulting_rule::DefaultingRule;
+use crate::types::field_copies::CopyContext;
+use crate::types::graph::DefinitionGraph;
+use crate::types::macro_origins::MacroOrigins;
+use crate::types::open_annotations::OpenAnnotations;
+use crate::types::open_read_settlement::OpenReadSettlement;
+use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::ty::Type;
+use crate::types::typed::TypedProgram;
+
+#[derive(Default)]
+pub struct RunRules {
+    pub changed_structs: FxHashSet<BindingId>,
+    pub inferred_copies: InferredCopies,
+    pub pins: FxHashMap<BindingId, Type>,
+    pub defaulting: DefaultingRule,
+}
+
+pub struct CheckRun<'r> {
+    program: &'r Program,
+    graph: &'r DefinitionGraph<'r>,
+    rules: RunRules,
+}
+
+pub struct CheckedRun {
+    pub program: TypedProgram,
+    pub learned: LearnedFacts,
+}
+
+impl<'r> CheckRun<'r> {
+    pub fn new(program: &'r Program, graph: &'r DefinitionGraph<'r>, rules: RunRules) -> Self {
+        Self {
+            program,
+            graph,
+            rules,
+        }
+    }
+
+    pub fn check<Inline: InlineSchemes>(
+        &self,
+        learned: &LearnedFacts,
+    ) -> Result<CheckedRun, Diagnostics> {
+        let mut facts =
+            RoundFacts::starting_from(learned.clone(), Rc::clone(&self.rules.defaulting.copies));
+        loop {
+            let round =
+                (self.checker::<Inline>(&facts)).check_program(self.program, self.graph, &facts);
+            let settled = OpenReadSettlement::new(self.program, self.graph, &facts).after(round);
+            match settled.next() {
+                ControlFlow::Break(checked) => {
+                    return checked.map(|program| CheckedRun {
+                        program,
+                        learned: facts.into_learned(),
+                    });
+                }
+                ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
+            }
+        }
+    }
+
+    fn checker<Inline: InlineSchemes>(&self, facts: &RoundFacts) -> TypeChecker {
+        let mut checker = TypeChecker::new::<Inline>(self.program.bindings.clone());
+        let learned = facts.learned();
+        checker.records.checking = facts.checking().with_another_round();
+        checker.records.changed_structs = self.rules.changed_structs.clone();
+        checker.schemes = SchemeEnvironment::new(self.rules.pins.clone());
+        checker.collected.literals =
+            (self.rules.defaulting).literal_state(&self.rules.inferred_copies);
+        checker.deferred.vector_bases = learned.vector_bases().clone();
+        checker.deferred.open_annotations =
+            OpenAnnotations::new(Rc::clone(learned.settled_reads()));
+        checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
+        checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
+        checker
+    }
+}

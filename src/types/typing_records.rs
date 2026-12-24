@@ -2,11 +2,12 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::runs::CheckWork;
 use super::structural_uses::StructuralUses;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 use super::type_text::TypeTexts;
-use super::typed::{CheckWork, ClosureType};
+use super::typed::ClosureType;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;

@@ -1,10 +1,7 @@
 use std::path::PathBuf;
 
-use rustc_hash::{FxHashMap, FxHashSet};
-
 use super::{
-    DefaultingRule, DefinitionGraph, DroppedInlineSchemes, InferredCopies, TypeChecker,
-    TypedProgram,
+    CheckRun, DefinitionGraph, DroppedInlineSchemes, LearnedFacts, RunRules, TypedProgram,
 };
 use crate::core::{BindingId, CoreModule, ModulePath, TextOrigin};
 use crate::expand::{Expander, PreludeState, Program};
@@ -92,15 +89,10 @@ impl TypedSource {
     }
 
     pub fn check(&self, graph: &DefinitionGraph) -> TypedProgram {
-        TypeChecker::check::<DroppedInlineSchemes>(
-            &self.program,
-            graph,
-            &FxHashSet::default(),
-            &InferredCopies::default(),
-            &FxHashMap::default(),
-            DefaultingRule::default(),
-        )
-        .expect("the source checks")
+        CheckRun::new(&self.program, graph, RunRules::default())
+            .check::<DroppedInlineSchemes>(&LearnedFacts::default())
+            .expect("the source checks")
+            .program
     }
 
     fn file_name() -> String {

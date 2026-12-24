@@ -79,15 +79,7 @@ impl ExpandedSource {
 
     pub fn table_rows(&mut self, name: &str) -> Vec<String> {
         let (definition, _) = self.read_back_named(name);
-        let span = definition.form.span();
-        let table = definition
-            .table
-            .into_value(span)
-            .expect("the table nests within the limit");
-        let rows = table
-            .as_form()
-            .and_then(Form::as_list)
-            .expect("the table is a list");
+        let rows = definition.table.into_entries();
         rows.iter().map(Self::row_text).collect()
     }
 

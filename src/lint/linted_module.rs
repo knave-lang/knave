@@ -1,5 +1,6 @@
 use super::read_back_definition::ReadBackDefinition;
 use crate::core::CoreModule;
+use crate::source::Span;
 
 pub struct LintedModule<'p> {
     module: &'p CoreModule,
@@ -16,6 +17,10 @@ impl<'p> LintedModule<'p> {
 
     pub fn module(&self) -> &'p CoreModule {
         self.module
+    }
+
+    pub fn span(&self) -> Span {
+        self.module.first_form_or_file_start()
     }
 
     pub fn into_definitions(self) -> Vec<ReadBackDefinition> {

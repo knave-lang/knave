@@ -12,7 +12,7 @@ use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
-use super::round_facts::RoundFacts;
+use super::runs::RoundFacts;
 use super::settled_read::SettledRead;
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
@@ -119,13 +119,13 @@ impl<'p> OpenReadSettlement<'p> {
             plan: &plan,
         };
         let survey = ReaderSurvey::new(&report, typed, copies);
-        let mut tally = ReadTally::new(self.facts.settled_reads().as_ref().clone());
+        let mut tally = ReadTally::new(self.facts.learned().settled_reads().as_ref().clone());
         for reader in open {
             let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
             tally.add(&reader, survey.read(&reader, owner));
         }
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
-        match tally.outcome(self.facts.settled_reads().len(), &display) {
+        match tally.outcome(self.facts.learned().settled_reads().len(), &display) {
             OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
             settled => settled,
         }
@@ -147,7 +147,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn unsettled(&self, mut reader: FieldReader) -> Option<FieldReader> {
-        (reader.inferred_at).retain_unsettled(self.facts.settled_reads());
+        (reader.inferred_at).retain_unsettled(self.facts.learned().settled_reads());
         reader.inferred_at.is_inferred().then_some(reader)
     }
 }

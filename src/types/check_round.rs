@@ -5,9 +5,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
 use super::field_copies::CopyPlan;
+use super::runs::CheckWork;
 use super::settled_read::SettledRead;
 use super::settlement::RoundFailure;
-use super::typed::{CheckWork, TypedProgram};
+use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 

@@ -1,16 +1,22 @@
 use std::cell::RefCell;
 #[cfg(test)]
+use std::path::PathBuf;
+#[cfg(test)]
 use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
+#[cfg(test)]
+use crate::core::ModulePath;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;
 #[cfg(test)]
 use crate::expand::SavedPrelude;
 use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
+#[cfg(test)]
+use crate::modules::ModuleSources;
 use crate::source::SourceMap;
 
 pub struct RuleProgram {
@@ -55,9 +61,18 @@ impl RuleProgram {
 
 #[cfg(test)]
 impl RuleProgram {
+    const SOURCE_RULES: &str = "tests/fixtures/lint/source_rules";
+
     pub fn of_built_prelude() -> Self {
         static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
         Self::new(SavedPrelude::rules(&SAVED).expect("the saved lint rules load"))
+    }
+
+    pub fn of_source_rules(name: &str) -> Self {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::SOURCE_RULES);
+        let module_sources = ModuleSources::new(root, PathBuf::new());
+        let saved = SavedPrelude::build_with_rules(module_sources, &ModulePath::new(name));
+        Self::new(SavedPrelude::rules(saved.leak()).expect("the saved lint rules load"))
     }
 }
 
@@ -69,7 +84,7 @@ mod tests {
 
     use super::RuleProgram;
     use crate::core::{BindingArena, BindingId, Builtin, Expr};
-    use crate::expand::RuleGlobal;
+    use crate::expand::{RuleEntry, RuleGlobal};
     use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
@@ -121,7 +136,10 @@ mod tests {
 
         fn check(&self) -> Value {
             self.host()
-                .global_value(self.rules.entries().check(), self.definition())
+                .global_value(
+                    self.rules.entries().binding(RuleEntry::Check),
+                    self.definition(),
+                )
                 .expect("the entry evaluates")
         }
 
@@ -178,7 +196,7 @@ mod tests {
                 sources: self.source.sources(),
             };
             RuleHost::new(&self.rules, facts)
-                .rule_names(self.source.span_of("(def one 1)"))
+                .listed_names(RuleEntry::Names, self.source.span_of("(def one 1)"))
                 .expect("the rule names evaluate")
         }
     }
@@ -187,14 +205,14 @@ mod tests {
     fn a_rule_program_decodes_no_definition_until_a_rule_reads_one() {
         let rules = RuleProgram::of_built_prelude();
         assert!(rules.decoded.borrow().is_empty());
-        RuleProgramFixture::definition(&rules, rules.entries().check());
+        RuleProgramFixture::definition(&rules, rules.entries().binding(RuleEntry::Check));
         assert_eq!(rules.decoded.borrow().len(), 1);
     }
 
     #[test]
     fn two_reads_of_a_rule_definition_share_one_decoded_value() {
         let rules = RuleProgram::of_built_prelude();
-        let check = rules.entries().check();
+        let check = rules.entries().binding(RuleEntry::Check);
         let first = RuleProgramFixture::definition(&rules, check);
         let second = RuleProgramFixture::definition(&rules, check);
         assert!(Rc::ptr_eq(&first, &second));

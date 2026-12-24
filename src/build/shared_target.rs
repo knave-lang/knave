@@ -22,6 +22,7 @@ mod reported_units;
 mod shared_path;
 mod sweep_mark;
 mod unhashed_crate;
+mod unit_collector;
 mod used_incremental_data;
 mod used_units;
 
@@ -29,15 +30,14 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub use output_name::OutputName;
 use output_sweep::OutputSweep;
 use profile_directory::ProfileDirectory;
 use program_build::ProgramBuild;
 use program_name::ProgramName;
 pub use program_record::ProgramRecord;
 use program_records::ProgramRecords;
-pub use reported_units::ReportedUnits;
-pub use unhashed_crate::UnhashedCrate;
+use reported_units::ReportedUnits;
+pub use unit_collector::UnitCollector;
 use used_incremental_data::UsedIncrementalData;
 use used_units::UsedUnits;
 

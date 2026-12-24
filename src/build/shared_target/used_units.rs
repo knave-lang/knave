@@ -27,7 +27,7 @@ impl<'u> UsedUnits<'u> {
 
     pub fn names_in(&self, profiles: &[ProfileDirectory]) -> BTreeSet<String> {
         let mut units = self.reported.hashed.clone();
-        if !self.reported.compile_counts.is_empty() {
+        if !self.reported.unhashed_crates.is_empty() {
             units.extend(self.unhashed_units(profiles));
         }
         units
@@ -44,12 +44,12 @@ impl<'u> UsedUnits<'u> {
             .then(|| self.program_build.compile_start_in(profiles))
             .flatten();
         self.reported
-            .compile_counts
+            .unhashed_crates
             .iter()
-            .flat_map(|(unhashed_crate, count)| {
+            .flat_map(|(unhashed_crate, times_compiled)| {
                 let mut candidates: Vec<&CrateFingerprint> = unhashed.iter().collect();
                 candidates.retain(|candidate| unhashed_crate.is_compiled_by(candidate));
-                let compiled = Self::last_compiled(&candidates, *count, program_start);
+                let compiled = Self::last_compiled(&candidates, *times_compiled, program_start);
                 self.units_of(&candidates, &linked, compiled)
             })
             .collect()
@@ -57,14 +57,14 @@ impl<'u> UsedUnits<'u> {
 
     fn has_compiled(&self) -> bool {
         self.reported
-            .compile_counts
+            .unhashed_crates
             .values()
-            .any(|count| *count > 0)
+            .any(|times_compiled| *times_compiled > 0)
     }
 
     fn is_unhashed(&self, fingerprint: &CrateFingerprint) -> bool {
         self.reported
-            .compile_counts
+            .unhashed_crates
             .keys()
             .any(|unhashed_crate| unhashed_crate.package() == fingerprint.package())
     }
@@ -110,7 +110,7 @@ impl<'u> UsedUnits<'u> {
 
     fn last_compiled(
         candidates: &[&CrateFingerprint],
-        count: usize,
+        times_compiled: usize,
         program_start: Option<SystemTime>,
     ) -> BTreeSet<String> {
         let mut started: Vec<(SystemTime, &str)> = candidates
@@ -119,7 +119,7 @@ impl<'u> UsedUnits<'u> {
             .filter(|(start, _)| program_start.is_some_and(|end| *start <= end))
             .collect();
         started.sort_unstable_by(|left, right| right.cmp(left));
-        started.truncate(count);
+        started.truncate(times_compiled);
         started
             .into_iter()
             .map(|(_, unit)| unit.to_string())

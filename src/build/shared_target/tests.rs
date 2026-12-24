@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::program_records::ProgramRecords;
-use super::{ProgramName, ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
+use super::unhashed_crate::UnhashedCrate;
+use super::{ProgramName, ProgramRecord, ReportedUnits, SharedTarget};
 use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
 use crate::language::Language;
@@ -202,7 +203,7 @@ impl SharedTargetFixture {
     fn unhashed_crate_compiled(times: usize, built: Option<PathBuf>) -> CargoRun {
         CargoRun {
             units: ReportedUnits {
-                compile_counts: BTreeMap::from([(UnhashedCrate::new("answer", "answer"), times)]),
+                unhashed_crates: BTreeMap::from([(UnhashedCrate::new("answer", "answer"), times)]),
                 ..Self::path_crate(&[]).units
             },
             built,

@@ -1,4 +1,3 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::io;
@@ -16,7 +15,7 @@ use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
 use super::library_file::LibraryFile;
 use super::rustc_errors::RustcDiagnosticMapper;
-use super::shared_target::{OutputName, ProgramRecord, ReportedUnits, SharedTarget, UnhashedCrate};
+use super::shared_target::{ProgramRecord, SharedTarget, UnitCollector};
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
 use crate::source::Span;
@@ -35,13 +34,10 @@ pub struct CargoTarget<'t> {
 }
 
 struct CargoReport<'m> {
-    shared_root: Option<&'m Path>,
     manifest: &'m CargoManifest<'m>,
+    crates: UnitCollector<'m>,
     program_messages: Vec<String>,
     dependency_errors: Vec<String>,
-    hashed_units: BTreeSet<String>,
-    compile_counts: BTreeMap<UnhashedCrate, usize>,
-    path_packages: BTreeSet<String>,
     built: Option<PathBuf>,
 }
 
@@ -140,7 +136,7 @@ impl<'w> CargoCompiler<'w> {
     fn finish_record(&self, record: Option<ProgramRecord>, report: &CargoReport<'_>) {
         if let Some((shared, record)) = self.shared_target.as_ref().zip(record) {
             shared
-                .finish_record(record, &report.reported_units(), report.built.as_deref())
+                .finish_record(record, report.crates.units(), report.built.as_deref())
                 .ok();
         }
     }
@@ -271,17 +267,12 @@ impl<'w> CargoCompiler<'w> {
 }
 
 impl<'m> CargoReport<'m> {
-    const PATH_PACKAGE_PREFIX: &'static str = "path+";
-
     fn read(stdout: &str, manifest: &'m CargoManifest<'m>, shared_root: Option<&'m Path>) -> Self {
         let mut report = Self {
-            shared_root,
             manifest,
+            crates: UnitCollector::new(shared_root),
             program_messages: Vec::new(),
             dependency_errors: Vec::new(),
-            hashed_units: BTreeSet::new(),
-            compile_counts: BTreeMap::new(),
-            path_packages: BTreeSet::new(),
             built: None,
         };
         stdout
@@ -295,7 +286,7 @@ impl<'m> CargoReport<'m> {
         match record["reason"].as_str() {
             Some(CargoCompiler::COMPILER_MESSAGE) => self.add_message(record),
             Some(CargoCompiler::COMPILER_ARTIFACT) => self.add_artifact(record),
-            Some(CargoCompiler::BUILD_SCRIPT_EXECUTED) => self.add_build_script_run(record),
+            Some(CargoCompiler::BUILD_SCRIPT_EXECUTED) => self.crates.add_build_script_run(record),
             _ => {}
         }
     }
@@ -315,74 +306,10 @@ impl<'m> CargoReport<'m> {
 
     fn add_artifact(&mut self, record: &Value) {
         if !self.is_program(record) {
-            self.add_shared_crate(record);
+            self.crates.add_crate(record);
         }
         if let Some(built) = self.built_file(record) {
             self.built = Some(built);
-        }
-    }
-
-    fn add_shared_crate(&mut self, record: &Value) {
-        let files = record["filenames"].as_array().into_iter().flatten();
-        let shared: Vec<&Path> = files.filter_map(|file| self.shared_path(file)).collect();
-        if shared.is_empty() {
-            return;
-        }
-        let hashes: BTreeSet<String> = shared
-            .into_iter()
-            .filter_map(OutputName::unit_of)
-            .map(str::to_string)
-            .collect();
-        if hashes.is_empty() {
-            self.add_unhashed_crate(record);
-        }
-        if Self::is_path_crate(record) {
-            self.path_packages.extend(Self::package_name(record));
-        }
-        self.hashed_units.extend(hashes);
-    }
-
-    fn add_unhashed_crate(&mut self, record: &Value) {
-        let target = record["target"]["name"].as_str();
-        if let Some((package, target)) = Self::package_name(record).zip(target) {
-            let is_compiled = record["fresh"].as_bool() == Some(false);
-            let unhashed_crate = UnhashedCrate::new(&package, target);
-            *self.compile_counts.entry(unhashed_crate).or_default() += usize::from(is_compiled);
-        }
-    }
-
-    fn is_path_crate(record: &Value) -> bool {
-        record["package_id"]
-            .as_str()
-            .is_some_and(|id| id.starts_with(Self::PATH_PACKAGE_PREFIX))
-    }
-
-    fn shared_path<'p>(&self, path: &'p Value) -> Option<&'p Path> {
-        Path::new(path.as_str()?)
-            .strip_prefix(self.shared_root?)
-            .ok()
-    }
-
-    fn package_name(record: &Value) -> Option<String> {
-        let (location, version) = record["package_id"].as_str()?.rsplit_once('#')?;
-        let name = match version.split_once('@') {
-            Some((name, _)) => name,
-            None => location.rsplit('/').next()?,
-        };
-        Some(name.to_string())
-    }
-
-    fn add_build_script_run(&mut self, record: &Value) {
-        let output = self.shared_path(&record["out_dir"]);
-        self.hashed_units
-            .extend(output.and_then(OutputName::unit_of).map(str::to_string));
-    }
-
-    fn reported_units(&self) -> ReportedUnits {
-        ReportedUnits {
-            hashed: self.hashed_units.clone(),
-            compile_counts: self.compile_counts.clone(),
-            path_packages: self.path_packages.clone(),
         }
     }
 
@@ -427,89 +354,27 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{CargoCompiler, CargoReport};
-    use crate::build::shared_target::{ReportedUnits, UnhashedCrate};
     use crate::build::{CargoManifest, CargoTargetKind};
 
-    struct ReportFixture;
-
-    impl ReportFixture {
-        const ROOT: &str = "/cache-0123456789abcdef/target";
-        const CRATE_IN_A_USER_DIRECTORY: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/user-build/debug/deps/libanswer-cccccccccccccccc.rlib"],"executable":null}"#;
-        const HASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"registry+https://github.com/rust-lang/crates.io-index#fake-json@1.0.0","target":{"name":"fake_json"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rlib","/cache-0123456789abcdef/target/debug/deps/libfake_json-aaaaaaaaaaaaaaaa.rmeta"],"executable":null}"#;
-        const UNHASHED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libanswer.so","/cache-0123456789abcdef/target/debug/deps/libanswer.rlib"],"executable":null,"fresh":false}"#;
-        const UNHASHED_RENAMED_CRATE: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/folder#fake-shapes@0.1.0","target":{"name":"shapes"},"filenames":["/cache-0123456789abcdef/target/debug/deps/libshapes.so"],"executable":null,"fresh":true}"#;
-        const BUILD_SCRIPT_RUN: &str = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/cache-0123456789abcdef/target/debug/build/answer-bbbbbbbbbbbbbbbb/out"}"#;
-        const PROGRAM: &str = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/cache-0123456789abcdef/target/debug/app-11111111"],"executable":"/cache-0123456789abcdef/target/debug/app-11111111"}"#;
-
-        fn report_of<R>(lines: &[&str], read: impl FnOnce(&CargoReport<'_>) -> R) -> R {
-            let manifest =
-                CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
-            let root = Some(Path::new(Self::ROOT));
-            read(&CargoReport::read(&lines.join("\n"), &manifest, root))
-        }
-
-        fn units(lines: &[&str]) -> ReportedUnits {
-            Self::report_of(lines, |report| report.reported_units())
-        }
-
-        fn hashed_units(lines: &[&str]) -> Vec<String> {
-            Self::units(lines).hashed.into_iter().collect()
-        }
-    }
-
     #[test]
-    fn a_report_names_a_crate_and_a_build_script_run_by_their_hashes() {
+    fn a_report_names_the_built_program_and_no_unit_of_it() {
+        let program = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/app#knave-program@0.1.0","target":{"name":"app-11111111"},"filenames":["/target/debug/deps/app_11111111-aaaaaaaaaaaaaaaa"],"executable":"/target/debug/app-11111111"}"#;
+        let library = r#"{"reason":"compiler-artifact","package_id":"path+file:///work/answer#0.1.0","target":{"name":"answer"},"filenames":["/target/debug/deps/libanswer-bbbbbbbbbbbbbbbb.rlib"],"executable":null}"#;
+        let script_run = r#"{"reason":"build-script-executed","package_id":"path+file:///work/answer#0.1.0","out_dir":"/target/debug/build/answer-cccccccccccccccc/out"}"#;
+        let manifest =
+            CargoManifest::new(CargoTargetKind::Bin, "app-11111111".to_string(), &[], &[]);
+        let lines = [program, library, script_run].join("\n");
+        let report = CargoReport::read(&lines, &manifest, Some(Path::new("/target")));
         assert_eq!(
-            ReportFixture::hashed_units(&[
-                ReportFixture::HASHED_CRATE,
-                ReportFixture::BUILD_SCRIPT_RUN
-            ]),
-            ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
+            report.built,
+            Some(PathBuf::from("/target/debug/app-11111111"))
         );
-    }
-
-    #[test]
-    fn a_report_counts_how_often_the_run_compiled_a_crate_whose_files_have_no_hash() {
-        let reported = ReportFixture::units(&[
-            ReportFixture::UNHASHED_CRATE,
-            ReportFixture::UNHASHED_RENAMED_CRATE,
-        ]);
-        assert!(reported.hashed.is_empty());
         assert_eq!(
-            reported.compile_counts.into_iter().collect::<Vec<_>>(),
-            [
-                (UnhashedCrate::new("answer", "answer"), 1),
-                (UnhashedCrate::new("fake-shapes", "shapes"), 0)
-            ]
+            report.crates.units().hashed,
+            ["bbbbbbbbbbbbbbbb", "cccccccccccccccc"]
+                .map(String::from)
+                .into()
         );
-    }
-
-    #[test]
-    fn a_report_names_the_packages_of_path_crates() {
-        let reported =
-            ReportFixture::units(&[ReportFixture::HASHED_CRATE, ReportFixture::UNHASHED_CRATE]);
-        assert_eq!(
-            reported.path_packages.into_iter().collect::<Vec<_>>(),
-            ["answer"]
-        );
-    }
-
-    #[test]
-    fn a_report_leaves_out_a_crate_that_cargo_built_outside_the_shared_target() {
-        let reported = ReportFixture::units(&[ReportFixture::CRATE_IN_A_USER_DIRECTORY]);
-        assert!(reported.hashed.is_empty());
-        assert!(reported.compile_counts.is_empty());
-        assert!(reported.path_packages.is_empty());
-    }
-
-    #[test]
-    fn a_report_with_the_program_names_every_unit_but_the_program() {
-        let lines = [ReportFixture::HASHED_CRATE, ReportFixture::PROGRAM];
-        assert_eq!(
-            ReportFixture::report_of(&lines, |report| report.built.clone()),
-            Some(Path::new(ReportFixture::ROOT).join("debug/app-11111111"))
-        );
-        assert_eq!(ReportFixture::hashed_units(&lines), ["aaaaaaaaaaaaaaaa"]);
     }
 
     #[test]

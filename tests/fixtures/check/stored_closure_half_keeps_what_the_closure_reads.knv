@@ -27,8 +27,22 @@
            (second (unwrap (then-some (some 1) wrapped)))))
   (println (len kept)))
 
+(defn paired-with (years)
+  (fn (turn)
+    (some (pair turn (ref years)))))
+
+(defn change-under-a-closure-from-a-call ()
+  (local years (vec 1998 2003))
+  (local kept
+    (unwrap (then-some (some 1)
+                       (paired-with (ref years)))))
+  (push! years 2004)
+  (println (first kept)
+           (len (second kept))))
+
 (defn main ()
   (local card (str "Goblin Lackey"))
   (store-the-closure card)
   (store-through-another-closure card)
-  (store-from-an-option card))
+  (store-from-an-option card)
+  (change-under-a-closure-from-a-call))

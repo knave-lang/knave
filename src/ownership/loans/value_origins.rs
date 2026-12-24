@@ -40,6 +40,12 @@ impl<'b> ValueOrigins<'b> {
 
     pub fn item_roots(&self) -> ItemRoots {
         let mut roots = ItemRoots::default();
+        self.hold_what_is_reached(&mut roots);
+        self.lend_what_is_returned(&mut roots);
+        roots
+    }
+
+    fn hold_what_is_reached(&self, roots: &mut ItemRoots) {
         let reached = self.regions.reached_from(self.returned);
         for (root, placement) in &reached {
             let is_joined_again = (reached.iter()).any(|(other, whole)| {
@@ -52,6 +58,9 @@ impl<'b> ValueOrigins<'b> {
                 roots.borrow_from(*root);
             }
         }
+    }
+
+    fn lend_what_is_returned(&self, roots: &mut ItemRoots) {
         for held in self.regions.layered(self.returned) {
             if let Some(lent) = self.place(held.loan) {
                 let part = PartPlacement::spread(ValuePart::WHOLE, held.part);
@@ -63,7 +72,6 @@ impl<'b> ValueOrigins<'b> {
                 }
             }
         }
-        roots
     }
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {

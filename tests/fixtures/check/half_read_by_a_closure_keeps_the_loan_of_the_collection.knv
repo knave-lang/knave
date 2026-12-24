@@ -1,0 +1,44 @@
+(def map-borrowed
+  (rust "{0}.map(|item| {1}(&item))"
+    (where (a b)
+      (fn ((iterator a) (fn ((ref a)) b))
+        (iterator b)))))
+
+(defn change-under-an-unread-map (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local names
+    (map (iter pairs)
+      (fn (both) (first both))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (count names)))
+
+(defn change-under-an-item-chosen-by-a-half (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local chosen
+    (max-by-key (iter pairs)
+      (fn (both) (first both))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (some? chosen)))
+
+(defn change-under-items-read-through-a-borrow (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local kept
+    (collect (map-borrowed (iter pairs)
+               (fn (item) (deref item)))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (len kept)))
+
+(defn main ()
+  (local name (str "a"))
+  (change-under-an-unread-map name)
+  (change-under-an-item-chosen-by-a-half name)
+  (change-under-items-read-through-a-borrow name))

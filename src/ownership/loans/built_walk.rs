@@ -5,7 +5,7 @@ use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
-use crate::types::TypedExpr;
+use crate::types::{TypedExpr, TypedExprKind};
 
 pub struct BuiltWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -16,7 +16,14 @@ impl<'c, 'w> BuiltWalk<'c, 'w> {
         Self { walk }
     }
 
-    pub fn tried(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+    pub fn walk(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        match expr.kind {
+            TypedExprKind::Try { .. } => self.tried(expr, at),
+            _ => self.built(expr, at),
+        }
+    }
+
+    fn tried(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let success = self.built(expr, at);
         let outlived = OutlivedBorrows::new(self.walk.rules());
         Walked::holding(success.end, outlived.kept_as(&expr.ty, success.held))
@@ -37,7 +44,7 @@ impl<'c, 'w> BuiltWalk<'c, 'w> {
         }
     }
 
-    pub fn built(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+    fn built(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let parts = BuiltValue::new(expr, DeclaredParts::from(self.walk.rules())).parts();
         (parts.iter()).fold(Walked::at(at), |walked, (part, moves)| {
             let next = self.walk.expr(part, walked.end);

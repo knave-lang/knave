@@ -1,0 +1,35 @@
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(defn change-under-a-filter (numbers)
+  (local limits (vec 1))
+  (local kept
+    (filter (iter numbers)
+      (fn (number) (> (len limits) 0))))
+  (push! limits 2)
+  (println (count kept)))
+
+(defn change-under-an-iterator-in-a-pair (numbers)
+  (local limits (vec 1))
+  (local both
+    (pair (map (iter numbers)
+            (fn (number) (len limits)))
+          1))
+  (push! limits 2)
+  (println (second both)
+           (count (first both))))
+
+(defn change-under-an-iterator-that-a-function-returns (numbers)
+  (local limits (vec 1))
+  (local sizes
+    (same (map (iter numbers)
+            (fn (number) (len limits)))))
+  (push! limits 2)
+  (println (count sizes)))
+
+(defn main ()
+  (local numbers (vec 1 2))
+  (change-under-a-filter numbers)
+  (change-under-an-iterator-in-a-pair numbers)
+  (change-under-an-iterator-that-a-function-returns numbers))

@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::baseline_role::BaselineRole;
 use super::change::Change;
 use super::counter_comparison::CounterComparison;
 use super::growth_change::GrowthChange;
@@ -15,6 +16,7 @@ pub struct Comparison<'a> {
     candidate: &'a ResultSet,
     instructions: InstructionGate<'a>,
     counters: CounterComparison<'a>,
+    role: BaselineRole,
 }
 
 type RisenStages<'a> = BTreeSet<(&'a str, &'a str)>;
@@ -40,6 +42,14 @@ impl<'a> Comparison<'a> {
             candidate,
             instructions: InstructionGate::new(baseline, candidate, instructions_accepted),
             counters: CounterComparison::new(baseline, candidate, counters_accepted),
+            role: BaselineRole::Gated,
+        }
+    }
+
+    pub fn with_accepted_baseline(results: [&'a ResultSet; 2]) -> Self {
+        Self {
+            role: BaselineRole::Informational,
+            ..Self::new(results, Vec::new(), Vec::new())
         }
     }
 
@@ -48,17 +58,20 @@ impl<'a> Comparison<'a> {
         let risen = self.risen_stages();
         let rows = programs.iter().flat_map(|program| program.rows(&risen));
         format!(
-            "{}\n<details><summary>Every stage of every program</summary>\n\n{}\n</details>\n\n{}\n{}\n\n{}",
+            "{}\n<details><summary>Every stage of every program</summary>\n\n{}\n</details>\n\n{}{}",
             self.notes(&programs),
             Self::table(rows),
-            self.counters.report(),
-            Self::criterion(),
-            Measurement::method()
+            self.counters.report(self.role),
+            self.role.explanation()
         )
     }
 
     pub fn brief_report(&self) -> String {
-        format!("{}\n{}", self.brief_instructions(), self.counters.report())
+        format!(
+            "{}\n{}",
+            self.brief_instructions(),
+            self.counters.report(self.role)
+        )
     }
 
     fn brief_instructions(&self) -> String {
@@ -127,8 +140,8 @@ impl<'a> Comparison<'a> {
         let unmeasured = programs
             .iter()
             .filter_map(ProgramComparison::unmeasured_note);
-        self.instructions
-            .notes()
+        self.role
+            .notes(&self.instructions)
             .into_iter()
             .chain(unmeasured)
             .collect()
@@ -145,16 +158,6 @@ impl<'a> Comparison<'a> {
         format!(
             "These stages rose more than {}, are missing, or could not be compared:\n\n{list}",
             GrowthPolicy::INSTRUCTIONS.tolerance()
-        )
-    }
-
-    fn criterion() -> String {
-        format!(
-            "A stage rises when its instruction count grows by more than {}. The check \
-             compares each stage with the base branch's counts, not with the accepted \
-             baseline, and fails on a rise unless an `{}` trailer names its program.",
-            GrowthPolicy::INSTRUCTIONS.tolerance(),
-            GrowthPolicy::INSTRUCTIONS.trailer()
         )
     }
 
@@ -321,6 +324,11 @@ mod tests {
             Comparison::new([before, after], Vec::new(), Vec::new()).brief_report()
         }
 
+        fn since_accepted(before: &ResultSet, after: &ResultSet) -> [String; 2] {
+            let comparison = Comparison::with_accepted_baseline([before, after]);
+            [comparison.full_report(), comparison.brief_report()]
+        }
+
         fn names(programs: &[&str]) -> Vec<String> {
             programs.iter().map(|program| program.to_string()).collect()
         }
@@ -475,6 +483,38 @@ mod tests {
     }
 
     #[test]
+    fn lists_each_rise_since_the_accepted_baseline_without_a_trailer() {
+        let before = ComparisonFixture::risen_in_both(500_000);
+        let after = ComparisonFixture::risen_in_both(510_000);
+        for report in ComparisonFixture::since_accepted(&before, &after) {
+            assert!(
+                report.contains("- `inventory` `expand`: 500,000 to 510,000 (+2.00%)\n"),
+                "{report}"
+            );
+            assert!(
+                report.contains(
+                    "- `inventory` `allocator.allocations`: 500,000 to 510,000 (+2.00%)\n"
+                ),
+                "{report}"
+            );
+            assert!(!report.contains("-Accepted:"), "{report}");
+        }
+    }
+
+    #[test]
+    fn lists_a_stage_missing_since_the_accepted_baseline_without_a_trailer() {
+        let before = ComparisonFixture::measured_only(&[ComparisonFixture::source(100)]);
+        let after = ComparisonFixture::measured_only(&[]);
+        for report in ComparisonFixture::since_accepted(&before, &after) {
+            assert!(
+                report.contains("- `inventory` `source`: missing after\n"),
+                "{report}"
+            );
+            assert!(!report.contains("-Accepted:"), "{report}");
+        }
+    }
+
+    #[test]
     fn does_not_call_a_stage_new_in_the_candidate_a_rise() {
         let before = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
         let after = ComparisonFixture::measured_only(&[
@@ -510,6 +550,15 @@ mod tests {
              accepted baseline, and fails on a rise unless an `Instructions-Accepted:` trailer \
              names its program."
         ));
+    }
+
+    #[test]
+    fn names_no_check_in_a_comparison_with_the_accepted_baseline() {
+        let before = ComparisonFixture::risen_in_both(500_000);
+        let after = ComparisonFixture::risen_in_both(510_000);
+        for report in ComparisonFixture::since_accepted(&before, &after) {
+            assert!(!report.contains("The check"), "{report}");
+        }
     }
 
     #[test]

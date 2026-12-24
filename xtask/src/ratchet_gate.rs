@@ -242,13 +242,8 @@ mod tests {
         const BASE_LINES: usize = 400;
 
         fn with_counts(name: &str, arguments: usize, lines: usize) -> Self {
-            let repository = TemporaryRepository::initialized(name);
-            repository.write(
-                "Cargo.toml",
-                "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-            );
+            let repository = TemporaryRepository::with_package(name);
             repository.write("src/lib.rs", "mod area;\n");
-            repository.write("xtask/src/main.rs", "fn main() {}\n");
             repository.write(
                 Self::OLD_FILE,
                 &Self::source(Self::BASE_ARGUMENTS, Self::BASE_LINES),

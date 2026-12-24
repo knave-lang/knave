@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_of_a_shared_element.knv
+---
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+ --> check/generic_set_of_a_shared_element.knv:7:34
+  |
+2 |   (when (> next best) (set! best next))
+  |                       ---------------- `latest!` changes its parameter here
+...
+7 |     (fn (size) (println (latest! size 4))))
+  |                                  ^^^^ this value is borrowed, not passed as a place
+  |
+  = help: change it in place with `set!`
+  = note: run `knave doc L0514` for an explanation
+
+error[L0514]: this argument is a copy, so changing it changes nothing
+ --> check/generic_set_of_a_shared_element.knv:8:21
+  |
+2 |   (when (> next best) (set! best next))
+  |                       ---------------- `latest!` changes its parameter here
+...
+8 |   (println (latest! "x" "y"))
+  |                     ^^^ this is a copy, not a place
+  |
+  = help: bind it and pass the binding: `(let (value "x") ...)`
+  = note: run `knave doc L0514` for an explanation

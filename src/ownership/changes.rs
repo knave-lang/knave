@@ -37,7 +37,7 @@ impl InPlaceChanges {
         changed
     }
 
-    fn infers_copy(program: &TypedProgram, binding: BindingId) -> bool {
+    pub(super) fn infers_copy(program: &TypedProgram, binding: BindingId) -> bool {
         let types = program.declarations.types();
         let derives = match types.structs().get(binding) {
             Some(definition) => Some((&definition.written_derive, &definition.derives)),

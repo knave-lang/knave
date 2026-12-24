@@ -1,0 +1,13 @@
+(defstruct car
+  :year int)
+
+(defn keep (value) value)
+
+(defn replace! (old new)
+  (set! old (keep new))
+  (keep old))
+
+(defn main ()
+  (let (owned (->car 2019))
+    (replace! owned (->car 2024))
+    (println (:year owned))))

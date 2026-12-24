@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_beside_owning_uses.knv
+---
+pass-before
+(pair 2 2) (pair 2 2) (pair 2 true)
+pass-after
+(pair 2 2) (pair 2 2) (pair 2 true)
+match
+(pair 3 2) (pair 3 2) (pair 3 true)
+match-after
+(pair 2 2) (pair 2 2) (pair 2 true)
+return
+(pair 2 2) (pair 2 2) (pair 2 true)
+store
+(pair 2 2) (pair 2 2) (pair 2 true)
+wrap
+(pair 2 2) (pair 2 2) (pair 2 true)
+branch
+(pair 2 2) (pair 2 2) (pair 2 true)
+capture
+(pair 2 2) (pair 2 2) (pair 2 true)
+repeat
+(pair 3 2) (pair 3 2) (pair 3 true)
+call
+(pair 2 2) (pair 2 2) (pair 2 true)

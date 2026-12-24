@@ -17,6 +17,7 @@ mod captured_part;
 mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
+mod changed_copies;
 mod changed_locals;
 mod changed_places;
 mod changes;
@@ -200,6 +201,7 @@ use crate::types::{
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
+use changed_copies::ChangedCopies;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
 use closure_marks::ClosureMarks;
@@ -256,8 +258,10 @@ pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
 
+#[derive(Default)]
 struct OwnershipFindings {
     inferred_copies: InferredCopies,
+    changed_copies: InferredCopies,
     refusals: Diagnostics,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
@@ -275,14 +279,19 @@ impl OwnershipFindings {
         program.warnings.extend(self.warnings);
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
+            changed_copies: self.changed_copies,
             postponed: self.postponed,
             part_moves: self.part_moves,
         })
     }
 
-    fn waived(self, program: &mut TypedProgram) -> InferredCopies {
+    fn waived(self, program: &mut TypedProgram) -> OwnershipVerdict {
         program.warnings.extend(self.warnings);
-        self.inferred_copies
+        OwnershipVerdict {
+            inferred_copies: self.inferred_copies,
+            changed_copies: self.changed_copies,
+            ..OwnershipVerdict::default()
+        }
     }
 }
 
@@ -291,7 +300,7 @@ impl OwnershipChecker {
         Self::findings(program).enforced(program)
     }
 
-    pub fn waived(program: &mut TypedProgram) -> InferredCopies {
+    pub fn waived(program: &mut TypedProgram) -> OwnershipVerdict {
         Self::findings(program).waived(program)
     }
 
@@ -310,6 +319,13 @@ impl OwnershipChecker {
             CopyRules::new(&program.declarations, &program.generics),
         )
         .run();
+        let changed_copies = ChangedCopies::new(program, &functions).needed_under(&inferred);
+        if !changed_copies.is_empty() {
+            return OwnershipFindings {
+                changed_copies,
+                ..OwnershipFindings::default()
+            };
+        }
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = Diagnostics::default();
@@ -429,6 +445,7 @@ impl OwnershipChecker {
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         OwnershipFindings {
             inferred_copies,
+            changed_copies,
             refusals: diagnostics,
             postponed: postponed.into_iter().collect(),
             part_moves,

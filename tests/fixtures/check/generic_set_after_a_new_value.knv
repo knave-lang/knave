@@ -1,0 +1,13 @@
+(defn reset! (value fresh rounds)
+  (if (> rounds 0)
+    (recur (match fresh (other other))
+           fresh
+           (- rounds 1))
+    (set! value fresh)))
+
+(defn main ()
+  (let (name (str "ana")
+        ready true)
+    (reset! name (str "bo") 1)
+    (reset! ready false 1)
+    (prn name ready)))

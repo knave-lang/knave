@@ -13,4 +13,8 @@ impl SingleInstantiations {
     pub fn type_of(&self, generic: GenericId) -> Option<&Type> {
         self.0.get(&generic)
     }
+
+    pub fn known_type(&self, ty: &Type) -> Type {
+        ty.substitute(&self.0)
+    }
 }

@@ -190,11 +190,8 @@ where
             (None, None) => self.context.fresh(),
         };
         self.context.bind_local(param.binding, ty.clone());
-        if let Some(copied_again) = self.context.copied_again_at(param.binding) {
-            (self.context).require_copy(
-                &ty,
-                BoundOrigins::of(BoundOrigin::CopiedAgain(copied_again)),
-            );
+        if let Some(copying) = self.context.copying_use(param.binding) {
+            (self.context).require_copy(&ty, BoundOrigins::of(BoundOrigin::Copied(copying)));
         }
         let written_by_signature = matches!(
             expected,
@@ -225,6 +222,7 @@ mod tests {
     use crate::source::Span;
     use crate::types::ClosureKind;
     use crate::types::bounds::BoundOrigins;
+    use crate::types::copy::copying_use::CopyingUse;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -456,8 +454,8 @@ mod tests {
     }
 
     impl CopyDemands for ClosureFixture {
-        fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-            (self.copied == Some(binding)).then(FormFixtures::span)
+        fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+            (self.copied == Some(binding)).then(|| CopyingUse::Again(FormFixtures::span()))
         }
     }
 

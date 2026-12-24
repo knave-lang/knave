@@ -12,11 +12,20 @@ use crate::types::{CopyRules, TailCalls, TailRecurrence};
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
     copy: CopyRules<'a>,
+    copied: FxHashSet<BindingId>,
 }
 
 impl<'a> ModeInference<'a> {
     pub fn new(functions: &'a FunctionTable, copy: CopyRules<'a>) -> Self {
-        Self { functions, copy }
+        Self {
+            functions,
+            copy,
+            copied: FxHashSet::default(),
+        }
+    }
+
+    pub fn copy_parameters(&mut self, parameters: impl IntoIterator<Item = BindingId>) {
+        self.copied.extend(parameters);
     }
 
     pub fn run(&self) -> InferredModes {
@@ -64,11 +73,11 @@ impl<'a> ModeInference<'a> {
             FunctionTable::fixed_mode(slot, &self.copy)
         } else {
             let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
-            ValueKind::of(slot, &self.copy).starting_mode(rebuilt)
+            self.kind(slot).starting_mode(rebuilt)
         }
     }
 
-    fn usage(&self, binding: BindingId, modes: &FxHashMap<BindingId, ParamMode>) -> Usage {
+    pub fn usage(&self, binding: BindingId, modes: &FxHashMap<BindingId, ParamMode>) -> Usage {
         let function = self
             .functions
             .definition(binding)
@@ -77,7 +86,7 @@ impl<'a> ModeInference<'a> {
             .params
             .iter()
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
-            .map(|slot| (slot.binding, ValueKind::of(slot, &self.copy)))
+            .map(|slot| (slot.binding, self.kind(slot)))
             .collect();
         let next_values = self.next_value_modes(function, modes);
         let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
@@ -97,13 +106,20 @@ impl<'a> ModeInference<'a> {
     }
 
     fn next_value_mode(&self, slot: &ParamSlot, mode: ParamMode) -> ParamMode {
-        let written_through = mode == ParamMode::Mut
-            && slot.inferable
-            && ValueKind::of(slot, &self.copy) != ValueKind::Moving;
+        let written_through =
+            mode == ParamMode::Mut && slot.inferable && self.kind(slot) != ValueKind::Moving;
         if written_through {
             ParamMode::Copy
         } else {
             mode
+        }
+    }
+
+    fn kind(&self, slot: &ParamSlot) -> ValueKind {
+        if self.copied.contains(&slot.binding) {
+            ValueKind::SmallCopy
+        } else {
+            ValueKind::of(slot, &self.copy)
         }
     }
 }

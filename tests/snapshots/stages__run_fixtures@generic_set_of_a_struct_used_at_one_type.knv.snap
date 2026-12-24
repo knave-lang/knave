@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_set_of_a_struct_used_at_one_type.knv
+---
+2024

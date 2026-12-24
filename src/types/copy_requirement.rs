@@ -1,4 +1,5 @@
-use super::bounds::BoundOrigins;
+use super::bounds::{BoundOrigin, BoundOrigins};
+use super::obligation_queue::{Obligation, ObligationSite};
 use super::ty::{Bound, Type};
 use super::unifier::Unifier;
 use crate::core::BindingId;
@@ -17,12 +18,25 @@ impl<'u> CopyRequirement<'u> {
     }
 
     pub(super) fn require(&mut self, value: &Type, origins: BoundOrigins) {
-        let Type::Var(var) = self.unifier.shallow(value) else {
+        let Some(copy) = self.copy_trait else {
             return;
         };
-        if let Some(copy) = self.copy_trait {
-            self.unifier
-                .add_bound(var, Bound::plain(copy).from_origins(origins));
+        let bound = Bound::plain(copy).from_origins(origins);
+        match self.unifier.shallow(value) {
+            Type::Var(var) => self.unifier.add_bound(var, bound),
+            built => self.require_of_parts(built, bound),
+        }
+    }
+
+    fn require_of_parts(&mut self, built: Type, bound: Bound) {
+        let implementor = self.unifier.resolve(&built);
+        let copied_at = (bound.origins.as_slice().iter()).find_map(BoundOrigin::copied_at);
+        if let Some(span) = copied_at.filter(|_| implementor.has_vars()) {
+            self.unifier.obligations().defer(Obligation {
+                bound,
+                implementor,
+                site: ObligationSite { span },
+            });
         }
     }
 }

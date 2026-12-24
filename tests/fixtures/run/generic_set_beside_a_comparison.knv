@@ -1,0 +1,10 @@
+(defn latest! (best next)
+  (when (> next best) (set! best next))
+  best)
+
+(defn main ()
+  (let (first "x"
+        second "y")
+    (println (latest! first second) first))
+  (let (size 9)
+    (println (latest! size 4) size)))

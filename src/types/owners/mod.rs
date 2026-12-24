@@ -1,16 +1,22 @@
 mod built_parts;
+mod changing_closures;
 mod drop_structure;
 mod held_borrows;
+mod later_uses;
 mod lending_expression;
 mod loan;
 mod local_uses;
+mod mentioned_locals;
 mod plain_drop;
 mod temporary_scope;
 
 pub use built_parts::BuiltParts;
+pub use changing_closures::ChangingClosures;
 pub use held_borrows::HeldBorrows;
+pub use later_uses::LaterUses;
 pub use lending_expression::LendingExpression;
 pub use loan::Loan;
 pub use local_uses::LocalUses;
+pub use mentioned_locals::MentionedLocals;
 pub use plain_drop::PlainDrop;
 pub use temporary_scope::TemporaryScope;

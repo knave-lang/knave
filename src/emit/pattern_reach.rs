@@ -1,15 +1,14 @@
-use super::plan::EmitPlan;
+use super::owner_rules::OwnerRules;
 use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
 use crate::ownership::UntiedArguments;
 use crate::types::{
-    GenericParam, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    GenericParam, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedPattern,
+    TypedPatternKind, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
 pub struct PatternReach<'r, 'p> {
-    program: &'p TypedProgram,
-    plan: &'r EmitPlan<'p>,
+    rules: &'r OwnerRules<'p>,
 }
 
 struct DeclaredParts<'d> {
@@ -17,25 +16,28 @@ struct DeclaredParts<'d> {
     types: Vec<&'d Type>,
 }
 
-impl<'d> DeclaredParts<'d> {
-    fn parameter_of(&self, part: usize) -> Option<usize> {
-        let part = self.types.get(part)?;
-        (self.params.iter()).position(|parameter| Self::is_parameter(part, parameter))
+impl DeclaredParts<'_> {
+    fn with_arguments(&self, arguments: &[Type]) -> Vec<Type> {
+        let ids = self.params.iter().map(|parameter| parameter.id);
+        let replacements = ids.zip(arguments.iter().cloned()).collect();
+        (self.types.iter())
+            .map(|declared| declared.substitute(&replacements))
+            .collect()
     }
 
-    fn is_parameter(part: &Type, parameter: &GenericParam) -> bool {
-        matches!(part, Type::Generic(id) if *id == parameter.id)
-    }
-
-    fn mentions(ty: &Type, parameter: &GenericParam) -> bool {
-        Self::is_parameter(ty, parameter)
-            || (ty.parts().into_iter()).any(|part| Self::mentions(part, parameter))
+    fn as_declared(&self) -> Vec<Type> {
+        self.types.iter().copied().cloned().collect()
     }
 }
 
+struct LentPart {
+    origin: Type,
+    parts: Vec<Type>,
+}
+
 impl<'r, 'p> PatternReach<'r, 'p> {
-    pub fn new(program: &'p TypedProgram, plan: &'r EmitPlan<'p>) -> Self {
-        Self { program, plan }
+    pub fn new(rules: &'r OwnerRules<'p>) -> Self {
+        Self { rules }
     }
 
     pub fn binders<'b>(
@@ -55,17 +57,14 @@ impl<'r, 'p> PatternReach<'r, 'p> {
         let [value, child, ..] = path else {
             return None;
         };
-        let (declared, parts) = self.matched_parts(pattern)?;
-        let carrying = self.carrying_parameters(value, child)?;
-        let binders = parts.iter().zip(&declared.types).map(|(part, ty)| {
-            let mut carried = carrying.iter().map(|index| &declared.params[*index]);
-            if carried
-                .clone()
-                .any(|own| DeclaredParts::is_parameter(ty, own))
-            {
-                self.binders(part, &path[1..])
-            } else if carried.any(|own| DeclaredParts::mentions(ty, own)) {
-                part.binders()
+        let (declared, patterns) = self.matched_parts(pattern)?;
+        let LentPart { origin, parts } = self.lent_part(value, child, &declared)?;
+        let untied = UntiedArguments::new(self.rules.program());
+        let binders = patterns.iter().zip(&parts).map(|(pattern, part)| {
+            if *part == origin {
+                self.binders(pattern, &path[1..])
+            } else if untied.may_share_a_borrow(part, &origin) {
+                pattern.binders()
             } else {
                 Vec::new()
             }
@@ -87,12 +86,13 @@ impl<'r, 'p> PatternReach<'r, 'p> {
     }
 
     fn variant_parts(self, variant: BindingId) -> Option<DeclaredParts<'p>> {
+        let program = self.rules.program();
         let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
-            self.program.bindings.get(variant).kind()
+            program.bindings.get(variant).kind()
         else {
             return None;
         };
-        let definition = self.program.declarations.types().enums().get(owner)?;
+        let definition = program.declarations.types().enums().get(owner)?;
         Some(DeclaredParts {
             params: &definition.params,
             types: definition.variants[index].payload_types(),
@@ -100,59 +100,66 @@ impl<'r, 'p> PatternReach<'r, 'p> {
     }
 
     fn struct_parts(self, owner: BindingId) -> Option<DeclaredParts<'p>> {
-        let definition = self.program.declarations.types().structs().get(owner)?;
+        let types = self.rules.program().declarations.types();
+        let definition = types.structs().get(owner)?;
         Some(DeclaredParts {
             params: &definition.params,
             types: definition.fields.iter().map(|(_, ty)| ty).collect(),
         })
     }
 
-    fn carrying_parameters(self, value: &TypedExpr, child: &TypedExpr) -> Option<Vec<usize>> {
-        match &value.kind {
+    fn lent_part(
+        self,
+        value: &TypedExpr,
+        child: &TypedExpr,
+        declared: &DeclaredParts<'_>,
+    ) -> Option<LentPart> {
+        let origin = match &value.kind {
             TypedExprKind::Variant(variant, values, order) => {
-                let written = Self::position_of(values, child);
-                self.variant_parameter(*variant, written.map(|written| order.field_of(written)))
+                let field = order.field_of(Self::position_of(values, child)?);
+                (*self.variant_parts(*variant)?.types.get(field)?).clone()
             }
             TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                self.field_parameter(*owner, fields, child)
+                self.field_type(*owner, fields, child)?
             }
             TypedExprKind::Call(callee, arguments) => {
-                self.called_parameters(callee, arguments, child)
+                return self.called_part(callee, Self::argument_of(arguments, child)?, declared);
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        Some(LentPart {
+            origin,
+            parts: declared.as_declared(),
+        })
     }
 
-    fn variant_parameter(self, variant: BindingId, field: Option<usize>) -> Option<Vec<usize>> {
-        let parameter = self.variant_parts(variant)?.parameter_of(field?)?;
-        Some(vec![parameter])
-    }
-
-    fn field_parameter(
+    fn field_type(
         self,
         owner: BindingId,
         fields: &[(FieldLabel, TypedExpr)],
         child: &TypedExpr,
-    ) -> Option<Vec<usize>> {
+    ) -> Option<Type> {
         let (label, _) = (fields.iter()).find(|(_, value)| std::ptr::eq(value, child))?;
-        let definition = self.program.declarations.types().structs().get(owner)?;
-        let field = (definition.fields.iter()).position(|(name, _)| *name == label.name)?;
-        let parameter = self.struct_parts(owner)?.parameter_of(field)?;
-        Some(vec![parameter])
+        let types = self.rules.program().declarations.types();
+        types.structs().get(owner)?.field(&label.name).cloned()
     }
 
-    fn called_parameters(
+    fn called_part(
         self,
         callee: &TypedExpr,
-        arguments: &[TypedArgument],
-        child: &TypedExpr,
-    ) -> Option<Vec<usize>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = &callee.kind else {
-            return None;
-        };
-        let values = arguments.iter().map(|argument| &argument.value);
-        let scheme = &self.plan.definition(*callee)?.scheme;
-        UntiedArguments::result_parts_that_carry(scheme, Self::position_of(values, child)?)
+        position: usize,
+        declared: &DeclaredParts<'_>,
+    ) -> Option<LentPart> {
+        let scheme = self.rules.signatures().part_naming_scheme(callee)?;
+        let result_parts = UntiedArguments::new(self.rules.program()).named_parts(scheme)?;
+        Some(LentPart {
+            origin: scheme.body.parameters()?.get(position)?.clone(),
+            parts: declared.with_arguments(result_parts),
+        })
+    }
+
+    fn argument_of(arguments: &[TypedArgument], child: &TypedExpr) -> Option<usize> {
+        Self::position_of(arguments.iter().map(|argument| &argument.value), child)
     }
 
     fn position_of<'e>(
@@ -168,6 +175,7 @@ impl<'r, 'p> PatternReach<'r, 'p> {
 #[cfg(test)]
 mod tests {
     use super::PatternReach;
+    use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedMatch};
 
@@ -186,6 +194,15 @@ mod tests {
             (defstruct (twice a) :one a :two a)
             (defstruct (listed a b) :one a :many (vec a) :two b)
             (defstruct fixed :one (ref string) :two int)
+            (defstruct shared :one (ref string) :two (ref string))
+            (defstruct (apart 'a 'b) :one (ref 'a string) :two (ref 'b string))
+            (type split (where ('a 'b)
+              (fn ((ref 'a string) (ref 'b str)) (pair (ref 'a string) (ref 'b str)))))
+            (defn split (one two) (pair one two))
+            (def split-in-rust (rust \"({0}, {1})\" (where ('a 'b)
+              (fn ((ref 'a string) (ref 'b str)) (pair (ref 'a string) (ref 'b str))))))
+            (type chosen (fn () (fn ((ref string) (ref str)) (pair (ref string) (ref str)))))
+            (defn chosen () split)
             (defenum (cases a b) (built :one a :two b))
             (type linked (where (a b) (fn (a (fn (a) b) b) (pair a b))))
             (defn linked (one make two) (pair one two))";
@@ -213,7 +230,8 @@ mod tests {
             let matched = Self::matched(local).expect("the local's value holds a match");
             let path = fixture.path_to(&matched.value);
             let plan = program.plan();
-            PatternReach::new(program.program(), &plan)
+            let rules = OwnerRules::new(program.program(), &plan, local);
+            PatternReach::new(&rules)
                 .binders(&matched.arms[0].pattern, &path)
                 .into_iter()
                 .map(|binder| {
@@ -285,12 +303,38 @@ mod tests {
     }
 
     #[test]
-    fn a_part_with_no_type_parameter_of_its_own_reaches_every_name() {
-        let value = "(->fixed :one (peek (make-text)) :two 1)";
+    fn a_part_of_a_written_type_reaches_the_names_that_may_share_its_lifetime() {
+        let fixed = "(->fixed :one (peek (make-text)) :two 1)";
         assert_eq!(
-            PatternFixture::reached("(fixed :one g :two k)", value),
+            PatternFixture::reached("(fixed :one g :two k)", fixed),
+            ["g"]
+        );
+        let shared = "(->shared :one (peek (make-text)) :two (peek (ref (str \"b\"))))";
+        assert_eq!(
+            PatternFixture::reached("(shared :one g :two k)", shared),
             ["g", "k"]
         );
+        let apart = "(->apart :one (peek (make-text)) :two (peek (ref (str \"b\"))))";
+        assert_eq!(
+            PatternFixture::reached("(apart :one g :two k)", apart),
+            ["g"]
+        );
+    }
+
+    #[test]
+    fn a_result_that_names_each_part_reaches_the_part_of_the_argument() {
+        for callee in ["split", "split-in-rust"] {
+            let first = format!("({callee} (peek (make-text)) \"s\")");
+            assert_eq!(PatternFixture::reached("(pair g k)", &first), ["g"]);
+            let second = format!("({callee} (ref (str \"s\")) (peek (make-text)))");
+            assert_eq!(PatternFixture::reached("(pair g k)", &second), ["k"]);
+        }
+    }
+
+    #[test]
+    fn a_callee_that_is_no_named_function_reaches_every_name() {
+        let value = "((chosen) (peek (make-text)) \"s\")";
+        assert_eq!(PatternFixture::reached("(pair g k)", value), ["g", "k"]);
     }
 
     #[test]

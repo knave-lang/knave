@@ -1,6 +1,8 @@
 use rustc_hash::FxHashSet;
 
 use super::drop_structure::DropStructure;
+use crate::core::ClosureKind;
+use crate::core::RustDrop;
 use crate::types::{RustTypeTable, Type, TypedProgram};
 
 pub struct HeldBorrows<'p> {
@@ -39,28 +41,55 @@ impl<'p> HeldBorrows<'p> {
         parts.iter().any(|part| self.reaches_borrow(part, reached))
     }
 
-    pub fn may_store(&self, ty: &Type) -> bool {
-        self.reaches_a_store(ty, &mut FxHashSet::default())
+    pub fn may_write_through(&self, ty: &Type) -> bool {
+        self.reaches_a_write(ty, &mut FxHashSet::default())
     }
 
-    fn reaches_a_store(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+    fn reaches_a_write(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
         match ty {
-            Type::Primitive(_) => false,
-            Type::Ref(_, inner) => self.reaches_a_store(inner, reached),
+            Type::Primitive(_) | Type::Generic(_) => false,
+            Type::Function(kind, ..) => *kind != ClosureKind::Fn,
+            Type::Mut(..) | Type::TraitObject(_) | Type::Var(_) => true,
+            Type::Ref(_, inner) => self.may_change_inside(inner),
             Type::Named(..) => {
-                let is_new = reached.insert(ty.clone());
-                is_new && self.may_hold(ty) && self.named_type_stores(ty, reached)
+                reached.insert(ty.clone())
+                    && self.any_held_part(ty, |part| self.reaches_a_write(part, reached))
             }
-            _ => true,
         }
     }
 
-    fn named_type_stores(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        matches!(ty, Type::Named(binding, _) if self.rust_types.get(*binding).is_some())
-            || self
-                .structure
-                .held_parts(ty)
-                .is_none_or(|parts| (parts.iter()).any(|part| self.reaches_a_store(part, reached)))
+    pub fn may_change_inside(&self, ty: &Type) -> bool {
+        self.reaches_an_inner_change(ty, &mut FxHashSet::default())
+    }
+
+    fn reaches_an_inner_change(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+        match ty {
+            Type::Primitive(_) | Type::Generic(_) | Type::Function(..) => false,
+            Type::TraitObject(_) | Type::Var(_) => true,
+            Type::Ref(_, inner) | Type::Mut(_, inner) => {
+                self.reaches_an_inner_change(inner, reached)
+            }
+            Type::Named(..) => {
+                let is_new = reached.insert(ty.clone());
+                is_new && self.may_hold(ty) && self.named_type_changes_inside(ty, reached)
+            }
+        }
+    }
+
+    fn named_type_changes_inside(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+        !self.changes_only_through_mut(ty)
+            || self.any_held_part(ty, |part| self.reaches_an_inner_change(part, reached))
+    }
+
+    fn changes_only_through_mut(&self, ty: &Type) -> bool {
+        let Type::Named(binding, _) = ty else {
+            return true;
+        };
+        (self.rust_types.get(*binding)).is_none_or(|rust| rust.drop == RustDrop::Nothing)
+    }
+
+    fn any_held_part(&self, ty: &Type, matches: impl FnMut(&Type) -> bool) -> bool {
+        (self.structure.held_parts(ty)).is_none_or(|parts| parts.iter().any(matches))
     }
 
     pub fn drop_may_read(&self, ty: &Type) -> bool {
@@ -104,6 +133,7 @@ mod tests {
             (deftrait drawn (draw (fn ((ref self)) int)))
             (deftype file (rust \"std::fs::File\"))
             (deftype (writer target) (rust \"std::io::BufWriter<{0}>\"))
+            (deftype (cell item) (rust \"std::cell::RefCell<{0}>\"))
             (defstruct plain :count int :source file)
             (defstruct label :text (ref str))
             (defstruct (holder item) :item item)
@@ -140,9 +170,14 @@ mod tests {
             HeldBorrows::new(fixture.typed.program()).may_hold(fixture.held_type())
         }
 
-        fn may_store(value_type: &str) -> bool {
+        fn may_write_through(value_type: &str) -> bool {
             let fixture = Self::holding(value_type);
-            HeldBorrows::new(fixture.typed.program()).may_store(fixture.held_type())
+            HeldBorrows::new(fixture.typed.program()).may_write_through(fixture.held_type())
+        }
+
+        fn may_change_inside(value_type: &str) -> bool {
+            let fixture = Self::holding(value_type);
+            HeldBorrows::new(fixture.typed.program()).may_change_inside(fixture.held_type())
         }
 
         fn drop_may_read(value_type: &str) -> bool {
@@ -222,29 +257,57 @@ mod tests {
     }
 
     #[test]
-    fn a_value_that_gives_no_way_to_change_it_stores_nothing() {
-        let fixed = [
+    fn a_value_with_no_exclusive_borrow_writes_nowhere_else() {
+        let owning = [
             "int",
-            "string",
-            "(ref str)",
             "label",
-            "opened",
-            "(holder (ref str))",
+            "item",
+            "(vec (ref str))",
+            "(ref (vec (ref str)))",
+            "(iterator (ref str))",
+            "(fn () int)",
         ];
-        HeldFixture::assert_each(&fixed, HeldFixture::may_store, false);
+        HeldFixture::assert_each(&owning, HeldFixture::may_write_through, false);
     }
 
     #[test]
-    fn a_value_that_may_change_inside_may_store_a_borrow() {
-        let storing = [
+    fn a_value_with_an_exclusive_borrow_may_write_through_it() {
+        let writing = [
             "(mut int)",
+            "(holder (mut int))",
+            "(iterator (mut int))",
+            "(fn-mut () int)",
+            "(box drawn)",
+            "(ref (cell (ref str)))",
+        ];
+        HeldFixture::assert_each(&writing, HeldFixture::may_write_through, true);
+    }
+
+    #[test]
+    fn a_shared_borrow_of_a_type_of_the_prelude_changes_nothing() {
+        let fixed = [
+            "int",
+            "item",
+            "file",
+            "label",
             "(vec (ref str))",
             "(ref (vec (ref str)))",
-            "(holder (vec (ref str)))",
-            "(fn () int)",
-            "item",
-            "(nested int)",
+            "(mut (vec (ref str)))",
+            "(cell int)",
+            "(fn-mut () int)",
         ];
-        HeldFixture::assert_each(&storing, HeldFixture::may_store, true);
+        HeldFixture::assert_each(&fixed, HeldFixture::may_change_inside, false);
+    }
+
+    #[test]
+    fn a_shared_borrow_of_an_unknown_rust_type_may_change_it() {
+        let changing = [
+            "(cell (ref str))",
+            "(holder (cell (ref str)))",
+            "(ref (cell (ref str)))",
+            "(vec (cell (ref str)))",
+            "(box drawn)",
+        ];
+        HeldFixture::assert_each(&changing, HeldFixture::may_change_inside, true);
     }
 }

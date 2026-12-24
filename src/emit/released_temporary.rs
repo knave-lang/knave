@@ -1,15 +1,10 @@
-use super::borrow_reach::BorrowReach;
+use super::borrow_step::BorrowStep;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::owner_rules::OwnerRules;
-use super::sure_arm::SureArm;
-use super::template_call_layouts::TemplateCallLayouts;
-use super::written_type_call::WrittenTypeCall;
+use super::stored_borrow::StoredBorrow;
 use crate::ownership::PromotedConstants;
-use crate::types::{
-    BorrowedIndex, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedMatch,
-};
+use crate::types::{BorrowedIndex, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
 pub struct ReleasedTemporary<'r, 'p> {
@@ -22,12 +17,6 @@ pub struct ReleasedTemporary<'r, 'p> {
 enum SparedTemporaries {
     Plain,
     None,
-}
-
-enum Step {
-    Carries,
-    Ends,
-    Escapes,
 }
 
 impl<'r, 'p> ReleasedTemporary<'r, 'p> {
@@ -95,111 +84,18 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn borrow_ends_along(self, path: &[&TypedExpr]) -> bool {
+        let stored = StoredBorrow::new(self.rules, self.names);
         for start in (0..path.len() - 1).rev() {
-            match self.step(&path[start..]) {
-                Step::Carries => {}
-                Step::Ends => return true,
-                Step::Escapes => return false,
+            if stored.outlasts_its_statement(path, start) {
+                return false;
+            }
+            match BorrowStep::along(self.rules, &path[start..]) {
+                BorrowStep::Carries => {}
+                BorrowStep::Ends => return true,
+                BorrowStep::Escapes => return false,
             }
         }
-        self.rules.end_their_borrows(self.names, path)
-    }
-
-    fn step(self, path: &[&TypedExpr]) -> Step {
-        let (parent, child) = (path[0], path[1]);
-        match &parent.kind {
-            _ if let Some(call) = PassedCall::of(parent) => self.call_step(parent, call, child),
-            TypedExprKind::Control(TypedControl::If(test, ..)) if std::ptr::eq(&**test, child) => {
-                Step::Ends
-            }
-            TypedExprKind::Control(TypedControl::If(..)) => Step::Escapes,
-            TypedExprKind::Control(TypedControl::Block(block)) => {
-                if self.is_emitted_alone(parent) {
-                    Step::Carries
-                } else {
-                    self.block_step(block, child)
-                }
-            }
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                self.match_step(matched, &path[1..])
-            }
-            _ => Step::Carries,
-        }
-    }
-
-    fn is_emitted_alone(self, block: &TypedExpr) -> bool {
-        WrittenTypeCall::new(self.rules.program(), self.rules.plan())
-            .with_fixed_type(block)
-            .is_some()
-    }
-
-    fn call_step(self, parent: &TypedExpr, call: PassedCall<'_>, child: &TypedExpr) -> Step {
-        let PassedCall { callee, arguments } = call;
-        let layouts = TemplateCallLayouts::new(self.rules.plan());
-        let Some(position) = Self::position_of(arguments, child) else {
-            return Step::Carries;
-        };
-        if layouts.layout_of(parent).binds_arguments() {
-            return Step::Escapes;
-        }
-        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
-            let names =
-                (lambda.params.get(position)).map_or(BoundNames::Unbound, BoundNames::Parameter);
-            return self.inner_form_step(names, &[]);
-        }
-        if self.rules.is_untied(callee, position) {
-            Step::Ends
-        } else {
-            Step::Carries
-        }
-    }
-
-    fn position_of(arguments: &[TypedArgument], child: &TypedExpr) -> Option<usize> {
-        arguments
-            .iter()
-            .position(|argument| std::ptr::eq(&argument.value, child))
-    }
-
-    fn inner_form_step(self, names: BoundNames<'_>, path: &[&TypedExpr]) -> Step {
-        if self.rules.end_their_borrows(names, path) {
-            Step::Ends
-        } else {
-            Step::Escapes
-        }
-    }
-
-    fn block_step(self, block: &TypedBlock, child: &TypedExpr) -> Step {
-        let bound = block.items.iter().find_map(|item| match item {
-            TypedBodyItem::Let(binder, value) if std::ptr::eq(value, child) => Some(binder),
-            _ => None,
-        });
-        match bound {
-            Some(binder) if BorrowReach::of(self.rules, block).reaches(binder.binding) => {
-                self.inner_form_step(BoundNames::Local(binder), &[])
-            }
-            Some(_) => Step::Ends,
-            None => Step::Escapes,
-        }
-    }
-
-    fn match_step(self, matched: &TypedMatch, path: &[&TypedExpr]) -> Step {
-        let child = path[0];
-        if !std::ptr::eq(&*matched.value, child) {
-            return self.arm_step(matched, child);
-        }
-        match SureArm::sole_of(matched, self.rules.program()) {
-            Some(arm) => self.inner_form_step(BoundNames::Pattern(&arm.pattern), path),
-            None => Step::Carries,
-        }
-    }
-
-    fn arm_step(self, matched: &TypedMatch, child: &TypedExpr) -> Step {
-        let holds_child = |body: &&TypedBlock| {
-            body.expressions()
-                .any(|expression| std::ptr::eq(expression, child))
-        };
-        let body = matched.arms.iter().map(|arm| &arm.body).find(holds_child);
-        body.map_or(Step::Escapes, |body| self.block_step(body, child))
+        self.names.end_their_borrows(self.rules, path)
     }
 }
 
@@ -229,6 +125,9 @@ mod tests {
             (defn text-of (t) t)
             (type pick (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
             (defn pick (f text) text)
+            (def in-a-block (rust \"{{ let _ = 1; ({0}, {1}) }}\"
+              (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (pair (ref 'a file) (ref 'b str))))))
+            (defn enclosed () (local x (in-a-block (peek (make-file)) \"s\")) 1)
             (def twice (rust \"{{ let _ = ({0}, {0}); {1} }}\"
               (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str)))))
             (defstruct cover :held (ref file))
@@ -283,11 +182,49 @@ mod tests {
               (len x))
             (defn several-arms ()
               (local x (match (some (peek (make-file))) ((some f) \"s\") (none \"t\"))) (len x))
+            (defn arm-that-returns ()
+              (local x (match (some (peek (make-file))) ((some f) (some f)) (none none))) 1)
+            (defn arms-that-store-inside ()
+              (local x (match (some (peek (make-file)))
+                ((some f) (local v (vec)) (push! v f) (println (len v)) \"s\") (none \"t\")))
+              (len x))
+            (defn arm-that-stores ()
+              (local v (vec))
+              (local x (match (some (peek (make-file))) ((some f) (push! v f) \"s\") (none \"t\")))
+              (len v))
+            (defn put! (kept item) (push! kept item) item)
+            (defstruct opened :file (ref file))
+            (def fill! (rust \"{{ {0}.file = {1}; {1} }}\"
+              (where ('a) (fn ((mut opened) (ref 'a file)) (ref 'a file)))))
+            (defn stored () (local v (vec)) (local x (put! v (peek (make-file)))) (len v))
+            (defn stored-in-a-field (f)
+              (local o (->opened :file (peek f)))
+              (local x (fill! o (peek (make-file))))
+              (free (:file o)))
+            (defn stored-below-a-pair ()
+              (local v (vec)) (local x (pair (put! v (peek (make-file))) 1)) (len v))
+            (defn stored-for-an-inner-body ()
+              (local v (vec))
+              (local x ((fn (f) (println (len v)) 1) (put! v (peek (make-file)))))
+              x)
+            (deftype (sink item) (rust \"std::io::BufWriter<{0}>\"))
+            (def sink-into (rust \"todo!()\" (where (a) (fn (a) (sink a)))))
+            (def sink! (rust \"{{ {0}; {1} }}\" (where (a) (fn ((mut (sink a)) a) a))))
+            (defn stored-in-a-value-that-drops (f)
+              (local v (sink-into (peek f)))
+              (local x (sink! v (peek (make-file))))
+              1)
+            (defn stored-for-nothing ()
+              (local v (vec)) (println (len v)) (local x (put! v (peek (make-file)))) 1)
+            (defn stored-and-read-at-once ()
+              (local v (vec)) (local x (pair (put! v (peek (make-file))) (len v))) 1)
+            (defn stored-in-a-temporary ()
+              (local x (put! (vec) (peek (make-file)))) 1)
             (defn main ())";
 
         fn new() -> Self {
             Self {
-                program: TestProgram::new(Self::SOURCE),
+                program: TestProgram::with_inferred_modes(Self::SOURCE),
             }
         }
 
@@ -305,7 +242,7 @@ mod tests {
 
         fn releases_for(&self, function: &str, path: &[&TypedExpr], names: BoundNames<'_>) -> bool {
             let plan = self.program.plan();
-            let definition = self.program.last_let_value(function);
+            let definition = self.program.definition(function);
             let rules = OwnerRules::new(self.program.program(), &plan, definition);
             ReleasedTemporary::new(&rules, names).is_last_of(path)
         }
@@ -391,6 +328,11 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_within_a_block_of_the_template_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("enclosed");
+    }
+
+    #[test]
     fn an_argument_that_the_template_binds_keeps_the_temporary() {
         ReleaseFixture::assert_kept("untied-in-a-bound-argument");
     }
@@ -441,10 +383,50 @@ mod tests {
     }
 
     #[test]
-    fn a_match_of_several_arms_leaves_the_temporary_to_the_outer_names() {
+    fn a_match_whose_arms_only_read_the_borrow_releases_the_temporary() {
+        ReleaseFixture::assert_released("several-arms");
+        ReleaseFixture::assert_released("arms-that-store-inside");
+    }
+
+    #[test]
+    fn a_match_with_an_arm_that_returns_the_borrow_leaves_the_temporary_to_the_outer_names() {
         let fixture = ReleaseFixture::new();
-        assert!(fixture.releases_when_unbound("several-arms", ReleaseFixture::TEMPORARY));
-        assert!(!fixture.releases("several-arms", ReleaseFixture::TEMPORARY));
+        let temporary = ReleaseFixture::TEMPORARY;
+        assert!(fixture.releases_when_unbound("arm-that-returns", temporary));
+        assert!(!fixture.releases("arm-that-returns", temporary));
+    }
+
+    #[test]
+    fn a_match_with_an_arm_that_stores_the_borrow_keeps_the_temporary() {
+        ReleaseFixture::assert_kept("arm-that-stores");
+    }
+
+    #[test]
+    fn a_call_that_stores_the_borrow_in_a_name_used_later_keeps_the_temporary() {
+        for function in [
+            "stored",
+            "stored-in-a-field",
+            "stored-below-a-pair",
+            "stored-for-an-inner-body",
+            "stored-in-a-value-that-drops",
+        ] {
+            ReleaseFixture::assert_kept(function);
+        }
+    }
+
+    #[test]
+    fn a_call_that_stores_the_borrow_in_a_name_no_longer_used_releases_the_temporary() {
+        let fixture = ReleaseFixture::new();
+        for function in [
+            "stored-for-nothing",
+            "stored-and-read-at-once",
+            "stored-in-a-temporary",
+        ] {
+            assert!(
+                fixture.releases_when_unbound(function, ReleaseFixture::TEMPORARY),
+                "{function}"
+            );
+        }
     }
 
     #[test]

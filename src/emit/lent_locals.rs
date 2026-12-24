@@ -69,7 +69,7 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
 
     fn flow_from_call(&mut self, call: PassedCall<'b>) {
         for (position, argument) in call.arguments.iter().enumerate() {
-            if !self.rules.is_untied(call.callee, position) {
+            if !self.rules.signatures().is_untied(call.callee, position) {
                 self.take(Loan::of_argument(argument));
             }
         }

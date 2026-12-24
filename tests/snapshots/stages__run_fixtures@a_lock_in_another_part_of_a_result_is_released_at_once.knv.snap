@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_in_another_part_of_a_result_is_released_at_once.knv
+---
+7s
+7t
+7usedfalse
+72
+74

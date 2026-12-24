@@ -112,7 +112,7 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         let names = if !may_hold || reach().reaches(binder.binding) {
             BoundNames::Local(binder)
         } else {
-            BoundNames::Unbound
+            BoundNames::Private(reach())
         };
         Some(LentTemporaries::new(self.rules, &mut *self.owner_names).lift(value, names))
     }

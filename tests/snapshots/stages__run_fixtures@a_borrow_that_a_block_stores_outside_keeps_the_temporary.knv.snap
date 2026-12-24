@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_a_block_stores_outside_keeps_the_temporary.knv
+---
+7
+s1false
+stored in an arm1false
+71
+stored insidetrue

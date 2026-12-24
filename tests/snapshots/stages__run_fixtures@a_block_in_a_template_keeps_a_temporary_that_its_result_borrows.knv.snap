@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_block_in_a_template_keeps_a_temporary_that_its_result_borrows.knv
+---
+blockfalse
+branchfalse
+true

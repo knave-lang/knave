@@ -1,0 +1,66 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(type split
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (pair (ref 'a guard) (ref 'b str)))))
+
+(defn split (g text) (pair g text))
+
+(def split-in-rust
+  (rust "std::convert::identity(({0}, {1}))"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (pair (ref 'a guard) (ref 'b str))))))
+
+(def characters
+  (rust "{{ let _ = {0}; {1}.chars() }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (iterator char)))))
+
+(def lines-of
+  (rust "{{ let _ = {0}; {1}.lines() }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (iterator (ref 'b str))))))
+
+(defstruct view
+  :guard (ref guard)
+  :count int)
+
+(defn main ()
+  (let (c (new-cell))
+    (let-match ((pair _ b) (split (lock-it c) "s"))
+      (println (held (peek (lock-it c))) b))
+    (let-match ((pair _ b) (split-in-rust (lock-it c) "t"))
+      (println (held (peek (lock-it c))) b))
+    (let-match ((pair g b) (split (lock-it c) "used"))
+      (println (held g) b (free? c)))
+    (loop (lines (lines-of (lock-it c) "p\nq"))
+      (println (held (peek (lock-it c)))
+               (count lines)))
+    (let-match ((view :guard _ :count n) (->view :guard (peek (lock-it c))
+                                                 :count 4))
+      (println (held (peek (lock-it c))) n))))

@@ -1,38 +1,50 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::call_stores::CallStores;
 use super::owner_rules::OwnerRules;
+use super::store_target::StoreTarget;
 use crate::core::BindingId;
 use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 pub struct BorrowReach {
-    reached: FxHashSet<BindingId>,
+    bound: FxHashSet<BindingId>,
+    in_the_value: FxHashSet<BindingId>,
+    stored_outside: FxHashSet<BindingId>,
 }
 
 impl BorrowReach {
     pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock) -> Self {
         let mut flows = BorrowFlows::new(rules);
         flows.block(block);
-        let mut search = ReachSearch::new(rules, &flows);
-        block
-            .tail()
-            .into_iter()
-            .chain(flows.stored.iter().copied())
-            .for_each(|expr| search.expr(expr));
-        search.found
+        let search = |starts: &[&TypedExpr]| ReachSearch::new(rules, &flows).reached_from(starts);
+        Self {
+            in_the_value: search(block.tail().as_slice()),
+            stored_outside: search(&flows.stored_outside),
+            bound: flows.sources.into_keys().collect(),
+        }
     }
 
     pub fn reaches(&self, local: BindingId) -> bool {
-        self.reached.contains(&local)
+        self.in_the_value.contains(&local) || self.is_stored_outside(local)
+    }
+
+    pub fn is_stored_outside(&self, local: BindingId) -> bool {
+        self.stored_outside.contains(&local)
+    }
+
+    pub fn is_private(&self, local: BindingId) -> bool {
+        self.bound.contains(&local) && !self.reaches(local)
     }
 }
 
 struct BorrowFlows<'r, 'p, 'e> {
     rules: &'r OwnerRules<'p>,
-    sources: FxHashMap<BindingId, &'e TypedExpr>,
-    stored: Vec<&'e TypedExpr>,
+    sources: FxHashMap<BindingId, Vec<&'e TypedExpr>>,
+    stored_outside: Vec<&'e TypedExpr>,
+    parameters: &'e [TypedBinder],
 }
 
 impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
@@ -40,7 +52,8 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
         Self {
             rules,
             sources: FxHashMap::default(),
-            stored: Vec::new(),
+            stored_outside: Vec::new(),
+            parameters: &[],
         }
     }
 
@@ -48,7 +61,7 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(binder, value) => {
-                    self.sources.insert(binder.binding, value);
+                    self.bind(binder, value);
                     self.expr(value);
                 }
                 TypedBodyItem::Expr(expr) => self.expr(expr),
@@ -56,80 +69,78 @@ impl<'r, 'p, 'e> BorrowFlows<'r, 'p, 'e> {
         }
     }
 
+    fn bind(&mut self, binder: &TypedBinder, value: &'e TypedExpr) {
+        self.sources.entry(binder.binding).or_default().push(value);
+    }
+
     fn expr(&mut self, expr: &'e TypedExpr) {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matching(matched),
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
+            TypedExprKind::Fn(lambda) => self.body(lambda),
             TypedExprKind::Call(callee, arguments)
                 if let Some(lambda) = TypedLambda::inlinable_literal(callee) =>
             {
-                self.inlined_call(lambda, arguments);
+                self.bind_parameters(&lambda.params, arguments);
+                self.body(lambda);
             }
-            TypedExprKind::Recur(arguments) => {
-                self.stored
-                    .extend(arguments.iter().map(|argument| &argument.value));
-                self.children(expr);
-            }
+            TypedExprKind::Recur(arguments) => self.bind_parameters(self.parameters, arguments),
             _ => {
-                if let Some(call) = PassedCall::of(expr) {
-                    self.call(call);
-                }
-                self.children(expr);
+                self.stores(expr);
+                (expr.children().into_iter()).for_each(|child| self.expr(child));
             }
         }
     }
 
-    fn children(&mut self, expr: &'e TypedExpr) {
-        for child in expr.children() {
-            self.expr(child);
-        }
+    fn body(&mut self, lambda: &'e TypedLambda) {
+        let outer = std::mem::replace(&mut self.parameters, &lambda.params);
+        self.block(&lambda.body);
+        self.parameters = outer;
     }
 
     fn matching(&mut self, matched: &'e TypedMatch) {
         self.expr(&matched.value);
         for arm in &matched.arms {
             for binder in arm.pattern.binders() {
-                self.sources.insert(binder.binding, &matched.value);
+                self.bind(binder, &matched.value);
             }
             self.block(&arm.body);
         }
     }
 
-    fn inlined_call(&mut self, lambda: &'e TypedLambda, arguments: &'e [TypedArgument]) {
-        for (parameter, argument) in lambda.params.iter().zip(arguments) {
-            self.sources.insert(parameter.binding, &argument.value);
+    fn bind_parameters(&mut self, parameters: &[TypedBinder], arguments: &'e [TypedArgument]) {
+        for (parameter, argument) in parameters.iter().zip(arguments) {
+            self.bind(parameter, &argument.value);
             self.expr(&argument.value);
         }
-        self.block(&lambda.body);
     }
 
-    fn call(&mut self, call: PassedCall<'e>) {
-        let PassedCall { callee, arguments } = call;
-        let is_kept_by_the_callee = !matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_))
-        );
-        for (position, argument) in arguments.iter().enumerate() {
-            let is_kept_by_another = (arguments.iter().enumerate())
-                .any(|(other, target)| other != position && self.may_store(target));
-            if (is_kept_by_the_callee || is_kept_by_another)
-                && !self.rules.is_untied(callee, position)
-            {
-                self.stored.push(&argument.value);
+    fn stores(&mut self, expr: &'e TypedExpr) {
+        let Some(call) = PassedCall::of(expr) else {
+            return;
+        };
+        for (position, argument) in call.arguments.iter().enumerate() {
+            for target in CallStores::new(self.rules).targets_of(call, position) {
+                self.store(&argument.value, target, expr);
             }
         }
     }
 
-    fn may_store(&self, target: &TypedArgument) -> bool {
-        target.borrow == Borrow::Mutable || self.rules.held_borrows().may_store(&target.value.ty)
+    fn store(&mut self, value: &'e TypedExpr, target: StoreTarget<'_>, call: &TypedExpr) {
+        match target {
+            StoreTarget::Local(local, _) if let Some(held) = self.sources.get_mut(&local) => {
+                held.push(value);
+            }
+            _ if target.is_kept_after(self.rules, call) => self.stored_outside.push(value),
+            _ => {}
+        }
     }
 }
 
 struct ReachSearch<'f, 'r, 'p, 'e> {
     rules: &'r OwnerRules<'p>,
     flows: &'f BorrowFlows<'r, 'p, 'e>,
-    found: BorrowReach,
+    reached: FxHashSet<BindingId>,
 }
 
 impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
@@ -137,10 +148,13 @@ impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
         Self {
             rules,
             flows,
-            found: BorrowReach {
-                reached: FxHashSet::default(),
-            },
+            reached: FxHashSet::default(),
         }
+    }
+
+    fn reached_from(mut self, starts: &[&'e TypedExpr]) -> FxHashSet<BindingId> {
+        starts.iter().for_each(|start| self.expr(start));
+        self.reached
     }
 
     fn expr(&mut self, expr: &'e TypedExpr) {
@@ -150,6 +164,7 @@ impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf),
             TypedExprKind::Fn(_) => self.captures(expr),
+            TypedExprKind::Recur(_) => {}
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).for_each(|result| self.expr(result));
             }
@@ -180,18 +195,16 @@ impl<'f, 'r, 'p, 'e> ReachSearch<'f, 'r, 'p, 'e> {
         }
         self.expr(callee);
         for (position, argument) in arguments.iter().enumerate() {
-            if !self.rules.is_untied(callee, position) {
+            if !self.rules.signatures().is_untied(callee, position) {
                 self.expr(&argument.value);
             }
         }
     }
 
     fn local(&mut self, binding: BindingId) {
-        if !self.found.reached.insert(binding) {
-            return;
-        }
-        if let Some(source) = self.flows.sources.get(&binding) {
-            self.expr(source);
+        if self.reached.insert(binding) {
+            let sources = self.flows.sources.get(&binding).into_iter().flatten();
+            sources.for_each(|source| self.expr(source));
         }
     }
 }
@@ -220,11 +233,12 @@ mod tests {
             (defstruct opened :file (ref file) :count int)
             (def fill! (rust \"{0}.file = {1}\"
               (where ('a) (fn ((mut opened) (ref 'a file)) unit))))
+            (defn tap! (kept item) (push! kept item) item)
             (def recount! (rust \"{0}.count = 2\" (fn ((mut opened)) unit)))";
 
         fn new(block: &str) -> Self {
             Self {
-                program: TestProgram::new(
+                program: TestProgram::with_inferred_modes(
                     format!(
                         "{}
                      (defn build (flag other)
@@ -301,6 +315,7 @@ mod tests {
                 "(local v (vec)) (local w (vec g)) (for-each (iter w) (fn (y) (push! v (deref y)))) v",
                 "(local v (vec)) (if flag (push! v g) (do)) v",
                 "(local v (vec)) (local f (fn (h) (push! v h))) (f g) v",
+                "(local v (vec)) (local h (tap! v g)) (println (len v) (size h)) v",
                 "(local o (->opened :file (peek (ref other)) :count 1)) (fill! o g) o",
                 "(local v (vec))
                  (loop (h (peek (ref other)) i 0)
@@ -326,6 +341,10 @@ mod tests {
                 "(match (size g) (1 \"s\") (_ \"t\"))",
                 "(loop (i 0) (if (< i (size g)) (recur (+ i 1)) \"s\"))",
                 "(local o (->opened :file g :count 1)) (recount! o) \"s\"",
+                "(local v (vec)) (push! v g) (println (len v)) \"s\"",
+                "(local v (vec)) (println (size (tap! v g)) (len v)) \"s\"",
+                "(for-each (iter (vec 1 2)) (fn (y) (println y (size g)))) \"s\"",
+                "(loop (h g i 0) (if (< i 2) (recur g (+ i 1)) \"s\"))",
             ],
             false,
         );

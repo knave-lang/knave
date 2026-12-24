@@ -1,0 +1,71 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct watcher
+  :names (ref (vec int)))
+
+(impl destructor watcher
+  (drop (self)
+    (println "dropped" (len (:names self)))))
+
+(type watch
+  (fn ((ref (vec int))) watcher))
+
+(defn watch (names) (->watcher :names names))
+
+(defn main ()
+  (let (c (new-cell)
+        n 3)
+    (let-match ((pair word _) (pair (match (some (peek (lock-it c)))
+                                      ((some g)
+                                       (if (> (held g) n) "big" "small"))
+                                      (none "none"))
+                                    1))
+      (println word (held (peek (lock-it c)))))
+    (loop (a (match (some (peek (lock-it c)))
+               ((some f) "s")
+               (none "t")))
+      (println a (held (peek (lock-it c)))))
+    ((fn (a)
+       (println a (held (peek (lock-it c)))))
+     (match (some (peek (lock-it c)))
+       ((some f) "closure")
+       (none "t")))
+    (let (a (match (some (peek (lock-it c)))
+              ((some f) "let")
+              (none "t")))
+      (println a (held (peek (lock-it c)))))
+    (let (a (match (some (peek (lock-it c)))
+              ((some f) (some f))
+              (none none)))
+      (println "returned"
+               (held (unwrap a))
+               (free? c))))
+  (let (names (vec 1 2))
+    (let-match ((pair word _) (pair (match (some (peek (watch names)))
+                                      ((some w)
+                                       (if (> (len (:names w)) 1) "many" "few"))
+                                      (none "none"))
+                                    1))
+      (push! names 3)
+      (println word (len names)))))

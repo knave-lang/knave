@@ -44,14 +44,18 @@ impl<'p> DropStructure<'p> {
     }
 
     pub fn dropped_parts(&self, ty: &Type) -> Option<Vec<Type>> {
-        let Type::Named(binding, _) = ty else {
-            return None;
-        };
-        let rust_type = self.declarations.types().rust_types().get(*binding);
-        if rust_type.is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated) {
+        if self.rust_drop(ty) == Some(RustDrop::Unstated) {
             return None;
         }
         self.held_parts(ty)
+    }
+
+    fn rust_drop(&self, ty: &Type) -> Option<RustDrop> {
+        let Type::Named(binding, _) = ty else {
+            return None;
+        };
+        let rust_type = self.declarations.types().rust_types().get(*binding)?;
+        Some(rust_type.drop)
     }
 
     pub fn held_parts(&self, ty: &Type) -> Option<Vec<Type>> {

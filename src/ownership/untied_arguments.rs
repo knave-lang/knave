@@ -2,7 +2,10 @@ use rustc_hash::FxHashSet;
 
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
-use crate::types::{GenericParam, Pipelines, Scheme, Type, TypedDefinition, TypedProgram};
+use crate::types::owners::HeldBorrows;
+use crate::types::{
+    GenericParam, Lifetime, Pipelines, Scheme, Type, TypeLifetimes, TypedDefinition, TypedProgram,
+};
 
 pub struct UntiedArguments<'p> {
     program: &'p TypedProgram,
@@ -21,6 +24,9 @@ impl<'p> UntiedArguments<'p> {
         let Some(lambda) = definition.value.lambda_value() else {
             return self.of_written_type(&definition.scheme);
         };
+        if self.captures_every_lifetime(definition) {
+            return FxHashSet::default();
+        }
         match SignatureTies::of(self.program, definition, lambda) {
             SignatureTies::Named(sharing) => (self.apart_from_the_result(&definition.scheme))
                 .difference(&sharing)
@@ -39,46 +45,82 @@ impl<'p> UntiedArguments<'p> {
         }
     }
 
-    pub fn result_parts_that_carry(scheme: &Scheme, position: usize) -> Option<Vec<usize>> {
+    pub fn scheme_that_names_each_part<'d>(
+        &self,
+        definition: &'d TypedDefinition,
+    ) -> Option<&'d Scheme> {
+        let is_function = definition.value.lambda_value().is_some();
+        (!is_function || !self.captures_every_lifetime(definition)).then_some(&definition.scheme)
+    }
+
+    fn captures_every_lifetime(&self, function: &TypedDefinition) -> bool {
+        matches!(&function.scheme.body, Type::Function(_, _, result)
+            if self.pipelines.may_hold_a_closure(result))
+    }
+
+    pub fn named_parts<'s>(&self, scheme: &'s Scheme) -> Option<&'s [Type]> {
         let Type::Function(_, parameters, result) = &scheme.body else {
             return None;
         };
-        let parameter = parameters.get(position)?;
         let Type::Named(_, parts) = result.as_ref() else {
             return None;
         };
-        if !matches!(parameter, Type::Generic(_))
-            || !scheme.lifetimes.is_empty()
-            || Self::hides_a_link(scheme, parameters)
-        {
-            return None;
-        }
-        let carrying = parts
-            .iter()
-            .enumerate()
-            .filter(|(_, part)| Self::contains(part, &|inner| inner == parameter));
-        Some(carrying.map(|(index, _)| index).collect())
+        let names_each_borrow = self.program.borrow_lifetimes(result) == 0
+            && !Self::hides_a_borrow(result)
+            && !self.may_link_two_borrows(scheme, parameters);
+        names_each_borrow.then_some(parts.as_slice())
+    }
+
+    pub fn may_share_a_borrow(&self, part: &Type, origin: &Type) -> bool {
+        TiedParts::of(part).shares_a_source_with(origin)
+            || self.share_an_unnamed_lifetime(part, origin)
+            || self.may_capture(part, origin)
+    }
+
+    fn share_an_unnamed_lifetime(&self, part: &Type, origin: &Type) -> bool {
+        let is_unnamed = |ty: &Type| self.hides_a_lifetime(ty);
+        let holds_one = |ty: &Type| is_unnamed(ty) || TypeLifetimes::of(ty).names_written();
+        is_unnamed(part) && holds_one(origin) || is_unnamed(origin) && holds_one(part)
+    }
+
+    fn may_capture(&self, iterating: &Type, parameter: &Type) -> bool {
+        self.pipelines.holds_an_iterator(iterating) && !self.names_every_borrow(parameter)
+    }
+
+    fn names_every_borrow(&self, parameter: &Type) -> bool {
+        let is_written_borrow =
+            matches!(parameter, Type::Ref(lifetime, _) if *lifetime != Lifetime::Elided);
+        is_written_borrow
+            || !self.hides_a_lifetime(parameter)
+                && !self.pipelines.may_hold_a_closure(parameter)
+                && !Self::contains(parameter, &|part| matches!(part, Type::Generic(_)))
     }
 
     fn apart_from_the_result(&self, scheme: &Scheme) -> FxHashSet<usize> {
         let Type::Function(_, parameters, result) = &scheme.body else {
             return FxHashSet::default();
         };
-        if self.hides_a_borrow(result)
-            || Self::hides_a_link(scheme, parameters)
+        if Self::hides_a_borrow(result)
             || Self::ties_a_part(parameters, result)
-            || (parameters.iter()).any(|parameter| self.may_store_an_unnamed_borrow(parameter))
+            || self.may_link_two_borrows(scheme, parameters)
         {
             return FxHashSet::default();
         }
         (0..parameters.len())
             .filter(|position| Self::is_apart(*position, parameters, result))
+            .filter(|position| !self.may_capture(result, &parameters[*position]))
             .collect()
     }
 
-    fn hides_a_borrow(&self, result: &Type) -> bool {
-        self.pipelines.may_hold_a_closure(result)
-            || Self::contains(result, &|part| matches!(part, Type::TraitObject(_)))
+    fn hides_a_borrow(result: &Type) -> bool {
+        Self::contains(result, &|part| {
+            matches!(part, Type::Function(..) | Type::TraitObject(_))
+        })
+    }
+
+    fn may_link_two_borrows(&self, scheme: &Scheme, parameters: &[Type]) -> bool {
+        Self::hides_a_link(scheme, parameters)
+            || (parameters.iter()).any(|parameter| self.may_store_an_unnamed_borrow(parameter))
     }
 
     fn hides_a_link(scheme: &Scheme, parameters: &[Type]) -> bool {
@@ -88,10 +130,16 @@ impl<'p> UntiedArguments<'p> {
     }
 
     fn may_store_an_unnamed_borrow(&self, parameter: &Type) -> bool {
+        let held = HeldBorrows::new(self.program);
         Self::contains(parameter, &|part| match part {
-            Type::Ref(_, place) | Type::Mut(_, place) => self.program.borrow_lifetimes(place) > 0,
+            Type::Ref(_, place) => self.hides_a_lifetime(place) && held.may_change_inside(place),
+            Type::Mut(_, place) => self.hides_a_lifetime(place),
             _ => false,
         })
+    }
+
+    fn hides_a_lifetime(&self, ty: &Type) -> bool {
+        self.program.borrow_lifetimes(ty) > 0
     }
 
     fn names_another_type(parameter: &GenericParam) -> bool {
@@ -135,6 +183,7 @@ mod tests {
             let mut typed = TypedProgramFixture::new(&format!(
                 "{source}
                  (defstruct label :text (ref str))
+                 (deftype (cell item) (rust \"std::cell::RefCell<{{0}}>\"))
                  (deftrait drawn (draw (fn ((ref self)) int)))
                  (defn main ())"
             ));
@@ -152,8 +201,17 @@ mod tests {
 
         fn carrying(signature: &str) -> Option<Vec<usize>> {
             let source = format!("(def called (rust \"({{0}}, {{1}})\" {signature}))");
-            let fixture = Self::new(&source);
-            UntiedArguments::result_parts_that_carry(&fixture.definition("called").scheme, 0)
+            Self::carrying_of(&source)
+        }
+
+        fn carrying_of(source: &str) -> Option<Vec<usize>> {
+            let fixture = Self::new(source);
+            let untied = UntiedArguments::new(fixture.typed.program());
+            let scheme = untied.scheme_that_names_each_part(fixture.definition("called"))?;
+            let parts = untied.named_parts(scheme)?.iter().enumerate();
+            let origin = &scheme.body.parameters().expect("a function")[0];
+            let carrying = parts.filter(|(_, part)| untied.may_share_a_borrow(part, origin));
+            Some(carrying.map(|(position, _)| position).collect())
         }
 
         fn untied(source: &str) -> Vec<usize> {
@@ -203,9 +261,32 @@ mod tests {
     }
 
     #[test]
-    fn an_iterator_result_ties_every_argument() {
+    fn an_iterator_result_unties_an_argument_whose_written_lifetime_it_leaves_out() {
         let written = "(where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (iterator (ref 'b str))))";
-        assert!(UntiedFixture::untied_by_template(written).is_empty());
+        assert_eq!(UntiedFixture::untied_by_template(written), [0]);
+    }
+
+    #[test]
+    fn an_iterator_result_ties_an_argument_whose_borrow_has_no_name() {
+        for written in [
+            "(where ('b) (fn ((ref str) (ref 'b str)) (iterator (ref 'b str))))",
+            "(where (a 'b) (fn (a (ref 'b str)) (iterator (ref 'b str))))",
+            "(where ('b) (fn ((iterator (ref 'b str)) (ref 'b str)) (iterator int)))",
+        ] {
+            assert!(
+                UntiedFixture::untied_by_template(written).is_empty(),
+                "{written}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_function_whose_result_is_an_iterator_captures_every_argument() {
+        let source = "
+            (type called (where ('a 'b)
+              (fn ((ref 'a (vec int)) (ref 'b (vec int))) (iterator (ref 'b int)))))
+            (defn called (x y) (iter y))";
+        assert!(UntiedFixture::untied(source).is_empty());
     }
 
     #[test]
@@ -241,6 +322,22 @@ mod tests {
     }
 
     #[test]
+    fn a_shared_borrow_of_a_plain_struct_stores_no_other_argument() {
+        let written = "(where ('a 'b) (fn ((ref 'a label) (ref 'b str)) (ref 'b str)))";
+        assert_eq!(UntiedFixture::untied_by_template(written), [0]);
+        let iterating =
+            "(where ('a 'b) (fn ((ref 'a label) (ref 'b str)) (iterator (ref 'b str))))";
+        assert_eq!(UntiedFixture::untied_by_template(iterating), [0]);
+    }
+
+    #[test]
+    fn a_shared_borrow_of_an_unknown_rust_type_may_store_another_argument() {
+        let written =
+            "(where ('a 'b) (fn ((ref (cell label)) (ref 'a str) (ref 'b str)) (ref 'b str)))";
+        assert!(UntiedFixture::untied_by_template(written).is_empty());
+    }
+
+    #[test]
     fn a_partly_tied_argument_ties_every_argument() {
         let written = "(where ('a 'b 'c)
             (fn ((ref 'c str) (pair (ref 'a str) (ref 'b str))) (ref 'b str)))";
@@ -255,22 +352,52 @@ mod tests {
     }
 
     #[test]
-    fn a_bare_type_parameter_is_carried_by_the_parts_that_mention_it() {
-        let own = UntiedFixture::carrying("(where (a b) (fn (a b) (pair a b)))");
-        assert_eq!(own, Some(vec![0]));
-        let nested = UntiedFixture::carrying("(where (a b) (fn (a b) (pair b (vec a))))");
-        assert_eq!(nested, Some(vec![1]));
+    fn a_part_of_the_result_carries_the_argument_whose_borrow_it_names() {
+        for (signature, carrying) in [
+            ("(where (a b) (fn (a b) (pair a b)))", vec![0]),
+            ("(where (a b) (fn (a b) (pair b (vec a))))", vec![1]),
+            ("(where (a b) (fn ((vec a) b) (pair (vec a) b)))", vec![0]),
+            (
+                "(where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (pair (ref 'a str) (ref 'b str))))",
+                vec![0],
+            ),
+            (
+                "(where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (pair (iterator (ref 'b str)) (ref 'a str))))",
+                vec![1],
+            ),
+            (
+                "(where ('b) (fn ((ref str) (ref 'b str)) (pair (iterator (ref 'b str)) int)))",
+                vec![0],
+            ),
+        ] {
+            assert_eq!(
+                UntiedFixture::carrying(signature),
+                Some(carrying),
+                "{signature}"
+            );
+        }
     }
 
     #[test]
-    fn a_parameter_that_may_link_to_another_part_is_carried_by_no_known_part() {
+    fn a_result_that_hides_a_borrow_names_no_part() {
         for signature in [
-            "(where (a b) (fn ((vec a) b) (pair (vec a) b)))",
-            "(where ('a a b) (fn (a (ref 'a b)) (pair a (ref 'a b))))",
             "(where (a b) (fn (a (fn (a) b)) (pair a b)))",
             "(where (a b) (fn (a b) a))",
+            "(fn ((ref str) int) (pair (ref str) int))",
+            "(where (a b) (fn (a b) (pair (box drawn) b)))",
+            "(where (a b) (fn (a b (mut label)) (pair a b)))",
         ] {
             assert_eq!(UntiedFixture::carrying(signature), None, "{signature}");
         }
+        assert_eq!(UntiedFixture::carrying_of("(def called 1)"), None);
+    }
+
+    #[test]
+    fn a_function_with_an_iterator_in_its_result_names_no_part() {
+        let source = "
+            (type called (where ('a 'b)
+              (fn ((ref 'a (vec int)) (ref 'b (vec int))) (pair (iterator (ref 'b int)) int))))
+            (defn called (x y) (pair (iter y) 1))";
+        assert_eq!(UntiedFixture::carrying_of(source), None);
     }
 }

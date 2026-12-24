@@ -18,6 +18,12 @@ impl TestProgram {
         Self { source, fixture }
     }
 
+    pub fn with_inferred_modes(source: &'static str) -> Self {
+        let mut fixture = TypedProgramFixture::new(source);
+        OwnershipChecker::waived(fixture.program_mut());
+        Self { source, fixture }
+    }
+
     pub fn program(&self) -> &TypedProgram {
         self.fixture.program()
     }
@@ -38,6 +44,10 @@ impl TestProgram {
 
     pub fn last_let_value(&self, function: &str) -> &TypedExpr {
         self.fixture.last_let_value(function)
+    }
+
+    pub fn definition(&self, function: &str) -> &TypedExpr {
+        self.fixture.definition_value(function)
     }
 
     pub fn arguments(call: &TypedExpr) -> &[TypedArgument] {

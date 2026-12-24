@@ -1,11 +1,15 @@
+use self::enclosed_arguments::EnclosedArguments;
 use super::Template;
 use super::judged_templates::JudgedTemplates;
 use crate::core::{DeferredArguments, RustTemplate};
+
+mod enclosed_arguments;
 
 #[derive(Clone, Default)]
 pub struct TemplateCallLayout {
     binds_arguments: bool,
     deferred: DeferredArguments,
+    enclosed: EnclosedArguments,
 }
 
 impl TemplateCallLayout {
@@ -19,11 +23,16 @@ impl TemplateCallLayout {
                 .iter()
                 .any(|text| text.binds_arguments(Self::NO_PLACES)),
             deferred: DeferredArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
+            enclosed: EnclosedArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
         }
     }
 
     pub fn binds_arguments(&self) -> bool {
         self.binds_arguments
+    }
+
+    pub fn encloses_argument(&self, argument: usize) -> bool {
+        self.enclosed.encloses(argument)
     }
 
     pub fn defers_child(&self, child: usize) -> bool {

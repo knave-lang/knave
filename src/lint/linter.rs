@@ -4,6 +4,7 @@ use super::linted_module::LintedModule;
 use super::linted_modules::LintedModules;
 use super::module_findings::ModuleFindings;
 use super::module_table::ModuleTable;
+use super::read_back::ReadBack;
 use super::read_back_definition::ReadBackDefinition;
 use super::rule_failure::RuleFailure;
 use super::rule_host::{ProgramFacts, RuleHost};
@@ -58,11 +59,7 @@ impl<'p> Linter<'p> {
     #[inline(never)]
     pub fn lint(&self, rules: &mut RuleProgram) -> Result<Diagnostics, RuleFailure> {
         let mut read_back = rules.read_back(&self.program.bindings);
-        let modules: Vec<LintedModule<'_>> = self
-            .linted
-            .iter()
-            .map(|module| LintedModule::new(module, read_back.definitions(std::iter::once(module))))
-            .collect();
+        let modules = self.read_back_modules(&mut read_back);
         let names = read_back.into_names();
         let rules = &*rules;
         let mut host = RuleHost::new(rules, self.facts(&names));
@@ -72,8 +69,7 @@ impl<'p> Linter<'p> {
         };
         let table = ModuleTable::new(self.program, self.sources, findings);
         for linted in modules {
-            let mut checker = TargetChecker::new(&mut host, linted.span(), self.step_limit)
-                .map_err(|failure| rules.failure(failure, self.sources))?;
+            let mut checker = self.checker(rules, &mut host, &linted)?;
             let target = self.module_target(&table, &linted, &checker)?;
             for definition in linted.into_definitions() {
                 self.check(rules, &mut checker, &self.definition_target(definition)?)?;
@@ -81,6 +77,23 @@ impl<'p> Linter<'p> {
             self.check(rules, &mut checker, &target)?;
         }
         Ok(host.into_warnings())
+    }
+
+    fn read_back_modules(&self, read_back: &mut ReadBack<'_>) -> Vec<LintedModule<'p>> {
+        self.linted
+            .iter()
+            .map(|module| LintedModule::new(module, read_back.definitions(std::iter::once(module))))
+            .collect()
+    }
+
+    fn checker<'c, 'h>(
+        &self,
+        rules: &RuleProgram,
+        host: &'c mut RuleHost<'h>,
+        linted: &LintedModule<'_>,
+    ) -> Result<TargetChecker<'c, 'h>, RuleFailure> {
+        TargetChecker::new(host, linted.span(), self.step_limit)
+            .map_err(|failure| rules.failure(failure, self.sources))
     }
 
     fn reach(

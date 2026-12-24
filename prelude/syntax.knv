@@ -3,6 +3,7 @@
 
 (use prelude/internal/definition-forms docstring-before-body?
                                        docstring-before-parameters
+                                       keyword-parameters?
                                        whole-pairs?)
 
 (use prelude/internal/macros note-docstring value-doc-key)
@@ -336,14 +337,6 @@
       (keyword-function name parameters body)
       (template (def (unquote name)
                   (fn (unquote parameters) (splice body)))))))
-
-(def keyword-parameters?
-  (fn (parameters)
-    (if (list? parameters)
-      (if (empty? parameters)
-        false
-        (keyword? (first parameters)))
-      false)))
 
 (def keyword-function
   (fn (name parameters body)

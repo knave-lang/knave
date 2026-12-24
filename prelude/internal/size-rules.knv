@@ -1,4 +1,5 @@
 (use prelude/macros template)
+(use prelude/internal/definition-forms keyword-parameters?)
 
 (use prelude/internal/source-entries code-entries entry-form
                                      entry-lines headed-by?
@@ -74,12 +75,6 @@
                    (fn (part) (keyword? part))
                    0)
       (count-where parameters names-parameter? 0))))
-
-(def keyword-parameters?
-  (fn (parameters)
-    (if (empty? parameters)
-      false
-      (keyword? (first parameters)))))
 
 (def names-parameter?
   (fn (part)

@@ -9,6 +9,7 @@ use super::unhashed_crate::UnhashedCrate;
 use super::{ProgramName, ProgramRecord, ReportedUnits, SharedTarget};
 use crate::build::crate_lock::CrateLock;
 use crate::build::file_lock::FileLock;
+use crate::build::target_crate_name::TargetCrateName;
 use crate::language::Language;
 
 struct CargoRun {
@@ -73,7 +74,7 @@ impl SharedTargetFixture {
     fn build(&self, target_name: &str, unit: &str) {
         let directory = self.directory_of(target_name);
         fs::create_dir_all(&directory).expect("the project is writable");
-        let crate_name = target_name.replace('-', "_");
+        let crate_name = TargetCrateName::of(target_name);
         self.write(target_name);
         self.write(&format!("deps/{crate_name}-{unit}"));
         self.write(&format!(".fingerprint/program-{unit}/invoked.timestamp"));
@@ -125,7 +126,7 @@ impl SharedTargetFixture {
         self.write("../release/.cargo-lock");
         let data = format!(
             "../release/incremental/{}-3dw4fop5ncnls",
-            target_name.replace('-', "_")
+            TargetCrateName::of(target_name)
         );
         self.write_long_ago(&data);
         self.record_in("release", target_name, &directory, &[]);
@@ -239,7 +240,7 @@ impl SharedTargetFixture {
     }
 
     fn start_program(&self, target_name: &str) {
-        let crate_name = target_name.replace('-', "_");
+        let crate_name = TargetCrateName::of(target_name);
         let unit = Self::FIRST_UNIT;
         self.write(&format!("deps/{crate_name}-{unit}.d"));
         self.write(&format!(".fingerprint/program-{unit}/invoked.timestamp"));
@@ -296,7 +297,7 @@ impl SharedTargetFixture {
     }
 
     fn write_copied_program(&self, target_name: &str, unit: &str) -> PathBuf {
-        let output = self.write(&format!("deps/{}-{unit}", target_name.replace('-', "_")));
+        let output = self.write(&format!("deps/{}-{unit}", TargetCrateName::of(target_name)));
         let copy = self.output(target_name);
         fs::remove_file(&copy).ok();
         fs::hard_link(output, &copy).expect("the target is writable");
@@ -320,7 +321,7 @@ impl SharedTargetFixture {
     }
 
     fn holds_program(&self, target_name: &str, unit: &str) -> bool {
-        let crate_name = target_name.replace('-', "_");
+        let crate_name = TargetCrateName::of(target_name);
         let outputs = [
             target_name.to_string(),
             format!("deps/{crate_name}-{unit}"),

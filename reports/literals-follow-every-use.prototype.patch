@@ -1,3 +1,29 @@
+diff --git a/src/check.rs b/src/check.rs
+index e35bf213d..94fefb714 100644
+--- a/src/check.rs
++++ b/src/check.rs
+@@ -8,7 +8,7 @@ use crate::expand::Program;
+ use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
+ use crate::types::{
+     DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
+-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
++    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, LiteralMisfits, MainResult,
+     ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+ };
+ 
+@@ -223,6 +223,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
+         typed.ownership.single_instantiations =
+             Self::single_instantiations(&instantiations, &typed);
+         let ownership = Self::check_ownership(&mut typed)?;
++        if std::env::var_os("KNAVE_PROTOTYPE_AT_LITERAL").is_none() {
++            let misfits = LiteralMisfits::of(&instantiations, &typed);
++            if !misfits.is_empty() {
++                return Err(misfits);
++            }
++        }
+         Ok(CheckedProgram {
+             program: typed,
+             ownership,
 diff --git a/src/emit/expressions.rs b/src/emit/expressions.rs
 index e2f21a8a7..912a10985 100644
 --- a/src/emit/expressions.rs
@@ -459,11 +485,95 @@ index 3834bd48b..69d7b643a 100644
      fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
          let display = self.checker.display();
          let parameter = display.show(&Type::Generic(generic));
+diff --git a/src/types/function_uses/carrying_argument.rs b/src/types/function_uses/carrying_argument.rs
+new file mode 100644
+index 000000000..9496c7af5
+--- /dev/null
++++ b/src/types/function_uses/carrying_argument.rs
+@@ -0,0 +1,67 @@
++use crate::core::{BindingId, Literal};
++use crate::source::Span;
++use crate::types::instantiation_target::InstantiationTarget;
++use crate::types::ty::{GenericId, Type};
++use crate::types::typed::{TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
++
++pub(in crate::types) struct CarryingArgument {
++    literal: GenericId,
++    pub(in crate::types) span: Span,
++    pub(in crate::types) local: Option<BindingId>,
++}
++
++impl CarryingArgument {
++    pub(in crate::types) fn all_of(
++        target: &InstantiationTarget,
++        arguments: &[TypedArgument],
++    ) -> Vec<Self> {
++        (target.literals().iter())
++            .filter_map(|literal| Self::of(literal, target, arguments))
++            .collect()
++    }
++
++    pub(in crate::types) fn carries(&self, literal: GenericId) -> bool {
++        self.literal == literal
++    }
++
++    fn of(
++        literal: GenericId,
++        target: &InstantiationTarget,
++        arguments: &[TypedArgument],
++    ) -> Option<Self> {
++        let Type::Function(_, parameters, _) = target.body() else {
++            return None;
++        };
++        let (_, argument) = (parameters.iter().zip(arguments)).find(|(parameter, argument)| {
++            parameter.mentions(literal) && Self::has_own_type(&argument.value)
++        })?;
++        Some(Self {
++            literal,
++            span: argument.value.span,
++            local: Self::local(&argument.value),
++        })
++    }
++
++    fn local(value: &TypedExpr) -> Option<BindingId> {
++        match &value.kind {
++            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(*binding),
++            _ => None,
++        }
++    }
++
++    fn has_own_type(value: &TypedExpr) -> bool {
++        match &value.kind {
++            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(_))) => false,
++            TypedExprKind::Call(_, arguments) => {
++                let mut alike = (arguments.iter())
++                    .filter(|argument| argument.value.ty == value.ty)
++                    .peekable();
++                alike.peek().is_none() || alike.any(|argument| Self::has_own_type(&argument.value))
++            }
++            TypedExprKind::Control(TypedControl::If(_, then, otherwise)) => {
++                Self::has_own_type(then) || Self::has_own_type(otherwise)
++            }
++            _ => true,
++        }
++    }
++}
 diff --git a/src/types/function_uses/function_uses.rs b/src/types/function_uses/function_uses.rs
-index 866c8e6c6..dfd671c05 100644
+index 866c8e6c6..627074efb 100644
 --- a/src/types/function_uses/function_uses.rs
 +++ b/src/types/function_uses/function_uses.rs
-@@ -48,6 +48,15 @@ impl FunctionUses {
+@@ -26,6 +26,10 @@ impl FunctionUses {
+         &self.target
+     }
+ 
++    pub(in crate::types) fn sites(&self) -> &[UseSite] {
++        &self.sites
++    }
++
+     pub(in crate::types) fn is_unused(&self) -> bool {
+         self.sites.is_empty()
+     }
+@@ -48,6 +52,15 @@ impl FunctionUses {
              .map(|(site, used)| (site.kind, used))
      }
  
@@ -479,21 +589,258 @@ index 866c8e6c6..dfd671c05 100644
      pub(in crate::types) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
          self.sited(generic)
              .zip(&self.uses)
+diff --git a/src/types/function_uses/mod.rs b/src/types/function_uses/mod.rs
+index f86bb0f15..f323ffd6b 100644
+--- a/src/types/function_uses/mod.rs
++++ b/src/types/function_uses/mod.rs
+@@ -1,4 +1,7 @@
+ mod caller_types;
++mod carrying_argument;
++mod type_origin;
++mod type_origins;
+ #[allow(clippy::module_inception)]
+ mod function_uses;
+ #[cfg(test)]
+@@ -10,6 +13,9 @@ mod use_resolution;
+ mod use_site;
+ mod use_types;
+ 
++pub(super) use carrying_argument::CarryingArgument;
++pub(super) use type_origin::{Carrier, Hop, TypeOrigin};
++pub(super) use type_origins::TypeOrigins;
+ pub(super) use function_uses::{FunctionUses, SitedUse};
+ #[cfg(test)]
+ pub(super) use function_uses_fixture::FunctionUsesFixture;
+diff --git a/src/types/function_uses/type_origin.rs b/src/types/function_uses/type_origin.rs
+new file mode 100644
+index 000000000..37111c36a
+--- /dev/null
++++ b/src/types/function_uses/type_origin.rs
+@@ -0,0 +1,72 @@
++use std::rc::Rc;
++
++use super::use_kind::UseKind;
++use super::use_site::UseSite;
++use crate::core::BindingId;
++use crate::source::Span;
++use crate::types::ty::{GenericId, Type};
++
++#[derive(Clone)]
++pub(in crate::types) struct Hop {
++    pub(in crate::types) caller: BindingId,
++    pub(in crate::types) callee: BindingId,
++    pub(in crate::types) local: Option<BindingId>,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub(in crate::types) enum Carrier {
++    Argument,
++    Result,
++    FunctionValue,
++}
++
++#[derive(Clone)]
++pub(in crate::types) struct TypeOrigin {
++    pub(in crate::types) ty: Type,
++    pub(in crate::types) span: Span,
++    pub(in crate::types) carrier: Carrier,
++    pub(in crate::types) function: BindingId,
++    pub(in crate::types) hops: Rc<[Hop]>,
++}
++
++impl TypeOrigin {
++    pub(super) fn at(site: &UseSite, literal: GenericId, function: BindingId, ty: Type) -> Self {
++        let argument = site.argument_for(literal);
++        let (span, carrier) = match (argument, site.kind) {
++            (Some(argument), _) => (argument.span, Carrier::Argument),
++            (None, UseKind::Call) => (site.span, Carrier::Result),
++            (None, UseKind::Value) => (site.span, Carrier::FunctionValue),
++        };
++        Self {
++            ty,
++            span,
++            carrier,
++            function,
++            hops: Rc::default(),
++        }
++    }
++
++    pub(super) fn through(&self, site: &UseSite, literal: GenericId, callee: BindingId) -> Self {
++        let hop = Hop {
++            caller: site.enclosing,
++            callee,
++            local: site.argument_for(literal).and_then(|argument| argument.local),
++        };
++        Self {
++            hops: self.hops.iter().cloned().chain([hop]).collect(),
++            ..self.clone()
++        }
++    }
++
++    pub(super) fn precedes(&self, other: &Self) -> bool {
++        (self.position(), self.passes_no_local()) < (other.position(), other.passes_no_local())
++    }
++
++    fn passes_no_local(&self) -> bool {
++        self.hops.last().is_some_and(|hop| hop.local.is_none())
++    }
++
++    fn position(&self) -> (usize, usize) {
++        (self.span.source().index(), self.span.range().start)
++    }
++}
+diff --git a/src/types/function_uses/type_origins.rs b/src/types/function_uses/type_origins.rs
+new file mode 100644
+index 000000000..83722ed37
+--- /dev/null
++++ b/src/types/function_uses/type_origins.rs
+@@ -0,0 +1,74 @@
++use std::collections::BTreeMap;
++use std::rc::Rc;
++
++use rustc_hash::FxHashMap;
++
++use super::function_uses::FunctionUses;
++use super::type_origin::{Carrier, TypeOrigin};
++use super::use_site::UseSite;
++use crate::core::BindingId;
++use crate::types::ty::{GenericId, Type};
++
++#[derive(Default)]
++pub(in crate::types) struct TypeOrigins {
++    brought: FxHashMap<GenericId, Rc<[TypeOrigin]>>,
++}
++
++impl TypeOrigins {
++    pub(in crate::types) fn of(&self, literal: GenericId) -> &[TypeOrigin] {
++        self.brought.get(&literal).map_or(&[], |origins| origins)
++    }
++
++    pub(super) fn record(
++        &mut self,
++        members: &[BindingId],
++        entries: &BTreeMap<BindingId, FunctionUses>,
++    ) {
++        let mut found: FxHashMap<GenericId, Vec<TypeOrigin>> = FxHashMap::default();
++        for member in members {
++            let entry = &entries[member];
++            for literal in entry.target().literals().iter() {
++                let origins = found.entry(literal).or_default();
++                for site in entry.sites() {
++                    for origin in self.origins_at(site, literal, *member, entry) {
++                        Self::keep_first(origin, origins);
++                    }
++                }
++            }
++        }
++        self.brought
++            .extend(found.into_iter().map(|(literal, origins)| (literal, origins.into())));
++    }
++
++    fn origins_at(
++        &self,
++        site: &UseSite,
++        literal: GenericId,
++        function: BindingId,
++        entry: &FunctionUses,
++    ) -> Vec<TypeOrigin> {
++        let given = entry.target().types_given(&site.actual);
++        let Some(ty) = given.given_to(literal) else {
++            return Vec::new();
++        };
++        if let Type::Generic(generic) = ty
++            && let Some(origins) = self.brought.get(generic)
++        {
++            return (origins.iter())
++                .map(|origin| origin.through(site, literal, function))
++                .collect();
++        }
++        let origin = TypeOrigin::at(site, literal, function, ty.clone());
++        let is_default = origin.carrier == Carrier::Result
++            && entry.target().literals().defaults_to(literal, ty);
++        if is_default { Vec::new() } else { vec![origin] }
++    }
++
++    fn keep_first(origin: TypeOrigin, origins: &mut Vec<TypeOrigin>) {
++        match origins.iter_mut().find(|known| known.ty == origin.ty) {
++            Some(known) if origin.precedes(known) => *known = origin,
++            Some(_) => {}
++            None => origins.push(origin),
++        }
++    }
++}
+diff --git a/src/types/function_uses/use_resolution.rs b/src/types/function_uses/use_resolution.rs
+index 3ca4a2540..8d0249d3a 100644
+--- a/src/types/function_uses/use_resolution.rs
++++ b/src/types/function_uses/use_resolution.rs
+@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
+ 
+ use super::caller_types::CallerTypes;
+ use super::function_uses::FunctionUses;
++use super::type_origins::TypeOrigins;
+ use super::use_agreement::UseAgreement;
+ use crate::core::BindingId;
+ use crate::types::graph::DefinitionGraph;
+@@ -14,6 +15,7 @@ type Substitutions = FxHashMap<BindingId, FxHashMap<GenericId, Type>>;
+ pub(in crate::types) struct UseResolution {
+     entries: BTreeMap<BindingId, FunctionUses>,
+     callers: CallerTypes,
++    origins: TypeOrigins,
+ }
+ 
+ impl UseResolution {
+@@ -21,13 +23,14 @@ impl UseResolution {
+         Self {
+             entries,
+             callers: CallerTypes::default(),
++            origins: TypeOrigins::default(),
+         }
+     }
+ 
+     pub(in crate::types) fn resolve(
+         mut self,
+         graph: &DefinitionGraph,
+-    ) -> (BTreeMap<BindingId, FunctionUses>, Substitutions) {
++    ) -> (BTreeMap<BindingId, FunctionUses>, Substitutions, TypeOrigins) {
+         for component in graph.components().iter().rev() {
+             let members: Vec<BindingId> = component
+                 .iter()
+@@ -35,9 +38,10 @@ impl UseResolution {
+                 .copied()
+                 .collect();
+             self.resolve_uses(&members);
++            self.origins.record(&members, &self.entries);
+             self.settle(&members);
+         }
+-        (self.entries, self.callers.into_one_types())
++        (self.entries, self.callers.into_one_types(), self.origins)
+     }
+ 
+     fn resolve_uses(&mut self, members: &[BindingId]) {
 diff --git a/src/types/function_uses/use_site.rs b/src/types/function_uses/use_site.rs
-index 07f7e9547..837bb4252 100644
+index 07f7e9547..811fe7aa6 100644
 --- a/src/types/function_uses/use_site.rs
 +++ b/src/types/function_uses/use_site.rs
-@@ -1,9 +1,11 @@
+@@ -1,9 +1,19 @@
++use super::carrying_argument::CarryingArgument;
  use super::use_kind::UseKind;
  use crate::core::BindingId;
+-use crate::types::ty::Type;
 +use crate::source::Span;
- use crate::types::ty::Type;
++use crate::types::ty::{GenericId, Type};
  
  pub(in crate::types) struct UseSite {
      pub(in crate::types) enclosing: BindingId,
      pub(in crate::types) actual: Type,
      pub(in crate::types) kind: UseKind,
 +    pub(in crate::types) span: Span,
++    pub(in crate::types) carrying: Vec<CarryingArgument>,
++}
++
++impl UseSite {
++    pub(super) fn argument_for(&self, literal: GenericId) -> Option<&CarryingArgument> {
++        (self.carrying.iter()).find(|argument| argument.carries(literal))
++    }
  }
 diff --git a/src/types/generalization/generalization.rs b/src/types/generalization/generalization.rs
 index 4252f2eac..c6e33a8ba 100644
@@ -657,6 +1004,21 @@ index 26916a8c4..520c9fa92 100644
          }
      }
  }
+diff --git a/src/types/instantiation_target.rs b/src/types/instantiation_target.rs
+index edc2f30c4..9e5dc39fa 100644
+--- a/src/types/instantiation_target.rs
++++ b/src/types/instantiation_target.rs
+@@ -45,6 +45,10 @@ impl InstantiationTarget {
+         }
+     }
+ 
++    pub(super) fn body(&self) -> &Type {
++        &self.body
++    }
++
+     pub(super) fn params(&self) -> &[GenericId] {
+         &self.params
+     }
 diff --git a/src/types/literal_defaults.rs b/src/types/literal_defaults.rs
 index d06af5bb2..3abbf83a0 100644
 --- a/src/types/literal_defaults.rs
@@ -705,6 +1067,158 @@ index d06af5bb2..3abbf83a0 100644
      pub fn get(&self, binding: BindingId, position: usize) -> Option<&LiteralDefault> {
          self.entries.get(&(binding, position))
      }
+diff --git a/src/types/literal_misfits.rs b/src/types/literal_misfits.rs
+new file mode 100644
+index 000000000..10dcc25f7
+--- /dev/null
++++ b/src/types/literal_misfits.rs
+@@ -0,0 +1,146 @@
++use super::admissible::Admissible;
++use super::admissible_types::AdmissibleTypes;
++use super::display::TypeDisplay;
++use super::function_uses::{Carrier, Hop, TypeOrigin};
++use super::literal_fit::LiteralFit;
++use super::pinning::InstantiationReport;
++use super::problems::TypeProblems;
++use super::ty::Type;
++use super::typed::{
++    TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedPattern, TypedPatternKind, TypedProgram,
++};
++use crate::core::Literal;
++use crate::diagnostic::{Diagnostic, Diagnostics, Label};
++use crate::reader::Number;
++use crate::source::Span;
++
++pub struct LiteralMisfits<'p> {
++    report: &'p InstantiationReport,
++    typed: &'p TypedProgram,
++    admissible: AdmissibleTypes<'p>,
++    display: TypeDisplay<'p>,
++    found: Diagnostics,
++}
++
++impl<'p> LiteralMisfits<'p> {
++    pub fn of(report: &'p InstantiationReport, typed: &'p TypedProgram) -> Diagnostics {
++        let mut misfits = Self {
++            report,
++            typed,
++            admissible: AdmissibleTypes::new(&typed.generics, typed.declarations.traits().table()),
++            display: TypeDisplay::new(&typed.bindings, &typed.generics),
++            found: Diagnostics::default(),
++        };
++        misfits.check();
++        misfits.found
++    }
++
++    fn check(&mut self) {
++        for module in &self.typed.modules {
++            for definition in &module.definitions {
++                let uses = self.report.uses_of(definition.binding);
++                if uses.is_some_and(|uses| !uses.target().literals().is_empty()) {
++                    self.expr(&definition.value);
++                }
++            }
++        }
++    }
++
++    fn expr(&mut self, expr: &TypedExpr) {
++        match &expr.kind {
++            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) => {
++                self.literal(number, &expr.ty, expr.span);
++            }
++            TypedExprKind::Control(TypedControl::Match(matched)) => {
++                matched.arms.iter().for_each(|arm| self.pattern(&arm.pattern));
++            }
++            _ => {}
++        }
++        for child in expr.children() {
++            self.expr(child);
++        }
++    }
++
++    fn pattern(&mut self, pattern: &TypedPattern) {
++        match &pattern.kind {
++            TypedPatternKind::Literal(Literal::Number(number), ty) => {
++                self.literal(number, ty, pattern.span);
++            }
++            TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
++                parts.iter().for_each(|part| self.pattern(part));
++            }
++            _ => {}
++        }
++    }
++
++    fn literal(&mut self, number: &Number, ty: &Type, span: Span) {
++        let Type::Generic(literal) = ty else {
++            return;
++        };
++        let report = self.report;
++        for origin in report.origins_of(*literal) {
++            if let Some(misfit) = self.misfit(number, &origin.ty) {
++                let problem = self.problem(number, &misfit, origin, span);
++                self.found.push(problem);
++            }
++        }
++    }
++
++    fn misfit(&self, number: &Number, ty: &Type) -> Option<Type> {
++        self.number_types(ty)
++            .into_iter()
++            .find(|candidate| !LiteralFit::fits(number.value(), candidate))
++    }
++
++    fn number_types(&self, ty: &Type) -> Vec<Type> {
++        let candidates = match ty {
++            Type::Generic(generic) => match self.admissible.of(*generic) {
++                Admissible::Open(types) | Admissible::Closed(types) => types,
++                Admissible::Unbounded => Vec::new(),
++            },
++            _ => vec![ty.clone()],
++        };
++        (candidates.into_iter())
++            .filter(|ty| {
++                matches!(ty, Type::Primitive(primitive) if primitive.is_integer() || primitive.is_float())
++            })
++            .collect()
++    }
++
++    fn problem(
++        &self,
++        number: &Number,
++        misfit: &Type,
++        origin: &TypeOrigin,
++        literal: Span,
++    ) -> Diagnostic {
++        let name = self.display.show(misfit);
++        let mark = Label::new(origin.span, self.mark(origin, &name));
++        let problem = TypeProblems::misfit_at_use(number.text(), &name, mark, literal);
++        (origin.hops.iter()).fold(problem, |problem, hop| problem.with_note(self.hop(hop)))
++    }
++
++    fn mark(&self, origin: &TypeOrigin, name: &str) -> String {
++        let shown = self.display.show(&origin.ty);
++        let kinds = if shown == name {
++            format!("`{name}`")
++        } else {
++            format!("`{shown}`, which can be `{name}`")
++        };
++        let function = self.typed.bindings.get(origin.function).name();
++        match origin.carrier {
++            Carrier::Argument => format!("this argument is {kinds}"),
++            Carrier::Result => format!("this call of `{function}` gives {kinds}"),
++            Carrier::FunctionValue => format!("this use of `{function}` takes {kinds}"),
++        }
++    }
++
++    fn hop(&self, hop: &Hop) -> String {
++        let name = |binding| self.typed.bindings.get(binding).name();
++        let (caller, callee) = (name(hop.caller), name(hop.callee));
++        match hop.local {
++            Some(local) => format!("`{caller}` passes `{}` to `{callee}`", name(local)),
++            None => format!("`{caller}` calls `{callee}`"),
++        }
++    }
++}
 diff --git a/src/types/literal_state.rs b/src/types/literal_state.rs
 index 1222a9371..054acb68a 100644
 --- a/src/types/literal_state.rs
@@ -746,25 +1260,29 @@ index 1222a9371..054acb68a 100644
          &self.literal_defaults
      }
 diff --git a/src/types/mod.rs b/src/types/mod.rs
-index e1c421cb2..c2453c09c 100644
+index e1c421cb2..ab624c00d 100644
 --- a/src/types/mod.rs
 +++ b/src/types/mod.rs
-@@ -145,6 +145,7 @@ mod let_bindings;
+@@ -145,7 +145,9 @@ mod let_bindings;
  mod lifetime_ties;
  mod link_sources;
  mod literal_default;
 +mod disputed_literals;
  mod literal_defaults;
++mod literal_misfits;
  mod literal_fit;
  mod literal_parameters;
-@@ -426,6 +427,7 @@ pub use held_view_borrow::{HeldViewBorrow, PassedReference};
+ mod literal_primitives;
+@@ -426,7 +428,9 @@ pub use held_view_borrow::{HeldViewBorrow, PassedReference};
  pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
  pub use lent_places::LentPlaces;
  pub use lifetime_ties::LifetimeTies;
 +pub use disputed_literals::DisputedLiterals;
  pub use literal_defaults::LiteralDefaults;
++pub use literal_misfits::LiteralMisfits;
  pub use literal_primitives::LiteralPrimitives;
  pub use main_result::MainResult;
+ pub use map_type::MapType;
 diff --git a/src/types/pinnable_variables.rs b/src/types/pinnable_variables.rs
 index 9c4cdd919..ce1d572e1 100644
 --- a/src/types/pinnable_variables.rs
@@ -787,19 +1305,38 @@ index 9c4cdd919..ce1d572e1 100644
          Self::parameter_types(members)
              .iter()
 diff --git a/src/types/pinning.rs b/src/types/pinning.rs
-index 53f89e1fd..3bdec9874 100644
+index 53f89e1fd..80b3e7791 100644
 --- a/src/types/pinning.rs
 +++ b/src/types/pinning.rs
-@@ -21,7 +21,7 @@ impl InstantiationReport {
+@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
+ 
+ use rustc_hash::FxHashMap;
+ 
+-use super::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
++use super::function_uses::{CarryingArgument, TypeOrigin, TypeOrigins, FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
+ use super::graph::DefinitionGraph;
+ use super::instantiation_target::InstantiationTarget;
+ use super::ty::{GenericId, Type};
+@@ -14,6 +14,7 @@ use crate::expand::Program;
+ pub struct InstantiationReport {
+     entries: BTreeMap<BindingId, FunctionUses>,
+     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
++    origins: TypeOrigins,
+ }
+ 
+ impl InstantiationReport {
+@@ -21,14 +22,23 @@ impl InstantiationReport {
          let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
          let mut sites = FxHashMap::default();
          Self::collect_uses(typed, &targets, &graph.component_indexes(), &mut sites);
 -        let entries = Self::entries(targets, sites);
+-        let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
 +        let entries = Self::sited_entries(targets, sites);
-         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
++        let (entries, substitutions, origins) = UseResolution::new(entries).resolve(graph);
          Self {
              entries,
-@@ -29,6 +29,10 @@ impl InstantiationReport {
+             substitutions,
++            origins,
          }
      }
  
@@ -807,10 +1344,14 @@ index 53f89e1fd..3bdec9874 100644
 +        self.entries.iter()
 +    }
 +
++    pub(super) fn origins_of(&self, literal: GenericId) -> &[TypeOrigin] {
++        self.origins.of(literal)
++    }
++
      pub fn has_no_uses(&self, binding: BindingId) -> bool {
          self.entries
              .get(&binding)
-@@ -51,7 +55,7 @@ impl InstantiationReport {
+@@ -51,7 +61,7 @@ impl InstantiationReport {
          (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
      }
  
@@ -819,22 +1360,63 @@ index 53f89e1fd..3bdec9874 100644
          targets: FxHashMap<BindingId, InstantiationTarget>,
          mut sites: FxHashMap<BindingId, Vec<UseSite>>,
      ) -> BTreeMap<BindingId, FunctionUses> {
-@@ -95,6 +99,7 @@ impl InstantiationReport {
+@@ -87,7 +97,7 @@ impl InstantiationReport {
+         sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
+     ) {
+         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
+-            Self::collect_callee(callee, arguments, enclosing, targets, groups, sites);
++            Self::collect_callee(expr, callee, arguments, enclosing, targets, groups, sites);
+             return;
+         }
+         if let Some((binding, actual)) = expr.function_value() {
+@@ -95,6 +105,8 @@ impl InstantiationReport {
                  enclosing,
                  actual: actual.clone(),
                  kind: UseKind::Value,
 +                span: expr.span,
++                carrying: Vec::new(),
              };
              Self::record(binding, site, targets, groups, sites);
              return;
-@@ -118,6 +123,7 @@ impl InstantiationReport {
+@@ -105,6 +117,7 @@ impl InstantiationReport {
+     }
+ 
+     fn collect_callee(
++        call: &TypedExpr,
+         callee: &TypedExpr,
+         arguments: &[super::typed::TypedArgument],
+         enclosing: BindingId,
+@@ -118,6 +131,10 @@ impl InstantiationReport {
                      enclosing,
                      actual: callee.ty.clone(),
                      kind: UseKind::Call,
-+                    span: callee.span,
++                    span: call.span,
++                    carrying: (targets.get(binding)).map_or_else(Vec::new, |target| {
++                        CarryingArgument::all_of(target, arguments)
++                    }),
                  };
                  Self::record(*binding, site, targets, groups, sites);
              }
+diff --git a/src/types/problems/problems.rs b/src/types/problems/problems.rs
+index 34c2fadb9..2a8ecd690 100644
+--- a/src/types/problems/problems.rs
++++ b/src/types/problems/problems.rs
+@@ -545,6 +545,15 @@ impl TypeProblems {
+         )
+     }
+ 
++    pub fn misfit_at_use(literal: &str, type_name: &str, mark: Label, at: Span) -> Diagnostic {
++        Diagnostic::error(
++            DiagnosticCode::LITERAL_OUT_OF_RANGE,
++            format!("the literal `{literal}` does not fit in `{type_name}`"),
++            mark,
++        )
++        .with_label(Label::new(at, format!("out of range for `{type_name}`")))
++    }
++
+     pub fn literal_of_any_type(literal: &str, parameter: &str, span: Span) -> Diagnostic {
+         Diagnostic::error(
+             DiagnosticCode::LITERAL_TYPE_PARAMETER,
 diff --git a/src/types/traits/traits.rs b/src/types/traits/traits.rs
 index b6fe6c651..acb6edd34 100644
 --- a/src/types/traits/traits.rs

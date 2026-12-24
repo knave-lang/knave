@@ -1,0 +1,121 @@
+use crate::support::fake_tools::{PASSTHROUGH_RUSTFMT, SILENT_RUSTC};
+use crate::support::outcome::Outcome;
+use crate::support::programs::{GREETING, UNBOUND_NAME};
+use crate::support::sandbox::Sandbox;
+
+const ECHO: &str = "(def first-argument (rust \"std::env::args().nth(1).unwrap_or_default()\" string))\n\n(defn main ()\n  (println first-argument))\n";
+const EXIT_THREE: &str =
+    "(def exit (rust \"std::process::exit({0})\" (fn (i32) unit)))\n\n(defn main ()\n  (exit 3))\n";
+const MAIN_ERROR: &str =
+    "(defn main ()\n  (let-try (text (slurp \"missing.txt\"))\n    (do (println text) (ok 0))))\n";
+const MAIN_IN_PRELUDE: &str = "(def print-it (rust \"println!(\\\"hi\\\")\" (fn () unit)))\n\n(def main (fn () (print-it)))\n";
+const THOUSAND_LINES: &str = "(defn main ()\n  (for-each (range 0 1000) (fn (i) (println i))))\n";
+const ABORT: &str =
+    "(def abort (rust \"std::process::abort()\" (fn () unit)))\n\n(defn main ()\n  (abort))\n";
+const TRAIT_SHARED_VECTOR: &str = "(struct odometer (offset i64))\n\n(trait mileage\n  (first-reading (fn ((ref self) (ref (vec i64))) i64)))\n\n(impl mileage odometer\n  (first-reading (o readings) (+ (field o offset) (at readings 0))))\n\n(defn main ()\n  (println (first-reading (new odometer (offset 10)) (vec 1200))))\n";
+
+#[test]
+fn run_keeps_its_exit_code_when_its_error_reader_closes() {
+    let sandbox = Sandbox::admitted("run_closed_error_pipe").with_file("unbound.knv", UNBOUND_NAME);
+    let arguments = ["run", "unbound.knv"];
+    sandbox.assert_exit_code_with_a_closed_error_pipe(&arguments, 1);
+}
+
+#[test]
+fn run_finds_main_in_an_entry_named_prelude() {
+    let sandbox =
+        Sandbox::admitted("entry_named_prelude").with_file("prelude.knv", MAIN_IN_PRELUDE);
+    let run = sandbox.compiler(&["run", "prelude.knv"]);
+    run.assert_exit_code(0);
+    assert_eq!(run.stdout(), "hi\n");
+}
+
+#[test]
+fn run_keeps_a_trait_method_vector_parameter_as_written() {
+    let sandbox = Sandbox::admitted("trait_vector").with_file("mileage.knv", TRAIT_SHARED_VECTOR);
+    let run = sandbox.compiler(&["run", "mileage.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "1210\n");
+}
+
+#[test]
+fn a_module_may_have_the_name_of_the_runtime() {
+    let sandbox = Sandbox::admitted("module_named_rt")
+        .with_file(
+            "rt.knv",
+            "(export half)\n\n(defn half (number) (/ number 2))\n",
+        )
+        .with_file(
+            "main.knv",
+            "(use rt half)\n\n(defn main () (println (half 6)))\n",
+        );
+    let run = sandbox.compiler(&["run", "main.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "3\n");
+}
+
+#[test]
+fn run_prints_the_program_output() {
+    let sandbox = Sandbox::admitted("run").with_file("greeting.knv", GREETING);
+    let run = sandbox.compiler(&["run", "--release", "greeting.knv"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "hello from the sandbox\n");
+}
+
+#[test]
+fn run_passes_the_arguments_after_the_separator() {
+    let sandbox = Sandbox::admitted("run_arguments").with_file("echo.knv", ECHO);
+    let run = sandbox.compiler(&["run", "echo.knv", "--", "fake-argument"]);
+    assert_eq!(run.assert_exit_code(0).stdout(), "fake-argument\n");
+}
+
+#[test]
+fn run_exits_with_the_program_exit_code() {
+    let sandbox = Sandbox::admitted("run_exit_code").with_file("exit.knv", EXIT_THREE);
+    sandbox.compiler(&["run", "exit.knv"]).assert_exit_code(3);
+}
+
+#[test]
+fn run_dies_by_sigpipe_when_its_reader_closes() {
+    let sandbox = Sandbox::admitted("run_closed_pipe").with_file("lines.knv", THOUSAND_LINES);
+    let run = sandbox.compiler_writing_to_a_closed_pipe(&["run", "lines.knv"]);
+    assert_eq!(run.assert_killed_by(Outcome::SIGPIPE).stderr(), "");
+}
+
+#[test]
+fn run_dies_by_the_signal_that_kills_the_program() {
+    let sandbox = Sandbox::admitted("run_abort").with_file("abort.knv", ABORT);
+    let run = sandbox.compiler(&["run", "abort.knv"]);
+    assert_eq!(run.assert_killed_by(Outcome::SIGABRT).stderr(), "");
+}
+
+#[test]
+fn run_dies_by_the_program_signal_that_it_inherits_blocked() {
+    let sandbox = Sandbox::admitted("run_abort_blocked").with_file("abort.knv", ABORT);
+    sandbox
+        .compiler_blocking_sigabrt(&["run", "abort.knv"])
+        .assert_killed_by(Outcome::SIGABRT);
+}
+
+#[test]
+fn run_prints_a_main_error_with_display_and_exits_one() {
+    let sandbox = Sandbox::admitted("run_main_error").with_file("main_error.knv", MAIN_ERROR);
+    let run = sandbox.compiler(&["run", "main_error.knv"]);
+    run.assert_exit_code(1);
+    let stderr = run.stderr();
+    assert!(
+        stderr.contains("No such file or directory"),
+        "stderr: {stderr}"
+    );
+    assert!(!stderr.contains("Os {"), "stderr: {stderr}");
+}
+
+#[test]
+fn run_reports_a_program_that_cannot_start() {
+    let sandbox = Sandbox::admitted("run_missing_program")
+        .with_file("greeting.knv", GREETING)
+        .with_executable("tools/rustc", SILENT_RUSTC)
+        .with_executable("tools/rustfmt", PASSTHROUGH_RUSTFMT);
+    let run = sandbox.compiler_with_path("tools", &["run", "greeting.knv"]);
+    assert!(run.assert_exit_code(2).stderr().starts_with(&format!(
+        "error: cannot run `{}`",
+        Sandbox::built_path("greeting.knv/greeting").display()
+    )));
+}

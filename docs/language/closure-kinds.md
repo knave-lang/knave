@@ -18,7 +18,9 @@ With `(defstruct car :year int :name string)` bound to `c`, `(fn () (match c ((c
 
 When the capture's type is a type parameter, the type that every call gives the function decides: with `(defn twice (n) (match (some (fn () n)) ((some g) (len (vec (g) (g)))) (none 0)))`, the closure is `Fn` when the only call is `(twice 4)`.
 
-A function that is called at several types stays generic, so its closure is `FnOnce` there unless the parameter has a `copy` bound.
+A function that is called at several types stays generic. Its closure is `FnOnce` there unless the parameter has a `copy` bound, written or inferred.
+
+With `(defn show (n) (match (some (fn () n)) ((some g) (println (g)) (println (g))) (none (println n))))`, the last read of `n` infers the bound.
 
 Calling a local `FnOnce` closure moves it, so a second call is a use-after-move error, `L0501`.
 

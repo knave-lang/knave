@@ -36,6 +36,7 @@ mod knave_invocation;
 mod knave_standard_error;
 mod known_classes;
 mod left_out_fixtures;
+mod linted_project;
 mod local_scopes;
 mod main_body;
 mod needless_type_probe;

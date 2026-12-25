@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::backend::Backend;
 use crate::declared_program::DeclaredProgram;
 use crate::knave_compiler::KnaveCompiler;
+use crate::linted_project::LintedProject;
 use crate::scratch_directory::ScratchDirectory;
 use crate::subject_program::SubjectProgram;
 use crate::verdict::Verdict;
@@ -26,7 +27,8 @@ impl NeedlessTypeProbe {
         limit: Duration,
     ) -> Result<Verdict, Verdict> {
         let signatures = self.compiler.invocation(program, directory).types(limit)?;
-        let project = DeclaredProgram::new(program, &signatures).as_project();
+        let declared = DeclaredProgram::new(program, &signatures).into_subject();
+        let project = LintedProject::new(declared).into_subject();
         Ok(project.judged_in_scratch(|directory| {
             self.withheld(&project, directory, limit)
                 .unwrap_or_else(Self::unlintable)

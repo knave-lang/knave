@@ -462,31 +462,14 @@ mod tests {
     use crate::expand::expanded_module::ExpandedModule;
     use crate::source::SourceMap;
 
-    struct EntryNamedPrelude;
-
-    impl EntryNamedPrelude {
-        fn printed_by(make: impl for<'s> FnOnce(&'s mut SourceMap) -> Expander<'s>) -> String {
-            let mut sources = SourceMap::default();
-            let entry = sources.add("prelude", "(def answer 42)");
-            let program = make(&mut sources)
-                .expand(ModulePath::new("prelude"), entry)
-                .unwrap_or_else(|_| panic!("the entry expands"));
-            CorePrinter::new(&program.bindings).module(program.entry_module())
-        }
-    }
-
     #[test]
     fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
-        let built = EntryNamedPrelude::printed_by(|sources| {
-            Expander::new(sources, ExpandedModule::module_sources())
-        });
-        let loaded = EntryNamedPrelude::printed_by(|sources| {
-            Expander::with_prelude(
-                sources,
-                ExpandedModule::module_sources(),
-                ExpandedModule::saved_prelude(),
-            )
-        });
+        let (path, text) = ("prelude", "(def answer 42)");
+        let [built, loaded] = [
+            ExpandedModule::of_entry(path, text),
+            ExpandedModule::of_entry_on_saved_prelude(path, text),
+        ]
+        .map(|program| CorePrinter::new(&program.bindings).module(program.entry_module()));
         assert_eq!(built, "(def answer 42)\n");
         assert_eq!(loaded, built);
     }

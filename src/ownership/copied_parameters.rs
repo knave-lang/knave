@@ -15,9 +15,9 @@ impl CopiedParameters {
     pub fn of(copies: &PlacedCopies) -> Self {
         let mut copied = Self::default();
         for (copy, placed) in copies.iter() {
-            let functions = copied.copied_functions.entry(placed.reader).or_default();
+            let functions = copied.copied_functions.entry(placed.reader()).or_default();
             functions.push(copy);
-            for [reader, known] in &placed.shared_parameters {
+            for [reader, known] in placed.shared_parameters() {
                 copied.readers.insert(*known, *reader);
                 copied.copies.entry(*reader).or_default().push(*known);
             }

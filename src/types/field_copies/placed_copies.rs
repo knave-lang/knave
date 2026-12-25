@@ -8,20 +8,40 @@ pub struct PlacedCopies {
 }
 
 pub struct PlacedCopy {
-    pub reader: BindingId,
-    pub rust_name: String,
-    pub shared_parameters: Vec<[BindingId; 2]>,
+    reader: BindingId,
+    rust_name: String,
+    shared_parameters: Vec<[BindingId; 2]>,
 }
 
 impl PlacedCopy {
+    pub(super) fn new(
+        reader: BindingId,
+        rust_name: String,
+        shared_parameters: Vec<[BindingId; 2]>,
+    ) -> Self {
+        Self {
+            reader,
+            rust_name,
+            shared_parameters,
+        }
+    }
+
+    pub fn reader(&self) -> BindingId {
+        self.reader
+    }
+
+    pub fn shared_parameters(&self) -> &[[BindingId; 2]] {
+        &self.shared_parameters
+    }
+
     pub fn shares(&self, parameter: BindingId) -> bool {
         (self.shared_parameters.iter()).any(|[_, known]| *known == parameter)
     }
 }
 
 impl PlacedCopies {
-    pub(super) fn place(&mut self, copy: BindingId, placed: PlacedCopy) {
-        self.by_binding.insert(copy, placed);
+    pub(super) fn new(by_binding: FxHashMap<BindingId, PlacedCopy>) -> Self {
+        Self { by_binding }
     }
 
     pub fn reader_or_itself(&self, definition: BindingId) -> BindingId {

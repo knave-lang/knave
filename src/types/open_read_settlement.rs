@@ -95,7 +95,7 @@ impl<'p> OpenReadSettlement<'p> {
         let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
-        let plan = CopyPlanner::new(&report, typed, &definitions.copying)
+        let plan = CopyPlanner::new(&report, typed, definitions.copying())
             .plan()
             .joined(self.facts.copies());
         let copies = SurveyedCopies {

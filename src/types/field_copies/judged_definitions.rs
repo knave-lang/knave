@@ -11,7 +11,7 @@ pub struct JudgedDefinitions {
 impl JudgedDefinitions {
     pub fn new(copies: &FieldCopies) -> Self {
         Self {
-            replaced: copies.replaced(),
+            replaced: copies.checked().readers(),
         }
     }
 

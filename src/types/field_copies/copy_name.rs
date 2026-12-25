@@ -26,7 +26,7 @@ impl<'p> CopyName<'p> {
     pub(super) fn of_each(&self, keys: &[CopyKey]) -> Vec<String> {
         let mut spelled: BTreeMap<(BindingId, String), Vec<usize>> = BTreeMap::new();
         for (position, key) in keys.iter().enumerate() {
-            let group = spelled.entry((key.reader, self.spelled(key)));
+            let group = spelled.entry((key.reader(), self.spelled(key)));
             group.or_default().push(position);
         }
         let unique: FxHashSet<String> = (spelled.iter())
@@ -55,8 +55,8 @@ impl<'p> CopyName<'p> {
     }
 
     fn spelled(&self, key: &CopyKey) -> String {
-        let reader = std::iter::once(self.word(key.reader));
-        let owners = key.owners.iter().map(|owner| self.type_words(owner));
+        let reader = std::iter::once(self.word(key.reader()));
+        let owners = key.owners().iter().map(|owner| self.type_words(owner));
         reader
             .chain(owners)
             .collect::<Vec<_>>()
@@ -89,7 +89,7 @@ impl<'p> CopyName<'p> {
     }
 
     fn rank(&self, key: &CopyKey) -> OwnerRank {
-        key.owners
+        key.owners()
             .iter()
             .map(|owner| self.owner_rank(owner))
             .collect()

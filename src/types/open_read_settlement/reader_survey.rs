@@ -56,7 +56,7 @@ impl<'s> ReaderSurvey<'s> {
         if self.awaits_a_call(reader) {
             return ReaderRead::Unreached;
         }
-        if self.copies.definitions.withheld.contains(&reader.binding) {
+        if self.copies.definitions.withholds(reader) {
             return self.withheld_read(reader);
         }
         match pinned {
@@ -70,14 +70,20 @@ impl<'s> ReaderSurvey<'s> {
     }
 
     fn awaits_a_call(&self, reader: &FieldReader) -> bool {
-        self.copies.definitions.copying.contains(&reader.binding)
-            && !self.copies.misfits.contains(&reader.binding)
+        self.copies.definitions.copies(reader) && !self.copies.misfits.contains(&reader.binding)
     }
 
     fn withheld_read(&self, reader: &FieldReader) -> ReaderRead {
-        match self.copies.definitions.open_read(reader) {
+        match self.copies.definitions.disputed().open_read(reader) {
             Some(read) => ReaderRead::RefusedWhileOpen(Self::open_struct(reader, read)),
-            None if self.copies.definitions.has_differing_read(reader) => ReaderRead::Unreached,
+            None if self
+                .copies
+                .definitions
+                .disputed()
+                .holds_differing_read(reader) =>
+            {
+                ReaderRead::Unreached
+            }
             None => self.agreed_read(reader),
         }
     }
@@ -105,7 +111,7 @@ impl<'s> ReaderSurvey<'s> {
                 ReaderRead::Refused(problems.unkept(changes, None))
             }
             [reached] => ReaderRead::Agreed(reached.read.read.clone()),
-            _ if let Some(open) = self.copies.definitions.open_read(reader) => {
+            _ if let Some(open) = self.copies.definitions.disputed().open_read(reader) => {
                 ReaderRead::RefusedWhileOpen(Self::open_struct(reader, open))
             }
             _ if reads.reads_function() => {

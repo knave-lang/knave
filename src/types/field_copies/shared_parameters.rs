@@ -11,7 +11,7 @@ pub(super) struct SharedParameters<'k> {
 impl<'k> SharedParameters<'k> {
     pub(super) fn new(key: &'k CopyKey) -> Self {
         Self {
-            owners: &key.owners,
+            owners: key.owners(),
         }
     }
 

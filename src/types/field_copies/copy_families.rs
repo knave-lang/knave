@@ -1,5 +1,6 @@
 use super::copy_key::CopyKey;
 use super::copy_plan::CopyPlan;
+use super::planned_copy::PlannedCopy;
 use crate::core::BindingId;
 
 pub(super) struct CopyFamilies<'p> {
@@ -16,7 +17,7 @@ impl<'p> CopyFamilies<'p> {
         let copies = readers
             .iter()
             .flat_map(|reader| self.plan.copies().of(*reader));
-        for key in copies.map(|copy| &copy.key) {
+        for key in copies.map(PlannedCopy::key) {
             let (calling, others): (Vec<_>, Vec<_>) =
                 (families.into_iter()).partition(|family| self.calls(family, key));
             families = others;

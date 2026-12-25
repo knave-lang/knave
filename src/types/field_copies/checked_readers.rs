@@ -24,11 +24,11 @@ impl<'g> CheckedReaders<'g> {
 
     pub(super) fn failure(&self, family: &[CopyKey], problem: Diagnostic) -> CopyFailure<'g> {
         let span = problem.primary().span();
-        let failed = (family.iter()).find(|key| self.readers[&key.reader].span.contains(span));
+        let failed = (family.iter()).find(|key| self.readers[&key.reader()].span.contains(span));
         let key = failed.unwrap_or(&family[0]);
         CopyFailure {
             copy: (self.plan.copies().get(key)).expect("the plan holds each checked copy"),
-            reader: self.readers[&key.reader],
+            reader: self.readers[&key.reader()],
             problem,
         }
     }

@@ -36,10 +36,7 @@ impl<'p> CopyingReader<'p> {
         let owners = (self.owners())
             .map(|owner| self.owner_at(owner, &bound))
             .collect::<Option<Vec<Type>>>()?;
-        Some(CopyKey {
-            reader: self.definition.binding,
-            owners,
-        })
+        Some(CopyKey::new(self.definition.binding, owners))
     }
 
     pub(super) fn lacks_field_at(&self, site: &Type) -> bool {
@@ -57,16 +54,12 @@ impl<'p> CopyingReader<'p> {
     }
 
     pub(super) fn copy(&self, key: CopyKey, pins: &CopyPins) -> PlannedCopy {
-        let owners: Substitution = self.owners().zip(key.owners.iter().cloned()).collect();
+        let owners: Substitution = self.owners().zip(key.owners().iter().cloned()).collect();
         let mut known = pins.agreed();
         known.extend(owners.clone());
         let mut reads = Vec::new();
         self.collect_reads(&self.definition.value, &self.with_reads(owners), &mut reads);
-        PlannedCopy {
-            key,
-            starting: self.starting_type(&known),
-            reads,
-        }
+        PlannedCopy::new(key, self.starting_type(&known), reads)
     }
 
     fn starting_type(&self, known: &Substitution) -> StartingType {
@@ -77,7 +70,7 @@ impl<'p> CopyingReader<'p> {
     }
 
     pub(super) fn substitution(&self, key: &CopyKey) -> Substitution {
-        self.with_reads(self.owners().zip(key.owners.iter().cloned()).collect())
+        self.with_reads(self.owners().zip(key.owners().iter().cloned()).collect())
     }
 
     fn owners(&self) -> impl Iterator<Item = GenericId> + '_ {

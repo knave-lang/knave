@@ -6,12 +6,24 @@ use crate::types::ty::Type;
 
 #[derive(Clone)]
 pub(in crate::types) struct PlannedCopy {
-    pub(super) key: CopyKey,
-    pub(super) starting: StartingType,
-    pub(super) reads: Vec<CopiedRead>,
+    key: CopyKey,
+    starting: StartingType,
+    reads: Vec<CopiedRead>,
 }
 
 impl PlannedCopy {
+    pub(super) fn new(key: CopyKey, starting: StartingType, reads: Vec<CopiedRead>) -> Self {
+        Self {
+            key,
+            starting,
+            reads,
+        }
+    }
+
+    pub(super) fn key(&self) -> &CopyKey {
+        &self.key
+    }
+
     pub(in crate::types) fn starting_type(&self, fresh: impl FnMut() -> Type) -> Type {
         self.starting.opened(fresh)
     }
@@ -21,6 +33,6 @@ impl PlannedCopy {
     }
 
     fn owner_reads(&self) -> impl Iterator<Item = &CopiedRead> {
-        (self.reads.iter()).filter(|read| self.key.owners.contains(&read.owner))
+        (self.reads.iter()).filter(|read| self.key.owners().contains(&read.owner))
     }
 }

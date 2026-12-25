@@ -223,7 +223,6 @@ use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::MoveReconciliation;
 use names::ChangingFunctionNames;
-use owned_functions::OwnedFunctions;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -310,7 +309,7 @@ impl OwnershipChecker {
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
         let functions = FunctionTable::collect(program);
-        let copied = CopiedParameters::of(&program.ownership.field_copies.placed);
+        let copied = CopiedParameters::of(program.ownership.field_copies.placed());
         let inferred = ModeInference::new(
             &functions,
             CopyRules::new(&program.declarations, &program.generics),
@@ -375,7 +374,6 @@ impl OwnershipChecker {
         let results = ClosureResults::new(program, &definitions);
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let returned_borrows = ReturnedBorrows::new(program);
-        let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let reconciliation = MoveReconciliation::new(
             MoveCauses::new(program, &owners),
@@ -385,13 +383,13 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
-        let definition_moves = DefinitionMoves {
-            stored: &stored_definitions,
-            results,
-            undivided: &undivided,
-            owned: &owned_functions,
-        };
-        let replaced = program.ownership.field_copies.replaced().into_iter();
+        let definition_moves = DefinitionMoves::new(&stored_definitions, results, &undivided);
+        let replaced = program
+            .ownership
+            .field_copies
+            .checked()
+            .readers()
+            .into_iter();
         for reader in replaced.filter_map(|reader| definitions.definition(reader)) {
             inferred_copies.extend(definition_moves.of(reader).inferred_copies);
         }

@@ -117,7 +117,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         } else {
             borrows.shown_texts(&typed)
         };
-        let copies = &typed.ownership.field_copies.placed;
+        let copies = typed.ownership.field_copies.placed();
         (typed.type_texts).adopt(&mut typed.modules, shown, copies);
         Ok(typed)
     }

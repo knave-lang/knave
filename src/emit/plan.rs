@@ -74,7 +74,7 @@ impl<'p> EmitPlan<'p> {
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
         plan.items
-            .group_by_module(&program.ownership.field_copies.placed);
+            .group_by_module(program.ownership.field_copies.placed());
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
@@ -300,7 +300,7 @@ impl<'p> EmitPlan<'p> {
             (ItemKind::Function, true, Some(body)) => body.to_string(),
             (ItemKind::Function, true, None) => Self::ENTRY_RUST_NAME.to_string(),
             (ItemKind::Function, ..) => {
-                let copies = &self.program.ownership.field_copies.placed;
+                let copies = self.program.ownership.field_copies.placed();
                 (copies.rust_name(binding)).map_or_else(|| NameMangler::value(name), str::to_string)
             }
             (ItemKind::Const | ItemKind::Static, ..) => NameMangler::constant(name),

@@ -10,7 +10,7 @@ impl<'p> WrittenFunctions<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             bindings: &program.bindings,
-            copies: &program.ownership.field_copies.placed,
+            copies: program.ownership.field_copies.placed(),
         }
     }
 

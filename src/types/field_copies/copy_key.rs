@@ -3,11 +3,23 @@ use crate::types::ty::Type;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct CopyKey {
-    pub reader: BindingId,
-    pub owners: Vec<Type>,
+    reader: BindingId,
+    owners: Vec<Type>,
 }
 
 impl CopyKey {
+    pub(super) fn new(reader: BindingId, owners: Vec<Type>) -> Self {
+        Self { reader, owners }
+    }
+
+    pub(super) fn reader(&self) -> BindingId {
+        self.reader
+    }
+
+    pub(super) fn owners(&self) -> &[Type] {
+        &self.owners
+    }
+
     pub(super) fn declaration_order(&self) -> (BindingId, Vec<BindingId>, String) {
         let named = self.owners.iter().flat_map(Self::named).collect();
         (self.reader, named, format!("{:?}", self.owners))

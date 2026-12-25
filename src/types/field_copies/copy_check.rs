@@ -82,9 +82,9 @@ impl<'c, C: CopyCheckContext> CopyCheck<'c, C> {
                 let binding = self.copied_binding(reader.binding);
                 self.context.pin_copy(binding, planned);
                 let copied_bindings = &mut self.context.copy_context().copied;
-                copied_bindings.add(planned.key.clone(), binding);
+                copied_bindings.add(planned.key().clone(), binding);
                 copied.push(CopiedReader {
-                    key: planned.key.clone(),
+                    key: planned.key().clone(),
                     binding,
                     value: CopiedExpr::new(self.context.copied_bindings()).of(reader.value),
                     span: reader.span,

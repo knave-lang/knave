@@ -58,9 +58,9 @@ impl<'p> CopyPlanner<'p> {
             self.follow_copy(&key);
         }
         let mut copies: Vec<PlannedCopy> = (self.pins.iter())
-            .map(|(key, pins)| self.reader(key.reader).copy(key.clone(), pins))
+            .map(|(key, pins)| self.reader(key.reader()).copy(key.clone(), pins))
             .collect();
-        copies.sort_by_cached_key(|copy| copy.key.declaration_order());
+        copies.sort_by_cached_key(|copy| copy.key().declaration_order());
         let copying = self.readers.into_keys().collect();
         CopyPlan::new(copying, PlannedCopies::new(copies), self.sites)
     }
@@ -83,11 +83,11 @@ impl<'p> CopyPlanner<'p> {
     }
 
     fn follow_copy(&mut self, key: &CopyKey) {
-        let mut known = self.reader(key.reader).substitution(key);
+        let mut known = self.reader(key.reader()).substitution(key);
         known.extend(self.pins[key].agreed());
         let differing = self.pins[key].differing();
         let caller = CopyCaller {
-            definition: self.readers[&key.reader],
+            definition: self.readers[&key.reader()],
             copy: Some(key),
             known,
         };

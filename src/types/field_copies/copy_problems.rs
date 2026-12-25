@@ -48,30 +48,24 @@ impl<'d> CopyProblems<'d> {
 
     fn failed_copy(&self, failure: &CopyFailure<'_>) -> FailedCopy {
         let cause = ProblemCause::new(self.bindings).of(failure);
-        let owners = &failure.copy.key.owners;
-        let structs = cause.map_or(owners.as_slice(), |read| std::slice::from_ref(&read.owner));
-        FailedCopy {
-            problem: failure.problem.clone(),
-            reader: failure.copy.key.reader,
-            called_with: vec![CalledWith {
-                structs: (structs.iter())
-                    .map(|owner| self.display.show(owner))
-                    .collect(),
-                read: cause.map(|read| (read.field.clone(), self.display.show(&read.read))),
-            }],
-        }
+        let key = failure.copy.key();
+        let structs = cause.map_or(key.owners(), |read| std::slice::from_ref(&read.owner));
+        let shown = structs.iter().map(|owner| self.display.show(owner));
+        let read = cause.map(|read| (read.field.clone(), self.display.show(&read.read)));
+        let called_with = CalledWith::new(shown.collect(), read);
+        FailedCopy::new(failure.problem.clone(), key.reader(), called_with)
     }
 
     fn described(&self, failed: FailedCopy) -> Diagnostic {
-        let reader = self.bindings.get(failed.reader).name();
-        let calls: Vec<String> = failed.called_with.iter().map(Self::call).collect();
+        let reader = self.bindings.get(failed.reader()).name();
+        let calls: Vec<String> = failed.called_with().iter().map(Self::call).collect();
         let note = format!("`{reader}` is called {}", calls.join(", and "));
-        failed.problem.with_note(note)
+        failed.into_problem().with_note(note)
     }
 
     fn call(called: &CalledWith) -> String {
-        let structs = QuotedNames::new(&called.structs).joined_by("and");
-        match &called.read {
+        let structs = QuotedNames::new(called.structs()).joined_by("and");
+        match called.read() {
             Some((field, read)) => format!(
                 "with {structs}, whose `{}{field}` reads as `{read}`",
                 Keyword::MARKER

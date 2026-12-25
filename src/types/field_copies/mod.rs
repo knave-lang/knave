@@ -1,3 +1,4 @@
+mod checked_bindings;
 mod checked_copies;
 mod checked_readers;
 mod copied_bindings;
@@ -25,6 +26,7 @@ mod copy_sites;
 mod copying_definitions;
 mod copying_reader;
 mod copying_readers;
+mod disputed_reads;
 mod failed_copy;
 mod judged_definitions;
 mod placed_copies;

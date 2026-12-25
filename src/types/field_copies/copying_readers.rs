@@ -1,13 +1,14 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copying_definitions::CopyingDefinitions;
+use super::disputed_reads::DisputedReads;
 use super::pooled_reads::PooledReads;
 use super::reader_pool::ReaderPool;
 use super::reader_spread::ReaderSpread;
 use super::surveyed_reader::{SurveyedReader, SurveyedReads};
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::fields::{FieldRead, FieldReader};
+use crate::types::fields::FieldReader;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
@@ -49,29 +50,28 @@ impl<'r> CopyingReaders<'r> {
             }
         };
         let surveyed: Vec<SurveyedReader> = (readers.iter())
-            .map(|reader| SurveyedReader {
-                reader,
-                reads: reads_of(reader),
-                pinned: is_pinned(reader),
+            .map(|reader| {
+                let found = SurveyedReader::new(reader, reads_of(reader));
+                if is_pinned(reader) {
+                    found.with_pinned_owner()
+                } else {
+                    found
+                }
             })
             .collect();
         let open_reads = Self::spans(surveyed.iter().filter(|found| found.is_open()));
         let blocked = Self::blocked(&surveyed, &open_reads);
-        let differing: Vec<&SurveyedReader> = Self::differing(&surveyed)
-            .chain(Self::disagreeing(&surveyed))
+        let differing: Vec<&SurveyedReader> = (surveyed.iter())
+            .filter(|found| found.differs() || found.disagrees_with(&surveyed))
             .collect();
         let starts = (differing.iter())
-            .map(|start| start.reader.binding)
+            .map(|start| start.reader().binding)
             .collect();
         let spread = ReaderSpread::of(self.report, readers, &self.groups);
         let copying = spread.copying(&starts, &blocked);
         let withheld = &spread.copying_unless_blocked(&starts) - &copying;
-        CopyingDefinitions {
-            copying,
-            withheld,
-            open_reads,
-            differing_reads: Self::spans(differing.into_iter()),
-        }
+        let disputed = DisputedReads::new(open_reads, Self::spans(differing.into_iter()));
+        CopyingDefinitions::new(copying, withheld, disputed)
     }
 
     fn read_owners(readers: &[FieldReader]) -> FxHashSet<(BindingId, GenericId)> {
@@ -86,45 +86,17 @@ impl<'r> CopyingReaders<'r> {
 
     fn spans<'s>(found: impl Iterator<Item = &'s SurveyedReader<'s>>) -> FxHashSet<Span> {
         found
-            .flat_map(|found| found.reader.inferred_at.spans())
+            .flat_map(|found| found.reader().inferred_at.spans())
             .collect()
     }
 
     fn blocked(surveyed: &[SurveyedReader], open_reads: &FxHashSet<Span>) -> FxHashSet<BindingId> {
         let shares_an_open_read = |found: &&SurveyedReader| {
-            let mut reads = found.reader.inferred_at.spans();
+            let mut reads = found.reader().inferred_at.spans();
             found.is_open() || reads.any(|read| open_reads.contains(&read))
         };
         (surveyed.iter().filter(shares_an_open_read))
-            .map(|found| found.reader.binding)
+            .map(|found| found.reader().binding)
             .collect()
-    }
-
-    fn differing<'s>(
-        surveyed: &'s [SurveyedReader<'s>],
-    ) -> impl Iterator<Item = &'s SurveyedReader<'s>> {
-        surveyed.iter().filter(|found| found.differs())
-    }
-
-    fn disagreeing<'s>(
-        surveyed: &'s [SurveyedReader<'s>],
-    ) -> impl Iterator<Item = &'s SurveyedReader<'s>> {
-        surveyed.iter().filter(|found| {
-            found.may_choose()
-                && (found.agreed()).is_some_and(|read| Self::is_disputed(found, read, surveyed))
-        })
-    }
-
-    fn is_disputed(found: &SurveyedReader, read: &FieldRead, surveyed: &[SurveyedReader]) -> bool {
-        let same_field = || {
-            (surveyed.iter())
-                .filter(|other| other.reader.trait_binding == found.reader.trait_binding)
-                .filter_map(|other| Some((other, other.agreed()?)))
-        };
-        let written = same_field().find(|(other, _)| other.is_written());
-        match written {
-            Some((_, kept)) => kept != read,
-            None => same_field().any(|(_, other)| other != read),
-        }
     }
 }

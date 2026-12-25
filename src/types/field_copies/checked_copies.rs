@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::checked_bindings::CheckedBindings;
 use super::copied_bindings::CopiedBindings;
 use super::copies::FieldCopies;
 use super::copy_key::CopyKey;
@@ -10,7 +11,9 @@ use crate::core::BindingId;
 use crate::types::typed::{TypedDefinition, TypedModule};
 
 pub(in crate::types) struct CheckedCopies {
-    copies: FieldCopies,
+    plan: Rc<CopyPlan>,
+    started: CopiedBindings,
+    checked: CheckedBindings,
     unplaced: FxHashMap<BindingId, Vec<TypedDefinition>>,
     failed: Vec<BindingId>,
 }
@@ -18,15 +21,18 @@ pub(in crate::types) struct CheckedCopies {
 impl CheckedCopies {
     pub(super) fn new(plan: Rc<CopyPlan>, started: CopiedBindings) -> Self {
         Self {
-            copies: FieldCopies::new(plan, started),
+            plan,
+            started,
+            checked: CheckedBindings::default(),
             unplaced: FxHashMap::default(),
             failed: Vec::new(),
         }
     }
 
     pub(super) fn add(&mut self, key: CopyKey, copy: TypedDefinition) {
-        self.copies.add(key.clone(), copy.binding);
-        self.unplaced.entry(key.reader).or_default().push(copy);
+        let copies = self.unplaced.entry(key.reader()).or_default();
+        self.checked.add(key, copy.binding);
+        copies.push(copy);
     }
 
     pub(super) fn fail(&mut self, copies: &[BindingId]) {
@@ -56,6 +62,6 @@ impl CheckedCopies {
     }
 
     pub(in crate::types) fn into_field_copies(self) -> FieldCopies {
-        self.copies
+        FieldCopies::new(self.plan, self.started, self.checked)
     }
 }

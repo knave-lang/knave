@@ -17,16 +17,16 @@ impl PlannedCopies {
     }
 
     pub(super) fn of(&self, reader: BindingId) -> impl Iterator<Item = &PlannedCopy> {
-        (self.copies.iter()).filter(move |copy| copy.key.reader == reader)
+        (self.copies.iter()).filter(move |copy| copy.key().reader() == reader)
     }
 
     pub(super) fn get(&self, key: &CopyKey) -> Option<&PlannedCopy> {
-        self.copies.iter().find(|copy| copy.key == *key)
+        self.copies.iter().find(|copy| copy.key() == key)
     }
 
     pub(super) fn completed(mut self, known: &Self) -> Self {
         let missing: Vec<PlannedCopy> = (known.copies.iter())
-            .filter(|copy| self.get(&copy.key).is_none())
+            .filter(|copy| self.get(copy.key()).is_none())
             .cloned()
             .collect();
         self.copies.extend(missing);

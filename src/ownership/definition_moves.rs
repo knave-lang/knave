@@ -7,13 +7,27 @@ use super::undivided_values::UndividedValues;
 use crate::types::{TypedDefinition, TypedExprKind};
 
 pub struct DefinitionMoves<'a> {
-    pub stored: &'a StoredDefinitions,
-    pub results: ClosureResults<'a>,
-    pub undivided: &'a UndividedValues<'a>,
-    pub owned: &'a OwnedFunctions<'a>,
+    stored: &'a StoredDefinitions,
+    results: ClosureResults<'a>,
+    undivided: &'a UndividedValues<'a>,
+    owned: OwnedFunctions<'a>,
 }
 
-impl DefinitionMoves<'_> {
+impl<'a> DefinitionMoves<'a> {
+    pub fn new(
+        stored: &'a StoredDefinitions,
+        results: ClosureResults<'a>,
+        undivided: &'a UndividedValues<'a>,
+    ) -> Self {
+        let ownership = &results.program().ownership;
+        Self {
+            stored,
+            results,
+            undivided,
+            owned: OwnedFunctions::except(&ownership.stored_function_parameters),
+        }
+    }
+
     pub fn of(&self, definition: &TypedDefinition) -> MoveReport {
         match &definition.value.kind {
             TypedExprKind::Fn(lambda) => self

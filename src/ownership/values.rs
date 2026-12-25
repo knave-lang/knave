@@ -71,7 +71,7 @@ impl<'a> FunctionValueModes<'a> {
             adjustments,
             diagnostics: Vec::new(),
         };
-        let replaced = program.ownership.field_copies.replaced();
+        let replaced = program.ownership.field_copies.checked().readers();
         for definition in program
             .modules
             .iter_mut()

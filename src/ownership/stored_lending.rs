@@ -27,7 +27,7 @@ struct LendingCandidate<'p> {
 impl<'p> StoredLending<'p> {
     pub fn of(program: &'p TypedProgram) -> StoredLenders {
         let definitions = DefinitionTable::of(program);
-        let candidates = (program.ownership.field_copies.placed.iter())
+        let candidates = (program.ownership.field_copies.placed().iter())
             .filter_map(|(copy, placed)| Some((definitions.definition(copy)?, placed)))
             .flat_map(|(copy, placed)| Self::candidates_of(copy, placed))
             .collect();
@@ -49,7 +49,7 @@ impl<'p> StoredLending<'p> {
             })
             .map(|(lambda, (position, parameter))| LendingCandidate {
                 copy: copy.binding,
-                reader: placed.reader,
+                reader: placed.reader(),
                 position,
                 lambda,
                 parameter,

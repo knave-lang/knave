@@ -1,3 +1,5 @@
+(use kernel field)
+
 (defstruct cell
   :label string)
 

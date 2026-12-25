@@ -316,6 +316,7 @@ mod tests {
             (defn main () (println 1))";
 
         const TRAIT_USE_OUTSIDE_MAIN: &str = "
+            (use kernel trait)
             (trait headed
               (head-of (fn ((ref self)) (ref i64)))
               (doubled-head (fn ((ref self)) i64) (* 2 (deref (head-of self)))))

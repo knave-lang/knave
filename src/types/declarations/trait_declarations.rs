@@ -71,6 +71,7 @@ mod tests {
     use crate::types::{GenericAnswer, Type};
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait shown (show (fn ((ref self)) int)))
         (impl shown (vec a) (show (items) (len items)))
         (defn main () (do))";

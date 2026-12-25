@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result_lent_by_the_call.knv
+---
+3
+false
+4
+1
+(pair 5 5)
+6
+7

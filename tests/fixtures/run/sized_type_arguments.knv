@@ -1,3 +1,5 @@
+(use kernel rust-trait)
+
 (defstruct catalog
   :models (vec str))
 

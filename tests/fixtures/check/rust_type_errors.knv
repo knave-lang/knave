@@ -1,3 +1,5 @@
+(use kernel field)
+
 (deftype (boxed item) (rust "Box<{0}>"))
 
 (deftype (sorted-set (item partial-ord))

@@ -40,6 +40,7 @@ mod tests {
     use crate::types::definition_kind::DefinitionKind;
 
     const SOURCE: &str = "
+        (use kernel enum struct)
         (struct (duet a b) (left a) (right b))
         (enum signal on off)
         (defn main () (do))";

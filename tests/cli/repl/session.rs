@@ -29,7 +29,7 @@ const PROMPT_EXIT: &str =
 const PROMPT_UNCLOSED_END: &str = "(+ 1 2)\n(defn twice (x)\n  (* 2 x)\n";
 const PROMPT_NOT_UTF8: &[u8] = b"(+ 1 1)\n\xff\n";
 const PROMPT_EXTRA_CLOSE: &str = "(+ 1 2))\n(+ 3 4)\n(+ 3 \"a\")\n";
-const PROMPT_ENUM_REDEFINITION: &str = "(enum shape circle square)\n(enum shape circle square triangle)\n(match shape/triangle (triangle 3) (_ 0))\n";
+const PROMPT_ENUM_REDEFINITION: &str = "(defenum shape circle square)\n(defenum shape circle square triangle)\n(match shape/triangle (triangle 3) (_ 0))\n";
 const PROMPT_WARNING: &str = "(defn pick (x) (match x (_ 1) (_ 2)))\n(pick 1)\n(defn other () 1)\n(defn another () 2)\n(pick 2)\n";
 
 #[test]

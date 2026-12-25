@@ -1,7 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
-use crate::types::TypedArgument;
+use crate::types::{TypedArgument, TypedLambda};
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct CalleeParameters {
@@ -15,6 +15,13 @@ impl CalleeParameters {
             sharing,
             higher_ranked,
         }
+    }
+
+    pub(super) fn sharing(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        (lambda.params.iter().zip(&self.sharing))
+            .filter(|(_, shares)| **shares)
+            .map(|(param, _)| param.binding)
+            .collect()
     }
 
     pub(super) fn matched<'e>(

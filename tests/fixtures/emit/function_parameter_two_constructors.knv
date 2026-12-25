@@ -1,0 +1,14 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(defstruct bike
+  :make (ref str)
+  :year int)
+
+(defn build-with (constructor year)
+  (constructor "Nissan" year))
+
+(defn main ()
+  (println (:year (build-with ->car 5)))
+  (println (:year (build-with ->bike 5))))

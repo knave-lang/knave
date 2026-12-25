@@ -1,0 +1,12 @@
+(use kernel enum)
+
+(enum (pair a b)
+  (rust "({0}, {1})")
+  (of a))
+
+(defmacro def-triple (name)
+  (template (enum ((unquote name) a b c)
+              (rust "({0}, {1}, {2})")
+              (of a))))
+
+(def-triple triple)

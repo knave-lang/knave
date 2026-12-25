@@ -30,7 +30,7 @@ The binder takes the first name that the enclosing item does not declare.
 
 A function type whose result holds a borrow and whose parameters hold none holds a borrow wherever it appears, so a parameter of that type that the body stores into the result shares the result's lifetime: `(type plant (fn ((fn () car)) factory))` emits `fn plant<'a>(make: fn() -> Car<'a>) -> Factory<'a>`.
 
-A function whose parameters hold no borrow gives each elided borrow of its result `'static`, because its result has no parameter to borrow from: with `(struct snippet (text (ref str)))`, `(defn literal-snippet () (new snippet (text "hi")))` emits `fn literal_snippet() -> Snippet<'static>`.
+A function whose parameters hold no borrow gives each elided borrow of its result `'static`, because its result has no parameter to borrow from: with `(defstruct snippet :text (ref str))`, `(defn literal-snippet () (->snippet :text "hi"))` emits `fn literal_snippet() -> Snippet<'static>`.
 
 Such a function returns a function type whose result holds a borrow with `'static` in that result too: `(type leaf-maker (fn () (fn () car)))` emits `fn leaf_maker() -> impl Fn() -> Car<'static>`.
 
@@ -46,7 +46,41 @@ Each accepts a closure whose car borrows a capture.
 
 It stays elided when a call of it in the body passes a borrow of a local, or when the body passes it to a parameter that stays elided.
 
-A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with one exception.
+In a `defn`, a function-typed parameter whose result mentions a type parameter also names the lifetime of its borrowed arguments, because the caller can choose a type that holds a borrow: `(defn build-with (constructor) (constructor "Nissan" 5))` emits `fn build_with<'a, A>(constructor: impl FnOnce(&'a str, i64) -> A) -> A`. It accepts the constructors of two structs that hold a borrow.
+
+Each parameter whose borrow the body passes to it takes the same lifetime: `(where (b) (fn ((fn ((ref str) int) b) (ref str)) b))` emits `fn build_make<'a, B>(constructor: impl FnOnce(&'a str, i64) -> B, make: &'a str) -> B`.
+
+Only a call whose borrowed arguments are parameters, literals, globals, `let` names of those that nothing changes, or an `if`, `match` or block of those names the lifetime. The parameter stays elided when any call of it passes another borrow, such as the result of a call.
+
+A parameter that the call borrows by itself counts as a borrow of a local, whatever its type holds, because the function owns that parameter.
+
+With `held` of type `holder`, `(defn measure-held (measure held) (measure held))` emits `fn measure_held<B>(measure: impl FnOnce(&Holder<'_>) -> B, held: Holder<'_>) -> B`. With `held` of type `(ref holder)`, the call passes on the borrow that `held` already is, and `measure` names the lifetime.
+
+It also stays elided when the body uses it other than by calling it, renaming it with `let` or passing it to a `defn` that names the lifetime.
+
+It also stays elided when a borrowed parameter passed to it cannot take the shared lifetime, which holds in each of these cases:
+
+- That parameter's borrow can reach the function's result.
+- That parameter's type holds a mutable reference, a written lifetime or a Rust type that holds a borrow.
+- That parameter's type gives a type that holds a borrow to a type parameter that a struct or an enum uses in a function type, a mutable reference or a Rust type: `(ref (checker (ref str)))` with `(defstruct (checker a) :test (fn (a) bool))`.
+- The function returns a closure or an iterator.
+- The program uses the function as a value, because Rust then accepts the function only at one lifetime.
+- The body stores the borrow of another parameter, which it also passes to a function-typed parameter, and does not store that parameter's borrow. A store is a change of a parameter that keeps the borrow, in the body or in a function that it calls.
+
+A stored borrow has the lifetime of what its target holds, so a parameter that shares it would have to live as long as the target's content:
+
+```lisp
+(defn keep! (measure out text other)
+  (push! out text)
+  (measure text)
+  (measure other))
+```
+
+This emits `measure: impl FnMut(&str) -> B`, `out: &mut Vec<&'a str>`, `text: &'a str` and `other: &str`. When `measure` receives only `text`, it names `'a`.
+
+A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with two exceptions.
+
+A method, with or without a receiver, keeps a function-typed parameter elided when the parameter's result mentions a type parameter or `self` and holds no other borrow: `(build (fn ((fn ((ref str) int) self)) self))` in a trait emits `fn build(_: impl Fn(&str, i64) -> Self) -> Self;`.
 
 A method with a receiver keeps a function-typed parameter whose call can return the result elided when the parameter's type takes a borrowed argument and no parameter of the method takes the shared lifetime. The parameter and the result then share the receiver's lifetime.
 
@@ -109,7 +143,7 @@ One inside an `iterator` item stays named even when it appears once, because Rus
 A struct whose field stores a borrow gets one inferred lifetime parameter before its type parameters. The source keeps writing the bare type name, and the compiler fills the lifetime at each use:
 
 ```lisp
-(struct snippet (text (ref str)))
+(defstruct snippet :text (ref str))
 
 (defenum token
   (symbol (ref str))
@@ -127,7 +161,7 @@ enum Token<'a> {
 }
 ```
 
-A use of a borrowed struct emits `Snippet<'_>` or the function's shared lifetime. A lifetime written in the head is exact and replaces the inferred one, as `(struct (label 'a) (text (ref 'a str)))` does.
+A use of a borrowed struct emits `Snippet<'_>` or the function's shared lifetime. A lifetime written in the head is exact and replaces the inferred one, as `(defstruct (label 'a) :text (ref 'a str))` does.
 
 A trait signature owns its lifetimes.
 

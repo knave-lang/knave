@@ -1,3 +1,5 @@
+(use kernel field struct trait)
+
 (trait)
 
 (trait shape-one area)

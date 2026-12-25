@@ -59,6 +59,16 @@
   (push! years 2014)
   (println ((second both))))
 
+(defn change-under-an-unnamed-closure-that-calls-a-named-one (card)
+  (local years (vec 1998 2003))
+  (local make
+    (fn ()
+      (pair (ref card) (fn () (len years)))))
+  (local kept
+    (collect (map (iter (vec 1)) (fn (turn) (make)))))
+  (push! years 2014)
+  (println (len kept)))
+
 (defn main ()
   (local card (str "Goblin Lackey"))
   (store-the-closure card)
@@ -66,4 +76,5 @@
   (store-from-an-option card)
   (change-under-a-closure-from-a-call)
   (change-under-the-closure-half card)
-  (change-under-the-half-of-a-closure-behind-another card))
+  (change-under-the-half-of-a-closure-behind-another card)
+  (change-under-an-unnamed-closure-that-calls-a-named-one card))

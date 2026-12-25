@@ -34,8 +34,6 @@ pub struct Lends {
 
 pub struct Moves;
 
-pub struct Copies;
-
 pub struct Collapses;
 
 pub struct Holds;
@@ -46,6 +44,10 @@ impl Lends {
 }
 
 impl dyn Passing {
+    pub fn without_the_dropped_references() -> &'static dyn Passing {
+        &Collapses
+    }
+
     pub fn of(
         argument: &TypedArgument,
         parameter: Option<&Type>,
@@ -55,18 +57,7 @@ impl dyn Passing {
             Borrow::Shared => &Lends::SHARED,
             Borrow::Mutable => &Lends::MUTABLE,
             Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
-            Borrow::Deref(references)
-                if rules.hold_a_borrow_behind(references, &argument.value.ty) =>
-            {
-                &Collapses
-            }
-            Borrow::Deref(_) => &Copies,
             Borrow::Collapse(_) => &Collapses,
-            Borrow::None | Borrow::Passthrough
-                if PassedValue::of(argument, parameter).drops_a_reference() =>
-            {
-                &Collapses
-            }
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
             _ => <dyn Passing>::unadjusted(argument, rules),
         }
@@ -171,24 +162,6 @@ impl Passing for Moves {
             lender.move_out(place, argument.passed.value.span);
         }
         PassedHoldings::from(argument.held)
-    }
-}
-
-impl Passing for Copies {
-    fn takes_the_place(&self) -> bool {
-        false
-    }
-
-    fn held(&self, _argument: PassedArgument<'_>, _changes: &mut LayerChanges<'_>) -> Holdings {
-        Holdings::default()
-    }
-
-    fn pass<'w>(
-        &self,
-        _argument: PassedArgument<'w>,
-        _lender: &mut Lender<'_, 'w>,
-    ) -> PassedHoldings {
-        PassedHoldings::from(Holdings::default())
     }
 }
 

@@ -1,12 +1,12 @@
 use super::borrowed_value::BorrowedValue;
 use super::changed_holdings::ChangedHoldings;
-use super::coerced_away::OutermostPossiblyCoercedAway;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
 use super::item_owner::ItemOwner;
 use super::loan_place::LoanPlace;
 use super::place_reading::PlaceReading;
 use super::point_id::PointId;
+use super::possibly_kept::PossiblyKept;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::types::TypedExpr;
@@ -44,7 +44,7 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
 
     fn possibly_coerced_away(&mut self, borrowed: Walked) -> Walked {
         let changes = self.walk.builder().changes();
-        let held = ChangedHoldings::new(borrowed.held, changes).by(OutermostPossiblyCoercedAway);
+        let held = ChangedHoldings::new(borrowed.held, changes).by(PossiblyKept);
         Walked::holding(borrowed.end, held)
     }
 

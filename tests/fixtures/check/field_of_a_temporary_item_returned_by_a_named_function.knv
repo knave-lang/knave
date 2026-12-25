@@ -2,6 +2,12 @@
   :text (ref str)
   :n int)
 
+(defstruct (box t)
+  :item t
+  :n int)
+
+(defn tidy (x) (trim x))
+
 (defn text-of (m) (:text m))
 
 (defn named-items (s)
@@ -16,9 +22,14 @@
   (collect (map (vec (->numbered :text (as-str (str s "o")) :n 1))
                 text-of)))
 
+(defn field-of-an-unnamed-item (s)
+  (vec (tidy (:item (->box :item (as-str (str s "t")) :n 1)))))
+
 (defn main ()
   (println (len (the (vec (ref str)) (named-items "a"))))
   (println (len (the (vec (ref str))
                      (named-items-in-a-lambda "a"))))
   (println (len (the (vec (ref str))
-                     (unnamed-temporary "a")))))
+                     (unnamed-temporary "a"))))
+  (println (len (the (vec (ref str))
+                     (field-of-an-unnamed-item "a")))))

@@ -27,7 +27,6 @@ mod change_id;
 mod changed_holdings;
 mod closure;
 mod closure_captures;
-mod coerced_away;
 mod collapsed_onto;
 mod conflict_parts;
 mod conflict_wording;

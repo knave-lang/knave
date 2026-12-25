@@ -4,28 +4,37 @@ expression: report
 input_file: tests/fixtures/check/field_of_a_temporary_item_returned_by_a_named_function.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
- --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:8:44
-  |
-8 |   (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
-  |                                            ^^^^^^^^^^^ this temporary value is dropped when the function returns
-  |
-  = help: return an owned value, or borrow from a parameter or a top-level `def`
-  = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:12:44
+  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:14:44
    |
-12 |   (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
+14 |   (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
    |                                            ^^^^^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:16:48
+  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:18:44
    |
-16 |   (collect (map (vec (->numbered :text (as-str (str s "o")) :n 1))
+18 |   (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
+   |                                            ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:22:48
+   |
+22 |   (collect (map (vec (->numbered :text (as-str (str s "o")) :n 1))
    |                                                ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/field_of_a_temporary_item_returned_by_a_named_function.knv:26:42
+   |
+26 |   (vec (tidy (:item (->box :item (as-str (str s "t")) :n 1)))))
+   |                                          ^^^^^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation

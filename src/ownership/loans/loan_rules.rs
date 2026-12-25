@@ -30,11 +30,6 @@ impl<'p> LoanRules<'p> {
         self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
     }
 
-    pub fn hold_a_borrow_behind(&self, references: usize, ty: &Type) -> bool {
-        let copied = (0..references).fold(ty, |ty, _| ty.referent());
-        self.borrow_holding.include(copied)
-    }
-
     pub fn result_ties(&self) -> &ResultTies<'p> {
         &self.ties
     }

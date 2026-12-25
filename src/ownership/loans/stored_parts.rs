@@ -1,6 +1,6 @@
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
-use crate::types::{Type, TypeDeclarations};
+use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StoredParts<'r> {
     types: &'r TypeDeclarations,
@@ -12,18 +12,21 @@ impl<'r> StoredParts<'r> {
     }
 
     pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {
-        self.stored_part(owner, label)
+        self.part(owner, label)
             .is_some_and(|part| part.is_reference())
     }
 
-    pub fn shared_reference_in(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
-        self.stored_part(owner, label)
-            .filter(|part| matches!(part, Type::Ref(..)))
+    pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {
+        matches!(self.part(owner, label), Some(Type::Ref(..)))
     }
 
-    pub fn are_views_in(&self, owner: &Type, label: &FieldLabel) -> bool {
-        self.stored_part(owner, label)
-            .is_some_and(|part| part.is_held_as_view())
+    pub fn give_a_shared_reference_to(&self, read: &TypedExpr) -> bool {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.are_shared_in(&owner.ty, label)
+            }
+            _ => false,
+        }
     }
 
     pub fn struct_behind(&self, owner: &Type) -> Option<BindingId> {
@@ -40,7 +43,7 @@ impl<'r> StoredParts<'r> {
         }
     }
 
-    fn stored_part(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+    pub fn part(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
         PartTypes::new(self.types).at(Self::behind_references(owner), label)
     }
 }

@@ -7,24 +7,19 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct FieldPath {
     crossed: Vec<ReferenceKind>,
-    copies_a_reference: bool,
     copies_its_value: bool,
     borrows_a_view: bool,
 }
 
 impl FieldPath {
     pub fn of(field: &TypedExpr, stored: &StoredParts<'_>) -> Self {
-        let copies_a_reference = Self::reference_read_by(field, stored).is_some();
+        let part = Self::part_read_by(field, stored);
+        let copies_a_reference = matches!(part, Some(Type::Ref(..)));
         Self {
             crossed: Self::crossed_by_the_owner_of(field, stored),
-            copies_a_reference,
             copies_its_value: !field.ty.is_reference() || copies_a_reference,
-            borrows_a_view: field.ty.is_reference() && Self::reads_a_stored_view(field, stored),
+            borrows_a_view: part.is_some_and(|part| part.is_held_as_view()),
         }
-    }
-
-    pub fn copies_a_reference(&self) -> bool {
-        self.copies_a_reference
     }
 
     pub fn copies_its_value(&self) -> bool {
@@ -56,29 +51,21 @@ impl FieldPath {
         };
         let mut crossed = Self::crossed_by_the_owner_of(owner, stored);
         if LoanPlace::is_a_field_read(owner) {
-            let stored_reference = Self::reference_read_by(owner, stored);
-            crossed.extend(stored_reference.iter().flat_map(Self::references_around));
+            let part = Self::part_read_by(owner, stored);
+            let reference = part.filter(|part| matches!(part, Type::Ref(..)));
+            crossed.extend(reference.iter().flat_map(Self::references_around));
         } else {
             crossed.extend(Self::references_around(&owner.ty));
         }
         crossed
     }
 
-    fn reference_read_by(read: &TypedExpr, stored: &StoredParts<'_>) -> Option<Type> {
+    fn part_read_by(read: &TypedExpr, stored: &StoredParts<'_>) -> Option<Type> {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                stored.shared_reference_in(&owner.ty, label)
+                stored.part(&owner.ty, label)
             }
             _ => None,
-        }
-    }
-
-    fn reads_a_stored_view(read: &TypedExpr, stored: &StoredParts<'_>) -> bool {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                stored.are_views_in(&owner.ty, label)
-            }
-            _ => false,
         }
     }
 
@@ -124,5 +111,21 @@ mod tests {
         let path = FieldPath::of(source.bound("lent"), &StoredParts::new(types));
         assert!(path.crosses_a_reference());
         assert_eq!(path.layers_left_by_a_borrow(), 0);
+    }
+
+    #[test]
+    fn a_field_that_stores_a_mutable_reference_crosses_nothing() {
+        let source = LambdaSource::new(
+            "(struct boxed (value int))
+            (struct (holder 'a) (owner (mut 'a boxed)))
+            (defn main ()
+              (local owner (new boxed (value 1)))
+              (local held (new holder (owner (mut owner))))
+              (local part (:value (:owner held)))
+              (println part))",
+        );
+        let types = source.program().declarations.types();
+        let path = FieldPath::of(source.bound("part"), &StoredParts::new(types));
+        assert!(!path.crosses_a_reference());
     }
 }

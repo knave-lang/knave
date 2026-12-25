@@ -15,9 +15,12 @@ impl<'w> AdjustedArgument<'w> {
         parameter: Option<&Type>,
         rules: &LoanRules<'_>,
     ) -> Self {
-        Self {
-            passing: <dyn Passing>::of(argument, parameter, rules),
-            passed: PassedValue::of(argument, parameter),
-        }
+        let passed = PassedValue::of(argument, parameter);
+        let passing = if passed.drops_a_reference() {
+            <dyn Passing>::without_the_dropped_references()
+        } else {
+            <dyn Passing>::of(argument, parameter, rules)
+        };
+        Self { passed, passing }
     }
 }

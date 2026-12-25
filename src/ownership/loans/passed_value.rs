@@ -81,4 +81,9 @@ mod tests {
         assert_eq!(PassedReference::dropped(2, Borrow::Shared, Some(1)), 0);
         assert_eq!(PassedReference::dropped(2, Borrow::Passthrough, None), 0);
     }
+
+    #[test]
+    fn a_collapse_drops_the_references_that_it_removes() {
+        assert_eq!(PassedReference::dropped(3, Borrow::Collapse(2), Some(1)), 2);
+    }
 }

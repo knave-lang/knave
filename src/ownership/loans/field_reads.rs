@@ -22,8 +22,7 @@ impl<'c, 'w> FieldReads<'c, 'w> {
     }
 
     pub fn path(&self, field: &TypedExpr) -> FieldPath {
-        let types = self.program().declarations.types();
-        FieldPath::of(field, &StoredParts::new(types))
+        FieldPath::of(field, &self.stored_parts())
     }
 
     pub fn copied(&mut self, field: &TypedExpr, root: Holdings) -> Holdings {
@@ -51,11 +50,15 @@ impl<'c, 'w> FieldReads<'c, 'w> {
     }
 
     pub fn owner(&self, borrowed: &TypedExpr) -> ItemOwner {
-        if self.path(borrowed).copies_a_reference() {
+        if self.stored_parts().give_a_shared_reference_to(borrowed) {
             ItemOwner::Reference
         } else {
             ItemOwner::of_borrowed(borrowed)
         }
+    }
+
+    fn stored_parts(&self) -> StoredParts<'w> {
+        StoredParts::new(self.program().declarations.types())
     }
 
     fn program(&self) -> &'w TypedProgram {

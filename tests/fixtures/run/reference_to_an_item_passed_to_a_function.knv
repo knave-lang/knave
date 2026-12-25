@@ -84,6 +84,19 @@
   (vec (:text (->numbered :text (keep (first (pair s "b")))
                           :n 1))))
 
+(defn trimmed-items (s)
+  (collect (map (parts s) (fn (x) (trim x)))))
+
+(defn split-block (s)
+  (collect (split (do (first (pair s "b"))) ",")))
+
+(defn split-element (s)
+  (collect (split (at (vec s s) 0) ",")))
+
+(defn split-element-of-a-borrow (s)
+  (collect (split (unwrap (some (first (pair s "b"))))
+                  ",")))
+
 (defn main ()
   (println (join (the (vec (ref str))
                       (trimmed-field " a"))
@@ -128,4 +141,16 @@
                  "|"))
   (println (found " a=1, b=2"))
   (println (largest " a=1, b=2"))
-  (println (:text (wrapped "a"))))
+  (println (:text (wrapped "a")))
+  (println (join (the (vec (ref str))
+                      (trimmed-items " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (split-block " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (split-element " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (split-element-of-a-borrow " a=1, b=2"))
+                 "|")))

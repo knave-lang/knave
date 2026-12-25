@@ -2,6 +2,7 @@ mod argument_place;
 mod argument_role;
 mod argument_start;
 mod assigned_in_place;
+mod assoc_block;
 mod associated_item;
 mod body_names;
 mod bound_before;

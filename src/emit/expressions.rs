@@ -3,9 +3,11 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
+use super::assoc_block::AssocBlock;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
+use super::converted_argument::ConvertedArgument;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -1160,65 +1162,21 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn assoc_block(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) -> Code {
         self.locals.enter();
-        let name = self.assoc_name(value);
-        let inner = self.assoc_assignment(&name, value, keys, item);
-        self.locals.leave();
-        Code::block(Fragment::braced(inner))
-    }
-
-    fn assoc_name(&mut self, value: &TypedExpr) -> String {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
-                .locals
-                .get(*binding)
-                .map(str::to_string)
-                .unwrap_or_else(|| self.locals.temporary("value")),
-            _ => self.locals.temporary("value"),
-        }
-    }
-
-    fn assoc_assignment(
-        &mut self,
-        name: &str,
-        value: &TypedExpr,
-        keys: &[TypedExpr],
-        item: &TypedExpr,
-    ) -> Vec<Fragment> {
-        let value_code = self.expr(value);
-        let item_code = self.expr(item);
-        let mut inner = vec![
-            Fragment::Newline,
-            Fragment::Text(format!("let mut {name} = ")),
-        ];
-        inner.extend(value_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
-        inner.push(Fragment::Newline);
-        let Some(converted) = Collection::of(&value.ty, self.types.rust_types())
-            .and_then(|collection| collection.key_conversion())
-            .map(super::converted_argument::ConvertedArgument::new)
-        else {
-            let key_code = self.expr(&keys[0]);
-            inner.push(Fragment::Text(format!("{name}.insert(")));
-            inner.extend(key_code.fragments);
-            inner.push(Fragment::Text(", ".to_string()));
-            inner.extend(item_code.fragments);
-            inner.push(Fragment::Text(");".to_string()));
-            inner.push(Fragment::Newline);
-            inner.push(Fragment::Text(name.to_string()));
-            return inner;
+        let bound = match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(*binding),
+            _ => None,
         };
-        inner.push(Fragment::Text(name.to_string()));
-        for key in keys {
-            inner.push(Fragment::Text("[".to_string()));
-            inner.extend(converted.code(&self.expr(key)).fragments);
-            inner.push(Fragment::Text("]".to_string()));
-        }
-        inner.push(Fragment::Text(" = ".to_string()));
-        inner.extend(item_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
-        inner.push(Fragment::Newline);
-        inner.push(Fragment::Text(name.to_string()));
-        inner
+        let bound = bound.map(str::to_string);
+        let block = AssocBlock {
+            name: bound.unwrap_or_else(|| self.locals.temporary("value")),
+            value: self.expr(value),
+            item: self.expr(item),
+            keys: keys.iter().map(|key| self.expr(key)).collect(),
+        };
+        self.locals.leave();
+        let conversion = Collection::of(&value.ty, self.types.rust_types())
+            .and_then(|collection| collection.key_conversion());
+        block.changed_through(conversion.map(ConvertedArgument::new))
     }
 
     fn statement(&mut self, item: &TypedBodyItem, place: StatementPlace) -> Code {

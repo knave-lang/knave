@@ -23,7 +23,6 @@ use super::locals::LocalNames;
 use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
-use super::mutable_locals::MutableLocals;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
@@ -36,8 +35,8 @@ use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, MutableLocals, OpaqueBorrows,
+    SharedLifetimes, TraitMethodElisions,
 };
 use crate::source::Span;
 use crate::types::{

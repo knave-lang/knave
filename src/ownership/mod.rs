@@ -2,6 +2,7 @@ mod aliased_changes;
 mod aliases;
 mod assigned_place;
 mod binding_closures;
+mod block_calls;
 mod body_lets;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
@@ -244,6 +245,7 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 
+pub use block_calls::{ConflictingArguments, MutableLocals};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};

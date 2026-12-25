@@ -6,7 +6,6 @@ use rustc_hash::FxHashSet;
 use super::argument_role::ArgumentRole;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
-use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -57,7 +56,7 @@ use crate::core::{
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::ownership::StructUpdateOrder;
+use crate::ownership::{ConflictingArguments, StructUpdateOrder};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
@@ -1420,7 +1419,8 @@ impl<'a> ExpressionEmitter<'a> {
         Code::atom("unreachable!()")
     }
 
-    fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
+    fn call(&mut self, call: PassedCall, span: Span) -> Code {
+        let PassedCall { callee, arguments } = call;
         if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
             return self.inline_call(lambda, arguments);
         }
@@ -1433,11 +1433,8 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(template) = self.called_templates().of(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
-        if let Some(last) = self
-            .last_argument_mentioning_mutable_callee(callee, arguments)
-            .max(ConflictingArguments::of(callee, arguments).last())
-        {
-            return self.call_with_temporaries(callee, arguments, last);
+        if let Some(last) = ConflictingArguments::of(call).last(&self.mutable_locals) {
+            return self.call_with_temporaries(call, last);
         }
         let arguments = arguments
             .iter()
@@ -1543,14 +1540,10 @@ impl<'a> ExpressionEmitter<'a> {
         Code::joined(parts, Precedence::Atom)
     }
 
-    fn call_with_temporaries(
-        &mut self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-        last: usize,
-    ) -> Code {
+    fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
         self.locals.enter();
-        let conflicts = ConflictingArguments::of(callee, arguments);
+        let conflicts = ConflictingArguments::of(call);
+        let PassedCall { callee, arguments } = call;
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
@@ -1572,22 +1565,6 @@ impl<'a> ExpressionEmitter<'a> {
         statements.push(Fragment::Newline);
         statements.extend(call.fragments);
         Code::block(Fragment::braced(statements))
-    }
-
-    fn last_argument_mentioning_mutable_callee(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Option<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = callee.kind else {
-            return None;
-        };
-        if !self.mutable_locals.contains(&binding) {
-            return None;
-        }
-        arguments
-            .iter()
-            .rposition(|argument| argument.value.mentions_local(binding))
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {

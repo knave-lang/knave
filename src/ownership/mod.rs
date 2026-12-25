@@ -89,7 +89,6 @@ mod lambda_source;
 mod later_change_reads;
 mod lent_borrow_problems;
 mod lent_borrows;
-mod lent_parameters;
 mod lent_temporary;
 mod lent_text;
 mod lent_text_origin;
@@ -416,11 +415,9 @@ impl OwnershipChecker {
         let kept = KeptTemporaries::new(tables, &local_borrows).check();
         let deferred = DeferredTemporaries::new(program).check();
         (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
-        let labeled = LabeledSpans::of(&diagnostics);
-        let final_run_refusals = loans.escaped_temporaries.unlabeled(&labeled);
         let postponed = postponed.into_iter().collect::<Diagnostics>();
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
-            .with_final_run_refusals(final_run_refusals)
+            .with_escaped_temporaries(loans.escaped_temporaries)
             .with_postponed(postponed.distinct())
             .with_warnings(ChangingFunctionNames::check(program).distinct())
     }

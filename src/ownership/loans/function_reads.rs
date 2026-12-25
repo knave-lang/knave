@@ -34,7 +34,7 @@ impl<'w> FunctionReads<'w> {
     }
 
     fn has_known_ties(&self, callback: &TypedExpr) -> bool {
-        self.rules.result_ties().of(callback).is_some()
+        self.rules.ties().of_results().of(callback).is_some()
     }
 
     fn returned_by(&self, callback: &'w TypedExpr, parameters: usize) -> ItemReads {

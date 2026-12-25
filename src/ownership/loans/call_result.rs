@@ -25,8 +25,11 @@ impl<'c, 'w> CallResult<'c, 'w> {
         Self {
             site,
             rules,
-            ties: rules.ties_of(site.callee()),
-            kept_arguments: rules.result_ties().opaque_result_captures(site.callee()),
+            ties: rules.ties().of(site.callee()),
+            kept_arguments: rules
+                .ties()
+                .of_results()
+                .opaque_result_captures(site.callee()),
         }
     }
 
@@ -75,7 +78,8 @@ impl<'c, 'w> CallResult<'c, 'w> {
         }
         if self
             .rules
-            .result_ties()
+            .ties()
+            .of_results()
             .only_guesses_the_ties_of(self.site.callee())
         {
             return Returned::Possible;
@@ -85,7 +89,11 @@ impl<'c, 'w> CallResult<'c, 'w> {
     }
 
     fn returned_from(&self, position: usize, holder: ResultHolder) -> Option<ReturnedFrom<'w>> {
-        let function = self.rules.result_ties().declared_type(self.site.callee())?;
+        let function = self
+            .rules
+            .ties()
+            .of_results()
+            .declared_type(self.site.callee())?;
         function.parameters()?.get(position)?;
         Some(ReturnedFrom {
             function: Rc::new(function),

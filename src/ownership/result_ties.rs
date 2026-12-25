@@ -4,8 +4,8 @@ use std::cell::RefCell;
 use rustc_hash::FxHashMap;
 
 use super::compiler_signature::CompilerSignature;
-use super::lent_parameters::LentParameters;
 use super::signature_ties::SignatureTies;
+use super::signatures::LentParameters;
 use super::tied_parts::TiedParts;
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{

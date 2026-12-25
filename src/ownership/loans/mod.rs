@@ -98,6 +98,7 @@ mod loan_shapes;
 #[cfg(test)]
 mod loan_source;
 mod loan_table;
+mod loan_ties;
 mod loans_by_root;
 mod located_shapes;
 mod loop_heads;
@@ -154,6 +155,7 @@ pub use borrow_origin::BorrowOrigin;
 pub use capture_uses::CaptureUses;
 pub use certain_holdings::CertainHoldings;
 pub use coerced_value::CoercedValue;
+pub use escaped_temporaries::EscapedTemporaries;
 pub use held_value::{HeldRole, HeldValue};
 pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;

@@ -1,3 +1,4 @@
+use super::loans::{EscapedTemporaries, LabeledSpans};
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
@@ -29,9 +30,10 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn with_final_run_refusals(self, final_run_refusals: Diagnostics) -> Self {
+    pub(super) fn with_escaped_temporaries(self, escaped: EscapedTemporaries) -> Self {
+        let labeled = LabeledSpans::of(&self.refusals);
         Self {
-            final_run_refusals,
+            final_run_refusals: escaped.unlabeled(&labeled),
             ..self
         }
     }

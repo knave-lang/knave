@@ -30,7 +30,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             parameters: closure.parameters,
             ..self
         };
-        let kept = closure.kept_whole(entered.walk.rules().result_ties());
+        let kept = closure.kept_whole(entered.walk.rules().ties().of_results());
         let body = entered.repeated(closure.lambda, arguments, at);
         Walked::holding(body.end, body.held.merged(kept))
     }

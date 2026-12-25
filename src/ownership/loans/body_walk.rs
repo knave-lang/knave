@@ -198,7 +198,7 @@ impl<'w> BodyWalk<'w> {
                 .received(probes.clone(), parameter, changes);
             walk.builder.define(PointId::ENTRY, parameter, &item);
         }
-        let kept = closure.kept_whole(self.rules.result_ties());
+        let kept = closure.kept_whole(self.rules.ties().of_results());
         let returned = walk.block(&lambda.body, PointId::ENTRY).held.merged(kept);
         walk.builder.probe_captures(&returned);
         let calls = walk.followed_calls.take().unwrap_or_default();

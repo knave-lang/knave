@@ -1,0 +1,101 @@
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tag
+  :name (ref str))
+
+(impl shape tag
+  (area (t) (len (:name t))))
+
+(defstruct square
+  :side i64)
+
+(impl shape square
+  (area (s) (* (:side s) (:side s))))
+
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def got
+  (rust "{0}.get()"
+    (where ((a copy))
+      (fn ((ref (cell a))) a))))
+
+(defn print-held ((held (ref (cell (ref str)))))
+  (println (got held)))
+
+(defn show ((text (ref str)))
+  (println text))
+
+(defn show-it ((boxed (box shape)))
+  (println (area boxed)))
+
+(defn boxed-square ((side i64))
+  (the (box shape) (box (->square side))))
+
+(defn main ()
+  (local own (str "z"))
+  (local through-a-function
+    (fn ((s (ref str))) (show s) s))
+  (println (through-a-function (as-str own)))
+  (local shown show)
+  (local through-a-named-function
+    (fn ((s (ref str))) (shown s) s))
+  (println (through-a-named-function (as-str own)))
+  (local through-a-function-named-inside
+    (fn ((s (ref str)))
+      (local tell show)
+      (tell s)
+      s))
+  (println (through-a-function-named-inside (as-str own)))
+  (local first-half
+    (fn ((s (ref str))) (subs s 0 1)))
+  (local through-a-closure
+    (fn ((s (ref str)))
+      (println (first-half s))
+      s))
+  (println (through-a-closure (as-str own)))
+  (local through-a-closure-of-its-own
+    (fn ((s (ref str)))
+      (local tell
+        (fn ((t (ref str))) (println t)))
+      (tell s)
+      s))
+  (println (through-a-closure-of-its-own (as-str own)))
+  (local through-a-lending-closure-of-its-own
+    (fn ((s (ref str)))
+      (local same (fn ((t (ref str))) t))
+      (println (same s))
+      s))
+  (println (through-a-lending-closure-of-its-own (as-str own)))
+  (local through-a-parameter
+    (fn ((change (fn ((ref str)) unit))
+         (s (ref str)))
+      (change s)
+      s))
+  (println (through-a-parameter show (as-str own)))
+  (local through-a-method
+    (fn ((s (ref str)))
+      (println (area (->tag s)))
+      s))
+  (println (through-a-method (as-str own)))
+  (local through-a-vec-of-its-own
+    (fn ((s (ref str)))
+      (local seen (vec "x"))
+      (push! (mut seen) s)
+      (println (len seen))
+      s))
+  (println (through-a-vec-of-its-own (as-str own)))
+  (local last (cell-of "x"))
+  (local beside-a-cell
+    (fn ((s (ref str))) (print-held last) s))
+  (println (beside-a-cell (as-str own)))
+  (local beside-a-trait-object
+    (fn ((s (ref str)))
+      (show-it (box (->square (len s))))
+      (show-it (boxed-square 3))
+      s))
+  (println (beside-a-trait-object (as-str own))))

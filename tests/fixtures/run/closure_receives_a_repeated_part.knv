@@ -1,0 +1,38 @@
+(def dup-first
+  (rust "{{ let p = {0}; (p.0, p.0) }}"
+    (where ((a copy) b)
+      (fn ((pair a b)) (pair a a)))))
+
+(defn eat ((s string)) (println s))
+
+(defn returned ()
+  (local own (str "n"))
+  (local left
+    (fn ((both (pair (ref str) (ref str))))
+      (first both)))
+  (left (dup-first (pair "a" (as-str own)))))
+
+(defn changed ()
+  (local own (str "n"))
+  (local left
+    (fn ((both (pair (ref str) (ref str))))
+      (first both)))
+  (local kept
+    (left (dup-first (pair "a" (as-str own)))))
+  (set! own (str "m"))
+  (println kept own))
+
+(defn moved ()
+  (local own (str "n"))
+  (local parts
+    (fn ((both (pair (ref str) (ref str))))
+      (split (first both) ",")))
+  (local kept
+    (parts (dup-first (pair "a,b" (as-str own)))))
+  (eat own)
+  (println (count kept)))
+
+(defn main ()
+  (println (returned))
+  (changed)
+  (moved))

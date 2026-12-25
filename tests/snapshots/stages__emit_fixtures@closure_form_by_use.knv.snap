@@ -1,0 +1,520 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_form_by_use.knv
+---
+#[derive(Clone, Copy)]
+struct Rename {
+    with: fn(&str) -> &str,
+}
+
+fn make_rename(with: fn(&str) -> &str) -> Rename {
+    Rename { with }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Leaf<'a> {
+    name: &'a str,
+    model: String,
+}
+
+fn make_leaf(name: &str, model: String) -> Leaf<'_> {
+    Leaf { name, model }
+}
+
+const CIVIC: &str = "Civic";
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Lot {
+    size: i64,
+}
+
+fn make_lot(size: i64) -> Lot {
+    Lot { size }
+}
+
+fn show_changed<'a>(change: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", change("Leaf"))
+}
+
+fn show_own(change: impl FnOnce(&str) -> &str) {
+    let own = "own".to_string();
+    println!("{}", change(own.as_str()))
+}
+
+fn choose_name<'a>(text: &'a str, other: &'a str) -> &'a str {
+    let shared = |s: &'a str| s;
+    if text.is_empty() {
+        shared(other)
+    } else {
+        shared(text)
+    }
+}
+
+fn choose_size<'a>(first: &'a Lot, other: &'a Lot) -> &'a i64 {
+    let of_a_shared_field = |n: &'a i64| n;
+    if first.size == 0 {
+        of_a_shared_field(&other.size)
+    } else {
+        of_a_shared_field(&first.size)
+    }
+}
+
+fn print_name(text: &str) {
+    fn elided_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let elided = elided_signature(|s| s);
+    println!("{}", elided(text))
+}
+
+fn keep_name() -> impl Fn(&str) -> &str {
+    fn returned_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let returned = returned_signature(move |s| s);
+    println!("{}", returned("Elantra"));
+    returned
+}
+
+fn stored_uses() {
+    fn in_a_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let in_a_field = in_a_field_signature(|s| s);
+    let kept = make_rename(in_a_field);
+    println!("{}", (kept.with)("Leaf"))
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Tree<'a> {
+    leaf: Leaf<'a>,
+    tag: Option<&'a str>,
+}
+
+fn make_tree<'a>(leaf: Leaf<'a>, tag: Option<&'a str>) -> Tree<'a> {
+    Tree { leaf, tag }
+}
+
+fn first_model(lent: &Leaf<'_>) {
+    fn of_a_parameter_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_parameter_field = of_a_parameter_field_signature(|s| s);
+    println!("{}", of_a_parameter_field(&lent.model));
+    println!("{}", of_a_parameter_field(lent.name))
+}
+
+fn nested_uses() {
+    let owned = make_tree(make_leaf("Leaf", "S".to_string()), Some("tag"));
+    let of_a_nested_name = |s: &'static str| s;
+    fn of_a_nested_model_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_nested_model = of_a_nested_model_signature(|s| s);
+    fn of_a_lent_leaf_signature<F: for<'a> Fn(&'a Leaf<'a>) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_lent_leaf = of_a_lent_leaf_signature(|l| l.name);
+    println!("{}", of_a_nested_name(owned.leaf.name));
+    println!("{}", of_a_nested_model(&owned.leaf.model));
+    println!("{}", of_a_lent_leaf(&owned.leaf))
+}
+
+fn field_uses() {
+    let owned = make_leaf("Leaf", "S".to_string());
+    let of_a_lent_field = |s: &'static str| s;
+    fn of_an_owned_field_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_an_owned_field = of_an_owned_field_signature(|s| s);
+    println!("{}", of_a_lent_field(owned.name));
+    println!("{}", of_an_owned_field(&owned.model))
+}
+
+fn callback_uses() {
+    let of_a_function = |s: &'static str| s;
+    fn of_a_local_of_a_function_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_local_of_a_function = of_a_local_of_a_function_signature(|s| s);
+    let of_a_method = |s: &'static str| s;
+    show_changed(of_a_function);
+    show_own(of_a_local_of_a_function);
+    make_lot(1).each_name(of_a_method)
+}
+
+fn item_uses() {
+    let mut names = vec!["Ariya", "Civic"];
+    let mut lines = vec!["a,b".to_string(), "c".to_string()];
+    names.push("Leaf");
+    lines.push("d,e".to_string());
+    let of_literal_items = |s: &'static str| s;
+    fn of_owned_items_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_owned_items = of_owned_items_signature(|s| s);
+    let mapped_literals = |s: &'static str| s;
+    fn mapped_items_signature<F: for<'a> Fn(&'a &'a str) -> &'a &'a str>(closure: F) -> F {
+        closure
+    }
+    let mapped_items = mapped_items_signature(|s| s);
+    let parts_of_a_literal = |s: &'static str| s.split(",");
+    fn parts_of_an_item(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    fn parts_of_a_kept_closure(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    names.iter().for_each(|name: &&str| {
+        let item = *name;
+        println!("{}", of_literal_items(item))
+    });
+    lines.iter().for_each(|line: &String| {
+        println!("{}", of_owned_items(line));
+        println!("{}", crate::rt::count(parts_of_an_item(line)))
+    });
+    println!(
+        "{}",
+        crate::rt::count(names.iter().copied().map(mapped_literals))
+    );
+    println!("{}", crate::rt::count(names.iter().map(mapped_items)));
+    println!("{}", crate::rt::count(parts_of_a_literal("a,b")));
+    match Some(parts_of_a_kept_closure) {
+        Some(kept) => println!("{}", crate::rt::count(kept(&lines[0]))),
+        None => println!("{}", 0_i64),
+    }
+}
+
+fn closure_uses(text: &str) {
+    fn passed_to_a_closure_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let mut passed_to_a_closure = passed_to_a_closure_signature(|s| s);
+    let on_a_parameter = |change: &mut dyn FnMut(&str) -> &str| change(text);
+    let on_a_literal = |change: &mut dyn FnMut(&str) -> &str| change("Leaf");
+    fn parts_of_a_stored_parameter<'a>(
+        s: &'a str,
+        other: &'a str,
+    ) -> impl Iterator<Item = &'a str> {
+        let mut kept = vec![s];
+        kept.push(other);
+        (kept[1]).split(",")
+    }
+    fn parts_in_a_vec(s: &str) -> impl Iterator<Item = &str> {
+        s.split(",")
+    }
+    println!("{}", on_a_parameter(&mut passed_to_a_closure));
+    println!("{}", on_a_literal(&mut passed_to_a_closure));
+    println!(
+        "{}",
+        crate::rt::count(parts_of_a_stored_parameter("a", "b,c"))
+    );
+    println!("{}", crate::rt::length(vec![parts_in_a_vec(text)].len()))
+}
+
+fn flow_uses() {
+    let line = "a,b".to_string();
+    fn of_a_temporary_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_temporary = of_a_temporary_signature(|s| s);
+    let of_a_constant = |s: &'static str| s;
+    fn of_a_stored_borrow_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_stored_borrow = of_a_stored_borrow_signature(|s| s);
+    let of_stored_literals = |s: &'static str| s;
+    fn of_a_branch_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_branch = of_a_branch_signature(|s| s);
+    let of_literal_branches = |s: &'static str| s;
+    fn of_a_loop_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_loop = of_a_loop_signature(|s| s);
+    let of_a_literal_loop = |s: &'static str| s;
+    fn of_a_match_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let of_a_match = of_a_match_signature(|s| s);
+    fn first_of_two_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let first_of_two = first_of_two_signature(|s| s);
+    fn second_of_two_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let second_of_two = second_of_two_signature(|s| s);
+    println!("{}", of_a_temporary("Leaf".to_string().as_str()));
+    println!("{}", of_a_constant(CIVIC));
+    let mut names = vec!["Leaf"];
+    let mut literals = vec!["Leaf"];
+    names.push(line.as_str());
+    literals.push("Ariya");
+    println!("{}", of_a_stored_borrow(names[0]));
+    println!("{}", of_stored_literals(literals[0]));
+    println!(
+        "{}",
+        of_a_branch(if line.is_empty() {
+            "none"
+        } else {
+            line.as_str()
+        })
+    );
+    println!(
+        "{}",
+        of_literal_branches(if line.is_empty() { "none" } else { "some" })
+    );
+    println!("{}", {
+        let mut text: &str = "Leaf";
+        let mut n: i64 = 0;
+        loop {
+            if n < 1 {
+                (text, n) = (line.as_str(), n + 1);
+                continue;
+            } else {
+                break of_a_loop(text);
+            }
+        }
+    });
+    println!("{}", {
+        let mut text: &str = "Leaf";
+        let mut n: i64 = 0;
+        loop {
+            if n < 1 {
+                (text, n) = ("Ariya", n + 1);
+                continue;
+            } else {
+                break of_a_literal_loop(text);
+            }
+        }
+    });
+    match Some(line.as_str()) {
+        Some(text) => println!("{}", of_a_match(text)),
+        None => println!("none"),
+    }
+    println!("{}", second_of_two(first_of_two(line.as_str())))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    println!("{}", choose_name("a", "b"));
+    println!("{}", choose_size(&make_lot(1), &make_lot(2)));
+    print_name("a");
+    println!("{}", keep_name()("Leaf"));
+    stored_uses();
+    field_uses();
+    nested_uses();
+    first_model(&make_leaf("Leaf", "S".to_string()));
+    callback_uses();
+    item_uses();
+    closure_uses("Civic");
+    flow_uses()
+}
+
+trait Garage {
+    fn each_name<'a>(&self, _: impl Fn(&'a str) -> &'a str);
+}
+
+impl Garage for Lot {
+    fn each_name<'a>(&self, change: impl FnOnce(&'a str) -> &'a str) {
+        println!("{}", change("Leaf"))
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_form_by_use.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#.>#%,''#15#%&'##(7#$$'$%$%#$$'&#$3#'/'$#.5#(,'$#/5#)-''#/3#(&'##5:#)&'##(<#'$'$%$%#'$'%#8?#+/'##$@#+$'&#$.#2/'$#.1#3,''#.2#3&'##(4#2$'$%$%#2$'&#7=#:0'##>D$#:7'##7E$#:/'##(F$#:&'$%$%#9$'&#2C$#=1'$#7=#>0'##>A#>?###>J$#>7'##7K$#>/'##(L$#>&'$&$%#<$'&#BC$#AH$'##5C$#A4'$#+/#B2###+:#B*'$#,2#C$)'##38#C$0'##,9#C$('%#,2#D$)'##37#D$0'##,8#D$('$'()#B&'$*$%#@$'&#M$N$#H$<'##@N$#H$('$#+5#I$-'##9:#I$;###+:#I$*'$#,=#J$)'##>I$#J$;'##,J$#J$('%#,=#K$)'##>I$#K$;'##,J$#K$('$'()#I$&'$*$%#F$$')#J$K$#N$H$'##F$K$#N$4'$#7=#O$0'##>B#O$7'##7C$#O$/'##(D$#O$&'$)$%#M$$')#S$T$#R$J$'##J$T$#R$6'$#7?#S$0'##@I$#S$9'##7J$#S$/'##(K$#S$&'$#(0#T$&'$*$%#Q$$')#R$S$#X$<'##N$S$#X$('$#3>#Y$2'##?I$#Y$<'##3J$#Y$2'$#7B#Z$0'##C$I$#Z$='##7J$#Z$/'##(K$#Z$&'$*$%#V$$'&#$3#\$/'$#.6#]$,'$#-<#^$+''#/3#]$&'##58#^$&'##(:#\$$'$%$%#\$$')#F%G%#b$<'##b$G%#b$('$#7K$#C%0'##L$W$#C%E$'##7X$#C%/'##(Y$#C%&'$#7K$#D%0'##L$U$#D%E$'##7V$#D%/'##(W$#D%&'$*$%#`$$'&#4=#H%('##>G$#H%0'##H$N$#H%8'##P$_$#H%?'##>`$#H%0'##G%L%#I%6'##b$M%#I%0'##4N%#H%('$#Q$R$#K%<'##?R$#K%(''#`$a$#M%<'##\$a$#M%(''#Z$`$#O%='##V$`$#O%('$#7G$#P%0'##H$W$#P%A'##7X$#P%/'##(Y$#P%&'$#7H$#Q%0'##I$Z$#Q%B'##7[$#Q%/'##(\$#Q%&'$#7E$#R%0'##F$Q$#R%?'##7R$#R%/'##(S$#R%&'$1$%#F%$'&#4=#U%3'##>D$#U%;'##F$U$#U%B'##4V$#U%3'$#P$Q$#W%<'##>Q$#W%(''#`$a$#Y%<'##\$a$#Y%('$#7F$#Z%0'##G$Q$#Z%@'##7R$#Z%/'##(S$#Z%&'$#7H$#[%0'##I$U$#[%B'##7V$#[%/'##(W$#[%&'$,$%#T%$'&#N$O$#_%<'##<O$#_%(''#N%O%#a%<'##J%O%#a%('$#L$M$#C&<'##:M$#C&('$#(4#D&''##5B#D&4'##(C$#D&&'$#(0#E&''##1I$#E&0'##(J$#E&&'$#(0#F&1'##12#F&8'##(3#F&1'##>I$#F&;###(J$#F&&'$-$%#]%$'&#=D$#I&8'##F$M$#I&@'##8N$#I&3'$#=N$#K&-'##P$_$#K&9'##8`$#K&('$#(-#L&-'##39#L&3###(:#L&&'$#(-#M&-'##3D$#M&3###(E$#M&&'$#Q$R$#O&<'##?R$#O&(''#Z$[$#Q&<'##V$[$#Q&('$#P$Q$#S&<'##>Q$#S&(''#V$W$#U&B'##R$W$#U&('$#S$T$#W&C$'##[$^$#W&E$###S$_$#W&<'##A_$#W&('%#,-#Y&C$'##47#Y&E$###,8#Y&<'$%()#Y&('%#,-#[&C$'##47#[&E$###,8#[&<'$%()#[&('$#(-#\&0###(4#\&0'$#7<#^&6'$#;K$#_&4'##L$P$#_&E$'##;Q$#_&3'##,R$#_&*'$&>)#]&(##&(*#\&&'$#(-#`&0###(4#`&0'$#;I$#b&4'##J$N$#b&C$'##;O$#b&3'##,P$#b&*'$#L$\$#C';'##]$a$#C'L$'##L$b$#C':'##;C%#C'3'##,D%#C'*'$&>)#a&(##&(*#`&&'&#=B#D'C$###=R$#D';'##W$F%#D'J$###=G%#D'6'$$,(#D'/'#&()#D'&'$#H$M$#E';###H$T$#E';'##Y$E%#E'A###H$F%#E'6'##7G%#E'/'##(H%#E'&'$#H$Z$#F'7'##[$`$#F'J$'##H$a$#F'6'##7b$#F'/'##(C%#F'&'$#3J$#G'3'##.K$#G'-'$#Z$^$#H'F$'##`$E%#H'O$)##_$H%#H'K$'##Z$I%#H'E$'##I$J%#H'>'##:K%#H'5'$#C$H$#I'7'##4I$#I'.'$&()#G'&'$K$$%#H&$')#H%I%#M'<'##D%I%#M'('$#D%J%#O'6'##K%O%#O'='##D%P%#O'5'##=P%#O'('$#b$H%#Q'6'##I%O%#Q'='##b$P%#Q'5'##;P%#Q'('(#@A#T';'##;B#T'6'$#,0#U'1'##6;#U'6###,<#U'*'$#-1#V'5%##,5#V'1'##<?#V'=###,@#V'*'$*()#S'('%#,-#X'C$'##47#X'E$###,8#X'<'$%()#X'('$#7E$#Y'0'##K$^$#Y'?'##7_$#Y'/'##(`$#Y'&'$#7C$#Z'0'##I$\$#Z'='##7]$#Z'/'##(^$#Z'&'&#=X$#['7'##Y$\$#['S$'##^$C%#['W$'##=D%#['6'$$,(#['/'#&()#['&'$#N$\$#\':'##]$a$#\'I$'##N$b$#\'9'##I$C%#\'4'##7J%#\'/'##(K%#\'&'$<$%#K'$'&#3D$#_'2''#Z$[$#a'<'##V$[$#a'('$#N$O$#C(<'##<O$#C((''#b$C%#E(<'##^$C%#E(('$#S$T$#G(<'##AT$#G((''#T$U$#I(<'##P$U$#I(('$#T$U$#K(<'##BU$#K((''#P$Q$#L(K$'##L$Q$#L(7'$#R$S$#N(<'##@S$#N((''#R$S$#P(<'##N$S$#P((''#V$W$#R(<'##R$W$#R((''#X$Y$#T(<'##T$Y$#T(('$#7E$#U(0'##F$X$#U(G$###F$a$#U(?'##7b$#U(/'##(C%#U(&'$#7D$#V(0'##E$J$#V(>'##7K$#V(/'##(L$#V(&'$#=C$#W(8'##8D$#W(3'$#@F$#X(;'##;G$#X(6'$#(-#Y(-'##37#Y(;###3@#Y(3###(A#Y(&'$#(0#Z(-'##6=#Z(6###(>#Z(&'$#7I$#[(0'##J$O$#[(G$%##J$R$#[(C$'##7S$#[(/'##(T$#[(&'$#7I$#\(0'##J$R$#\(G$%##J$U$#\(C$'##7V$#\(/'##(W$#\(&'&#,7#](0'##;?#](H$###;J$#](@'$#06#](N$'%#04#](]$###0=#](U$'$'8-#](<'$(,(#](/'#*()#](&'&#,?#^(0'##C$G$#^(P$###C$R$#^(H$'##U$[$#^(V$'##E%K%#^(]$'##@M%#^(D$'$$,(#^(/'#&()#^(&'%#AG$#_(;'$#=>#`(8'%#34#a(8'##78#a(:###38#a(5'$#AE$#b(B###AN$#b(:'##P$Q$#b(K$'##T$U$#b(M$$##P$U$#b(H$'&#:C$#C)4'##D$H$#C)>'##:I$#C)3'&.7)#_(/'#.(*#_(&'%#AG$#D);'$#=>#E)8'%#34#F)8'##78#F):###38#F)5'$#AH$#G):'##J$K$#G)E$'##N$O$#G)G$$##J$O$#G)B'&#:K$#H)4'##L$P$#H)F$'##:Q$#H)3'&.7)#D)/'#.(*#D)&'$#37#I);###3@#I)3'##.A#I)-'$#I$S$#J)?'##T$X$#J)J$'##I$Y$#J)>'##:Z$#J)5'$#4D$#K).'$&()#I)&'$#7D$#L)0'##E$Q$#L)?'##R$V$#L)T$###R$_$#L)L$'##E$`$#L)>'##7a$#L)/'##(b$#L)&'$V%$%#^'$'(#7B#O)0'##C$F$#O)<'##H$K$#O)@'##7L$#O)/'##(M$#O)&'$#7B#P)0'##D$L$#P)A'##M$N$#P)H$'##D$O$#P)A'##C$O$#P)<'##R$Z$#Q)A'##[$\$#Q)H$'##R$]$#Q)A'##Q$]$#Q)<'##7^$#P)/'##(_$#P)&'$#(2#R)''##36#R)2'##(7#R)&'$#7@#S)1'##7B#S)0'##C$I$#S)<'##7J$#S)/'##(K$#S)&'$#(3#T)''##(5#T)&'$#(2#U)''##(4#U)&'$#(3#V)''##(5#V)&'$#(3#W)''##5>#W)8'##?E$#W)@'##G$V$#W)G$'##5W$#W)8'##4W$#W)3'##(X$#W)&'$#(5#X)''##(7#X)&'$#(1#Y)''##(3#Y)&'$#(4#Z)''##5<#Z)4'##(=#Z)&'$#(1#[)''##(3#[)&'$2$%#N)$'+#;A#72'##BH$#79'##;I$#71'##,J$#7('$%()#6&"; }

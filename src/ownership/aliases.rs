@@ -1,7 +1,9 @@
 use rustc_hash::FxHashMap;
 
+use super::body_lets::BodyLets;
+use super::named_closure::NamedClosure;
 use crate::core::BindingId;
-use crate::types::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LetAliases<'e> {
     values: FxHashMap<BindingId, &'e TypedExpr>,
@@ -16,14 +18,7 @@ pub struct LetAlias<'e> {
 impl<'e> LetAliases<'e> {
     pub fn in_expressions(expressions: &[&'e TypedExpr]) -> Self {
         Self {
-            values: expressions
-                .iter()
-                .flat_map(|expr| Self::body_items(expr))
-                .filter_map(|item| match item {
-                    TypedBodyItem::Let(binder, value) => Some((binder.binding, value)),
-                    TypedBodyItem::Expr(_) => None,
-                })
-                .collect(),
+            values: BodyLets::new(expressions).bindings().collect(),
         }
     }
 
@@ -34,28 +29,6 @@ impl<'e> LetAliases<'e> {
                 .filter(|(binder, _)| !binder.annotated)
                 .map(|(binder, bound)| (binder.binding, bound))
                 .collect(),
-        }
-    }
-
-    pub fn functions_in(expressions: &[&'e TypedExpr]) -> Vec<(BindingId, &'e TypedLambda)> {
-        expressions
-            .iter()
-            .flat_map(|expr| Self::body_items(expr))
-            .filter_map(|item| match item {
-                TypedBodyItem::Let(binder, value) => match &value.kind {
-                    TypedExprKind::Fn(lambda) => Some((binder.binding, lambda.as_ref())),
-                    _ => None,
-                },
-                TypedBodyItem::Expr(_) => None,
-            })
-            .collect()
-    }
-
-    fn body_items(expr: &'e TypedExpr) -> &'e [TypedBodyItem] {
-        match &expr.kind {
-            TypedExprKind::Fn(lambda) => &lambda.body.items,
-            TypedExprKind::Control(TypedControl::Block(block)) => &block.items,
-            _ => &[],
         }
     }
 
@@ -73,6 +46,18 @@ impl<'e> LetAliases<'e> {
         self.values
             .iter()
             .map(|(binding, bound)| (*binding, *bound))
+    }
+
+    pub fn closures(&self) -> impl Iterator<Item = NamedClosure<'e>> + '_ {
+        self.entries()
+            .filter_map(|(name, bound)| match &bound.kind {
+                TypedExprKind::Fn(lambda) => Some(NamedClosure {
+                    name,
+                    bound,
+                    lambda,
+                }),
+                _ => None,
+            })
     }
 
     pub fn links(&self, alias: BindingId) -> Vec<LetAlias<'e>> {

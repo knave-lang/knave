@@ -1,8 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/agree/borrow_read_in_a_loop_after_push.knv
 ---
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "1\n1\n", stderr ""
+NeedlessTypeProbe: accepted

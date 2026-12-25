@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_vector_of_texts_read_through_a_block.knv
+---
+error[L0518]: `texts` changes while `read` still borrows it
+  --> check/changed_vector_of_texts_read_through_a_block.knv:9:12
+   |
+ 8 |                (at (items texts) 0)))
+   |                           ----- `read` borrows `texts` here
+ 9 |     (push! texts (str "b"))
+   |            ^^^^^ `texts` changes here
+10 |     (println read)))
+   |              ---- `read` is used here, after the change
+   |
+   = help: finish using `read` before changing `texts`, or copy what you need out of `texts` first
+   = note: run `knave doc L0518` for an explanation

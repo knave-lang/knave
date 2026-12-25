@@ -4,6 +4,7 @@ use super::call_result::CallResult;
 use super::callback_items::CallbackItems;
 use super::called_holdings::CalledHoldings;
 use super::changed_holdings::ChangedHoldings;
+use super::coerced_value::CoercedValue;
 use super::collapsed_onto::CollapsedOntoOneReference;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
@@ -95,8 +96,19 @@ impl HoldingRules for PossibleHoldings {
         call.site.kept_by_the_result(held, call.callee)
     }
 
-    fn coerced(&self, _value: &TypedExpr, walked: Walked) -> Walked {
-        walked
+    fn coerced<'w>(
+        &self,
+        walk: &mut dyn ExpressionWalk<'w>,
+        value: &'w TypedExpr,
+        walked: Walked,
+    ) -> Walked {
+        match CoercedValue::of(value).dropped_references() {
+            0 => walked,
+            references => {
+                let changes = walk.builder().changes();
+                Walked::holding(walked.end, self.collapsed(references, walked.held, changes))
+            }
+        }
     }
 
     fn arguments(&self) -> &dyn ArgumentRules {

@@ -1,10 +1,11 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
+use crate::ownership::loans::{CoercedValue, PassedValue};
 use crate::ownership::subtree::Subtree;
 use crate::types::{
-    DefinitionTable, Lifetime, PassedCall, Type, TypeLifetimes, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, Lifetime, PassedCall, Type, TypeLifetimes, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct CoercedReads<'p> {
@@ -27,31 +28,24 @@ impl<'p> CoercedReads<'p> {
     }
 
     pub fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
-        self.type_before_coercion(read).map_or(0, |before| {
-            (before.depth_of_references_and_muts())
-                .saturating_sub(read.ty.depth_of_references_and_muts())
-        })
-    }
-
-    fn type_before_coercion<'e>(&'e self, read: &'e TypedExpr) -> Option<&'e Type> {
         match &read.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(binding).copied(),
-            TypedExprKind::Deref(reference) => Some(reference.ty.referent()),
-            TypedExprKind::Control(TypedControl::Block(block)) => block.tail().map(|tail| &tail.ty),
-            _ => self.result_type(PassedCall::of(read)?.callee),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
+                .locals
+                .get(binding)
+                .map_or(0, |bound| PassedValue::references_left_by(&read.ty, bound)),
+            _ if self.shares_a_lifetime_between_references(read) => 0,
+            _ => CoercedValue::of(read).dropped_references(),
         }
     }
 
-    fn result_type<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
-        let definition = self.definitions.called_definition(callee);
-        if let Some(Type::Function(_, _, declared)) = definition.map(|found| &found.value.ty)
-            && !Self::gives_each_reference_its_own_lifetime(declared)
-        {
-            return None;
-        }
-        match &callee.ty {
-            Type::Function(_, _, result) => Some(result.as_ref()),
-            _ => None,
+    fn shares_a_lifetime_between_references(&self, read: &TypedExpr) -> bool {
+        let called =
+            PassedCall::of(read).and_then(|call| self.definitions.called_definition(call.callee));
+        match called.map(|definition| &definition.value.ty) {
+            Some(Type::Function(_, _, declared)) => {
+                !Self::gives_each_reference_its_own_lifetime(declared)
+            }
+            _ => false,
         }
     }
 

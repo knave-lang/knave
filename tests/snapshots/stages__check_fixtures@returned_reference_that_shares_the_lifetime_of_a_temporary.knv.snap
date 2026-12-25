@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_reference_that_shares_the_lifetime_of_a_temporary.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_reference_that_shares_the_lifetime_of_a_temporary.knv:12:13
+   |
+12 |   (first-of (vec text)))
+   |             ^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_reference_that_shares_the_lifetime_of_a_temporary.knv:18:29
+   |
+18 |   (do (println 1) (first-of (vec text))))
+   |                             ^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_reference_that_shares_the_lifetime_of_a_temporary.knv:25:15
+   |
+25 |     (first-of (vec text))
+   |               ^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_reference_that_shares_the_lifetime_of_a_temporary.knv:26:15
+   |
+26 |     (first-of (vec "b"))))
+   |               ^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

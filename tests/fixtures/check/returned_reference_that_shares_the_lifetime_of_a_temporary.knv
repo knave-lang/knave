@@ -1,0 +1,31 @@
+(type first-of
+  (where ('a)
+    (fn ((ref 'a (vec (ref 'a str))))
+      (ref 'a (ref 'a str)))))
+
+(defn first-of (texts) (at texts 0))
+
+(type result-of-a-call
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-call (text)
+  (first-of (vec text)))
+
+(type result-of-a-block
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-block (text)
+  (do (println 1) (first-of (vec text))))
+
+(type result-of-a-branch
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-branch (text)
+  (if (> (len text) 1)
+    (first-of (vec text))
+    (first-of (vec "b"))))
+
+(defn main ()
+  (println (result-of-a-call "a")
+           (result-of-a-block "a")
+           (result-of-a-branch "a")))

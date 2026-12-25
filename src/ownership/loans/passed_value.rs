@@ -29,7 +29,7 @@ impl<'w> PassedValue<'w> {
         self.dropped_references > 0
     }
 
-    fn references_left_by(parameter: &Type, passed: &Type) -> usize {
+    pub fn references_left_by(parameter: &Type, passed: &Type) -> usize {
         let taken = parameter.depth_of_references_and_muts().max(1);
         passed.reference_depth().saturating_sub(taken)
     }

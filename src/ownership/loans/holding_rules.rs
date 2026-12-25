@@ -44,7 +44,12 @@ pub trait HoldingRules {
         call: CalledHoldings<'_, 'w>,
     ) -> Holdings;
 
-    fn coerced(&self, value: &TypedExpr, walked: Walked) -> Walked;
+    fn coerced<'w>(
+        &self,
+        walk: &mut dyn ExpressionWalk<'w>,
+        value: &'w TypedExpr,
+        walked: Walked,
+    ) -> Walked;
 
     fn arguments(&self) -> &dyn ArgumentRules;
 }

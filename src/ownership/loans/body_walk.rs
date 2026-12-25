@@ -245,7 +245,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         let walked = self.expr_holding(expr, at);
         let holds_something = walked.held != Holdings::default();
         if holds_something && self.rules.borrow_holding_types().include(&expr.ty) {
-            self.holding.coerced(expr, walked)
+            self.holding.coerced(self, expr, walked)
         } else {
             Walked::at(walked.end)
         }

@@ -173,7 +173,12 @@ impl HoldingRules for CertainHoldings<'_> {
         call.site.kept_by_the_result(held, call.callee)
     }
 
-    fn coerced(&self, value: &TypedExpr, walked: Walked) -> Walked {
+    fn coerced<'w>(
+        &self,
+        _walk: &mut dyn ExpressionWalk<'w>,
+        value: &'w TypedExpr,
+        walked: Walked,
+    ) -> Walked {
         walked.beneath(self.kept.layers_coerced_away(value))
     }
 

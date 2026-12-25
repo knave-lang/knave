@@ -103,11 +103,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if let Some(made) = self.held_by_a_closure_result(self.site.callee(), &called) {
             return CalleeHoldings::Traced(made);
         }
-        CalleeHoldings::Untraced(if CallParts::told_apart(&self.site, self.walk).is_some() {
-            called.held.moved(&PartMoves::spread())
-        } else {
-            called.held
-        })
+        CalleeHoldings::Untraced(called.held.moved(&PartMoves::spread()))
     }
 
     fn held_by_a_closure_result(

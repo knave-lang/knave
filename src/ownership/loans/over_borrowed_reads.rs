@@ -14,16 +14,9 @@ impl<'p> OverBorrowedReads<'p> {
         }
     }
 
-    pub fn may_reach_the_result_of(&self, lambda: &TypedLambda) -> bool {
-        let returns_a_borrowed_reference = (lambda.body.tail())
-            .is_some_and(|tail| matches!(&tail.ty, Type::Ref(_, inner) if inner.is_reference()));
-        returns_a_borrowed_reference
-            && (lambda.body.expressions()).any(|expr| self.are_written_in(expr))
-    }
-
-    fn are_written_in(&self, expr: &TypedExpr) -> bool {
-        self.borrows_once_more(expr)
-            || (expr.children().into_iter()).any(|child| self.are_written_in(child))
+    pub fn may_reach_the_result_of(lambda: &TypedLambda) -> bool {
+        (lambda.body.tail())
+            .is_some_and(|tail| matches!(&tail.ty, Type::Ref(_, inner) if inner.is_reference()))
     }
 
     fn borrows_once_more(&self, read: &TypedExpr) -> bool {

@@ -131,8 +131,8 @@ impl<'p> LoanConflicts<'p> {
         labeled: &LabeledSpans,
     ) -> Vec<Diagnostic> {
         let owned = OwnedValues::new(body.lambda, body.owner);
-        let over_borrowed = OverBorrowedReads::new(self.program);
-        if over_borrowed.may_reach_the_result_of(body.lambda) {
+        if OverBorrowedReads::may_reach_the_result_of(body.lambda) {
+            let over_borrowed = OverBorrowedReads::new(self.program);
             let ties = ResultTies::new(self.program);
             let rules = LoanRules::new(self.program, ties, over_borrowed);
             let joined = body.facts(&rules);

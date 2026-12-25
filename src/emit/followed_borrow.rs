@@ -189,6 +189,7 @@ mod tests {
                 "(do (local g (if flag (peek (make-file)) (peek (ref other)))) (some g))",
                 "(do (local g (peek (make-file))) (push! kept g) 1)",
                 "(let-match ((pair h _) (pair (peek (make-file)) 1)) h)",
+                "(let-match ((pair v _) (pair (vec) 1)) (local g (peek (make-file))) (push! v g) v)",
                 "(bound (peek (make-file)))",
                 "(store (peek (make-file)))",
             ],

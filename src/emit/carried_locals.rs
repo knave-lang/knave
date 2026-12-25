@@ -147,12 +147,14 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
     }
 
     fn store(&mut self, target: StoreTarget<'_>) {
-        match target {
-            StoreTarget::Local(local, _) if self.flows.locals.contains(&local) => {
-                self.held.add(local, CarriedType::Whole);
+        if let StoreTarget::Local(local, _) = target {
+            self.held.add(local, CarriedType::Whole);
+            if self.flows.locals.contains(&local) {
+                return;
             }
-            _ if target.is_kept_after(self.rules, self.form) => self.held.stores.add(target),
-            _ => {}
+        }
+        if target.is_kept_after(self.rules, self.form) {
+            self.held.stores.add(target);
         }
     }
 }

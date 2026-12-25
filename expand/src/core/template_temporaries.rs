@@ -61,6 +61,8 @@ mod tests {
             "println!(\"{{}} | {{}}\", {0}, {1})",
             "vec![{0}]",
             "{0} != ({1})",
+            "{0}.len() as i64 != {1}",
+            "{0}.len() as i64 + ({1})",
             "std::convert::identity",
         ] {
             assert!(TemplateTemporaries::last_in(text), "{text}");

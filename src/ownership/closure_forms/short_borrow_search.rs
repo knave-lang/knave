@@ -13,7 +13,6 @@ use super::judgement::Judgement;
 use super::kept_parts::KeptParts;
 use super::lending_arguments::LendingArguments;
 use super::lending_value::LendingValue;
-use super::passage::Passage;
 use super::passed_argument::PassedArgument;
 use super::searched_borrow::SearchedBorrow;
 use super::sought_borrow::SoughtBorrow;
@@ -75,10 +74,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
     ) -> Judgement {
         let mut found = Vec::new();
         if sought.depth().is_outermost() {
-            found.push(FoundBorrow {
-                passage: Passage::Certain,
-                judgement: self.place(place).into(),
-            });
+            found.push(FoundBorrow::certain(self.place(place).into()));
         }
         found.extend(inside.map(|inside| self.lending(inside)));
         self.question.among(found, sought)
@@ -108,12 +104,16 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     fn value(&mut self, value: &'e TypedExpr, sought: SoughtBorrow) -> bool {
         match &value.kind {
-            _ if self.question.is_answered_by(value) => true,
+            _ if matches!(self.question, BorrowQuestion::MayComeOutOf(block)
+                if block.results_in(value)) =>
+            {
+                true
+            }
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.local(*local, sought),
             TypedExprKind::Fn(function) => {
                 (function.body.tail()).is_some_and(|tail| self.value(tail, sought))
             }
-            _ if self.question.ending_block().is_some()
+            _ if self.question.is_about_a_block()
                 && self.borrows.layers.are_hidden_in(&value.ty) =>
             {
                 self.hidden(value)
@@ -174,8 +174,8 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         if let Some(call) = TiedCall::of(call, self.borrows.aliases, self.tied) {
             return self.tied_call(call);
         }
-        match (&call.callee.kind, self.question.ending_block()) {
-            (TypedExprKind::Leaf(TypedLeaf::Local(closure)), None) => {
+        match &call.callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(closure)) if !self.question.is_about_a_block() => {
                 self.local(*closure, sought).into()
             }
             _ => {
@@ -190,10 +190,9 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
             return Self::new(self.borrows, self.tied, question).tied_call(call);
         }
         let question = self.question;
-        let found = (call.lent.into_iter()).map(|argument| FoundBorrow {
-            passage: Passage::Certain,
-            judgement: self.argument(argument, SoughtBorrow::OUTERMOST),
-        });
+        let found = (call.lent.into_iter())
+            .map(|argument| self.argument(argument, SoughtBorrow::OUTERMOST))
+            .map(FoundBorrow::certain);
         question.among(found, SoughtBorrow::OUTERMOST)
     }
 

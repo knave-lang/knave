@@ -208,6 +208,10 @@
   (push! shown (same (as-str own)))
   (println (at shown 1)))
 
+(defn passed-through-a-parameter ((pass (fn-mut ((ref str) int) (ref str))))
+  (local same (fn ((s (ref str))) s))
+  (println (same (pass (same (as-str (str "tt"))) 1))))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -233,4 +237,5 @@
   (kept-from-an-arm-that-binds-a-borrow)
   (kept-from-a-block-that-binds-a-borrow)
   (read-by-a-push)
-  (pushed-from-a-local))
+  (pushed-from-a-local)
+  (passed-through-a-parameter (fn (s _) s)))

@@ -36,7 +36,7 @@ impl<'e> LastingPlaces<'e> {
             TypedExprKind::Control(TypedControl::Block(_) | TypedControl::If(..)) => {
                 position == ValuePosition::Operand
             }
-            _ => PassedCall::of(value).is_some_and(|call| !self.keeps_arguments(call)),
+            _ => false,
         }
     }
 
@@ -79,10 +79,7 @@ impl<'e> LastingPlaces<'e> {
             (TypedExprKind::Fn(_), _) => false,
             _ if self.may_store_an_argument(call) => false,
             (_, Some(template)) => template.keeps_temporaries(),
-            _ => {
-                self.program.template_borrows.is_template(call.callee)
-                    || (ConflictingArguments::of(call).last(&self.mutable_locals)).is_none()
-            }
+            _ => (ConflictingArguments::of(call).last(&self.mutable_locals)).is_none(),
         }
     }
 

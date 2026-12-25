@@ -1,3 +1,5 @@
+use std::ptr;
+
 use super::bound_local::BoundLocal;
 use crate::core::BindingId;
 use crate::types::{TypedArm, TypedExpr};
@@ -16,6 +18,10 @@ impl<'e> EndingBlock<'e> {
             Self::Value(value) | Self::KeptValue(value) => Some(value),
             Self::Arm(arm) | Self::KeptArm(arm) => arm.body.tail(),
         }
+    }
+
+    pub(super) fn results_in(self, value: &TypedExpr) -> bool {
+        self.result().is_some_and(|result| ptr::eq(result, value))
     }
 
     pub(super) fn ends_temporaries(self) -> bool {

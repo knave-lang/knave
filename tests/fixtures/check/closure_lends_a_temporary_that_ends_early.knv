@@ -452,6 +452,56 @@
         (some (same (as-str (str "tt")))))
   (println (some? shown)))
 
+(defn kept-by-a-local-of-a-nested-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (do
+             (println "out")
+             (do
+               (local inner (same (as-str (str "tt"))))
+               (println "in")
+               inner))
+      (view view)))
+  (println kept))
+
+(defn kept-by-a-local-inside-a-local-of-an-arm ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (some 1)
+             ((some _)
+              (local kept
+                (do
+                  (local inner (same (as-str (str "tt"))))
+                  (println "in")
+                  inner))
+              kept)
+             (none "none"))))
+
+(defn first-of ((a (ref str)) (_b (ref str)))
+  a)
+
+(defn passed-to-a-parameter-that-is-not-lent ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (first-of "a"
+              (do
+                (println "in")
+                (same (as-str (str "tt"))))))
+  (println kept))
+
+(defn dropped-before-a-call-through-a-parameter ((pass (fn-mut ((ref str) int)
+                                                               (ref str))))
+  (local same (fn ((s (ref str))) s))
+  (println (same (pass (do
+                         (println "in")
+                         (view (as-str (str "tt"))))
+                       1))))
+
+(defn dropped-before-a-call-that-names-its-callee ((pass (fn-mut ((ref str) int)
+                                                                 (ref str))))
+  (local same (fn ((s (ref str))) s))
+  (println (same (pass (view (as-str (str "tt")))
+                       (len (pass "a" 1))))))
+
 (defn main ()
   (called-again-in-the-same-argument)
   (called-again-in-a-later-argument)
@@ -515,4 +565,9 @@
   (kept-from-an-arm-that-ended-the-value)
   (stored-by-a-push)
   (stored-in-each-turn)
-  (stored-by-set))
+  (stored-by-set)
+  (kept-by-a-local-of-a-nested-block)
+  (kept-by-a-local-inside-a-local-of-an-arm)
+  (passed-to-a-parameter-that-is-not-lent)
+  (dropped-before-a-call-through-a-parameter (fn (s _) s))
+  (dropped-before-a-call-that-names-its-callee (fn (s _) s)))

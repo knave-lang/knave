@@ -6,7 +6,7 @@ use super::judgement::Judgement;
 use super::shortness_decision::ShortnessDecision;
 use super::sought_borrow::SoughtBorrow;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedLambda};
+use crate::types::TypedLambda;
 
 #[derive(Clone, Copy)]
 pub(super) enum BorrowQuestion<'e> {
@@ -47,13 +47,8 @@ impl<'q> BorrowQuestion<'q> {
         }
     }
 
-    pub(super) fn is_answered_by(self, value: &TypedExpr) -> bool {
-        match self {
-            Self::MayComeOutOf(block) => {
-                (block.result()).is_some_and(|result| ptr::eq(result, value))
-            }
-            _ => false,
-        }
+    pub(super) fn is_about_a_block(self) -> bool {
+        matches!(self, Self::MayComeOutOf(_)) || self.ending_block().is_some()
     }
 
     pub(super) fn of_what_is_lent_to(self, called: &TypedLambda) -> Option<Self> {

@@ -154,7 +154,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {
-        let referent = PlaceWalk::new(self).referent(reference, 1, at);
+        let referent = PlaceWalk::new(self).referent(reference, at);
         Walked::holding(referent.end, referent.held.read())
     }
 

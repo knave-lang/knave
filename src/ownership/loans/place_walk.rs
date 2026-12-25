@@ -1,7 +1,7 @@
 use super::expression_walk::ExpressionWalk;
 use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
-use crate::core::{FieldLabel, ReferenceKind};
+use crate::core::FieldLabel;
 use crate::ownership::loan_slots::{AddedReference, FieldReads, SlotLinks, SlotMove, StoredParts};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
@@ -37,10 +37,7 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
                     held: self.field(walked.held, place, (owner, label)),
                 }
             }
-            TypedExprKind::Deref(reference) => {
-                let coerced = self.walk.rules().kept_reads().layers_coerced_away(place);
-                self.referent(reference, 1 + coerced, at)
-            }
+            TypedExprKind::Deref(reference) => self.referent(reference, at),
             _ => {
                 let walked = self.walk.expr(place, at);
                 WalkedPlace {
@@ -51,29 +48,14 @@ impl<'c, 'w> PlaceWalk<'c, 'w> {
         }
     }
 
-    pub fn referent(
-        &mut self,
-        reference: &'w TypedExpr,
-        layers: usize,
-        at: PointId,
-    ) -> WalkedPlace {
+    pub fn referent(&mut self, reference: &'w TypedExpr, at: PointId) -> WalkedPlace {
         let walked = self.walk(reference, at);
-        let crossed = self.references_stored_within(reference, layers);
         let place = walked.held.part(&SlotMove::STAY.into());
+        let stored = self.walk.rules().fields().stored_references(reference);
         WalkedPlace {
             end: walked.end,
-            held: crossed.fold(place, PlaceHoldings::referent),
+            held: (stored.into_iter().take(1)).fold(place, PlaceHoldings::referent),
         }
-    }
-
-    fn references_stored_within(
-        &self,
-        reference: &TypedExpr,
-        layers: usize,
-    ) -> impl Iterator<Item = ReferenceKind> + use<> {
-        let stored = self.walk.rules().fields().stored_references(reference);
-        let added = reference.ty.depth_of_references_and_muts() - stored.len();
-        (stored.into_iter()).take(layers.saturating_sub(added))
     }
 
     fn field(

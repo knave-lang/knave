@@ -107,10 +107,9 @@ impl<'r> PooledReads<'r> {
     }
 
     fn is_copied_by_calls(&self, reader: &FieldReader, found: &[ReachingRead]) -> bool {
-        reader.inferred_at.is_inferred()
-            && (self.calls.take_copies_of(reader.binding)
-                || self.differ_as_passed(reader)
-                || self.is_shared_only_by_unreached_calls(reader, found))
+        self.calls.take_copies_of(reader.binding)
+            || self.differ_as_passed(reader)
+            || self.is_shared_only_by_unreached_calls(reader, found)
     }
 
     fn is_shared_only_by_unreached_calls(

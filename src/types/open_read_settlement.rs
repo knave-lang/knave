@@ -108,7 +108,7 @@ impl<'p> OpenReadSettlement<'p> {
             .plan()
             .joined(self.facts.copies());
         let copies = SurveyedCopies {
-            misfits: CopyFit::new(typed, &plan).misfits(&calls),
+            misfits: CopyFit::new(typed).misfits(&calls),
             definitions: &definitions,
             plan: &plan,
         };

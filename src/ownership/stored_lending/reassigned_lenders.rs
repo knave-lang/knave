@@ -30,6 +30,14 @@ impl<'a> ReassignedLenders<'a> {
             .map(|(position, next)| (next, self.tie_at(position)))
     }
 
+    pub(super) fn next_values_at(
+        &self,
+        position: usize,
+    ) -> impl Iterator<Item = &'a TypedArgument> {
+        let calls = self.tail_calls.arguments().iter();
+        calls.filter_map(move |arguments| arguments.get(position))
+    }
+
     fn tie_at(&self, position: usize) -> PositionTie {
         match self.lenders.include(self.function, position) {
             true => PositionTie::HeldBeneath,

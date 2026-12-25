@@ -62,6 +62,7 @@ impl<'p> StoredLending<'p> {
             let kept = self.lenders_where(|candidate| {
                 lenders.include(candidate.copy, candidate.position)
                     && !self.lends_its_struct(candidate, &lenders)
+                    && !self.takes_a_lent_struct(candidate, &lenders)
             });
             if kept == lenders {
                 return kept;
@@ -80,8 +81,28 @@ impl<'p> StoredLending<'p> {
     }
 
     fn lends_its_struct(&self, candidate: &LendingCandidate, lenders: &StoredLenders) -> bool {
+        (self.walk(candidate, lenders)).leaves(&candidate.lambda.body)
+    }
+
+    fn takes_a_lent_struct(&self, taker: &LendingCandidate, lenders: &StoredLenders) -> bool {
+        (self.candidates.iter())
+            .filter(|lent| lent.copy == taker.copy && !lenders.include(lent.copy, lent.position))
+            .any(|lent| {
+                let walk = self.walk(lent, lenders);
+                walk.is_reassigned_to(taker.position, &lent.lambda.body)
+            })
+    }
+
+    fn walk<'w>(
+        &self,
+        candidate: &LendingCandidate<'w>,
+        lenders: &'w StoredLenders,
+    ) -> StructBorrowWalk<'w>
+    where
+        'p: 'w,
+    {
         let borrows = StructBorrows::new(self.program, lenders, candidate.parameter.binding);
         let reassigned = ReassignedLenders::new(candidate.copy, candidate.lambda, lenders);
-        StructBorrowWalk::new(borrows, reassigned).leaves(&candidate.lambda.body)
+        StructBorrowWalk::new(borrows, reassigned)
     }
 }

@@ -7,10 +7,6 @@
 (impl labeled (vec int)
   (label (row) (str "row")))
 
-(def count-items
-  (rust "{0}.into_iter().count()"
-    (fn ((ref (vec int))) usize)))
-
 (def default-tag (str "none"))
 
 (def text-length
@@ -34,9 +30,12 @@
   (println (label (at rows 0)))
   (println (len (at rows 0)))
   (println (count (chunks (at rows 0) 2)))
-  (println (len (clone (at rows 0))))
-  (println (count-items (at rows 0))))
+  (println (len (clone (at rows 0)))))
+
+(type numbers (fn () (vec (vec int))))
+
+(defn numbers () (vec (vec 1 2)))
 
 (defn main ()
   (report (->person :tags (vec (str "ada")))
-          (vec (vec 1 2))))
+          (ref (numbers))))

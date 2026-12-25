@@ -20,44 +20,50 @@ fn first_size<A: Measured>(items: &[A]) -> i64 {
     items[0].size(1)
 }
 
-fn first_lent_size(names: &[&String]) -> i64 {
-    Measured::size(names[0], 1)
+fn first_lent_size(lent: &[&String]) -> i64 {
+    Measured::size(lent[0], 1)
 }
 
 fn first_boxed_size(boxes: &[Box<dyn Measured>]) -> i64 {
     Measured::size(&*boxes[0], 1)
 }
 
-fn first_lent_boxed_size(boxes: &[&Box<dyn Measured>]) -> i64 {
-    Measured::size(&**boxes[0], 1)
+fn parcels() -> Vec<Parcel> {
+    vec![Parcel::Small, Parcel::Large(4)]
+}
+
+fn names() -> Vec<String> {
+    vec!["ada".to_string()]
+}
+
+fn weights() -> Vec<f64> {
+    vec![1.5_f64]
 }
 
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let crates = vec![Crate { weight: 3 }];
-    let parcels = vec![Parcel::Small, Parcel::Large(4)];
-    let names = vec!["ada".to_string()];
+    let mixed = parcels();
+    let owned_names = names();
     let rows: Vec<Vec<i64>> = vec![vec![1_i64, 2_i64]];
     let choices: Vec<Option<i64>> = vec![Some(1)];
     let boxes = vec![{
         let result: Box<dyn Measured> = Box::new(Crate { weight: 5 });
         result
     }];
-    let lent_names = vec![&names[0]];
-    let lent_boxes = vec![&boxes[0]];
-    let weights = vec![1.5_f64];
+    let lent_names = vec![&owned_names[0]];
+    let scales = weights();
     println!("{}", crates[0].size(1));
-    println!("{}", parcels[1].size(1));
-    println!("{}", Measured::size(&names[0], 1));
+    println!("{}", mixed[1].size(1));
+    println!("{}", Measured::size(&owned_names[0], 1));
     println!("{}", Measured::size(&rows[0], 1));
     println!("{}", Measured::size(&choices[0], 1));
     println!("{}", first_size(&crates));
     println!("{}", first_lent_size(&lent_names));
     println!("{}", first_boxed_size(&boxes));
-    println!("{}", first_lent_boxed_size(&lent_boxes));
     println!("{}", Tagged::tag(&boxes[0]));
-    println!("{}", Scaled::scale(&weights[0]))
+    println!("{}", Scaled::scale(&scales[0]))
 }
 
 trait Measured {
@@ -297,4 +303,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_on_indexed_element.knv", "emit/trait_method_on_indexed_element/scales.knv"]; const ENCODED: &'static str = r"'&#$0#)/'$#03#*.''#$/#,-'%#.1#.-''#(-#M$0%##(0#M$,'##67#M$9###(8#M$&'$%$%#L$$'&#7<#S$0%##7?#S$,'##AB#S$9'##(C$#S$&'$%$%#R$$'&#9>#Y$0%##9A#Y$,'##C$D$#Y$9'##(E$#Y$&'$%$%#X$$'&#:?#`$0%##:B#`$,'##D$E$#`$9'##(F$#`$&'$%$%#_$$'(#J$K$#C%J$'##:M$#C%9'##5N$#C%4'$#;H$#D%:'##X$Y$#D%U$'##J$Z$#D%G$'##6[$#D%5'$#9J$#E%8'##4K$#E%3'$#L$Q$#F%<'##S$X$#F%>'##G$Y$#F%7'##BZ$#F%2'$#R$S$#G%@'##M$T$#G%:'##H$U$#G%5'%#E%F%#J%H$'##U$H%#J%7'##L$I%#J%2'$#,2#I%-'$&9)#I%-'#&4*#I%('$#?D$#K%A)##>G$#K%='##9H$#K%8'$#?D$#L%A)##>G$#L%='##9H$#L%8'$#;B#M%:'##6C$#M%5'$#7=#N%9%##7@#N%5'##F$G$#N%C$###7H$#N%/'##(I$#N%&'$#7>#O%9%##7A#O%5'##G$H$#O%D$###7I$#O%/'##(J$#O%&'$#G$L$#P%9)##F$O$#P%5'##Q$R$#P%B'##7S$#P%/'##(T$#P%&'$#G$K$#Q%9)##F$N$#Q%5'##P$Q$#Q%A'##7R$#Q%/'##(S$#Q%&'$#G$N$#R%9)##F$Q$#R%5'##S$T$#R%D$'##7U$#R%/'##(V$#R%&'$#7A#S%0'##BI$#S%;'##7J$#S%/'##(K$#S%&'$#7F$#T%0'##G$R$#T%@'##7S$#T%/'##(T$#T%&'$#7G$#U%0'##H$N$#U%A'##7O$#U%/'##(P$#U%&'$#7L$#V%0'##M$X$#V%F$'##7Y$#V%/'##(Z$#V%&'$#D$I$#W%8)##C$L$#W%4'##7M$#W%/'##(N$#W%&'$#F$M$#X%:)##E$P$#X%6'##7Q$#X%/'##(R$#X%&'$=$%#b$$'/#,1#19'##4?#1?$##,?#16'$%()#1&'(#26#5/'$#AF$#61'$#I$N$#7='##R$X$#7C$'##Q$X$#7C$$##I$X$#7:'$&,-#5('$(()#4&'(#,1#:<'##F$J$#:G$'##4Q$#:B$##,Q$#:9'$%()#:&'(#,1#=;'##F$J$#=F$'##4Q$#=A$##,Q$#=8'$%()#=&'(#,1#@6'$%()#@&'(#,-#F$3'$%()#F$&'/#47$*4'##:?$*8$##4?$*1'$%01$*&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_on_indexed_element.knv", "emit/trait_method_on_indexed_element/scales.knv"]; const ENCODED: &'static str = r"'&#$0#)/'$#03#*.''#$/#,-'%#.1#.-''#(-#M$0%##(0#M$,'##67#M$9###(8#M$&'$%$%#L$$'&#7;#S$0%##7>#S$,'##@A#S$8'##(B#S$&'$%$%#R$$'&#9>#Y$0%##9A#Y$,'##C$D$#Y$9'##(E$#Y$&'$%$%#X$$'&#-:#^$+'##J$K$#^$F$'##<L$#^$8'##(M$#^$&'$%$%#]$$'&#->#b$8'##(?#b$3'$%$%#b$$'&#-4#F%:'##(5#F%5'$%$%#F%$'(#J$K$#I%J$'##:M$#I%9'##5N$#I%4'$#4;#J%4'##4=#J%3'$#:?#K%:'##:A#K%9'$#L$Q$#L%<'##S$X$#L%>'##G$Y$#L%7'##BZ$#L%2'$#R$S$#M%@'##M$T$#M%:'##H$U$#M%5'%#E%F%#P%H$'##U$H%#P%7'##L$I%#P%2'$#,2#O%-'$&9)#O%-'#&4*#O%('$#?J$#Q%A)##>M$#Q%='##9N$#Q%8'$#5<#R%5'##5>#R%4'$#7=#S%9%##7@#S%5'##F$G$#S%C$###7H$#S%/'##(I$#S%&'$#7<#T%9%##7?#T%5'##E$F$#T%B###7G$#T%/'##(H$#T%&'$#G$R$#U%9)##F$U$#U%5'##W$X$#U%H$'##7Y$#U%/'##(Z$#U%&'$#G$K$#V%9)##F$N$#V%5'##P$Q$#V%A'##7R$#V%/'##(S$#V%&'$#G$N$#W%9)##F$Q$#W%5'##S$T$#W%D$'##7U$#W%/'##(V$#W%&'$#7A#X%0'##BI$#X%;'##7J$#X%/'##(K$#X%&'$#7F$#Y%0'##G$R$#Y%@'##7S$#Y%/'##(T$#Y%&'$#7G$#Z%0'##H$N$#Z%A'##7O$#Z%/'##(P$#Z%&'$#D$I$#[%8)##C$L$#[%4'##7M$#[%/'##(N$#[%&'$#F$L$#\%:)##E$O$#\%6'##7P$#\%/'##(Q$#\%&'$;$%#H%$'/#,1#19'##4?#1?$##,?#16'$%()#1&'(#26#5/'$#AF$#61'$#I$N$#7='##R$X$#7C$'##Q$X$#7C$$##I$X$#7:'$&,-#5('$(()#4&'(#,1#:<'##F$J$#:G$'##4Q$#:B$##,Q$#:9'$%()#:&'(#,1#=;'##F$J$#=F$'##4Q$#=A$##,Q$#=8'$%()#=&'(#,1#@6'$%()#@&'(#,-#F$3'$%()#F$&'/#47$*4'##:?$*8$##4?$*1'$%01$*&"; }

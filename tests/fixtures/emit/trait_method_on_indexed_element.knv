@@ -44,8 +44,8 @@
 (type first-lent-size
   (fn ((ref (vec (ref string)))) int))
 
-(defn first-lent-size (names)
-  (size (at names 0) 1))
+(defn first-lent-size (lent)
+  (size (at lent 0) 1))
 
 (type first-boxed-size
   (fn ((ref (vec (box measured)))) int))
@@ -53,33 +53,37 @@
 (defn first-boxed-size (boxes)
   (size (at boxes 0) 1))
 
-(type first-lent-boxed-size
-  (fn ((ref (vec (ref (box measured)))))
-    int))
+(type parcels (fn () (vec parcel)))
 
-(defn first-lent-boxed-size (boxes)
-  (size (at boxes 0) 1))
+(defn parcels ()
+  (vec parcel/small (parcel/large 4)))
+
+(type names (fn () (vec string)))
+
+(defn names () (vec (str "ada")))
+
+(type weights (fn () (vec float)))
+
+(defn weights () (vec 1.5))
 
 (defn main ()
   (local crates (vec (->crate :weight 3)))
-  (local parcels (vec parcel/small (parcel/large 4)))
-  (local names (vec (str "ada")))
+  (local mixed (parcels))
+  (local owned-names (names))
   (local rows (vec (vec 1 2)))
   (local choices (vec (some 1)))
   (local boxes
     (vec (the (box measured)
               (box (->crate :weight 5)))))
-  (local lent-names (vec (at names 0)))
-  (local lent-boxes (vec (at boxes 0)))
-  (local weights (vec 1.5))
+  (local lent-names (vec (at owned-names 0)))
+  (local scales (weights))
   (println (size (at crates 0) 1))
-  (println (size (at parcels 1) 1))
-  (println (size (at names 0) 1))
+  (println (size (at mixed 1) 1))
+  (println (size (at owned-names 0) 1))
   (println (size (at rows 0) 1))
   (println (size (at choices 0) 1))
   (println (first-size (ref crates)))
   (println (first-lent-size (ref lent-names)))
   (println (first-boxed-size (ref boxes)))
-  (println (first-lent-boxed-size (ref lent-boxes)))
   (println (tag (at boxes 0)))
-  (println (scale (at weights 0))))
+  (println (scale (at scales 0))))

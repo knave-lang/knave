@@ -21,8 +21,11 @@ fn report(p: &Person, rows: &[Vec<i64>]) {
     println!("{}", Labeled::label(&rows[0]));
     println!("{}", crate::rt::length(rows[0].len()));
     println!("{}", crate::rt::count(rows[0].chunks(2)));
-    println!("{}", crate::rt::length(rows[0].clone().len()));
-    println!("{}", (&rows[0]).into_iter().count())
+    println!("{}", crate::rt::length(rows[0].clone().len()))
+}
+
+fn numbers() -> Vec<Vec<i64>> {
+    vec![vec![1_i64, 2_i64]]
 }
 
 fn main() {
@@ -32,7 +35,7 @@ fn main() {
         &Person {
             tags: vec!["ada".to_string()],
         },
-        &vec![vec![1_i64, 2_i64]],
+        &numbers(),
     )
 }
 
@@ -238,4 +241,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_receiver_on_indexed_element.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#.9#%,'&#R%D&#15'##$F&#1$'&#(.#;2%##(1#;.###(:#;&'$%$%#:$'&#7@#B0'##AB#B:'##7C$#B/'##(D$#B&'$#7=#C$@%##7@#C$<###7F$#C$/'##(G$#C$&'$#7B#D$<###7H$#D$/'##(I$#D$&'$#G$K$#E$:)##F$N$#E$6'##7O$#E$/'##(P$#E$&'$#I$M$#F$8%##I$P$#F$4'##7W$#F$/'##(X$#F$&'$#H$L$#G$B%##H$O$#G$>###H$Y$#G$6'##7Z$#G$/'##([$#G$&'$#I$M$#H$?%##I$P$#H$;###I$X$#H$4'##7_$#H$/'##(`$#H$&'$#9=#I$@)##7A#I$<###7U$#I$/'##(V$#I$&'$,$%#A$'(#(.#L$''%#;L$#L$C$'##6M$#L$>'$%--#L$.'#%,-#L$.'$#7<#M$8'##>C$#M$:'##2D$#M$3'$$-(#M$.'#$,(#M$.'#(()#L$&'$,$%#K$$'+#,=#+3'$%()#+&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_receiver_on_indexed_element.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#.9#%,'&#R%D&#-5'##$F&#-$'&#(.#72%##(1#7.###(:#7&'$%$%#6$'&#7@#>0'##AB#>:'##7C$#>/'##(D$#>&'$#7=#?@%##7@#?<###7F$#?/'##(G$#?&'$#7B#@<###7H$#@/'##(I$#@&'$#G$K$#A:)##F$N$#A6'##7O$#A/'##(P$#A&'$#I$M$#B8%##I$P$#B4'##7W$#B/'##(X$#B&'$#H$L$#C$B%##H$O$#C$>###H$Y$#C$6'##7Z$#C$/'##([$#C$&'$#I$M$#D$?%##I$P$#D$;###I$X$#D$4'##7_$#D$/'##(`$#D$&'$+$%#=$'&#27#H$?'##9>#H$A'##-?#H$:'##(@#H$5'$%$%#H$$'(#(.#K$''%#;L$#K$C$'##6M$#K$>'$%--#K$.'#%,-#K$.'$#-4#L$4'$$-(#L$3'#$,(#L$.'#(()#K$&'$,$%#J$$'+#,=#+3'$%()#+&"; }

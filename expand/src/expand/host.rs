@@ -1,3 +1,5 @@
+mod compared_names;
+
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -16,8 +18,9 @@ use crate::modules::{
     ModuleOrigin, ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths,
 };
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::scope::{LargestCandidates, Phase, Resolution, ScopeSet, VisibleNames};
+use crate::scope::{Phase, Resolution, ScopeSet};
 use crate::source::{SourceKind, Span};
+use compared_names::ComparedNames;
 
 impl Host for Expander<'_> {
     fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
@@ -351,37 +354,6 @@ impl Expander<'_> {
             Resolution::Bound(binding) => Some(binding),
             _ => None,
         }
-    }
-}
-
-struct ComparedNames<'t> {
-    lookups: [[LargestCandidates<'t>; 2]; 2],
-}
-
-impl<'t> ComparedNames<'t> {
-    fn of(names: VisibleNames<'t>, left: &Symbol, right: &Symbol) -> Self {
-        let lookups = [Namespace::Value, Namespace::Type].map(|namespace| {
-            [left, right].map(|symbol| names.largest_candidates(symbol, namespace, Phase::Runtime))
-        });
-        Self { lookups }
-    }
-
-    fn mark_pair_bound_together(&self) -> bool {
-        let Some(pair) = self.lookups.iter().find(|[left, right]| {
-            let left_binding = left.bound();
-            left_binding.is_some() && left_binding == right.bound()
-        }) else {
-            return false;
-        };
-        pair.iter().for_each(LargestCandidates::mark_bound_winner);
-        true
-    }
-
-    fn mark_bound_sides_of_equal_names(&self) -> bool {
-        let sides = self.lookups.iter().flatten();
-        let unbound_everywhere = sides.clone().all(LargestCandidates::is_unbound);
-        sides.for_each(LargestCandidates::mark_bound_winner);
-        unbound_everywhere
     }
 }
 

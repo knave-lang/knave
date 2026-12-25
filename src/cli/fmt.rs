@@ -2,6 +2,7 @@ mod compared_roots;
 mod file_lookup;
 mod formatted_files;
 mod project_load_warning;
+mod worst_status;
 
 use std::fs;
 use std::io;
@@ -30,6 +31,7 @@ use compared_roots::ComparedRoots;
 use file_lookup::FileLookup;
 use formatted_files::FormattedFiles;
 use project_load_warning::ProjectLoadWarning;
+use worst_status::WorstStatus;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FmtMode {
@@ -42,10 +44,6 @@ pub struct FmtCommand {
     mode: FmtMode,
     standard_input_path: Option<PathBuf>,
     formatter: SourceFormatter,
-}
-
-struct WorstStatus {
-    status: ExitStatus,
 }
 
 struct SourceFiles {
@@ -158,7 +156,7 @@ impl FmtCommand {
         for file in &files {
             worst.record(self.format_file(terminal, file, &mut lookups));
         }
-        worst.status
+        worst.status()
     }
 
     fn source_files(
@@ -263,28 +261,6 @@ impl FmtCommand {
             Self::STANDARD_INPUT
         ));
         ExitStatus::UsageError
-    }
-}
-
-impl WorstStatus {
-    fn new() -> Self {
-        Self {
-            status: ExitStatus::Success,
-        }
-    }
-
-    fn record(&mut self, status: ExitStatus) {
-        if Self::severity(status) > Self::severity(self.status) {
-            self.status = status;
-        }
-    }
-
-    fn severity(status: ExitStatus) -> u8 {
-        match status {
-            ExitStatus::Success => 0,
-            ExitStatus::ProgramErrors => 1,
-            _ => 2,
-        }
     }
 }
 

@@ -29,7 +29,7 @@ impl<'p> SeparateBorrows<'p> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashMap;
+    use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::SeparateBorrows;
     use crate::core::{BindingId, ClosureKind};
@@ -46,7 +46,10 @@ mod tests {
         fn new() -> Self {
             let settled = (GenericId::new(0), Type::str_ref());
             Self {
-                instantiations: SingleInstantiations::new(FxHashMap::from_iter([settled])),
+                instantiations: SingleInstantiations::new(
+                    FxHashMap::from_iter([settled]),
+                    FxHashSet::default(),
+                ),
             }
         }
 

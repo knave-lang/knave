@@ -20,7 +20,6 @@ use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
-use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -194,7 +193,7 @@ impl<'a> ExpressionEmitter<'a> {
             problems: Vec::new(),
             mutable_locals: FxHashSet::default(),
             stored_functions: StoredFunctions::new(program),
-            local_closures: LocalClosures::new(program),
+            local_closures: LocalClosures::new(program, plan),
             reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
             enclosing_lifetime: None,
@@ -1294,7 +1293,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
+        let binder = &self.local_closures.annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))

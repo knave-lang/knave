@@ -1,0 +1,12 @@
+(defstruct (tagged a)
+  :value a
+  :tag int)
+
+(defn update-twice (n)
+  (let (held (->tagged n 1))
+    (match (some (fn () (assoc held :tag 2)))
+      ((some g) (len (vec (g) (g))))
+      (none 0))))
+
+(defn main ()
+  (println (update-twice 4)))

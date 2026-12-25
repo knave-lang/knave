@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_that_calls_a_captured_option_of_a_closure_is_called_twice.knv
+---
+10

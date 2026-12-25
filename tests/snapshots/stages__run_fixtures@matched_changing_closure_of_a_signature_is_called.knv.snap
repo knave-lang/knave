@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_changing_closure_of_a_signature_is_called.knv
+---
+3
+3

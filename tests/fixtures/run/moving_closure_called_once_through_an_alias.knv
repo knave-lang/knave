@@ -1,0 +1,6 @@
+(defn call-it (q)
+  (let (again q) (again)))
+
+(defn main ()
+  (local s (str "s"))
+  (println (call-it (fn () s))))

@@ -35,7 +35,7 @@ impl<'w> StructUpdate<'w> {
         let replaces_a_borrow = self.replaces_a_borrow(rules);
         (rules
             .update_bases()
-            .unlisted_fields(self.update, self.fields)
+            .unlisted_fields(&self.update.ty, self.fields)
             .iter())
         .filter(|(_, field)| rules.borrow_holding_types().include(field))
         .filter(|(_, field)| {

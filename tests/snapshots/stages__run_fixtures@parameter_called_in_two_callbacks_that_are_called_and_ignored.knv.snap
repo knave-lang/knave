@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_called_in_two_callbacks_that_are_called_and_ignored.knv
+---
+5

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/holder_of_a_capturing_closure_leaves_each_form.knv
+---
+43
+1
+1
+1
+1
+6
+17
+1

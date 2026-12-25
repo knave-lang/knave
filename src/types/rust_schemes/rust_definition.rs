@@ -12,25 +12,32 @@ pub(in crate::types) struct RustDefinition<'d> {
 }
 
 impl<'d> RustDefinition<'d> {
-    pub(in crate::types) fn typed_in(
-        member: &'d Definition<'d>,
-        schemes: &Schemes,
-    ) -> Option<(BindingId, TypedDefinition)> {
-        let definition = Self::of(member)?;
-        let scheme = schemes.scheme(member.binding)?;
-        Some((member.binding, definition.typed(scheme)))
-    }
-
-    fn of(member: &'d Definition<'d>) -> Option<Self> {
+    pub(in crate::types) fn of(member: &'d Definition<'d>) -> Option<Self> {
         match member.value.kind() {
             ExprKind::Leaf(Leaf::Rust(template)) => Some(Self { member, template }),
             _ => None,
         }
     }
 
+    pub(in crate::types) fn binding(&self) -> BindingId {
+        self.member.binding
+    }
+
+    pub(in crate::types) fn template(&self) -> &'d RustTemplate {
+        self.template
+    }
+
+    pub(in crate::types) fn typed_in(
+        &self,
+        schemes: &Schemes,
+    ) -> Option<(BindingId, TypedDefinition)> {
+        let scheme = schemes.scheme(self.binding())?;
+        Some((self.binding(), self.typed(scheme)))
+    }
+
     fn typed(&self, scheme: &Scheme) -> TypedDefinition {
         TypedDefinition {
-            binding: self.member.binding,
+            binding: self.binding(),
             scheme: scheme.clone(),
             value: self.typed_template(scheme),
             span: self.member.span,

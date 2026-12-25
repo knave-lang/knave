@@ -30,6 +30,7 @@ mod method;
 mod missing_subject;
 mod output_file;
 mod profile;
+mod recall_options;
 mod report_length;
 mod result_paths;
 mod results;
@@ -54,11 +55,11 @@ use corpus::Corpus;
 use counter_run::CounterRun;
 use growth_policy::GrowthPolicy;
 use header::ResultHeader;
-use history::BenchHistory;
 use measured_run::MeasuredRun;
 use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
+use recall_options::RecallOptions;
 use report_length::ReportLength;
 use result_paths::ResultPaths;
 use results::{Counters, ProgramResult, ResultSet};
@@ -100,15 +101,6 @@ pub enum BenchTask {
 }
 
 #[derive(Args)]
-pub struct RecallOptions {
-    commit: String,
-    #[arg(long, help = "The notes ref that holds the history")]
-    notes_ref: String,
-    #[arg(long, help = "Write the recalled results to this file for `compare`")]
-    save: PathBuf,
-}
-
-#[derive(Args)]
 pub struct MeasureOptions {
     #[arg(
         long,
@@ -147,21 +139,6 @@ impl BenchTask {
                 .map(|key| format!("{key}\n")),
             Self::Recall(options) => options.recall(root),
         }
-    }
-}
-
-impl RecallOptions {
-    fn recall(&self, root: &Path) -> Result<String, TaskFailure> {
-        let method_key = MeasurementMethod::new(Git::new(root)).key()?;
-        let results = BenchHistory::new(Git::new(root), &self.notes_ref)
-            .note_of(&self.commit)?
-            .recall(&method_key)?;
-        OutputFile::new(&self.save).write_with(|path| fs::write(path, results))?;
-        Ok(format!(
-            "recalled the results of `{}` into `{}`\n",
-            self.commit,
-            self.save.display()
-        ))
     }
 }
 

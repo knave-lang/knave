@@ -6,11 +6,12 @@ use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
+use super::placed_binders::PlacedBinders;
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
+use crate::core::BindingId;
 #[cfg(test)]
 use crate::core::ModulePath;
-use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;
 #[cfg(test)]
 use crate::expand::SavedPrelude;
@@ -36,8 +37,8 @@ impl RuleProgram {
         self.saved.entries()
     }
 
-    pub fn read_back<'p>(&'p mut self, bindings: &'p BindingArena) -> ReadBack<'p> {
-        ReadBack::new(bindings, self.saved.scopes_mut())
+    pub fn read_back<'p>(&'p mut self, binders: PlacedBinders<'p>) -> ReadBack<'p> {
+        ReadBack::new(binders, self.saved.scopes_mut())
     }
 
     pub fn failure(&self, problem: Diagnostic, program: &SourceMap) -> RuleFailure {
@@ -88,6 +89,7 @@ mod tests {
     use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
+    use crate::lint::placed_binders::PlacedBinders;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
     use crate::lint::spanned_forms::SpannedForms;
     use crate::reader::{Form, Symbol};
@@ -174,7 +176,7 @@ mod tests {
             let program = self.source.program();
             let definitions = self
                 .rules
-                .read_back(&program.bindings)
+                .read_back(PlacedBinders::of(program))
                 .definitions(program.modules.iter());
             let one = definitions
                 .iter()

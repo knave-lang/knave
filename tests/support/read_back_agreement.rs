@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use knave::core::{CorePrinter, KernelForm, ModulePath};
 use knave::expand::{Expander, Program};
-use knave::lint::ReadBack;
+use knave::lint::{PlacedBinders, ReadBack};
 use knave::modules::ModuleSources;
 use knave::reader::Form;
 use knave::source::SourceMap;
@@ -115,7 +115,9 @@ impl ReadBackAgreement {
             .modules
             .iter()
             .filter(|module| module.id == entry);
-        ReadBack::new(&self.program.bindings, &mut self.program.scopes)
+        let binders =
+            PlacedBinders::new(&self.program.bindings, self.program.call_origins.as_ref());
+        ReadBack::new(binders, &mut self.program.scopes)
             .definitions(entry_module)
             .into_iter()
             .map(|definition| definition.form)

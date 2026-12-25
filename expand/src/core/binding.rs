@@ -154,6 +154,7 @@ impl BindingArena {
     }
 
     pub fn take_saved(&mut self) -> BindingTables {
+        self.forget_local_origins();
         let tables = BindingTables::of(self.infos.iter());
         self.infos.clear();
         self.definitions.take();
@@ -206,10 +207,7 @@ impl BindingArena {
     }
 
     pub fn origin(&self, id: BindingId) -> BinderOrigin {
-        self.origins
-            .get(&id)
-            .copied()
-            .unwrap_or(BinderOrigin::Written)
+        self.origins.get(&id).copied().unwrap_or_default()
     }
 
     pub fn record_answering_macro(&mut self, function: BindingId, answering: BindingId) {
@@ -218,6 +216,12 @@ impl BindingArena {
 
     pub fn answering_macro(&self, function: BindingId) -> Option<BindingId> {
         self.answering_macros.get(&function).copied()
+    }
+
+    fn forget_local_origins(&mut self) {
+        let mut origins = std::mem::take(&mut self.origins);
+        origins.retain(|id, _| self.get(*id).kind() != BindingKind::Local);
+        self.origins = origins;
     }
 
     fn count(&self) -> usize {
@@ -398,6 +402,22 @@ mod tests {
         fixture.bindings.set_origin(area, BinderOrigin::Written);
         assert_eq!(fixture.bindings.origin(area), BinderOrigin::Written);
         assert!(fixture.bindings.origins.is_empty());
+    }
+
+    #[test]
+    fn saving_the_bindings_keeps_the_origins_of_globals_alone() {
+        let mut fixture = DefinitionsFixture::new();
+        let helper = fixture.add("helper", BindingKind::Global(DefinitionsFixture::shapes()));
+        let scratch = fixture.add("scratch", BindingKind::Local);
+        fixture
+            .bindings
+            .set_origin(helper, BinderOrigin::Introduced);
+        fixture
+            .bindings
+            .set_origin(scratch, BinderOrigin::Introduced);
+        fixture.bindings.take_saved();
+        assert_eq!(fixture.bindings.origin(helper), BinderOrigin::Introduced);
+        assert_eq!(fixture.bindings.origin(scratch), BinderOrigin::Written);
     }
 
     #[test]

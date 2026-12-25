@@ -1,25 +1,26 @@
 use super::binding_symbols::BindingSymbols;
 use super::form_table::FormTable;
+use super::placed_binders::PlacedBinders;
 use super::row_index::RowIndex;
 use super::spanned_forms::SpannedForms;
-use crate::core::{BindingArena, BindingId};
+use crate::core::BindingId;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
 
 pub struct ReadBackWriter<'w, 's> {
-    arena: &'w BindingArena,
+    binders: PlacedBinders<'w>,
     symbols: &'w mut BindingSymbols<'s>,
     table: &'w mut FormTable,
 }
 
 impl<'w, 's> ReadBackWriter<'w, 's> {
     pub fn new(
-        arena: &'w BindingArena,
+        binders: PlacedBinders<'w>,
         symbols: &'w mut BindingSymbols<'s>,
         table: &'w mut FormTable,
     ) -> Self {
         Self {
-            arena,
+            binders,
             symbols,
             table,
         }
@@ -42,13 +43,8 @@ impl<'w, 's> ReadBackWriter<'w, 's> {
 
     pub fn binder(&mut self, binding: BindingId, span: Span) -> Form {
         let form = self.symbol(binding, None, span);
-        self.table.binder(&form, binding);
-        form
-    }
-
-    pub fn unjudged_binder(&mut self, binding: BindingId, span: Span) -> Form {
-        let form = self.symbol(binding, None, span);
-        self.table.leaf(&form);
+        self.table
+            .binder(&form, binding, self.binders.origin(binding, span));
         form
     }
 
@@ -59,7 +55,7 @@ impl<'w, 's> ReadBackWriter<'w, 's> {
     }
 
     fn symbol(&mut self, binding: BindingId, written: Option<&str>, span: Span) -> Form {
-        let symbol = self.symbols.symbol(binding, self.arena);
+        let symbol = self.symbols.symbol(binding, self.binders.arena());
         let symbol = match written {
             Some(name) => Symbol::with_scopes(name, symbol.scopes().clone()),
             None => symbol,

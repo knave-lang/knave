@@ -1,19 +1,20 @@
 use super::binding_symbols::BindingSymbols;
 use super::bound_names::BoundNames;
 use super::core_forms::CoreForms;
+use super::placed_binders::PlacedBinders;
 use super::read_back_definition::ReadBackDefinition;
-use crate::core::{BindingArena, CoreModule};
+use crate::core::CoreModule;
 use crate::scope::ScopeSupply;
 
 pub struct ReadBack<'p> {
-    bindings: &'p BindingArena,
+    binders: PlacedBinders<'p>,
     symbols: BindingSymbols<'p>,
 }
 
 impl<'p> ReadBack<'p> {
-    pub fn new(bindings: &'p BindingArena, supply: &'p mut ScopeSupply) -> Self {
+    pub fn new(binders: PlacedBinders<'p>, supply: &'p mut ScopeSupply) -> Self {
         Self {
-            bindings,
+            binders,
             symbols: BindingSymbols::new(supply),
         }
     }
@@ -22,7 +23,7 @@ impl<'p> ReadBack<'p> {
         &mut self,
         modules: impl Iterator<Item = &'m CoreModule>,
     ) -> Vec<ReadBackDefinition> {
-        let mut forms = CoreForms::new(self.bindings, &mut self.symbols);
+        let mut forms = CoreForms::new(self.binders, &mut self.symbols);
         modules
             .flat_map(|module| module.definitions())
             .map(|(binding, value)| forms.definition(binding, value))

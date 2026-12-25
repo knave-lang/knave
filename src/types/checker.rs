@@ -519,7 +519,7 @@ impl TypeChecker {
         self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
-        DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
+        DeclarationCollection::new(&mut self).collect(&program.modules, graph);
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
@@ -528,10 +528,6 @@ impl TypeChecker {
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
-        }
-        let shared = self.deferred.open_annotations.take_requested();
-        if !shared.is_empty() {
-            return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.records.checking);
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         self.report_written_projections();

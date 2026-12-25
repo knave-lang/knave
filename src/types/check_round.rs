@@ -1,5 +1,4 @@
 use std::ops::ControlFlow;
-use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -34,6 +33,5 @@ impl CheckRound {
 pub(super) enum RoundGrowth {
     ImplBounds(ImplBoundSeeds),
     VectorBases(FxHashSet<Span>),
-    SharedFields(FxHashSet<Rc<str>>),
     SettledReads(FxHashMap<Span, SettledRead>),
 }

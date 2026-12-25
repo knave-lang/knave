@@ -4,15 +4,12 @@ use crate::core::{BindingId, BindingKind, ModuleId, Namespace};
 use crate::reader::Form;
 
 impl Expander<'_> {
-    pub(super) fn note_global(&mut self, binding: BindingId, binder: &Form) {
+    pub(super) fn note_origin(&mut self, binding: BindingId, binder: &Form) {
         BinderIntroductions::new(
             self.tables.scopes.introductions(),
             &mut self.tables.bindings,
         )
         .note(binding, binder);
-        if matches!(self.kind(binding), BindingKind::Macro(_)) {
-            self.tables.global_macros.push((binding, binder.clone()));
-        }
     }
 
     pub(super) fn record_answering_macros(&mut self, module: ModuleId) {

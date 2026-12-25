@@ -6,7 +6,6 @@ use super::check_order::CheckOrder;
 use super::conditionally_checked::ConditionallyChecked;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
-use super::fields::WrittenFieldBounds;
 use super::prelude_maps::PreludeMaps;
 use super::reached_traits::ReachedTraits;
 use super::traits::TraitReach;
@@ -32,7 +31,6 @@ pub struct ProgramReach {
     unreached: Rc<FxHashSet<BindingId>>,
     traits: ReachedTraits,
     written: WrittenBodies,
-    field_bounds: FxHashSet<Rc<str>>,
     maps: PreludeMaps,
 }
 
@@ -47,10 +45,6 @@ impl ProgramReach {
 
     pub fn written_bodies(&self) -> &WrittenBodies {
         &self.written
-    }
-
-    pub fn field_bounds(&self) -> &FxHashSet<Rc<str>> {
-        &self.field_bounds
     }
 
     pub fn maps(&self) -> PreludeMaps {
@@ -76,7 +70,6 @@ impl<'p> DefinitionGraph<'p> {
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         let maps = PreludeMaps::of(program);
         let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
-        let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
         let mut definitions = Vec::with_capacity(Self::item_count(program));
         definitions.extend(
             Self::definitions_in(program)
@@ -100,7 +93,6 @@ impl<'p> DefinitionGraph<'p> {
                 unreached: Rc::new(unreached),
                 traits: reached_traits,
                 written,
-                field_bounds,
                 maps,
             },
         }

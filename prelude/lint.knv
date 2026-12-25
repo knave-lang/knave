@@ -5,7 +5,6 @@
           same-binding? string string-strip-prefix string?
           symbol-name symbol? value-eq warn)
 
-(use prelude/internal/code introducing-macro)
 (use prelude/internal/links link-names)
 (use prelude/internal/test-definition note-function)
 
@@ -559,7 +558,7 @@
 (def reported?
   (fn (table entry chosen?)
     (if (chosen? table entry)
-      (written-name? (entry-form entry))
+      (bool-not (ignored? (entry-form entry)))
       false)))
 
 (def unread-binder?
@@ -918,7 +917,7 @@
                                 (members-of (rest entry)))
                        linked)
         false
-        (written-name? (first entry))))))
+        (bool-not (ignored? (first entry)))))))
 
 (def members-of
   (fn (parts)
@@ -952,14 +951,14 @@
 
 (def warn-unused-use
   (fn (entry names)
-    (if (written-name? (first entry))
+    (if (holds-marker? entry (quote rebuilt))
+      (warn-each-unused-name entry names)
       (warn-unused-import
         entry "nothing this `use` brings in is used"
         (first entry)
         "remove the `use`"
         (quote (:code unused-import
-                      :label "nothing this brings in is used")))
-      (warn-each-unused-name entry names))))
+                      :label "nothing this brings in is used"))))))
 
 (def warn-each-unused-name
   (fn (entry names)
@@ -985,9 +984,3 @@
     (if (holds-marker? entry (quote macro-call))
       (warn message culprit description)
       (warn message culprit help description))))
-
-(def written-name?
-  (fn (form)
-    (if (ignored? form)
-      false
-      (empty? (introducing-macro form)))))

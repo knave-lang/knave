@@ -241,10 +241,10 @@ mod tests {
             let total = Self::add(&mut arena, BindingKind::Local);
             let other_total = Self::add(&mut arena, BindingKind::Local);
             let point = Self::add(&mut arena, BindingKind::Struct(ModuleId::new(0)));
-            let mut symbols = BindingSymbols::new(source.supply());
+            let mut symbols = BindingSymbols::new(&arena, source.supply());
             let made = [total, total, other_total, point]
                 .iter()
-                .map(|binding| symbols.symbol(*binding, &arena))
+                .map(|binding| symbols.symbol(*binding))
                 .collect();
             let names = symbols.into_names();
             Self {

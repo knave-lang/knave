@@ -73,9 +73,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             self.visit(expr, TemporaryScope::Binding);
         } else {
             let loans = self.statements.loans(expr, &layout);
-            if !loans.is_empty() {
-                self.escaping(|search| loans.into_iter().for_each(|loan| search.take(loan)));
-            }
+            self.escaping(|search| loans.into_iter().for_each(|loan| search.take(loan)));
         }
         match PassedCall::of(expr) {
             Some(PassedCall { callee, arguments }) => {

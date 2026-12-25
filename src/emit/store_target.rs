@@ -5,6 +5,7 @@ use crate::types::{Type, TypedExpr};
 #[derive(Clone, Copy)]
 pub enum StoreTarget<'e> {
     Local(BindingId, &'e Type),
+    Through(BindingId),
     Elsewhere,
 }
 
@@ -14,7 +15,7 @@ impl StoreTarget<'_> {
             Self::Local(local, ty) => {
                 rules.locals().is_used_after(local, code) || rules.held_borrows().drop_may_read(ty)
             }
-            Self::Elsewhere => true,
+            Self::Through(_) | Self::Elsewhere => true,
         }
     }
 }

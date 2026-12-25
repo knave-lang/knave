@@ -1,5 +1,7 @@
 use super::borrow_flows::BorrowFlows;
 use super::carried_locals::CarriedLocals;
+use super::closure_search::ClosureSearch;
+use super::held_locals::HeldLocals;
 use super::kept_stores::KeptStores;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
@@ -74,12 +76,21 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
     }
 
     fn places_from(&self, starts: Vec<(BindingId, CarriedType)>) -> ReachedPlaces {
-        let locals = CarriedLocals::from((self.rules, self.form), &self.flows, starts);
+        let starts = HeldLocals::default().with(starts);
+        let closures = ClosureSearch::new(self.rules);
+        let locals = CarriedLocals::from(closures.functions(), &self.flows, starts);
         let tail = self.block.tail();
         ReachedPlaces {
             value: tail.map_or(CarriedType::Free, |tail| locals.of(tail)),
-            stores: locals.into_stores(),
+            stores: locals.into_stores().kept_after(self.rules, self.form),
         }
+    }
+
+    pub fn lends_to_the_value(&self, local: BindingId) -> bool {
+        let lending = HeldLocals::lending(local);
+        let closures = ClosureSearch::new(self.rules);
+        let locals = CarriedLocals::from(closures.functions(), &self.flows, lending);
+        (self.block.tail()).is_some_and(|tail| !locals.of(tail).is_free())
     }
 
     pub fn is_private(&self, local: BindingId) -> bool {

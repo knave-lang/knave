@@ -1,52 +1,36 @@
-use rustc_hash::FxHashMap;
-
 use super::borrow_flows::{BorrowFlows, BoundValue};
-use super::call_stores::CallStores;
 use super::carried_step::CarriedStep;
-use super::kept_stores::KeptStores;
-use super::owner_rules::OwnerRules;
+use super::followed_call::FollowedCall;
+use super::function_flows::FunctionFlows;
+use super::held_locals::HeldLocals;
+use super::passed_borrow::PassedBorrow;
 use super::pattern_reach::PatternReach;
 use super::store_target::StoreTarget;
-use crate::core::BindingId;
+use super::store_targets::StoreTargets;
 use crate::ownership::CarriedType;
 use crate::types::owners::MentionedLocals;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{
+    PassedCall, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+};
 
-pub struct CarriedLocals<'b, 'p> {
-    rules: &'b OwnerRules<'p>,
-    form: &'b TypedExpr,
-    flows: &'b BorrowFlows<'b>,
-    held: HeldCarriage,
+pub struct CarriedLocals<'b, 'e, 'p> {
+    functions: FunctionFlows<'b, 'p>,
+    flows: &'b BorrowFlows<'e>,
+    held: HeldLocals,
+    stores: StoreTargets,
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
-struct HeldCarriage {
-    by_local: FxHashMap<BindingId, CarriedType>,
-    stores: KeptStores,
-}
-
-impl HeldCarriage {
-    fn add(&mut self, local: BindingId, carried: CarriedType) {
-        let known = self.by_local.remove(&local).unwrap_or(CarriedType::Free);
-        self.by_local.insert(local, known.merged(carried));
-    }
-}
-
-impl<'b, 'p> CarriedLocals<'b, 'p> {
+impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
     pub fn from(
-        (rules, form): (&'b OwnerRules<'p>, &'b TypedExpr),
-        flows: &'b BorrowFlows<'b>,
-        starts: Vec<(BindingId, CarriedType)>,
+        functions: FunctionFlows<'b, 'p>,
+        flows: &'b BorrowFlows<'e>,
+        starts: HeldLocals,
     ) -> Self {
-        let mut held = HeldCarriage::default();
-        for (local, carried) in starts {
-            held.add(local, carried);
-        }
         let mut locals = Self {
-            rules,
-            form,
+            functions,
             flows,
-            held,
+            held: starts,
+            stores: StoreTargets::default(),
         };
         locals.settle();
         locals
@@ -54,25 +38,59 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
 
     fn settle(&mut self) {
         loop {
-            let before = self.held.clone();
+            let before = (self.held.clone(), self.stores.clone());
             self.follow_bindings();
             self.follow_stores();
-            if self.held == before {
+            if self.held == before.0 && self.stores == before.1 {
                 return;
             }
         }
     }
 
-    pub fn into_stores(self) -> KeptStores {
-        self.held.stores
+    pub fn into_stores(self) -> StoreTargets {
+        self.stores
+    }
+
+    pub fn returned_by(&self, lambda: &TypedLambda) -> CarriedType {
+        let tail = (lambda.body.tail()).map_or(CarriedType::Free, |tail| self.of(tail));
+        (self.flows.early_returns.iter())
+            .map(|tried| self.error_of(tried))
+            .fold(tail, CarriedType::merged)
+    }
+
+    fn error_of(&self, tried: &TypedExpr) -> CarriedType {
+        let enums = self
+            .functions
+            .rules()
+            .program()
+            .declarations
+            .types()
+            .enums();
+        let may_carry = (enums.result_error(&tried.ty))
+            .is_some_and(|error| self.functions.rules().held_borrows().may_hold(error));
+        if may_carry && !self.of(tried).is_free() {
+            CarriedType::Whole
+        } else {
+            CarriedType::Free
+        }
+    }
+
+    pub fn written_to(&self, parameters: &[TypedBinder]) -> Vec<CarriedType> {
+        let held = self.functions.rules().held_borrows();
+        (parameters.iter())
+            .map(|parameter| match &parameter.ty {
+                ty if held.may_write_through(ty) => self.held.of(parameter.binding),
+                _ => CarriedType::Free,
+            })
+            .collect()
     }
 
     pub fn of(&self, expr: &TypedExpr) -> CarriedType {
-        if !self.rules.held_borrows().may_hold(&expr.ty) {
+        if !self.functions.rules().held_borrows().may_hold(&expr.ty) {
             return CarriedType::Free;
         }
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.of_local(*local),
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.held.of(*local),
             TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => CarriedType::Free,
             TypedExprKind::Fn(_) => self.captured_by(expr),
             TypedExprKind::Control(control) => {
@@ -87,30 +105,31 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
         }
     }
 
-    fn of_local(&self, local: BindingId) -> CarriedType {
-        let carried = self.held.by_local.get(&local);
-        carried.cloned().unwrap_or(CarriedType::Free)
-    }
-
     fn captured_by(&self, closure: &TypedExpr) -> CarriedType {
         let mut captured = MentionedLocals::of(closure).into_iter();
-        if captured.any(|(local, _)| !self.of_local(local).is_free()) {
+        if captured.any(|(local, _)| self.held.are_in(local)) {
             CarriedType::Whole
         } else {
             CarriedType::Free
         }
     }
 
-    fn merged_into<'e>(
+    fn merged_into<'c>(
         &self,
         parent: &TypedExpr,
-        parts: impl Iterator<Item = &'e TypedExpr>,
+        parts: impl Iterator<Item = &'c TypedExpr>,
     ) -> CarriedType {
         parts
             .map(|part| (part, self.of(part)))
-            .filter(|(_, carried)| !carried.is_free())
-            .map(|(part, carried)| CarriedStep::new(self.rules).into_parent(parent, part, carried))
+            .filter(|(part, carried)| !carried.is_free() || self.held.lend(part))
+            .map(|(part, carried)| {
+                CarriedStep::new(self.known()).into_parent(parent, part, carried)
+            })
             .fold(CarriedType::Free, CarriedType::merged)
+    }
+
+    fn known(&self) -> FunctionFlows<'_, 'p> {
+        self.functions.beside(&self.held)
     }
 
     fn follow_bindings(&mut self) {
@@ -118,13 +137,25 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
         for binding in &flows.bindings {
             match binding {
                 BoundValue::Name(binder, value) => self.held.add(binder.binding, self.of(value)),
+                BoundValue::Argument(binder, argument) => {
+                    self.held.add(binder.binding, self.passed(argument));
+                }
                 BoundValue::Pattern(pattern, value) => {
-                    let names = PatternReach::new(self.rules.program());
+                    let names = PatternReach::new(self.functions.rules().program());
                     for (binder, carried) in names.binders(pattern, self.of(value)) {
                         self.held.add(binder.binding, carried);
                     }
                 }
             }
+        }
+    }
+
+    fn passed(&self, argument: &TypedArgument) -> CarriedType {
+        let carried = self.of(&argument.value);
+        if carried.is_free() && !self.held.lend(&argument.value) {
+            carried
+        } else {
+            PassedBorrow::of(argument).around(carried)
         }
     }
 
@@ -136,25 +167,32 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
             };
             for (position, argument) in call.arguments.iter().enumerate() {
                 let carried = self.of(&argument.value);
-                if !carried.is_free() {
-                    (CallStores::new(self.rules)
-                        .targets_of(call, position, carried)
-                        .iter())
-                    .for_each(|target| self.store(*target));
+                if !carried.is_free() || self.held.lend(&argument.value) {
+                    self.store_each(call, position, carried);
                 }
             }
         }
     }
 
+    fn store_each(&mut self, call: PassedCall<'e>, position: usize, carried: CarriedType) {
+        let stores = FollowedCall::new(self.known(), call).stores_of(position, carried);
+        (stores.iter()).for_each(|target| self.store(target));
+    }
+
     fn store(&mut self, target: StoreTarget<'_>) {
-        if let StoreTarget::Local(local, _) = target {
-            self.held.add(local, CarriedType::Whole);
-            if self.flows.locals.contains(&local) {
-                return;
+        let is_kept_inside = match target {
+            StoreTarget::Local(local, _) => {
+                self.held.add(local, CarriedType::Whole);
+                self.flows.locals.contains(&local)
             }
-        }
-        if target.is_kept_after(self.rules, self.form) {
-            self.held.stores.add(target);
+            StoreTarget::Through(reference) => {
+                self.held.add(reference, CarriedType::Whole);
+                self.flows.parameters.contains(&reference)
+            }
+            StoreTarget::Elsewhere => false,
+        };
+        if !is_kept_inside {
+            self.stores.add(target);
         }
     }
 }

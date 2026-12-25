@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_goes_on_from_each_callee_that_keeps_it.knv
+---
+a function7false
+a template with a name7false
+a template in place7false
+an if7false
+a match7false
+block
+a block7false
+a loop7false
+a called closure7false
+block
+a choice within a block7false
+closure
+a closure7false
+a read of an item7false
+a function without a bodysfalse
+7
+a function with a local namesfalse

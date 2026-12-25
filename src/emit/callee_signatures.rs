@@ -4,7 +4,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::plan::EmitPlan;
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 use crate::ownership::{CalledSignature, TraitMethodSignatures};
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
@@ -13,6 +13,7 @@ pub struct CalleeSignatures<'p> {
     plan: &'p EmitPlan<'p>,
     trait_methods: OnceCell<TraitMethodSignatures<'p>>,
     by_definition: RefCell<FxHashMap<BindingId, Option<Rc<CalledSignature<'p>>>>>,
+    by_template: RefCell<FxHashMap<*const RustTemplate, Option<Rc<CalledSignature<'p>>>>>,
 }
 
 impl<'p> CalleeSignatures<'p> {
@@ -22,19 +23,16 @@ impl<'p> CalleeSignatures<'p> {
             plan,
             trait_methods: OnceCell::new(),
             by_definition: RefCell::default(),
+            by_template: RefCell::default(),
         }
     }
 
     pub fn of(&self, callee: &TypedExpr) -> Option<Rc<CalledSignature<'p>>> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.of_definition(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(callee, template),
             _ => None,
         }
-    }
-
-    pub fn is_untied(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.of(callee)
-            .is_some_and(|signature| signature.is_untied(position))
     }
 
     fn of_definition(&self, binding: BindingId) -> Option<Rc<CalledSignature<'p>>> {
@@ -42,6 +40,23 @@ impl<'p> CalleeSignatures<'p> {
         let signature = known
             .entry(binding)
             .or_insert_with(|| self.written_signature(binding).map(Rc::new));
+        signature.clone()
+    }
+
+    fn of_template(
+        &self,
+        callee: &TypedExpr,
+        template: &Rc<RustTemplate>,
+    ) -> Option<Rc<CalledSignature<'p>>> {
+        let mut known = self.by_template.borrow_mut();
+        let signature = (known.entry(Rc::as_ptr(template))).or_insert_with(|| {
+            let inline = self.program.template_borrows.inline();
+            let signature = match inline.written_scheme(template) {
+                Some(scheme) => CalledSignature::of_template(self.program, scheme),
+                None => CalledSignature::of_compiler_template(self.program, callee),
+            };
+            signature.map(Rc::new)
+        });
         signature.clone()
     }
 

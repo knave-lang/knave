@@ -100,12 +100,12 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         if is_emitted_alone || !self.rules.program().type_holds_borrow(&value.ty) {
             return None;
         }
+        let reach = BorrowReach::of(self.rules, value, block);
         let lent = if names.keep_inside(CarriedType::Whole) {
             LentLocals::default()
         } else {
-            LentLocals::of(self.rules, block)
+            LentLocals::of(self.rules, block, &reach)
         };
-        let reach = BorrowReach::of(self.rules, value, block);
         let lifted: Vec<_> = block
             .items
             .iter()

@@ -1,5 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::borrow_reach::BorrowReach;
+use super::closure_search::ClosureSearch;
+use super::followed_call::FollowedCall;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
@@ -14,7 +17,7 @@ pub struct LentLocals {
 }
 
 impl LentLocals {
-    pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock) -> Self {
+    pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock, reach: &BorrowReach<'_, '_>) -> Self {
         let mut search = LentLocalSearch {
             rules,
             values: LentLocalSearch::bound_values(block),
@@ -26,7 +29,9 @@ impl LentLocals {
         if let Some(tail) = block.tail() {
             search.flow(tail);
         }
-        search.found
+        let mut found = search.found;
+        (found.lent).retain(|local| reach.lends_to_the_value(*local));
+        found
     }
 
     pub fn is_empty(&self) -> bool {
@@ -79,8 +84,10 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
     }
 
     fn flow_from_call(&mut self, call: PassedCall<'b>) {
+        let closures = ClosureSearch::new(self.rules);
+        let known = closures.functions();
         for (position, argument) in call.arguments.iter().enumerate() {
-            if !self.rules.signatures().is_untied(call.callee, position) {
+            if !FollowedCall::new(known, call).ends_a_borrow(position) {
                 self.take(Loan::of_argument(argument));
             }
         }
@@ -123,7 +130,7 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
 
 #[cfg(test)]
 mod tests {
-    use super::LentLocals;
+    use super::{BorrowReach, LentLocals};
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedControl, TypedExprKind};
@@ -166,6 +173,16 @@ mod tests {
               (local t (do (local page (make-page name)) (some (ref page)))) t)
             (defn structure (name)
               (local t (do (local page (make-page name)) (->shelf :page (ref page)))) t)
+            (type apply-it (where (a b) (fn (a (fn (a) b)) b)))
+            (defn apply-it (value change) (change value))
+            (defn read-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it (ref page) (fn (p) (println (:title p)) \"none\")))) t)
+            (defn returned-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it (ref page) (fn (p) (title-of p))))) t)
+            (defn captured-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it 1 (fn (n) (println n (:title page)) \"none\")))) t)
+            (defn part (name)
+              (local t (do (local page (make-page name)) (second (pair (ref page) \"none\")))) t)
             (type tried (fn ((ref str)) (result int io-error)))
             (defn tried (name)
               (local t (do (local page (make-page name)) (try (checked (title-of (ref page))))))
@@ -190,7 +207,9 @@ mod tests {
             let program = self.program.program();
             let plan = self.program.plan();
             let rules = OwnerRules::new(program, &plan, self.program.last_let_value(function));
-            let mut names: Vec<_> = LentLocals::of(&rules, block)
+            let value = self.program.last_let_value(function);
+            let reach = BorrowReach::of(&rules, value, block);
+            let mut names: Vec<_> = LentLocals::of(&rules, block, &reach)
                 .lent
                 .into_iter()
                 .map(|binding| program.bindings.get(binding).name())
@@ -253,6 +272,19 @@ mod tests {
     #[test]
     fn a_tried_call_lends_its_local() {
         assert_eq!(LentFixture::new().lent("tried"), ["page"]);
+    }
+
+    #[test]
+    fn a_local_that_only_a_closure_or_another_part_borrows_is_not_lent() {
+        let fixture = LentFixture::new();
+        for function in ["read-by-a-closure", "captured-by-a-closure", "part"] {
+            assert!(fixture.lent(function).is_empty(), "{function}");
+        }
+    }
+
+    #[test]
+    fn a_closure_that_returns_its_borrow_lends_the_local() {
+        assert_eq!(LentFixture::new().lent("returned-by-a-closure"), ["page"]);
     }
 
     #[test]

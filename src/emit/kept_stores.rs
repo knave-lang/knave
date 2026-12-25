@@ -15,7 +15,7 @@ impl KeptStores {
             StoreTarget::Local(local, _) => {
                 self.locals.insert(local);
             }
-            StoreTarget::Elsewhere => self.reach_elsewhere = true,
+            StoreTarget::Through(_) | StoreTarget::Elsewhere => self.reach_elsewhere = true,
         }
     }
 

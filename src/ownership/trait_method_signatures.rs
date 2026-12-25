@@ -70,6 +70,7 @@ impl<'p> TraitMethodSignatures<'p> {
 mod tests {
     use super::TraitMethodSignatures;
     use crate::core::BindingId;
+    use crate::ownership::FollowedArgument;
     use crate::ownership::OwnershipChecker;
     use crate::types::{DefinitionTable, TypedProgramFixture};
 
@@ -106,7 +107,7 @@ mod tests {
                 .of(called)
                 .expect("the method has a signature");
             (0..3)
-                .filter(|position| signature.is_untied(*position))
+                .filter(|position| FollowedArgument::whole(&signature, *position).is_untied())
                 .collect()
         }
     }

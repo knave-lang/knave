@@ -1,5 +1,6 @@
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::carried_step::CarriedStep;
+use super::closure_search::ClosureSearch;
 use super::own_statement::OwnStatement;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
@@ -80,7 +81,8 @@ impl StepSearch<'_, '_> {
     }
 
     fn passed_on(self, carried: CarriedType) -> ReachedPlaces {
-        let step = CarriedStep::new(self.rules);
+        let closures = ClosureSearch::new(self.rules);
+        let step = CarriedStep::new(closures.functions());
         ReachedPlaces::of_value(step.into_parent(self.form, self.item, carried))
     }
 

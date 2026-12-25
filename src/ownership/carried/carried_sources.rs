@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::carried_type::CarriedType;
 use crate::types::{GenericId, Lifetime, Type};
 
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct CarriedSources {
     pub lifetimes: FxHashSet<Lifetime>,
     pub generics: FxHashMap<GenericId, CarriedType>,
@@ -18,10 +18,6 @@ impl CarriedSources {
         self.lifetimes.contains(&lifetime)
     }
 
-    pub fn have_no_name(&self) -> bool {
-        !self.generics.is_empty() || self.carries(Lifetime::Elided)
-    }
-
     pub fn generic(&self, generic: GenericId) -> CarriedType {
         self.generics
             .get(&generic)
@@ -34,6 +30,11 @@ impl CarriedSources {
             let known = self.generic(generic);
             self.generics.insert(generic, known.merged(carried.clone()));
         }
+    }
+
+    pub fn absorb(&mut self, other: Self) {
+        self.lifetimes.extend(other.lifetimes);
+        (other.generics.iter()).for_each(|(generic, carried)| self.add_generic(*generic, carried));
     }
 
     pub fn add_mentioned(&mut self, declared: &Type) {

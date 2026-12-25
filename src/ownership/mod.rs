@@ -270,7 +270,10 @@ use written_modes::WrittenModes;
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
 };
-pub use carried::{CalledSignature, CarriedDefinition, CarriedType};
+pub use carried::{
+    CalledSignature, CarriedDefinition, CarriedType, FollowedArgument, FunctionFlow,
+    PassedFunctions, UnknownFunctions,
+};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;

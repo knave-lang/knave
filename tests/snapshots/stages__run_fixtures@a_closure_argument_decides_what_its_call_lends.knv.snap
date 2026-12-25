@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_closure_argument_decides_what_its_call_lends.knv
+---
+7
+map-somestrue
+part of map-somestrue
+7
+map-okstrue
+7
+then-somestrue
+7
+apply-itstrue
+7
+early returnstrue
+inner storestrue
+returned7false
+returned by apply-it7false
+returned early7false
+storedsfalse1
+stored by apply-itsfalse1

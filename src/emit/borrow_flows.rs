@@ -11,10 +11,13 @@ pub struct BorrowFlows<'e> {
     pub bindings: Vec<BoundValue<'e>>,
     pub calls: Vec<&'e TypedExpr>,
     pub locals: FxHashSet<BindingId>,
+    pub parameters: FxHashSet<BindingId>,
+    pub early_returns: Vec<&'e TypedExpr>,
 }
 
 pub enum BoundValue<'e> {
     Name(&'e TypedBinder, &'e TypedExpr),
+    Argument(&'e TypedBinder, &'e TypedArgument),
     Pattern(&'e TypedPattern, &'e TypedExpr),
 }
 
@@ -23,6 +26,14 @@ impl<'e> BorrowFlows<'e> {
         let mut search = FlowSearch::default();
         search.block(block);
         search.found
+    }
+
+    pub fn within_closure(lambda: &'e TypedLambda) -> Self {
+        let parameters = lambda.params.iter().map(|parameter| parameter.binding);
+        Self {
+            parameters: parameters.collect(),
+            ..Self::within_called(lambda)
+        }
     }
 
     pub fn within_called(lambda: &'e TypedLambda) -> Self {
@@ -62,7 +73,11 @@ impl<'e> FlowSearch<'e> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matching(matched),
-            TypedExprKind::Fn(lambda) => self.body(lambda),
+            TypedExprKind::Fn(lambda) => self.inner_function(lambda),
+            TypedExprKind::Try { value, .. } => {
+                self.found.early_returns.push(value);
+                self.expr(value);
+            }
             TypedExprKind::Call(callee, arguments)
                 if let Some(lambda) = TypedLambda::inlinable_literal(callee) =>
             {
@@ -75,6 +90,12 @@ impl<'e> FlowSearch<'e> {
                 (expr.children().into_iter()).for_each(|child| self.expr(child));
             }
         }
+    }
+
+    fn inner_function(&mut self, lambda: &'e TypedLambda) {
+        let returns = self.found.early_returns.len();
+        self.body(lambda);
+        self.found.early_returns.truncate(returns);
     }
 
     fn body(&mut self, lambda: &'e TypedLambda) {
@@ -96,7 +117,8 @@ impl<'e> FlowSearch<'e> {
 
     fn bind_parameters(&mut self, parameters: &'e [TypedBinder], arguments: &'e [TypedArgument]) {
         for (parameter, argument) in parameters.iter().zip(arguments) {
-            self.bind(parameter, &argument.value);
+            self.found.locals.insert(parameter.binding);
+            (self.found.bindings).push(BoundValue::Argument(parameter, argument));
             self.expr(&argument.value);
         }
     }

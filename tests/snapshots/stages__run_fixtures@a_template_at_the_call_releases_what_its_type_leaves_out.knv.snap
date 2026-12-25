@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_template_at_the_call_releases_what_its_type_leaves_out.knv
+---
+loop startstrue
+sure matchs1true
+called closurestrue
+rulestrue
+vector literalstrue
+vector itemstrue
+map itemstrue
+tied template7false
+tied rule7false
+tied vector literal7false
+tied vector item7false

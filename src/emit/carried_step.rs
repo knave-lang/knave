@@ -1,20 +1,21 @@
 use super::carried_fields::CarriedFields;
-use super::owner_rules::OwnerRules;
+use super::followed_call::FollowedCall;
+use super::function_flows::FunctionFlows;
 use super::path_step::PathStep;
 use crate::core::FieldLabel;
 use crate::ownership::CarriedType;
 use crate::types::{
-    Borrow, LentPlaces, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
+    LentPlaces, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
 pub struct CarriedStep<'r, 'p> {
-    rules: &'r OwnerRules<'p>,
+    known: FunctionFlows<'r, 'p>,
 }
 
 impl<'r, 'p> CarriedStep<'r, 'p> {
-    pub fn new(rules: &'r OwnerRules<'p>) -> Self {
-        Self { rules }
+    pub fn new(known: FunctionFlows<'r, 'p>) -> Self {
+        Self { known }
     }
 
     pub fn into_parent(
@@ -43,7 +44,7 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
     }
 
     fn held_by(self, ty: &Type, carried: CarriedType) -> CarriedType {
-        if self.rules.held_borrows().may_hold(ty) {
+        if self.known.rules().held_borrows().may_hold(ty) {
             carried
         } else {
             CarriedType::Free
@@ -51,7 +52,7 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
     }
 
     fn fields(self) -> CarriedFields<'p> {
-        CarriedFields::new(self.rules.program())
+        CarriedFields::new(self.known.rules().program())
     }
 
     fn read(
@@ -60,12 +61,15 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         read_type: &Type,
         carried: CarriedType,
     ) -> Option<CarriedType> {
-        let lends_the_field =
-            LentPlaces::new(self.rules.program()).lends_field(&owner.ty, &label.name, read_type);
+        let lends_the_field = LentPlaces::new(self.known.rules().program()).lends_field(
+            &owner.ty,
+            &label.name,
+            read_type,
+        );
         let lends_the_whole_owner = lends_the_field
             && (carried.is_free()
                 || owner.ty.is_reference()
-                || self.rules.held_borrows().drop_may_read(&owner.ty));
+                || self.known.rules().held_borrows().drop_may_read(&owner.ty));
         let field = self.fields().read(owner, label, carried)?;
         Some(if lends_the_whole_owner {
             field.borrowed()
@@ -84,15 +88,6 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
             return Some(carried);
         }
         let (call, position) = PathStep::first_of(&[parent, child]).passed_argument()?;
-        let signature = self.rules.signatures().of(call.callee)?;
-        let passed = Self::passed(call.arguments[position].borrow, carried);
-        Some(signature.result_of(position, &passed))
-    }
-
-    pub fn passed(borrow: Borrow, carried: CarriedType) -> CarriedType {
-        match borrow {
-            Borrow::Shared | Borrow::Mutable => carried.borrowed(),
-            _ => carried,
-        }
+        Some(FollowedCall::new(self.known, call).result_of(position, carried))
     }
 }

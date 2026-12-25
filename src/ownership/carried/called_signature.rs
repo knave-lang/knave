@@ -1,22 +1,24 @@
+use std::borrow::Cow;
+
 use super::carried_reach::CarriedReach;
 use super::carried_sources::CarriedSources;
 use super::carried_type::CarriedType;
+use super::compiler_signature::CompilerSignature;
 use super::declared_sources::DeclaredSources;
 use super::hidden_lifetimes::HiddenLifetimes;
+use super::signature_shape::SignatureShape;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::owners::HeldBorrows;
-use crate::types::{GenericParam, Lifetime, Pipelines, Type, TypedDefinition, TypedProgram};
+use crate::types::{Lifetime, Pipelines, Scheme, Type, TypedDefinition, TypedExpr, TypedProgram};
 
 pub struct CalledSignature<'p> {
-    program: &'p TypedProgram,
-    parameters: &'p [Type],
-    result: &'p Type,
-    links: Vec<Vec<Type>>,
+    shape: SignatureShape<'p>,
     callee: CalleeKind,
 }
 
 enum CalleeKind {
     Template,
+    Compiler,
     Function(SignatureTies),
 }
 
@@ -30,8 +32,25 @@ impl<'p> CalledSignature<'p> {
                 let ties = SignatureTies::of(program, definition, lambda);
                 Self::of_function(program, definition, ties)
             }
-            None => Self::of_callee(program, definition, CalleeKind::Template),
+            None => Self::of_template(program, &definition.scheme),
         }
+    }
+
+    pub fn of_template(program: &'p TypedProgram, scheme: &'p Scheme) -> Option<Self> {
+        Self::of_callee(program, scheme, CalleeKind::Template)
+    }
+
+    pub fn of_compiler_template(program: &'p TypedProgram, callee: &TypedExpr) -> Option<Self> {
+        let CompilerSignature { parameters, result } = CompilerSignature::of(callee)?;
+        Some(Self {
+            shape: SignatureShape {
+                program,
+                parameters: Cow::Owned(parameters),
+                result: Cow::Owned(result),
+                links: Vec::new(),
+            },
+            callee: CalleeKind::Compiler,
+        })
     }
 
     pub fn of_function(
@@ -39,106 +58,54 @@ impl<'p> CalledSignature<'p> {
         definition: &'p TypedDefinition,
         ties: SignatureTies,
     ) -> Option<Self> {
-        Self::of_callee(program, definition, CalleeKind::Function(ties))
+        Self::of_callee(program, &definition.scheme, CalleeKind::Function(ties))
     }
 
     fn of_callee(
         program: &'p TypedProgram,
-        definition: &'p TypedDefinition,
+        scheme: &'p Scheme,
         callee: CalleeKind,
     ) -> Option<Self> {
-        let scheme = &definition.scheme;
-        let Type::Function(_, parameters, result) = &scheme.body else {
-            return None;
-        };
-        let bounds = scheme.params.iter().flat_map(Self::bound_links);
-        let functions = parameters.iter().flat_map(Self::function_links);
-        Some(Self {
-            program,
-            parameters,
-            result,
-            links: bounds.chain(functions).collect(),
-            callee,
-        })
+        let shape = SignatureShape::of(program, scheme)?;
+        Some(Self { shape, callee })
     }
 
-    fn bound_links(parameter: &GenericParam) -> impl Iterator<Item = Vec<Type>> + '_ {
-        (parameter.bounds.iter())
-            .filter_map(|bound| bound.argument.clone())
-            .map(|argument| vec![Type::Generic(parameter.id), argument])
+    pub(super) fn shape(&self) -> &SignatureShape<'p> {
+        &self.shape
     }
 
-    fn function_links(ty: &Type) -> Vec<Vec<Type>> {
-        match ty {
-            Type::Function(..) => vec![vec![ty.clone()]],
-            _ => (ty.parts().into_iter())
-                .flat_map(Self::function_links)
-                .collect(),
+    pub(super) fn result_from(&self, position: usize, sources: &CarriedSources) -> CarriedType {
+        if sources.is_empty() || self.only_reads(position) {
+            return CarriedType::Free;
         }
-    }
-
-    pub fn is_untied(&self, position: usize) -> bool {
-        self.result_of(position, &CarriedType::Whole).is_free()
-            && (0..self.parameters.len())
-                .filter(|other| *other != position)
-                .all(|other| !self.may_store(position, &CarriedType::Whole, other))
-    }
-
-    pub fn result_of(&self, position: usize, carried: &CarriedType) -> CarriedType {
-        let sources = self.sources_of(position, carried);
-        if sources.is_empty() {
-            CarriedType::Free
-        } else if self.captures_every_argument() {
-            CarriedType::Whole
-        } else if self.may_name_in_the_result(position)
-            && self.may_lend_an_unnamed_lifetime(&sources)
-        {
-            CarriedReach::with_unnamed_lifetimes(self.program, sources).carried_by(self.result)
+        if self.captures_every_argument() {
+            return CarriedType::Whole;
+        }
+        let names_the_argument = self.may_name_in_the_result(position);
+        let reach = if names_the_argument && self.may_lend_an_unnamed_lifetime(sources) {
+            CarriedReach::with_unnamed_lifetimes(self.shape.program, sources.clone())
         } else {
-            CarriedReach::without_unnamed_lifetimes(self.program, sources).carried_by(self.result)
-        }
+            CarriedReach::without_unnamed_lifetimes(self.shape.program, sources.clone())
+        };
+        reach.carried_by(&self.shape.result)
     }
 
-    fn sources_of(&self, position: usize, carried: &CarriedType) -> CarriedSources {
-        let mut sources = DeclaredSources::of(self.program, &self.parameters[position], carried);
-        for _ in &self.links {
-            self.follow_links(&mut sources);
-        }
-        sources
-    }
-
-    fn follow_links(&self, sources: &mut CarriedSources) {
-        for link in &self.links {
-            if link.iter().any(|linked| sources.are_mentioned_by(linked)) {
-                link.iter().for_each(|linked| sources.add_mentioned(linked));
-                if link
-                    .iter()
-                    .any(|linked| self.returns_an_unnamed_lifetime(linked))
-                {
-                    sources.lifetimes.insert(Lifetime::Elided);
-                }
-            }
-        }
-    }
-
-    fn returns_an_unnamed_lifetime(&self, ty: &Type) -> bool {
-        match ty {
-            Type::Function(_, _, result) => HiddenLifetimes::new(self.program).are_in(result),
-            _ => false,
-        }
+    fn only_reads(&self, position: usize) -> bool {
+        matches!(self.callee, CalleeKind::Compiler) && position != 0
     }
 
     fn captures_every_argument(&self) -> bool {
-        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
-        matches!(self.callee, CalleeKind::Function(_)) && pipelines.may_hold_a_closure(self.result)
+        let pipelines = Pipelines::new(self.shape.program.declarations.types().rust_types());
+        matches!(self.callee, CalleeKind::Function(_))
+            && pipelines.may_hold_a_closure(&self.shape.result)
     }
 
     fn may_lend_an_unnamed_lifetime(&self, sources: &CarriedSources) -> bool {
         let holds_a_lifetime = |parameter: &Type| {
-            let held = DeclaredSources::of(self.program, parameter, &CarriedType::Whole);
+            let held = DeclaredSources::of(self.shape.program, parameter, &CarriedType::Whole);
             !held.lifetimes.is_empty()
         };
-        !sources.lifetimes.is_empty() || !self.parameters.iter().any(holds_a_lifetime)
+        !sources.lifetimes.is_empty() || !self.shape.parameters.iter().any(holds_a_lifetime)
     }
 
     fn may_name_in_the_result(&self, position: usize) -> bool {
@@ -148,26 +115,24 @@ impl<'p> CalledSignature<'p> {
         }
     }
 
-    pub fn may_store(&self, position: usize, carried: &CarriedType, other: usize) -> bool {
-        let sources = self.sources_of(position, carried);
-        let place = &self.parameters[other];
-        sources.are_mentioned_by(place)
-            || match &self.callee {
-                CalleeKind::Template => {
-                    !sources.is_empty() && self.may_store_an_unnamed_borrow(place)
-                }
-                CalleeKind::Function(SignatureTies::Named(sharing)) => {
-                    sources.carries(Lifetime::Elided)
-                        && sharing.contains(&position)
-                        && sharing.contains(&other)
-                }
-                CalleeKind::Function(SignatureTies::Elided) => false,
+    pub(super) fn stores(&self, position: usize, sources: &CarriedSources, other: usize) -> bool {
+        let place = &self.shape.parameters[other];
+        match &self.callee {
+            CalleeKind::Compiler => false,
+            CalleeKind::Template => {
+                sources.are_mentioned_by(place)
+                    || (!sources.is_empty() && self.may_store_an_unnamed_borrow(place))
             }
+            CalleeKind::Function(ties) => {
+                sources.are_mentioned_by(place)
+                    || (sources.carries(Lifetime::Elided) && ties.share([position, other]))
+            }
+        }
     }
 
     fn may_store_an_unnamed_borrow(&self, parameter: &Type) -> bool {
-        let held = HeldBorrows::new(self.program);
-        let hidden = HiddenLifetimes::new(self.program);
+        let held = HeldBorrows::new(self.shape.program);
+        let hidden = HiddenLifetimes::new(self.shape.program);
         match parameter {
             Type::Ref(_, place) if hidden.are_in(place) => held.may_change_inside(place),
             Type::Mut(_, place) if hidden.are_in(place) => true,
@@ -180,6 +145,7 @@ impl<'p> CalledSignature<'p> {
 mod tests {
     use super::{CalledSignature, CarriedType};
     use crate::ownership::OwnershipChecker;
+    use crate::ownership::carried::{FollowedArgument, UnknownFunctions};
     use crate::types::{TypedDefinition, TypedProgramFixture};
 
     struct SignatureFixture {
@@ -215,17 +181,17 @@ mod tests {
                 fixture.definition("called"),
             )
             .expect("the definition is a function");
-            (0..signature.parameters.len())
-                .filter(|position| signature.is_untied(*position))
+            (0..signature.shape().parameters.len())
+                .filter(|position| FollowedArgument::whole(&signature, *position).is_untied())
                 .collect()
         }
 
         fn result_of(source: &str, carried: &CarriedType) -> CarriedType {
             let fixture = Self::new(source);
             let definition = fixture.definition("called");
-            CalledSignature::of_definition(fixture.typed.program(), definition)
-                .expect("the definition is a function")
-                .result_of(0, carried)
+            let signature = CalledSignature::of_definition(fixture.typed.program(), definition)
+                .expect("the definition is a function");
+            FollowedArgument::new(&signature, (0, carried), &UnknownFunctions).result()
         }
 
         fn carried_by_template(written_type: &str, carried: &CarriedType) -> CarriedType {
@@ -430,9 +396,10 @@ mod tests {
              (def called (rust \"{0}\" (fn (label) label)))",
         );
         let result_of = |name: &str, carried: &CarriedType| {
-            CalledSignature::of_definition(fixture.typed.program(), fixture.definition(name))
-                .expect("the definition is a function")
-                .result_of(0, carried)
+            let signature =
+                CalledSignature::of_definition(fixture.typed.program(), fixture.definition(name))
+                    .expect("the definition is a function");
+            FollowedArgument::new(&signature, (0, carried), &UnknownFunctions).result()
         };
         let made = result_of("made", &CarriedType::Free.borrowed());
         assert!(!made.is_free());
@@ -468,7 +435,8 @@ mod tests {
         let signature =
             CalledSignature::of_definition(fixture.typed.program(), fixture.definition("called"))
                 .expect("the definition is a function");
-        assert!(!signature.may_store(1, &CarriedType::Whole, 0));
+        let text = FollowedArgument::whole(&signature, 1);
+        assert!(!text.may_be_stored_in(0));
     }
 
     #[test]

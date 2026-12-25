@@ -1,0 +1,85 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type pick
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn pick (g text)
+  (println "pick" (held g))
+  text)
+
+(type name-it
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn name-it (g text) text)
+
+(type either
+  (where ('a)
+    (fn ((ref 'a guard) (ref 'a guard))
+      (ref 'a guard))))
+
+(defn either (one two)
+  (if (> (held one) (held two)) one two))
+
+(type later
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b guard))
+      (ref 'b guard))))
+
+(defn later (one two) two)
+
+(defn two-untied (c yes)
+  (loop (x ((if yes pick name-it)
+            (peek (lock-it c))
+            "s"))
+    (println "two untied" x (free? c))))
+
+(defn two-untied-by-a-match (c n)
+  (loop (x ((match n (1 pick) (_ name-it))
+            (peek (lock-it c))
+            "s"))
+    (println "two untied by a match" x (free? c))))
+
+(defn a-block (c)
+  (loop (x ((do (println "do") pick)
+            (peek (lock-it c))
+            "s"))
+    (println "block" x (free? c))))
+
+(defn one-tied-beside-one-untied (c yes)
+  (let (other (new-cell))
+    (let (guard-of-other (lock-it other))
+      (loop ((x (ref guard)) ((if yes either later)
+                              (peek (lock-it c))
+                              (ref guard-of-other)))
+        (println "one tied beside one untied" (held x) (free? c))))))
+
+(defn main ()
+  (two-untied (new-cell) true)
+  (two-untied-by-a-match (new-cell) 2)
+  (a-block (new-cell))
+  (one-tied-beside-one-untied (new-cell) true))

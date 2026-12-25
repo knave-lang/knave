@@ -54,6 +54,7 @@ impl<'p> PatternReach<'p> {
 mod tests {
     use super::PatternReach;
     use crate::emit::carried_step::CarriedStep;
+    use crate::emit::closure_search::ClosureSearch;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::ownership::CarriedType;
@@ -114,8 +115,9 @@ mod tests {
             let path = fixture.path_to(&matched.value);
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, local);
+            let closures = ClosureSearch::new(&rules);
             let carried = (path.windows(2).rev()).fold(CarriedType::Whole, |carried, step| {
-                CarriedStep::new(&rules).into_parent(step[0], step[1], carried)
+                CarriedStep::new(closures.functions()).into_parent(step[0], step[1], carried)
             });
             PatternReach::new(program.program())
                 .binders(&matched.arms[0].pattern, carried)
@@ -239,8 +241,10 @@ mod tests {
     }
 
     #[test]
-    fn a_callee_that_links_its_parameters_reaches_every_name() {
-        let value = "(linked (peek (make-text)) (fn (t) 1) 2)";
-        assert_eq!(PatternFixture::reached("(pair g k)", value), ["g", "k"]);
+    fn a_callee_reaches_the_names_that_its_function_argument_links() {
+        let returning = "(linked (peek (make-text)) (fn (t) t) (peek (make-text)))";
+        assert_eq!(PatternFixture::reached("(pair g k)", returning), ["g", "k"]);
+        let reading = "(linked (peek (make-text)) (fn (t) 1) 2)";
+        assert_eq!(PatternFixture::reached("(pair g k)", reading), ["g"]);
     }
 }

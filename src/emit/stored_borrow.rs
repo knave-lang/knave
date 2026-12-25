@@ -1,4 +1,5 @@
-use super::call_stores::CallStores;
+use super::closure_search::ClosureSearch;
+use super::followed_call::FollowedCall;
 use super::kept_stores::KeptStores;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
@@ -24,10 +25,10 @@ impl<'r, 'p> StoredBorrow<'r, 'p> {
         let mut stores = KeptStores::default();
         if let Some((call, position)) = PathStep::first_of(&path[start..]).passed_argument() {
             let statement = path[Self::statement_start(path, start)];
-            let targets = CallStores::new(self.rules).targets_of(call, position, carried.clone());
-            (targets.into_iter())
-                .filter(|target| target.is_kept_after(self.rules, statement))
-                .for_each(|target| stores.add(target));
+            let closures = ClosureSearch::new(self.rules);
+            let known = closures.functions();
+            let targets = FollowedCall::new(known, call).stores_of(position, carried.clone());
+            stores = targets.kept_after(self.rules, statement);
         }
         stores
     }

@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_ends_in_each_callee_that_leaves_it_out.knv
+---
+a functionstrue
+a template with a namestrue
+a template in placestrue
+an ifstrue
+a matchstrue
+block
+a blockstrue
+a loopstrue
+a called closurestrue
+block
+a choice within a blockstrue
+7
+a closurestrue
+a trait methodstrue
+a read of an itemstrue

@@ -1,0 +1,79 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type apply-it
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-it (value change) (change value))
+
+(def lock-of
+  (rust "{0}.0"
+    (where (a b) (fn ((pair a b)) a))))
+
+(defn kept-by-a-template-with-a-name (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+                    lock-of))
+    (println "a template with a name" (held x) (free? c))))
+
+(defn kept-by-a-template-in-place (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+                    (rust "{0}.0"
+                      (where (a b) (fn ((pair a b)) a)))))
+    (println "a template in place" (held x) (free? c))))
+
+(defn kept-by-a-block (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+                    (do (println "block") lock-of)))
+    (println "a block" (held x) (free? c))))
+
+(defn kept-by-a-called-closure (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+                    ((fn () lock-of))))
+    (println "a called closure" (held x) (free? c))))
+
+(defn kept-by-a-loop (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+                    (loop (i 0)
+                      (if (< i 2) (recur (+ i 1)) lock-of))))
+    (println "a loop" (held x) (free? c))))
+
+(defn kept-by-a-closure (c)
+  (let (x (apply-it (pair (peek (lock-it c)) "s")
+            (fn (p) (println "closure") (first p))))
+    (println "a closure" (held x) (free? c))))
+
+(defn kept-by-a-function-with-a-local-name (c)
+  (let (call (fn ((g (ref guard)))
+               (println (held g))
+               "s"))
+    (let (x (apply-it (peek (lock-it c)) call))
+      (println "a function with a local name" x (free? c)))))
+
+(defn main ()
+  (kept-by-a-template-with-a-name (new-cell))
+  (kept-by-a-template-in-place (new-cell))
+  (kept-by-a-block (new-cell))
+  (kept-by-a-called-closure (new-cell))
+  (kept-by-a-loop (new-cell))
+  (kept-by-a-closure (new-cell))
+  (kept-by-a-function-with-a-local-name (new-cell)))

@@ -75,6 +75,12 @@ impl SyntheticTemplate {
             && (Self::named(text).is_some() || text == Self::set_at(text.matches('[').count()))
     }
 
+    pub fn reads_a_collection(template: &RustTemplate) -> bool {
+        !template.has_written_type()
+            && Self::named(&template.template)
+                .is_some_and(|known| known.lifetime == [0] || known.held == [0])
+    }
+
     pub fn stores_item(template: &RustTemplate) -> bool {
         !template.has_written_type() && *template.template == *Self::PUSH.text
     }

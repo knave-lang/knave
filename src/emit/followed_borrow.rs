@@ -136,6 +136,16 @@ mod tests {
               (name-of (fn ((ref self) (ref file)) (ref str))))
             (defstruct page :name string)
             (impl shown page (name-of (p f) (println (size f)) (as-str (:name p))))
+            (type apply-it (where (a b) (fn (a (fn (a) b)) b)))
+            (defn apply-it (v f) (f v))
+            (type write-into (where (a b) (fn (a (vec a) (fn ((mut (vec a)) a) b)) b)))
+            (defn write-into (v into f) (f (mut into) v))
+            (type tell (where (a) (fn (a (fn (a) unit)) unit)))
+            (defn tell (v f) (f v))
+            (type size-in (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
+            (defn size-in (f text) text)
+            (type file-in (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'a file))))
+            (defn file-in (f text) f)
             (def bound (rust \"{{ let kept = {0}; kept }}\" (where (t) (fn ((ref t)) (ref t)))))";
 
         fn follow(value: &str) -> Place {
@@ -215,6 +225,61 @@ mod tests {
                 "(let-match ((pair v _) (pair (vec) 1)) (local g (peek (make-file))) (push! v g) v)",
                 "(bound (peek (make-file)))",
                 "(store (peek (make-file)))",
+            ],
+            Place::Lifted,
+        );
+    }
+
+    #[test]
+    fn a_borrow_ends_in_a_function_that_leaves_it_out() {
+        FollowFixture::assert_each(
+            &[
+                "((rust \"last({0}, {1})\" (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str)))) (peek (make-file)) \"s\")",
+                "((if flag size-in size-in) (peek (make-file)) \"s\")",
+                "((loop (i 0) (if (< i 2) (recur (+ i 1)) size-in)) (peek (make-file)) \"s\")",
+                "((if flag (fn ((h (ref file))) \"s\") (fn ((h (ref file))) \"t\")) (peek (make-file)))",
+                "(apply-it (peek (make-file)) (fn (h) \"s\"))",
+                "(apply-it (peek (make-file)) (fn (h) (apply-it h (fn (k) \"s\"))))",
+                "(apply-it (peek (make-file)) (fn (h) (local seen (vec)) (push! seen h) \"s\"))",
+                "(second (apply-it (peek (make-file)) (fn (h) (pair h \"s\"))))",
+                "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) \"s\"))",
+                "(write-into (peek (make-file)) (vec) (fn (into h) (apply-it 1 (fn (n) (push! into h) \"s\"))))",
+                "(tell (peek (make-file)) (fn (h) (println (size h))))",
+                "(second (unwrap (get (vec (pair (peek (make-file)) \"s\")) 0)))",
+                "(unwrap (get (hash-map 7 \"s\") (ref (size (peek (make-file))))))",
+                "(unwrap (then-some (some (peek (make-file))) (fn (h) (let (k (try (some h))) (size k)) (some \"s\"))))",
+                "(unwrap-ok (then-ok (ok-or (some (peek (make-file))) 1) (fn (h) (size (try (the (result (ref file) int) (ok h)))) (the (result (ref str) int) (ok \"s\")))))",
+            ],
+            Place::Ended,
+        );
+    }
+
+    #[test]
+    fn a_borrow_goes_on_from_a_function_that_may_keep_it() {
+        FollowFixture::assert_each(
+            &[
+                "((if flag file-in file-in) (peek (make-file)) \"s\")",
+                "(apply-it (peek (make-file)) (fn (h) h))",
+                "(apply-it (peek (make-file)) (fn (h) (apply-it h (fn (k) k))))",
+                "(first (apply-it (peek (make-file)) (fn (h) (pair h \"s\"))))",
+                "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) (unwrap (pop! into))))",
+                "(first (unwrap (get (vec (pair (peek (make-file)) \"s\")) 0)))",
+                "(unwrap (then-some (some (peek (make-file))) (fn (h) (let (k (try (some h))) (some k)))))",
+                "(then-ok (ok-or (some 1) (peek (make-file))) (fn (n) (ok n)))",
+            ],
+            Place::Kept,
+        );
+    }
+
+    #[test]
+    fn a_borrow_that_a_closure_argument_stores_is_lifted() {
+        FollowFixture::assert_each(
+            &[
+                "(apply-it (peek (make-file)) (fn (h) (push! kept h) \"s\"))",
+                "(tell (peek (make-file)) (fn (h) (push! kept h)))",
+                "(apply-it (peek (make-file)) store)",
+                "((unwrap (some size)) (peek (make-file)))",
+                "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) (push! kept h) \"s\"))",
             ],
             Place::Lifted,
         );

@@ -8,7 +8,7 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with two exceptions. In each one, the temporary still ends with the statement.
+You never need to bind a temporary first to make a borrow of it last, with three exceptions. In each one, the temporary still ends with the statement.
 
 The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
@@ -17,6 +17,10 @@ So with `(defn add! (v g) (push! v g) (len v))`, `(let (x (add! v (as-str (str "
 The second exception is an iterator that borrows a temporary and whose items hold no borrow.
 
 So `(let (it (chars (as-str (str "ab" n)))) (println (count it)))` is a rustc error, E0716, and `(let (text (str "ab" n)) (let (it (chars (as-str text))) (println (count it))))` avoids it.
+
+The third exception is a body that stores the bound name in an outer local, because an `owner` ends with the form that binds the name.
+
+So `(let (kept (vec)) (let (g (as-str (str "zz"))) (push! kept g)) (println (len kept)))` is a rustc error, E0597, and `(let (text (str "zz") kept (vec)) ...)` around both forms fixes it.
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
@@ -48,13 +52,21 @@ A replacement of the whole name with `set!`, and a `recur` that passes a `loop` 
 
 An argument that a call's signature certainly leaves out of its result lends nothing to the result, as the first argument of `(type pick (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (ref 'b str))))`.
 
-The compiler reads that from the signature that it emits for a function, and from the written type of a `rust` template.
+The compiler reads that from the signature that it emits for a function, and from the written type of a `rust` template, whether a `def` names the template, the call writes it, or a macro such as `vec` expands to it.
 
 Such an argument's temporary is released when the call's code ends, before the body of the form that binds the result. So the Rust text of a template can use the argument until the text ends.
 
 The same signature tells whether a call can store the argument in another argument, so a function that pushes only its text argument to a vector releases a lock that it also takes.
 
-A parameter with a function type links two arguments only when its own type mentions them. So `(fn (i64) i64)` links nothing, and `(fn (a) b)` lets a `b` hold a borrow that an `a` holds.
+A parameter with a function type links two arguments only when its own type mentions them. So `(fn (i64) i64)` links nothing.
+
+What `(fn (a) b)` lets a `b` hold depends on the function that the call passes. The compiler follows the borrow through the body of a closure, and through the signature of a named function or a template.
+
+So `(map-some (some (peek (lock-it c))) (fn (g) (println (held g)) "s"))` releases the lock, and `(fn (g) (pair g "s"))` keeps it only for the first part of the pair.
+
+A closure that stores its parameter in a name outside it, or returns it early through `try`, keeps the temporary too.
+
+When the called or passed function is the value of an `if`, a `match`, a block, a loop or a closure called in place, the compiler asks each function that it can be, and one that ties the argument is enough to keep the temporary.
 
 A call of a trait method follows the signature that the trait emits, whether the call names an implementing type or goes through a bound.
 
@@ -62,11 +74,9 @@ So the result of `(fn ((ref self) (ref guard)) (ref str))` borrows only from `se
 
 A part whose type is a type parameter lends nothing to a part whose type writes its own borrow. So reading `:text` of a `(defstruct (note a) :item a :text (ref str))` releases a lock that `:item` holds.
 
-A call of a closure that a name holds has no such signature, and neither does a `rust` template written inside a call, such as the one that `vec` expands to. So each of these lends every argument.
+A function that a local name holds, or that a call, a field or a pattern gives, has no signature that the compiler reads. So a call of it, or a call that passes it, lends every argument.
 
-The function that `map-some` takes can return a borrow of what it is given, so the whole result of `map-some`, and every part of it, keeps the temporary.
-
-A loop that starts with one of these, and takes the same lock in its body, waits forever. To release the lock first, copy the text before the loop, as `(let (text (str (unwrap (map-some ...)))) ...)` does.
+A loop that starts with such a call, and takes the same lock in its body, waits forever. To release the lock first, write the closure in the call, or name the function with `defn`.
 
 A template whose result is an iterator lends the result only the arguments whose lifetimes its written type names there.
 

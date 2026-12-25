@@ -14,7 +14,7 @@ enum UnnamedSources {
 
 impl UnnamedSources {
     fn of(sources: &CarriedSources) -> Self {
-        if sources.have_no_name() {
+        if !sources.generics.is_empty() || sources.carries(Lifetime::Elided) {
             Self::Present
         } else {
             Self::Absent

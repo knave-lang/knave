@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_of_a_parameter_that_a_call_reads_is_called.knv
+---
+2024
+2024

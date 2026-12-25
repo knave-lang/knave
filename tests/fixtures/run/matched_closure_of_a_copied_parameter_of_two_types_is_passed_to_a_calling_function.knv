@@ -1,0 +1,12 @@
+(defn both (action)
+  (println (action))
+  (println (action)))
+
+(defn show (amount)
+  (match (some (fn () amount))
+    ((some current) (both current))
+    (none (println amount))))
+
+(defn main ()
+  (show 1)
+  (show 2.5))

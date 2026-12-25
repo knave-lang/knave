@@ -3,7 +3,9 @@ use rustc_hash::FxHashMap;
 use super::argument_view::ArgumentView;
 use super::group_views::GroupViews;
 use super::viewed_text::ViewedText;
-use crate::types::{Borrow, GenericBinding, GenericId, Type, TypedArgument, TypedExpr};
+use crate::types::{
+    Borrow, GenericBinding, GenericId, RestoredGeneric, Type, TypedArgument, TypedExpr,
+};
 
 #[derive(Default)]
 pub struct CallViews {
@@ -55,8 +57,8 @@ impl CallViews {
             .filter_map(|generic| Some((*generic, bound.get(generic)?)))
             .fold(instantiated.clone(), |instance, (generic, text)| {
                 let viewed = FxHashMap::from_iter([(generic, ViewedText::of(text))]);
-                instance
-                    .restore_generic(declared, generic)
+                RestoredGeneric::new(generic)
+                    .in_type(&instance, declared)
                     .substitute(&viewed)
             })
     }

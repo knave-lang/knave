@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_called_in_two_closures_is_matched_out_of_a_pair.knv
+---
+4

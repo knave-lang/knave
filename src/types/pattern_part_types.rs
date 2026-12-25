@@ -1,4 +1,4 @@
-use super::enum_cases::EnumCases;
+use super::declared_types::EnumCases;
 use super::ty::Type;
 use super::typed::{TypedPattern, TypedPatternKind, TypedProgram};
 use crate::core::BindingId;
@@ -15,7 +15,9 @@ impl<'p> PatternPartTypes<'p> {
     pub fn of(&self, pattern: &TypedPattern, arguments: &[Type]) -> Vec<Type> {
         match &pattern.kind {
             TypedPatternKind::Variant(variant, parts) => {
-                let stored = EnumCases::new(self.program).payload_of(*variant, arguments);
+                let types = self.program.declarations.types();
+                let cases = EnumCases::new(types, &self.program.bindings);
+                let stored = cases.payload_of(*variant, arguments);
                 (parts.iter().zip(stored))
                     .map(|(part, stored)| Self::unboxed(part, stored))
                     .collect()

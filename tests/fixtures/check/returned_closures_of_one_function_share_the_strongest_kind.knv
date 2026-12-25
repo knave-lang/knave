@@ -1,0 +1,9 @@
+(defn same (action) action)
+
+(defn main ()
+  (local n (str "n"))
+  (local moving (same (fn () n)))
+  (local plain (same (fn () (str "x"))))
+  (println (moving))
+  (println (plain))
+  (println (plain)))

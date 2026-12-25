@@ -1,5 +1,5 @@
 use super::code_book::CodeBook;
-use super::earlier_parts::{Earlier, EarlierLabel, EarlierParts};
+use super::earlier_parts::EarlierParts;
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::interpret::arguments::Arguments;
@@ -156,26 +156,16 @@ impl FailureDescription {
 
     fn with_earlier(self, part: &Form, value: &Form) -> Self {
         Self {
-            earlier: EarlierParts {
-                earlier: Some(Earlier {
-                    form: value.span(),
-                    part: part.span(),
-                }),
-                ..self.earlier
-            },
+            earlier: self.earlier.with_form(value.span(), part.span()),
             ..self
         }
     }
 
     fn with_earlier_label(self, part: &Form, value: &Form) -> Result<Self, Diagnostic> {
         Ok(Self {
-            earlier: EarlierParts {
-                label: Some(EarlierLabel {
-                    text: Self::label_text(value)?,
-                    part: part.span(),
-                }),
-                ..self.earlier
-            },
+            earlier: self
+                .earlier
+                .with_label(Self::label_text(value)?, part.span()),
             ..self
         })
     }

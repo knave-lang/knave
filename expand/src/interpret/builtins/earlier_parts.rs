@@ -4,21 +4,35 @@ use crate::source::Span;
 
 #[derive(Default)]
 pub struct EarlierParts {
-    pub earlier: Option<Earlier>,
-    pub label: Option<EarlierLabel>,
+    earlier: Option<Earlier>,
+    label: Option<EarlierLabel>,
 }
 
-pub struct Earlier {
-    pub form: Span,
-    pub part: Span,
+struct Earlier {
+    form: Span,
+    part: Span,
 }
 
-pub struct EarlierLabel {
-    pub text: String,
-    pub part: Span,
+struct EarlierLabel {
+    text: String,
+    part: Span,
 }
 
 impl EarlierParts {
+    pub fn with_form(self, form: Span, part: Span) -> Self {
+        Self {
+            earlier: Some(Earlier { form, part }),
+            ..self
+        }
+    }
+
+    pub fn with_label(self, text: String, part: Span) -> Self {
+        Self {
+            label: Some(EarlierLabel { text, part }),
+            ..self
+        }
+    }
+
     pub fn paired(self) -> Result<Self, Diagnostic> {
         match (&self.earlier, &self.label) {
             (Some(earlier), None) => Err(InterpretProblems::missing_earlier_label(earlier.part)),

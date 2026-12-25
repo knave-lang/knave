@@ -106,7 +106,7 @@
   (let (n (port)
         v (vec 2.5))
     (push! v n)
-    (println (absolute (deref (unwrap-or (get v 0) (ref 1.5))))))
+    (println (absolute (deref (unwrap-or (get v 1) (ref 1.5))))))
   (let (n (port))
     (set! n (same 2.5 (same n (- n))))
     (println n)))

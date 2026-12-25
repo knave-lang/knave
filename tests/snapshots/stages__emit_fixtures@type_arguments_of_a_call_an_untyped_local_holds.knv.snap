@@ -143,7 +143,7 @@ fn held_beside_a_literal() {
         let n = port();
         let mut v = vec![2.5_f64];
         v.push(n);
-        println!("{}", (*v.get(0).unwrap_or(&1.5_f64)).abs())
+        println!("{}", (*v.get(1).unwrap_or(&1.5_f64)).abs())
     }
     let mut n = port::<f64>();
     n = same(2.5, same(n, -n));

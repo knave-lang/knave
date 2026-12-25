@@ -13,9 +13,9 @@ use crate::types::copy::copying_use::CopyingUse;
 use crate::types::copy_requirement::CopyRequirement;
 use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
-    BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, CollectionAssumptions,
-    CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows, FieldMoves,
-    LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
+    BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, ChangedParameters,
+    CollectionAssumptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows,
+    FieldMoves, LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
     PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
 };
 use crate::types::literal_defaults::LiteralDefault;
@@ -91,6 +91,12 @@ impl<C: FactAccess> ChangedArguments for C {
     fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
         let modes = &self.collected().checking_facts.vector_modes;
         modes.changes_argument_at(callee, position)
+    }
+}
+
+impl<C: FactAccess> ChangedParameters for C {
+    fn changes_parameter_at(&self, function: BindingId, position: usize) -> bool {
+        (self.collected().checking_facts.changed_parameters).include(function, position)
     }
 }
 

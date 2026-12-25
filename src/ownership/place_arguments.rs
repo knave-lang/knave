@@ -1,7 +1,10 @@
 use rustc_hash::FxHashMap;
 
+use super::borrowed_field_problems::BorrowedFieldProblems;
+use super::borrowed_fields::BorrowedFields;
+use super::change_site::ChangeSite;
 use super::functions::{FunctionInfo, FunctionTable};
-use super::problems::{ChangeSite, OwnershipProblems};
+use super::problems::OwnershipProblems;
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -86,7 +89,7 @@ impl<'a> PlaceArguments<'a> {
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
             if slot.inferable
                 && matches!(param, Type::Mut(..))
-                && !Self::can_change(argument)
+                && !self.can_change(argument)
                 && !Self::is_written_as_a_function_value(callee, argument)
             {
                 let change = self.change_site(function, info, slot.binding);
@@ -95,11 +98,16 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    fn can_change(argument: &TypedArgument) -> bool {
+    fn can_change(&self, argument: &TypedArgument) -> bool {
         let value = &argument.value;
-        let is_shared_borrow =
-            matches!(value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable;
-        !is_shared_borrow && (value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)))
+        !self.is_behind_a_shared_borrow(argument)
+            && (value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)))
+    }
+
+    fn is_behind_a_shared_borrow(&self, argument: &TypedArgument) -> bool {
+        let value = &argument.value;
+        let is_borrowed = matches!(value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable;
+        is_borrowed || BorrowedFields::new(self.program.declarations.types()).include(value)
     }
 
     fn is_written_as_a_function_value(callee: &TypedExpr, argument: &TypedArgument) -> bool {
@@ -119,6 +127,10 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn copy_argument(&self, value: &TypedExpr, change: Option<ChangeSite>) -> Diagnostic {
+        let borrowed = BorrowedFields::new(self.program.declarations.types());
+        if borrowed.include(value) && !matches!(value.ty, Type::Ref(..)) {
+            return BorrowedFieldProblems::changed_by_a_call(value.span, change);
+        }
         if matches!(value.ty, Type::Ref(..))
             && !matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
         {

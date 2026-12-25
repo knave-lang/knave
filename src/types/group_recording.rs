@@ -28,7 +28,8 @@ impl<'a> GroupRecording<'a> {
         for definition in definitions.clone() {
             (self.collected.body_held_types).record(definition, self.unifier);
         }
-        let vector_modes = &mut self.collected.checking_facts.vector_modes;
-        vector_modes.record_group(definitions, &self.vectors);
+        let facts = &mut self.collected.checking_facts;
+        (facts.vector_modes).record_group(definitions.clone(), &self.vectors);
+        (facts.changed_parameters).record_group(definitions);
     }
 }

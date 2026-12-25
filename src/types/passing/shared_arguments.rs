@@ -1,11 +1,14 @@
 use super::SharedGroup;
+use super::changed_fields::ChangedFields;
 use super::written_mut_blame::WrittenMutBlame;
 use crate::diagnostic::Diagnostic;
+use crate::source::Span;
 use crate::types::borrowed_items::ArgumentSite;
+use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    BorrowedStringViews, CalleePassings, PlaceReads, SharedPassingRules, TypeFitting,
-    UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChangedParameters, Obligations, PendingBorrows,
+    PlaceReads, ShallowResolution, SharedPassingRules, TypeFitting, UnknownResolution,
 };
 use crate::types::group_depths::GroupDepths;
 use crate::types::ty::Type;
@@ -20,6 +23,10 @@ impl<'c, 'e, C> SharedArguments<'c, 'e, C>
 where
     C: SharedPassingRules
         + CalleePassings
+        + ChangedParameters
+        + Obligations
+        + PendingBorrows
+        + ShallowResolution
         + BorrowedStringViews
         + TypeFitting
         + PlaceReads
@@ -43,12 +50,74 @@ where
                 self.pass_each(group, arguments)?;
                 continue;
             }
+            if let Some(changed) =
+                ChangedFields::new(self.context, self.callee).type_changed_in(group, arguments)
+            {
+                self.pass_beside_changed_field(&changed, group, arguments)?;
+                continue;
+            }
             if group.is_linked() && self.try_as_written(group, arguments)? {
                 continue;
             }
             self.pass_group(group, arguments)?;
         }
         Ok(())
+    }
+
+    fn pass_beside_changed_field(
+        &mut self,
+        changed: &Type,
+        group: &SharedGroup,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        for member in group.members() {
+            let span = arguments[member.positions[0]].value.span;
+            self.context
+                .fit(Expectation::plain(changed), &Type::Var(member.var), span)?;
+        }
+        for position in group.positions() {
+            let argument = &mut arguments[position];
+            argument.borrow = self.borrow_beside_changed_field(changed, position, argument)?;
+        }
+        Ok(())
+    }
+
+    fn borrow_beside_changed_field(
+        &mut self,
+        changed: &Type,
+        position: usize,
+        argument: &TypedArgument,
+    ) -> Result<Borrow, Diagnostic> {
+        let value = &argument.value;
+        let fields = ChangedFields::new(self.context, self.callee);
+        if let Some(also_changed) = fields.type_changed_at(position, value) {
+            return self
+                .context
+                .fit(Expectation::plain(changed), &also_changed, value.span)
+                .map(|()| Borrow::Mutable);
+        }
+        if let Some(copied) = fields.type_copied_from(value, changed) {
+            return self.copy_through_borrow(changed, &copied, value.span);
+        }
+        if let Some(copied) = self.context.pending_referent(&value.ty) {
+            self.context
+                .fit(Expectation::plain(changed), &copied, value.span)?;
+        }
+        let site = ArgumentSite::of(self.callee, position);
+        self.context.pass_call_argument(&site, changed, value)
+    }
+
+    fn copy_through_borrow(
+        &mut self,
+        changed: &Type,
+        copied: &Type,
+        span: Span,
+    ) -> Result<Borrow, Diagnostic> {
+        self.context
+            .fit(Expectation::plain(changed), copied, span)?;
+        let copied_here = BoundOrigins::of(BoundOrigin::BorrowCopied(span));
+        self.context.require_copy(changed, copied_here);
+        Ok(Borrow::Deref(1))
     }
 
     fn try_as_written(

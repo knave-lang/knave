@@ -1,0 +1,12 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn fill-from! (tin other)
+  (put! (:item tin) (:item other)))
+
+(defn main ()
+  (let (name (->tin (str "old")))
+    (fill-from! name (->tin (str "new")))
+    (prn name)))

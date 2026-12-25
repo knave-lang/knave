@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_field_behind_a_borrow.knv
+---
+error[L0514]: a call cannot change a field behind a shared borrow
+  --> check/changed_field_behind_a_borrow.knv:11:11
+   |
+ 7 | (defn put! (place value) (set! place value))
+   |                          ------------------ `put!` changes its parameter here
+...
+11 |     (put! (:item borrowed) value)))
+   |           ^^^^^^^^^^^^^^^^ this field is read through a borrow
+   |
+   = help: pass the field of the value itself, not of a borrow of it
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a field behind a shared borrow
+  --> check/changed_field_behind_a_borrow.knv:14:9
+   |
+ 7 | (defn put! (place value) (set! place value))
+   |                          ------------------ `put!` changes its parameter here
+...
+14 |   (put! (:item (:tin shelf)) value))
+   |         ^^^^^^^^^^^^^^^^^^^^ this field is read through a borrow
+   |
+   = help: pass the field of the value itself, not of a borrow of it
+   = note: run `knave doc L0514` for an explanation

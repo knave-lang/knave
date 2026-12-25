@@ -1,14 +1,16 @@
 use super::form_fixtures::FormFixtures;
 use super::{
-    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
-    ExpectedChildTyping, FunctionValues, IteratedArguments, ParameterSharing, PlaceReads,
-    ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChangedParameters, ChildTyping, ClosureArguments,
+    CopiedOptions, ExpectedChildTyping, FunctionValues, IteratedArguments, Obligations,
+    ParameterSharing, PendingBorrows, PlaceReads, ShallowResolution, SharedPassingRules,
+    SyntheticCall, TypeFitting, UnknownResolution,
 };
-use crate::core::{Expr, Lambda, Literal};
+use crate::core::{BindingId, Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TraitTable;
 use crate::types::borrowed_items::ArgumentSite;
+use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
 use crate::types::function_shape::FunctionShape;
 use crate::types::passing::{
@@ -168,6 +170,24 @@ impl CalleePassings for ArgumentListFixture {
     ) -> Result<Borrow, Diagnostic> {
         self.passed_positions.push(site.position);
         Ok(Borrow::None)
+    }
+}
+
+impl ChangedParameters for ArgumentListFixture {
+    fn changes_parameter_at(&self, _function: BindingId, _position: usize) -> bool {
+        unreachable!("the fixture shares no type variable")
+    }
+}
+
+impl PendingBorrows for ArgumentListFixture {
+    fn pending_referent(&self, _value: &Type) -> Option<Type> {
+        unreachable!("the fixture shares no type variable")
+    }
+}
+
+impl Obligations for ArgumentListFixture {
+    fn require_copy(&mut self, _value: &Type, _origins: BoundOrigins) {
+        unreachable!("the fixture shares no type variable")
     }
 }
 

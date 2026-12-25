@@ -1,0 +1,75 @@
+(defstruct (tin a)
+  :item a)
+
+(defn keep (value) value)
+
+(defn put! (place value) (set! place value))
+
+(defn put-on! (place value) (put! place value))
+
+(defn put-written! (place value)
+  (put! (mut place) value))
+
+(defn put-both! (place value other)
+  (set! place value)
+  (set! other value))
+
+(defn fill! (tin value)
+  (put! (:item tin) value))
+
+(defn fill-on! (tin value)
+  (put-on! (:item tin) value))
+
+(defn fill-written! (tin value)
+  (put-written! (:item tin) value))
+
+(defn fill-inner! (tin value)
+  (put! (:item (:item tin)) value))
+
+(defn fill-from! (tin other)
+  (put! (:item tin) (:item other)))
+
+(defn fill-kept! (tin other)
+  (put! (:item tin) (keep (:item other))))
+
+(defn fill-both! (tin other value)
+  (put-both! (:item tin) value (:item other)))
+
+(defn fill-shown! (tin value)
+  (put! (:item tin) value)
+  (prn (:item tin)))
+
+(defn main ()
+  (let (count (->tin 1)
+        flag (->tin true)
+        years (->tin (vec 1))
+        name (->tin (str "old"))
+        text (->tin "old"))
+    (fill! count 2)
+    (fill! flag false)
+    (fill! years (vec 2))
+    (fill! text "new")
+    (prn count flag years text)
+    (fill-shown! name (str "new"))
+    (fill-shown! count 3)
+    (fill-on! name (str "newer"))
+    (fill-on! count 4)
+    (fill-written! flag true)
+    (prn count name flag)
+    (fill-from! count (->tin 5))
+    (fill-from! text (->tin "newer"))
+    (prn count text)
+    (fill-kept! count (->tin 6))
+    (fill-kept! flag (->tin true))
+    (prn count flag)
+    (put! (:item years) (vec 3))
+    (prn years))
+  (let (left (->tin 1)
+        right (->tin 2)
+        nested (->tin (->tin 1))
+        flags (->tin (->tin true))
+        other (->tin true))
+    (fill-both! left right 7)
+    (fill-both! (:item flags) other false)
+    (fill-inner! nested 8)
+    (prn left right nested flags)))

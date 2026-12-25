@@ -12,6 +12,15 @@ pub struct BlockLocal<'b, 'p> {
     pub block_names: &'b BoundNames<'b, 'p>,
 }
 
+impl<'p> BlockLocal<'_, 'p> {
+    fn ends(self, rules: &OwnerRules<'p>, mut borrow: FollowedBorrow<'_, 'p>) -> bool {
+        borrow.leave_the_body(self.reach, |carried| {
+            self.reach.follow(vec![(self.binder, carried)])
+        });
+        borrow.has_ended() || self.block_names.end(rules, borrow)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum BoundNames<'b, 'p> {
     Unbound,
@@ -27,29 +36,29 @@ impl<'p> BoundNames<'_, 'p> {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 
-    pub fn end(self, rules: &OwnerRules<'p>, mut borrow: FollowedBorrow<'_, 'p>) -> bool {
+    pub fn end(self, rules: &OwnerRules<'p>, borrow: FollowedBorrow<'_, 'p>) -> bool {
         match self {
             Self::Unbound => borrow.is_in_place(),
             Self::AlwaysUsed => borrow.has_ended(),
-            Self::InBlock(BlockLocal {
-                binder,
-                reach,
-                block_names,
-            }) => {
-                borrow.leave_the_body(reach, |carried| reach.follow(vec![(binder, carried)]));
-                borrow.has_ended() || block_names.end(rules, borrow)
-            }
+            Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {
                 borrow.has_ended() || borrow.is_in_place() && Self::ends_its_borrow(rules, binder)
             }
             Self::Pattern(pattern) => {
-                borrow.is_in_place()
-                    && PatternReach::new(rules.program())
-                        .binders(pattern, borrow.into_carried())
-                        .into_iter()
-                        .all(|(binder, _)| Self::ends_its_borrow(rules, binder))
+                borrow.is_in_place() && Self::end_in_the_pattern(rules, pattern, borrow)
             }
         }
+    }
+
+    fn end_in_the_pattern(
+        rules: &OwnerRules<'p>,
+        pattern: &TypedPattern,
+        borrow: FollowedBorrow<'_, 'p>,
+    ) -> bool {
+        PatternReach::new(rules.program())
+            .binders(pattern, borrow.into_carried())
+            .into_iter()
+            .all(|(binder, _)| Self::ends_its_borrow(rules, binder))
     }
 
     pub fn keep_inside(self, value: CarriedType) -> bool {

@@ -129,7 +129,7 @@ pub use module::{
     RustTypeDeclaration, TraitAssociatedType, TraitMethod, TraitRelations, VariantDeclaration,
     VariantPayload,
 };
-use module_exports::ModuleExports;
+pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;

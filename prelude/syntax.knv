@@ -166,7 +166,7 @@
               (elided-call form (unwrapped-pairs bindings))
               "`")
       (quote (:code malformed-binding-list
-                    :label "a name and its value in their own parentheses")))))
+              :label "a name and its value in their own parentheses")))))
 
 (def unwrapped-pairs
   (fn (bindings)
@@ -191,7 +191,7 @@
       (last-binder bindings)
       (value-help form bindings pair-list?)
       (quote (:code binding-without-value
-                    :label "this name has no value")))))
+              :label "this name has no value")))))
 
 (def value-help
   (fn (form bindings paired?)
@@ -239,7 +239,7 @@
       form
       "write the forms that use the bindings after the list"
       (quote (:code bindings-without-body
-                    :label "its bindings reach no form")))))
+              :label "its bindings reach no form")))))
 
 (def unlisted-bindings
   (fn (form)
@@ -248,12 +248,12 @@
         form
         (generic-binding-help form)
         (quote (:code malformed-binding-list
-                      :label "this has no list of bindings")))
+                :label "this has no list of bindings")))
       (fail (string "`" (form-name form) "` takes a list of bindings")
         (nth form 1)
         (unlisted-help form)
         (quote (:code malformed-binding-list
-                      :label "not a list of bindings"))))))
+                :label "not a list of bindings"))))))
 
 (def unlisted-help
   (fn (form)
@@ -445,9 +445,9 @@
         (first repeated)
         "give each parameter its own name"
         (template (:code parameter-declared-twice
-                         :earlier (unquote keyword)
-                         :label "declared again here"
-                         :earlier-label "first declared here"))))))
+                   :earlier (unquote keyword)
+                   :label "declared again here"
+                   :earlier-label "first declared here"))))))
 
 (def required-names
   (fn (signature)
@@ -536,9 +536,9 @@
                 (symbol-name key)
                 "` and its value")
         (template (:code repeated-parameter
-                         :earlier (unquote key)
-                         :label "given again here"
-                         :earlier-label "first given here"))))))
+                   :earlier (unquote key)
+                   :label "given again here"
+                   :earlier-label "first given here"))))))
 
 (def check-required-parameters
   (fn (form keys signature)
@@ -803,7 +803,7 @@
       (last-binder bindings)
       (value-help form bindings name-pair-list?)
       (quote (:code binding-without-value
-                    :label "this pattern has no value")))))
+              :label "this pattern has no value")))))
 
 (def matched-body
   (fn (bindings body)

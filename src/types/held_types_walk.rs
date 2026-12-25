@@ -12,6 +12,7 @@ pub(super) trait CalleeHeldTypes {
     fn rewritten_parameters(&self, callee: BindingId) -> Option<&[Type]>;
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct RecordedHeld {
     pub(super) signature: Type,
     pub(super) held: Vec<Type>,

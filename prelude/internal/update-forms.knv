@@ -63,7 +63,7 @@
         (first more)
         help
         (template (:code update-arguments
-                         :label "no default follows this function")))
+                   :label "no default follows this function")))
       (fail message key help (template (:code update-arguments))))))
 
 (def collection-updates

@@ -194,7 +194,8 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn keep_operand_block(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Control(TypedControl::Block(_)) = &expr.kind {
+        let is_block = matches!(expr.kind, TypedExprKind::Control(TypedControl::Block(_)));
+        if is_block && self.program.type_holds_borrow(&expr.ty) {
             self.found
                 .operand_blocks
                 .extend(OperandBlock::along(&self.path));

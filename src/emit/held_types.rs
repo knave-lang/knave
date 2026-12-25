@@ -6,6 +6,7 @@ use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use super::slot_type::SlotType;
 use super::written_sites::WrittenSites;
+use crate::core::BindingId;
 use crate::types::{Type, TypeVar};
 
 pub(super) struct HeldTypes<'s> {
@@ -89,6 +90,24 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
+    pub(super) fn shared_constructors(&self) -> Vec<BindingId> {
+        (self.slots.all())
+            .flat_map(|(id, slot)| (slot.entries.iter()).map(move |entry| (id, entry)))
+            .filter_map(|(id, entry)| self.shared_constructor(id, entry))
+            .collect()
+    }
+
+    fn shared_constructor(&self, slot: TypeVar, entry: &SlotEntry) -> Option<BindingId> {
+        match self.held_by(entry.source)? {
+            held @ SlotType::Constructed(constructor)
+                if self.is_typed(entry.reach) || self.get(slot) != Some(held) =>
+            {
+                Some(constructor)
+            }
+            _ => None,
+        }
+    }
+
     pub(super) fn fixes_one_argument(&self, value: TypeVar) -> bool {
         self.needs_type(value) || self.takes_a_known_function(value)
     }
@@ -124,15 +143,19 @@ impl<'s> HeldTypes<'s> {
     }
 
     fn entered(&self, entry: &SlotEntry) -> Option<SlotType> {
-        let held = match entry.source {
-            SlotSource::Known(held) => held,
-            SlotSource::Slot(value) => self.get(value)?,
-        };
+        let held = self.held_by(entry.source)?;
         Some(if self.is_typed(entry.reach) {
             SlotType::Pointer
         } else {
             held
         })
+    }
+
+    fn held_by(&self, source: SlotSource) -> Option<SlotType> {
+        match source {
+            SlotSource::Known(held) => Some(held),
+            SlotSource::Slot(value) => self.get(value),
+        }
     }
 
     fn is_typed(&self, reach: TypeReach) -> bool {

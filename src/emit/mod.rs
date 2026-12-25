@@ -46,6 +46,7 @@ mod function_slot;
 mod function_slot_search;
 mod function_sources;
 mod generic_callees;
+mod generic_constructors;
 mod generic_function_local;
 mod generic_positions;
 mod global_paths;
@@ -53,6 +54,7 @@ mod held_arguments;
 mod held_closures;
 mod held_types;
 mod helper_generics;
+mod hidden_parts;
 mod holder_slots;
 mod identifier;
 mod indented_source;
@@ -111,6 +113,7 @@ mod pattern_emission;
 mod pattern_parts;
 mod pattern_place;
 mod pattern_shape;
+mod pinned_constructor;
 mod plan;
 mod planned_definitions;
 mod planned_items;
@@ -189,8 +192,9 @@ pub use writer::SpanMap;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::ReachSearch;
 use crate::source::{SourceMap, Span};
-use crate::types::{DefinitionTable, Destructors, TypedProgram};
+use crate::types::{DefinitionTable, Destructors, ProgramReach, TypedProgram};
 use emitted_types::EmittedTypes;
+use generic_constructors::GenericConstructors;
 use items::ItemEmitter;
 use panic_hook::PanicHook;
 use panic_span_table::PanicSpanTable;
@@ -235,16 +239,31 @@ impl RustEmitter {
         if program.ownership.reach.main.is_none() {
             return Err(Diagnostics::from(EmitProblems::missing_main(entry)));
         }
-        let definitions = DefinitionTable::of(program);
-        let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
-        Self::emit_planned(program, &plan)
+        Self::emit_reached(program, &program.ownership.reach)
     }
 
     #[inline(never)]
     pub fn emit_library(program: &TypedProgram) -> Result<EmittedCrate, Diagnostics> {
         let definitions = DefinitionTable::of(program);
         let reach = ReachSearch::of_project_definitions(program, &definitions);
-        Self::emit_planned(program, &EmitPlan::build(program, &reach, definitions)?)
+        Self::emit_reached(program, &reach)
+    }
+
+    fn emit_reached(
+        program: &TypedProgram,
+        reach: &ProgramReach,
+    ) -> Result<EmittedCrate, Diagnostics> {
+        let mut generic = Vec::new();
+        loop {
+            let definitions = DefinitionTable::of(program).with_replaced(&generic);
+            let plan = EmitPlan::build(program, reach, definitions)?;
+            let needed = GenericConstructors::needed_by(program, &plan);
+            if needed.is_empty() {
+                return Self::emit_planned(program, &plan);
+            }
+            drop(plan);
+            generic.extend(needed);
+        }
     }
 
     fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {

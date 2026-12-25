@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_beside_a_borrow_in_a_constructed_struct.knv
+---
+7a
+8c
+first1
+gold2

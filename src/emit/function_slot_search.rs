@@ -1,15 +1,17 @@
 use super::call_slots::CallSlots;
 use super::callee_slots::CalleeSlots;
+use super::hidden_parts::HiddenParts;
 use super::holder_slots::HolderSlots;
 use super::local_slots::LocalSlots;
 use super::plan::EmitPlan;
 use super::slot_arena::SlotArena;
-use super::slot_entry::TypeReach;
+use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_flows::SlotFlows;
 use super::slot_search::SlotSearch;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
+use super::slot_view::SlotView;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
@@ -71,8 +73,16 @@ impl<'a> FunctionSlotSearch<'a> {
             .map(|param| self.shapes().open(&param.ty))
             .collect();
         self.bind_params(lambda, &parameters);
+        self.write_types(&parameters);
         self.start_loop(&values, &parameters);
         self.looping(parameters, &lambda.body, reach)
+    }
+
+    fn write_types(&mut self, bindings: &[Type]) {
+        for slot in bindings.iter().flat_map(SlotView::slots_in) {
+            let pointer = SlotSource::Known(SlotType::Pointer);
+            self.slots.enter(slot, pointer, TypeReach::Written);
+        }
     }
 
     fn values(&mut self, arguments: &[TypedArgument], reach: TypeReach) -> Vec<Type> {
@@ -137,7 +147,8 @@ impl<'a> FunctionSlotSearch<'a> {
     fn closure(&mut self, lambda: &TypedLambda, expr: &TypedExpr, reach: TypeReach) -> Type {
         let reach = reach.of_a_result();
         let Some(SlotSignature { parameters, .. }) =
-            self.shapes().signature(&expr.ty, &expr.ty, &[])
+            self.shapes()
+                .signature(&expr.ty, &expr.ty, &HiddenParts::default())
         else {
             unreachable!("a closure has a function type");
         };

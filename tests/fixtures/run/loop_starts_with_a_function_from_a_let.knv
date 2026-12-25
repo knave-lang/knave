@@ -1,0 +1,12 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (first (some seven)
+        last (loop (held first
+                    turns 0)
+               (if (= turns 1)
+                 held
+                 (recur (some eight) (+ turns 1)))))
+    (println ((unwrap last)))))

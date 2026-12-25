@@ -1,0 +1,23 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn set-beside-the-field ()
+  (match (->shelf seven 1)
+    ((shelf :item item :size _)
+     (let (action item)
+       (set! action eight)
+       (println (action))))))
+
+(defn chosen-beside-the-field ()
+  (match (->shelf seven 1)
+    ((shelf :item item :size size)
+     (println ((if (= size 1) item eight))))))
+
+(defn main ()
+  (set-beside-the-field)
+  (chosen-beside-the-field))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_is_set_in_a_struct_inside_another.knv
+---
+80

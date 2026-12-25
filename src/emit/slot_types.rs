@@ -4,6 +4,7 @@ use super::held_types::HeldTypes;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource};
 use super::written_sites::WrittenSites;
+use crate::core::BindingId;
 
 pub(super) struct SlotTypes<'s> {
     slots: &'s SlotArena,
@@ -12,12 +13,21 @@ pub(super) struct SlotTypes<'s> {
 
 impl<'s> SlotTypes<'s> {
     pub(super) fn written_for(slots: &'s SlotArena) -> WrittenSites {
+        Self::settled(slots).sites
+    }
+
+    pub(super) fn shared_constructors(slots: &'s SlotArena) -> Vec<BindingId> {
+        let types = Self::settled(slots);
+        HeldTypes::of(slots, &types.sites).shared_constructors()
+    }
+
+    fn settled(slots: &'s SlotArena) -> Self {
         let mut types = Self {
             slots,
             sites: WrittenSites::default(),
         };
         while types.writes_another() {}
-        types.sites
+        types
     }
 
     fn writes_another(&mut self) -> bool {

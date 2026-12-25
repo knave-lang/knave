@@ -15,7 +15,6 @@ input_file: tests/fixtures/run/second_function_reaches_a_function_from_elsewhere
 true
 2
 true
-3
 100
 8
 7

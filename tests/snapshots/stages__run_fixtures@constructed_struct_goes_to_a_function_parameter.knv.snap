@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/constructed_struct_goes_to_a_function_parameter.knv
+---
+70
+81

@@ -1,0 +1,14 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (held (->shelf (->shelf seven 1) 0))
+    (set! (:item (:item held)) eight)
+    (match held
+      ((shelf :item (shelf :item item :size _) :size size)
+       (println (item) size)))))

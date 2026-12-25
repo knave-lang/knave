@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_closure_is_set_in_a_constructed_struct.knv
+---
+20a

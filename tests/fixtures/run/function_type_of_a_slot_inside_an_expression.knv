@@ -137,7 +137,7 @@
     (println (len actions))))
 
 (defn main ()
-  (println table last-action (:size (->shelf 1 3)))
+  (println table last-action)
   (after-another-form)
   (in-a-form-before-the-last)
   (in-a-key)

@@ -80,7 +80,6 @@
                       (recur (some ten) (+ turns 1)))))))
 
 (defn in-an-updated-struct ()
-  (println (:size (->shelf 1 3)))
   (let (held (->shelf nine 0)
         changed (assoc held :item ten))
     (match changed

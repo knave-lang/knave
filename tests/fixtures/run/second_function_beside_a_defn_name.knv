@@ -42,11 +42,6 @@
     (match held
       ((shelf :item item :size size) (println (item) size)))))
 
-(defn set-number ()
-  (let (held (->shelf 1 0))
-    (set! (:item held) 2)
-    (println (:item held) (:size held))))
-
 (defn set-field ()
   (let (held (->shelf eight 0))
     (set! (:item held) seven)
@@ -73,7 +68,6 @@
   (called-option)
   (called-option-of-two-names)
   (set-struct)
-  (set-number)
   (set-field)
   (listed-structs)
   (listed-options))

@@ -1,5 +1,7 @@
 use super::declared_callee::DeclaredCallee;
 use super::global_paths::GlobalPaths;
+use super::hidden_parts::HiddenParts;
+use super::pinned_constructor::PinnedConstructor;
 use super::plan::EmitPlan;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
@@ -53,6 +55,23 @@ impl<'a> CalleeSlots<'a> {
         })
     }
 
+    fn hidden_parts(&self, function: BindingId) -> HiddenParts {
+        HiddenParts {
+            parameters: self.hidden_params(function),
+            result: if self.is_pinned_constructor(function) {
+                SlotType::Constructed(function)
+            } else {
+                SlotType::Captured
+            },
+        }
+    }
+
+    fn is_pinned_constructor(&self, function: BindingId) -> bool {
+        (self.plan.definition(function)).is_some_and(|definition| {
+            PinnedConstructor::of(definition, self.program.declarations.types()).is_some()
+        })
+    }
+
     fn hidden_params(&self, function: BindingId) -> Vec<usize> {
         let stored = StoredFunctions::new(self.program);
         let lambda =
@@ -76,17 +95,17 @@ impl<'a> CalleeSlots<'a> {
         callee: &TypedExpr,
         mut shapes: SlotShapes<'_>,
     ) -> Option<SlotSignature> {
-        let hidden_params = match callee.kind {
+        let hidden = match callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function))
                 if GlobalPaths::is_static(self.plan, function) =>
             {
                 return Self::pointer_signature(&callee.ty, &mut shapes);
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.hidden_params(function),
-            _ => Vec::new(),
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.hidden_parts(function),
+            _ => HiddenParts::default(),
         };
         let declared = DeclaredCallee::of(self.program, self.plan, callee)?;
-        shapes.signature(declared.signature(), &callee.ty, &hidden_params)
+        shapes.signature(declared.signature(), &callee.ty, &hidden)
     }
 
     fn pointer_signature(pointer: &Type, shapes: &mut SlotShapes<'_>) -> Option<SlotSignature> {

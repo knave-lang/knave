@@ -4,7 +4,7 @@ In Rust, each named function and each closure has a type of its own.
 
 A place is a `let`, a vector or map element, a field, an enum payload, a branch or a loop binding.
 
-If a second function without captures reaches the place of a first function, the compiler writes the `fn` type once, so that both fit. The second function reaches the place through `set!`, `push!`, a sibling element, field or argument, a branch or a loop.
+If a second function without captures reaches the place of a first function, the compiler writes the `fn` type once, so that both fit. The rule holds except for the shapes under [What the rule does not cover](#what-the-rule-does-not-cover). The second function reaches the place through `set!`, `push!`, a sibling element, field or argument, a branch or a loop.
 
 The examples use `(defn seven () 7)`, `(defn eight () 8)` and `(defn nine () 9)`.
 
@@ -35,6 +35,20 @@ A loop with two or more bindings casts the function that `recur` passes, because
 
 If the parameters of the type hold no borrow, each borrow of its result is `'static`: with `(defn first-name () "first")`, the type is `fn() -> &'static str`.
 
+## Constructors
+
+The examples use `(defstruct (shelf a) :item a :size int)`.
+
+A positional constructor that every call passes a function to emits `fn make_shelf(item: impl Fn() -> i64, size: i64) -> Shelf<impl Fn() -> i64>`.
+
+The constructor keeps its type parameter in these cases:
+
+- a second function shares a place with a function in the result of the constructor
+- a written `fn` type reaches that result
+- a parameter holds a borrow, or takes a function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
+
+With `(let (held (->shelf seven 0)) (set! (:item held) eight) ...)`, the constructor emits `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>` and `let mut held: Shelf<fn() -> i64> = make_shelf(seven, 0);`.
+
 ## Where no type goes
 
 A `let`, a vector or an argument that a `fn` pointer enters first, such as the value of a `def`, gets no type: `(let (action chosen) (set! action seven) ...)` with `(def chosen (if c seven eight))` emits `let mut action = *CHOSEN;`.
@@ -47,15 +61,16 @@ rustc checks a later element of another form, such as an `if`, against the type 
 
 ## What the rule does not cover
 
-A closure that captures has no `fn` type, so rustc reports a second function beside it.
+A closure that captures has no `fn` type, so rustc reports a second function beside it. rustc also reports such a closure alone in a place whose type the compiler writes, as in `(->shelf (some (fn () n)) 1)`.
 
-rustc also reports a second function in these shapes, with `(defstruct (shelf a) :item a :size int)`:
+rustc also reports a second function in these shapes:
 
 - a field read in a `vec`, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`, because the emitted `vec` borrows the field
-- an `assoc` whose base is a constructor call, as in `(assoc (->shelf seven 1) :item eight)`, or a `let` of one, when every call of the constructor passes a function, because `make_shelf` then returns `Shelf<impl Fn() -> i64>`
 - a second function beside the result of a `defn` that returns a function or a holder of one, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`
 - a `recur` that passes a named function to a function parameter of a `defn`, as in `(defn spin (action turns) (if (= turns 0) (action) (recur seven (- turns 1))))`, because the parameter is an `impl Fn`
 - a function parameter that a `defn` adds to a `vec` parameter, as in `(defn add! (actions action) (push! actions action))`, when every call passes functions, because the parameter is an `impl Fn`
+- a function parameter beside a named function, as in `(defn go (b (f (fn () int))) (println ((if b f seven))))`, because the parameter is an `impl Fn`
+- two named functions that each return a closure, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result is an `impl Fn` of its own
 
 A **lending function** is a named function that borrows a parameter and returns a borrow, such as `(defn label-of (badge) (:label badge))`.
 

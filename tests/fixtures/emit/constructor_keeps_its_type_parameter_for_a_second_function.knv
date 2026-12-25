@@ -1,0 +1,40 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (labeled a b)
+  :item a
+  :label b)
+
+(defstruct (kept a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn set-field ()
+  (let (held (->shelf seven 0))
+    (set! (:item held) eight)
+    (match held
+      ((shelf :item item :size size) (println (item) size)))))
+
+(defn set-field-beside-text ()
+  (let (held (->labeled seven "a"))
+    (set! (:item held) eight)
+    (match held
+      ((labeled :item item :label label) (println (item) label)))))
+
+(defn one-function-for-each-struct ()
+  (let (first (->kept seven 0)
+        second (->kept eight 1))
+    (match first
+      ((kept :item item :size size) (println (item) size)))
+    (match second
+      ((kept :item item :size size) (println (item) size)))))
+
+(defn main ()
+  (set-field)
+  (set-field-beside-text)
+  (one-function-for-each-struct))

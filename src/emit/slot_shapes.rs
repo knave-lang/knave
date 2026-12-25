@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::function_slot::FunctionSlot;
+use super::hidden_parts::HiddenParts;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_signature::SlotSignature;
@@ -66,14 +67,14 @@ impl<'s> SlotShapes<'s> {
                 result: result.as_ref().clone(),
             });
         }
-        self.signature(ty, ty, &[])
+        self.signature(ty, ty, &HiddenParts::default())
     }
 
     pub(super) fn signature(
         &mut self,
         declared: &Type,
         used: &Type,
-        hidden_params: &[usize],
+        hidden: &HiddenParts,
     ) -> Option<SlotSignature> {
         let Type::Function(_, parameters, result) = declared else {
             return None;
@@ -85,9 +86,9 @@ impl<'s> SlotShapes<'s> {
             parameters: (parameters.iter())
                 .map(|parameter| self.parameter(parameter, &bound))
                 .collect(),
-            result: self.written(result, &bound, SlotType::Captured),
+            result: self.written(result, &bound, hidden.result),
         };
-        self.keep_origin(&signature, hidden_params);
+        self.keep_origin(&signature, &hidden.parameters);
         Some(signature)
     }
 

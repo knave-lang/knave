@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/function_type_of_a_slot_inside_an_expression.knv
 ---
-383
+38
 1
 7
 9

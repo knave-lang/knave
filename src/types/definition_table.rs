@@ -30,6 +30,15 @@ impl<'p> DefinitionTable<'p> {
         }
     }
 
+    pub fn with_replaced(mut self, replacements: &'p [TypedDefinition]) -> Self {
+        for definition in replacements {
+            if let Some(entry) = self.entries.get_mut(&definition.binding) {
+                entry.definition = definition;
+            }
+        }
+        self
+    }
+
     pub fn entry(&self, binding: BindingId) -> Option<DefinitionEntry<'p>> {
         self.entries.get(&binding).copied()
     }
@@ -52,7 +61,7 @@ impl<'p> DefinitionTable<'p> {
     }
 
     pub fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
-        self.definition(Self::called_global(callee)?)
+        self.definition(CalledFunction::global(callee)?)
     }
 
     pub fn called_template<'e>(&self, callee: &'e TypedExpr) -> Option<&'e RustTemplate>
@@ -62,13 +71,6 @@ impl<'p> DefinitionTable<'p> {
         let value = (self.called_definition(callee)).map_or(callee, |definition| &definition.value);
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
-            _ => None,
-        }
-    }
-
-    pub fn called_global(callee: &TypedExpr) -> Option<BindingId> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
             _ => None,
         }
     }

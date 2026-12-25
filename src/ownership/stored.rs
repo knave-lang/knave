@@ -3,7 +3,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::aliases::LetAliases;
 use super::body_lets::BodyLets;
 use super::callers::Callers;
-use super::function_slots::{FunctionSlot, FunctionSlots};
+use super::declared_function_slots::DeclaredFunctionSlots;
+use super::function_slot::FunctionSlot;
 use super::held::{HeldClosures, RustTemplates};
 use super::named_callee::NamedCallee;
 use super::problems::OwnershipProblems;
@@ -28,7 +29,7 @@ impl<'p> StoredClosures<'p> {
     pub fn check(program: &mut TypedProgram) -> Vec<Diagnostic> {
         let (diagnostics, stored) = {
             let program = &*program;
-            let slots = FunctionSlots::new(program);
+            let slots = DeclaredFunctionSlots::new(program);
             let definitions = DefinitionTree::all_in(program);
             let templates = RustTemplates::of(program);
             let (storing, kept) = StoringSearch::new(&definitions, &slots, &templates).run();
@@ -140,7 +141,7 @@ impl<'e> DefinitionTree<'e> {
         }
     }
 
-    fn stores(&self, slots: &FunctionSlots, storing: &StoringParameters) -> Vec<Store<'e>> {
+    fn stores(&self, slots: &DeclaredFunctionSlots, storing: &StoringParameters) -> Vec<Store<'e>> {
         self.expressions
             .iter()
             .flat_map(|expr| Store::all_in(expr, slots, storing))
@@ -173,7 +174,7 @@ struct Store<'e> {
 impl<'e> Store<'e> {
     fn all_in(
         expr: &'e TypedExpr,
-        slots: &FunctionSlots,
+        slots: &DeclaredFunctionSlots,
         storing: &StoringParameters,
     ) -> Vec<Self> {
         match &expr.kind {
@@ -193,7 +194,7 @@ impl<'e> Store<'e> {
     fn fields(
         owner: BindingId,
         fields: &'e [(FieldLabel, TypedExpr)],
-        slots: &FunctionSlots,
+        slots: &DeclaredFunctionSlots,
     ) -> Vec<Self> {
         fields
             .iter()
@@ -205,7 +206,7 @@ impl<'e> Store<'e> {
         variant: BindingId,
         payloads: &'e [TypedExpr],
         order: &FieldOrder,
-        slots: &FunctionSlots,
+        slots: &DeclaredFunctionSlots,
     ) -> Vec<Self> {
         payloads
             .iter()
@@ -266,7 +267,7 @@ impl<'e> Store<'e> {
 
 struct StoringSearch<'d, 'e> {
     definitions: &'d [DefinitionTree<'e>],
-    slots: &'d FunctionSlots<'d>,
+    slots: &'d DeclaredFunctionSlots<'d>,
     templates: &'d RustTemplates,
     storing: StoringParameters,
     kept: DefinitionStores<'e>,
@@ -275,7 +276,7 @@ struct StoringSearch<'d, 'e> {
 impl<'d, 'e> StoringSearch<'d, 'e> {
     fn new(
         definitions: &'d [DefinitionTree<'e>],
-        slots: &'d FunctionSlots<'d>,
+        slots: &'d DeclaredFunctionSlots<'d>,
         templates: &'d RustTemplates,
     ) -> Self {
         Self {

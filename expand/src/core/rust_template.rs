@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
+use super::rust_clause::RustClause;
 use super::template_temporaries::TemplateTemporaries;
-use super::{ClausePassing, TextOrigin, TypeExpr, TypeExprKind};
+use super::{TextOrigin, TypeExpr, TypeExprKind};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTemplate {
@@ -41,12 +42,4 @@ impl RustTemplate {
     pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
         std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
     }
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct RustClause {
-    pub target: TypeExpr,
-    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-    pub template: Rc<str>,
-    pub passing: ClausePassing,
 }

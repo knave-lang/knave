@@ -1,22 +1,16 @@
 use std::rc::Rc;
 
+use super::function_slot::FunctionSlot;
 use super::problems::FunctionStorage;
 use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel};
-use crate::source::Span;
 use crate::types::TypedProgram;
 
-#[derive(Clone)]
-pub(super) struct FunctionSlot {
-    pub(super) storage: FunctionStorage,
-    pub(super) declared: Span,
-}
-
-pub(super) struct FunctionSlots<'p> {
+pub(super) struct DeclaredFunctionSlots<'p> {
     declared: DeclaredSlots<'p>,
 }
 
-impl<'p> FunctionSlots<'p> {
+impl<'p> DeclaredFunctionSlots<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             declared: DeclaredSlots::new(program),

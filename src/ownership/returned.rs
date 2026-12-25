@@ -5,6 +5,7 @@ use super::local_borrows::{BorrowHolder, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
+use super::returned_fields::ReturnedFields;
 use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
@@ -35,6 +36,13 @@ impl<'p> ReturnedBorrows<'p> {
             .into_iter()
             .filter_map(|(lambda, owner)| self.check(lambda, owner))
             .chain(self.lent_borrows(definition))
+            .collect()
+    }
+
+    pub fn check_fields(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
+        let fields = ReturnedFields::new(self.constants);
+        (self.checked_functions(definition).into_iter())
+            .flat_map(|(function, _)| fields.check(function))
             .collect()
     }
 

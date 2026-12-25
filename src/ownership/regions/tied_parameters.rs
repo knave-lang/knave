@@ -33,13 +33,23 @@ impl<'a> TiedParameters<'a> {
             functions: FxHashMap::default(),
             sharing: FxHashSet::default(),
         };
-        for (function, lambda) in functions {
-            tied.assume_content_alone(*function, lambda, regions);
+        if tied.may_lend_content_in(functions) {
+            for (function, lambda) in functions {
+                tied.assume_content_alone(*function, lambda, regions);
+            }
+            while tied.tie_lent_references() {}
         }
-        while tied.tie_lent_references() {}
-        for (lambda, parameters) in tied.functions.values() {
-            let alone = parameters
-                .iter()
+        tied.write(functions, regions);
+    }
+
+    fn may_lend_content_in(&self, functions: &[(BindingId, &TypedLambda)]) -> bool {
+        (functions.iter())
+            .any(|(_, lambda)| (lambda.params.iter()).any(|param| self.refers_to_a_borrow(param)))
+    }
+
+    fn write(&self, functions: &[(BindingId, &TypedLambda)], regions: &mut Regions) {
+        for (function, lambda) in functions {
+            let alone = (self.parameters(*function).iter())
                 .filter(|parameter| parameter.lends_content_alone)
                 .map(|parameter| parameter.binding)
                 .collect();
@@ -67,6 +77,10 @@ impl<'a> TiedParameters<'a> {
         lambda: &'a TypedLambda,
         regions: &Regions,
     ) {
+        if !lambda.params.iter().any(|param| param.ty.is_reference()) {
+            self.functions.insert(function, (lambda, Vec::new()));
+            return;
+        }
         let sharing = ResultRegions::of(regions, lambda).sharing();
         let reassigned = regions.of(ParameterRole::Reassigned, lambda);
         let parameters = lambda

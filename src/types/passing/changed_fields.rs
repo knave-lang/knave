@@ -1,7 +1,7 @@
 use super::shared_group::SharedGroup;
 use crate::types::forms::{ChangedParameters, PlaceReads, ShallowResolution, UnknownResolution};
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 pub(in crate::types) struct ChangedFields<'c, 'e, C> {
     context: &'c C,
@@ -31,7 +31,7 @@ where
         position: usize,
         value: &TypedExpr,
     ) -> Option<Type> {
-        self.is_changed_at(position)
+        (Self::reads_a_field(value) && self.is_changed_at(position))
             .then(|| self.type_behind_a_borrowed_read(value))
             .flatten()
     }
@@ -52,11 +52,18 @@ where
     }
 
     fn type_behind_a_borrowed_read(&self, value: &TypedExpr) -> Option<Type> {
-        let reads_a_field = value.field_place().is_some_and(|place| place.reads_field());
-        if !reads_a_field || !matches!(self.context.shallow(&value.ty), Type::Ref(..)) {
+        if !Self::reads_a_field(value) || !matches!(self.context.shallow(&value.ty), Type::Ref(..))
+        {
             return None;
         }
         Some(self.context.changed_type(value)).filter(|field| !field.is_reference())
+    }
+
+    fn reads_a_field(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        ) && value.is_place()
     }
 
     fn is_changed_at(&self, position: usize) -> bool {

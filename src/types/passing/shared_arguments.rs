@@ -42,26 +42,28 @@ where
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
         for group in groups {
-            if self
-                .context
-                .shared_variable_group(group, self.callee)
-                .passes_as_written(arguments)
-            {
-                self.pass_each(group, arguments)?;
-                continue;
-            }
-            if let Some(changed) =
-                ChangedFields::new(self.context, self.callee).type_changed_in(group, arguments)
-            {
-                self.pass_beside_changed_field(&changed, group, arguments)?;
-                continue;
-            }
-            if group.is_linked() && self.try_as_written(group, arguments)? {
-                continue;
-            }
-            self.pass_group(group, arguments)?;
+            self.pass_shared(group, arguments)?;
         }
         Ok(())
+    }
+
+    fn pass_shared(
+        &mut self,
+        group: &SharedGroup,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        if (self.context.shared_variable_group(group, self.callee)).passes_as_written(arguments) {
+            return self.pass_each(group, arguments);
+        }
+        let changed =
+            ChangedFields::new(self.context, self.callee).type_changed_in(group, arguments);
+        if let Some(changed) = changed {
+            return self.pass_beside_changed_field(&changed, group, arguments);
+        }
+        if group.is_linked() && self.try_as_written(group, arguments)? {
+            return Ok(());
+        }
+        self.pass_group(group, arguments)
     }
 
     fn pass_beside_changed_field(

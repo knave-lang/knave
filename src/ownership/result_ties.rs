@@ -107,7 +107,13 @@ impl<'p> ResultTies<'p> {
         };
         let mut lent = self.signature_lent(lambda, result);
         lent.extend(self.sharing_positions(lambda, result));
+        if lent.is_empty() {
+            return TemplateTies::default();
+        }
         let content_alone = ResultRegions::of(self.regions(), lambda).lending_content_alone();
+        if content_alone.is_empty() {
+            return Self::without_partial_ties(lambda, result, lent);
+        }
         let (content, lent) = lent
             .into_iter()
             .partition(|position| content_alone.contains(&lambda.params[*position].binding));

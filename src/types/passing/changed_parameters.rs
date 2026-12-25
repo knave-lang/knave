@@ -34,9 +34,10 @@ impl ChangedParameters {
         let mut grew = false;
         for (function, lambda) in functions {
             let changed = self.positions_changed_in(lambda);
-            let known = self.functions.entry(*function).or_default();
-            grew |= changed.len() > known.len();
-            *known = changed;
+            if changed.len() > self.functions.get(function).map_or(0, FxHashSet::len) {
+                self.functions.insert(*function, changed);
+                grew = true;
+            }
         }
         grew
     }
@@ -46,6 +47,9 @@ impl ChangedParameters {
         for expr in lambda.body.expressions() {
             self.collect_changed_roots(expr, &mut roots);
         }
+        if roots.is_empty() {
+            return FxHashSet::default();
+        }
         (lambda.params.iter().enumerate())
             .filter(|(_, parameter)| roots.contains(&parameter.binding))
             .map(|(position, _)| position)
@@ -53,31 +57,38 @@ impl ChangedParameters {
     }
 
     fn collect_changed_roots(&self, expr: &TypedExpr, roots: &mut FxHashSet<BindingId>) {
-        if let TypedExprKind::Borrow(ReferenceKind::Mutable, place) = &expr.kind {
-            roots.extend(place.place_root());
-        }
-        if let Some(call) = PassedCall::of(expr) {
-            roots.extend(self.roots_changed_by(call));
-        }
-        for child in expr.children() {
-            self.collect_changed_roots(child, roots);
+        match &expr.kind {
+            TypedExprKind::Leaf(_) => {}
+            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => {
+                roots.extend(place.place_root());
+                self.collect_changed_roots(place, roots);
+            }
+            _ => match PassedCall::of(expr) {
+                Some(call) => self.collect_roots_changed_by(call, roots),
+                None => (expr.children().into_iter())
+                    .for_each(|child| self.collect_changed_roots(child, roots)),
+            },
         }
     }
 
-    fn roots_changed_by<'e>(&self, call: PassedCall<'e>) -> impl Iterator<Item = BindingId> {
-        (call.arguments.iter().enumerate())
-            .filter(move |(position, _)| self.are_changed_by(call.callee, *position))
-            .filter_map(|(_, argument)| argument.value.place_root())
+    fn collect_roots_changed_by(&self, call: PassedCall<'_>, roots: &mut FxHashSet<BindingId>) {
+        let parameters = call.callee.ty.parameters().unwrap_or_default();
+        let changed = self.positions_changed_by(call.callee);
+        for (position, argument) in call.arguments.iter().enumerate() {
+            let changes_as_written = matches!(parameters.get(position), Some(Type::Mut(..)));
+            if changes_as_written || changed.is_some_and(|changed| changed.contains(&position)) {
+                roots.extend(argument.value.place_root());
+            }
+            self.collect_changed_roots(&argument.value, roots);
+        }
+        self.collect_changed_roots(call.callee, roots);
     }
 
-    fn are_changed_by(&self, callee: &TypedExpr, position: usize) -> bool {
-        let parameters = callee.ty.parameters().unwrap_or_default();
-        let changes_as_written = matches!(parameters.get(position), Some(Type::Mut(..)));
-        changes_as_written
-            || matches!(
-                callee.kind,
-                TypedExprKind::Leaf(TypedLeaf::Global(function)) if self.include(function, position)
-            )
+    fn positions_changed_by(&self, callee: &TypedExpr) -> Option<&FxHashSet<usize>> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.functions.get(&function),
+            _ => None,
+        }
     }
 }
 
@@ -101,11 +112,12 @@ mod tests {
         }
 
         fn changes_at(&self, name: &str, position: usize) -> bool {
-            let mut functions = self.changes.functions.keys();
-            let function = functions
-                .find(|binding| self.program.bindings.get(**binding).name() == name)
-                .expect("the function infers a parameter");
-            self.changes.include(*function, position)
+            let modules = self.program.modules.iter();
+            let function = (modules.flat_map(|module| &module.definitions))
+                .map(|definition| definition.binding)
+                .find(|binding| self.program.bindings.get(*binding).name() == name)
+                .expect("the function is defined");
+            self.changes.include(function, position)
         }
     }
 

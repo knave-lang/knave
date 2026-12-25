@@ -237,7 +237,6 @@ use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_closures::ReturnedClosures;
-use returned_fields::ReturnedFields;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
@@ -386,6 +385,7 @@ impl OwnershipChecker {
         let results = ClosureResults::new(program, &definitions);
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let returned_borrows = ReturnedBorrows::new(program);
+        let mut returned_fields = Vec::new();
         let owned_functions = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let reconciliation = MoveReconciliation::new(
@@ -405,6 +405,7 @@ impl OwnershipChecker {
                 .check_definition(definition)
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
+            returned_fields.extend(returned_borrows.check_fields(definition));
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
                     MoveChecker::new(&stored_definitions, results, &undivided)
@@ -436,7 +437,7 @@ impl OwnershipChecker {
         let definitions = DefinitionTable::of(program);
         let mut postponed = ClosureArguments::of(program, &definitions).check();
         postponed.extend(conflicts);
-        postponed.extend(ReturnedFields::new(program).check());
+        postponed.extend(returned_fields);
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {

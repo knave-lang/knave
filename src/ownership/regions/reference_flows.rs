@@ -126,14 +126,20 @@ impl<'r> ReferenceFlows<'r> {
             TypedExprKind::Deref(place) => self.copied(place),
             TypedExprKind::Borrow(_, place) => self.borrowed(place),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.field(expr, owner),
-            TypedExprKind::Control(control) => {
-                let tails = control.tails().into_iter();
-                tails.flat_map(|tail| self.of(tail)).collect()
-            }
-            _ => match PassedCall::of(expr) {
-                Some(call) => self.call(call),
-                None => self.children(expr),
-            },
+            _ => self.computed(expr),
+        }
+    }
+
+    fn computed(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
+        if let TypedExprKind::Control(control) = &expr.kind {
+            let tails = control.tails().into_iter();
+            return tails.flat_map(|tail| self.of(tail)).collect();
+        }
+        match PassedCall::of(expr) {
+            Some(call) => self.call(call),
+            None => (expr.children().into_iter())
+                .flat_map(|child| self.of(child))
+                .collect(),
         }
     }
 
@@ -209,12 +215,5 @@ impl<'r> ReferenceFlows<'r> {
             Borrow::Shared | Borrow::Mutable | Borrow::Reborrow => self.borrowed(value),
             Borrow::None | Borrow::Passthrough | Borrow::Pending(_) => self.of(value),
         }
-    }
-
-    fn children(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
-        expr.children()
-            .into_iter()
-            .flat_map(|child| self.of(child))
-            .collect()
     }
 }

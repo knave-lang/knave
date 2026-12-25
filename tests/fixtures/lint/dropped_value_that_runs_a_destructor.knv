@@ -5,6 +5,14 @@
   (drop (self)
     (println "closed " (:id self))))
 
+(def unboxed
+  (rust "*{0}"
+    (where (a) (fn ((box a)) a))))
+
+(def spent
+  (rust "({0}, 1).1 == 1"
+    (where (a) (fn (a) bool))))
+
 (defn main ()
   (->session :id 1)
   (->session 2)
@@ -15,4 +23,17 @@
     (assoc open :id 6)
     (fn () 1)
     (+ 1 2)
-    (println "after")))
+    (println "after"))
+  (let (left (pair (->session 7) 2)
+        right (pair 2 (->session 8))
+        boxed (box (->session 9))
+        whole (->session 10)
+        holder (->session 11)
+        given (->session 12))
+    (first left)
+    (second right)
+    (unboxed boxed)
+    (spent whole)
+    (:id holder)
+    (identity given)
+    (println "last")))

@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/lint/dropped_value_that_runs_a_destructor.knv
 ---
 warning[L0818]: this value is never used
-  --> lint/dropped_value_that_runs_a_destructor.knv:17:5
+  --> lint/dropped_value_that_runs_a_destructor.knv:25:5
    |
-17 |     (+ 1 2)
+25 |     (+ 1 2)
    |     ^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it

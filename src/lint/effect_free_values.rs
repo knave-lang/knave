@@ -56,6 +56,9 @@ impl<'p> EffectFreeValues<'p> {
         match value.kind() {
             ExprKind::Leaf(leaf) => !matches!(leaf, Leaf::Rust(_)),
             ExprKind::Call(callee, _) => self.is_effect_free_call(callee),
+            ExprKind::MapAt(MapOperation::First | MapOperation::Second, ..) => {
+                !self.program_has_destructor
+            }
             ExprKind::MapAt(operation, ..) => !matches!(operation, MapOperation::Update),
             ExprKind::Infer(_) | ExprKind::Borrow(..) | ExprKind::Deref(_) => true,
             ExprKind::Fn(_)
@@ -76,7 +79,10 @@ impl<'p> EffectFreeValues<'p> {
     }
 
     fn is_effect_free_call(&self, callee: &Expr) -> bool {
-        self.functions.is_operator(callee)
-            || (!self.program_has_destructor && self.functions.is_constructor(callee))
+        if self.program_has_destructor {
+            self.functions.is_operator_that_keeps_its_arguments(callee)
+        } else {
+            self.functions.is_operator(callee) || self.functions.is_constructor(callee)
+        }
     }
 }

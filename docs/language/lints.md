@@ -264,7 +264,7 @@ A project cannot change the limits of the size rules, but its `lints` section se
 
 `L0818`: Any other call is left out, because a function can change an argument, print or stop the program. An operator that can stop the program, such as `/`, still counts.
 
-`L0818`: In a program that implements `destructor`, a name, a `fn`, a new struct, a case of an enum and an `assoc` are left out, because a drop of their value can run code.
+`L0818`: In a program that implements `destructor`, a name, a `fn`, a field read, a new struct, a case of an enum, an `assoc`, and `first` and `second` of a pair are left out, because a drop of their value can run code. So is an operator whose template can move an argument out, such as `*{0}` or `({0}, 1).1 == 1`.
 
 `L0818`: An `if` and a `match` are left out, because their branches must agree on a type.
 

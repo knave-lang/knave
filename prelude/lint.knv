@@ -590,8 +590,10 @@
   `(/ 10 n)` does when `n` is 0, and the rule still reports it. The rule
   leaves out an `if` and a `match`, whose branches must agree on a type. In a
   program that implements `destructor`, it also leaves out a name, a `fn`, a
-  new struct, a case of an enum and an `assoc`, because a drop of their value
-  can run code.
+  field read, a new struct, a case of an enum, an `assoc`, and `first` and
+  `second` of a pair, because a drop of their value can run code. It leaves
+  out an operator whose template can move an argument out, such as `*{0}`,
+  for the same reason.
 
   The last value of a dropped `do` or `let` is dropped too. A value that a
   macro wrote together with the body around it is left out. A written value

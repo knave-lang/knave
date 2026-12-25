@@ -2,9 +2,7 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashMap;
 
-use crate::core::{
-    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, ParsedTemplate, RustTemplate, StructExpr,
-};
+use crate::core::{BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, ParsedTemplate, StructExpr};
 use crate::expand::Program;
 
 pub struct EffectFreeFunctions<'p> {
@@ -21,10 +19,15 @@ impl<'p> EffectFreeFunctions<'p> {
     }
 
     pub fn is_operator(&self, callee: &Expr) -> bool {
-        matches!(
-            self.called(callee).kind(),
-            ExprKind::Leaf(Leaf::Rust(rust)) if Self::applies_an_operator(rust)
-        )
+        self.called_template(callee)
+            .is_some_and(|template| template.operation().is_effect_free_operator())
+    }
+
+    pub fn is_operator_that_keeps_its_arguments(&self, callee: &Expr) -> bool {
+        self.called_template(callee).is_some_and(|template| {
+            let operation = template.operation();
+            operation.is_effect_free_operator() && operation.keeps_its_arguments()
+        })
     }
 
     pub fn is_constructor(&self, callee: &Expr) -> bool {
@@ -32,6 +35,13 @@ impl<'p> EffectFreeFunctions<'p> {
             self.called(callee).kind(),
             ExprKind::Fn(lambda) if Self::builds_a_struct_of_names(lambda)
         )
+    }
+
+    fn called_template(&self, callee: &Expr) -> Option<ParsedTemplate> {
+        match self.called(callee).kind() {
+            ExprKind::Leaf(Leaf::Rust(rust)) => ParsedTemplate::parse(&rust.template).ok(),
+            _ => None,
+        }
     }
 
     fn called<'e>(&'e self, callee: &'e Expr) -> &'e Expr {
@@ -51,11 +61,6 @@ impl<'p> EffectFreeFunctions<'p> {
                 .map(|(binding, value)| (binding, value.as_ref()))
                 .collect()
         })
-    }
-
-    fn applies_an_operator(rust: &RustTemplate) -> bool {
-        ParsedTemplate::parse(&rust.template)
-            .is_ok_and(|template| template.operation().is_effect_free_operator())
     }
 
     fn builds_a_struct_of_names(lambda: &Lambda) -> bool {

@@ -115,7 +115,7 @@ impl<'g> TypeFlow<'g> {
             _ => literal,
         };
         Demand::of(outer.need().settling().beside_a_literal())
-            .with_head(outer.need().head())
+            .with_head(outer.need().head().known())
             .arriving(arrival)
     }
 

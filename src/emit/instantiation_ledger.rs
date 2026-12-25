@@ -7,6 +7,8 @@ use super::instantiation::Instantiation;
 use super::instantiation_progress::{InstantiationProgress, Use};
 use super::need::{Head, Need, Settling};
 use super::type_sources::TypeSources;
+use super::typing_effect::TypingEffect;
+use super::unvisited_locals::UnvisitedLocals;
 use super::waiting_locals::WaitingLocals;
 use crate::core::BindingId;
 use crate::source::Span;
@@ -14,6 +16,7 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct InstantiationLedger<'a> {
     callees: &'a GenericCallees<'a>,
+    unvisited: UnvisitedLocals,
     waiting: WaitingLocals,
     progress: InstantiationProgress,
 }
@@ -22,16 +25,26 @@ impl<'a> InstantiationLedger<'a> {
     pub(super) fn new(callees: &'a GenericCallees<'a>) -> Self {
         Self {
             callees,
+            unvisited: UnvisitedLocals::default(),
             waiting: WaitingLocals::default(),
             progress: InstantiationProgress::default(),
         }
     }
 
     pub(super) fn sources(&self) -> TypeSources<'_> {
-        TypeSources::new(self.callees, &self.waiting, &self.progress)
+        TypeSources::new(
+            self.callees,
+            &self.unvisited,
+            (&self.waiting, &self.progress),
+        )
+    }
+
+    pub(super) fn expect(&mut self, unvisited: BindingId, fixity: Fixity) {
+        self.unvisited.expect(unvisited, fixity);
     }
 
     pub(super) fn derive(&mut self, local: BindingId, sources: ComputedSources) {
+        self.unvisited.visit(local);
         let held = self.waiting.instantiations_of(local);
         let computed = sources.retained(|source| held.iter().all(|each| each.span != source.span));
         if computed.fixity() != Fixity::Evident {
@@ -49,13 +62,20 @@ impl<'a> InstantiationLedger<'a> {
         self.progress.into_unsettled()
     }
 
-    pub(super) fn read(&mut self, sources: &ComputedSources, settling: Settling) {
+    pub(super) fn receive(&mut self, effect: TypingEffect) {
+        match effect {
+            TypingEffect::Leaf(value, need) => self.leaf(value, need),
+            TypingEffect::Read(sources, settling) => self.read(&sources, settling),
+        }
+    }
+
+    fn read(&mut self, sources: &ComputedSources, settling: Settling) {
         for source in sources.read_by(settling) {
             self.progress.receive(source, Use::Names);
         }
     }
 
-    pub(super) fn leaf(&mut self, value: &TypedExpr, need: Need) {
+    fn leaf(&mut self, value: &TypedExpr, need: Need) {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
                 self.function(*function, value, need)

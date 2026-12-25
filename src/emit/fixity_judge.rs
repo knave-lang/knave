@@ -11,6 +11,7 @@ use super::rust_fallback::RustFallback;
 use super::template_reading::TemplateReading;
 use super::type_context::TypeContext;
 use super::type_flow::TypeFlow;
+use super::typing_effect::TypingEffect;
 use super::untyped_locals::UntypedLocals;
 use crate::core::{BindingId, FieldLabel, Literal};
 use crate::types::{
@@ -39,6 +40,14 @@ impl<'a> FixityJudge<'a> {
 
     pub(super) fn untyped_locals_mut(&mut self) -> &mut UntypedLocals {
         &mut self.untyped_locals
+    }
+
+    pub(super) fn receive(&mut self, effect: &TypingEffect) {
+        if let TypingEffect::Leaf(value, need) = effect
+            && let TypedExprKind::Leaf(TypedLeaf::Local(local)) = value.kind
+        {
+            self.untyped_locals.receive(local, need.settling());
+        }
     }
 
     pub(super) fn all(&self, values: &[&TypedExpr], ledger: &InstantiationLedger) -> Vec<Fixity> {
@@ -98,9 +107,8 @@ impl<'a> FixityJudge<'a> {
                 self.field(owner, label, ledger)
             }
             TypedExprKind::Recur(_) => Fixity::Unfixed,
-            _ => PassedCall::of(value).map_or(Fixity::Evident, |call| {
-                self.call(&call, ledger.sources().of(value).fixity(), ledger)
-            }),
+            _ => PassedCall::of(value)
+                .map_or(Fixity::Evident, |call| self.call(value, &call, ledger)),
         }
     }
 
@@ -166,13 +174,16 @@ impl<'a> FixityJudge<'a> {
         }
     }
 
-    fn call(&self, call: &PassedCall, sources: Fixity, ledger: &InstantiationLedger) -> Fixity {
+    fn call(&self, value: &TypedExpr, call: &PassedCall, ledger: &InstantiationLedger) -> Fixity {
         let definition = CalleeDefinitions::new(self.callees.plan()).of(call.callee);
         if matches!(definition, CalleeDefinition::Template { .. }) {
-            return self.template_call(call, sources, ledger);
+            return self.template_call(value, call, ledger);
         }
         let callee = self.judge(call.callee, ledger);
-        if matches!(callee, Fixity::OpenCall | Fixity::FallbackLiteral) {
+        if matches!(
+            callee,
+            Fixity::FallbackLiteral | Fixity::Derived | Fixity::OpenCall
+        ) {
             return callee;
         }
         let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
@@ -181,8 +192,8 @@ impl<'a> FixityJudge<'a> {
 
     fn template_call(
         &self,
+        value: &TypedExpr,
         call: &PassedCall,
-        sources: Fixity,
         ledger: &InstantiationLedger,
     ) -> Fixity {
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
@@ -196,7 +207,7 @@ impl<'a> FixityJudge<'a> {
         match TemplateReading::of(&template.template) {
             TemplateReading::Unknown | TemplateReading::ResolvedReceiver(_) => Fixity::Unfixed,
             TemplateReading::Operands | TemplateReading::ResolvedOperand
-                if sources == Fixity::Derived =>
+                if ledger.sources().hold_an_open_local(value) =>
             {
                 self.passed(call.callee, vec![Fixity::Derived; arguments.len()])
             }

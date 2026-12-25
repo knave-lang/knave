@@ -1,0 +1,73 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(deftrait fresh (made (fn () self)))
+
+(impl fresh (cell float)
+  (made ()
+    (new cell (held 2.5) (weight 1))))
+
+(type make
+  (where ((a fresh)) (fn () a)))
+
+(defn make () (made))
+
+(type take-cell
+  (fn ((cell float)) float))
+
+(defn take-cell (c) (:held c))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(defn settled-before-the-read ()
+  (let (c (make))
+    (println (take (:held (same c (do (println (take-cell c)) c))))))
+  (let (c (make))
+    (println (- (:held (same c
+                             (new cell (held 2.5) (weight 1)))))))
+  (let (c (make))
+    (println (take-cell (:left (new pair (left (make)) (right c)))))))
+
+(defn open-at-the-read ()
+  (let (c (make))
+    (println (take (:held (same c c))))
+    (println (take-cell c)))
+  (let (c (make))
+    (println (take (:held (same (let (t c) (same t c)) c))))))
+
+(defn main ()
+  (settled-before-the-read)
+  (open-at-the-read))

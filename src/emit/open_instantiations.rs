@@ -8,7 +8,7 @@ use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::instantiation_ledger::InstantiationLedger;
 use super::let_binder::LetBinder;
-use super::need::Settling;
+use super::need::{Need, Settling};
 use super::open_literals::OpenLiterals;
 use super::open_locals::OpenLocals;
 use super::settled_locals::SettledLocals;
@@ -37,11 +37,12 @@ impl OpenInstantiations {
         if callees.result_only().is_empty() {
             return Self::default();
         }
+        let (judge, ledger) = UntypedLocalSearch::new(callees, open_literals).before(value);
         let mut search = OpenInstantiationSearch {
             program: callees.program(),
             callees,
-            judge: UntypedLocalSearch::new(callees, open_literals).judge_of(value),
-            ledger: InstantiationLedger::new(callees),
+            judge,
+            ledger,
             schedule: TypingSchedule::new(),
         };
         search.expr(value, Demand::SETTLED);
@@ -77,10 +78,13 @@ impl<'a> OpenInstantiationSearch<'a> {
 
     fn leaf(&mut self, leaf: &TypedLeaf, value: &'a TypedExpr, demand: Demand) {
         if matches!(leaf, TypedLeaf::Local(_)) {
-            self.ledger.leaf(value, demand.need().of_head_alone());
+            if !self.schedule.ends_an_enclosing_part(demand.arrival()) {
+                let head = demand.need().of_head_alone();
+                self.ledger.receive(TypingEffect::Leaf(value, head));
+            }
             self.arrive(demand.arrival(), TypingEffect::Leaf(value, demand.need()));
         } else {
-            self.ledger.leaf(value, demand.need());
+            (self.ledger).receive(TypingEffect::Leaf(value, demand.need()));
         }
     }
 
@@ -95,9 +99,10 @@ impl<'a> OpenInstantiationSearch<'a> {
     }
 
     fn settle(&mut self, value: &'a TypedExpr, demand: Demand) {
+        let need = Need::of(demand.need().settling());
         if demand.arrival() != Arrival::Now {
             for local in SettledLocals::new(self.callees).of(value) {
-                self.arrive(demand.arrival(), TypingEffect::Leaf(local, demand.need()));
+                self.arrive(demand.arrival(), TypingEffect::Leaf(local, need));
             }
         }
     }
@@ -105,8 +110,13 @@ impl<'a> OpenInstantiationSearch<'a> {
     fn arrive(&mut self, arrival: Arrival, effect: TypingEffect<'a>) {
         match arrival {
             Arrival::At(moment) => self.schedule.postpone(moment, effect),
-            _ => effect.apply(&mut self.judge, &mut self.ledger),
+            _ => self.apply(effect),
         }
+    }
+
+    fn apply(&mut self, effect: TypingEffect<'a>) {
+        self.judge.receive(&effect);
+        self.ledger.receive(effect);
     }
 
     fn sequence(&mut self, parts: Vec<(TypedPart<'a>, Demand)>) {
@@ -116,10 +126,10 @@ impl<'a> OpenInstantiationSearch<'a> {
     fn in_order(&mut self, parts: impl Iterator<Item = (usize, (TypedPart<'a>, Demand))>) {
         self.schedule.open();
         for (position, (part, demand)) in parts {
-            let arrival = self.schedule.arrival_at(position, demand.arrival());
+            let arrival = self.schedule.begin(position, demand.arrival());
             self.part(part, demand.arriving(arrival));
             for effect in self.schedule.finish(position) {
-                effect.apply(&mut self.judge, &mut self.ledger);
+                self.apply(effect);
             }
         }
         self.schedule.close();

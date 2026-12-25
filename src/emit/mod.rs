@@ -166,6 +166,7 @@ mod unsized_parameters;
 mod untied_borrows;
 mod untyped_local_search;
 mod untyped_locals;
+mod unvisited_locals;
 mod update_argument;
 mod visibility;
 mod waiting_locals;

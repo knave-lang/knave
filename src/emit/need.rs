@@ -105,6 +105,14 @@ impl Head {
         }
     }
 
+    pub(super) fn known(self) -> Self {
+        match self {
+            Self::Read => Self::Whole,
+            Self::ReadForPart => Self::Part,
+            _ => self,
+        }
+    }
+
     pub(super) fn opened(self) -> Self {
         match self {
             Self::Whole => Self::Opened,

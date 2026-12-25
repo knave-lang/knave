@@ -15,7 +15,7 @@ impl<'p> ArmClosureProblems<'p> {
     }
 
     pub fn different_functions(&self, conflict: &ArmConflict<'_>) -> Diagnostic {
-        let arms = match conflict.choice.kind {
+        let arms = match conflict.choice().kind {
             TypedExprKind::Control(TypedControl::Match(_)) => "arms",
             _ => "branches",
         };
@@ -23,13 +23,13 @@ impl<'p> ArmClosureProblems<'p> {
             DiagnosticCode::DIFFERENT_CLOSURES,
             format!("the {arms} give functions of different types"),
             Label::new(
-                conflict.choice.span,
+                conflict.choice().span,
                 "one value cannot have the types of both functions",
             ),
         );
-        let labeled = (conflict.functions.iter()).fold(diagnostic, |diagnostic, function| {
-            let description = self.description(&function.identity);
-            diagnostic.with_label(Label::new(function.span, description))
+        let labeled = (conflict.functions().iter()).fold(diagnostic, |diagnostic, function| {
+            let description = self.description(function.identity());
+            diagnostic.with_label(Label::new(function.span(), description))
         });
         (Self::reason(conflict).into_iter())
             .fold(labeled, Diagnostic::with_note)
@@ -39,7 +39,7 @@ impl<'p> ArmClosureProblems<'p> {
     }
 
     fn reason(conflict: &ArmConflict<'_>) -> Option<&'static str> {
-        (conflict.functions.iter()).find_map(|function| Self::own_type(&function.identity))
+        (conflict.functions().iter()).find_map(|function| Self::own_type(function.identity()))
     }
 
     fn own_type(identity: &ClosureIdentity<'_>) -> Option<&'static str> {
@@ -86,7 +86,7 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::Returned(returned) => {
                 format!(
                     "`{}` returns this closure with a type of its own",
-                    self.name(returned.function)
+                    self.name(returned.function())
                 )
             }
         }

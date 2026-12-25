@@ -115,16 +115,15 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         instantiated: &Type,
         passed: &[ClosureShape<'p>],
     ) -> ClosureIdentity<'p> {
-        ClosureIdentity::Returned(Rc::new(ReturnedClosure {
-            function: definition.binding,
-            type_arguments: InstantiatedCall::new(definition, instantiated).type_arguments(),
-            passed: (passed.iter().enumerate())
-                .map(|(position, shape)| {
-                    let function = shape.function().cloned();
-                    function.filter(|_| self.keeps_type_of(definition, position))
-                })
-                .collect(),
-        }))
+        let functions = passed.iter().enumerate().map(|(position, shape)| {
+            let function = shape.function().cloned();
+            function.filter(|_| self.keeps_type_of(definition, position))
+        });
+        ClosureIdentity::Returned(Rc::new(ReturnedClosure::new(
+            definition.binding,
+            InstantiatedCall::new(definition, instantiated).type_arguments(),
+            functions.collect(),
+        )))
     }
 
     fn keeps_type_of(&self, definition: &TypedDefinition, position: usize) -> bool {

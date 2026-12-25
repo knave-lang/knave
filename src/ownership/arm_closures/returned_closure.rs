@@ -4,12 +4,28 @@ use crate::core::BindingId;
 use crate::types::{GenericId, Type};
 
 pub struct ReturnedClosure<Function> {
-    pub function: BindingId,
-    pub type_arguments: FxHashMap<GenericId, Type>,
-    pub passed: Vec<Option<Function>>,
+    function: BindingId,
+    type_arguments: FxHashMap<GenericId, Type>,
+    passed: Vec<Option<Function>>,
 }
 
 impl<Function> ReturnedClosure<Function> {
+    pub fn new(
+        function: BindingId,
+        type_arguments: FxHashMap<GenericId, Type>,
+        passed: Vec<Option<Function>>,
+    ) -> Self {
+        Self {
+            function,
+            type_arguments,
+            passed,
+        }
+    }
+
+    pub fn function(&self) -> BindingId {
+        self.function
+    }
+
     pub fn is_distinct_from(
         &self,
         other: &Self,

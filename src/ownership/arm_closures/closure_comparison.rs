@@ -99,11 +99,11 @@ mod tests {
         }
 
         fn returned(passed: Vec<Option<ClosureIdentity<'static>>>) -> ClosureIdentity<'static> {
-            ClosureIdentity::Returned(Rc::new(ReturnedClosure {
-                function: BindingId::from_index(0),
-                type_arguments: FxHashMap::default(),
+            ClosureIdentity::Returned(Rc::new(ReturnedClosure::new(
+                BindingId::from_index(0),
+                FxHashMap::default(),
                 passed,
-            }))
+            )))
         }
     }
 

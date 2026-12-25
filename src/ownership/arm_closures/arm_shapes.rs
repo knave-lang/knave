@@ -19,7 +19,7 @@ impl<'p> ArmShapes<'p> {
             if ShapePair::new(&joined, shape).conflict().is_some()
                 && let Some(functions) = self.conflict_at(position)
             {
-                return Err(ArmConflict { choice, functions });
+                return Err(ArmConflict::new(choice, functions));
             }
             joined = ShapePair::new(&joined, shape).joined();
         }

@@ -4,11 +4,23 @@ use crate::source::Span;
 use crate::types::{TypedExpr, TypedExprKind};
 
 pub struct ArmConflict<'p> {
-    pub choice: &'p TypedExpr,
-    pub functions: [ArmFunction<'p>; 2],
+    choice: &'p TypedExpr,
+    functions: [ArmFunction<'p>; 2],
 }
 
-impl ArmConflict<'_> {
+impl<'p> ArmConflict<'p> {
+    pub fn new(choice: &'p TypedExpr, functions: [ArmFunction<'p>; 2]) -> Self {
+        Self { choice, functions }
+    }
+
+    pub fn choice(&self) -> &'p TypedExpr {
+        self.choice
+    }
+
+    pub fn functions(&self) -> &[ArmFunction<'p>; 2] {
+        &self.functions
+    }
+
     pub fn is_reported_in(&self, reported: &LabeledSpans) -> bool {
         (self.functions.iter()).any(|function| match function.identity {
             ClosureIdentity::Literal(literal) => reported.labels(literal.span),
@@ -18,8 +30,8 @@ impl ArmConflict<'_> {
 }
 
 pub struct ArmFunction<'p> {
-    pub span: Span,
-    pub identity: ClosureIdentity<'p>,
+    span: Span,
+    identity: ClosureIdentity<'p>,
 }
 
 impl<'p> ArmFunction<'p> {
@@ -29,6 +41,14 @@ impl<'p> ArmFunction<'p> {
             _ => Self::only_result(arm).span,
         };
         Self { span, identity }
+    }
+
+    pub fn span(&self) -> Span {
+        self.span
+    }
+
+    pub fn identity(&self) -> &ClosureIdentity<'p> {
+        &self.identity
     }
 
     fn only_result(arm: &TypedExpr) -> &TypedExpr {

@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use clap::Args;
 
 use super::comparison::Comparison;
@@ -7,13 +5,13 @@ use super::counter_gate::CounterGate;
 use super::growth_policy::growth_gate::GrowthGate;
 use super::instruction_gate::InstructionGate;
 use super::report_length::ReportLength;
-use super::results::ResultSet;
+use super::result_paths::ResultPaths;
 use crate::failure::TaskFailure;
 
 #[derive(Args)]
 pub struct ComparedResults {
-    baseline: PathBuf,
-    candidate: PathBuf,
+    #[command(flatten)]
+    paths: ResultPaths,
     #[arg(
         long,
         action = clap::ArgAction::Append,
@@ -30,7 +28,7 @@ pub struct ComparedResults {
 
 impl ComparedResults {
     pub fn compare(&self, length: ReportLength) -> Result<String, TaskFailure> {
-        let [baseline, candidate] = self.load()?;
+        let [baseline, candidate] = self.paths.load()?;
         let comparison = Comparison::new(
             [&baseline, &candidate],
             self.counters_accepted.clone(),
@@ -40,50 +38,32 @@ impl ComparedResults {
     }
 
     pub fn check_counters(&self) -> Result<String, TaskFailure> {
-        let [baseline, candidate] = self.load()?;
+        let [baseline, candidate] = self.paths.load()?;
         CounterGate::new(&baseline, &candidate, self.counters_accepted.clone()).check()
     }
 
     pub fn check_instructions(&self) -> Result<String, TaskFailure> {
-        let [baseline, candidate] = self.load()?;
+        let [baseline, candidate] = self.paths.load()?;
         InstructionGate::new(&baseline, &candidate, self.instructions_accepted.clone()).check()
-    }
-
-    fn load(&self) -> Result<[ResultSet; 2], TaskFailure> {
-        Ok([
-            ResultSet::load(&self.baseline)?,
-            ResultSet::load(&self.candidate)?,
-        ])
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use clap::{Command, FromArgMatches, Subcommand};
-
     use super::*;
     use crate::bench::BenchTask;
+    use crate::bench::bench_command_fixture::BenchCommandFixture;
 
     struct ArgumentsFixture;
 
     impl ArgumentsFixture {
-        const COMMAND: &'static str = "bench";
-
         fn compared(arguments: &[&str]) -> ComparedResults {
-            match Self::parse(arguments) {
+            match BenchCommandFixture::parse(arguments) {
                 BenchTask::Compare { results, .. }
                 | BenchTask::CheckCounters(results)
                 | BenchTask::CheckInstructions(results) => results,
                 _ => panic!("{arguments:?} parsed to another task"),
             }
-        }
-
-        fn parse(arguments: &[&str]) -> BenchTask {
-            let command = BenchTask::augment_subcommands(Command::new(Self::COMMAND));
-            let matches = command
-                .try_get_matches_from([Self::COMMAND].iter().chain(arguments))
-                .unwrap();
-            BenchTask::from_arg_matches(&matches).unwrap()
         }
     }
 

@@ -25,7 +25,10 @@ Project {
                 code: DiagnosticCode(
                     "L0801",
                 ),
-                level: Allow,
+                setting: RuleSetting {
+                    level: Allow,
+                    threshold: None,
+                },
                 span: Span {
                     source: SourceId(
                         0,
@@ -38,7 +41,10 @@ Project {
                 code: DiagnosticCode(
                     "L0803",
                 ),
-                level: Deny,
+                setting: RuleSetting {
+                    level: Deny,
+                    threshold: None,
+                },
                 span: Span {
                     source: SourceId(
                         0,
@@ -51,7 +57,10 @@ Project {
                 code: DiagnosticCode(
                     "L0804",
                 ),
-                level: Warn,
+                setting: RuleSetting {
+                    level: Warn,
+                    threshold: None,
+                },
                 span: Span {
                     source: SourceId(
                         0,

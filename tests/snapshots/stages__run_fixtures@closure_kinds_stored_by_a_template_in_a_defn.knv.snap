@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kinds_stored_by_a_template_in_a_defn.knv
+---
+1
+5
+1

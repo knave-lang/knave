@@ -4,18 +4,18 @@ expression: report
 input_file: tests/fixtures/check/drop_clause_with_another_word.knv
 ---
 error[L0210]: malformed `deftype`
- --> check/drop_clause_with_another_word.knv:3:3
+ --> check/drop_clause_with_another_word.knv:5:3
   |
-3 |   (drop all))
+5 |   (drop all))
   |   ^^^^^^^^^^ this does not fit the shape of `deftype`
   |
   = help: remove it: the one drop clause is `(drop none)`, and only the prelude can write it
   = note: run `knave doc L0210` for an explanation
 
 error[L0210]: malformed `enum`
- --> check/drop_clause_with_another_word.knv:5:27
+ --> check/drop_clause_with_another_word.knv:7:27
   |
-5 | (enum guard (rust "Guard" (drop later)) held)
+7 | (enum guard (rust "Guard" (drop later)) held)
   |                           ^^^^^^^^^^^^ this does not fit the shape of `enum`
   |
   = help: remove it: the one drop clause is `(drop none)`, and only the prelude can write it

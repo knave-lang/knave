@@ -4,22 +4,22 @@ expression: report
 input_file: tests/fixtures/check/cases_beside_nameless_enum.knv
 ---
 error[L0210]: malformed `after-a-nameless-enum`
- --> check/cases_beside_nameless_enum.knv:6:1
+ --> check/cases_beside_nameless_enum.knv:8:1
   |
-6 | (after-a-nameless-enum shelf)
+8 | (after-a-nameless-enum shelf)
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `after-a-nameless-enum`
   |
   = help: write it as `(enum (name parameter ...) (rust "Path")? case ...)`
   = note: run `knave doc L0210` for an explanation
 
 error[L0377]: `cases` cannot list `shelf`, because its case `held` carries fields
- --> check/cases_beside_nameless_enum.knv:9:24
-  |
-4 |               (defenum (unquote name) (held int)))))
-  |                                        ---- this case carries fields
+  --> check/cases_beside_nameless_enum.knv:11:24
+   |
+ 6 |               (defenum (unquote name) (held int)))))
+   |                                        ---- this case carries fields
 ...
-9 |   (println (len (cases shelf))))
-  |                        ^^^^^ this enum has a case with fields
-  |
-  = help: write the `shelf` values you need by hand, as the items of a `vec`
-  = note: run `knave doc L0377` for an explanation
+11 |   (println (len (cases shelf))))
+   |                        ^^^^^ this enum has a case with fields
+   |
+   = help: write the `shelf` values you need by hand, as the items of a `vec`
+   = note: run `knave doc L0377` for an explanation

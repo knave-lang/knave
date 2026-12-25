@@ -1,0 +1,17 @@
+(defn show (amount)
+  (println (len (vec amount amount))))
+
+(defn announce (year other)
+  (println (= year other))
+  (show other)
+  (match (some (fn () year))
+    ((some current) (println (current)) (println (current)))
+    (none (println 0))))
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local names (vec name))
+  (println name)
+  (println (len names))
+  (announce 2024 2025)
+  (announce 2.5 3.5))

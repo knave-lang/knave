@@ -1,0 +1,94 @@
+(use kernel new set-at!)
+
+(defenum shape
+  point
+  (circle int)
+  (labeled :size int :name str))
+
+(defstruct spot
+  :x int
+  :y int)
+
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn age-text (c) (str (:age c)))
+
+(defn collected (c)
+  (local ages (vec))
+  (push! ages (age-text c))
+  (local counts (hash-map "a" 1))
+  (local grown
+    (update counts "a" (fn (n) (+ n 1)) 0))
+  (local marks (vec 1 2 3))
+  (set-at! marks 0 9)
+  (local more (assoc marks 1 8))
+  (str (at ages 0)
+       " "
+       (unwrap (get grown "a"))
+       " "
+       (at more 0)
+       (at more 1)))
+
+(defn shaped (c wanted)
+  (local shape
+    (if (= wanted 0)
+      shape/point
+      (if (= wanted 1)
+        (shape/circle 4)
+        (shape/labeled :size 7 :name "seven"))))
+  (match shape
+    (point (str "point " (:age c)))
+    ((shape/circle radius) (str "circle " radius " " (:age c)))
+    ((labeled :size size :name _)
+     (str "labeled " size " " (:age c)))))
+
+(defn placed (c)
+  (local start (new spot (:x 1) (:y 2)))
+  (local end (assoc start :x 5))
+  (match end
+    ((spot :x 5 :y y) (str "end " y " " (:age c)))
+    (end (str "other " (:x end) " " (:age c)))))
+
+(defn parsed (c text)
+  (local n
+    (try (the (result int parse-int-error) (parse text))))
+  (local r (ref n))
+  (ok (str (+ (deref r) 1) " " (:age c))))
+
+(defn counted (c)
+  (loop (n 0
+         total 0)
+    (if (= n 3)
+      (str total " " (:age c))
+      (recur (+ n 1) (+ total n)))))
+
+(defn inferred (c)
+  (local wrapped (some 3))
+  (match wrapped
+    ((some n) (str (infer wrapped) " " n " " (:age c)))
+    (none (age-text c))))
+
+(defn sized (c)
+  (match (vec-size c)
+    (1 "one")
+    (_ "many")))
+
+(defn vec-size (c) (len (age-text c)))
+
+(defn main ()
+  (local c (->cat 1))
+  (local d (->drone 2))
+  (println (collected c) (collected d))
+  (println (shaped c 0)
+           (shaped d 1)
+           (shaped d 2))
+  (println (placed c) (placed d))
+  (println (unwrap-ok (parsed c "4"))
+           (unwrap-ok (parsed d "6")))
+  (println (counted c) (counted d))
+  (println (sized c) (sized d))
+  (println (inferred c) (inferred d)))

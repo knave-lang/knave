@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/get_without_arguments.knv
+---
+error[L0376]: this use of `get` does not match its shape
+ --> check/get_without_arguments.knv:1:24
+  |
+1 | (defn main () (println (get)))
+  |                        ^^^^^ here
+  |
+  = help: write it as `(get collection key)`
+  = note: run `knave doc L0376` for an explanation

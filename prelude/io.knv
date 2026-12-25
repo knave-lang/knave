@@ -121,7 +121,7 @@
         (fail "a duration cannot be negative"
           count "write a count of zero or more"
           (template (:code negative-duration
-                           :label "this count is below zero")))
+                     :label "this count is below zero")))
         (list literal count)))))
 
 (def negative-literal?

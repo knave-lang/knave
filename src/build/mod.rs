@@ -1,12 +1,14 @@
 mod build_plan;
 mod cargo_compiler;
 mod cargo_manifest;
+mod cargo_report;
 mod crate_lock;
 mod crate_resolver;
 mod directory_hash;
 #[cfg(all(test, unix))]
 #[path = "../../tests/ending_process/mod.rs"]
 mod ending_process;
+mod file_lock;
 mod formatting;
 mod git_store;
 mod group_signal_relay;
@@ -15,7 +17,9 @@ mod library_file;
 mod process_group;
 mod profile;
 mod rustc_errors;
+mod shared_target;
 mod silence_limit;
+mod target_crate_name;
 mod token_alignment;
 mod user_cache;
 

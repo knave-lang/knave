@@ -2,5 +2,6 @@
 pub(super) enum LiteralParameters {
     Default,
     #[default]
-    KeepOpen,
+    KeepPinnableOpen,
+    KeepEveryOneOpen,
 }

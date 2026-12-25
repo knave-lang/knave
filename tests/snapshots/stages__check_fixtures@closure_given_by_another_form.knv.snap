@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_given_by_another_form.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `from-a-block`
+ --> check/closure_given_by_another_form.knv:9:26
+  |
+4 |   (local own (str "z"))
+  |          --- this local is dropped when the function returns
+...
+8 |       (fn ((s (ref str))) s)))
+  |            ------------- `from-a-block` ties this parameter to its result, so it needs a borrow that outlives the function
+9 |   (println (from-a-block (as-str own)))
+  |                          ^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: define `from-a-block` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `from-a-call`
+  --> check/closure_given_by_another_form.knv:12:25
+   |
+ 4 |   (local own (str "z"))
+   |          --- this local is dropped when the function returns
+...
+11 |     (identity (fn ((s (ref str))) s)))
+   |                    ------------- `from-a-call` ties this parameter to its result, so it needs a borrow that outlives the function
+12 |   (println (from-a-call (as-str own)))
+   |                         ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `from-a-call` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

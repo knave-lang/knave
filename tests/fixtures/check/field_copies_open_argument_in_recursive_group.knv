@@ -1,0 +1,23 @@
+(defstruct (box t)
+  :w t
+  :v int)
+
+(defstruct cat
+  :v int
+  :w str)
+
+(defstruct dog
+  :v u8
+  :w i32)
+
+(defn even (x n)
+  (if (= n 0) (:v x) (odd x (- n 1))))
+
+(defn odd (x n)
+  (println (:w x))
+  (even x n))
+
+(defn main ()
+  (println (even (->cat 1 "k") 2))
+  (println (even (->dog 2 3) 2))
+  (println (odd (->box none 3) 2)))

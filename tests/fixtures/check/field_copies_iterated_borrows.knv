@@ -1,0 +1,15 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn all-names (xs)
+  (join (collect (map xs (fn (x) (str (:name x)))))
+        ","))
+
+(defn main ()
+  (println (all-names (iter (vec (->user "ana" 1)))))
+  (println (all-names (iter (vec (->product 4 1))))))

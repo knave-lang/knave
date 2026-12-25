@@ -1,0 +1,18 @@
+(defstruct film
+  :size int
+  :tag str)
+
+(defstruct book
+  :size u8
+  :tag int)
+
+(defn show-it (t)
+  (println t)
+  (vec t))
+
+(defn shown (x)
+  (map (vec (:tag x)) show-it))
+
+(defn main ()
+  (println (count (shown (->film 1 "ab"))))
+  (println (count (shown (->book 2 5)))))

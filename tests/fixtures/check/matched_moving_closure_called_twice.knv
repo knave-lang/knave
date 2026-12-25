@@ -1,0 +1,5 @@
+(defn main ()
+  (local n (str "n"))
+  (match (some (fn () n))
+    ((some f) (println (f)) (println (f)))
+    (none (println 0))))

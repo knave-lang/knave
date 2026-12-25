@@ -1,0 +1,44 @@
+(def same-text
+  (rust "{0}" (fn ((ref str)) (ref str))))
+
+(def one-of
+  (rust "if {0} {{ {1} }} else {{ {2} }}"
+    (where (a) (fn (bool a a) a))))
+
+(defn shared-or-local ((text (ref str)) (other (ref str)))
+  (local line (str "a,b"))
+  (local plain (fn ((s (ref str))) s))
+  (local through
+    (fn ((s (ref str))) (same-text s)))
+  (local pick (if (empty? text) plain through))
+  (println (pick (as-str line)))
+  (if (empty? text) other (pick text)))
+
+(defn shown ((text (ref str)))
+  (local plain (fn ((s (ref str))) s))
+  (local other
+    (fn ((s (ref str))) (same-text s)))
+  (local pick (if (empty? text) plain other))
+  (println (pick text))
+  (local seen (vec "x"))
+  (local noted
+    (fn ((s (ref str))) (push! seen s) s))
+  (println (noted text)))
+
+(defn main ()
+  (local line (str "a,b"))
+  (local plain (fn ((s (ref str))) s))
+  (local other
+    (fn ((s (ref str))) (same-text s)))
+  (local in-an-if (if (empty? line) other plain))
+  (println (in-an-if (as-str line)))
+  (local in-a-match
+    (match (len line) (0 other) (_ plain)))
+  (println (in-a-match (as-str line)))
+  (local through-a-template
+    (one-of (empty? line) plain other))
+  (println (through-a-template (as-str line)))
+  (local renamed in-an-if)
+  (println (renamed (as-str line)))
+  (println (shared-or-local "a" "b"))
+  (shown (as-str line)))

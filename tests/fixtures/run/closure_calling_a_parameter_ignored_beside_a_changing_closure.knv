@@ -1,0 +1,9 @@
+(defn drop-it (c) (str "dropped"))
+
+(defn both (q) (drop-it (fn () (q))))
+
+(defn main ()
+  (local v (vec 1))
+  (local s (str "s"))
+  (println (drop-it (fn () (push! v 2) (len v))))
+  (println (both (fn () s))))

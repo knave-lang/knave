@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unlike_reads_inside_an_option.knv
+---
+(where ((a (has :v (option b)) (has :v (option str))) (b clone display)) (fn ((ref a)) unit))
+ana!
+3
+bo!
+2

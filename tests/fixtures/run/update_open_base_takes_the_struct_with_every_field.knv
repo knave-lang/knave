@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct tag
   :x i64)
 

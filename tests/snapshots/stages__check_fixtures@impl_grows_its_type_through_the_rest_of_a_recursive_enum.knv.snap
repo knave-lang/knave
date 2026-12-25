@@ -4,14 +4,14 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_the_rest_of_a_recursive_enum.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_the_rest_of_a_recursive_enum.knv:25:28
+  --> check/impl_grows_its_type_through_the_rest_of_a_recursive_enum.knv:27:28
    |
-15 | /     (shown (->tag (chain/link (clone value)
-16 | |                               (chain/link (clone value) chain/end))
-17 | |                   (- depth 1)))))
+17 | /     (shown (->tag (chain/link (clone value)
+18 | |                               (chain/link (clone value) chain/end))
+19 | |                   (- depth 1)))))
    | |_______________________________- this leads back to that call
 ...
-25 |            ((chain/link v _) (again (ref v) (:depth t)))
+27 |            ((chain/link v _) (again (ref v) (:depth t)))
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

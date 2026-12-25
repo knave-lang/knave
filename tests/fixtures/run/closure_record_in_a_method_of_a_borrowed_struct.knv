@@ -2,7 +2,7 @@
   :name (ref str)
   :kind (ref str))
 
-(trait picks
+(deftrait picks
   (pick
     (fn ((ref self) (ref str)) (ref str))))
 

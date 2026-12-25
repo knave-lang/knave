@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_whole_value.knv
+---
+function
+match
+number
+field
+item
+store
+update
+callback
+tried
+true

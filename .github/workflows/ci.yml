@@ -235,6 +235,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/dev-shell
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -245,7 +246,9 @@ jobs:
           path: target/coverage/shards
           merge-multiple: true
       - name: Check coverage
-        run: nix develop .#ci -c cargo xtask coverage gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: nix develop .#ci -c cargo xtask coverage gate --base "$BASE"
 
   test-build-cache:
     name: test build cache
@@ -282,27 +285,39 @@ jobs:
         run: nix flake check
 
   commit-builds:
-    name: commit builds (${{ matrix.os }})
+    name: &commit-builds commit builds (${{ matrix.os }})
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     strategy:
       matrix:
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Choose the commits that no earlier run of this job passed on
+        id: choice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          JOB_NAME: *commit-builds
+        run: bash .github/ci/choose-commits.sh
       - uses: ./.github/actions/dev-shell
         with:
           build-cache: check
-      - name: Check each commit of the pull request
+      - name: Check each chosen commit
         shell: bash
         env:
           CARGO_INCREMENTAL: 1
+          COMMITS: ${{ steps.choice.outputs.commits }}
         run: |
-          for commit in $(git rev-list --reverse HEAD^1..HEAD^2); do
+          for commit in $COMMITS; do
             git checkout --quiet "$commit"
             nix develop .#ci -c cargo check --workspace --all-targets ||
               { echo "::error::$commit does not build"; exit 1; }
@@ -467,12 +482,16 @@ jobs:
           full=$(compare full target/bench/baseline.tsv)
           brief=$(compare brief target/bench/baseline.tsv)
           base_source="The base counts come from $(< target/bench/base-source)."
+          compare_accepted() {
+            nix develop .#ci -c cargo xtask bench compare-accepted --length "$1" target/bench/accepted.tsv target/bench/candidate.tsv
+          }
           accepted_heading="### Since the accepted baseline"
+          accepted_notice="No gate reads this section. The gates compare with the base counts above."
           case "$ACCEPTED_FOUND" in
             true)
               accepted_versions="\`$ACCEPTED_TAG\` at ${ACCEPTED_SHA::7} against ${HEAD_SHA::7} merged into \`$BASE_REF\`."
-              accepted_full=$(compare full target/bench/accepted.tsv)
-              accepted_brief=$(compare brief target/bench/accepted.tsv)
+              accepted_full=$(compare_accepted full)
+              accepted_brief=$(compare_accepted brief)
               ;;
             tag-missing)
               accepted_versions="No commit carries the tag \`$ACCEPTED_TAG\`, so there is no accepted baseline to compare with."
@@ -484,11 +503,11 @@ jobs:
           run_summary="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           heading="## Front-end instruction counts"
           versions="\`$BASE_REF\` at ${BASE_SHA::7} against ${HEAD_SHA::7} merged into it. $base_source"
-          printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
-            "$heading" "$versions" "$full" "$accepted_heading" "$accepted_versions" "${accepted_full:-}" >> "$GITHUB_STEP_SUMMARY"
-          printf '%s\n%s\n\n%s [Every stage](%s).\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+          printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+            "$heading" "$versions" "$full" "$accepted_heading" "$accepted_notice" "$accepted_versions" "${accepted_full:-}" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n%s\n\n%s [Every stage](%s).\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
             "$REPORT_MARKER" "$heading" "$versions" "$run_summary" "$brief" \
-            "$accepted_heading" "$accepted_versions" "${accepted_brief:-}" > "$REPORT"
+            "$accepted_heading" "$accepted_notice" "$accepted_versions" "${accepted_brief:-}" > "$REPORT"
       - name: Post the report on the pull request
         if: github.event.pull_request.head.repo.full_name == github.repository
         shell: bash

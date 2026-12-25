@@ -18,3 +18,26 @@ impl UserTrait<'_> {
         !self.associated.is_empty()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::UserTrait;
+    use crate::core::{BindingId, ModuleId};
+
+    #[test]
+    fn a_trait_without_an_associated_type_takes_no_argument() {
+        let rust_name: Rc<str> = "Drawn".into();
+        let declaration = UserTrait {
+            module: ModuleId::new(0),
+            binding: BindingId::from_index(0),
+            rust_name: &rust_name,
+            self_variable: BindingId::from_index(1),
+            supertraits: &[],
+            associated: &[],
+            methods: &[],
+        };
+        assert!(!declaration.takes_argument());
+    }
+}

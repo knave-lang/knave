@@ -1,0 +1,21 @@
+(defstruct cat
+  :n int
+  :v (vec int))
+
+(defstruct dog
+  :n u8
+  :v (vec int))
+
+(defn last-of (x y k)
+  (println (:n x))
+  (if (= k 0) y (last-of y y (- k 1))))
+
+(defn later (x y)
+  (println (:n x))
+  (last-of x y 1))
+
+(defn main ()
+  (println (:n (later (->cat 1 (vec 1))
+                      (->cat 2 (vec 1)))))
+  (println (:n (later (->dog 3 (vec 1))
+                      (->dog 4 (vec 1))))))

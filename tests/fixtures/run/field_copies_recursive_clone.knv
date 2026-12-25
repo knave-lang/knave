@@ -1,0 +1,30 @@
+(defstruct film
+  :title string
+  :tags (vec string))
+
+(defstruct book
+  :title int
+  :tags (vec int))
+
+(defn film-of ()
+  (->film (str "a") (vec (str "t"))))
+
+(defn book-of () (->book 4 (vec 1 2)))
+
+(defn title-after (x turns)
+  (if (> turns 0)
+    (title-later x (- turns 1))
+    (clone (:title x))))
+
+(defn title-later (x turns)
+  (if (> turns 0)
+    (title-after x (- turns 1))
+    (clone (:title x))))
+
+(type size (fn (string) int))
+
+(defn size (title) (len title))
+
+(defn main ()
+  (println (size (title-after (film-of) 3)))
+  (println (title-later (book-of) 2)))

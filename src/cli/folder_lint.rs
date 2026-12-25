@@ -64,7 +64,7 @@ impl<'r> FolderLint<'r> {
 
     fn located(terminal: &mut Terminal, folder: CountedFolder) -> ModuleFolder {
         ModuleFolder {
-            source: terminal.sources().add_folder(folder.name),
+            source: terminal.sources().paths().add_folder(folder.name),
             modules: folder.modules,
         }
     }

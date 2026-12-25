@@ -183,11 +183,10 @@ impl FmtCommand {
         path: &Path,
         lookups: &mut NearbyProjects,
     ) -> ExitStatus {
-        let text = match ModuleSources::read_file(path) {
-            Ok(text) => text,
+        let source = match terminal.sources().paths().load_file(path) {
+            Ok(source) => source,
             Err(error) => return Self::report_unreadable(terminal, path, &error),
         };
-        let source = terminal.sources().add(path.display(), text);
         let lookup = lookups.lookup_for(path, terminal);
         match self.formatted(terminal, path, source, &lookup) {
             Ok(formatted) if formatted == terminal.source_file(source).text() => {

@@ -1,12 +1,11 @@
 use std::fmt::Display;
 use std::path::Path;
 
-use super::ProjectLoader;
+use super::{PathSources, ProjectLoader};
 use crate::cli::diagnostic_output::DiagnosticOutput;
 use crate::cli::exit_status::ExitStatus;
 use crate::cli::unreadable_file::UnreadableFile;
 use crate::diagnostic::Diagnostics;
-use crate::modules::ModuleSources;
 use crate::reader::{Form, Reader};
 use crate::source::{SourceId, SourceMap, TextPosition};
 
@@ -21,9 +20,13 @@ impl<'a> SourceLoader<'a> {
     }
 
     pub fn load(&mut self, path: &Path) -> Result<SourceId, ExitStatus> {
-        let text = ModuleSources::read_file(path)
-            .map_err(|error| UnreadableFile::new(path, &error).report_to(self.output))?;
-        Ok(self.add(path.display(), text))
+        PathSources::new(self.sources)
+            .load_file(path)
+            .map_err(|error| UnreadableFile::new(path, &error).report_to(self.output))
+    }
+
+    pub fn paths(self) -> PathSources<'a> {
+        PathSources::new(self.sources)
     }
 
     pub fn projects(self) -> ProjectLoader<'a> {
@@ -32,10 +35,6 @@ impl<'a> SourceLoader<'a> {
 
     pub fn add(&mut self, name: impl Display, text: impl Into<String>) -> SourceId {
         self.sources.add(name.to_string(), text)
-    }
-
-    pub fn add_folder(&mut self, name: impl Into<String>) -> SourceId {
-        self.sources.add_folder(name)
     }
 
     pub fn add_inside(
@@ -137,6 +136,17 @@ mod tests {
         assert_eq!(status.err(), Some(ExitStatus::UsageError));
         let [report] = fixture.reports().try_into().expect("one report");
         assert!(report.starts_with("error: cannot read `no-such-directory/missing.knv`: "));
+    }
+
+    #[test]
+    fn leaves_a_missing_file_for_its_caller_to_report() {
+        let mut fixture = LoaderFixture::default();
+        let loaded = fixture
+            .loader()
+            .paths()
+            .load_file(Path::new(LoaderFixture::MISSING));
+        assert!(loaded.is_err());
+        assert!(fixture.reports().is_empty());
     }
 
     #[test]

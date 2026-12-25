@@ -126,6 +126,10 @@
   (let (xs (ports)
         x (at xs 0))
     (println (- (deref x)))
+    (println (takev xs)))
+  (let (xs (ports)
+        x (:held (new cell (held (at xs 0)) (weight 1))))
+    (println (deref x))
     (println (takev xs))))
 
 (defn read-after-the-type-is-known ()

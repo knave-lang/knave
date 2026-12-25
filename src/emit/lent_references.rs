@@ -28,7 +28,7 @@ impl<'a> LentReferences<'a> {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.locals.contains(local),
             TypedExprKind::Borrow(..) | TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
-                value.ty.is_reference()
+                matches!(&value.ty, Type::Ref(_, lent) | Type::Mut(_, lent) if !lent.is_reference())
             }
             TypedExprKind::Control(_) => {
                 let tails = TypeOrigins::new(self.callees).of(value);

@@ -10,6 +10,16 @@ A receiver or a `{&0}` argument is written without `&`, even when it reads a fie
 
 A receiver is the first argument when the template names it once, ahead of a method call or a field and with nothing before it but an optional `*` or an opening call such as `Some(`, as in `"*{0}.len()"` and `"Some({0}.clone())"`.
 
+A template marks a receiver that its method borrows with `{&0}`, as in `"{&0}.as_str()"`, and the marked argument is a receiver under the same rule.
+
+An indexed element is written as a place where the method borrows its receiver, so `(as-str (at (:tags p) 0))` emits `p.tags[0].as_str()`.
+
+A trait method needs no marker, because its `(ref self)` or `(mut self)` receiver states the borrow.
+
+A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
+
+The compiler does not check a marker against the method, so `"{&0}.into_iter().count()"` on `(at rows 0)` fails in rustc.
+
 When the receiver's type in the template's signature is `(ref a)` with `a` a type variable, a written `(ref r)` receiver whose `r` is already a shared reference therefore passes `r`, and `a` is `r`'s referent when the referent has every trait the signature gives `a`, as Rust's method call picks it, even when an expected result type has already fixed `a`.
 
 A trait counts when its implementation's own requirements hold, or when a type parameter's declared trait implies it, and an open number literal counts as its default type.

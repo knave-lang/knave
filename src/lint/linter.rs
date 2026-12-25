@@ -382,7 +382,7 @@ mod tests {
         let places: Vec<String> = warnings
             .in_source_order()
             .into_iter()
-            .map(|warning| source.sources().location(warning.primary().span()))
+            .map(|warning| source.sources().locations().named(warning.primary().span()))
             .collect();
         assert_eq!(places, ["fixture:1:1"]);
     }

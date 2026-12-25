@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::function_lending::FunctionLending;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
 use super::region_rules::RegionRules;
@@ -13,7 +14,8 @@ use crate::types::{
 
 pub struct RegionRecord<'a> {
     program: &'a TypedProgram,
-    analysis: ResultBorrows<'a>,
+    analysis: &'a ResultBorrows<'a>,
+    lending: FunctionLending<'a>,
     held: ResultHeldParameters<'a>,
     left_out: LeftOutParameters<'a>,
     regions: Regions,
@@ -25,9 +27,11 @@ impl RegionRecord<'_> {
         definitions: &DefinitionTable<'_>,
         covered: &FxHashSet<BindingId>,
     ) -> Regions {
+        let analysis = ResultBorrows::new(program, definitions);
         let mut record = RegionRecord {
             program,
-            analysis: ResultBorrows::new(program, definitions),
+            analysis: &analysis,
+            lending: FunctionLending::new(&analysis, definitions),
             held: ResultHeldParameters::new(program, definitions),
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
@@ -69,6 +73,11 @@ impl RegionRecord<'_> {
             flows,
             reassigned_parameters,
         } = self.analysis.analyse_function(function, lambda);
+        self.regions.record(
+            ParameterRole::SharesFunctionArgument,
+            lambda,
+            self.lending.sharing(function, lambda),
+        );
         self.lambda(lambda, flows);
         let shared = self.analysis.analyse_shared_arguments(lambda);
         self.regions
@@ -154,7 +163,8 @@ mod tests {
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
-                ParameterRole::StoredTarget => None,
+                ParameterRole::StoredTarget => Some(ParameterRole::SharesFunctionArgument),
+                ParameterRole::SharesFunctionArgument => None,
             }
         }
     }

@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result_elided.knv
+---
+5
+false
+5
+5
+false
+3
+false
+4
+false
+6
+false
+4
+false
+block
+5
+false
+method
+default
+2
+2
+kept
+kept
+5
+false
+other
+4
+other
+false
+4
+true
+5

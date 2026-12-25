@@ -125,6 +125,7 @@ mod tests {
     use crate::types::implementor_list::ImplementorList;
 
     const SOURCE: &str = "
+        (use kernel rust-trait trait)
         (trait shown (show (fn ((ref self)) int)))
         (impl shown (vec i64) (show (items) (len items)))
         (impl shown (vec string) (show (items) (len items)))

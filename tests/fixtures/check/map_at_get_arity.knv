@@ -1,2 +1,4 @@
+(use kernel map-at)
+
 (defn main ()
   (map-at get (sorted-map "a" 1)))

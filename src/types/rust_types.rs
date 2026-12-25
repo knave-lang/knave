@@ -1,3 +1,5 @@
+mod opaque_types;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -6,6 +8,8 @@ use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
 use crate::core::{BindingId, ParsedTemplate, PrintFormat, RustDrop};
+
+pub use opaque_types::OpaqueTypes;
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,

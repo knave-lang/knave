@@ -125,6 +125,7 @@ mod tests {
 
     impl PlaceTypesFixture {
         const SOURCE: &str = "
+            (use kernel field struct)
             (struct reading (value i64))
             (defn measure ((sample (ref reading))) (field sample value))
             (defn main () (println \"Leaf\"))";

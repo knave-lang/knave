@@ -1,0 +1,21 @@
+(struct point (x int))
+
+(enum light red green)
+
+(trait measured
+  (size-of (fn ((ref self)) int)))
+
+(rust-type stopwatch "std::time::Instant")
+
+(rust-trait lower-hex "std::fmt::LowerHex" int)
+
+(impl measured point (size-of (p) 7))
+
+(defn main ()
+  (let (start (new point (x 1))
+        years (assoc-at (vec 1 2) 0 9))
+    (set-at! years 1 5)
+    (println (size-of start))
+    (println (field start x))
+    (println (len years))
+    (println (some? (map-at get years 1)))))

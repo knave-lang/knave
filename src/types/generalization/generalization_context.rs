@@ -1,15 +1,17 @@
 use rustc_hash::FxHashSet;
 
-use super::entry_success::EntrySuccess;
-use super::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
-use super::pinnable_variables::PinnableVariables;
-use super::ty::{Type, TypeVar};
-use super::type_variables::TypeVariables;
-use super::variable_linking::VariableLinking;
+use super::generalizable_variables::GeneralizableVariables;
+use super::generalization::Generalization;
+use super::generalization_rules::GeneralizationRules;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::entry_success::EntrySuccess;
+use crate::types::pinnable_variables::PinnableVariables;
+use crate::types::ty::{Type, TypeVar};
+use crate::types::type_variables::TypeVariables;
+use crate::types::variable_linking::VariableLinking;
 
-pub(super) trait GeneralizationContext {
+pub(in crate::types) trait GeneralizationContext {
     fn is_entry(&self, binding: BindingId) -> bool;
     fn monomorphic_types(&self) -> &[Type];
     fn type_variables(&self) -> TypeVariables<'_>;

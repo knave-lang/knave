@@ -62,6 +62,7 @@ mod tests {
 
     impl PlainFixture {
         const DECLARATIONS: &str = "
+            (use kernel rust-trait)
             (deftype file (rust \"std::fs::File\"))
             (deftype (writer target) (rust \"std::io::BufWriter<{0}>\"))
             (deftype ticket (rust \"std::thread::ThreadId\"))

@@ -203,4 +203,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/infer_item_from_call.knv"]; const ENCODED: &'static str = r"'$#$3#(-'$#/5#(=')#G$Q$#0E$'##8S$#03'$#(-#1+'##2E$#17###(F$#1&'$#I$T$#24'##7[$#2/'##(\$#2&'$)$%#/$'-#,6#-/'##<A#-E$###,B#-('$%()#,&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/infer_item_from_call.knv"]; const ENCODED: &'static str = r"'$#$3#*-'$#/5#*=')#G$Q$#2E$'##8S$#23'$#(-#3+'##2E$#37###(F$#3&'$#I$T$#44'##7[$#4/'##(\$#4&'$)$%#1$'-#,6#//'##<A#/E$###,B#/('$%()#.&"; }

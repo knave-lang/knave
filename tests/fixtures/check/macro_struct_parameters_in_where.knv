@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (defrule old-pair
   (() (struct pair (where (a b) (first a) (second b)))))
 

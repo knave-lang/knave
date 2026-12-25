@@ -1,3 +1,5 @@
+mod value_site;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -16,18 +18,13 @@ use crate::types::{
     TypedStructExpr,
 };
 
+use value_site::ValueSite;
+
 struct WrappedType<'a> {
     parameters: &'a [Type],
     expected_result: &'a Type,
     actual_result: &'a Type,
     actual: &'a Type,
-}
-
-#[derive(Clone)]
-enum ValueSite {
-    Argument,
-    Field(Rc<str>),
-    Local(BindingId),
 }
 
 struct LostChange<'t> {
@@ -235,18 +232,8 @@ impl<'a> FunctionValueModes<'a> {
 
     fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
         (0..count)
-            .map(|position| self.argument_site(callee, position))
+            .map(|position| ValueSite::of_argument(&self.constructor_fields, callee, position))
             .collect()
-    }
-
-    fn argument_site(&self, callee: &TypedExpr, position: usize) -> ValueSite {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                (self.constructor_fields.stored_at(function, position))
-                    .map_or(ValueSite::Argument, ValueSite::Field)
-            }
-            _ => ValueSite::Argument,
-        }
     }
 
     fn arguments(

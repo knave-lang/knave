@@ -172,6 +172,10 @@ mod tests {
             symbol
         }
 
+        fn symbol_at(name: &str, span: Span) -> Form {
+            Form::new(Self::symbol(name).kind().clone(), span)
+        }
+
         fn form(kind: FormKind) -> Form {
             Form::new(kind, BuiltinFixture::span())
         }
@@ -190,7 +194,7 @@ mod tests {
     #[test]
     fn a_refusal_at_a_folder_points_at_the_first_part_that_needs_text() {
         let first = Span::new(SourceId::new(0), 3..9);
-        let label = Form::new(WarningAt::symbol(":label").kind().clone(), first);
+        let label = WarningAt::symbol_at(":label", first);
         let refusal = WarningAt::a_folder()
             .warn_of(vec![
                 (
@@ -199,6 +203,22 @@ mod tests {
                 ),
                 (label, WarningAt::text("here")),
                 (WarningAt::symbol(":suggest"), WarningAt::symbol("bus")),
+            ])
+            .expect_err("the part is refused");
+        assert_eq!(refusal.primary().span(), first);
+    }
+
+    #[test]
+    fn a_refusal_at_a_folder_points_at_an_earlier_part_before_its_label() {
+        let first = Span::new(SourceId::new(0), 3..11);
+        let earlier = WarningAt::symbol_at(":earlier", first);
+        let refusal = WarningAt::a_folder()
+            .warn_of(vec![
+                (earlier, WarningAt::symbol("bus")),
+                (
+                    WarningAt::symbol(":earlier-label"),
+                    WarningAt::text("before"),
+                ),
             ])
             .expect_err("the part is refused");
         assert_eq!(refusal.primary().span(), first);

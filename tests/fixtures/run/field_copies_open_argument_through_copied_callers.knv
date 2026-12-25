@@ -1,9 +1,6 @@
 (defstruct (box t)
   :v t)
 
-(defstruct cat
-  :v string)
-
 (defstruct dog
   :v int)
 
@@ -16,5 +13,5 @@
 
 (defn main ()
   (println (top 1 2))
-  (println (top "b" "a"))
+  (println (top (str "b") (str "a")))
   (println (mid (->dog 1) (->dog 2))))

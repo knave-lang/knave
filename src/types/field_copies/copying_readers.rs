@@ -3,6 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::copying_definitions::CopyingDefinitions;
 use super::disputed_reads::DisputedReads;
 use super::pooled_reads::PooledReads;
+use super::reached_calls::ReachedCalls;
 use super::reader_pool::ReaderPool;
 use super::reader_spread::ReaderSpread;
 use super::surveyed_reader::{SurveyedReader, SurveyedReads};
@@ -13,23 +14,22 @@ use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
 use crate::types::ty::GenericId;
-use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct CopyingReaders<'r> {
     report: &'r InstantiationReport,
-    program: &'r TypedProgram,
+    calls: &'r ReachedCalls<'r>,
     groups: FxHashMap<BindingId, usize>,
 }
 
 impl<'r> CopyingReaders<'r> {
     pub(in crate::types) fn new(
         report: &'r InstantiationReport,
-        program: &'r TypedProgram,
+        calls: &'r ReachedCalls<'r>,
         graph: &DefinitionGraph,
     ) -> Self {
         Self {
             report,
-            program,
+            calls,
             groups: graph.component_indexes(),
         }
     }
@@ -39,8 +39,7 @@ impl<'r> CopyingReaders<'r> {
         readers: &[FieldReader],
         is_pinned: impl Fn(&FieldReader) -> bool,
     ) -> CopyingDefinitions {
-        let pools =
-            PooledReads::new(self.report, self.program, readers).by_pool(readers, &self.groups);
+        let pools = PooledReads::new(self.calls, readers).by_pool(readers, &self.groups);
         let read_owners = Self::read_owners(readers);
         let reads_of = |reader: &FieldReader| {
             if read_owners.contains(&(reader.binding, reader.owner)) {

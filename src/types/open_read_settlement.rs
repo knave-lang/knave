@@ -7,11 +7,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
-use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders};
+use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReachedCalls};
 use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
-use super::pinning::InstantiationReport;
+use super::pinning::{InstantiationReport, UnreachedFunctions};
 use super::runs::RoundFacts;
 use super::settled_read::SettledRead;
 use super::settlement::RoundFailure;
@@ -35,10 +35,17 @@ enum OpenReadOutcome {
     Unsettled(SettlementVerdicts),
 }
 
+struct PinnedRead {
+    function: BindingId,
+    read: Span,
+    owner: BindingId,
+}
+
 struct ReadTally {
     settled: FxHashMap<Span, SettledRead>,
-    pinned: FxHashMap<Span, BindingId>,
+    pinned: Vec<PinnedRead>,
     waiting_reads: FxHashSet<Span>,
+    waiting_functions: FxHashSet<BindingId>,
     agreed: FxHashMap<Span, Type>,
     may_settle: bool,
     verdicts: SettlementVerdicts,
@@ -92,14 +99,16 @@ impl<'p> OpenReadSettlement<'p> {
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
         let pinned = PinnedOwners::new(&report, typed, self.graph).of(&open);
-        let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
+        let unreached = UnreachedFunctions::new(&report, typed, self.graph);
+        let calls = ReachedCalls::new(&report, typed, unreached);
+        let definitions = CopyingReaders::new(&report, &calls, self.graph).of(&readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
         let plan = CopyPlanner::new(&report, typed, definitions.copying())
             .plan()
             .joined(self.facts.copies());
         let copies = SurveyedCopies {
-            misfits: CopyFit::new(typed).misfits(),
+            misfits: CopyFit::new(typed, &plan).misfits(&calls),
             definitions: &definitions,
             plan: &plan,
         };
@@ -141,8 +150,9 @@ impl ReadTally {
     fn new(settled: FxHashMap<Span, SettledRead>) -> Self {
         Self {
             settled,
-            pinned: FxHashMap::default(),
+            pinned: Vec::new(),
             waiting_reads: FxHashSet::default(),
+            waiting_functions: FxHashSet::default(),
             agreed: FxHashMap::default(),
             may_settle: true,
             verdicts: SettlementVerdicts::default(),
@@ -155,10 +165,15 @@ impl ReadTally {
             ReaderRead::Agreed(read) => {
                 (self.agreed).extend(spans.map(|span| (span, read.clone())));
             }
-            ReaderRead::Pinned(owner) => self.pinned.extend(spans.map(|span| (span, owner))),
+            ReaderRead::Pinned(owner) => self.pinned.extend(spans.map(|read| PinnedRead {
+                function: reader.binding,
+                read,
+                owner,
+            })),
             ReaderRead::Unreached | ReaderRead::Copied => {}
             ReaderRead::Waiting(refusal) => {
                 self.waiting_reads.extend(spans);
+                self.waiting_functions.insert(reader.binding);
                 self.verdicts.wait(refusal)
             }
             ReaderRead::RefusedWhileOpen(refusal) => self.verdicts.refuse(spans, refusal),
@@ -170,7 +185,7 @@ impl ReadTally {
     }
 
     fn outcome(mut self, known: usize, display: &TypeDisplay) -> OpenReadOutcome {
-        self.settle_pinned();
+        self.settle_pins(known);
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
             self.verdicts.agree(*span, TypePaster::paste(display, read));
@@ -187,8 +202,19 @@ impl ReadTally {
         }
     }
 
-    fn settle_pinned(&mut self) {
-        for (read, owner) in std::mem::take(&mut self.pinned) {
+    fn settle_pins(&mut self, known: usize) {
+        let waits = |pin: &PinnedRead| self.waiting_functions.contains(&pin.function);
+        let (waiting, ready) = std::mem::take(&mut self.pinned)
+            .into_iter()
+            .partition(waits);
+        self.settle_owners(ready);
+        if self.agreed.is_empty() && self.settled.len() == known {
+            self.settle_owners(waiting);
+        }
+    }
+
+    fn settle_owners(&mut self, pinned: Vec<PinnedRead>) {
+        for PinnedRead { read, owner, .. } in pinned {
             if !self.waiting_reads.contains(&read) {
                 (self.settled)
                     .entry(read)

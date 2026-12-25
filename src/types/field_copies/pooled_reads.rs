@@ -1,34 +1,27 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::reached_calls::ReachedCalls;
 use super::read_generics::ReadGenerics;
 use super::reader_pool::ReaderPool;
 use super::surveyed_reader::SurveyedReads;
 use crate::core::BindingId;
 use crate::types::fields::{FieldRead, FieldReader};
-use crate::types::pinning::InstantiationReport;
-use crate::types::reaching_reads::ReachingReads;
-use crate::types::reaching_structs::{ReachedStruct, ReachingStructs};
-use crate::types::typed::TypedProgram;
+use crate::types::reaching_read::ReachingRead;
+use crate::types::reaching_structs::ReachedStruct;
 
 type Pools<'f> = FxHashMap<ReaderPool, Vec<&'f FieldReader>>;
 
 pub(super) struct PooledReads<'r> {
-    report: &'r InstantiationReport,
-    program: &'r TypedProgram,
+    calls: &'r ReachedCalls<'r>,
     read_generics: ReadGenerics,
     unsettled_reads: ReadGenerics,
 }
 
 impl<'r> PooledReads<'r> {
-    pub(super) fn new(
-        report: &'r InstantiationReport,
-        program: &'r TypedProgram,
-        readers: &[FieldReader],
-    ) -> Self {
+    pub(super) fn new(calls: &'r ReachedCalls<'r>, readers: &[FieldReader]) -> Self {
         let read_generics = ReadGenerics::of(readers);
         Self {
-            report,
-            program,
+            calls,
             unsettled_reads: read_generics.clone(),
             read_generics,
         }
@@ -97,24 +90,54 @@ impl<'r> PooledReads<'r> {
     }
 
     fn reads_of(&self, reader: &FieldReader) -> SurveyedReads {
-        match ReachingReads::new(self.report, self.program).of(reader) {
-            Ok(found) => {
-                let reached = found.into_reads().into_iter();
-                SurveyedReads::Known(reached.map(|reached| reached.read).collect())
-            }
-            Err(_) if self.receives_a_read(reader) => SurveyedReads::ReadFromOwner,
+        match self.calls.all_reads().of(reader) {
+            Ok(found) => self.resolved_reads(reader, found.into_reads()),
             Err(_) => self.open_reads(reader),
         }
     }
 
+    fn resolved_reads(&self, reader: &FieldReader, found: Vec<ReachingRead>) -> SurveyedReads {
+        if self.is_copied_by_calls(reader, &found) {
+            SurveyedReads::OpenArgument
+        } else {
+            SurveyedReads::Known(found.into_iter().map(|reached| reached.read).collect())
+        }
+    }
+
+    fn is_copied_by_calls(&self, reader: &FieldReader, found: &[ReachingRead]) -> bool {
+        reader.inferred_at.is_inferred()
+            && (self.calls.take_copies_of(reader.binding)
+                || self.differ_as_passed(reader)
+                || self.is_shared_only_by_unreached_calls(reader, found))
+    }
+
+    fn is_shared_only_by_unreached_calls(
+        &self,
+        reader: &FieldReader,
+        found: &[ReachingRead],
+    ) -> bool {
+        let owners: FxHashSet<BindingId> = found.iter().map(|reached| reached.owner).collect();
+        owners.len() > 1 && self.reached_owners(reader).len() == 1
+    }
+
+    fn reached_owners(&self, reader: &FieldReader) -> FxHashSet<BindingId> {
+        let reached = self.calls.structs().of(reader.binding, reader.owner);
+        (reached.into_iter().flatten())
+            .map(|(owner, _)| owner)
+            .collect()
+    }
+
+    fn differ_as_passed(&self, reader: &FieldReader) -> bool {
+        let passed = self.calls.all_reads().as_passed(reader);
+        passed.differ()
+    }
+
     fn open_reads(&self, reader: &FieldReader) -> SurveyedReads {
-        let structs = || ReachingStructs::new(self.report);
-        match structs().of(reader.binding, reader.owner) {
+        match self.calls.structs().of(reader.binding, reader.owner) {
+            _ if self.receives_a_read(reader) => SurveyedReads::ReadFromOwner,
             Some(reached) if self.settle_arguments(&reached) => SurveyedReads::OpenArgument,
-            None if !structs().include_open_argument(reader.binding, reader.owner) => {
-                SurveyedReads::NoStruct
-            }
-            _ => SurveyedReads::OpenStruct,
+            Some(_) => SurveyedReads::OpenStruct,
+            None => SurveyedReads::NoStruct,
         }
     }
 
@@ -124,8 +147,8 @@ impl<'r> PooledReads<'r> {
     }
 
     fn receives_a_read(&self, reader: &FieldReader) -> bool {
-        let callers =
-            ReachingStructs::new(self.report).generic_callers(reader.binding, reader.owner);
+        let structs = self.calls.structs();
+        let callers = structs.generic_callers(reader.binding, reader.owner);
         (callers.iter()).any(|caller| self.read_generics.contain(*caller))
     }
 }

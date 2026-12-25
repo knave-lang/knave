@@ -69,7 +69,7 @@ When two or more structs reach it and read the field as one type, the function i
 
 When they read the field as different types, or one has a type argument that its caller leaves generic, the function is checked and emitted once for each struct that reaches it, as [Functions copied for each struct](#functions-copied-for-each-struct) says.
 
-A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust.
+A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust. Its own calls never make the read of another function `L0407`.
 
 A signature may also name the struct, as `(type volume (fn ((ref cube)) int))` gives, or write the bound.
 

@@ -396,7 +396,7 @@ mod tests {
     fn only_a_folder_of_the_program_is_a_folder() {
         let fixture = HostFixture::new();
         let mut sources = SourceMap::default();
-        let folder = sources.add("src/", "");
+        let folder = sources.add_folder("src/");
         let file = sources.add("src/main.knv", "");
         let host = fixture.host_over(&sources);
         assert!(host.is_folder(Span::new(folder, 0..0)));

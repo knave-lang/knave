@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 
 use super::counted_folder::CountedFolder;
 use super::program_file::ProgramFile;
-use crate::source::SourceKind;
 
 pub struct WalkedFiles {
     files: Option<Vec<PathBuf>>,
@@ -19,6 +18,7 @@ impl Default for WalkedFiles {
 
 impl WalkedFiles {
     const TOP_FOLDER: &'static str = ".";
+    const FOLDER_SUFFIX: char = '/';
 
     pub fn add(&mut self, walked: Option<Vec<PathBuf>>) {
         self.files = self
@@ -67,7 +67,7 @@ impl WalkedFiles {
         } else {
             folder
         };
-        format!("{}{}", shown.display(), SourceKind::FOLDER_SUFFIX)
+        format!("{}{}", shown.display(), Self::FOLDER_SUFFIX)
     }
 }
 

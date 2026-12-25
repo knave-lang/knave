@@ -5,8 +5,8 @@ use rustc_hash::FxHashMap;
 
 use super::slots::SourceSlots;
 use super::{
-    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceLocations, SourceNumbering,
-    TextPosition,
+    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceLocations, SourceName,
+    SourceNumbering, TextPosition,
 };
 
 #[derive(Default)]
@@ -30,6 +30,12 @@ impl SourceMap {
         let id = self.next_id();
         let text: String = text.into();
         self.slots.push(SourceFile::new(id, name.into(), text))
+    }
+
+    pub fn add_folder(&mut self, name: impl Into<String>) -> SourceId {
+        let id = self.next_id();
+        let name = SourceName::of_folder(name.into());
+        self.slots.push(SourceFile::new(id, name, ""))
     }
 
     pub fn add_embedded(&mut self, sources: Box<dyn EmbeddedSources>) {
@@ -72,7 +78,7 @@ impl SourceMap {
 #[cfg(test)]
 mod tests {
     use super::SourceMap;
-    use crate::source::{SourceId, SourceNumbering, Span, TextPosition};
+    use crate::source::{SourceId, SourceKind, SourceNumbering, Span, TextPosition};
 
     struct InsideFixture {
         sources: SourceMap,
@@ -169,6 +175,16 @@ mod tests {
             .expect("the text holds the line");
         let span = Span::new(fixture.enclosing, second_line..second_line);
         assert_eq!(fixture.sources.locations().named(span), "geometry.knv:2:1");
+    }
+
+    #[test]
+    fn only_an_added_folder_is_a_folder_and_it_holds_no_text() {
+        let mut sources = SourceMap::default();
+        let folder = sources.add_folder("src/");
+        let file = sources.add("src/", "");
+        assert_eq!(sources.file(folder).kind(), SourceKind::Folder);
+        assert_eq!(sources.file(folder).text(), "");
+        assert_eq!(sources.file(file).kind(), SourceKind::File);
     }
 
     #[test]

@@ -283,7 +283,7 @@ mod tests {
     impl FolderFixture {
         fn new() -> Self {
             let mut sources = SourceMap::default();
-            let folder = sources.add("src/", "");
+            let folder = sources.add_folder("src/");
             let diagnostic = Diagnostic::warning(
                 DiagnosticCode::UNUSED_BINDING,
                 "a title",
@@ -330,7 +330,7 @@ mod tests {
         let diagnostic =
             Diagnostic::error(DiagnosticCode::UNBOUND_NAME, "a title", fixture.label());
         let without_folder = fixture.rendered(&diagnostic);
-        fixture.sources.add("src/", "");
+        fixture.sources.add_folder("src/");
         assert_eq!(fixture.rendered(&diagnostic), without_folder);
     }
 

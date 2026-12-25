@@ -1,22 +1,26 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use super::{SourceId, SourceKind};
+use super::{SourceId, SourceKind, SourceName};
 
 pub struct SourceFile {
     id: SourceId,
-    name: String,
+    name: SourceName,
     text: Cow<'static, str>,
     excerpt: Range<usize>,
 }
 
 impl SourceFile {
-    pub fn new(id: SourceId, name: String, text: impl Into<Cow<'static, str>>) -> Self {
+    pub fn new(
+        id: SourceId,
+        name: impl Into<SourceName>,
+        text: impl Into<Cow<'static, str>>,
+    ) -> Self {
         let text = text.into();
         let excerpt = 0..text.len();
         Self {
             id,
-            name,
+            name: name.into(),
             text,
             excerpt,
         }
@@ -36,11 +40,11 @@ impl SourceFile {
     }
 
     pub fn name(&self) -> &str {
-        &self.name
+        self.name.text()
     }
 
     pub fn kind(&self) -> SourceKind {
-        SourceKind::of_name(&self.name)
+        self.name.kind()
     }
 
     pub fn text(&self) -> &str {

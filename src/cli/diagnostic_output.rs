@@ -163,27 +163,27 @@ impl<'a> JsonDiagnostic<'a> {
 mod tests {
     use super::JsonDiagnostic;
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-    use crate::source::{SourceMap, Span};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct JsonFixture;
 
     impl JsonFixture {
-        fn warning_at_start_of(name: &str) -> serde_json::Value {
-            let mut sources = SourceMap::default();
-            let source = sources.add(name, "");
+        fn warning_at(sources: &SourceMap, source: SourceId) -> serde_json::Value {
             let warning = Diagnostic::warning(
                 DiagnosticCode::UNUSED_BINDING,
                 "a title",
                 Label::new(Span::new(source, 0..0), "a label"),
             );
-            let object = JsonDiagnostic::new(&sources).of(&warning).to_string();
+            let object = JsonDiagnostic::new(sources).of(&warning).to_string();
             serde_json::from_str(&object).expect("a diagnostic is a JSON object")
         }
     }
 
     #[test]
     fn a_folder_has_a_file_and_no_position() {
-        let object = JsonFixture::warning_at_start_of("src/");
+        let mut sources = SourceMap::default();
+        let folder = sources.add_folder("src/");
+        let object = JsonFixture::warning_at(&sources, folder);
         assert_eq!(object["file"], "src/");
         for position in ["line", "column", "end_line", "end_column"] {
             assert!(object.get(position).is_none(), "{object}");
@@ -192,7 +192,9 @@ mod tests {
 
     #[test]
     fn a_file_has_a_position() {
-        let object = JsonFixture::warning_at_start_of("src/main.knv");
+        let mut sources = SourceMap::default();
+        let file = sources.add("src/main.knv", "");
+        let object = JsonFixture::warning_at(&sources, file);
         assert_eq!(object["file"], "src/main.knv");
         assert_eq!(object["line"], 1);
         assert_eq!(object["end_column"], 1);

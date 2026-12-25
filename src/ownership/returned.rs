@@ -14,6 +14,11 @@ use crate::types::{
     TypedLambda, TypedProgram,
 };
 
+pub struct ReturnedProblems {
+    pub refusals: Vec<Diagnostic>,
+    pub postponed: Vec<Diagnostic>,
+}
+
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,
     slots: DeclaredSlots<'p>,
@@ -31,19 +36,20 @@ impl<'p> ReturnedBorrows<'p> {
         }
     }
 
-    pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        self.checked_functions(definition)
-            .into_iter()
+    pub fn check_definition(&self, definition: &TypedDefinition) -> ReturnedProblems {
+        let functions = self.checked_functions(definition);
+        let fields = ReturnedFields::new(self.constants);
+        let postponed = (functions.iter())
+            .flat_map(|(function, _)| fields.check(function))
+            .collect();
+        let refusals = (functions.into_iter())
             .filter_map(|(lambda, owner)| self.check(lambda, owner))
             .chain(self.lent_borrows(definition))
-            .collect()
-    }
-
-    pub fn check_fields(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        let fields = ReturnedFields::new(self.constants);
-        (self.checked_functions(definition).into_iter())
-            .flat_map(|(function, _)| fields.check(function))
-            .collect()
+            .collect();
+        ReturnedProblems {
+            refusals,
+            postponed,
+        }
     }
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {

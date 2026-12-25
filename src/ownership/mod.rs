@@ -401,11 +401,9 @@ impl OwnershipChecker {
             .iter()
             .flat_map(|module| &module.definitions)
         {
-            returned_borrows
-                .check_definition(definition)
-                .into_iter()
-                .for_each(|diagnostic| diagnostics.push(diagnostic));
-            returned_fields.extend(returned_borrows.check_fields(definition));
+            let returned = returned_borrows.check_definition(definition);
+            (returned.refusals.into_iter()).for_each(|diagnostic| diagnostics.push(diagnostic));
+            returned_fields.extend(returned.postponed);
             let report = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => {
                     MoveChecker::new(&stored_definitions, results, &undivided)

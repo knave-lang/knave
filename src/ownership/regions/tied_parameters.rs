@@ -1,140 +1,85 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use super::covered_functions::CoveredFunctions;
 use super::parameter_ties::ParameterTies;
 use super::reference_flows::ReferenceFlows;
 use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::types::{
-    ParameterRole, Regions, ResultRegions, Type, TypeLifetimes, TypedBinder, TypedLambda,
-    TypedProgram,
+    ParameterRole, Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram,
 };
-
-struct TiedParameter {
-    binding: BindingId,
-    is_reference: bool,
-    may_receive: bool,
-    lends_content_alone: bool,
-}
 
 pub(super) struct TiedParameters<'a> {
     program: &'a TypedProgram,
-    functions: FxHashMap<BindingId, (&'a TypedLambda, Vec<TiedParameter>)>,
-    sharing: FxHashSet<BindingId>,
+    functions: &'a CoveredFunctions<'a>,
+    regions: &'a Regions,
+    lending_content_alone: FxHashSet<BindingId>,
 }
 
 impl<'a> TiedParameters<'a> {
-    pub(super) fn record(
+    pub(super) fn new(
         program: &'a TypedProgram,
-        functions: &[(BindingId, &'a TypedLambda)],
-        regions: &mut Regions,
-    ) {
-        let mut tied = Self {
+        functions: &'a CoveredFunctions<'a>,
+        regions: &'a Regions,
+    ) -> Self {
+        Self {
             program,
-            functions: FxHashMap::default(),
-            sharing: FxHashSet::default(),
-        };
-        if tied.may_lend_content_in(functions) {
-            for (function, lambda) in functions {
-                tied.assume_content_alone(*function, lambda, regions);
-            }
-            while tied.tie_lent_references() {}
-        }
-        tied.write(functions, regions);
-    }
-
-    fn may_lend_content_in(&self, functions: &[(BindingId, &TypedLambda)]) -> bool {
-        (functions.iter())
-            .any(|(_, lambda)| (lambda.params.iter()).any(|param| self.refers_to_a_borrow(param)))
-    }
-
-    fn write(&self, functions: &[(BindingId, &TypedLambda)], regions: &mut Regions) {
-        for (function, lambda) in functions {
-            let alone = (self.parameters(*function).iter())
-                .filter(|parameter| parameter.lends_content_alone)
-                .map(|parameter| parameter.binding)
-                .collect();
-            regions.record(ParameterRole::LendsContentAlone, *lambda, alone);
+            functions,
+            regions,
+            lending_content_alone: FxHashSet::default(),
         }
     }
 
-    fn may_receive(&self, parameter: &TiedParameter) -> bool {
-        parameter.may_receive && self.sharing.contains(&parameter.binding)
-    }
-
-    fn is_tied(&self, parameter: &TiedParameter) -> bool {
-        self.sharing.contains(&parameter.binding) && !parameter.lends_content_alone
-    }
-
-    fn parameters(&self, function: BindingId) -> &[TiedParameter] {
-        self.functions
-            .get(&function)
-            .map_or(&[], |(_, parameters)| parameters.as_slice())
-    }
-
-    fn assume_content_alone(
-        &mut self,
-        function: BindingId,
-        lambda: &'a TypedLambda,
-        regions: &Regions,
-    ) {
-        if !lambda.params.iter().any(|param| param.ty.is_reference()) {
-            self.functions.insert(function, (lambda, Vec::new()));
-            return;
-        }
-        let sharing = ResultRegions::of(regions, lambda).sharing();
-        let reassigned = regions.of(ParameterRole::Reassigned, lambda);
-        let parameters = lambda
-            .params
-            .iter()
-            .map(|parameter| {
-                let may_receive = self.may_receive_a_borrow(parameter);
-                TiedParameter {
-                    binding: parameter.binding,
-                    is_reference: parameter.ty.is_reference(),
-                    may_receive,
-                    lends_content_alone: self.refers_to_a_borrow(parameter)
-                        && sharing.contains(&parameter.binding)
-                        && !reassigned.contains(&parameter.binding)
-                        && !TypeLifetimes::of(&parameter.ty).names_written(),
-                }
-            })
+    pub(super) fn lending_content_alone(mut self) -> FxHashSet<BindingId> {
+        let assumed: Vec<(&TypedLambda, FxHashSet<BindingId>)> = (self.functions.definitions())
+            .filter_map(|definition| definition.value.lambda_value())
+            .map(|lambda| (lambda, self.assumed_in(lambda)))
+            .filter(|(_, parameters)| !parameters.is_empty())
             .collect();
-        self.sharing.extend(sharing);
-        self.functions.insert(function, (lambda, parameters));
+        for (_, parameters) in &assumed {
+            self.lending_content_alone.extend(parameters);
+        }
+        while self.tie_lent_references(&assumed) {}
+        self.lending_content_alone
+    }
+
+    fn assumed_in(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        let referring: Vec<BindingId> = (lambda.params.iter())
+            .filter(|parameter| self.refers_to_a_borrow(parameter))
+            .map(|parameter| parameter.binding)
+            .collect();
+        if referring.is_empty() {
+            return FxHashSet::default();
+        }
+        let sharing = ResultRegions::of(self.regions, lambda).sharing();
+        let reassigned = self.regions.of(ParameterRole::Reassigned, lambda);
+        (referring.into_iter())
+            .filter(|parameter| sharing.contains(parameter) && !reassigned.contains(parameter))
+            .collect()
     }
 
     fn refers_to_a_borrow(&self, parameter: &TypedBinder) -> bool {
-        parameter.ty.is_reference() && self.program.type_holds_borrow(parameter.ty.referent())
+        parameter.ty.is_reference()
+            && self.program.type_holds_borrow(parameter.ty.referent())
+            && !TypeLifetimes::of(&parameter.ty).names_written()
     }
 
-    fn may_receive_a_borrow(&self, parameter: &TypedBinder) -> bool {
-        matches!(&parameter.ty, Type::Mut(_, referent) if self.program.type_holds_borrow(referent))
-    }
-
-    fn tie_lent_references(&mut self) -> bool {
-        let lent: FxHashSet<BindingId> = self
-            .functions
-            .values()
-            .flat_map(|(lambda, parameters)| self.lent_by(lambda, parameters))
+    fn tie_lent_references(&mut self, assumed: &[(&TypedLambda, FxHashSet<BindingId>)]) -> bool {
+        let known = self.lending_content_alone.len();
+        for (lambda, parameters) in assumed {
+            let open: FxHashSet<BindingId> = (parameters
+                .intersection(&self.lending_content_alone)
+                .copied())
             .collect();
-        for (_, parameters) in self.functions.values_mut() {
-            for parameter in parameters {
-                parameter.lends_content_alone &= !lent.contains(&parameter.binding);
+            for lent in ReferenceFlows::out_of(self, &open, lambda) {
+                self.lending_content_alone.remove(&lent);
             }
         }
-        !lent.is_empty()
+        self.lending_content_alone.len() < known
     }
 
-    fn lent_by(&self, lambda: &TypedLambda, parameters: &[TiedParameter]) -> FxHashSet<BindingId> {
-        let open: FxHashSet<BindingId> = parameters
-            .iter()
-            .filter(|parameter| parameter.lends_content_alone)
-            .map(|parameter| parameter.binding)
-            .collect();
-        if open.is_empty() {
-            return open;
-        }
-        ReferenceFlows::out_of(self, &open, lambda)
+    fn parameter(&self, function: BindingId, position: usize) -> Option<&'a TypedBinder> {
+        self.functions.lambda(function)?.params.get(position)
     }
 }
 
@@ -144,26 +89,40 @@ impl ParameterTies for TiedParameters<'_> {
     }
 
     fn know(&self, function: BindingId) -> bool {
-        self.functions.contains_key(&function)
+        self.functions.lambda(function).is_some()
     }
 
     fn may_return(&self, function: BindingId, position: usize) -> bool {
-        self.parameters(function)
-            .get(position)
-            .is_none_or(|parameter| !parameter.is_reference || self.is_tied(parameter))
+        self.functions.lambda(function).is_none_or(|lambda| {
+            let parameter = &lambda.params[position];
+            !parameter.ty.is_reference()
+                || (ResultRegions::of(self.regions, lambda).sharing()).contains(&parameter.binding)
+        })
+    }
+
+    fn lends_content_alone(&self, function: BindingId, position: usize) -> bool {
+        self.parameter(function, position)
+            .is_some_and(|parameter| self.lending_content_alone.contains(&parameter.binding))
     }
 
     fn stores_of(&self, function: BindingId) -> Vec<Store> {
-        let parameters = self.parameters(function);
-        let positions = 0..parameters.len();
-        positions
-            .clone()
-            .filter(|target| self.may_receive(&parameters[*target]))
+        let Some(lambda) = self.functions.lambda(function) else {
+            return Vec::new();
+        };
+        let stored = self.regions.stored(lambda);
+        let positions_in = |parameters: &FxHashSet<BindingId>| -> Vec<usize> {
+            (lambda.params.iter().enumerate())
+                .filter(|(_, parameter)| parameters.contains(&parameter.binding))
+                .map(|(position, _)| position)
+                .collect()
+        };
+        let values = positions_in(&stored.values);
+        (positions_in(&stored.targets).into_iter())
             .flat_map(|target| {
-                positions
-                    .clone()
-                    .filter(move |value| *value != target && self.is_tied(&parameters[*value]))
-                    .map(move |value| Store { target, value })
+                values.iter().map(move |value| Store {
+                    target,
+                    value: *value,
+                })
             })
             .collect()
     }

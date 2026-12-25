@@ -20,16 +20,15 @@ impl Regions {
         parameters: FxHashSet<BindingId>,
     ) {
         self.mark_analysed(role, lambda);
+        if parameters.is_empty() {
+            return;
+        }
         self.parameters.entry(role).or_default().extend(parameters);
     }
 
     pub fn of(&self, role: ParameterRole, lambda: &impl Parameterized) -> FxHashSet<BindingId> {
         self.assert_analysed(role, lambda);
-        let Some(recorded) = self
-            .parameters
-            .get(&role)
-            .filter(|recorded| !recorded.is_empty())
-        else {
+        let Some(recorded) = self.parameters.get(&role) else {
             return FxHashSet::default();
         };
         lambda

@@ -1,13 +1,14 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::callee_ties::CalleeTies;
 use super::matched_part::MatchedPart;
 use super::parameter_ties::ParameterTies;
-use super::stored_arguments::{Store, StoredArguments};
+use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::ownership::borrowed_fields::BorrowedFields;
 use crate::types::{
-    Borrow, PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ReferenceFlows<'r> {
@@ -93,21 +94,12 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     fn store_arguments(&mut self, call: PassedCall<'_>) {
-        for Store { target, value } in self.stores_of(call) {
-            let references = self.passed(&call.arguments[value]);
+        for Store { target, value } in self.callee_ties(call).stores() {
+            let references = self.passed(call, value);
             match call.arguments[target].value.place_root() {
                 Some(root) if !self.parameters.contains(&root) => self.hold(root, references),
                 _ => self.stored.extend(references),
             }
-        }
-    }
-
-    fn stores_of(&self, call: PassedCall<'_>) -> Vec<Store> {
-        match call.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) if self.ties.know(function) => {
-                self.ties.stores_of(function)
-            }
-            _ => StoredArguments::of(&call.callee.ty).stores(self.program),
         }
     }
 
@@ -190,30 +182,36 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     fn call(&self, call: PassedCall<'_>) -> FxHashSet<BindingId> {
+        let ties = self.callee_ties(call);
         let mut references = self.of(call.callee);
-        for (position, argument) in call.arguments.iter().enumerate() {
-            if self.may_return(call.callee, position) {
-                references.extend(self.passed(argument));
+        for position in 0..call.arguments.len() {
+            if ties.may_return(position) {
+                references.extend(self.passed(call, position));
             }
         }
         references
     }
 
-    fn may_return(&self, callee: &TypedExpr, position: usize) -> bool {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) if self.ties.know(function) => {
-                self.ties.may_return(function, position)
-            }
-            _ => true,
+    fn callee_ties<'c>(&'c self, call: PassedCall<'c>) -> CalleeTies<'c> {
+        CalleeTies::of(self.ties, call.callee)
+    }
+
+    fn passed(&self, call: PassedCall<'_>, position: usize) -> FxHashSet<BindingId> {
+        let argument = &call.arguments[position];
+        if self.callee_ties(call).lends_content_alone(position) {
+            return self.content_of(&argument.value);
+        }
+        match argument.borrow {
+            Borrow::Deref(_) | Borrow::Collapse(_) => self.copied(&argument.value),
+            Borrow::Shared | Borrow::Mutable | Borrow::Reborrow => self.borrowed(&argument.value),
+            Borrow::None | Borrow::Passthrough | Borrow::Pending(_) => self.of(&argument.value),
         }
     }
 
-    fn passed(&self, argument: &TypedArgument) -> FxHashSet<BindingId> {
-        let value = &argument.value;
-        match argument.borrow {
-            Borrow::Deref(_) | Borrow::Collapse(_) => self.copied(value),
-            Borrow::Shared | Borrow::Mutable | Borrow::Reborrow => self.borrowed(value),
-            Borrow::None | Borrow::Passthrough | Borrow::Pending(_) => self.of(value),
+    fn content_of(&self, value: &TypedExpr) -> FxHashSet<BindingId> {
+        match &value.kind {
+            TypedExprKind::Borrow(_, place) => self.copied(place),
+            _ => self.copied(value),
         }
     }
 }

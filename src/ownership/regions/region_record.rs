@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::covered_functions::CoveredFunctions;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
 use super::region_rules::RegionRules;
@@ -33,23 +34,25 @@ impl RegionRecord<'_> {
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
         };
-        let covered: Vec<_> = covered
-            .iter()
-            .filter_map(|binding| definitions.definition(*binding))
-            .collect();
-        for definition in &covered {
+        let functions = CoveredFunctions::new(definitions, covered);
+        for definition in functions.definitions() {
             record.definition(definition);
         }
-        TiedParameters::record(program, &Self::functions(&covered), &mut record.regions);
+        record.lending_content_alone(&functions);
         record.regions
     }
 
-    fn functions<'d>(definitions: &[&'d TypedDefinition]) -> Vec<(BindingId, &'d TypedLambda)> {
-        definitions
-            .iter()
-            .filter_map(|definition| Some((definition.binding, definition.value.lambda_value()?)))
-            .filter(|(_, lambda)| !lambda.params.is_empty())
-            .collect()
+    fn lending_content_alone(&mut self, functions: &CoveredFunctions<'_>) {
+        let alone =
+            TiedParameters::new(self.program, functions, &self.regions).lending_content_alone();
+        let lambdas =
+            (functions.definitions()).filter_map(|definition| definition.value.lambda_value());
+        for lambda in lambdas {
+            let parameters = (lambda.params.iter().map(|parameter| parameter.binding))
+                .filter(|parameter| alone.contains(parameter))
+                .collect();
+            (self.regions).record(ParameterRole::LendsContentAlone, lambda, parameters);
+        }
     }
 
     fn definition(&mut self, definition: &TypedDefinition) {

@@ -1,8 +1,10 @@
 mod body_flows;
 mod callee_parameters;
+mod callee_ties;
 mod callee_visit;
 #[cfg(test)]
 mod checked_program;
+mod covered_functions;
 mod definition_stores;
 mod lambda_flows;
 mod left_out_parameters;

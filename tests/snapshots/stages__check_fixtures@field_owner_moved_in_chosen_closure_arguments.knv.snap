@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_chosen_closure_arguments.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_chosen_closure_arguments.knv:15:22
+   |
+15 |                      (do (println "making") (fn (n) (own b)))))))
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_chosen_closure_arguments.knv:20:22
+   |
+20 |                      (let (k 1) (fn (n) (println k) (own b)))))))
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_chosen_closure_arguments.knv:25:22
+   |
+25 | /                      (if (> (len (vec 1)) 0)
+26 | |                        (fn (n) (str "none"))
+27 | |                        (fn (n) (own b)))))))
+   | |________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_chosen_closure_arguments.knv:32:22
+   |
+32 | /                      (match (some 1)
+33 | |                        ((some _) (fn (n) (own b)))
+34 | |                        (none (fn (n) (str "none"))))))))
+   | |____________________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

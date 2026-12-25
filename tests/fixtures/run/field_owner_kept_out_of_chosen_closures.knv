@@ -1,0 +1,45 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn keeper (s n)
+  (println (:age s))
+  (fn () (local m n) (str m)))
+
+(defn reads (b)
+  (local g
+    (do
+      (println "making")
+      (fn () (println (:age b)) 1)))
+  (println (g))
+  (g))
+
+(defn beside (b)
+  (println (:age b))
+  (match (->duo (fn () (own b))
+           (fn () (str "right")))
+    ((duo h g) (println (h)) (println (g)) (g))))
+
+(defn keeps-the-age (b)
+  (local g (keeper b (clone (:age b))))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (reads (->boxed 5)))
+  (println (reads (->crate "t" 1)))
+  (println (beside (->boxed 5)))
+  (println (beside (->crate "t" 1)))
+  (println (keeps-the-age (->boxed 5)))
+  (println (keeps-the-age (->crate "t" 1))))

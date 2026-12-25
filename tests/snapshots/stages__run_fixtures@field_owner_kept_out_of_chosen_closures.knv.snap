@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_owner_kept_out_of_chosen_closures.knv
+---
+making
+5
+1
+5
+1
+making
+t
+1
+t
+1
+5
+5
+right
+right
+t
+t
+right
+right
+5
+5
+5
+t
+t
+t

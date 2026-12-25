@@ -36,7 +36,7 @@ impl<'p> MoveCauses<'p> {
             .and_then(|owner| OwningParameterProblems::inferred_cause_label(&owner))
             .into_iter()
             .fold(problem.diagnostic, Diagnostic::with_label);
-        let owner = (problem.used).and_then(|used| self.owners.cause(definition, &[used]));
+        let owner = (problem.used).and_then(|used| self.owners.cause(definition, used));
         MovingOwnerProblems::explained(labeled, owner.as_ref())
     }
 

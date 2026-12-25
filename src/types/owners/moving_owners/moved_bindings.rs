@@ -1,41 +1,51 @@
 use crate::core::BindingId;
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::returned_values::ReturnedValues;
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedProgram};
 
 pub(super) struct MovedBindings<'p> {
+    values: ReturnedValues<'p>,
     function: &'p TypedDefinition,
 }
 
 impl<'p> MovedBindings<'p> {
-    pub(super) fn in_function(function: &'p TypedDefinition) -> Self {
-        Self { function }
+    pub(super) fn in_function(program: &'p TypedProgram, function: &'p TypedDefinition) -> Self {
+        Self {
+            values: ReturnedValues::new(program),
+            function,
+        }
     }
 
-    pub(super) fn behind_aliases(&self, moved: BindingId) -> Vec<BindingId> {
-        (self.behind_closures(moved).into_iter())
-            .flat_map(|binding| match self.aliased_by(binding) {
-                Some(aliased) => self.behind_aliases(aliased),
-                None => vec![binding],
-            })
-            .collect()
+    pub(super) fn behind_value(&self, value: &TypedExpr) -> Vec<BindingId> {
+        let moved = self
+            .captured_by(value)
+            .unwrap_or_else(|| value.place_root().into_iter().collect());
+        self.behind_each(moved)
     }
 
-    pub(super) fn behind_closures(&self, moved: BindingId) -> Vec<BindingId> {
-        let captures = (self.value_of(moved))
-            .and_then(TypedExpr::lambda_value)
-            .map(|lambda| lambda.facts.moved_capture_bindings());
-        match captures {
-            Some(captures) => (captures.into_iter())
-                .flat_map(|captured| self.behind_closures(captured))
-                .collect(),
+    pub(super) fn behind_binding(&self, moved: BindingId) -> Vec<BindingId> {
+        match self
+            .value_of(moved)
+            .and_then(|value| self.captured_by(value))
+        {
+            Some(captures) => self.behind_each(captures),
             None => vec![moved],
         }
     }
 
-    fn aliased_by(&self, alias: BindingId) -> Option<BindingId> {
-        match self.value_of(alias)?.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(aliased)) => Some(aliased),
-            _ => None,
-        }
+    fn behind_each(&self, captures: Vec<BindingId>) -> Vec<BindingId> {
+        (captures.into_iter())
+            .flat_map(|captured| self.behind_binding(captured))
+            .collect()
+    }
+
+    fn captured_by(&self, value: &TypedExpr) -> Option<Vec<BindingId>> {
+        let captures: Option<Vec<Vec<BindingId>>> = (self.values.of_value(value).into_iter())
+            .map(|chosen| match &chosen.kind {
+                TypedExprKind::Fn(lambda) => Some(lambda.facts.moved_capture_bindings()),
+                _ => None,
+            })
+            .collect();
+        Some(captures?.concat())
     }
 
     fn value_of(&self, binding: BindingId) -> Option<&'p TypedExpr> {

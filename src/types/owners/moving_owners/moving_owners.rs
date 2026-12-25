@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::binder_types::BinderTypes;
 use super::group_path::GroupPath;
 use super::moved_bindings::MovedBindings;
 use super::moving_owner::{MovingOwner, PassingCaller};
@@ -12,7 +11,7 @@ use crate::types::copy::CopyRules;
 use crate::types::pinning::InstantiationReport;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedDefinition, TypedProgram};
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedProgram};
 
 pub struct MovingOwners<'r> {
     report: &'r InstantiationReport,
@@ -34,27 +33,26 @@ impl<'r> MovingOwners<'r> {
             && (self.passes(owner).iter()).any(|pass| !self.copies(&pass.passed))
     }
 
-    pub fn are_held_by(&self, function: &TypedDefinition, moved: &[BindingId]) -> bool {
-        let types = BinderTypes::in_function(function);
-        let bindings = MovedBindings::in_function(function);
-        (moved.iter())
-            .flat_map(|moved| bindings.behind_aliases(*moved))
-            .filter_map(|moved| types.of(moved))
-            .any(|held| self.are_held_in(held, function))
+    pub fn cause(&self, function: &TypedDefinition, moved: BindingId) -> Option<MovingOwner> {
+        let bindings = MovedBindings::in_function(self.program, function);
+        self.first_cause(function, bindings.behind_binding(moved))
     }
 
-    fn are_held_in(&self, held: &Type, function: &TypedDefinition) -> bool {
-        let is_function = matches!(held, Type::Function(..));
-        !is_function
-            && (function.scheme.params.iter()).any(|param| {
-                held.holds_outside_references(&Type::Generic(param.id)) && self.include(param.id)
-            })
+    pub fn cause_in_value(
+        &self,
+        function: &TypedDefinition,
+        moved: &TypedExpr,
+    ) -> Option<MovingOwner> {
+        let bindings = MovedBindings::in_function(self.program, function);
+        self.first_cause(function, bindings.behind_value(moved))
     }
 
-    pub fn cause(&self, function: &TypedDefinition, moved: &[BindingId]) -> Option<MovingOwner> {
-        let bindings = MovedBindings::in_function(function);
-        let causes: Option<Vec<MovingOwner>> = (moved.iter())
-            .flat_map(|moved| bindings.behind_closures(*moved))
+    fn first_cause(
+        &self,
+        function: &TypedDefinition,
+        moved: Vec<BindingId>,
+    ) -> Option<MovingOwner> {
+        let causes: Option<Vec<MovingOwner>> = (moved.into_iter())
             .map(|moved| self.cause_of(function, moved))
             .collect();
         causes?.into_iter().next()

@@ -1,10 +1,10 @@
 use super::closure_results::ClosureResults;
-use super::move_problem::MoveProblem;
 use super::move_report::MoveReport;
 use super::move_rules::MoveRules;
 use super::moves::MoveChecker;
 use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
+use crate::types::owners::HeldOwners;
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {
@@ -35,12 +35,13 @@ impl<'a> DefinitionMoves<'a> {
 
     fn check_replaced(&self, reader: &TypedDefinition) -> MoveReport {
         let mut report = self.check(reader);
-        (report.problems).retain(|problem| self.moves_an_owner(problem, reader));
+        if !report.problems.is_empty() {
+            let owners =
+                HeldOwners::in_function(self.results.program(), reader, self.rules.moving_owners);
+            (report.problems)
+                .retain(|problem| problem.used.is_some_and(|used| owners.are_in_binding(used)));
+        }
         report
-    }
-
-    fn moves_an_owner(&self, problem: &MoveProblem, reader: &TypedDefinition) -> bool {
-        (problem.used).is_some_and(|used| self.rules.moving_owners.are_held_by(reader, &[used]))
     }
 
     pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {

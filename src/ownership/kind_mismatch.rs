@@ -1,12 +1,12 @@
 use super::moving_owner_problems::MovingOwnerProblems;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::owners::MovingOwners;
-use crate::types::{ProgramDefinitions, TypedExpr, TypedExprKind, TypedModule, TypedProgram};
+use crate::types::owners::{HeldOwners, MovingOwners};
+use crate::types::{ProgramDefinitions, TypedDefinition, TypedExpr, TypedModule, TypedProgram};
 
 pub struct KindMismatch {
     definition: BindingId,
-    moved: Vec<BindingId>,
+    passed: TypedExpr,
     diagnostic: Diagnostic,
 }
 
@@ -35,16 +35,9 @@ impl KindMismatches {
     pub fn add(&mut self, passed: &TypedExpr, diagnostic: Diagnostic) {
         self.found.push(KindMismatch {
             definition: self.definition,
-            moved: Self::moved_by(passed),
+            passed: passed.clone(),
             diagnostic,
         });
-    }
-
-    fn moved_by(passed: &TypedExpr) -> Vec<BindingId> {
-        match &passed.kind {
-            TypedExprKind::Fn(lambda) => lambda.facts.moved_capture_bindings(),
-            _ => passed.place_root().into_iter().collect(),
-        }
     }
 }
 
@@ -53,10 +46,19 @@ impl KindMismatch {
         let definition = ProgramDefinitions::new(program).find(self.definition)?;
         let readers = program.ownership.field_copies.checked().readers();
         let is_reported =
-            !readers.contains(&self.definition) || owners.are_held_by(definition, &self.moved);
+            !readers.contains(&self.definition) || self.moves_an_owner(definition, program, owners);
         is_reported.then(|| {
-            let cause = owners.cause(definition, &self.moved);
+            let cause = owners.cause_in_value(definition, &self.passed);
             MovingOwnerProblems::explained(self.diagnostic, cause.as_ref())
         })
+    }
+
+    fn moves_an_owner(
+        &self,
+        definition: &TypedDefinition,
+        program: &TypedProgram,
+        owners: &MovingOwners,
+    ) -> bool {
+        HeldOwners::in_function(program, definition, owners).are_in_value(&self.passed)
     }
 }

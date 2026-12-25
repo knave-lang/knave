@@ -115,6 +115,7 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | `L0815` | `module-lines` | A module whose file holds more than 150 lines, labeled at the start of the form that `L0805` labels for a module. |
 | `L0816` | `function-lines` | A `defn` that spans more than 15 lines, labeled at its name. |
 | `L0817` | `folder-modules` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. Off unless the `lints` section writes `(folder-modules warn)` or `deny`. |
+| `L0818` | `unused-value` | A form before the last one of a body that only computes a value, labeled at the form. |
 
 `L0801`: A parameter of a `fn` applied where it is written, as the head of a call, is such a binding, so both shapes of `loop` report here.
 
@@ -255,3 +256,15 @@ A project cannot change the limits of the size rules, but its `lints` section se
 `L0817`: It still runs while a program of the project fails, because the count reads no program, and reports nothing when a folder of the project cannot be walked.
 
 `L0817`: A file linted outside a project has no folders to count.
+
+`L0818`: The bodies are those of a `do`, a `fn` and a `match` arm. The last form of a `do` or a `let` whose own value is dropped counts too.
+
+`L0818`: It reports a literal, a name, a `quote`, a `fn`, an `infer`, a field read, a new struct by field name or by position, a case of an enum, a `ref`, a `deref`, an `assoc`, each `map-at` read, and a call of an operator, a function whose `rust` template only applies Rust's operators, such as `+`, `=` or `not`. Each operand must only compute a value too, so `(+ (next! numbers) 1)` is left out.
+
+`L0818`: Any other call is left out, because a function can change an argument, print or stop the program. An operator that can stop the program, such as `/`, still counts.
+
+`L0818`: In a program that implements `destructor`, a name, a `fn`, a new struct, a case of an enum and an `assoc` are left out, because a drop of their value can run code.
+
+`L0818`: An `if` and a `match` are left out, because their branches must agree on a type.
+
+`L0818`: A value that a macro wrote together with the body around it is left out. A written value that a macro places in the program counts when each of its copies is dropped, as in `(ignore (+ 1 2))` with a macro `ignore` that expands to `(do (+ 1 2) (do))`.

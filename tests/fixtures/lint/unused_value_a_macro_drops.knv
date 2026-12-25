@@ -1,0 +1,13 @@
+(defrule ignore
+  ((value) (do value (do))))
+
+(defrule with-leftover
+  ((body) (do (+ 1 2) body)))
+
+(defrule twice
+  ((value) (do value value (do))))
+
+(defn main ()
+  (ignore (+ 1 2))
+  (twice (+ 3 4))
+  (println (with-leftover 5)))

@@ -1,0 +1,16 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defn shifted (x) (->point (+ x 1) 0))
+
+(defn named (x) x)
+
+(defn main ()
+  (->point 1 2)
+  (->point :x 1 :y 2)
+  ((rust "{0} + {1}" (fn (int int) int))
+   1 2)
+  (shifted 1)
+  (named 1)
+  (println 1))

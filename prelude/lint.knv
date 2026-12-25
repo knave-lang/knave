@@ -571,6 +571,73 @@
     (println (area (->corner :x 0 :y 0) (->corner :x 4 :y 3))))
   ```")
 
+(document (unused-value module)
+  "Reports a value that a body computes and drops.
+
+  A `do`, a function's body and each arm of a `match` return the value of
+  their last form alone, so the value of every earlier form is dropped. An
+  earlier form that only computes a value is often a leftover or a mistake,
+  such as a missing `set!`.
+
+  The rule reports a literal, a name, a `fn`, a field read, a new struct, a
+  case of an enum, a `ref`, an `assoc`, a read of a map, such as `get`, and a
+  call of an operator, such as `+`, `=` or `not`. An operator is a function
+  whose `rust` template only applies Rust's operators. Each part of the form
+  must only compute a value too, so `(+ (next! numbers) 1)` is left out.
+
+  The rule reports no other call, because a function can change an argument,
+  print or stop the program. A dropped operator can stop the program too, as
+  `(/ 10 n)` does when `n` is 0, and the rule still reports it. The rule
+  leaves out an `if` and a `match`, whose branches must agree on a type. In a
+  program that implements `destructor`, it also leaves out a name, a `fn`, a
+  new struct, a case of an enum and an `assoc`, because a drop of their value
+  can run code.
+
+  The last value of a dropped `do` or `let` is dropped too. A value that a
+  macro wrote together with the body around it is left out. A written value
+  that a macro places in the program counts when each of its copies is
+  dropped.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a value, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (unused-value allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price tax)
+    (+ price tax)
+    price)
+
+  (defn main () (println (total 10 2)))
+  ```
+
+  ## Fixes
+
+  Use the value:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price tax) (+ price tax))
+
+  (defn main () (println (total 10 2)))
+  ```
+
+  Or remove the form:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price) price)
+
+  (defn main () (println (total 10)))
+  ```")
+
 (document (folder-modules limit folders)
   "Reports a folder of a project that directly holds more `.knv` files than
   the rule's limit.
@@ -682,7 +749,8 @@
   (quote (unused-binding
            unused-parameter unreachable-definition
            unused-import exported-for-tests nesting-depth
-           function-arguments module-lines function-lines)))
+           function-arguments module-lines function-lines
+           unused-value)))
 
 (document definition-rule-names
   "Lists each rule of [rule-names] that [check-definition] runs, as a
@@ -873,7 +941,8 @@
   nothing reachable reads, each with the unreachable definitions that read
   it, each `use` with its names that the module never refers to, the notes
   that its macros added, its exported definitions that only tests read
-  outside it, and the number of lines of its file.
+  outside it, the number of lines of its file, and the values that its bodies
+  compute and drop.
 
   The rule reports what it finds with `warn`. Any other name runs nothing.
   `knave lint` calls it once for each module and each rule that neither
@@ -887,7 +956,13 @@
         (unused-import (nth module 1) (nth module 2))
         (if (value-eq rule (quote exported-for-tests))
           (exported-for-tests (nth module 3))
-          (check-module-size rule (nth module 4)))))))
+          (check-bodies rule module))))))
+
+(def check-bodies
+  (fn (rule module)
+    (if (value-eq rule (quote unused-value))
+      (unused-value (nth module 5))
+      (check-module-size rule (nth module 4)))))
 
 (def check-module-size
   (fn (rule line-count)
@@ -1057,6 +1132,20 @@
     (warn (string "`" (symbol-name binder) "` is used only by tests")
       binder "remove the definition and its tests"
       (quote (:code exported-for-tests :label "used only by tests")))))
+
+(def unused-value
+  (fn (values)
+    (if (empty? values)
+      (do)
+      (do
+        (warn-unused-value (first values))
+        (recur (rest values))))))
+
+(def warn-unused-value
+  (fn (value)
+    (warn "this value is never used"
+      value "remove it, or use it in the form that needs it"
+      (quote (:code unused-value :label "computed here and dropped")))))
 
 (def unreachable-definition
   (fn (entries)

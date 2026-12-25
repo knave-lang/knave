@@ -118,7 +118,7 @@ impl<'a> CompositeParts<'a> {
             TypedExprKind::Borrow(_, value) => Some(self.borrowed(value, demand)),
             TypedExprKind::Deref(value) => Some(self.dereferenced(value, demand)),
             TypedExprKind::Try { value, .. } => Some(self.tried(value, demand)),
-            TypedExprKind::TraitObject(value, _) => Some((TypedPart::Value(value), Demand::READ)),
+            TypedExprKind::TraitObject(value, _) => Some((TypedPart::Value(value), Demand::OPEN)),
             _ => None,
         }
     }
@@ -157,12 +157,11 @@ impl<'a> CompositeParts<'a> {
         match argument.borrow {
             Borrow::Shared | Borrow::Mutable => self.borrowed(value, demand),
             Borrow::Deref(_) => self.dereferenced(value, demand),
-            Borrow::Collapse(_) | Borrow::Pending(_) => {
-                (TypedPart::Value(value), demand.of_read_head())
-            }
-            Borrow::None | Borrow::Passthrough | Borrow::Reborrow => {
-                (TypedPart::Value(value), demand)
-            }
+            Borrow::None
+            | Borrow::Passthrough
+            | Borrow::Reborrow
+            | Borrow::Collapse(_)
+            | Borrow::Pending(_) => (TypedPart::Value(value), demand),
         }
     }
 

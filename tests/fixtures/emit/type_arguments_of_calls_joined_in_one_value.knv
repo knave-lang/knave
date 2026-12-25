@@ -54,6 +54,25 @@
 
 (defn same-of-three (x y z) z)
 
+(impl sized int (measure (x) 2))
+
+(type measure-boxed
+  (fn ((box sized)) int))
+
+(defn measure-boxed (x) (measure x))
+
+(type measure-cell
+  (fn ((ref (cell float))) int))
+
+(defn measure-cell (c) (:weight c))
+
+(type after
+  (fn ((fn () float) int) int))
+
+(defn after (f x)
+  (println (f))
+  x)
+
 (type maybe-of
   (where (a) (fn (a) (option a))))
 
@@ -140,7 +159,27 @@
     (println (- m))
     (println (take n))))
 
+(defn behind-a-trait-object-or-a-borrow ()
+  (let (n (port))
+    (println (after (fn () (take n))
+                    (measure-boxed (box n)))))
+  (let (n (port))
+    (println (after (fn () (take n))
+                    (do
+                      (println (measure-boxed (box n)))
+                      (println (- n))
+                      1))))
+  (let (c (fill)
+        r (ref (ref c)))
+    (println (measure-cell r))))
+
 (defn read-through-an-open-value ()
+  (let (n (port)
+        x (if (< (port) 1)
+            (nothing-of)
+            (nothing-of)))
+    (println (- (unwrap-or x n)))
+    (println (take n)))
   (let (n (port)
         v (vec n 2.5))
     (push! v 1.5)
@@ -186,4 +225,5 @@
   (settle-the-joined-value)
   (read-beside-a-literal)
   (read-one-field-of-two)
+  (behind-a-trait-object-or-a-borrow)
   (read-through-an-open-value))

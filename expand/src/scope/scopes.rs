@@ -1,5 +1,5 @@
 use super::introduction_scopes::IntroductionScopes;
-use super::{Scope, ScopeKind, ScopeSupply};
+use super::{LocalScope, Scope, ScopeKind, ScopeSupply};
 use crate::reader::Form;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -12,6 +12,10 @@ impl Scopes {
         let scope = self.next_scope();
         self.kinds_in_order_made.push(kind);
         scope
+    }
+
+    pub(crate) fn fresh_local(&mut self) -> LocalScope {
+        LocalScope::made_as_local(self.fresh(ScopeKind::Local))
     }
 
     pub(crate) fn next_scope(&self) -> Scope {

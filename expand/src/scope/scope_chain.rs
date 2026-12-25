@@ -1,6 +1,7 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
+use super::local_scope::LocalScope;
 use super::numbered_scope::Scope;
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -9,7 +10,8 @@ pub struct ScopeChain {
 }
 
 impl ScopeChain {
-    pub fn push(&self, scope: Scope) {
+    pub fn push(&self, local: LocalScope) {
+        let scope = Scope::from(local);
         let mut scopes = self.scopes.borrow_mut();
         assert!(
             scopes.last() < Some(&scope),
@@ -160,7 +162,7 @@ impl SharedScopes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scope::{ScopeKind, Scopes};
+    use crate::scope::Scopes;
 
     #[test]
     fn an_empty_chain_has_no_prefix() {
@@ -171,10 +173,7 @@ mod tests {
     #[should_panic(expected = "a scope chain takes only fresh scopes, in order")]
     fn a_chain_refuses_a_scope_older_than_its_last() {
         let mut allocator = Scopes::default();
-        let (older, newer) = (
-            allocator.fresh(ScopeKind::Local),
-            allocator.fresh(ScopeKind::Local),
-        );
+        let (older, newer) = (allocator.fresh_local(), allocator.fresh_local());
         let chain = ScopeChain::default();
         chain.push(newer);
         chain.push(older);

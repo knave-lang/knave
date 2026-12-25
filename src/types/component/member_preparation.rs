@@ -7,7 +7,7 @@ use crate::types::access::{
 use crate::types::forms::Unknowns;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::Definition;
-use crate::types::ty::{Scheme, Type};
+use crate::types::ty::{GenericParam, Scheme, Type};
 
 pub(super) struct MemberPreparation<'c, C> {
     context: &'c mut C,
@@ -49,8 +49,8 @@ impl<'c, C: ComponentContext> MemberPreparation<'c, C> {
 
     fn expect_signature(&mut self, binding: BindingId, signature: &TypeExpr) {
         match self.lower_reporting_unheld(signature, binding) {
-            Ok(scheme) => self.expect_lowered(binding, scheme),
-            Err(refusal) => self.expect_any_type(binding, refusal),
+            Ok(scheme) => self.accept_signature(binding, scheme),
+            Err(refusal) => self.refuse_signature(binding, refusal),
         }
     }
 
@@ -64,10 +64,9 @@ impl<'c, C: ComponentContext> MemberPreparation<'c, C> {
         Ok(lowered.reported_into(&mut session.reports_mut().diagnostics))
     }
 
-    fn expect_lowered(&mut self, binding: BindingId, scheme: Scheme) {
+    fn accept_signature(&mut self, binding: BindingId, scheme: Scheme) {
         if self.is_impl_method(binding) {
-            let implied_bounds = &mut self.context.schemes_mut().implied_bounds;
-            implied_bounds.mark_impl_generics(&scheme.params);
+            self.mark_impl_generics(&scheme.params);
         }
         self.expect(binding, scheme.body.clone());
         self.signatures.record_lowered(binding, scheme);
@@ -79,7 +78,12 @@ impl<'c, C: ComponentContext> MemberPreparation<'c, C> {
         impl_methods.contains_key(&binding)
     }
 
-    fn expect_any_type(&mut self, binding: BindingId, refusal: Diagnostic) {
+    fn mark_impl_generics(&mut self, params: &[GenericParam]) {
+        let implied_bounds = &mut self.context.schemes_mut().implied_bounds;
+        implied_bounds.mark_impl_generics(params);
+    }
+
+    fn refuse_signature(&mut self, binding: BindingId, refusal: Diagnostic) {
         self.signatures.record_refusal(binding, &refusal);
         (self.context.session().reports_mut().diagnostics).push(refusal);
         let unknown = self.context.session().fresh();

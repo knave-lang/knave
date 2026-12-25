@@ -1,33 +1,43 @@
 use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
-use crate::types::Type;
+use crate::types::{ClosureKind, Type};
+
+pub(super) struct FunctionParts {
+    pub(super) binding: BindingId,
+    pub(super) parameters: Vec<Type>,
+    pub(super) result: Type,
+}
+
+impl FunctionParts {
+    pub(super) fn ty(&self) -> Type {
+        Type::Function(
+            ClosureKind::Fn,
+            self.parameters.clone(),
+            Box::new(self.result.clone()),
+        )
+    }
+}
 
 pub(super) enum FunctionValue {
-    Named { binding: BindingId, ty: Type },
-    Template { binding: BindingId, ty: Type },
+    Named(FunctionParts),
+    Template(FunctionParts),
 }
 
 impl FunctionValue {
-    pub(super) fn binding(&self) -> BindingId {
+    pub(super) fn parts(&self) -> &FunctionParts {
         match self {
-            Self::Named { binding, .. } | Self::Template { binding, .. } => *binding,
-        }
-    }
-
-    pub(super) fn ty(&self) -> &Type {
-        match self {
-            Self::Named { ty, .. } | Self::Template { ty, .. } => ty,
+            Self::Named(parts) | Self::Template(parts) => parts,
         }
     }
 
     pub(super) fn needs_wrapper(&self, expected: &Type, adjustments: &[Adjustment]) -> bool {
         match self {
-            Self::Named { ty, .. } => expected != ty,
-            Self::Template { .. } => adjustments.iter().any(|adjustment| adjustment.changes()),
+            Self::Named(parts) => *expected != parts.ty(),
+            Self::Template(_) => adjustments.iter().any(|adjustment| adjustment.changes()),
         }
     }
 
     pub(super) fn reports_mismatch(&self) -> bool {
-        matches!(self, Self::Named { .. })
+        matches!(self, Self::Named(_))
     }
 }

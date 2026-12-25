@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::function_value::FunctionValue;
+use super::function_value::{FunctionParts, FunctionValue};
 use crate::core::BindingId;
-use crate::types::{ClosureKind, GenericBinding, TemplateBorrows, Type, TypedExpr, TypedExprKind};
+use crate::types::{GenericBinding, TemplateBorrows, Type, TypedExpr, TypedExprKind};
 
 pub(super) struct FunctionValues<'a> {
     function_params: &'a FxHashMap<BindingId, Vec<Type>>,
@@ -25,12 +25,17 @@ impl<'a> FunctionValues<'a> {
             return None;
         };
         if self.is_template(value) {
-            let ty = Type::Function(ClosureKind::Fn, used.clone(), result.clone());
-            return Some(FunctionValue::Template { binding, ty });
+            return Some(FunctionValue::Template(FunctionParts {
+                binding,
+                parameters: used.clone(),
+                result: result.as_ref().clone(),
+            }));
         }
-        let parameters = self.used_params(binding, used)?;
-        let ty = Type::Function(ClosureKind::Fn, parameters, result.clone());
-        Some(FunctionValue::Named { binding, ty })
+        Some(FunctionValue::Named(FunctionParts {
+            binding,
+            parameters: self.used_params(binding, used)?,
+            result: result.as_ref().clone(),
+        }))
     }
 
     fn is_template(&self, value: &TypedExpr) -> bool {

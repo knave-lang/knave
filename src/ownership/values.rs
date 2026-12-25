@@ -1,3 +1,5 @@
+mod constructor_fields;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -14,6 +16,7 @@ use crate::types::{
     TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
     TypedStructExpr,
 };
+use constructor_fields::ConstructorFields;
 
 struct WrappedType<'a> {
     parameters: &'a [Type],
@@ -43,7 +46,7 @@ pub struct FunctionValueModes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     structs: &'a StructTable,
     copied_reads: &'a CopiedMutReads,
-    constructor_fields: FxHashMap<BindingId, Vec<Option<Rc<str>>>>,
+    constructor_fields: ConstructorFields,
     function_values: FunctionValues<'a>,
     adjustments: ParameterAdjustments<'a>,
     diagnostics: Vec<Diagnostic>,
@@ -59,7 +62,7 @@ impl<'a> FunctionValueModes<'a> {
             CopyRules::new(&program.declarations, &program.generics),
             program.declarations.types().rust_types(),
         );
-        let constructor_fields = Self::constructor_fields(program);
+        let constructor_fields = ConstructorFields::of(program);
         let mut values = Self {
             bindings: &mut program.bindings,
             generics: &program.generics,
@@ -78,40 +81,6 @@ impl<'a> FunctionValueModes<'a> {
             values.definition(definition);
         }
         values.diagnostics
-    }
-
-    fn constructor_fields(program: &TypedProgram) -> FxHashMap<BindingId, Vec<Option<Rc<str>>>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-                    return None;
-                };
-                let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
-                    return None;
-                };
-                let TypedExprKind::Struct(TypedStructExpr::New(_, fields)) = &built.kind else {
-                    return None;
-                };
-                let names = lambda
-                    .params
-                    .iter()
-                    .map(|param| Self::field_holding(fields, param.binding))
-                    .collect();
-                Some((definition.binding, names))
-            })
-            .collect()
-    }
-
-    fn field_holding(fields: &[(FieldLabel, TypedExpr)], param: BindingId) -> Option<Rc<str>> {
-        fields
-            .iter()
-            .find(|(_, value)| {
-                matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if binding == param)
-            })
-            .map(|(label, _)| Rc::clone(&label.name))
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -258,20 +227,19 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
-        let fields = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                self.constructor_fields.get(&function)
-            }
-            _ => None,
-        };
         (0..count)
-            .map(
-                |position| match fields.and_then(|names| names.get(position).cloned().flatten()) {
-                    Some(field) => ValueSite::Field(field),
-                    None => ValueSite::Argument,
-                },
-            )
+            .map(|position| self.argument_site(callee, position))
             .collect()
+    }
+
+    fn argument_site(&self, callee: &TypedExpr, position: usize) -> ValueSite {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                (self.constructor_fields.stored_at(function, position))
+                    .map_or(ValueSite::Argument, ValueSite::Field)
+            }
+            _ => ValueSite::Argument,
+        }
     }
 
     fn arguments(
@@ -326,13 +294,11 @@ impl<'a> FunctionValueModes<'a> {
         let Some(function) = self.function_values.recognize(value) else {
             return false;
         };
-        let (binding, actual) = (function.binding(), function.ty());
-        let Type::Function(_, actual_parameters, actual_result) = actual else {
-            return false;
-        };
+        let parts = function.parts();
+        let (binding, actual) = (parts.binding, &parts.ty());
         let adjustments = match self
             .adjustments
-            .of_each(expected_parameters, actual_parameters)
+            .of_each(expected_parameters, &parts.parameters)
         {
             Ok(adjustments) => adjustments,
             Err(parameter) => {
@@ -363,7 +329,7 @@ impl<'a> FunctionValueModes<'a> {
             WrappedType {
                 parameters: expected_parameters,
                 expected_result,
-                actual_result,
+                actual_result: &parts.result,
                 actual,
             },
             adjustments,

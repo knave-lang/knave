@@ -4,14 +4,18 @@ use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use crate::core::BindingId;
 
+#[derive(Default)]
 pub struct LiveValues {
     live_before: FxHashMap<BindingId, FxHashSet<PointId>>,
 }
 
 impl LiveValues {
     pub fn of(graph: &PointGraph, values: impl IntoIterator<Item = BindingId>) -> Self {
-        let ranges = LiveRanges::of(graph);
         let values: FxHashSet<BindingId> = values.into_iter().collect();
+        if values.is_empty() {
+            return Self::default();
+        }
+        let ranges = LiveRanges::of(graph);
         Self {
             live_before: values
                 .into_iter()

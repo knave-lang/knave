@@ -1,8 +1,8 @@
 use super::called_templates::CalledTemplates;
 use super::generic_callees::GenericCallees;
 use super::type_origins::TypeOrigins;
-use crate::core::{BindingKind, ParsedTemplate};
-use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::ParsedTemplate;
+use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind};
 
 pub(super) struct OpenValues<'a> {
     callees: &'a GenericCallees<'a>,
@@ -31,14 +31,11 @@ impl<'a> OpenValues<'a> {
     fn is_untyped(&self, value: &TypedExpr) -> bool {
         match PassedCall::of(value) {
             Some(call) => self.fills_an_untyped_template(call.callee),
-            None => self.is_a_variant(value) || self.fills_an_untyped_template(value),
+            None => {
+                matches!(value.kind, TypedExprKind::Variant(..))
+                    || self.fills_an_untyped_template(value)
+            }
         }
-    }
-
-    fn is_a_variant(&self, value: &TypedExpr) -> bool {
-        let bindings = &self.callees.program().bindings;
-        matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding))
-            if matches!(bindings.get(binding).kind(), BindingKind::Variant(..)))
     }
 
     fn fills_an_untyped_template(&self, target: &TypedExpr) -> bool {

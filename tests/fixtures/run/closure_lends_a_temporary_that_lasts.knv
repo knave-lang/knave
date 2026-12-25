@@ -175,6 +175,25 @@
   (local same (fn ((s (ref str))) s))
   (println (len (vec (same (as-str (str "tt"))) "b"))))
 
+(defn kept-from-an-arm-that-binds-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (match (some (as-str own))
+      ((some view) (same view))
+      (none "none")))
+  (println kept))
+
+(defn kept-from-a-block-that-binds-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (do
+      (local view (as-str own))
+      (println "in")
+      (same view)))
+  (println kept))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -196,4 +215,6 @@
   (read-from-an-iterator)
   (given-to-each-turn)
   (passed-to-a-template-without-a-block)
-  (stored-in-a-vec))
+  (stored-in-a-vec)
+  (kept-from-an-arm-that-binds-a-borrow)
+  (kept-from-a-block-that-binds-a-borrow))

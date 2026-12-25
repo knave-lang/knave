@@ -33,6 +33,9 @@ impl<'e> EndingBlocks<'e> {
         if self.places.end_with(value, position) {
             self.found.push(EndingBlock::Value(value));
         }
+        if let TypedExprKind::Control(TypedControl::Block(_)) = &value.kind {
+            self.found.push(EndingBlock::KeptValue(value));
+        }
         let ending = self.places.ending_before(value);
         self.found
             .extend(ending.into_iter().map(EndingBlock::Value));
@@ -81,9 +84,10 @@ impl<'e> EndingBlocks<'e> {
             TypedControl::Match(matched) => {
                 self.part(&matched.value, position);
                 for arm in &matched.arms {
-                    if position == ValuePosition::Operand {
-                        self.found.push(EndingBlock::Arm(arm));
-                    }
+                    self.found.push(match position {
+                        ValuePosition::Operand => EndingBlock::Arm(arm),
+                        ValuePosition::Kept => EndingBlock::KeptArm(arm),
+                    });
                     self.block(&arm.body, position);
                 }
             }

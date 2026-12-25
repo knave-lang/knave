@@ -404,6 +404,33 @@
       (->car (same (as-str (str "tt"))) 1)))
   (println (:year (build))))
 
+(defn view ((s (ref str))) s)
+
+(defn kept-from-an-arm-that-owns-the-value ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (some (str "tt"))
+      ((some own) (same (as-str own)))
+      (none "none")))
+  (println kept))
+
+(defn kept-from-a-block-that-owns-the-value ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (local own (str "tt"))
+      (println "in")
+      (same (as-str own))))
+  (println kept))
+
+(defn kept-from-an-arm-that-ended-the-value ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (same (match (some (str "tt"))
+            ((some own) (view (as-str own)))
+            (none "none"))))
+  (println kept))
+
 (defn main ()
   (called-again-in-the-same-argument)
   (called-again-in-a-later-argument)
@@ -461,4 +488,7 @@
   (dropped-before-the-call-by-an-arm)
   (kept-by-the-iterator-of-a-closure)
   (println (:year (returned-in-a-struct 1)))
-  (returned-by-a-closure-in-a-struct))
+  (returned-by-a-closure-in-a-struct)
+  (kept-from-an-arm-that-owns-the-value)
+  (kept-from-a-block-that-owns-the-value)
+  (kept-from-an-arm-that-ended-the-value))

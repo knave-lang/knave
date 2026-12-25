@@ -154,7 +154,7 @@ A call needs a block of its own when Rust needs an argument evaluated before the
 
 A closure gets neither form too when its argument is a borrow that such a place has already ended, as in `(f (do (println "in") (as-str (str "tt"))))`.
 
-An owned value that a pattern binds ends with its arm, so `(println (match (some (str "tt")) ((some s) (f (as-str s))) (none "")))` gets `L0512`.
+An owned value that a pattern binds ends with its arm, and a `local` of a block ends with the block, even when another `local` keeps the result. So `(local kept (match (some (str "tt")) ((some s) (f (as-str s))) (none "")))` gets `L0512`.
 
 A borrow of a `local` outside the block outlives it, so `(f (f (as-str own)))` runs.
 

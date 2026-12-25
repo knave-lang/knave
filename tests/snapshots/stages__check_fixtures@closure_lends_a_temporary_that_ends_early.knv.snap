@@ -877,3 +877,48 @@ error[L0512]: cannot pass a borrow of a temporary value to `same`
     |
     = help: define `same` with `defn`, where its result can borrow from its argument
     = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:413:25
+    |
+410 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+413 |       ((some own) (same (as-str own)))
+    |              ---        ^^^^^^^^^^^^ this borrows a local value
+    |              |
+    |              this local is dropped when the function returns
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:423:13
+    |
+418 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+421 |       (local own (str "tt"))
+    |              --- this local is dropped when the function returns
+422 |       (println "in")
+423 |       (same (as-str own))))
+    |             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:429:11
+    |
+427 |     (local same (fn ((s (ref str))) s))
+    |                      ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+428 |     (local kept
+429 |       (same (match (some (str "tt"))
+    |  ___________^
+430 | |             ((some own) (view (as-str own)))
+    | |                    --- this local is dropped when the function returns
+431 | |             (none "none"))))
+    | |__________________________^ this borrows a local value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation

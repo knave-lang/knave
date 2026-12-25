@@ -28,14 +28,16 @@ impl<'q> BorrowQuestion<'q> {
 
     pub(super) fn about_a_temporary(self, known: Judgement) -> Judgement {
         match self {
-            Self::MayBeATemporaryOf(_) => known,
+            Self::MayBeATemporaryOf(block) if block.ends_temporaries() => known,
             _ => self.about(known),
         }
     }
 
     pub(super) fn about_a_local(self, local: BindingId) -> Judgement {
-        let is_ended = (self.ending_block()).is_none_or(|block| block.ends(local));
-        self.about_a_temporary(is_ended.into())
+        match self {
+            Self::MayBeATemporaryOf(block) => block.ends(local).into(),
+            _ => self.about(true.into()),
+        }
     }
 
     pub(super) fn ending_block(self) -> Option<EndingBlock<'q>> {

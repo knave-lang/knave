@@ -6,14 +6,20 @@ use crate::types::{TypedArm, TypedExpr};
 pub(super) enum EndingBlock<'e> {
     Value(&'e TypedExpr),
     Arm(&'e TypedArm),
+    KeptValue(&'e TypedExpr),
+    KeptArm(&'e TypedArm),
 }
 
 impl<'e> EndingBlock<'e> {
     pub(super) fn result(self) -> Option<&'e TypedExpr> {
         match self {
-            Self::Value(value) => Some(value),
-            Self::Arm(arm) => arm.body.tail(),
+            Self::Value(value) | Self::KeptValue(value) => Some(value),
+            Self::Arm(arm) | Self::KeptArm(arm) => arm.body.tail(),
         }
+    }
+
+    pub(super) fn ends_temporaries(self) -> bool {
+        matches!(self, Self::Value(_) | Self::Arm(_))
     }
 
     pub(super) fn ends(self, local: BindingId) -> bool {
@@ -22,16 +28,18 @@ impl<'e> EndingBlock<'e> {
 
     fn binds_in_its_pattern(self, local: BindingId) -> bool {
         match self {
-            Self::Value(_) => false,
-            Self::Arm(arm) => BoundLocal::new(local).is_among(arm.pattern.binders()),
+            Self::Value(_) | Self::KeptValue(_) => false,
+            Self::Arm(arm) | Self::KeptArm(arm) => {
+                BoundLocal::new(local).is_among(arm.pattern.binders())
+            }
         }
     }
 
     pub(super) fn binds_in_its_body(self, local: BindingId) -> bool {
         let local = BoundLocal::new(local);
         match self {
-            Self::Value(value) => local.is_bound_in(value),
-            Self::Arm(arm) => local.is_bound_in_block(&arm.body),
+            Self::Value(value) | Self::KeptValue(value) => local.is_bound_in(value),
+            Self::Arm(arm) | Self::KeptArm(arm) => local.is_bound_in_block(&arm.body),
         }
     }
 }

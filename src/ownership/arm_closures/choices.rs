@@ -33,7 +33,7 @@ impl<'p> ArmClosures<'p> {
             .flat_map(|definition| {
                 let enclosing =
                     EnclosingFunction::new(&definitions, self.program, definition.binding);
-                let called = CalledShapes::new(&definitions, results, enclosing);
+                let called = CalledShapes::new(results, &parameters, enclosing);
                 ShapeWalk::new(self.program, &parameters, called).conflicts_in(definition)
             })
             .filter(|conflict| !conflict.is_reported_in(&self.reported))

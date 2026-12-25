@@ -22,11 +22,15 @@ impl<'p> ParameterShapes<'p> {
 
     pub fn of_definition(&self, parameter: &TypedBinder) -> ClosureShape<'p> {
         match parameter.ty {
-            Type::Function(..) if !self.stored.contains(&parameter.binding) => {
+            Type::Function(..) if self.keeps_the_passed_type(parameter) => {
                 ClosureShape::Function(ClosureIdentity::Parameter(parameter.binding))
             }
             _ => ShapeBindings::shape_as_written(&parameter.ty),
         }
+    }
+
+    pub fn keeps_the_passed_type(&self, parameter: &TypedBinder) -> bool {
+        !parameter.ty.is_reference() && !self.stored.contains(&parameter.binding)
     }
 
     pub fn of_closure(&self, parameter: &TypedBinder) -> ClosureShape<'p> {

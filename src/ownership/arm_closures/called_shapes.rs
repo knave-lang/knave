@@ -4,32 +4,29 @@ use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use super::enclosing_function::EnclosingFunction;
 use super::instantiated_call::InstantiatedCall;
+use super::parameter_shapes::ParameterShapes;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use super::template_call::TemplateCall;
 use crate::core::RustTemplate;
 use crate::ownership::closure_results::ClosureResults;
-use crate::types::{
-    DefinitionTable, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct CalledShapes<'p, 'd> {
-    program: &'d TypedProgram,
-    definitions: &'d DefinitionTable<'p>,
     results: ClosureResults<'d>,
+    parameters: &'d ParameterShapes<'p>,
     enclosing: EnclosingFunction<'p>,
 }
 
 impl<'p, 'd> CalledShapes<'p, 'd> {
     pub fn new(
-        definitions: &'d DefinitionTable<'p>,
         results: ClosureResults<'d>,
+        parameters: &'d ParameterShapes<'p>,
         enclosing: EnclosingFunction<'p>,
     ) -> Self {
         Self {
-            program: results.program(),
-            definitions,
             results,
+            parameters,
             enclosing,
         }
     }
@@ -49,7 +46,7 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             {
                 ClosureShape::Unknown
             }
-            Some(ClosureIdentity::NamedFunction(function)) => (self.definitions)
+            Some(ClosureIdentity::NamedFunction(function)) => (self.results)
                 .definition(*function)
                 .map_or(ClosureShape::Unknown, |definition| {
                     self.result_of_definition(definition, &callee.ty, passed)
@@ -107,7 +104,8 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
 
     fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {
         (definition.value.lambda_value()).is_some_and(|lambda| {
-            !(lambda.params.iter()).any(|parameter| self.program.type_holds_borrow(&parameter.ty))
+            !(lambda.params.iter())
+                .any(|parameter| self.results.program().type_holds_borrow(&parameter.ty))
         })
     }
 
@@ -132,10 +130,6 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
     fn keeps_type_of(&self, definition: &TypedDefinition, position: usize) -> bool {
         (definition.value.lambda_value())
             .and_then(|lambda| lambda.params.get(position))
-            .is_some_and(|parameter| {
-                !parameter.ty.is_reference()
-                    && !(self.program.ownership.stored_function_parameters)
-                        .contains(&parameter.binding)
-            })
+            .is_some_and(|parameter| self.parameters.keeps_the_passed_type(parameter))
     }
 }

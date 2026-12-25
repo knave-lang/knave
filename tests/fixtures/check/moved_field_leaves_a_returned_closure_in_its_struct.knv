@@ -1,16 +1,16 @@
-(defstruct (labeled source)
+(defstruct (measured source)
   :source source
-  :label string)
+  :sizes (vec int))
 
 (defn same (f) f)
 
 (defn main ()
   (local a 1)
   (local held
-    (new labeled
+    (new measured
       (source (same (fn () a)))
-      (label (str "ada"))))
-  (local label (:label held))
-  (println label)
+      (sizes (vec 1 2))))
+  (local sizes (assoc (:sizes held) 0 5))
+  (println (len sizes))
   (set! a 4)
   (println a))

@@ -354,7 +354,7 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = self.sole_sure_arm(&matched.arms)?;
+                let arm = self.sole_sure_arm(matched)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
@@ -509,7 +509,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = self.sole_sure_arm(matched) {
             return self.sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -543,17 +543,8 @@ impl<'a> ExpressionEmitter<'a> {
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
     }
 
-    fn sole_sure_arm<'e>(&self, arms: &'e [TypedArm]) -> Option<&'e TypedArm> {
-        match arms {
-            [arm]
-                if arm
-                    .pattern
-                    .is_sure(&self.program.bindings, self.types.enums()) =>
-            {
-                Some(arm)
-            }
-            _ => None,
-        }
+    fn sole_sure_arm<'e>(&self, matched: &'e TypedMatch) -> Option<&'e TypedArm> {
+        TypedPattern::sole_sure_arm(matched, self.program)
     }
 
     fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
@@ -646,7 +637,7 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = self.sole_sure_arm(&matched.arms)?;
+        let arm = self.sole_sure_arm(matched)?;
         let contents = self.sure_arm_contents(&matched.value, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }

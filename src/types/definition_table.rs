@@ -5,7 +5,7 @@ use super::definition_entry::DefinitionEntry;
 use super::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 
 pub struct DefinitionTable<'p> {
     entries: FxHashMap<BindingId, DefinitionEntry<'p>>,
@@ -52,6 +52,17 @@ impl<'p> DefinitionTable<'p> {
 
     pub fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
         self.definition(Self::called_global(callee)?)
+    }
+
+    pub fn called_template<'e>(&self, callee: &'e TypedExpr) -> Option<&'e RustTemplate>
+    where
+        'p: 'e,
+    {
+        let value = (self.called_definition(callee)).map_or(callee, |definition| &definition.value);
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
+            _ => None,
+        }
     }
 
     pub fn called_function_definition(

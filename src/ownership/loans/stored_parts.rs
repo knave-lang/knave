@@ -2,6 +2,7 @@ use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
 use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
+#[derive(Clone, Copy)]
 pub struct StoredParts<'r> {
     types: &'r TypeDeclarations,
 }

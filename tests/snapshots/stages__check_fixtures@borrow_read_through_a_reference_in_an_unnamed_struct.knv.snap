@@ -46,3 +46,36 @@ error[L0510]: cannot return a borrow of a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_read_through_a_reference_in_an_unnamed_struct.knv:36:34
+   |
+35 |   (let (own (str s "t")
+   |         --- this local is dropped when the function returns
+36 |         items (vec (pair (as-str own) "x")))
+   |                                  ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_read_through_a_reference_in_an_unnamed_struct.knv:44:39
+   |
+43 |   (let (own (str s "t")
+   |         --- this local is dropped when the function returns
+44 |         items (ref (vec (pair (as-str own) "x")))
+   |                                       ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/borrow_read_through_a_reference_in_an_unnamed_struct.knv:52:67
+   |
+51 |   (let (own (str s "t")
+   |         --- this local is dropped when the function returns
+52 |         nested (->shelf :items (->shelf :items (vec (pair (as-str own) "x"))))
+   |                                                                   ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

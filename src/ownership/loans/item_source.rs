@@ -5,6 +5,9 @@ pub enum ItemSource {
     Capture,
     BorrowedPlace,
     BorrowedTemporary,
+    UnnamedField,
+    StoredReference,
+    StoredUnnamedField,
     NamedReference,
     NamedCollection,
     CallbackOverAName,
@@ -14,8 +17,15 @@ impl ItemSource {
     pub fn then(self, later: Self) -> Self {
         match (self, later) {
             (_, Self::Unknown)
-            | (Self::NamedCollection, Self::BorrowedPlace | Self::BorrowedTemporary)
-            | (Self::BorrowedTemporary, Self::SingleValue | Self::NamedReference) => self,
+            | (Self::StoredReference | Self::StoredUnnamedField, _)
+            | (
+                Self::NamedCollection,
+                Self::BorrowedPlace | Self::BorrowedTemporary | Self::UnnamedField,
+            )
+            | (
+                Self::BorrowedTemporary | Self::UnnamedField,
+                Self::SingleValue | Self::NamedReference,
+            ) => self,
             (Self::CallbackOverAName, _) if later != Self::Capture => self,
             (_, Self::NamedReference) => Self::NamedCollection,
             _ => later,
@@ -96,5 +106,30 @@ mod tests {
             assert_eq!(source.through_a_callback(), source);
             assert!(!source.is_named());
         }
+    }
+
+    #[test]
+    fn a_stored_reference_never_takes_a_name() {
+        for stored in [ItemSource::StoredReference, ItemSource::StoredUnnamedField] {
+            for later in [ItemSource::NamedReference, ItemSource::BorrowedPlace] {
+                assert_eq!(stored.then(later), stored);
+            }
+            assert!(!stored.is_named());
+        }
+    }
+
+    #[test]
+    fn an_unnamed_field_takes_a_name_only_from_a_borrow_of_a_place() {
+        let field = ItemSource::UnnamedField;
+        assert_eq!(field.then(ItemSource::NamedReference), field);
+        assert_eq!(field.then(ItemSource::SingleValue), field);
+        assert_eq!(
+            field.then(ItemSource::BorrowedPlace),
+            ItemSource::BorrowedPlace
+        );
+        assert_eq!(
+            ItemSource::NamedCollection.then(field),
+            ItemSource::NamedCollection
+        );
     }
 }

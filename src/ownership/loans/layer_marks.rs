@@ -26,7 +26,9 @@ impl LayerMarks {
     }
 
     pub fn may_reach_the_caller(self) -> bool {
-        self.place_the_loan() || self.source.is_named()
+        let is_a_part_of_an_unnamed_field = self.certainty == Certainty::InOneOfSeveralParts
+            && self.source == ItemSource::StoredUnnamedField;
+        !is_a_part_of_an_unnamed_field && (self.place_the_loan() || self.source.is_named())
     }
 
     pub fn return_a_temporary(self) -> bool {
@@ -136,5 +138,14 @@ mod tests {
         assert_eq!(joined, every_mark);
         assert_eq!(LayerMarks::NONE & every_mark, every_mark);
         assert_eq!(every_mark & LayerMarks::NONE, every_mark);
+    }
+
+    #[test]
+    fn only_a_certain_loan_of_a_stored_unnamed_field_reaches_the_caller() {
+        let stored = LayerMarks::from(ItemSource::StoredUnnamedField);
+        let in_a_part = LayerMarks::from(Certainty::InOneOfSeveralParts);
+        assert!(stored.may_reach_the_caller());
+        assert!(in_a_part.may_reach_the_caller());
+        assert!(!(stored & in_a_part).may_reach_the_caller());
     }
 }

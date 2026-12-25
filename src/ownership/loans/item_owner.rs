@@ -5,6 +5,7 @@ use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemOwner {
     Temporary,
+    UnnamedField,
     Place,
     Reference,
 }
@@ -19,8 +20,10 @@ impl ItemOwner {
     }
 
     pub fn of_borrowed(borrowed: &TypedExpr) -> Self {
+        let is_a_field_of_a_name =
+            LoanPlace::is_a_field_read(borrowed) && LoanPlace::of(borrowed).is_some();
         match Self::of(borrowed) {
-            Self::Reference if LoanPlace::is_a_field_read(borrowed) => Self::Place,
+            Self::Reference if is_a_field_of_a_name => Self::Place,
             owner => owner,
         }
     }
@@ -28,6 +31,7 @@ impl ItemOwner {
     pub fn when_borrowed(self) -> ItemSource {
         match self {
             Self::Temporary => ItemSource::BorrowedTemporary,
+            Self::UnnamedField => ItemSource::UnnamedField,
             Self::Place => ItemSource::BorrowedPlace,
             Self::Reference => ItemSource::Unknown,
         }
@@ -35,7 +39,7 @@ impl ItemOwner {
 
     pub fn when_read(self) -> ItemSource {
         match self {
-            Self::Temporary => ItemSource::Unknown,
+            Self::Temporary | Self::UnnamedField => ItemSource::Unknown,
             Self::Place => ItemSource::NamedCollection,
             Self::Reference => ItemSource::NamedReference,
         }
@@ -46,7 +50,11 @@ impl ItemOwner {
             TypedExprKind::Borrow(_, borrowed) => Self::of_borrowed(borrowed),
             TypedExprKind::Deref(_) => Self::Reference,
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
-                Self::of(LoanPlace::owner_at_the_root(collection))
+                let root = LoanPlace::owner_at_the_root(collection);
+                match Self::of(root) {
+                    Self::Temporary if !root.ty.is_reference() => Self::UnnamedField,
+                    owner => owner,
+                }
             }
             _ => Self::Temporary,
         }
@@ -74,6 +82,9 @@ mod tests {
               (local read (deref double))
               (local unnamed (:items (ref owned)))
               (local moved owned)
+              (local unnamed-field (:items (->shelf :items (vec 1))))
+              (local borrowed-unnamed (:items (ref (->shelf :items (vec 1)))))
+              (local through-a-borrow (ref (:items (ref lent))))
               (println 1))",
         );
         let owner = |name| ItemOwner::of(source.bound(name));
@@ -87,5 +98,8 @@ mod tests {
         assert_eq!(owner("double"), ItemOwner::Reference);
         assert_eq!(owner("read"), ItemOwner::Reference);
         assert_eq!(owner("unnamed"), ItemOwner::Place);
+        assert_eq!(owner("unnamed-field"), ItemOwner::UnnamedField);
+        assert_eq!(owner("borrowed-unnamed"), ItemOwner::Temporary);
+        assert_eq!(owner("through-a-borrow"), ItemOwner::Reference);
     }
 }

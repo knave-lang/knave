@@ -22,6 +22,39 @@
                                                             :items items))))))
                   (fn (p) "lit")))))
 
+(defn field-stored-in-a-struct (s)
+  (let (own (str s "o")
+        items (:items (:items (->shelf :items (:items
+                                                (->shelf
+                                                  :items (->shelf
+                                                           :items (vec (pair "x"
+                                                                             (as-str
+                                                                               own))))))))))
+    (collect (map (iter items) (fn (p) (first p))))))
+
+(defn reference-stored-in-a-named-struct (s)
+  (let (nested (->shelf :items (->shelf :items (ref (vec (pair (as-str
+                                                                 (str s "t"))
+                                                               "x"))))))
+    (collect (map (iter (:items (ref (:items nested))))
+               (fn (p) (second p))))))
+
+(defn field-of-a-name-stored-in-a-struct (s)
+  (let (nested (->shelf :items (->shelf
+                                 :items (vec (pair "x" (as-str (str s "t"))))))
+        items (:items (:items (->shelf :items (:items nested)))))
+    (collect (map (iter items) (fn (p) (first p))))))
+
+(defn name-of-an-unnamed-field (s)
+  (let (nested (:items (->shelf :items (->shelf :items (->shelf
+                                                         :items (vec (pair (as-str
+                                                                             (str
+                                                                               s
+                                                                               "t"))
+                                                                           "x")))))))
+    (collect (map (iter (ref (:items (:items (ref nested)))))
+               (fn (p) (second p))))))
+
 (defn main ()
   (println (join (the (vec (ref str)) (read-at "a"))
                  "|"))
@@ -30,4 +63,16 @@
                  "|"))
   (println (join (the (vec (ref str))
                       (literal-stepped "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (field-stored-in-a-struct "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (reference-stored-in-a-named-struct "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (field-of-a-name-stored-in-a-struct "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (name-of-an-unnamed-field "a"))
                  "|")))

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::argument_rules::ArgumentRules;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
+use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::bound_closures::BoundClosures;
 use super::call_site::CallSite;
@@ -39,6 +40,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     bound_closures: BoundClosures<'w>,
+    borrowed_copies: BorrowedCopies<'w>,
     followed_calls: Option<FollowedCalls>,
     remembered_reads: Rc<RememberedReads>,
 }
@@ -55,6 +57,7 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::from(rules.shapes()),
             closures: Vec::new(),
             bound_closures: BoundClosures::default(),
+            borrowed_copies: BorrowedCopies::from(rules.shapes().program()),
             followed_calls: None,
             remembered_reads: Rc::default(),
         }
@@ -85,7 +88,7 @@ impl<'w> BodyWalk<'w> {
                 let borrowed = BorrowedValue { kind, value };
                 self.holding.borrowed(self, borrowed, at)
             }
-            TypedExprKind::Deref(_) => self.dereferenced(expr, at),
+            TypedExprKind::Deref(reference) => self.dereferenced(reference, at),
             TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
                 self.holding.field_read(self, expr, at)
             }
@@ -165,9 +168,10 @@ impl<'w> BodyWalk<'w> {
         self.joined(results)
     }
 
-    fn dereferenced(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.sequence(expr.children(), at);
-        Walked::holding(read.end, read.held.referent())
+    fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.sequence(vec![reference], at);
+        let held = self.borrowed_copies.dereferenced(reference, read.held);
+        Walked::holding(read.end, held)
     }
 
     fn closure_reads(&self, closure: KnownClosure<'w>) -> ItemReads {
@@ -178,6 +182,7 @@ impl<'w> BodyWalk<'w> {
         }
         let mut walk = Self {
             bound_closures: self.bound_closures.clone(),
+            borrowed_copies: self.borrowed_copies.clone(),
             followed_calls: Some(FollowedCalls::default()),
             remembered_reads: Rc::clone(&self.remembered_reads),
             ..Self::holding(self.rules, self.holding)
@@ -255,6 +260,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
                     self.bound_closures.bind(binder.binding, value);
+                    self.borrowed_copies.bind(binder.binding, value);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

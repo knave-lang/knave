@@ -41,8 +41,6 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         let held = self.along(field, root);
         if path.crosses_a_reference() {
             CrossedLayers::from(path.layers_left_by_a_borrow()).dropped_from(held)
-        } else if matches!(field.kind, TypedExprKind::Leaf(_)) {
-            held.within()
         } else {
             let source = self.owner(field).when_borrowed();
             ChangedHoldings::new(held.within(), self.changes).by(ItemsFrom { source })

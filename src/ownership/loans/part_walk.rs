@@ -6,6 +6,7 @@ use super::holdings::Holdings;
 use super::left_by_update::LeftByUpdate;
 use super::point_id::PointId;
 use super::stored_in::StoredIn;
+use super::stored_items::StoredItems;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{Type, TypedExpr};
@@ -48,9 +49,21 @@ impl<'c, 'w> PartWalk<'c, 'w> {
                 part,
                 value: &value.ty,
             };
-            let held = ChangedHoldings::new(next.held, self.walk.builder().changes()).by(change);
+            let items = self.read_later(value, next.held);
+            let held = ChangedHoldings::new(items, self.walk.builder().changes()).by(change);
             Walked::holding(next.end, stored.held.merged(held))
         })
+    }
+
+    fn read_later(&mut self, value: &TypedExpr, held: Holdings) -> Holdings {
+        if held == Holdings::default() {
+            return held;
+        }
+        let program = self.walk.rules().shapes().program();
+        match StoredItems::of(value, program) {
+            Some(items) => ChangedHoldings::new(held, self.walk.builder().changes()).by(items),
+            None => held,
+        }
     }
 
     pub fn left_by_update(

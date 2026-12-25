@@ -92,9 +92,7 @@ impl<'p> OpenReadSettlement<'p> {
         if changes_a_field && let Some(refused) = self.refused_changes(typed, &readers) {
             return OpenReadOutcome::Unsettled(refused);
         }
-        let may_copy = !self.facts.copies().copies().is_empty()
-            || changes_a_field && (readers.iter()).any(|reader| Self::must_copy(typed, reader));
-        if open.is_empty() && !may_copy {
+        if open.is_empty() && !self.may_copy(typed, &readers) {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
@@ -112,9 +110,9 @@ impl<'p> OpenReadSettlement<'p> {
         };
         let survey = ReaderSurvey::new(&report, typed, copies);
         let mut tally = ReadTally::new(self.facts.learned().settled_reads().as_ref().clone());
-        for reader in open {
-            let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
-            tally.add(&reader, survey.read(&reader, owner));
+        for reader in &open {
+            let owner = pinned.get(&PinnedOwners::key(reader)).copied();
+            tally.add(reader, survey.read(reader, owner));
         }
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
         match tally.outcome(self.facts.learned().settled_reads().len(), &display) {
@@ -138,6 +136,11 @@ impl<'p> OpenReadSettlement<'p> {
             }
         }
         verdicts.failure_kind().is_some().then_some(verdicts)
+    }
+
+    fn may_copy(&self, typed: &TypedProgram, readers: &[FieldReader]) -> bool {
+        !self.facts.copies().copies().is_empty()
+            || (readers.iter()).any(|reader| Self::must_copy(typed, reader))
     }
 
     fn must_copy(typed: &TypedProgram, reader: &FieldReader) -> bool {

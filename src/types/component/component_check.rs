@@ -275,25 +275,93 @@ impl<S: FormContext> InferredTypes<S> {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::ComponentCheck;
-    use crate::core::{BindingArena, BindingId, Expr, ExprKind, Leaf, Literal};
-    use crate::types::DroppedInlineSchemes;
+    use crate::core::{
+        BindingArena, BindingId, Block, BodyItem, Expr, ExprKind, Lambda, Leaf, Literal,
+        PrimitiveType, TypeExpr, TypeExprKind,
+    };
     use crate::types::checker::TypeChecker;
     use crate::types::graph::Definition;
     use crate::types::macro_call_sites::MacroCallSites;
+    use crate::types::ty::Type;
+    use crate::types::{DroppedInlineSchemes, TypedDefinition};
+
+    struct CheckedMember {
+        checker: TypeChecker,
+    }
+
+    impl CheckedMember {
+        const MEMBER: BindingId = BindingId::from_index(0);
+
+        fn new() -> Self {
+            Self {
+                checker: TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default()),
+            }
+        }
+
+        fn signed_as_bool() -> Self {
+            let mut member = Self::new();
+            let span = MacroCallSites::span(0);
+            let signature = TypeExpr::new(TypeExprKind::Primitive(PrimitiveType::Bool), span);
+            let signatures = &mut member.checker.collected.signatures;
+            signatures.insert(Self::MEMBER, (signature, span));
+            member
+        }
+
+        fn check(&mut self, value: &Expr) -> Vec<(BindingId, TypedDefinition)> {
+            let member = Definition {
+                binding: Self::MEMBER,
+                value,
+                span: MacroCallSites::span(0),
+            };
+            ComponentCheck::new(&mut self.checker, &[&member]).check()
+        }
+
+        fn held_types(&self) -> &[Type] {
+            self.checker.schemes.component.monomorphic()
+        }
+
+        fn truth() -> Expr {
+            let literal = Leaf::Literal(Literal::Bool(true));
+            Expr::new(ExprKind::Leaf(literal), MacroCallSites::span(0))
+        }
+
+        fn function() -> Expr {
+            let body = Block {
+                items: vec![BodyItem::Expr(Self::truth())],
+            };
+            let lambda = Lambda::new(Vec::new(), body);
+            Expr::new(ExprKind::Fn(Rc::new(lambda)), MacroCallSites::span(0))
+        }
+    }
 
     #[test]
     fn a_checked_component_is_no_longer_the_recursive_group() {
-        let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
-        let span = MacroCallSites::span(0);
-        let value = Expr::new(ExprKind::Leaf(Leaf::Literal(Literal::Bool(true))), span);
-        let member = Definition {
-            binding: BindingId::from_index(0),
-            value: &value,
-            span,
-        };
-        let checked = ComponentCheck::new(&mut checker, &[&member]).check();
-        assert_eq!(checked.len(), 1);
-        assert!(checker.schemes.order.recursive_group().is_empty());
+        let mut member = CheckedMember::new();
+        assert_eq!(member.check(&CheckedMember::truth()).len(), 1);
+        assert!(member.checker.schemes.order.recursive_group().is_empty());
+    }
+
+    #[test]
+    fn the_type_of_an_unsigned_value_is_held() {
+        let mut member = CheckedMember::new();
+        member.check(&CheckedMember::truth());
+        assert_eq!(member.held_types(), [Type::Primitive(PrimitiveType::Bool)]);
+    }
+
+    #[test]
+    fn the_type_of_a_signed_value_is_not_held() {
+        let mut member = CheckedMember::signed_as_bool();
+        assert_eq!(member.check(&CheckedMember::truth()).len(), 1);
+        assert!(member.held_types().is_empty());
+    }
+
+    #[test]
+    fn the_type_of_an_unsigned_function_is_not_held() {
+        let mut member = CheckedMember::new();
+        assert_eq!(member.check(&CheckedMember::function()).len(), 1);
+        assert!(member.held_types().is_empty());
     }
 }

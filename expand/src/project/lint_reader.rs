@@ -156,6 +156,13 @@ mod tests {
             )
         }
 
+        fn help(entries: &str) -> String {
+            let problems = Self::read(entries).expect_err("the section is refused");
+            problems.in_source_order()[0].helps()[0]
+                .message()
+                .to_string()
+        }
+
         fn codes(entries: &str) -> Vec<String> {
             let problems = Self::read(entries).err().unwrap_or_default();
             problems
@@ -281,6 +288,30 @@ mod tests {
                 [DiagnosticCode::UNREAD_LINT_THRESHOLD.as_str()]
             );
         }
+    }
+
+    #[test]
+    fn the_help_for_a_rule_that_takes_no_threshold_shows_the_written_level() {
+        for (entry, level) in [
+            ("(unused-binding deny 3)", "deny"),
+            ("(unused-binding 3 deny)", "deny"),
+            ("(unused-binding allow 3)", "allow"),
+            ("(unused-binding warn 3)", "warn"),
+        ] {
+            assert_eq!(
+                LintsFixture::help(entry),
+                format!("give the lint a level alone, as in `(unused-binding {level})`"),
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_help_for_a_rule_that_takes_no_threshold_shows_warn_beside_no_level() {
+        assert_eq!(
+            LintsFixture::help("(unused-binding 3)"),
+            "give the lint a level alone, as in `(unused-binding warn)`"
+        );
     }
 
     #[test]

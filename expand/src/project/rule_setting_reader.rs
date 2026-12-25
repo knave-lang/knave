@@ -40,18 +40,27 @@ impl<'r> RuleSettingReader<'r> {
     }
 
     pub(super) fn read(mut self, parts: &[Form]) -> Option<RuleSetting> {
-        for part in parts {
-            self.read_part(part);
-        }
+        self.read_levels(parts);
+        self.read_thresholds(parts);
         self.setting()
     }
 
-    fn read_part(&mut self, part: &Form) {
-        match part.kind() {
-            FormKind::Symbol(symbol) => self.read_level(symbol.name(), part.span()),
-            FormKind::Number(number) => self.read_threshold(number, part.span()),
-            FormKind::String(text) => self.refuse_level(part.span(), Some(text)),
-            FormKind::List(_) => self.refuse_level(part.span(), None),
+    fn read_levels(&mut self, parts: &[Form]) {
+        for part in parts {
+            match part.kind() {
+                FormKind::Symbol(symbol) => self.read_level(symbol.name(), part.span()),
+                FormKind::Number(_) => {}
+                FormKind::String(text) => self.refuse_level(part.span(), Some(text)),
+                FormKind::List(_) => self.refuse_level(part.span(), None),
+            }
+        }
+    }
+
+    fn read_thresholds(&mut self, parts: &[Form]) {
+        for part in parts {
+            if let FormKind::Number(number) = part.kind() {
+                self.read_threshold(number, part.span());
+            }
         }
     }
 
@@ -101,11 +110,14 @@ impl<'r> RuleSettingReader<'r> {
     }
 
     fn refuse_every_threshold(&mut self, span: Span) {
-        let warn = self.vocabulary.word_of(LintLevel::Warn);
+        let level = match self.level {
+            LevelPart::Written(level, _) => level,
+            LevelPart::Refused | LevelPart::Unwritten => LintLevel::Warn,
+        };
         self.problems.push(LintThresholdProblems::taken_by_no_rule(
             span,
             self.lint.name,
-            warn,
+            self.vocabulary.word_of(level),
         ));
     }
 

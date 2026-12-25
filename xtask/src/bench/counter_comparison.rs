@@ -4,14 +4,12 @@ use super::change::Change;
 use super::gated_counters::GatedCounters;
 use super::growth_policy::GrowthPolicy;
 use super::growth_policy::counter_gate::CounterGate;
-use super::reference::Reference;
 use super::results::ResultSet;
 use super::table::{GroupedCount, MarkdownTable};
 
 pub struct CounterComparison<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
-    reference: Reference,
     gate: CounterGate<'a>,
 }
 
@@ -22,13 +20,8 @@ impl<'a> CounterComparison<'a> {
         Self {
             baseline,
             candidate,
-            reference: Reference::Base,
             gate: CounterGate::new(baseline, candidate, accepted),
         }
-    }
-
-    pub fn against(self, reference: Reference) -> Self {
-        Self { reference, ..self }
     }
 
     pub fn report(&self) -> String {
@@ -36,43 +29,25 @@ impl<'a> CounterComparison<'a> {
     }
 
     fn rise_report(&self) -> String {
-        match self.reference {
-            Reference::Base => self.checked_rises(),
-            Reference::AcceptedBaseline => self.unchecked_rises(),
-        }
-    }
-
-    fn checked_rises(&self) -> String {
         if let Some(reason) = self.gate.unchecked_reason() {
             return reason.to_string();
         }
         if let Some(missing) = self.gate.missing().first() {
             return format!("The check fails: {missing}.\n");
         }
-        self.listed_rises("")
-    }
-
-    fn unchecked_rises(&self) -> String {
-        match self.gate.unchecked_reason() {
-            Some(_) => "The accepted baseline has no counters.\n".to_string(),
-            None => self.listed_rises(", or are missing"),
-        }
-    }
-
-    fn listed_rises(&self, other_findings: &str) -> String {
-        let tolerance = GrowthPolicy::COUNTERS.tolerance();
-        let notes = self.gate.notes(self.reference);
+        let notes = self.gate.notes();
         if notes.is_empty() {
             return format!(
-                "No program's {} rose more than {tolerance}.\n",
-                GatedCounters::listed()
+                "No program's {} rose more than {}.\n",
+                GatedCounters::listed(),
+                GrowthPolicy::COUNTERS.tolerance()
             );
         }
         let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
-        let heading = self.reference.introduce(&format!(
-            "These counters rose more than {tolerance}{other_findings}"
-        ));
-        format!("{heading}\n\n{list}")
+        format!(
+            "These counters rose more than {}:\n\n{list}",
+            GrowthPolicy::COUNTERS.tolerance()
+        )
     }
 
     fn every_counter(&self) -> String {
@@ -186,12 +161,6 @@ mod tests {
             let accepted = accepted.iter().map(|program| program.to_string()).collect();
             CounterComparison::new(baseline, candidate, accepted).report()
         }
-
-        fn report_since_accepted(baseline: &ResultSet, candidate: &ResultSet) -> String {
-            CounterComparison::new(baseline, candidate, Vec::new())
-                .against(Reference::AcceptedBaseline)
-                .report()
-        }
     }
 
     #[test]
@@ -294,31 +263,5 @@ mod tests {
              so its growth cannot be checked.\n"
         ));
         assert!(!report.contains("rose"), "{report}");
-    }
-
-    #[test]
-    fn lists_a_missing_counter_of_the_accepted_baseline_without_a_failure() {
-        let before =
-            CounterComparisonFixture::results(&[("warehouse", "allocator.allocated_bytes", 1_000)]);
-        let after =
-            CounterComparisonFixture::results(&[("warehouse", "emit.emitted_expressions", 20)]);
-        let report = CounterComparisonFixture::report_since_accepted(&before, &after);
-        assert!(
-            report.starts_with(
-                "These counters rose more than 1%, or are missing. The check does not compare \
-                 counts with the accepted baseline, so this list does not fail it:\n\n\
-                 - `warehouse` `allocator.allocated_bytes`: missing after\n"
-            ),
-            "{report}"
-        );
-    }
-
-    #[test]
-    fn says_that_the_accepted_baseline_has_no_counters() {
-        let empty = ResultSet::new(vec![]);
-        assert_eq!(
-            CounterComparisonFixture::report_since_accepted(&empty, &empty),
-            "The accepted baseline has no counters.\n"
-        );
     }
 }

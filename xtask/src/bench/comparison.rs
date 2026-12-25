@@ -6,14 +6,12 @@ use super::growth_change::GrowthChange;
 use super::growth_policy::GrowthPolicy;
 use super::growth_policy::instruction_gate::InstructionGate;
 use super::measurement::Measurement;
-use super::reference::Reference;
 use super::results::{ProgramResult, ResultSet};
 use super::table::MarkdownTable;
 
 pub struct Comparison<'a> {
     baseline: &'a ResultSet,
     candidate: &'a ResultSet,
-    reference: Reference,
     instructions: InstructionGate<'a>,
     counters: CounterComparison<'a>,
 }
@@ -39,41 +37,22 @@ impl<'a> Comparison<'a> {
         Self {
             baseline,
             candidate,
-            reference: Reference::Base,
             instructions: InstructionGate::new(baseline, candidate, instructions_accepted),
             counters: CounterComparison::new(baseline, candidate, counters_accepted),
         }
     }
 
-    pub fn against(self, reference: Reference) -> Self {
-        Self {
-            reference,
-            counters: self.counters.against(reference),
-            ..self
-        }
-    }
-
     pub fn full_report(&self) -> String {
-        match self.reference {
-            Reference::Base => format!(
-                "{}\n{}\n\n{}",
-                self.every_change(),
-                Self::criterion(),
-                Measurement::method()
-            ),
-            Reference::AcceptedBaseline => self.every_change(),
-        }
-    }
-
-    fn every_change(&self) -> String {
         let programs = self.programs();
         let risen = self.risen_stages();
         let rows = programs.iter().flat_map(|program| program.rows(&risen));
         format!(
-            "{}\n<details><summary>Every stage of every program</summary>\n\n{}\n</details>\n\n{}",
+            "{}\n<details><summary>Every stage of every program</summary>\n\n{}\n</details>\n\n{}\n{}\n\n{}",
             self.notes(&programs),
             Self::table(rows),
-            self.counters.report()
+            self.counters.report(),
+            Self::criterion(),
+            Measurement::method()
         )
     }
 
@@ -90,7 +69,7 @@ impl<'a> Comparison<'a> {
         }
         format!(
             "{}{}",
-            self.list(notes),
+            Self::list(notes),
             Self::largest_changes(changed, &self.risen_stages())
         )
     }
@@ -134,7 +113,7 @@ impl<'a> Comparison<'a> {
     }
 
     fn notes(&self, programs: &[ProgramComparison]) -> String {
-        self.list(self.note_lines(programs))
+        Self::list(self.note_lines(programs))
     }
 
     fn note_lines(&self, programs: &[ProgramComparison]) -> Vec<String> {
@@ -142,13 +121,13 @@ impl<'a> Comparison<'a> {
             .iter()
             .filter_map(ProgramComparison::unmeasured_before_note);
         self.instructions
-            .notes(self.reference)
+            .notes()
             .into_iter()
             .chain(unmeasured_before)
             .collect()
     }
 
-    fn list(&self, notes: Vec<String>) -> String {
+    fn list(notes: Vec<String>) -> String {
         if notes.is_empty() {
             return format!(
                 "No stage of any program rose more than {}.\n",
@@ -156,11 +135,10 @@ impl<'a> Comparison<'a> {
             );
         }
         let list: String = notes.iter().map(|note| format!("- {note}\n")).collect();
-        let heading = self.reference.introduce(&format!(
-            "These stages rose more than {}, are missing, or could not be compared",
+        format!(
+            "These stages rose more than {}, are missing, or could not be compared:\n\n{list}",
             GrowthPolicy::INSTRUCTIONS.tolerance()
-        ));
-        format!("{heading}\n\n{list}")
+        )
     }
 
     fn criterion() -> String {
@@ -475,36 +453,6 @@ mod tests {
             report.contains("| inventory | not measured after |  |  |  |"),
             "{report}"
         );
-    }
-
-    #[test]
-    fn a_report_against_the_accepted_baseline_words_no_rise_as_a_failure() {
-        let before = ComparisonFixture::risen_in_both(500_000);
-        let after = ComparisonFixture::risen_in_both(510_000);
-        let comparison = Comparison::new([&before, &after], Vec::new(), Vec::new())
-            .against(Reference::AcceptedBaseline);
-        let brief = comparison.brief_report();
-        assert!(
-            brief.starts_with(
-                "These stages rose more than 1% and by more than 0.01% of the program's \
-                 instructions, are missing, or could not be compared. The check does not compare \
-                 counts with the accepted baseline, so this list does not fail it:\n\n\
-                 - `inventory` `expand`: 500,000 to 510,000 (+2.00%)\n\nThe "
-            ),
-            "{brief}"
-        );
-        assert!(
-            brief.contains(
-                "These counters rose more than 1%, or are missing. The check does not compare \
-                 counts with the accepted baseline, so this list does not fail it:\n\n\
-                 - `inventory` `allocator.allocations`: 500,000 to 510,000 (+2.00%)\n"
-            ),
-            "{brief}"
-        );
-        for report in [brief, comparison.full_report()] {
-            assert!(report.contains("| inventory | expand |"), "{report}");
-            assert!(!report.contains("trailer"), "{report}");
-        }
     }
 
     #[test]

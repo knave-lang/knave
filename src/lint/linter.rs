@@ -185,18 +185,103 @@ impl<'p> Linter<'p> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeMap, BTreeSet};
 
     use super::Linter;
     use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
-    use crate::interpret::StepBudget;
+    use crate::interpret::{StepBudget, Value};
     use crate::lint::binder_origins::BinderOrigins;
     use crate::lint::expanded_source::ExpandedSource;
+    use crate::lint::linted_module::LintedModule;
     use crate::lint::linted_modules::LintedModules;
     use crate::lint::prelude_lints::PreludeLints;
+    use crate::lint::rule_call::RuleCall;
     use crate::lint::rule_host::RuleHost;
+    use crate::lint::rule_names::RuleNames;
     use crate::lint::rule_program::RuleProgram;
+    use crate::lint::rule_target::RuleTarget;
+    use crate::lint::target_tables::TargetTables;
     use crate::modules::{EmbeddedModules, PublicPrelude};
+
+    struct SharedWarnings {
+        together: BTreeSet<String>,
+        alone: BTreeMap<String, BTreeSet<String>>,
+    }
+
+    impl SharedWarnings {
+        fn of(source: &ExpandedSource) -> Self {
+            let program = source.program();
+            let mut rules = RuleProgram::of_built_prelude();
+            let linter = Linter::new(program, source.sources());
+            let mut read_back = rules.read_back(&program.bindings, BinderOrigins::of(program));
+            let modules = linter.read_back_modules(&mut read_back);
+            let names = read_back.into_names();
+            let host = || RuleHost::new(&rules, linter.facts(&names));
+            let mut warnings = Self {
+                together: BTreeSet::new(),
+                alone: BTreeMap::new(),
+            };
+            for module in modules {
+                let listed = RuleNames::listed(&mut host(), module.span()).expect("the rules list");
+                for target in Self::targets(&linter, module) {
+                    warnings.add(&target, &listed, &host);
+                }
+            }
+            warnings
+        }
+
+        fn targets(linter: &Linter<'_>, mut module: LintedModule<'_>) -> Vec<RuleTarget> {
+            let source = linter.source_table(&module).expect("the source is a table");
+            let tables = TargetTables::Module {
+                facts: Value::Unit,
+                source: Some(source),
+            };
+            let mut targets = vec![RuleTarget::new(tables, "fixture".into(), module.span())];
+            targets.extend(module.take_definitions().into_iter().map(|definition| {
+                linter
+                    .definition_target(definition)
+                    .expect("the definition is a table")
+            }));
+            targets
+        }
+
+        fn add<'h>(
+            &mut self,
+            target: &RuleTarget,
+            listed: &RuleNames,
+            host: &impl Fn() -> RuleHost<'h>,
+        ) {
+            let shared = target.shared_run(listed).expect("the target has a table");
+            self.together.extend(Self::titles(host(), shared.call()));
+            for run in shared.runs_alone() {
+                let titles = Self::titles(host(), run.call);
+                let rule = self.alone.entry(run.rule.to_string()).or_default();
+                rule.extend(titles);
+            }
+        }
+
+        fn titles(mut host: RuleHost<'_>, call: RuleCall) -> Vec<String> {
+            host.check(call, StepBudget::DEFAULT_LIMIT)
+                .expect("the rules run");
+            host.into_warnings()
+                .in_source_order()
+                .into_iter()
+                .map(|warning| warning.title().to_string())
+                .collect()
+        }
+
+        fn silent_alone(&self) -> Vec<&String> {
+            self.alone
+                .iter()
+                .filter(|(_, titles)| titles.is_empty())
+                .map(|(rule, _)| rule)
+                .collect()
+        }
+
+        fn reported_alone(&self) -> BTreeSet<String> {
+            self.alone.values().flatten().cloned().collect()
+        }
+    }
 
     struct LinterFixture;
 
@@ -208,6 +293,7 @@ mod tests {
         const VALUES_STEP_LIMIT: u64 = 38_000;
         const LOCALS_STEP_LIMIT: u64 = 11_700;
         const ONE_STEP: u64 = 1;
+        const LINES_PAST_THE_LIMIT: usize = 20;
 
         fn is_helper_kept(step_limit: u64) -> Result<bool, Diagnostic> {
             let source = ExpandedSource::expand("(defn helper () 1)\n(defn main () (println 1))");
@@ -308,6 +394,14 @@ mod tests {
                 .collect()
         }
 
+        fn source_that_breaks_every_shared_rule() -> ExpandedSource {
+            let blank_lines = "\n".repeat(Self::LINES_PAST_THE_LIMIT);
+            ExpandedSource::expand(&format!(
+                "(export wide)\n(defn wide (a b c unread) (let (unused 1)\n\
+                 (if a 1 (if b 2 (if c 3 (if a 4 5)))){blank_lines}))"
+            ))
+        }
+
         fn wide_function_and_many_values() -> ExpandedSource {
             let values: String = (0..Self::VALUE_COUNT)
                 .map(|index| format!("(export value{index})\n(def value{index} (if true (if true {index} 1) 2))\n"))
@@ -334,6 +428,14 @@ mod tests {
                 Self::CHAIN_LENGTH
             ))
         }
+    }
+
+    #[test]
+    fn each_listed_rule_of_a_shared_walk_reports_in_the_walk_and_alone() {
+        let source = LinterFixture::source_that_breaks_every_shared_rule();
+        let warnings = SharedWarnings::of(&source);
+        assert_eq!(warnings.silent_alone(), Vec::<&String>::new());
+        assert_eq!(warnings.together, warnings.reported_alone());
     }
 
     #[test]

@@ -1,0 +1,32 @@
+(defstruct page
+  :text string)
+
+(defstruct card
+  :front page)
+
+(defstruct film
+  :size int
+  :inner card)
+
+(defstruct book
+  :size u8
+  :inner card)
+
+(defn front-text (x)
+  (println (:size x))
+  (local i (:inner x))
+  (:text (:front i)))
+
+(defn page-text (x)
+  (println (:size x))
+  (local i (:inner x))
+  (local p (:front i))
+  (:text p))
+
+(defn main ()
+  (let (f (->film 1 (->card (->page (str "w"))))
+        b (->book 2 (->card (->page (str "v")))))
+    (println (front-text f))
+    (println (front-text b))
+    (println (page-text f))
+    (println (page-text b))))

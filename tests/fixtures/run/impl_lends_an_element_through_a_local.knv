@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct (row a)
   :cells (vec a)
   :depth int)

@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/map_at_iter_arity.knv
 ---
 error[L0402]: this function takes 0 arguments but 1 was given
- --> check/map_at_iter_arity.knv:2:3
+ --> check/map_at_iter_arity.knv:4:3
   |
-2 |   (map-at iter (vec 1 2) "extra"))
+4 |   (map-at iter (vec 1 2) "extra"))
   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected 0 arguments
   |
   = note: run `knave doc L0402` for an explanation

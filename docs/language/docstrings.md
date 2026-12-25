@@ -184,6 +184,16 @@ A `knave` block there fails a test, so every `knave` block of an explanation run
 
 `(rule-page-part part name)` of `prelude/documentation` reads the rules from `rule-names` of `prelude/lint`, so a name that the program binds keeps its own page, and the name of a lint that the compiler reports, such as `unreachable-arm`, is looked up as a term.
 
+**`knave doc <name>` prints the page of a kernel form that the prelude does not re-export, such as `knave doc new`, when the name has no binding where the term is looked up.**
+
+Under the header, that page says ``Needs `(use kernel new)`.``, and `knave doc --types <name>` prints it with no type line.
+
+`(kernel-page-part part name)` of `prelude/documentation` finds the name in the exports of `kernel`.
+
+With `--file`, a module that imports the form gets the page without that line, and a name that the module binds keeps its own page.
+
+`(doc new)` and `(doc-page new)`, in a program and at the prompt, look up only a name that the module binds, so they report `L0201` until the module imports `new`.
+
 `--types` also type checks the program and prints the inferred type of the definition that the page describes above the page, as the line that `knave types` prints: `--types twice` prints `(type twice (fn (int) int))`, a blank line, then the page.
 
 A macro that answers for a function, such as `->point` or a `defn` with keyword parameters, gets that function's type under the macro's name.

@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (duo a b) (left a) (right b))
 
 (type pick

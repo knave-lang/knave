@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_beside_written_bound.knv
+---
+2
+3
+age 3
+age old

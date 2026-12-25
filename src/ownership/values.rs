@@ -1,9 +1,8 @@
-mod constructor_fields;
-
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::constructor_fields::ConstructorFields;
 use super::copied_reads::{ChangedCopy, CopiedMutReads};
 use super::function_values::FunctionValues;
 use super::parameter_adjustments::{Adjustment, ParameterAdjustments};
@@ -16,7 +15,6 @@ use crate::types::{
     TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
     TypedStructExpr,
 };
-use constructor_fields::ConstructorFields;
 
 struct WrappedType<'a> {
     parameters: &'a [Type],
@@ -73,10 +71,12 @@ impl<'a> FunctionValueModes<'a> {
             adjustments,
             diagnostics: Vec::new(),
         };
+        let replaced = program.ownership.field_copies.checked().readers();
         for definition in program
             .modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
+            .filter(|definition| !replaced.contains(&definition.binding))
         {
             values.definition(definition);
         }

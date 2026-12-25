@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/field_copies_unread_parameter.knv
+---
+warning[L0806]: parameter `unused` is never read
+ --> lint/field_copies_unread_parameter.knv:7:20
+  |
+7 | (defn show-name (x unused)
+  |                    ^^^^^^ this parameter is never read
+  |
+  = help: if the parameter must stay, name it `_unused`
+  = note: run `knave doc L0806` for an explanation

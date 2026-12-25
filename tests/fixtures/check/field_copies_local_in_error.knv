@@ -1,0 +1,19 @@
+(defstruct user
+  :name str
+  :rank u8)
+
+(defstruct group
+  :name str
+  :rank int)
+
+(type labelled (fn (str int) string))
+
+(defn labelled (name rank) (str name rank))
+
+(defn label (x)
+  (let (rank (:rank x))
+    (labelled (:name x) rank)))
+
+(defn main ()
+  (println (label (->user "ada" 1)))
+  (println (label (->group "staff" 2))))

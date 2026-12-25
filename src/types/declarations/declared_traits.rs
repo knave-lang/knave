@@ -57,6 +57,7 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
+        (use kernel rust-trait rust-type struct)
         (struct point)
         (struct depot)
         (rust-type fmt-result \"std::fmt::Result\")

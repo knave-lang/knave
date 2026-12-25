@@ -75,6 +75,7 @@ mod tests {
 
     impl ConstructedTypesFixture {
         const SOURCE: &str = "
+            (use kernel trait)
             (defstruct (labeled t) :v t)
             (defstruct (positional t) :v t)
             (defstruct (passed t) :v t)

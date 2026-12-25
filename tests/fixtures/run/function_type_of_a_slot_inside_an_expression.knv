@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct (shelf a)
   :item a
   :size int)

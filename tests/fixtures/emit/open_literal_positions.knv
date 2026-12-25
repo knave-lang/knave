@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (defn twice (x) (pair x x))
 
 (defn same (x) x)

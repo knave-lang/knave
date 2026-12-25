@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_same_struct_name.knv
+---
+hello ana
+hello 7
+hello true

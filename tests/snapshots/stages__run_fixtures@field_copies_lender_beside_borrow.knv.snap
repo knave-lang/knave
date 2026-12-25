@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_lender_beside_borrow.knv
+---
+12
+film note
+33
+book

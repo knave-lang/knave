@@ -82,6 +82,7 @@ mod tests {
 
     impl ModuleDeclarationsFixture {
         const LABELS_A_CAR: &str = "
+            (use kernel trait)
             (defstruct car :size u16)
             (trait labeled
               (size-of (fn ((ref self)) u16))

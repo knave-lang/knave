@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct pair (left i64))
 
 (def macro-as-expression

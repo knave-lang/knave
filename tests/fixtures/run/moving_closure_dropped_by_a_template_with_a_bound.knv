@@ -1,3 +1,5 @@
+(use kernel rust-trait)
+
 (rust-trait callable "Send" (fn () int))
 
 (defn main ()

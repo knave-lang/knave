@@ -1,3 +1,5 @@
+(use kernel enum new)
+
 (enum (duo a b) (both a b) neither)
 
 (defstruct (crate-of a b)

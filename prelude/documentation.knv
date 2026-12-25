@@ -60,6 +60,17 @@
     ""
     (looked-up part (first rules))))
 
+(defmacro kernel-page-part (part name)
+  (local exported
+    (items-where (fn (term) (same-name? term name))
+                 (module-exports (quote kernel))))
+  (if (empty? exported)
+    ""
+    (string (if (value-eq part (quote doc-body))
+              (string "\n\nNeeds `(use kernel " name ")`.")
+              "")
+            (looked-up part (symbol (quote kernel) name)))))
+
 (defmacro lint-explanation (name paths)
   (local found (documented-definition name paths))
   (if (empty? found)

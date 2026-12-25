@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/text_at_another_layer_names_the_settled_types.knv
 ---
 error[L0401]: mismatched types
-  --> check/text_at_another_layer_names_the_settled_types.knv:14:14
+  --> check/text_at_another_layer_names_the_settled_types.knv:16:14
    |
-14 |   (prn (pick d)))
+16 |   (prn (pick d)))
    |              ^ expected `(duo (ref str) bool)`, found `(duo (ref (ref str)) bool)`
    |
    = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,27 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn show-age (x)
+  (str "age " (:age x)))
+
+(type cat-ages
+  (fn ((ref (vec cat))) (vec string)))
+
+(defn cat-ages (cs)
+  (collect (map (iter cs) show-age)))
+
+(defn all-ages (xs)
+  (collect (map (iter xs) show-age)))
+
+(defn litter ()
+  (vec (->cat 1) (->cat 2)))
+
+(defn fleet () (vec (->drone 4)))
+
+(defn main ()
+  (println (len (cat-ages (litter))))
+  (println (len (the (vec string) (all-ages (litter)))))
+  (println (len (the (vec string) (all-ages (fleet))))))

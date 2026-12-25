@@ -1,4 +1,5 @@
 use super::TypeChecker;
+use crate::core::BindingId;
 use crate::types::access::FormContext;
 use crate::types::component::ComponentContext;
 use crate::types::group_recording::GroupRecording;
@@ -19,5 +20,10 @@ impl ComponentContext for TypeChecker {
 
     fn group_recording(&mut self) -> GroupRecording<'_> {
         TypeChecker::group_recording(self)
+    }
+
+    fn enter_member(&mut self, member: BindingId) {
+        let copies = &mut self.collected.copies;
+        copies.calls.enter(copies.copied.key_of(member));
     }
 }

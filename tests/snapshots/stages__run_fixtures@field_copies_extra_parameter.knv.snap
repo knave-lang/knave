@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_extra_parameter.knv
+---
+ana 5
+bob true
+4 text

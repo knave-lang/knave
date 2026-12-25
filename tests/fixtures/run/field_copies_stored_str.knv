@@ -1,0 +1,28 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn name-of (x) (:name x))
+
+(defn hand-on (x) (name-of x))
+
+(defn pick ()
+  (local u (->user "ana"))
+  (name-of u))
+
+(defn pick-through-a-caller ()
+  (local u (->user "bo"))
+  (hand-on u))
+
+(defn from-a-temporary (s)
+  (name-of (->user s)))
+
+(defn main ()
+  (println (pick))
+  (println (pick-through-a-caller))
+  (println (from-a-temporary "cy"))
+  (println (let (a (->user "di")) (name-of a)))
+  (println (name-of (->product 7)))
+  (println (hand-on (->product 8))))

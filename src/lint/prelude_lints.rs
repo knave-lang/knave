@@ -28,8 +28,8 @@ impl PreludeLints {
     }
 
     pub fn allow(&self, warning: &Diagnostic) -> bool {
-        self.table
-            .levels()
-            .any(|(code, level)| level == LintLevel::Allow && warning.code() == Some(code))
+        self.table.settings().any(|(code, setting)| {
+            setting.level == LintLevel::Allow && warning.code() == Some(code)
+        })
     }
 }

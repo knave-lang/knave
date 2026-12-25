@@ -186,4 +186,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/box_annotation.knv"]; const ENCODED: &'static str = r"'$#$1#','$#03#';')#^$a$#/F$'##M$C%#/2'##D$D%#/-'$#^$a$#1A'##M$C%#1-'##D$D%#1('$#7<#25###7C$#2/'##(D$#2&'$#7<#35###7C$#3/'##(D$#3&'$*$%#,$'+#,7#*0'$%()#*&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/box_annotation.knv"]; const ENCODED: &'static str = r"'$#$1#),'$#03#);')#^$a$#1F$'##M$C%#12'##D$D%#1-'$#^$a$#3A'##M$C%#3-'##D$D%#3('$#7<#45###7C$#4/'##(D$#4&'$#7<#55###7C$#5/'##(D$#5&'$*$%#.$'+#,7#,0'$%()#,&"; }

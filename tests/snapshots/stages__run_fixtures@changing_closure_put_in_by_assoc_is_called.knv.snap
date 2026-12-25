@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_put_in_by_assoc_is_called.knv
+---
+2
+3
+2
+3

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_called_once_inside_a_local_closure.knv
+---
+s

@@ -4,11 +4,12 @@ use rustc_hash::FxHashMap;
 
 use super::bound_names::BoundNames;
 use super::listed_names::ListedNames;
+use super::rule_budget::RuleBudget;
 use super::rule_call::RuleCall;
 use super::rule_program::RuleProgram;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{MacroCallLookup, RuleEntry, RuleGlobal};
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
@@ -16,7 +17,7 @@ use crate::interpret::{
 };
 use crate::modules::ProjectFolder;
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceKind, SourceMap, Span};
 
 pub struct RuleHost<'h> {
     rules: &'h RuleProgram,
@@ -58,32 +59,21 @@ impl<'h> RuleHost<'h> {
         ListedNames::of_entry(RuleEntry::Tests.name(), &functions, span)
     }
 
-    pub fn finishes(&mut self, call: RuleCall, step_limit: u64) -> Result<bool, Diagnostic> {
-        match self.check(call, step_limit) {
-            Err(failure) if Self::passed_budget(&failure) => Ok(false),
-            checked => checked.map(|()| true),
-        }
-    }
-
-    pub fn finishes_or_reports_nothing(
+    pub fn check_or_report_nothing(
         &mut self,
         call: RuleCall,
         step_limit: u64,
-    ) -> Result<bool, Diagnostic> {
+    ) -> Result<(), Diagnostic> {
         let reported_before = self.warnings.len();
-        let finished = self.finishes(call, step_limit)?;
-        if !finished {
+        self.check(call, step_limit).inspect_err(|_| {
             self.warnings.split_off(reported_before);
-        }
-        Ok(finished)
+        })
     }
 
-    fn check(&mut self, call: RuleCall, step_limit: u64) -> Result<(), Diagnostic> {
+    pub fn check(&mut self, call: RuleCall, step_limit: u64) -> Result<(), Diagnostic> {
         let span = call.span;
-        let budget = StepBudget::full();
-        budget.set_limit(step_limit);
         let check = self.entry_value(call.entry, span)?;
-        Interpreter::new(self, span, budget)
+        Interpreter::new(self, span, RuleBudget::of(step_limit))
             .call(&check, call.arguments, span)
             .map(|_| ())
     }
@@ -91,19 +81,14 @@ impl<'h> RuleHost<'h> {
     pub fn is_kept(&mut self, name: &str, span: Span, step_limit: u64) -> Result<bool, Diagnostic> {
         let binder = SpannedForms::symbol(name, span);
         match self.answers_kept(binder, step_limit) {
-            Err(failure) if Self::passed_budget(&failure) => Ok(true),
+            Err(failure) if RuleBudget::is_passed_by(&failure) => Ok(true),
             answer => answer,
         }
     }
 
-    fn passed_budget(failure: &Diagnostic) -> bool {
-        failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
-    }
-
     fn answers_kept(&mut self, binder: Form, step_limit: u64) -> Result<bool, Diagnostic> {
         let span = binder.span();
-        let budget = StepBudget::full();
-        budget.set_limit(step_limit);
+        let budget = RuleBudget::of(step_limit);
         let kept = self.entry_value(RuleEntry::Kept, span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
@@ -193,7 +178,12 @@ impl NameComparison for RuleHost<'_> {
 
 impl SourceQueries for RuleHost<'_> {
     fn form_location(&self, form: &Form) -> String {
-        self.program.sources.location(form.span())
+        self.program.sources.locations().named(form.span())
+    }
+
+    fn is_folder(&self, form: &Form) -> bool {
+        let source = form.span().source();
+        !source.is_set_apart() && self.program.sources.file(source).kind() == SourceKind::Folder
     }
 
     fn project_folders(&self, _form: &Form) -> Vec<ProjectFolder> {
@@ -234,7 +224,7 @@ mod tests {
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::rule_program::RuleProgram;
     use crate::reader::{Form, FormKind, Symbol};
-    use crate::source::{SourceId, Span};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct HostFixture {
         rules: RuleProgram,
@@ -256,10 +246,10 @@ mod tests {
             let total = Self::add(&mut arena, BindingKind::Local);
             let other_total = Self::add(&mut arena, BindingKind::Local);
             let point = Self::add(&mut arena, BindingKind::Struct(ModuleId::new(0)));
-            let mut symbols = BindingSymbols::new(source.supply());
+            let mut symbols = BindingSymbols::new(&arena, source.supply());
             let made = [total, total, other_total, point]
                 .iter()
-                .map(|binding| symbols.symbol(*binding, &arena))
+                .map(|binding| symbols.symbol(*binding))
                 .collect();
             let names = symbols.into_names();
             Self {
@@ -276,11 +266,15 @@ mod tests {
         }
 
         fn host(&self) -> RuleHost<'_> {
+            self.host_over(self.source.sources())
+        }
+
+        fn host_over<'h>(&'h self, sources: &'h SourceMap) -> RuleHost<'h> {
             let facts = ProgramFacts {
                 names: &self.names,
                 bindings: &self.arena,
                 origins: self.source.program().call_origins.as_ref(),
-                sources: self.source.sources(),
+                sources,
             };
             RuleHost::new(&self.rules, facts)
         }
@@ -289,6 +283,13 @@ mod tests {
             Form::new(
                 FormKind::Symbol(Symbol::new("form")),
                 self.source.span_of(text),
+            )
+        }
+
+        fn form_in(source: SourceId) -> Form {
+            Form::new(
+                FormKind::Symbol(Symbol::new("form")),
+                Span::new(source, 0..0),
             )
         }
 
@@ -401,6 +402,18 @@ mod tests {
         let mut host = fixture.host();
         host.report_warning(fixture.warning());
         assert_eq!(host.into_warnings().len(), 1);
+    }
+
+    #[test]
+    fn only_a_folder_of_the_program_is_a_folder() {
+        let fixture = HostFixture::new();
+        let mut sources = SourceMap::default();
+        let folder = sources.add_folder("src/");
+        let file = sources.add("src/main.knv", "");
+        let host = fixture.host_over(&sources);
+        assert!(host.is_folder(&HostFixture::form_in(folder)));
+        assert!(!host.is_folder(&HostFixture::form_in(file)));
+        assert!(!host.is_folder(&HostFixture::form_in(folder.set_apart())));
     }
 
     #[test]

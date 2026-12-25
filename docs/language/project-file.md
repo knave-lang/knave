@@ -50,13 +50,19 @@ A project is a directory with a `project.knv` file ([RFC 0061](../../rfcs/0061-p
 - An unknown key or section is an error that suggests the closest name. A key, a section or a dependency given twice is an error.
 - The `lints` section sets the level of each lint, an `L08xx` code, by its name: `allow`, `warn` or `deny` (see [Lints](lints.md)).
 
-  A mistake in the section is one of these errors:
+  An entry MAY also hold a threshold, the limit of a lint that takes one, before or after the level, as in `(folder-modules warn 20)`.
+
+  With no level written beside it, the threshold keeps the lint's default level, and with no threshold written, the lint keeps its default threshold.
+
+  A mistake in the section is one of these errors, which every command that reads the project reports:
 
   - An unknown lint, `L0729`, suggests the closest lint's name, or the lint's name when the entry gives its code.
   - An unknown level is `L0730`.
   - A lint listed twice is `L0731`.
   - An entry with no level is `L0732`.
-  - A number, which would set a rule's threshold, is `L0733`, because no rule lets a project set one yet.
+  - A malformed threshold is `L0733`: a threshold is a whole number from 0 to 4294967295.
+  - A threshold that no rule reads is `L0738`: the lint takes none, or its level is `allow`, by the entry or by default.
+  - Two levels or two thresholds in one entry are `L0709`.
   - A level written as a string or a list is `L0734`.
   - A name written as a string, a number or a list is `L0735`.
 

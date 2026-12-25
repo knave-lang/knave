@@ -139,7 +139,7 @@ impl<'c> Finalizer<'c> {
         if let TypedExprKind::Infer(operand) = &mut expr.kind {
             let text = TypeTextWriter::new(&mut self.state, self.sources, enclosing).write(operand);
             self.finalize_operand(operand, enclosing);
-            self.recorded.keep_operand(operand);
+            self.recorded.keep_operand(expr.span, operand);
             expr.kind = TypedExprKind::Leaf(TypedLeaf::Literal(Literal::String(text)));
             return;
         }

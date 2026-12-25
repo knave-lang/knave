@@ -1,11 +1,12 @@
 (use prelude/lint check-module check-rule kept-definition?
                   test-functions)
 
-(use code empty? first list? rest string warn)
+(use code empty? first list list? rest string warn)
 
-(export check-definition check-module check-rule
-        check-source definition-rule-names kept-definition?
-        rule-names source-rule-names test-functions)
+(export check-definition check-module check-project
+        check-rule check-source definition-rule-names
+        kept-definition? project-rule-names rule-names
+        source-rule-names test-functions)
 
 (def rule-names (quote (written-atoms)))
 
@@ -17,6 +18,11 @@
 
 (def check-source
   (fn (entries) (warn-atoms entries)))
+
+(def project-rule-names (quote ()))
+
+(def check-project
+  (fn (rule settings folders) (list rule settings folders)))
 
 (def warn-atoms
   (fn (entries)

@@ -44,7 +44,7 @@ A borrowed Copy argument of 16 bytes or less is dereferenced when the parameter'
 
 A `fn` passed as an argument takes its parameter types from the parameter's function type, so its body sees them.
 
-A `fn` written as a field value in `new` takes them from the field's function type the same way, so `(new sorter (:key :name) (:label "by name"))` reads `name` through the field's `(ref user)` parameter.
+A `fn` written as a field value of a `->` constructor call takes them from the field's function type the same way, so `(->sorter :key :name :label "by name")` reads `name` through the field's `(ref user)` parameter.
 
 An argument with more reference layers than its reference parameter passes with the extra layers removed, as Rust's deref coercion does, even when the parameter's referent is still unknown.
 

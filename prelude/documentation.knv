@@ -17,7 +17,7 @@
 (use prelude/internal/links first-character line-pieces
                             link-names)
 
-(use prelude/lint rule-names)
+(use prelude/lint project-rule-names rule-names)
 
 (use prelude/macros defmacro doc-body doc-header docstring
                     docstring-form document map-list module)
@@ -57,10 +57,21 @@
 (defmacro rule-page-part (part name)
   (local rules
     (items-where (fn (rule) (same-name? rule name))
-                 rule-names))
+                 (concat rule-names project-rule-names)))
   (if (empty? rules)
     ""
     (looked-up part (first rules))))
+
+(defmacro kernel-page-part (part name)
+  (local exported
+    (items-where (fn (term) (same-name? term name))
+                 (module-exports (quote kernel))))
+  (if (empty? exported)
+    ""
+    (string (if (value-eq part (quote doc-body))
+              (string "\n\nNeeds `(use kernel " name ")`.")
+              "")
+            (looked-up part (symbol (quote kernel) name)))))
 
 (defmacro lint-explanation (name paths)
   (local found (documented-definition name paths))

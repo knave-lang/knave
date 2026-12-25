@@ -12,7 +12,7 @@ const MAIN_IN_PRELUDE: &str = "(def print-it (rust \"println!(\\\"hi\\\")\" (fn 
 const THOUSAND_LINES: &str = "(defn main ()\n  (for-each (range 0 1000) (fn (i) (println i))))\n";
 const ABORT: &str =
     "(def abort (rust \"std::process::abort()\" (fn () unit)))\n\n(defn main ()\n  (abort))\n";
-const TRAIT_SHARED_VECTOR: &str = "(struct odometer (offset i64))\n\n(trait mileage\n  (first-reading (fn ((ref self) (ref (vec i64))) i64)))\n\n(impl mileage odometer\n  (first-reading (o readings) (+ (field o offset) (at readings 0))))\n\n(defn main ()\n  (println (first-reading (new odometer (offset 10)) (vec 1200))))\n";
+const TRAIT_SHARED_VECTOR: &str = "(defstruct odometer :offset i64)\n\n(deftrait mileage\n  (first-reading (fn ((ref self) (ref (vec i64))) i64)))\n\n(impl mileage odometer\n  (first-reading (o readings) (+ (:offset o) (at readings 0))))\n\n(defn main ()\n  (println (first-reading (->odometer :offset 10) (vec 1200))))\n";
 
 #[test]
 fn run_keeps_its_exit_code_when_its_error_reader_closes() {

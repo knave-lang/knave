@@ -204,7 +204,8 @@ impl Sandbox {
 
     pub fn recorded_output(&self, copy: &str) -> String {
         let records = format!("{}-programs", Language::NAME);
-        let project = self.directory.join(copy);
+        let project =
+            fs::canonicalize(self.directory.join(copy)).expect("the project directory resolves");
         self.shared_names(&records)
             .iter()
             .map(|name| self.shared_target().join(&records).join(name))

@@ -93,7 +93,7 @@ The exceptions are:
 ### Object-oriented Rust
 
 - Put behavior in `impl` blocks. Inject dependencies through constructors.
-- Build each object that holds a reference to a field of `TypeChecker` only in a factory method in `src/types/checker.rs`.
+- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `src/types/checker.rs` or in an impl of `TypingSession` under `src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
 - If a new method would bring a type near a limit in `xtask/src/design.rs`, extract an object first.
 - A type that carries behavior keeps its fields private.
 - A type of the core IR, the typed IR, or another plain data structure MAY expose public fields.

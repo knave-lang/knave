@@ -27,6 +27,7 @@ pub struct ModuleTable<'p> {
 impl<'p> ModuleTable<'p> {
     const MACRO_ONLY: &'static str = "macro";
     const MODULE_READ: &'static str = "module-read";
+    const REBUILT: &'static str = "rebuilt";
     const MACRO_CALL: &'static str = "macro-call";
     const MEMBERS: &'static str = "members";
     const USED_IN_MODULE: &'static str = "used-in-module";
@@ -129,6 +130,9 @@ impl<'p> ModuleTable<'p> {
         }
         if import.provenance == Provenance::ThroughMacroCall {
             parts.push(SpannedForms::symbol(Self::MACRO_CALL, span));
+        }
+        if self.program.call_origins.is_macro_call(span) {
+            parts.push(SpannedForms::symbol(Self::REBUILT, span));
         }
         SpannedForms::list(parts, span)
     }

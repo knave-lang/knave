@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_literal_result.knv
+---
+2 int
+5 u8
+u8
+14
+95
+false true
+2 5

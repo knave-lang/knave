@@ -1,0 +1,49 @@
+(deftrait lends
+  (own-text
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (last-given
+    (fn ((ref self) (ref str) (ref str))
+      (ref str)))
+
+  (by-value
+    (fn (self (ref str)) (ref str))))
+
+(defstruct tool
+  :size int)
+
+(impl lends tool
+  (own-text (self text) "tool")
+
+  (last-given (self first-text last-text) last-text)
+
+  (by-value (self text) text))
+
+(def shared-tool (->tool 1))
+
+(defn keeps-a-long-receiver ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-text shared-tool (as-str own)))))
+
+(defn ties-a-short-receiver ()
+  (local tool (->tool 2))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-text tool "ada"))))
+
+(defn keeps-a-long-argument ()
+  (local own (str "own"))
+  (local tool (->tool 3))
+  (local same (fn ((s (ref str))) s))
+  (println (same (last-given tool (as-str own) "ada"))))
+
+(defn ties-the-argument-of-an-owned-receiver ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (by-value (->tool 4) (as-str own)))))
+
+(defn main ()
+  (keeps-a-long-receiver)
+  (ties-a-short-receiver)
+  (keeps-a-long-argument)
+  (ties-the-argument-of-an-owned-receiver))

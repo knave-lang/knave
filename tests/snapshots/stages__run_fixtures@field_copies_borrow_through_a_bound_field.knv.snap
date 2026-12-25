@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_borrow_through_a_bound_field.knv
+---
+1
+w
+2
+v
+1
+w
+2
+v
+1
+(some "w")
+2
+(some "v")
+1
+w
+2
+v
+3
+a
+4
+none

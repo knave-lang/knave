@@ -1,0 +1,15 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn next-age (x) (+ (:age x) 1))
+
+(type cat-years (fn (int) int))
+
+(defn cat-years (age) (* age 7))
+
+(defn main ()
+  (println (next-age (->cat 1)))
+  (println (cat-years (next-age (->drone 1)))))

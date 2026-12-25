@@ -185,4 +185,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_vector_parameters.knv"]; const ENCODED: &'static str = r"'$#$3#$,'$#03#$=')#J$R$#/;'##T$\$#/@'##E$]$#/6'$#;=#0J$'##(?#04'##L$Y$#14###(Z$#0&'$#:B#23%##:E$#2/'##G$O$#2G$%##G$R$#2C$'##(S$#2&'$)$%#.$'+#,4#,2'##:E$#,>%##,E$#,('$%()#+&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_vector_parameters.knv"]; const ENCODED: &'static str = r"'$#$3#&,'$#03#&=')#J$R$#1;'##T$\$#1@'##E$]$#16'$#;=#2J$'##(?#24'##L$Y$#34###(Z$#2&'$#:B#43%##:E$#4/'##G$O$#4G$%##G$R$#4C$'##(S$#4&'$)$%#0$'+#,4#.2'##:E$#.>%##,E$#.('$%()#-&"; }

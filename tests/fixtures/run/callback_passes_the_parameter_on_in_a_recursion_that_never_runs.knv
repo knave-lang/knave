@@ -1,0 +1,12 @@
+(defn once (action) (action))
+
+(defn plan (steps move)
+  (let (go (fn ()
+             (if (> steps 0)
+               (plan (- steps 1) (fn () (once move)))
+               (move))))
+    1))
+
+(defn main ()
+  (local name (str "oak"))
+  (println (plan 2 (fn () (len name)))))

@@ -1,0 +1,25 @@
+(defstruct cat
+  :n int)
+
+(defstruct dog
+  :n u8)
+
+(defn aim (x y k)
+  (println (:n x))
+  (start x y k))
+
+(defn walk (x y k)
+  (println (:n x))
+  (if (= k 0)
+    y
+    (if (= k 7)
+      (start x y 1)
+      (walk y y (- k 1)))))
+
+(defn start (x y k)
+  (println (:n x))
+  (walk x y k))
+
+(defn main ()
+  (println (:n (aim (->cat 1) (->cat 2) 1)))
+  (println (:n (aim (->dog 3) (->dog 4) 1))))

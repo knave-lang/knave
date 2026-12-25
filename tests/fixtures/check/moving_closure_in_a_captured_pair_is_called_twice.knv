@@ -1,0 +1,6 @@
+(defn main ()
+  (local s (str "s"))
+  (let (held (pair (fn () s) 1)
+        again (fn () ((first held))))
+    (println (again))
+    (println (again))))

@@ -1,0 +1,358 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/closure_signature_shapes.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Car<'a> {
+    make: &'a str,
+    year: i64,
+}
+
+fn make_car(make: &str, year: i64) -> Car<'_> {
+    Car { make, year }
+}
+
+fn eat(name: String) -> i64 {
+    crate::rt::length(name.len())
+}
+
+fn count_in(total: &mut i64, items: &[i64]) {
+    *total += crate::rt::length(items.len())
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    let leaf = "Leaf".to_string();
+    let ariya = "Ariya".to_string();
+    let mut years: Vec<i64> = vec![2019_i64, 2021_i64, 2024_i64];
+    let position: i64 = 1;
+    let mut calls: i64 = 0;
+    let mut total: i64 = 0;
+    let owned = "gone".to_string();
+    fn at_position_signature<F: for<'a> Fn(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let at_position = at_position_signature(|items| &items[crate::rt::index(position)]);
+    fn through_another_signature<F: for<'a> Fn(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let through_another = through_another_signature(|items| at_position(items));
+    fn counting_signature<F: for<'a> FnMut(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let mut counting = counting_signature(|items| {
+        calls += 1;
+        &items[0]
+    });
+    let mut seen = vec!["first", "second"];
+    let next_of = |n: i64| n + 1;
+    fn tallied_signature<F: for<'a> FnMut(&'a [i64]) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let mut tallied = tallied_signature(|items| {
+        count_in(&mut total, items);
+        seen.pop();
+        &items[crate::rt::index(next_of(0))]
+    });
+    fn once_signature<F: for<'a> FnOnce(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let once = once_signature(|name| {
+        println!("{}", eat(owned));
+        name
+    });
+    fn grow_signature<F: for<'a> Fn(&'a mut Vec<i64>) -> &'a mut Vec<i64>>(closure: F) -> F {
+        closure
+    }
+    let grow = grow_signature(|items| {
+        items.push(2025);
+        items
+    });
+    fn longer_signature<F: for<'a> Fn(&'a str, &'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let longer = longer_signature(|a, b| {
+        if crate::rt::length(a.len()) > crate::rt::length(b.len()) {
+            a
+        } else {
+            b
+        }
+    });
+    fn labelled_signature<F: for<'a> Fn(&'a [i64], &str) -> &'a i64>(closure: F) -> F {
+        closure
+    }
+    let labelled = labelled_signature(|items, label| {
+        println!("{}", label);
+        &items[0]
+    });
+    fn maybe_first_signature<F: for<'a> Fn(&'a [i64]) -> Option<&'a i64>>(closure: F) -> F {
+        closure
+    }
+    let maybe_first = maybe_first_signature(|items| {
+        let found = items.get(usize::try_from(position).unwrap_or(usize::MAX))?;
+        Some(found)
+    });
+    fn build_signature<F: for<'a> Fn(&'a str) -> Car<'a>>(closure: F) -> F {
+        closure
+    }
+    let build = build_signature(|make| make_car(make, 2025));
+    fn show_signature<F: for<'a> Fn(&mut dyn FnMut() -> Car<'a>) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let show = show_signature(|make_car_2| make_car_2().make);
+    fn newer_signature<F: for<'a, 'b> Fn(&'a str, &mut dyn FnMut() -> Car<'b>) -> &'a str>(
+        closure: F,
+    ) -> F {
+        closure
+    }
+    let newer = newer_signature(|name, make_car_2| {
+        if make_car_2().year > 2020 {
+            name
+        } else {
+            "old"
+        }
+    });
+    fn paired_chars(a: &str, b: &str) -> impl Iterator<Item = (char, char)> {
+        a.chars().zip(b.chars())
+    }
+    println!("{}{}", at_position(&years), through_another(&years));
+    println!("{}{}", counting(&years), counting(&years));
+    println!("{}", tallied(&years));
+    println!("{}{}{}", calls, total, crate::rt::length(seen.len()));
+    println!("{}", once(leaf.as_str()));
+    println!("{}", crate::rt::length(grow(&mut years).len()));
+    println!("{}", longer(leaf.as_str(), ariya.as_str()));
+    println!("{}", {
+        let label = "first".to_string();
+        labelled(&years, label.as_str())
+    });
+    println!("{}", maybe_first(&years).unwrap_or(&0));
+    println!("{}", build(ariya.as_str()).make);
+    println!("{}", show(&mut || make_car(leaf.as_str(), 2024)));
+    println!(
+        "{}",
+        newer(ariya.as_str(), &mut || make_car(leaf.as_str(), 2024))
+    );
+    println!(
+        "{}",
+        crate::rt::count(paired_chars(leaf.as_str(), ariya.as_str()))
+    );
+    let owner;
+    let kept = at_position({
+        owner = vec![1, crate::rt::length(leaf.len())];
+        &owner
+    });
+    println!("{}", kept)
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn count(items: impl Iterator) -> i64 {
+        let counted = items.count();
+        match i64::try_from(counted) {
+            Ok(count) => count,
+            Err(_) => count_overflow(counted),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn count_overflow(counted: usize) -> ! {
+        panic!("attempt to count with overflow: the count is {counted}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_signature_shapes.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.1#&,''#.2#%&'##48#&&'##(:#$$'$%$%#$$'&#:>#(:'##(E$#(5'$%$%#($'&#(.#-5'##D$I$#-@'##2P$#-;$##(P$#-2'$%$%#,$'(#3E$#02'$#4G$#13'$#G$O$#28'##Q$Y$#2='##[$C%#2B'##BD%#23'$#<=#36'$#=>#43'$#=>#53'$#4F$#63''#Y$^$#9.'##P%X%#94)##X$Z%#9*'##P$Z%#8(''#`$K%#<+'##L%Q%#<7'##`$R%#<*'##X$R%#;('(#,1#?9'##56#??$##,6#?6'$#-2#@.)##,5#@*'$&N$)#>('$#<C$#A7'##E$M$#A?'##7N$#A2'$#?@#B@'##C$D$#BB$##?D$#B='##6D$#B5'(#,4#E$+'##:?#E$5'##5?#E$5'##AF$#E$;'##,G$#E$*'$#,0#F$0###,6#F$*'$#-2#G$.'##D$K$#G$5'##L$M$#G$='##D$N$#G$4)##,P$#G$*'$'L$)#D$('(#;>#J$4'##?D$#J$8'##;E$#J$3'##,F$#J$*'$#,0#K$*'$&B)#I$('(#,1#N$1'##7;#N$7###,<#N$*'$#,1#O$*'$&B)#M$('(#AB#R$6'##/I$#R$1'##^$_$#R$>'##L$F%#R$9###/F%#R$.'$#01#R$B'%#01#R$D$'%(,)#R$*'#)F$)#Q$('(#;@#V$3'##,A#V$*'$#-2#W$.)##,5#W$*'$&J$)#T$('(#8=#Z$A'##R$Z$#Z$G$###8R%#Z$<###8S%#Z$7'$#16#[$0'##,7#[$*'$&P$)#Y$(''#K$S$#]$3'##T$X$#]$:'##Z$^$#]$?'##K$_$#]$3'##D$_$#]$(''#O$Y$#_$?'##O$[$#_$>###O$`$#_$7'##B`$#_$('*#/9#b$9'##/;#b$8###/@#b$1'##C$G$#b$D$###/G$#b$.'$#04#C%,'%#05#C%1'%(,)#b$*'#)D$)#a$('%#,-#F%6###,5#F%/'##:;#F%@###:C$#F%9###,D$#F%*'$%()#E%('$#9D$#G%0'##F$K$#G%<'##E$K$#G%<'##9L$#G%/'##N$]$#G%D$'##_$D%#G%T$'##^$D%#G%T$'##N$E%#G%C$'##(F%#G%&'$#9A#H%0'##C$H$#H%9'##BH$#H%9'##9I$#H%/'##K$S$#H%A'##U$Z$#H%J$'##T$Z$#H%J$'##K$[$#H%@'##(\$#H%&'$#7>#I%0'##@E$#I%8'##?E$#I%8'##7F$#I%/'##(G$#I%&'$#;@#J%/'##BG$#J%5'##[$_$#J%@'##I$F%#J%;'##(G%#J%&'$#7;#K%0'##<@#K%=###<I$#K%5'##7J$#K%/'##(K$#K%&'$#I$M$#L%5'##S$X$#L%:'##N$X$#L%:'##I$Y$#L%4'##7`$#L%/'##(a$#L%&'$#7=#M%0'##>B#M%?###>K$#M%7'##M$R$#M%M$###M$[$#M%E$'##7\$#M%/'##(]$#M%&'%#8K$#O%>'$#,4#P%2'##6;#P%;'##5;#P%;'##=B#P%I$###=K$#P%A'##,L$#P%1'$&7)#N%/'#&(*#N%&'$#7B#Q%;'##D$I$#Q%G$'##C$I$#Q%G$'##7J$#Q%:'##V$W$#Q%N$'##U$W$#Q%N$###7X$#Q%/'##(Y$#Q%&'$#7<#R%7'##=B#R%E$###=K$#R%='##7L$#R%6###7Q$#R%/'##(R$#R%&'$#7;#S%0'##D$L$#S%<'##M$Q$#S%K$###M$Z$#S%C$'##\$`$#S%Q$'##D$a$#S%<'##Aa$#S%5'##7b$#S%/'##(C%#S%&'&#,1#T%0'##27#T%>###2@#T%6'##J$R$#U%8'##S$W$#U%G$###S$`$#U%?'##b$F%#U%M$'##J$G%#U%8'##G$G%#U%1'$$,(#T%/'#&()#T%&'&#=I$#V%7'##J$N$#V%L$###J$W$#V%D$'##Y$^$#V%Z$###Y$G%#V%R$'##=H%#V%6'$$,(#V%/'#&()#V%&'%#3>#X%)'$#9:#X%:'##N$R$#X%A'##<Y$#X%<'##4Z$#X%5'%&?)#X%5'#&3*#X%('$#7;#Y%/'##(<#Y%&'$_&$%#/$"; }

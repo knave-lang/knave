@@ -1,0 +1,144 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/hidden_kernel_forms.knv
+---
+error[L0201]: cannot find `struct` in this scope
+ --> check/hidden_kernel_forms.knv:1:2
+  |
+1 | (struct point (x int))
+  |  ^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `enum` in this scope
+ --> check/hidden_kernel_forms.knv:3:2
+  |
+3 | (enum light red green)
+  |  ^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `trait` in this scope
+ --> check/hidden_kernel_forms.knv:5:2
+  |
+5 | (trait measured
+  |  ^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `rust-type` in this scope
+ --> check/hidden_kernel_forms.knv:8:2
+  |
+8 | (rust-type stopwatch "std::time::Instant")
+  |  ^^^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `rust-trait` in this scope
+  --> check/hidden_kernel_forms.knv:10:2
+   |
+10 | (rust-trait lower-hex "std::fmt::LowerHex" int)
+   |  ^^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find type `measured` in this scope
+  --> check/hidden_kernel_forms.knv:12:7
+   |
+12 | (impl measured point (size-of (p) 7))
+   |       ^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `new` in this scope
+  --> check/hidden_kernel_forms.knv:15:16
+   |
+15 |   (let (start (new point (x 1))
+   |                ^^^ not found in this scope
+   |
+help: a name with a similar spelling exists
+   |
+15 -   (let (start (new point (x 1))
+15 +   (let (start (neg point (x 1))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `point` in this scope
+  --> check/hidden_kernel_forms.knv:15:20
+   |
+15 |   (let (start (new point (x 1))
+   |                    ^^^^^ not found in this scope
+   |
+help: a name with a similar spelling exists
+   |
+15 -   (let (start (new point (x 1))
+15 +   (let (start (new print (x 1))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `x` in this scope
+  --> check/hidden_kernel_forms.knv:15:27
+   |
+15 |   (let (start (new point (x 1))
+   |                           ^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `assoc-at` in this scope
+  --> check/hidden_kernel_forms.knv:16:16
+   |
+16 |         years (assoc-at (vec 1 2) 0 9))
+   |                ^^^^^^^^ not found in this scope
+   |
+help: a name with a similar spelling exists
+   |
+16 -         years (assoc-at (vec 1 2) 0 9))
+16 +         years (assoc-in (vec 1 2) 0 9))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `set-at!` in this scope
+  --> check/hidden_kernel_forms.knv:17:6
+   |
+17 |     (set-at! years 1 5)
+   |      ^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `size-of` in this scope
+  --> check/hidden_kernel_forms.knv:18:15
+   |
+18 |     (println (size-of start))
+   |               ^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `field` in this scope
+  --> check/hidden_kernel_forms.knv:19:15
+   |
+19 |     (println (field start x))
+   |               ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `x` in this scope
+  --> check/hidden_kernel_forms.knv:19:27
+   |
+19 |     (println (field start x))
+   |                           ^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `map-at` in this scope
+  --> check/hidden_kernel_forms.knv:21:22
+   |
+21 |     (println (some? (map-at get years 1)))))
+   |                      ^^^^^^ not found in this scope
+   |
+help: a name with a similar spelling exists
+   |
+21 -     (println (some? (map-at get years 1)))))
+21 +     (println (some? (map-ok get years 1)))))
+   |
+   = note: run `knave doc L0201` for an explanation

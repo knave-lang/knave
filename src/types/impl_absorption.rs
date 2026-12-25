@@ -109,6 +109,7 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait pair-check
           (first-check (fn ((ref self)) bool))
           (second-check (fn ((ref self)) bool)))

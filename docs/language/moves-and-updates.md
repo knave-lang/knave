@@ -4,7 +4,7 @@
 
 Reading a Copy field of 16 bytes or less copies it.
 
-Reading any other field borrows it: `(field person name)` has type `(ref string)`.
+Reading any other field borrows it: `(:name person)` has type `(ref string)`.
 
 The base of a collection update that reads a field of an owned local, at any depth, moves that field instead.
 

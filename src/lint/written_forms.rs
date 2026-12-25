@@ -53,8 +53,8 @@ impl<'s> WrittenForms<'s> {
     }
 
     fn lines_of(&self, span: Span) -> usize {
-        let first = self.sources.start_position(span).line();
-        let last = self.sources.start_position(span.end()).line();
+        let first = self.sources.locations().start_of(span).line();
+        let last = self.sources.locations().start_of(span.end()).line();
         last - first + 1
     }
 }

@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct counter (count i64))
 
 (type show-count

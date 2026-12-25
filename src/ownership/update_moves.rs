@@ -47,7 +47,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
             &self.rules.copy,
         );
         let (names, types): (Vec<_>, Vec<_>) = bases
-            .unlisted_fields(update.expr, update.fields)
+            .unlisted_fields(&update.expr.ty, update.fields)
             .into_iter()
             .filter(|field| bases.moves(field))
             .unzip();

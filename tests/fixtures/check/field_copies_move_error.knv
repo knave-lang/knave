@@ -1,0 +1,17 @@
+(defstruct user
+  :age int
+  :tags (vec string))
+
+(defstruct product
+  :age u8
+  :tags (vec string))
+
+(defn twice (x)
+  (local items (vec 1))
+  (local b items)
+  (local c items)
+  (str (:age x) (len b) (len c)))
+
+(defn main ()
+  (println (twice (->user 1 (vec))))
+  (println (twice (->product 3 (vec)))))

@@ -1,0 +1,14 @@
+(defn take ((x string)) x)
+
+(defn both (q t)
+  (let (used (fn ()
+               (println (q))
+               (println (q))
+               (len (take t))))
+    (used)))
+
+(defn main ()
+  (local v (vec 1))
+  (println (both (fn () 7) (str "ab")))
+  (println (both (fn () (push! v 2) (len v))
+                 (str "ab"))))

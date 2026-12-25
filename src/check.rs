@@ -1,20 +1,21 @@
 mod changed_copies;
+mod ownership_run;
 
 use std::marker::PhantomData;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use changed_copies::ChangedCopies;
+use ownership_run::OwnershipRun;
 
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors};
+use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors, RefusedOwnership};
 use crate::types::{
     CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
-    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
-    LearnedFacts, LiteralDefaults, MainResult, ParameterBorrows, Pinning, RunRules,
-    SingleInstantiations, Type, TypedProgram,
+    FormResult, FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts,
+    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -57,12 +58,6 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     gate: PhantomData<Gate>,
 }
 
-#[derive(Clone, Default)]
-struct DefaultingRule {
-    literal_defaults: LiteralDefaults,
-    default_literal_parameters: bool,
-}
-
 #[derive(Default)]
 struct RunMemory {
     without_pins: LearnedFacts,
@@ -74,7 +69,7 @@ struct CheckedProgram {
     learned: LearnedFacts,
     ownership: OwnershipVerdict,
     instantiations: InstantiationReport,
-    defaulting: DefaultingRule,
+    inherited: InheritedRules,
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
@@ -117,13 +112,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         let borrows = ParameterBorrows::of(&typed);
         let shown = if self.needs_unpinned_type_texts() {
-            let unpinned = self.unpinned_types(last.defaulting)?;
+            let unpinned = self.unpinned_types(last.inherited)?;
             self.inferred_expressions += unpinned.checking.inferred_expressions;
             borrows.shown_texts(&unpinned)
         } else {
             borrows.shown_texts(&typed)
         };
-        typed.type_texts.adopt(&mut typed.modules, shown);
+        let copies = typed.ownership.field_copies.placed();
+        (typed.type_texts).adopt(&mut typed.modules, shown, copies);
         Ok(typed)
     }
 
@@ -131,8 +127,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.pinning.pins_type_parameters()
     }
 
-    fn unpinned_types(&self, defaulting: DefaultingRule) -> Result<TypedProgram, Diagnostics> {
-        let run = self.run(self.pinning.literal_pins(), defaulting);
+    fn unpinned_types(&self, inherited: InheritedRules) -> Result<TypedProgram, Diagnostics> {
+        let run = self.run(self.pinning.literal_pins(), inherited);
         let start = &self.learned.without_pins;
         let checked = start.or_from_nothing(|learned| run.check::<Gate::Schemes>(learned))?;
         Ok(checked.program)
@@ -148,7 +144,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Some(open) => open,
             None => first,
         };
-        self.pin_until_stable(LiteralDefaults::of(&latest.instantiations, &latest.program))
+        self.pin_until_stable(&InheritedRules::after(
+            &latest.instantiations,
+            &latest.program,
+        ))
     }
 
     fn learn_from(&mut self, first: &CheckedProgram) {
@@ -181,10 +180,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn pin_until_stable(
         &mut self,
-        literal_defaults: LiteralDefaults,
+        inherited: &InheritedRules,
     ) -> Result<CheckedProgram, Diagnostics> {
         loop {
-            let checked = self.defaulting_run(literal_defaults.clone())?;
+            let checked = self.attempt(inherited.clone())?;
             let next = self.new_pins(&checked.instantiations);
             if next.is_empty() {
                 return Ok(checked);
@@ -198,21 +197,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(DefaultingRule::default())
+        self.attempt(InheritedRules::default())
     }
 
-    fn defaulting_run(
-        &mut self,
-        literal_defaults: LiteralDefaults,
-    ) -> Result<CheckedProgram, Diagnostics> {
-        self.attempt(DefaultingRule {
-            literal_defaults,
-            default_literal_parameters: true,
-        })
-    }
-
-    fn attempt(&mut self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_and_owned(defaulting) {
+    fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
+        match self.typed_and_owned(inherited) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
@@ -232,78 +221,60 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
-        let run = self.run(self.pinning.pins(), defaulting.clone());
+    fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
+        let run = self.run(self.pinning.pins(), inherited.clone());
         (self.learned.latest).or_from_nothing(|learned| {
-            let checked = run.check::<Gate::Schemes>(learned)?;
-            self.owned(checked, defaulting.clone())
+            let owned = |copied: &InferredCopies| {
+                self.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
+            };
+            owned(&InferredCopies::default())
+                .or_else(|refused| match self.unlearned_copies(&refused) {
+                    Some(copied) => owned(copied),
+                    None => Err(refused),
+                })
+                .map_err(|refused| refused.diagnostics)
         })
+    }
+
+    fn unlearned_copies<'r>(&self, refused: &'r RefusedOwnership) -> Option<&'r InferredCopies> {
+        let copied = &refused.inferred_copies;
+        (self.inferred_copies.is_empty() && !copied.is_empty()).then_some(copied)
     }
 
     fn owned(
         &self,
         checked: CheckedRun,
-        defaulting: DefaultingRule,
-    ) -> Result<CheckedProgram, Diagnostics> {
-        let mut typed = checked.program;
-        let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
-        FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
-        typed.ownership.single_instantiations =
-            Self::single_instantiations(&instantiations, &typed);
-        let ownership = Self::check_ownership(&mut typed)?;
+        inherited: &InheritedRules,
+        copied: &InferredCopies,
+    ) -> Result<CheckedProgram, RefusedOwnership> {
+        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
+        let owned = ownership.assuming(copied, checked.program)?;
         Ok(CheckedProgram {
-            program: typed,
+            program: owned.program,
             learned: checked.learned,
-            ownership,
-            instantiations,
-            defaulting,
+            ownership: owned.ownership,
+            instantiations: owned.instantiations,
+            inherited: inherited.clone(),
         })
     }
 
-    fn single_instantiations(
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-    ) -> SingleInstantiations {
-        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitution = definitions
-            .filter_map(|definition| report.one_type(definition.binding))
-            .flatten()
-            .collect();
-        SingleInstantiations::new(substitution)
-    }
-
-    fn run(&self, pins: &FxHashMap<BindingId, Type>, defaulting: DefaultingRule) -> CheckRun<'_> {
+    fn run(&self, pins: &FxHashMap<BindingId, Type>, inherited: InheritedRules) -> CheckRun<'_> {
         let rules = RunRules {
             changed_structs: self.blocked.clone(),
             inferred_copies: self.inferred_copies.clone(),
             pins: pins.clone(),
-            literal_defaults: defaulting.literal_defaults,
-            default_literal_parameters: defaulting.default_literal_parameters,
+            inherited,
         };
         CheckRun::new(self.program, &self.graph, rules)
-    }
-
-    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::verdict(typed) {
-            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => {
-                diagnostics.extend(verdict.postponed);
-                diagnostics.extend(verdict.part_moves.into_decided());
-            }
-            Err(ownership_errors) => diagnostics.extend(ownership_errors),
-        }
-        diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(diagnostics)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CheckRuns, CheckedProgram, DefaultingRule, ProgramChecker};
+    use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LiteralDefaults, TypedSource};
+    use crate::types::{InheritedRules, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -335,6 +306,7 @@ mod tests {
             (defn main () (println (text)))";
 
         const STRUCT_CHANGED_IN_PLACE: &str = "
+            (use kernel field)
             (def add-one! (rust \"std::ops::AddAssign::add_assign({0}, 1)\" (fn ((mut i64)) unit)))
             (defstruct tally :total i64)
             (defn bump-tally! (t) (add-one! (field t total)))
@@ -368,6 +340,25 @@ mod tests {
               (println (yell (->cat (str \"tom\"))))
               (println (:tag (->dog (str \"rex\")))))";
 
+        const SHARED_FIELD_READ: &str = "
+            (defstruct chip :code int)
+            (defstruct badge :code int)
+            (defn code-of (x) (:code x))
+            (defn main () (println (code-of (->chip 1)) (code-of (->badge 2))))";
+
+        const CHAIN_OF_SHARED_FIELD_READS: &str = "
+            (defstruct chip :code int)
+            (defstruct badge :code int)
+            (defstruct collar :mark chip)
+            (defstruct strap :mark chip)
+            (defstruct cat :band collar)
+            (defstruct dog :band collar)
+            (defn code-of (x) (:code (:mark (:band x))))
+            (defn main ()
+              (println
+                (code-of (->cat (->collar (->chip 1))))
+                (code-of (->dog (->collar (->chip 2))))))";
+
         const SHARED_FIELD_BESIDE_A_PIN: &str = "
             (defstruct cat :name string)
             (defstruct dog :name string)
@@ -387,6 +378,7 @@ mod tests {
               (prn (wrap 1)))";
 
         const READ_THAT_AN_IN_PLACE_CHANGE_TURNS_INTO_A_BORROW: &str = "
+            (use kernel field)
             (def add-one! (rust \"std::ops::AddAssign::add_assign({0}, 1)\" (fn ((mut i64)) unit)))
             (defstruct point :across i64)
             (defstruct cat :at point)
@@ -495,7 +487,7 @@ mod tests {
         fn rounds_of_the_unpinned_run(&self) -> usize {
             let (mut runs, first) = self.learned_runs();
             runs.finish(first).expect("the source checks");
-            let unpinned = runs.unpinned_types(DefaultingRule::default());
+            let unpinned = runs.unpinned_types(InheritedRules::default());
             unpinned.expect("the source checks").checking.rounds
         }
 
@@ -547,6 +539,10 @@ mod tests {
             open.program.checking.inferred_expressions
         }
 
+        fn rounds_of_the_open_run(&self) -> usize {
+            self.open_run(&mut self.runs()).program.checking.rounds
+        }
+
         fn rounds_of_the_open_and_pin_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
             let pinned = self.open_run(&mut runs);
@@ -555,8 +551,8 @@ mod tests {
 
         fn inferred_expressions_of_the_open_and_defaulting_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
-            let defaults = LiteralDefaults::of(&open.instantiations, &open.program);
-            let defaulted = runs.defaulting_run(defaults).expect("the source checks");
+            let inherited = InheritedRules::after(&open.instantiations, &open.program);
+            let defaulted = runs.attempt(inherited).expect("the source checks");
             [open, defaulted].map(|run| run.program.checking.inferred_expressions)
         }
     }
@@ -564,7 +560,17 @@ mod tests {
     #[test]
     fn a_run_after_the_open_run_repeats_no_round_for_a_shared_field() {
         let fixture = RunsFixture::new(RunsFixture::SHARED_FIELD_BESIDE_A_PIN);
-        assert_eq!(fixture.rounds_of_the_open_and_pin_runs(), [3, 1]);
+        assert_eq!(fixture.rounds_of_the_open_and_pin_runs(), [2, 1]);
+    }
+
+    #[test]
+    fn a_chain_of_shared_fields_adds_no_round_per_link() {
+        let one_link = RunsFixture::new(RunsFixture::SHARED_FIELD_READ);
+        let chain = RunsFixture::new(RunsFixture::CHAIN_OF_SHARED_FIELD_READS);
+        assert_eq!(
+            chain.rounds_of_the_open_run(),
+            one_link.rounds_of_the_open_run()
+        );
     }
 
     #[test]
@@ -624,11 +630,13 @@ mod tests {
     }
 
     #[test]
-    fn the_rounds_for_a_field_of_two_structs_add_to_the_work_of_the_last_round() {
+    fn the_round_for_a_field_of_two_structs_adds_to_the_work_of_the_last_round() {
         let one_round = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_ONE_STRUCT);
-        let three_rounds = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_TWO_STRUCTS);
-        let last_two_rounds = 2 * one_round.inferred_expressions_of_the_open_run();
-        assert!(three_rounds.inferred_expressions_of_the_open_run() > last_two_rounds);
+        let two_rounds = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_TWO_STRUCTS);
+        assert_eq!(
+            two_rounds.inferred_expressions_of_the_open_run(),
+            2 * one_round.inferred_expressions_of_the_open_run()
+        );
     }
 
     #[test]

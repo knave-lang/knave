@@ -21,6 +21,11 @@
 
 (def check-source (fn (entries) entries))
 
-(export check-definition check-module check-rule
+(def project-rule-names (quote ()))
+
+(def check-project (fn (rule settings folders) folders))
+
+(export check-definition check-module check-project check-rule
         check-source definition-rule-names kept-definition?
-        rule-names source-rule-names test-functions)
+        project-rule-names rule-names source-rule-names
+        test-functions)

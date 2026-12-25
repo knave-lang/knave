@@ -4,7 +4,9 @@ use crate::support::expected_diagnostics::UNREADABLE_ENTRY;
 use crate::support::exporting_project::ExportingProject;
 use crate::support::library_project::LibraryProject;
 use crate::support::programs::UNUSED_BINDING;
-use crate::support::projects::{DOCUMENTED_PROJECT, TASK_PROJECT, TASK_WITH_A_PLACEHOLDER_LINK};
+use crate::support::projects::{
+    DOCUMENTED_PROJECT, PROJECT, TASK_PROJECT, TASK_WITH_A_PLACEHOLDER_LINK,
+};
 use crate::support::sandbox::Sandbox;
 use crate::support::shelf_library::{MISTYPED_SHELF_ENTRY, MISTYPED_SHELF_LIBRARY, SHELF_PROJECT};
 use crate::support::snapshots::assert_snapshot;
@@ -12,6 +14,7 @@ use crate::support::snapshots::assert_snapshot;
 const UNCLOSED_SHELF_LIBRARY: &str = "(export shelve)\n\n(defn shelve (count)\n";
 const UNUSED_BINDING_SHELF_LIBRARY: &str =
     "(export shelve)\n\n(defn shelve (count) (let (unused 1) (* 2 count)))\n";
+const UNBOUND_NAME_AFTER_PRELUDE_MODULE: &str = "(use prelude/text println)\n(use prelude use def fn)\n\n(def main (fn () (println missing)))\n";
 
 #[test]
 fn lint_exits_one_on_a_lint_that_the_task_tree_prints() {
@@ -132,4 +135,21 @@ fn lint_of_a_task_file_reports_a_task_defined_twice() {
         .compiler(&["lint", "tasks/twice.knv"]);
     lint.assert_exit_code(1);
     assert!(lint.stderr().contains("error[L0356]"), "{}", lint.stderr());
+}
+
+#[test]
+fn lint_reports_an_unbound_name_of_a_project_with_only_a_user_prelude_file() {
+    let sandbox = Sandbox::admitted("lint_only_user_prelude")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/prelude/hints.knv", UNBOUND_NAME_AFTER_PRELUDE_MODULE);
+    assert_snapshot!(sandbox.compiler(&["lint"]).transcript());
+}
+
+#[test]
+fn lint_reports_a_user_prelude_file_beside_the_project_entry() {
+    let sandbox = Sandbox::admitted("lint_user_prelude_beside_entry")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/main.knv", UNUSED_BINDING)
+        .with_file("src/prelude/hints.knv", UNBOUND_NAME_AFTER_PRELUDE_MODULE);
+    assert_snapshot!(sandbox.compiler(&["lint"]).transcript());
 }

@@ -106,6 +106,7 @@ mod tests {
     use crate::types::ty::GenericParam;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait same-ends (same-ends (fn ((ref self)) bool)))
         (impl same-ends (vec a) (same-ends (items) (= (at items 0) (at items 1))))
         (defn main () (do))";

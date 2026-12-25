@@ -1,0 +1,62 @@
+(type length (fn ((ref str)) int))
+
+(defn length (text) (len text))
+
+(type blank? (fn ((ref str)) bool))
+
+(defn blank? (text) (empty? text))
+
+(type longer
+  (fn ((ref str) (ref str)) (ref str)))
+
+(defn longer (text other)
+  (if (> (len text) (len other))
+    text other))
+
+(type collect-both
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str) (ref str))
+      b)))
+
+(defn collect-both (measure text other)
+  (let (kept (vec "first"))
+    (push! kept text)
+    (push! kept other)
+    (println (len kept)))
+  (measure text)
+  (measure other))
+
+(type compare-both
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str) (ref str))
+      b)))
+
+(defn compare-both (measure text other)
+  (println (longer text other))
+  (measure text)
+  (measure other))
+
+(type measure-and-check
+  (where (b c)
+    (fn ((fn ((ref str)) b)
+         (fn ((ref str)) c)
+         (ref str)
+         (ref str))
+      (pair b c))))
+
+(defn measure-and-check (measure check text other)
+  (measure other)
+  (pair (measure text) (check text)))
+
+(type from-caller (fn ((ref str)) unit))
+
+(defn from-caller (long)
+  (let (short (str "s"))
+    (println (collect-both length long (as-str short)))
+    (println (compare-both blank? long (as-str short)))
+    (println (second (measure-and-check length blank? long (as-str short)))))
+  (println long))
+
+(defn main ()
+  (let (long (str "long"))
+    (from-caller (as-str long))))

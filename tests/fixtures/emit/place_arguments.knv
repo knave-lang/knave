@@ -1,3 +1,5 @@
+(use kernel field)
+
 (defstruct person
   :name string
   :age i64)

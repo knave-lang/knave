@@ -104,7 +104,7 @@ mod tests {
     use crate::types::traits::derived_trait::DerivedTrait;
     use crate::types::written_derive::WrittenDerive;
 
-    const SOURCE: &str = "(struct point)\n(defn main () (do))";
+    const SOURCE: &str = "(use kernel struct)\n(struct point)\n(defn main () (do))";
 
     struct CatalogFixture {
         declarations: DeclarationsFixture,

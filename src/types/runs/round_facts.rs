@@ -1,19 +1,24 @@
+use std::rc::Rc;
+
 use super::check_work::CheckWork;
 use super::learned_facts::LearnedFacts;
 use crate::types::bounds::ImplBoundSeeds;
 use crate::types::check_round::RoundGrowth;
+use crate::types::field_copies::CopyPlan;
 
 #[derive(Default)]
 pub(in crate::types) struct RoundFacts {
     learned: LearnedFacts,
     seeds: ImplBoundSeeds,
     checking: CheckWork,
+    copies: Rc<CopyPlan>,
 }
 
 impl RoundFacts {
-    pub(in crate::types) fn starting_from(learned: LearnedFacts) -> Self {
+    pub(in crate::types) fn starting_from(learned: LearnedFacts, copies: Rc<CopyPlan>) -> Self {
         Self {
             learned,
+            copies,
             ..Self::default()
         }
     }
@@ -28,6 +33,10 @@ impl RoundFacts {
 
     pub(in crate::types) fn seeds(&self) -> &ImplBoundSeeds {
         &self.seeds
+    }
+
+    pub(in crate::types) fn copies(&self) -> &Rc<CopyPlan> {
+        &self.copies
     }
 
     pub(in crate::types) fn checking(&self) -> CheckWork {
@@ -45,8 +54,8 @@ impl RoundFacts {
                 self.seeds = seeds;
             }
             RoundGrowth::VectorBases(found) => self.learned.add_vector_bases(found),
-            RoundGrowth::SharedFields(fields) => self.learned.add_shared_fields(fields),
             RoundGrowth::SettledReads(reads) => self.learned.settle_reads(reads),
+            RoundGrowth::Copies(plan) => self.copies = plan,
         }
     }
 }

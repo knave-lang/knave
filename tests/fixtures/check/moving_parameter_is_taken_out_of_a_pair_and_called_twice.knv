@@ -1,0 +1,11 @@
+(defn call-twice (question)
+  (let (held (pair (fn () (question)) 1)
+        action (first held))
+    (println (action))
+    (action)))
+
+(defn eat (v) (let (w v) (len w)))
+
+(defn main ()
+  (local v (vec 1))
+  (println (call-twice (fn () (eat v)))))

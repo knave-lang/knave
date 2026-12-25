@@ -1,0 +1,9 @@
+(defn pick-text ((s (ref str)) (make (fn () (ref str))))
+  (if (empty? s) s (make)))
+
+(defn main ()
+  (local name (str "own"))
+  (local text-of
+    (fn ((s (ref str)))
+      (pick-text s (fn () (as-str name)))))
+  (println (text-of "a")))

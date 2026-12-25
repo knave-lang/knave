@@ -1,4 +1,5 @@
 use super::problems::LintProblems;
+use super::rule_budget::RuleBudget;
 use super::rule_host::RuleHost;
 use super::rule_names::RuleNames;
 use super::rule_run::RuleRun;
@@ -42,9 +43,10 @@ impl<'c, 'h> TargetChecker<'c, 'h> {
     fn skipped_rules(&mut self, target: &RuleTarget) -> Result<Vec<String>, Diagnostic> {
         let mut runs = target.runs_alone(&self.rules);
         if let Some(shared) = target.shared_run(&self.rules)
-            && !self
-                .host
-                .finishes_or_reports_nothing(shared.call(), self.step_limit)?
+            && !Self::finished(
+                self.host
+                    .check_or_report_nothing(shared.call(), self.step_limit),
+            )?
         {
             runs.extend(shared.runs_alone());
         }
@@ -54,10 +56,17 @@ impl<'c, 'h> TargetChecker<'c, 'h> {
     fn unfinished_rules(&mut self, runs: Vec<RuleRun>) -> Result<Vec<String>, Diagnostic> {
         let mut unfinished = Vec::new();
         for run in runs {
-            if !self.host.finishes(run.call, self.step_limit)? {
+            if !Self::finished(self.host.check(run.call, self.step_limit))? {
                 unfinished.push(run.rule.to_string());
             }
         }
         Ok(unfinished)
+    }
+
+    fn finished(checked: Result<(), Diagnostic>) -> Result<bool, Diagnostic> {
+        match checked {
+            Err(failure) if RuleBudget::is_passed_by(&failure) => Ok(false),
+            checked => checked.map(|()| true),
+        }
     }
 }

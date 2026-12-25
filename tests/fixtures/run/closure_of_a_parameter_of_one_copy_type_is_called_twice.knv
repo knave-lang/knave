@@ -1,0 +1,6 @@
+(defn twice (n)
+  (let (number (fn () n))
+    (println (number))
+    (println (number))))
+
+(defn main () (twice 4))

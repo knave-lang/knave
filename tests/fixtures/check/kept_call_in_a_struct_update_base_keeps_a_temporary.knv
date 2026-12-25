@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct (holder f) (count int) (size f))
 
 (defn sizer (items) (fn () (len items)))

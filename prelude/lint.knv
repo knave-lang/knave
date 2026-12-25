@@ -1261,10 +1261,12 @@
 
 (def unused-import
   (fn (entries notes)
-    (if (empty? (noted notes doctests-key))
-      (warn-unused-imports entries
-                           (link-names (docstring-texts notes)))
-      (do))))
+    (if (empty? entries)
+      (do)
+      (if (empty? (noted notes doctests-key))
+        (warn-unused-imports entries
+                             (link-names (docstring-texts notes)))
+        (do)))))
 
 (def warn-unused-imports
   (fn (entries linked)

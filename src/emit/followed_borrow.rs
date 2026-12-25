@@ -188,6 +188,7 @@ mod tests {
                 "(do (local v (vec)) (local g (peek (make-file))) (push! v g) (len v))",
                 "((fn (h) (size h)) (peek (make-file)))",
                 "(let-match ((pair h _) (pair (peek (make-file)) 1)) (size h))",
+                "(match (pair (peek (make-file)) 1) ((pair h _) (size h)))",
             ],
             Place::Ended,
         );
@@ -210,6 +211,7 @@ mod tests {
                 "(do (local g (if flag (peek (make-file)) (peek (ref other)))) (some g))",
                 "(do (local g (peek (make-file))) (push! kept g) 1)",
                 "(let-match ((pair h _) (pair (peek (make-file)) 1)) h)",
+                "(match (pair (peek (make-file)) 1) ((pair h _) h))",
                 "(let-match ((pair v _) (pair (vec) 1)) (local g (peek (make-file))) (push! v g) v)",
                 "(bound (peek (make-file)))",
                 "(store (peek (make-file)))",

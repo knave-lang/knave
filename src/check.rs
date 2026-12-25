@@ -62,6 +62,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
 struct RunMemory {
     without_pins: LearnedFacts,
     latest: LearnedFacts,
+    copies: InheritedRules,
 }
 
 struct CheckedProgram {
@@ -152,6 +153,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn learn_from(&mut self, first: &CheckedProgram) {
         self.learned.without_pins = first.learned.clone();
+        self.learned.copies = InheritedRules::of_copies_in(&first.program);
         self.blocked = ChangedCopies::of(&first.program);
         self.inferred_copies = first.ownership.inferred_copies.clone();
         self.pinning.extend(Pinning::of(&first.instantiations));
@@ -201,7 +203,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_and_owned(inherited) {
+        match self.typed_with_known_copies_on_refusal(inherited) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
@@ -219,6 +221,17 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
         }
+    }
+
+    fn typed_with_known_copies_on_refusal(
+        &self,
+        inherited: InheritedRules,
+    ) -> Result<CheckedProgram, Diagnostics> {
+        let copying = inherited.joined_by_copies_of(&self.learned.copies);
+        (self.typed_and_owned(inherited)).or_else(|refused| match copying {
+            Some(copying) => self.typed_and_owned(copying).map_err(|_| refused),
+            None => Err(refused),
+        })
     }
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {

@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result.knv
+---
+Nissan
+Nissan
+Ariya
+Ariya
+Leaf
+Leaf
+Micra
+Micra
+even
+odd
+25
+25
+March
+Trek
+Sunny
+special
+Note
+unknown
+second
+first
+label
+kept
+1980
+Patrol
+held
+4
+root
+1
+given
+false

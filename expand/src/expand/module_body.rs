@@ -69,11 +69,10 @@ impl Expander<'_> {
     const EMPTY_REQUIRES_HELP: &'static str =
         "name each trait that Rust requires, as in `(requires partial-eq)`, or remove the clause";
 
-    pub(super) fn expand_module_body(&mut self, module: ModuleId, forms: Vec<Form>) {
+    pub(super) fn expand_module_body(&mut self, mut core: CoreModule, forms: Vec<Form>) {
+        let module = core.id;
         let outer_module = self.current_module.replace(module);
         let (pending, budgets) = self.register_definitions(module, forms);
-        let path = self.modules.get(module).path();
-        let mut core = self.text_modules.empty_module(module, path);
         let (impls, rest) = pending.partition(|item| matches!(item, PendingItem::Impl(..)));
         let (exports, rest) = rest.partition(|item| matches!(item, PendingItem::Export(..)));
         self.lower_pending_group(module, rest, &budgets, &mut core);
@@ -745,25 +744,19 @@ impl Expander<'_> {
                 self.tables.bindings.get(binding).name(),
                 template_form,
             )?;
-            Self::check_enum_rust_template(
-                items.get(1).expect("the enum has a head"),
-                clause,
-                variants,
-                &rust,
-                binders.len(),
-            )?;
+            Self::check_enum_rust_template(shape, clause, variants, &rust, binders.len())?;
         }
         Ok(Some(rust))
     }
 
     fn check_enum_rust_template(
-        enum_head: &Form,
+        shape: &Shape,
         clause: &Form,
         variants: &[VariantDeclaration],
         rust: &crate::core::EnumRust,
         parameters: usize,
     ) -> Result<(), Diagnostic> {
-        let example = Self::enum_rust_template_example(enum_head, variants, rust);
+        let example = Self::enum_rust_template_example(shape, variants, rust);
         let [variant] = variants else {
             return Err(ExpandProblems::enum_rust_template(
                 clause.span(),
@@ -792,10 +785,11 @@ impl Expander<'_> {
     }
 
     fn enum_rust_template_example(
-        enum_head: &Form,
+        shape: &Shape,
         variants: &[VariantDeclaration],
         rust: &crate::core::EnumRust,
     ) -> String {
+        let enum_head = shape.items().get(1).expect("the enum has a head");
         let variant = variants
             .first()
             .map_or("case", |variant| variant.name.as_ref());
@@ -803,7 +797,8 @@ impl Expander<'_> {
         let parts = parameters.join(" ");
         let variant = format!("({variant} {parts})");
         format!(
-            "(enum {enum_head} (rust {:?}) {variant})",
+            "({} {enum_head} (rust {:?}) {variant})",
+            shape.example_head(),
             rust.path.as_ref()
         )
     }

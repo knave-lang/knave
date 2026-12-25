@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_failed_vec_result.knv
+---
+error[L0401]: mismatched types
+ --> check/field_copies_failed_vec_result.knv:7:28
+  |
+7 | (defn pair (x) (vec (:v x) 1))
+  |                            ^ expected `str`, found an integer
+  |
+  = note: `pair` is called with `user`, whose `:v` reads as `str`
+  = note: run `knave doc L0401` for an explanation

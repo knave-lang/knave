@@ -7,6 +7,7 @@ use super::shared_call::SharedCall;
 use super::shared_group::SharedGroup;
 use super::shared_member_passing::SharedMemberPassing;
 use super::shared_variable_group::SharedVariableGroup;
+use super::view_argument_borrows::ViewArgumentBorrows;
 use crate::core::{
     BindingId, ClosureKind, PrimitiveType, ReferenceKind, RustTemplate, TextOrigin, TypeExpr,
     TypeExprKind,
@@ -27,6 +28,7 @@ use crate::types::reference_depth::ReferenceDepth;
 use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::string_views::StringViews;
 use crate::types::templates::TemplateBorrows;
+use crate::types::try_conversion::TryConversion;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::{LiteralKind, Unifier};
@@ -71,6 +73,12 @@ impl PassingFixture {
         ArgumentPassing::new(tables, unifier, deferred)
     }
 
+    pub(in crate::types) fn view_argument_borrows(&mut self) -> ViewArgumentBorrows<'_> {
+        let (tables, unifier, _) = self.split();
+        let types = tables.declarations.types();
+        ViewArgumentBorrows::new(types, &tables.collected.body_held_types, unifier)
+    }
+
     pub(in crate::types) fn variant_candidates(&mut self) -> VariantCandidates<'_> {
         let (tables, unifier, _) = self.split();
         VariantCandidates::new(tables, unifier)
@@ -82,6 +90,11 @@ impl PassingFixture {
     ) -> PatternTyping<'f> {
         let (tables, unifier, _) = self.split();
         PatternTyping::new(tables, unifier, locals)
+    }
+
+    pub(in crate::types) fn try_conversion(&mut self) -> TryConversion<'_> {
+        let (tables, unifier, deferred) = self.split();
+        TryConversion::new(tables, unifier, deferred)
     }
 
     pub(in crate::types) fn binding(&self, name: &str) -> BindingId {

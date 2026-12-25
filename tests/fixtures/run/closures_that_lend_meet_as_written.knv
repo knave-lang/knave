@@ -1,0 +1,21 @@
+(def same-text
+  (rust "{0}" (fn ((ref str)) (ref str))))
+
+(defn main ()
+  (local plain (fn ((s (ref str))) s))
+  (local noted
+    (fn ((s (ref str)))
+      (local xs (vec s))
+      (local ys (vec s))
+      (push! (if (empty? s) (mut xs) (mut ys))
+             s)
+      (println (len ys))
+      s))
+  (local through-a-template
+    (fn ((s (ref str))) (same-text s)))
+  (local pick
+    (if (> (len "abc") 2) plain noted))
+  (println (pick "x"))
+  (local pick-again
+    (if (> (len "abc") 2) plain through-a-template))
+  (println (pick-again "y")))

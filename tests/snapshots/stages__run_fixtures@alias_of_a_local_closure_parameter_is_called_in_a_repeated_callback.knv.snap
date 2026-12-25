@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/alias_of_a_local_closure_parameter_is_called_in_a_repeated_callback.knv
+---
+2

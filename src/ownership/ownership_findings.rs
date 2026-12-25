@@ -1,0 +1,60 @@
+use super::part_move_reports::PartMoveReports;
+use super::refused_ownership::RefusedOwnership;
+use super::verdict::OwnershipVerdict;
+use crate::diagnostic::Diagnostics;
+use crate::types::{InferredCopies, TypedProgram};
+
+pub(super) struct OwnershipFindings {
+    inferred_copies: InferredCopies,
+    refusals: Diagnostics,
+    postponed: Diagnostics,
+    part_moves: PartMoveReports,
+    warnings: Diagnostics,
+}
+
+impl OwnershipFindings {
+    pub(super) fn new(
+        refusals: Diagnostics,
+        inferred_copies: InferredCopies,
+        part_moves: PartMoveReports,
+    ) -> Self {
+        Self {
+            inferred_copies,
+            refusals,
+            postponed: Diagnostics::default(),
+            part_moves,
+            warnings: Diagnostics::default(),
+        }
+    }
+
+    pub(super) fn with_postponed(self, postponed: Diagnostics) -> Self {
+        Self { postponed, ..self }
+    }
+
+    pub(super) fn with_warnings(self, warnings: Diagnostics) -> Self {
+        Self { warnings, ..self }
+    }
+
+    pub(super) fn enforced(
+        mut self,
+        program: &mut TypedProgram,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+        if self.refusals.has_errors() {
+            self.refusals.extend(self.postponed);
+            self.refusals.extend(self.part_moves.into_decided());
+            self.refusals.extend(self.warnings);
+            return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
+        }
+        program.warnings.extend(self.warnings);
+        Ok(OwnershipVerdict {
+            inferred_copies: self.inferred_copies,
+            postponed: self.postponed,
+            part_moves: self.part_moves,
+        })
+    }
+
+    pub(super) fn waived(self, program: &mut TypedProgram) -> InferredCopies {
+        program.warnings.extend(self.warnings);
+        self.inferred_copies
+    }
+}

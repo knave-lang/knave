@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_passes_a_block_of_its_capture_to_a_local_closure.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_passes_a_block_of_its_capture_to_a_local_closure.knv:10:27
+   |
+ 8 |     (both (fn ()
+   |  _________-
+ 9 | |           (let (v (fn (q) (q)))
+10 | |             (+ (f) (v (do f)))))))
+   | |___________________________^____- this closure is passed here
+   |                             |
+   |                             `f` moves here
+   |
+   = help: clone `f`, or borrow it with `(ref f)`
+   = note: run `knave doc L0509` for an explanation

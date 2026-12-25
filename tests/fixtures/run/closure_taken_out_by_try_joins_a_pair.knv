@@ -1,0 +1,7 @@
+(defn count (items)
+  (local kept (some (fn () (len items))))
+  (local both (pair (try kept) 2))
+  (some (+ ((first both)) (second both))))
+
+(defn main ()
+  (println (unwrap (count (vec 1 2 3)))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_passed_through_a_function_that_calls_and_ignores_it.knv
+---
+3
+4
+5

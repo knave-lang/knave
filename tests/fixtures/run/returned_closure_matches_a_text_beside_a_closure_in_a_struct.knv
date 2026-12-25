@@ -1,0 +1,13 @@
+(defstruct (holder t)
+  :held t
+  :name string)
+
+(defn make ()
+  (local held
+    (->holder (fn () 3) (str "abc")))
+  (fn ()
+    (match held ((holder :name name) name))))
+
+(defn main ()
+  (local take (make))
+  (println (take)))

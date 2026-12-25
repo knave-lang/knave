@@ -1,0 +1,15 @@
+(deftype delay (rust "std::time::Duration"))
+
+(def pause
+  (rust "std::time::Duration::from_secs(3)" (fn () delay)))
+
+(def seconds
+  (rust "({&0}.as_secs() as i64)" (fn (delay) int)))
+
+(defn main ()
+  (local wait (some (pause)))
+  (match (some (fn () wait))
+    ((some g)
+     (println (+ (seconds (unwrap (g)))
+                 (seconds (unwrap (g))))))
+    (none (println 0))))

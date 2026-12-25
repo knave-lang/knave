@@ -1,0 +1,26 @@
+(use kernel enum new)
+
+(enum (duo a b) (both a b) neither)
+
+(defstruct (crate-of a b)
+  :left a
+  :right b)
+
+(defn paired (a b) (pair a b))
+
+(defn joined (a b) (duo/both a b))
+
+(defn packed (a b)
+  (new crate-of (right b) (left a)))
+
+(defn main ()
+  (local p (str "p"))
+  (local j (str "j"))
+  (local k (str "k"))
+  (match (paired (fn () (str "q")) (fn () p))
+    ((pair f g) (println (f)) (println (f)) (println (g))))
+  (match (joined (fn () j) (fn () (str "q")))
+    ((duo/both f g) (println (f)) (println (g)) (println (g)))
+    (duo/neither (println 0)))
+  (match (packed (fn () (str "q")) (fn () k))
+    ((crate-of f g) (println (f)) (println (f)) (println (g)))))

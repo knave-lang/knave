@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_called_in_one_branch_is_matched_out_and_called_twice.knv
+---
+9
+8

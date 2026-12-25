@@ -1,0 +1,9 @@
+(defn spin (count action)
+  (if (= count 0)
+    action
+    (recur (- count 1) action)))
+
+(defn main ()
+  (local name (str "pear"))
+  (local kept (spin 3 (fn () name)))
+  (println (kept)))

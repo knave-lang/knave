@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_stored_in_update.knv
+---
+ana
+k
+7
+2

@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftrait ranked (rank (fn (self) i64)))
 
 (struct ledger

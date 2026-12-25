@@ -1,0 +1,11 @@
+(defn ignore (f) 1)
+
+(defn one () 1)
+
+(defn work (f)
+  (let (v1 (fn ()
+             (let (v2 (fn () (let (v3 (fn (q) (f))) (v3 f))))
+               (+ (v2) (v2)))))
+    (ignore (fn () (v1)))))
+
+(defn main () (println (work one)))

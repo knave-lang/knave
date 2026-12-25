@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_recursive_error.knv
+---
+error[L0404]: `int` does not implement `sequence`
+  --> check/field_copies_recursive_error.knv:14:5
+   |
+14 |     (first-title x (- turns 1))))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ this needs `sequence`
+   |
+   = note: `sequence` is implemented for: str, (own str), (where ((item sequence)) (ref item)), (where (item) (vec item)), (where (item) (slice item)), (where (key value) (sorted-map key value)), (where (key value) (hash-map key value))
+   = note: `second-title` is called with `book`
+   = note: run `knave doc L0404` for an explanation

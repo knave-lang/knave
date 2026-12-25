@@ -2,7 +2,9 @@ use std::marker::PhantomData;
 
 use super::accepted_programs::AcceptedPrograms;
 use super::growth_subjects::GrowthSubjects;
+use crate::bench::baseline_role::BaselineRole;
 use crate::bench::growth_change::GrowthChange;
+use crate::bench::growth_finding::GrowthFinding;
 use crate::bench::missing_subject::MissingSubject;
 use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
@@ -35,16 +37,14 @@ impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
         S::unchecked_reason(self.baseline)
     }
 
-    pub fn notes(&self) -> Vec<String> {
-        let missing = self
-            .missing()
-            .into_iter()
-            .map(|missing| self.accepted.note(&missing));
-        let rises = self
-            .rises()
-            .into_iter()
-            .map(|rise| self.accepted.note(&rise));
-        missing.chain(rises).collect()
+    pub fn notes(&self, role: BaselineRole) -> Vec<String> {
+        self.findings()
+            .iter()
+            .map(|finding| match role {
+                BaselineRole::Gated => self.accepted.note(finding.as_ref()),
+                BaselineRole::Informational => finding.describe(),
+            })
+            .collect()
     }
 
     pub fn rises(&self) -> Vec<GrowthChange<'a>> {
@@ -60,6 +60,16 @@ impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
         self.baseline_programs()
             .flat_map(|(baseline, candidate)| S::missing_of(baseline, candidate))
             .collect()
+    }
+
+    fn findings(&self) -> Vec<Box<dyn GrowthFinding + 'a>> {
+        let missing = self.missing().into_iter().map(Self::boxed);
+        let rises = self.rises().into_iter().map(Self::boxed);
+        missing.chain(rises).collect()
+    }
+
+    fn boxed(finding: impl GrowthFinding + 'a) -> Box<dyn GrowthFinding + 'a> {
+        Box::new(finding)
     }
 
     fn baseline_programs(

@@ -188,17 +188,17 @@ mod tests {
 
     #[test]
     fn a_trait_names_its_method_types() {
-        let named =
-            NamedTypesFixture::named_by("(trait placed (place (fn ((ref self)) point)))", |kind| {
-                matches!(kind, ItemKind::Trait(..))
-            });
+        let named = NamedTypesFixture::named_by(
+            "(use kernel trait)\n(trait placed (place (fn ((ref self)) point)))",
+            |kind| matches!(kind, ItemKind::Trait(..)),
+        );
         assert!(named.contains(&"point".to_string()), "{named:?}");
     }
 
     #[test]
     fn a_trait_names_its_supertraits() {
         let named = NamedTypesFixture::named_by(
-            "(trait (ranked (ord))\n  (rank (fn ((ref self)) i64)))",
+            "(use kernel trait)\n(trait (ranked (ord))\n  (rank (fn ((ref self)) i64)))",
             |kind| matches!(kind, ItemKind::Trait(..)),
         );
         assert!(named.contains(&"ord".to_string()), "{named:?}");
@@ -207,7 +207,7 @@ mod tests {
     #[test]
     fn an_impl_names_its_trait_and_implementor() {
         let named = NamedTypesFixture::named_by(
-            "(trait sized (size (fn ((ref self)) i64)))\n(impl sized point (size (p) 1))",
+            "(use kernel trait)\n(trait sized (size (fn ((ref self)) i64)))\n(impl sized point (size (p) 1))",
             |kind| matches!(kind, ItemKind::Impl(..)),
         );
         assert!(named.contains(&"sized".to_string()), "{named:?}");
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn a_rust_type_names_its_clause_targets() {
         let named = NamedTypesFixture::named_by(
-            "(rust-type (wrapped item) \"Vec<{0}>\" (ord \"Vec<{0}>\"))",
+            "(use kernel rust-type)\n(rust-type (wrapped item) \"Vec<{0}>\" (ord \"Vec<{0}>\"))",
             |kind| matches!(kind, ItemKind::RustType(..)),
         );
         assert!(named.contains(&"ord".to_string()), "{named:?}");
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn a_rust_trait_names_its_required_traits_and_implementors() {
         let named = NamedTypesFixture::named_by_rust_trait(
-            "(rust-trait ranked \"Ord\" (requires ord) point)",
+            "(use kernel rust-trait)\n(rust-trait ranked \"Ord\" (requires ord) point)",
             "ranked",
         );
         assert!(named.contains(&"ord".to_string()), "{named:?}");

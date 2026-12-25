@@ -1,3 +1,5 @@
+(use kernel field new)
+
 (defn branches (flag) (if flag 1 "one"))
 
 (defn test-not-bool () (if 1 2 3))

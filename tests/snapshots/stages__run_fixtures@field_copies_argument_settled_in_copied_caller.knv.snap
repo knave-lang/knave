@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_argument_settled_in_copied_caller.knv
+---
+21
+23
+47

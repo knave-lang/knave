@@ -1,13 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/missing_trait_method.knv
 ---
 error[L0239]: `circle` is missing `scale!` from `shape`
- --> check/missing_trait_method.knv:8:13
-  |
-8 | (impl shape circle
-  |             ^^^^^^ this implementation is missing `scale!`
-  |
-  = help: add the `scale!` method
-  = note: run `knave doc L0239` for an explanation
+  --> check/missing_trait_method.knv:10:13
+   |
+10 | (impl shape circle
+   |             ^^^^^^ this implementation is missing `scale!`
+   |
+   = help: add the `scale!` method
+   = note: run `knave doc L0239` for an explanation

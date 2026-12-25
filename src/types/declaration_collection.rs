@@ -3,17 +3,16 @@ use rustc_hash::FxHashMap;
 use super::associated::AssociatedValueCheck;
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
+    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
+    TraitRequirements,
 };
 use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
-use super::forms::Bindings;
 use super::graph::DefinitionGraph;
 use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
-use super::round_facts::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
@@ -27,12 +26,12 @@ pub(super) struct DeclarationCollection<'c, C> {
 
 impl<'c, C> DeclarationCollection<'c, C>
 where
-    C: Bindings
-        + CollectedRecords
+    C: CollectedRecords
         + CollectionReports
         + DeclarationEntries
         + DeclarationLowerings
         + DeclarationPasses
+        + DeclaredNames
         + ImplementationJudgments
         + ProjectionRecords
         + TraitRequirements,
@@ -41,27 +40,21 @@ where
         Self { context }
     }
 
-    pub(super) fn collect(
-        &mut self,
-        modules: &[CoreModule],
-        graph: &DefinitionGraph,
-        facts: &RoundFacts,
-    ) {
+    pub(super) fn collect(&mut self, modules: &[CoreModule], graph: &DefinitionGraph) {
         self.context.record_type_arities(modules);
         self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
-        self.context.record_maps(graph.reach().maps());
+        self.context.record_maps(graph.reach().maps().clone());
         AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();
         self.collect_trait_impls(modules);
         StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
-        self.context
-            .enter_field_traits(graph.reach().field_bounds(), facts.shared_fields());
+        self.context.enter_field_traits();
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();
@@ -116,8 +109,8 @@ where
                 .lower_type_bound(&required.bound, &FxHashMap::default())?;
             if self.leads_back(&bound, declaration.binding) {
                 let cycle = TypeProblems::requirement_cycle(
-                    &self.context.binding_name(declaration.binding),
-                    &self.context.binding_name(bound.binding),
+                    &self.context.declared_name(declaration.binding),
+                    &self.context.declared_name(bound.binding),
                     required.span,
                 );
                 self.context.report(cycle);

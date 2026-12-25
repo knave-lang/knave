@@ -9,7 +9,7 @@ impl UndefinedRead {
     pub(super) fn message(&self, sources: &SourceMap) -> String {
         format!(
             "{}: a lint rule reads `{}`, which has no definition",
-            sources.location(self.span),
+            sources.locations().named(self.span),
             self.name
         )
     }

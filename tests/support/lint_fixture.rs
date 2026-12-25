@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use knave::cli::{EmbeddedPrelude, ModuleAlone, TrialStages};
-use knave::core::ModulePath;
+use knave::core::{BindingId, ModulePath};
 use knave::diagnostic::{DiagnosticCode, DiagnosticRenderer, Diagnostics};
 use knave::expand::{Expander, Program};
 use knave::language::Language;
@@ -85,9 +85,9 @@ impl LintFixture {
             .project()
             .expect("the fixture project file is a project")
             .lints
-            .levels()
+            .settings()
             .find(|(written, _)| *written == code)
-            .map(|(_, level)| level)
+            .map(|(_, setting)| setting.level)
     }
 
     fn lint_warnings(&self, program: &Program) -> Diagnostics {
@@ -138,6 +138,10 @@ impl FixtureRuns<'_> {
 impl ProgramRun for FixtureRuns<'_> {
     fn check(&mut self, program: &Program) -> Result<TypedProgram, Diagnostics> {
         TrialStages::check(program)
+    }
+
+    fn failing_alone(&self, program: &Program, functions: &[BindingId]) -> Vec<BindingId> {
+        TrialStages::failing_alone(program, functions)
     }
 
     fn emit(&self, typed: &TypedProgram) -> Option<String> {

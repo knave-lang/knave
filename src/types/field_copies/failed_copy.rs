@@ -52,7 +52,12 @@ impl FailedCopy {
 
 impl CalledWith {
     pub(super) fn new(structs: Vec<String>, read: Option<(Rc<str>, String)>) -> Self {
-        Self { structs, read }
+        let mut called = Self {
+            structs: Vec::new(),
+            read,
+        };
+        called.add(structs);
+        called
     }
 
     pub(super) fn structs(&self) -> &[String] {
@@ -69,5 +74,17 @@ impl CalledWith {
                 self.structs.push(name);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CalledWith;
+
+    #[test]
+    fn a_struct_that_two_parameters_receive_is_named_once_in_order_of_first_use() {
+        let owners = ["film", "badge", "film"].map(String::from);
+        let called_with = CalledWith::new(owners.to_vec(), None);
+        assert_eq!(called_with.structs(), ["film", "badge"]);
     }
 }

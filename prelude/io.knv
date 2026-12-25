@@ -1,4 +1,5 @@
 (use prelude/macros document module template)
+(use prelude/foreign foreign-names)
 (use prelude/definers deftrait deftype)
 (use prelude/types iterator option result vec)
 
@@ -223,6 +224,10 @@
   (read-line)
   => (ok (some \"first\"))
   ```")
+
+(foreign-names read-line
+  :help "`read-line` takes no buffer and returns the line as `(result (option string) io-error)`"
+  :rust (read-line))
 
 (document (command-line-args)
   "Returns the program's arguments, after its name, as a `(vec string)`.

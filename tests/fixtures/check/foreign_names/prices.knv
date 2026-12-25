@@ -1,0 +1,17 @@
+(use prelude/foreign foreign-names)
+
+(export highest total)
+
+(defn total (prices) (reduce prices 0 +))
+
+(foreign-names total "add up prices" :python (fsum))
+
+(defn highest (prices) (reduce prices 0 max))
+
+(foreign-names highest
+  "find the highest price"
+  :python (nlargest))
+
+(defn hidden (prices) (total prices))
+
+(foreign-names hidden "hide a price" :python (veil))

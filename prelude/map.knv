@@ -1,6 +1,7 @@
 (use code concat empty? fail len list number-add number-lt
           prepend rest string symbol? value-eq)
 
+(use prelude/foreign foreign-names)
 (use prelude/macros defmacro defrule document module)
 (use prelude/definers deftrait)
 (use prelude/syntax let)
@@ -176,6 +177,10 @@
 
   (-> (sorted-map \"pear\" 3 \"fig\" 1) vals (reduce 0 +))
   => 4")
+
+(foreign-names vals
+  "read the values of a map"
+  :rust (values))
 
 (document (into-sorted-map pairs)
   "Builds a [sorted-map] from a vector of pairs.

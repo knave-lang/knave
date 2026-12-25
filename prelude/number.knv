@@ -1,4 +1,5 @@
 (use prelude/macros defrule-with-value document module)
+(use prelude/foreign foreign-names)
 (use prelude/definers deftrait)
 (use prelude/pair pair)
 (use prelude/logic and)
@@ -400,6 +401,11 @@
   (rem -7 3)
   => -1")
 
+(foreign-names rem
+  :help "write `(rem a b)`, whose result takes the sign of the first number, as in Rust and unlike in Python"
+  :rust (%)
+  :python (%))
+
 (document (neg a)
   "Returns a signed number with its sign flipped.
 
@@ -538,6 +544,8 @@
   (= 1 1 2)
   => false")
 
+(foreign-names = :rust (==) :javascript (===))
+
 (document (not= a b)
   "Returns whether its two arguments differ.
 
@@ -548,6 +556,8 @@
 
   (not= \"a\" \"a\")
   => false")
+
+(foreign-names not= :rust (!=) :javascript (!==))
 
 (document (inc number)
   "Returns a number plus one.

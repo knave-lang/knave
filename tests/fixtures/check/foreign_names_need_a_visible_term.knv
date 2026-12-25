@@ -1,0 +1,8 @@
+(use foreign_names/prices total)
+
+(defn shadowed (vec) (vector vec))
+
+(defn main ()
+  (println (fsum (vec 1)))
+  (println (nlargest (vec 1)))
+  (println (veil (vec 1))))

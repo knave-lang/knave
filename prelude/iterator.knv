@@ -1,4 +1,5 @@
 (use prelude/types iterator option)
+(use prelude/foreign foreign-names)
 (use prelude/pair pair)
 (use prelude/number + integer number ord partial-ord)
 (use prelude/syntax defn)
@@ -252,6 +253,10 @@
   (reduce (vec 1 2 3) 10 +)
   => 16")
 
+(foreign-names reduce
+  "combine the items into one value"
+  :rust (fold))
+
 (document (for-each items function)
   "Calls a function on each item, in order.
 
@@ -263,6 +268,13 @@
         (for-each (fn (x) (set! total (+ total x)))))
     (= total 6))
   => true")
+
+(foreign-names for-each
+  :help "`for-each` calls a function on each item, as in `(for-each (range 0 3) (fn (i) ...))`"
+  :rust (for)
+  :python (for)
+  :javascript (for)
+  :clojure (doseq dotimes))
 
 (document (enumerate items)
   "Returns an iterator that pairs each item's index with the item.
@@ -354,6 +366,15 @@
   (-> (range 0 0) (any? (fn (x) (> x 1))))
   => false")
 
+(foreign-names any?
+  "test whether any item passes"
+  :rust (any))
+
+(foreign-names any?
+  :help "write `(any? items test)`, with the items first"
+  :javascript (some)
+  :clojure (some))
+
 (document (every? items test)
   "Returns whether every item passes a test.
 
@@ -367,6 +388,11 @@
   (-> (range 0 0)
       (every? (fn (x) (> x 1))))
   => true")
+
+(foreign-names every?
+  "test whether every item passes"
+  :rust (all)
+  :javascript (every))
 
 (document (find items test)
   "Returns the first item that passes a test as an [option].

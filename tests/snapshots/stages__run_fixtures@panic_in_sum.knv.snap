@@ -4,6 +4,6 @@ expression: report
 input_file: tests/fixtures/run/panic_in_sum.knv
 ---
 stderr:
-thread 'main' panicked at prelude/iterator.knv:97:20:
+thread 'main' panicked at prelude/iterator.knv:98:20:
 attempt to add with overflow
 exit code: 101

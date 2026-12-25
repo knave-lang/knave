@@ -1,4 +1,5 @@
 (use prelude/macros defmacro document module)
+(use prelude/foreign foreign-names)
 (use prelude/internal/definition-forms whole-pairs?)
 (use prelude/syntax let)
 (use prelude/internal/assoc-arguments unpaired-key-error)
@@ -51,6 +52,10 @@
     (if (whole-pairs? arguments)
       (collection-updates value arguments)
       (unpaired-key-error value arguments))))
+
+(foreign-names assoc
+  :help "`(assoc map key value)` returns the new map, so bind it"
+  :rust (insert))
 
 (defmacro update (value key more ...)
   (if (keyword? key)

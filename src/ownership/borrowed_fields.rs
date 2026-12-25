@@ -30,6 +30,18 @@ impl<'a> BorrowedFields<'a> {
         )
     }
 
+    pub(super) fn owner_lent_by<'e>(&self, read: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
+                if self.lends_its_read(read, owner, label) =>
+            {
+                self.owner_lent_by(owner)
+                    .or_else(|| (!owner.ty.is_reference()).then_some(owner))
+            }
+            _ => None,
+        }
+    }
+
     fn lends_its_read(&self, read: &TypedExpr, owner: &TypedExpr, label: &FieldLabel) -> bool {
         matches!(read.ty, Type::Ref(..)) && !self.stores_a_shared_reference(owner, label)
     }

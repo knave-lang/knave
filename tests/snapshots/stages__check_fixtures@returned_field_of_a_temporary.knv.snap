@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_field_of_a_temporary.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_field_of_a_temporary.knv:9:3
+  |
+9 |   (:item (->tin (str "fig"))))
+  |   ^^^^^^^-------------------^
+  |   |      |
+  |   |      this temporary value is dropped when the function returns
+  |   this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_field_of_a_temporary.knv:12:3
+   |
+12 |   (:item (:tin (->jar (->tin (str "fig")) "jam"))))
+   |   ^^^^^^^^^^^^^---------------------------------^^
+   |   |            |
+   |   |            this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_field_of_a_temporary.knv:14:22
+   |
+14 | (defn make-number () (:item (->tin 4)))
+   |                      ^^^^^^^---------^
+   |                      |      |
+   |                      |      this temporary value is dropped when the function returns
+   |                      this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_field_of_a_temporary.knv:18:11
+   |
+18 |     (some (:item (->tin (str "fig"))))
+   |           ^^^^^^^-------------------^
+   |           |      |
+   |           |      this temporary value is dropped when the function returns
+   |           this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_field_of_a_temporary.knv:22:10
+   |
+22 |   (fn () (:item (->tin (str "fig")))))
+   |          ^^^^^^^-------------------^
+   |          |      |
+   |          |      this temporary value is dropped when the function returns
+   |          this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

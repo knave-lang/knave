@@ -154,6 +154,7 @@ mod result_ties;
 mod returned;
 mod returned_closure_uses;
 mod returned_closures;
+mod returned_fields;
 mod returned_lambdas;
 mod returning;
 mod rewrite;
@@ -236,6 +237,7 @@ use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
 use returned_closures::ReturnedClosures;
+use returned_fields::ReturnedFields;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
@@ -434,6 +436,7 @@ impl OwnershipChecker {
         let definitions = DefinitionTable::of(program);
         let mut postponed = ClosureArguments::of(program, &definitions).check();
         postponed.extend(conflicts);
+        postponed.extend(ReturnedFields::new(program).check());
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {

@@ -11,9 +11,9 @@ use crate::expand::Program;
 use crate::types::InlineSchemes;
 use crate::types::checker::TypeChecker;
 use crate::types::copy::InferredCopies;
-use crate::types::defaulting_rule::DefaultingRule;
 use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
+use crate::types::inherited_rules::InheritedRules;
 use crate::types::macro_origins::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
@@ -26,7 +26,7 @@ pub struct RunRules {
     pub changed_structs: FxHashSet<BindingId>,
     pub inferred_copies: InferredCopies,
     pub pins: FxHashMap<BindingId, Type>,
-    pub defaulting: DefaultingRule,
+    pub inherited: InheritedRules,
 }
 
 pub struct CheckRun<'r> {
@@ -53,8 +53,7 @@ impl<'r> CheckRun<'r> {
         &self,
         learned: &LearnedFacts,
     ) -> Result<CheckedRun, Diagnostics> {
-        let mut facts =
-            RoundFacts::starting_from(learned.clone(), Rc::clone(&self.rules.defaulting.copies));
+        let mut facts = RoundFacts::starting_from(learned.clone(), self.rules.inherited.copies());
         loop {
             let round =
                 (self.checker::<Inline>(&facts)).check_program(self.program, self.graph, &facts);
@@ -78,7 +77,7 @@ impl<'r> CheckRun<'r> {
         checker.records.changed_structs = self.rules.changed_structs.clone();
         checker.schemes = SchemeEnvironment::new(self.rules.pins.clone());
         checker.collected.literals =
-            (self.rules.defaulting).literal_state(&self.rules.inferred_copies);
+            (self.rules.inherited).literal_state(&self.rules.inferred_copies);
         checker.deferred.vector_bases = learned.vector_bases().clone();
         checker.deferred.open_annotations =
             OpenAnnotations::new(Rc::clone(learned.settled_reads()));

@@ -9,19 +9,23 @@ use super::pinning::InstantiationReport;
 use super::typed::TypedProgram;
 
 #[derive(Clone, Default)]
-pub struct DefaultingRule {
+pub struct InheritedRules {
     literal_defaults: LiteralDefaults,
     literal_parameters: LiteralParameters,
-    pub(super) copies: Rc<CopyPlan>,
+    copies: Rc<CopyPlan>,
 }
 
-impl DefaultingRule {
+impl InheritedRules {
     pub fn after(instantiations: &InstantiationReport, typed: &TypedProgram) -> Self {
         Self {
             literal_defaults: LiteralDefaults::of(instantiations, typed),
             literal_parameters: LiteralParameters::Default,
             copies: typed.ownership.field_copies.plan(),
         }
+    }
+
+    pub(super) fn copies(&self) -> Rc<CopyPlan> {
+        Rc::clone(&self.copies)
     }
 
     pub(super) fn literal_state(&self, inferred_copies: &InferredCopies) -> LiteralState {

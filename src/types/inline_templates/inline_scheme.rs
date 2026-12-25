@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use crate::core::BindingId;
 use crate::types::ty::{Bound, GenericId, Lifetime, Scheme, Type};
 
 pub enum InlineScheme {
@@ -32,6 +33,7 @@ impl InlineScheme {
 struct SchemeShape<'s> {
     scheme: &'s Scheme,
     renaming: FxHashMap<GenericId, GenericId>,
+    lifetimes: FxHashMap<BindingId, BindingId>,
 }
 
 impl<'s> SchemeShape<'s> {
@@ -39,13 +41,19 @@ impl<'s> SchemeShape<'s> {
         Self {
             scheme,
             renaming: FxHashMap::default(),
+            lifetimes: FxHashMap::default(),
         }
     }
 
     fn matches(mut self, other: &Scheme) -> bool {
-        if self.scheme.params.len() != other.params.len() {
+        if self.scheme.params.len() != other.params.len()
+            || self.scheme.lifetimes.len() != other.lifetimes.len()
+        {
             return false;
         }
+        self.lifetimes = (self.scheme.lifetimes.iter().copied())
+            .zip(other.lifetimes.iter().copied())
+            .collect();
         self.renaming = self
             .scheme
             .params
@@ -87,7 +95,7 @@ impl<'s> SchemeShape<'s> {
             (Type::Function(..), Type::Function(..)) => self.same_function(mine, theirs),
             (Type::Ref(mine, my_referent), Type::Ref(theirs, their_referent))
             | (Type::Mut(mine, my_referent), Type::Mut(theirs, their_referent)) => {
-                Self::same_lifetime(mine, theirs) && self.same_type(my_referent, their_referent)
+                self.same_lifetime(*mine, *theirs) && self.same_type(my_referent, their_referent)
             }
             _ => mine == theirs,
         }
@@ -114,18 +122,22 @@ impl<'s> SchemeShape<'s> {
                 .all(|(mine, theirs)| self.same_type(mine, theirs))
     }
 
-    fn same_lifetime(mine: &Lifetime, theirs: &Lifetime) -> bool {
-        matches!(
-            (mine, theirs),
-            (Lifetime::Elided, Lifetime::Elided) | (Lifetime::Written(_), Lifetime::Written(_))
-        )
+    fn same_lifetime(&self, mine: Lifetime, theirs: Lifetime) -> bool {
+        match (mine, theirs) {
+            (Lifetime::Elided, Lifetime::Elided) => true,
+            (Lifetime::Written(mine), Lifetime::Written(theirs)) => {
+                self.lifetimes.get(&mine) == Some(&theirs)
+            }
+            _ => false,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::InlineScheme;
-    use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
+    use crate::core::BindingId;
+    use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
     use std::rc::Rc;
 
     struct Schemes;
@@ -175,6 +187,29 @@ mod tests {
         let mut shared = referring(3);
         shared.body = Type::mutable(Type::Generic(GenericId::new(3)));
         assert!(kept.widened(&shared).single().is_none());
+    }
+
+    #[test]
+    fn a_scheme_that_ties_another_lifetime_has_another_shape() {
+        let lending = |first: u32, lent: usize| {
+            let lifetimes: Vec<_> = (first..first + 2).map(BindingId::from_index).collect();
+            let borrowed = |position: usize| {
+                Type::Ref(
+                    Lifetime::Written(lifetimes[position]),
+                    Box::new(Type::unit()),
+                )
+            };
+            let mut scheme = Schemes::identity(0);
+            scheme.body = Type::Function(
+                crate::core::ClosureKind::Fn,
+                vec![borrowed(0), borrowed(1)],
+                Box::new(borrowed(lent)),
+            );
+            scheme.lifetimes = lifetimes;
+            scheme
+        };
+        assert!(InlineScheme::same_shape(&lending(0, 1), &lending(5, 1)));
+        assert!(!InlineScheme::same_shape(&lending(0, 1), &lending(5, 0)));
     }
 
     #[test]

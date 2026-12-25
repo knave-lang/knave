@@ -60,7 +60,7 @@ impl<'a> FunctionValueModes<'a> {
     ) -> Vec<Diagnostic> {
         let adjustments = ParameterAdjustments::new(
             CopyRules::new(&program.declarations, &program.generics),
-            program.declarations.types().rust_types(),
+            program.declarations.types(),
         );
         let constructor_fields = ConstructorFields::of(program);
         let mut values = Self {
@@ -93,11 +93,18 @@ impl<'a> FunctionValueModes<'a> {
 
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
         let ty = expr.ty.clone();
+        if matches!(expr.kind, TypedExprKind::Leaf(_)) {
+            self.compare(expr, &ty, ValueSite::Argument);
+            return;
+        }
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
             let expected = self.expected_params(callee);
             let sites = self.argument_sites(callee, arguments.len());
             self.arguments(arguments, expected.as_deref(), &sites, current);
-            return self.expr(callee, current);
+            if !matches!(callee.kind, TypedExprKind::Leaf(_)) {
+                self.expr(callee, current);
+            }
+            return;
         }
         match &mut expr.kind {
             TypedExprKind::Control(control) => self.control(control, current),
@@ -288,12 +295,14 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn compare(&mut self, value: &mut TypedExpr, expected: &Type, site: ValueSite) -> bool {
-        let Type::Function(_, expected_parameters, expected_result) = expected else {
+        let Type::Function(kind, parameters, expected_result) = expected else {
             return false;
         };
         let Some(function) = self.function_values.recognize(value) else {
             return false;
         };
+        let expected_parameters = &self.adjustments.with_lent_views(parameters);
+        let expected = &Type::Function(*kind, expected_parameters.clone(), expected_result.clone());
         let parts = function.parts();
         let (binding, actual) = (parts.binding, &parts.ty());
         let adjustments = match self

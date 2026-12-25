@@ -100,7 +100,7 @@ Otherwise, each argument gets one reference, or none where Rust borrows the argu
 
 ## Function values
 
-A named function passed where a function type is expected is wrapped in a closure when its parameters need an adjustment.
+A named function passed where a function type is expected, or used as a value anywhere else, as in `(some recent?)`, is wrapped in a closure when its parameters need an adjustment.
 
 The compiler decides the adjustments after ownership inference, so a parameter whose inferred mode adds a borrow also wraps the function value.
 
@@ -115,6 +115,8 @@ A function also called directly with a literal follows [the rule for two uses of
 Whenever a value use takes part in the disagreement, the help suggests the function's inferred signature with each type parameter declared, the bounds its body needs, and, for a literal's parameter, the trait whose implementors are the literal's types, `(type small? (where ((a partial-ord number)) (fn (a) bool)))`, so that each use takes its own type.
 
 A text parameter that ownership views as `&str` where the expected function takes `(ref string)` wraps the function value too, so the call site coerces: `(holds? plum? (ref fruit))` emits `is_holds(|argument: &String| is_plum(argument), &fruit)`.
+
+A function type whose parameter is text or a slice without a borrow takes that parameter as `&str` or `&[T]` in Rust. `(defn wide (text) (size text))` has such a type when `size` takes `(ref str)`, so `(some wide)` emits `Some(wide)`.
 
 A parameter that ownership narrows to a view takes its `vec` or `string` item through Rust's deref coercion, so with `(defn width (row) (count (iter row)))`, `(map (iter grid) width)` over a `(vec (vec int))` emits `fn width(row: &[i64])` and `|argument: &Vec<i64>| width(argument)`.
 

@@ -1,4 +1,6 @@
-use crate::types::{Borrow, CopyRules, RustTypeTable, Type, ViewCoercion};
+use crate::types::{
+    Borrow, CopyRules, HeldViewBorrow, RustTypeTable, Type, TypeDeclarations, ViewCoercion,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Adjustment {
@@ -26,11 +28,20 @@ impl Adjustment {
 pub(super) struct ParameterAdjustments<'a> {
     copy: CopyRules<'a>,
     rust_types: &'a RustTypeTable,
+    views: HeldViewBorrow<'a>,
 }
 
 impl<'a> ParameterAdjustments<'a> {
-    pub(super) fn new(copy: CopyRules<'a>, rust_types: &'a RustTypeTable) -> Self {
-        Self { copy, rust_types }
+    pub(super) fn new(copy: CopyRules<'a>, types: &'a TypeDeclarations) -> Self {
+        Self {
+            copy,
+            rust_types: types.rust_types(),
+            views: HeldViewBorrow::new(types),
+        }
+    }
+
+    pub(super) fn with_lent_views(&self, parameters: &[Type]) -> Vec<Type> {
+        self.views.lent(parameters)
     }
 
     pub(super) fn of_each(
@@ -144,7 +155,6 @@ mod tests {
 
     struct Adjustments {
         generics: FxHashMap<GenericId, GenericParam>,
-        rust_types: RustTypeTable,
         declarations: crate::types::Declarations,
     }
 
@@ -173,7 +183,6 @@ mod tests {
             );
             Self {
                 generics: FxHashMap::default(),
-                rust_types: RustTypeTable::default(),
                 declarations: crate::types::Declarations::with_traits(traits),
             }
         }
@@ -209,7 +218,7 @@ mod tests {
         fn adjustments(&self) -> ParameterAdjustments<'_> {
             ParameterAdjustments::new(
                 CopyRules::new(&self.declarations, &self.generics),
-                &self.rust_types,
+                self.declarations.types(),
             )
         }
     }

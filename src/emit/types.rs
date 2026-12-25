@@ -13,7 +13,8 @@ use super::runtime_supertraits::RuntimeSupertraits;
 use crate::core::{BindingId, ModuleId, Piece};
 use crate::ownership::OpaqueBorrows;
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, HeldViewBorrow, Lifetime, RustType, TraitTable,
+    Type, TypedProgram,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -596,17 +597,16 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
+        let parameters = &HeldViewBorrow::new(self.program.declarations.types()).lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
+        let shape = self.function_shape(parameters, result, &inner_scope);
         let keyword = match position {
             TypePosition::Signature | TypePosition::StaticResult => {
                 format!("impl {binder}{}", kind.keyword())
             }
             TypePosition::Value => format!("{binder}fn"),
         };
-        format!(
-            "{keyword}{}",
-            self.function_shape(parameters, result, &inner_scope)
-        )
+        format!("{keyword}{shape}")
     }
 
     pub fn borrowed_function(
@@ -617,12 +617,10 @@ impl<'a> RustTypes<'a> {
         enclosing_lifetime: Option<&str>,
     ) -> String {
         let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
+        let parameters = &HeldViewBorrow::new(self.program.declarations.types()).lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        format!(
-            "{}{}",
-            borrow.trait_object(&binder),
-            self.function_shape(parameters, result, &inner_scope)
-        )
+        let shape = self.function_shape(parameters, result, &inner_scope);
+        format!("{}{shape}", borrow.trait_object(&binder))
     }
 
     pub(super) fn closure_parameter_scope(

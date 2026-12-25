@@ -52,6 +52,18 @@ impl<'a> HeldViewBorrow<'a> {
         matches!(referent, Type::Generic(_)) || self.declared.is_held_as_view(referent)
     }
 
+    pub fn lent(&self, parameters: &[Type]) -> Vec<Type> {
+        (parameters.iter().cloned())
+            .map(|parameter| {
+                if self.declared.is_held_as_view(&parameter) {
+                    Type::shared(parameter)
+                } else {
+                    parameter
+                }
+            })
+            .collect()
+    }
+
     pub fn borrowed_positions(
         &self,
         parameters: &[Type],

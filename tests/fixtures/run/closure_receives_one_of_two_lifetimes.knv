@@ -1,0 +1,85 @@
+(type left-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'a str))))
+
+(defn left-of (both) (first both))
+
+(type maybe-left
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (option (ref 'a str)))))
+
+(defn maybe-left (both)
+  (some (first both)))
+
+(type lefts
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (vec (ref 'a str)))))
+
+(defn lefts (both) (vec (first both)))
+
+(type beside
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str))
+         (ref 'a str))
+      (ref 'a str))))
+
+(defn beside (_both text) text)
+
+(type push-and-give!
+  (fn ((mut (vec (ref str))) (ref str))
+    (ref str)))
+
+(defn push-and-give! (texts text)
+  (push! texts text)
+  text)
+
+(defn from-two-short-borrows ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (left-of (pair (as-str own) (as-str own))))))
+
+(defn from-an-option-of-two-short-borrows ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (unwrap (maybe-left (pair (as-str own) (as-str own)))))))
+
+(defn from-a-vec-of-two-short-borrows ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local texts
+    (lefts (pair (as-str own) (as-str own))))
+  (println (same (deref (at texts 0)))))
+
+(defn from-a-literal-that-shares-a-short-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (beside (pair (as-str own) (as-str own))
+                         "literal"))))
+
+(defn from-a-literal-beside-a-short-borrow ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (same (left-of (pair "literal" (as-str own)))))
+
+(defn from-a-literal-pushed-beside-a-short-borrow ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec (as-str own)))
+  (println (same (push-and-give! (mut texts) "pushed"))))
+
+(defn from-a-literal-pushed-beside-a-literal ()
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (same (push-and-give! (mut texts) "pushed")))
+
+(defn main ()
+  (from-two-short-borrows)
+  (from-an-option-of-two-short-borrows)
+  (from-a-vec-of-two-short-borrows)
+  (from-a-literal-that-shares-a-short-lifetime)
+  (println (from-a-literal-beside-a-short-borrow))
+  (from-a-literal-pushed-beside-a-short-borrow)
+  (println (from-a-literal-pushed-beside-a-literal)))

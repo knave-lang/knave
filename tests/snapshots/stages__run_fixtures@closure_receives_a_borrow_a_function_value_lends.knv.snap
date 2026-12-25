@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_borrow_a_function_value_lends.knv
+---
+own
+own
+own
+own
+own
+b

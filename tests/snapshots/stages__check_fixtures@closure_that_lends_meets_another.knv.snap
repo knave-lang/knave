@@ -1,0 +1,90 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_lends_meets_another.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `pick`
+  --> check/closure_that_lends_meets_another.knv:14:18
+   |
+ 9 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+10 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+14 |   (println (pick (as-str line)))
+   |                  ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a parameter to `pick`
+  --> check/closure_that_lends_meets_another.knv:22:18
+   |
+17 | (defn shown ((text (ref str)))
+   |               ---- the borrow this parameter takes can end when the function returns
+18 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+22 |   (println (pick text))
+   |                  ^^^^ this borrow comes from a parameter
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `in-an-if`
+  --> check/closure_that_lends_meets_another.knv:34:22
+   |
+29 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+30 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+34 |   (println (in-an-if (as-str line)))
+   |                      ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `in-a-match`
+  --> check/closure_that_lends_meets_another.knv:37:24
+   |
+29 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+30 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+37 |   (println (in-a-match (as-str line)))
+   |                        ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-template`
+  --> check/closure_that_lends_meets_another.knv:40:32
+   |
+29 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+30 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+40 |   (println (through-a-template (as-str line)))
+   |                                ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `renamed`
+  --> check/closure_that_lends_meets_another.knv:42:21
+   |
+29 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+30 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+41 |   (local renamed in-an-if)
+   |                  -------- `renamed` is `in-an-if`
+42 |   (println (renamed (as-str line)))
+   |                     ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

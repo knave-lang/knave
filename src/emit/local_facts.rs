@@ -1,37 +1,37 @@
 use std::cell::OnceCell;
 
-use rustc_hash::FxHashSet;
-
 use crate::core::BindingId;
-use crate::types::TypedExpr;
+use crate::ownership::DefinitionLocals;
 use crate::types::owners::{ChangingClosures, LaterUses, LocalUses};
+use crate::types::{TypedExpr, TypedProgram};
 
 pub struct LocalFacts<'p> {
+    program: &'p TypedProgram,
     definition: &'p TypedExpr,
-    mutable: FxHashSet<BindingId>,
+    definition_locals: OnceCell<DefinitionLocals<'p>>,
     uses: OnceCell<LocalUses>,
     later_uses: OnceCell<LaterUses>,
     changing_closures: OnceCell<ChangingClosures>,
 }
 
 impl<'p> LocalFacts<'p> {
-    pub fn new(definition: &'p TypedExpr) -> Self {
+    pub fn new(program: &'p TypedProgram, definition: &'p TypedExpr) -> Self {
         Self {
+            program,
             definition,
-            mutable: FxHashSet::default(),
+            definition_locals: OnceCell::new(),
             uses: OnceCell::new(),
             later_uses: OnceCell::new(),
             changing_closures: OnceCell::new(),
         }
     }
 
-    pub fn with_mutable(mut self, mutable: FxHashSet<BindingId>) -> Self {
-        self.mutable = mutable;
-        self
+    pub fn definition(&self) -> &'p TypedExpr {
+        self.definition
     }
 
-    pub fn is_mutable(&self, local: BindingId) -> bool {
-        self.mutable.contains(&local)
+    pub fn definition_locals(&self) -> &DefinitionLocals<'p> {
+        (self.definition_locals).get_or_init(|| DefinitionLocals::of(self.program, self.definition))
     }
 
     pub fn is_used(&self, local: BindingId) -> bool {
@@ -50,11 +50,5 @@ impl<'p> LocalFacts<'p> {
         (self.changing_closures)
             .get_or_init(|| ChangingClosures::of(self.definition))
             .may_be(local)
-    }
-}
-
-impl<'p> From<&'p TypedExpr> for LocalFacts<'p> {
-    fn from(definition: &'p TypedExpr) -> Self {
-        Self::new(definition)
     }
 }

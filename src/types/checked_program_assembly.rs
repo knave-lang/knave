@@ -55,7 +55,7 @@ impl CheckedProgramAssembly {
             entry: program.entry.module,
             entry_function: program.entry.function,
             bindings: owners.bindings,
-            macro_field_reads: owners.records.macro_field_reads,
+            macros: owners.records.macros,
             declarations: owners.declarations,
             structural_uses: owners.records.structural_uses,
             associated_generics: generics.associated_types,

@@ -2,7 +2,6 @@ use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
 use super::pattern_reach::PatternReach;
-use super::sure_arm::SureArm;
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{
@@ -69,7 +68,7 @@ impl<'b, 'p> BindingSearch<'b, 'p> {
     }
 
     fn of_sure_arm(self, matched: &'b TypedMatch) -> Option<InnerBinding<'b, 'p>> {
-        let arm = SureArm::sole_of(matched, self.rules.program())?;
+        let arm = TypedPattern::sole_sure_arm(matched, self.rules.program())?;
         Some(InnerBinding {
             rules: self.rules,
             reach: BorrowReach::of(self.rules, self.form, &arm.body),

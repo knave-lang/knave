@@ -8,6 +8,7 @@ use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_order::ItemOrder;
 use super::item_visibilities::ItemVisibilities;
+use super::main_body_name::MainBodyName;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
@@ -19,7 +20,8 @@ use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram,
+    DefinitionLookup, DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind,
+    TypedProgram,
 };
 
 pub type EmittedModule = (ModuleId, Vec<String>);
@@ -35,12 +37,6 @@ pub struct EmitPlan<'p> {
     emitted_modules: FxHashSet<ModuleId>,
     trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
     templates: PlanTemplates,
-}
-
-impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
-    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        EmitPlan::definition(self, binding)
-    }
 }
 
 impl<'p> EmitPlan<'p> {
@@ -100,22 +96,17 @@ impl<'p> EmitPlan<'p> {
 
     fn choose_main_body_name(&self) -> Option<String> {
         let main = self.definition(self.entry.function()?)?;
-        (self.program.declarations.types().enums()).result_error(&main.value.ty)?;
-        let taken: BTreeSet<String> = self
-            .reach
-            .reached
-            .iter()
+        let Type::Function(_, _, result) = &main.value.ty else {
+            return None;
+        };
+        (self.program.declarations.types().enums()).result_error(result)?;
+        let taken = (self.reach.reached.iter())
             .filter(|binding| !self.entry.is(**binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(*binding))
             .map(|binding| self.item_info(*binding))
             .filter(|info| info.module == self.program.entry)
-            .map(|info| info.name)
-            .collect();
-        let mut name = "main_body".to_string();
-        while taken.contains(&name) {
-            name.push('_');
-        }
-        Some(name)
+            .map(|info| info.name);
+        Some(MainBodyName::beside(taken.collect()).unused())
     }
 
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
@@ -343,6 +334,12 @@ impl<'p> EmitPlan<'p> {
             span,
             first_info.span(),
         )
+    }
+}
+
+impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        EmitPlan::definition(self, binding)
     }
 }
 

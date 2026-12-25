@@ -1,0 +1,12 @@
+(defn main ()
+  (local name (str "Leaf,Ariya"))
+  (local seen (vec))
+  (local note
+    (fn ((s (ref str))) (push! seen s) s))
+  (local parts
+    (fn ((s (ref str)))
+      (some (split s ","))))
+  (println (note (as-str name)))
+  (match (parts (as-str name))
+    ((some each) (println (count each)))
+    (none (println 0))))

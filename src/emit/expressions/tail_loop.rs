@@ -1,3 +1,4 @@
+use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::bound_names::BoundNames;
@@ -5,16 +6,14 @@ use crate::emit::emitted_value::EmittedValue;
 use crate::emit::expression_statement::ExpressionStatement;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::recur_argument::RecurArgument;
-use crate::emit::sure_arm::SureArm;
 use crate::emit::type_context::TypeContext;
+use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedMatch,
 };
 
 impl ExpressionEmitter<'_> {
-    const COMPOUND_OPERATORS: [&'static str; 5] = ["+", "-", "*", "/", "%"];
-
     pub(super) fn loop_expression(&mut self, block: &TypedBlock, exit: LoopExit) -> Vec<Fragment> {
         if exit == LoopExit::Break
             && let Some(fragments) = self.while_let_loop(block)
@@ -33,7 +32,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn while_let_loop(&mut self, block: &TypedBlock) -> Option<Vec<Fragment>> {
-        if self.tail_loop.as_ref()?.has_parameters() {
+        if !self.tail_loop.as_ref()?.parameters().is_empty() {
             return None;
         }
         let matched = Self::body_match(block)?;
@@ -177,7 +176,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = SureArm::sole_of(matched, self.program) {
+        if let Some(arm) = self.sole_sure_arm(matched) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -371,12 +370,11 @@ impl ExpressionEmitter<'_> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
             return None;
         };
-        if !self.types().is_number(ty) {
+        let types = self.types();
+        if !WrittenGenerics::new(self.program, self.types, &types).is_number(ty) {
             return None;
         }
         let template = self.called_templates().of_definition(binding, &callee.ty)?;
-        Self::COMPOUND_OPERATORS
-            .into_iter()
-            .find(|operator| *template.template == *format!("{{0}} {operator} {{1}}"))
+        CompoundOperators::written_by(&template.template)
     }
 }

@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_iterator_leaves_a_parameter_out.knv
+---
+2
+23
+label
+3label
+2
+14
+25
+1
+22
+1
+2
+5
+own
+5own
+7
+1

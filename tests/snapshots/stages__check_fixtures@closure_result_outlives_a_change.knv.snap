@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_result_outlives_a_change.knv
+---
+error[L0518]: `years` changes while `oldest` still borrows it
+  --> check/closure_result_outlives_a_change.knv:11:10
+   |
+10 |   (local oldest (again years))
+   |                        ----- `oldest` borrows `years` here
+11 |   (push! years 2024)
+   |          ^^^^^ `years` changes here
+12 |   (println oldest)
+   |            ------ `oldest` is used here, after the change
+   |
+   = help: finish using `oldest` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `walk` still borrows it
+  --> check/closure_result_outlives_a_change.knv:14:10
+   |
+13 |   (local walk (all years))
+   |                    ----- `walk` borrows `years` here
+14 |   (push! years 2025)
+   |          ^^^^^ `years` changes here
+15 |   (println (count walk))
+   |                   ---- `walk` is used here, after the change
+   |
+   = help: finish using `walk` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `years` moves while `newest` still borrows it
+  --> check/closure_result_outlives_a_change.knv:17:16
+   |
+16 |   (local newest (first years))
+   |                        ----- `newest` borrows `years` here
+17 |   (local moved years)
+   |                ^^^^^ `years` moves here
+18 |   (println newest (len moved)))
+   |            ------ `newest` is used here, after the move
+   |
+   = help: finish using `newest` before moving `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0519` for an explanation

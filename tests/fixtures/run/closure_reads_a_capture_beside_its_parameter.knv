@@ -1,0 +1,37 @@
+(defn main ()
+  (local spare (vec 1999))
+  (local limit 1)
+  (local years (vec 2019 2021))
+  (local count-of (fn () (len spare)))
+  (local through-let
+    (fn ((items (ref (vec i64))))
+      (local size (len spare))
+      (at items (- size 1))))
+  (local through-match
+    (fn ((items (ref (vec i64))))
+      (match (get spare 0)
+        ((some kept) (println kept) (at items 0))
+        (none (at items 1)))))
+  (local through-loop
+    (fn ((items (ref (vec i64))))
+      (loop (held (at items 0)
+             turns 0)
+        (if (= turns limit)
+          held
+          (recur held (+ turns 1))))))
+  (local through-store
+    (fn ((items (ref (vec i64))))
+      (local found (vec))
+      (push! found (at items 0))
+      (push! found (at items limit))
+      (unwrap-or (pop! found) (at items 0))))
+  (local through-closure
+    (fn ((items (ref (vec i64))))
+      (if (> (count-of) 1)
+        (at items 1)
+        (at items 0))))
+  (println (through-let (ref years)))
+  (println (through-match (ref years)))
+  (println (through-loop (ref years)))
+  (println (through-store (ref years)))
+  (println (through-closure (ref years))))

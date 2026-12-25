@@ -8,12 +8,13 @@ use super::owner_rules::OwnerRules;
 use super::released_temporary::ReleasedTemporary;
 use super::short_form::ShortForm;
 use super::statement_start::StatementStart;
-use super::sure_arm::SureArm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{
+    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedPattern, TypedProgram,
+};
 
 pub struct TemporarySearch<'r, 'p, 'e> {
     program: &'p TypedProgram,
@@ -88,7 +89,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind else {
             return;
         };
-        if SureArm::sole_of(matched, self.program).is_none() {
+        if TypedPattern::sole_sure_arm(matched, self.program).is_none() {
             self.path.push(&matched.value);
             self.blocks_within(&matched.value);
             self.path.pop();

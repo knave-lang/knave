@@ -1,10 +1,9 @@
 use super::hoisted_arguments::HoistedArguments;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
-use super::sure_arm::SureArm;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern};
 
 #[derive(Clone, Copy)]
 pub struct OwnStatement<'r, 'p> {
@@ -25,7 +24,7 @@ impl<'r, 'p> OwnStatement<'r, 'p> {
             TypedExprKind::Control(TypedControl::Match(matched))
                 if std::ptr::eq(&*matched.value, item) =>
             {
-                SureArm::sole_of(matched, self.rules.program()).is_some()
+                TypedPattern::sole_sure_arm(matched, self.rules.program()).is_some()
             }
             TypedExprKind::Control(_) => {
                 PathStep::first_of(&[form, item]).block().is_some()

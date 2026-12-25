@@ -1,13 +1,15 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::parameterized::Parameterized;
+use super::closures::ClosureForms;
 use super::passing::ParameterRole;
+use super::passing::Parameterized;
 use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct Regions {
     parameters: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
+    closure_forms: ClosureForms,
     #[cfg(debug_assertions)]
     analysed: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
 }
@@ -29,6 +31,29 @@ impl Regions {
             return FxHashSet::default();
         };
         lambda
+            .parameter_bindings()
+            .filter(|binding| recorded.contains(binding))
+            .collect()
+    }
+
+    pub fn lending(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        Self::kept(&self.closure_forms.lending, closure)
+    }
+
+    pub fn record_closure_forms(&mut self, forms: ClosureForms) {
+        self.closure_forms = forms;
+    }
+
+    pub fn closure_forms(&self) -> &ClosureForms {
+        &self.closure_forms
+    }
+
+    pub fn tied(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        Self::kept(&self.closure_forms.tied, closure)
+    }
+
+    fn kept(recorded: &FxHashSet<BindingId>, closure: &impl Parameterized) -> FxHashSet<BindingId> {
+        closure
             .parameter_bindings()
             .filter(|binding| recorded.contains(binding))
             .collect()

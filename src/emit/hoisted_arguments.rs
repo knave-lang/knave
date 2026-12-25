@@ -1,7 +1,7 @@
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use super::conflicting_arguments::ConflictingArguments;
+use super::called_templates::CalledTemplates;
 use super::owner_rules::OwnerRules;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::ownership::{CallForm, ConflictingArguments};
+use crate::types::PassedCall;
 
 pub struct HoistedArguments<'e> {
     conflicts: ConflictingArguments<'e>,
@@ -10,11 +10,23 @@ pub struct HoistedArguments<'e> {
 
 impl<'e> HoistedArguments<'e> {
     pub fn of(rules: &OwnerRules<'_>, call: PassedCall<'e>) -> Self {
-        let conflicts = ConflictingArguments::of(call.callee, call.arguments);
-        let last = (conflicts.last())
-            .max(Self::last_mentioning_mutable(rules, call))
-            .filter(|_| Self::passes_its_arguments_in_order(rules, call.callee));
-        Self { conflicts, last }
+        let templates = CalledTemplates::new(rules.program(), rules.plan());
+        let locals = rules.locals().definition_locals();
+        let last = match locals.call_form(call, |callee| templates.of(callee)) {
+            CallForm::BlockOfArguments { last } => Some(last),
+            _ => None,
+        };
+        Self {
+            conflicts: ConflictingArguments::of(call),
+            last,
+        }
+    }
+
+    pub fn up_to(call: PassedCall<'e>, last: usize) -> Self {
+        Self {
+            conflicts: ConflictingArguments::of(call),
+            last: Some(last),
+        }
     }
 
     pub fn are_empty(&self) -> bool {
@@ -24,30 +36,11 @@ impl<'e> HoistedArguments<'e> {
     pub fn contain(&self, position: usize) -> bool {
         self.last.is_some_and(|last| position <= last) && !self.conflicts.takes_mutably(position)
     }
-
-    fn passes_its_arguments_in_order(rules: &OwnerRules<'_>, callee: &TypedExpr) -> bool {
-        let definition = CalleeDefinitions::new(rules.plan()).of(callee);
-        !matches!(definition, CalleeDefinition::Template { .. })
-            && TypedLambda::inlinable_literal(callee).is_none()
-    }
-
-    fn last_mentioning_mutable(
-        rules: &OwnerRules<'_>,
-        PassedCall { callee, arguments }: PassedCall<'_>,
-    ) -> Option<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(local)) = callee.kind else {
-            return None;
-        };
-        (rules.locals().is_mutable(local))
-            .then(|| (arguments.iter()).rposition(|argument| argument.value.mentions_local(local)))
-            .flatten()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::HoistedArguments;
-    use crate::emit::mutable_locals::MutableLocals;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::types::PassedCall;
@@ -99,8 +92,7 @@ mod tests {
             let program = TestProgram::with_inferred_modes(Self::SOURCE);
             let plan = program.plan();
             let definition = program.definition(function);
-            let mutable = MutableLocals::of_definition(program.program(), definition);
-            let rules = OwnerRules::new(program.program(), &plan, mutable.into_facts(definition));
+            let rules = OwnerRules::new(program.program(), &plan, definition);
             let call = PassedCall::of(program.last_let_value(function)).expect("a call");
             let hoisted = HoistedArguments::of(&rules, call);
             let positions: Vec<_> = (0..call.arguments.len())

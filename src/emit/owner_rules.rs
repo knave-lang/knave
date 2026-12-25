@@ -4,7 +4,7 @@ use super::callee_signatures::CalleeSignatures;
 use super::local_facts::LocalFacts;
 use super::plan::EmitPlan;
 use crate::types::owners::{HeldBorrows, PlainDrop};
-use crate::types::{Type, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedProgram};
 
 pub struct OwnerRules<'p> {
     program: &'p TypedProgram,
@@ -19,14 +19,14 @@ impl<'p> OwnerRules<'p> {
     pub fn new(
         program: &'p TypedProgram,
         plan: &'p EmitPlan<'p>,
-        locals: impl Into<LocalFacts<'p>>,
+        definition: &'p TypedExpr,
     ) -> Self {
         Self {
             program,
             plan,
             plain_drop: OnceCell::new(),
             held_borrows: OnceCell::new(),
-            locals: locals.into(),
+            locals: LocalFacts::new(program, definition),
             signatures: CalleeSignatures::new(program, plan),
         }
     }

@@ -1,0 +1,5 @@
+(defn main ()
+  (local name (str "Leaf"))
+  (let (walk (fn ((s (ref str))) (chars s)))
+    (println (count (walk (as-str name))))
+    (println (count (walk "Ariya")))))

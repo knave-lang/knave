@@ -1,0 +1,161 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_receives_a_short_part_of_a_collapsed_argument.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:9:29
+  |
+8 |   (local own (str "own"))
+  |          --- this local is dropped when the function returns
+9 |   (local names (vec (as-str own)))
+  |                             ^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `kept` still borrows it
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:22:10
+   |
+17 |   (local names (vec (as-str own)))
+   |                             --- `kept` borrows `own` here
+...
+22 |   (push! own "x")
+   |          ^^^ `own` changes here
+23 |   (println kept own))
+   |            ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `own` moves while `kept` still borrows it
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:32:8
+   |
+27 |   (local names (vec (as-str own)))
+   |                             --- `kept` borrows `own` here
+...
+32 |   (eat own)
+   |        ^^^ `own` moves here
+33 |   (println kept))
+   |            ---- `kept` is used here, after the move
+   |
+   = help: finish using `kept` before moving `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:37:29
+   |
+36 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+37 |   (local names (vec (as-str own)))
+   |                             ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `kept` still borrows it
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:50:10
+   |
+45 |   (local names (vec (as-str own)))
+   |                             --- `kept` borrows `own` here
+...
+50 |   (push! own "x")
+   |          ^^^ `own` changes here
+51 |   (println kept own))
+   |            ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `own` moves while `kept` still borrows it
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:60:8
+   |
+55 |   (local names (vec (as-str own)))
+   |                             --- `kept` borrows `own` here
+...
+60 |   (eat own)
+   |        ^^^ `own` moves here
+61 |   (println kept))
+   |            ---- `kept` is used here, after the move
+   |
+   = help: finish using `kept` before moving `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:66:30
+   |
+64 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+65 |   (local names (vec (as-str own)))
+66 |   (local stored (vec (as-str own)))
+   |                              ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `kept` still borrows it
+  --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:88:10
+   |
+79 |   (local stored (vec (as-str own)))
+   |                              --- `kept` borrows `own` here
+...
+88 |   (push! own "x")
+   |          ^^^ `own` changes here
+89 |   (println kept own))
+   |            ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `own` moves while `kept` still borrows it
+   --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:103:8
+    |
+ 94 |   (local stored (vec (as-str own)))
+    |                              --- `kept` borrows `own` here
+...
+103 |   (eat own)
+    |        ^^^ `own` moves here
+104 |   (println kept))
+    |            ---- `kept` is used here, after the move
+    |
+    = help: finish using `kept` before moving `own`, or copy what you need out of `own` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+   --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:108:36
+    |
+107 |   (local own (str "own"))
+    |          --- this local is dropped when the function returns
+108 |   (local by-id (hash-map 1 (as-str own)))
+    |                                    ^^^ this borrows a local value
+    |
+    = help: return an owned value with `(clone ...)`, or borrow from a parameter
+    = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `kept` still borrows it
+   --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:127:10
+    |
+119 |   (local by-id (hash-map 1 (as-str own)))
+    |                                    --- `kept` borrows `own` here
+...
+127 |   (push! own "x")
+    |          ^^^ `own` changes here
+128 |   (println kept own))
+    |            ---- `kept` is used here, after the change
+    |
+    = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+    = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `own` moves while `kept` still borrows it
+   --> check/closure_receives_a_short_part_of_a_collapsed_argument.knv:140:8
+    |
+132 |   (local by-id (hash-map 1 (as-str own)))
+    |                                    --- `kept` borrows `own` here
+...
+140 |   (eat own)
+    |        ^^^ `own` moves here
+141 |   (println kept))
+    |            ---- `kept` is used here, after the move
+    |
+    = help: finish using `kept` before moving `own`, or copy what you need out of `own` first
+    = note: run `knave doc L0519` for an explanation

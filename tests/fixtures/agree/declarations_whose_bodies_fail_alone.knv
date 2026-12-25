@@ -20,5 +20,6 @@
   (count-down items (- n 1)))
 
 (defn main ()
+  (local never-read 1)
   (println (unwrap-ok (size-if-wide "4" "true")))
   (println (count-down (vec 1 2 3) 3)))

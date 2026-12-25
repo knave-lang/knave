@@ -99,7 +99,7 @@ mod tests {
 
     impl DeclaredFixture {
         const WRITTEN: &str = "(type kept (fn (int) int))\n(defn kept (x) x)\n(defn added (x) (kept x))\n(defn main () (added 1))\n";
-        const SIGNATURES: &str = "(type kept (fn (int) int))\n(type added\n  (fn (int) int))\n(type made-by-a-macro (fn () unit))\n";
+        const SIGNATURES: &str = "(type added\n  (fn (int) int))\n(type kept (fn (int) int))\n(type made-by-a-macro (fn () unit))\n";
 
         fn project() -> SubjectProgram {
             let mut program = SubjectProgram::of_entry(

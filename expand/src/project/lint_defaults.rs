@@ -5,7 +5,7 @@ use super::lint_threshold::LintThreshold;
 use super::rule_setting::RuleSetting;
 use super::written_entries::WrittenEntries;
 use crate::diagnostic::{CodeStage, DiagnosticCode, SimilarName};
-use crate::reader::{Form, FormKind};
+use crate::reader::{Form, FormKind, Number};
 use crate::source::Span;
 
 #[derive(Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -112,17 +112,27 @@ impl LintDefaults {
         let level = words
             .level_named(level_name)
             .ok_or_else(|| Self::unknown_level(level, level_name, words))?;
-        let threshold = Self::threshold_of(thresholds).ok_or_else(|| Self::malformed(note))?;
+        let threshold = Self::threshold_of(note, thresholds)?;
         Ok((code, RuleSetting { level, threshold }))
     }
 
-    fn threshold_of(written: &[Form]) -> Option<Option<LintThreshold>> {
+    fn threshold_of(
+        note: &Form,
+        written: &[Form],
+    ) -> Result<Option<LintThreshold>, LintDefaultProblem> {
         match written {
-            [] => Some(None),
-            [form] => match form.kind() {
-                FormKind::Number(number) => LintThreshold::read(number).map(Some),
-                _ => None,
-            },
+            [] => Ok(None),
+            [form] => Self::number_of(form)
+                .and_then(LintThreshold::read)
+                .map(Some)
+                .ok_or_else(|| Self::malformed(note)),
+            _ => Err(Self::malformed(note)),
+        }
+    }
+
+    fn number_of(form: &Form) -> Option<&Number> {
+        match form.kind() {
+            FormKind::Number(number) => Some(number),
             _ => None,
         }
     }

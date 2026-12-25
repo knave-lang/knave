@@ -7,6 +7,7 @@ use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::instantiation_ledger::InstantiationLedger;
 use super::let_annotation::LetAnnotation;
+use super::let_binder::LetBinder;
 use super::open_literals::OpenLiterals;
 use super::result_only_functions::ResultOnlyFunctions;
 use super::type_context::TypeContext;
@@ -196,7 +197,7 @@ impl OpenInstantiationSearch<'_> {
     }
 
     fn matching(&mut self, matched: &TypedMatch, demand: Demand) {
-        self.expr(&matched.value, Demand::READ);
+        self.expr(&matched.value, Demand::MATCHED);
         let tails: Vec<&TypedExpr> = (matched.arms.iter())
             .filter_map(|arm| arm.body.tail())
             .collect();
@@ -219,7 +220,9 @@ impl OpenInstantiationSearch<'_> {
     }
 
     fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) {
-        if LetAnnotation::new(self.program).context(binder) == TypeContext::Known {
+        let emitted = LetBinder::new(self.program, self.callees.plan()).annotated(binder, value);
+        let value = value.let_block_value().unwrap_or(value);
+        if LetAnnotation::new(self.program).context(&emitted) == TypeContext::Known {
             return self.expr(value, Demand::SETTLED);
         }
         self.expr(value, Demand::of(Settling::Waits(binder.binding)));

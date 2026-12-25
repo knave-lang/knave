@@ -14,6 +14,7 @@ pub(super) enum Settling {
     Waits(BindingId),
     Open,
     Read,
+    Matched,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,6 +29,7 @@ impl Demand {
     pub(super) const SETTLED: Self = Self::of(Settling::Settled);
     pub(super) const OPEN: Self = Self::of(Settling::Open);
     pub(super) const READ: Self = Self::of(Settling::Read);
+    pub(super) const MATCHED: Self = Self::of(Settling::Matched);
 
     pub(super) const fn of(settling: Settling) -> Self {
         Self {

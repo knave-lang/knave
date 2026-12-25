@@ -11,12 +11,14 @@ pub(super) struct InstantiationProgress {
 pub(super) struct Instantiation {
     pub(super) span: Span,
     pub(super) is_whole_type: bool,
+    pub(super) holds_function: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     Waiting,
     Settled,
+    Read,
     Written,
 }
 
@@ -32,26 +34,39 @@ impl InstantiationProgress {
             .or_insert(State::Waiting);
     }
 
-    pub(super) fn settle_if_waiting(&mut self, instantiation: Instantiation) {
-        self.decide(instantiation, State::Settled);
+    pub(super) fn settle_if_open(&mut self, instantiation: Instantiation) {
+        self.decide(instantiation, State::Settled, |state| {
+            state == State::Waiting || (state == State::Read && instantiation.holds_function)
+        });
     }
 
-    pub(super) fn write_if_waiting(&mut self, instantiation: Instantiation) {
-        self.decide(instantiation, State::Written);
+    pub(super) fn read_if_waiting(&mut self, instantiation: Instantiation) {
+        self.decide(instantiation, State::Read, |state| state == State::Waiting);
     }
 
-    fn decide(&mut self, instantiation: Instantiation, decided: State) {
+    pub(super) fn write_if_unsettled(&mut self, instantiation: Instantiation) {
+        self.decide(instantiation, State::Written, |state| {
+            state != State::Settled
+        });
+    }
+
+    fn decide(
+        &mut self,
+        instantiation: Instantiation,
+        decided: State,
+        is_undecided: impl Fn(State) -> bool,
+    ) {
         if let Some(state) = self.states.get_mut(&instantiation.span)
-            && *state == State::Waiting
+            && is_undecided(*state)
         {
             *state = decided;
         }
     }
 
-    pub(super) fn write_every_waiting(&mut self) {
+    pub(super) fn read_every_waiting(&mut self) {
         for state in self.states.values_mut() {
             if *state == State::Waiting {
-                *state = State::Written;
+                *state = State::Read;
             }
         }
     }

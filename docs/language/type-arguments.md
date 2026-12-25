@@ -17,6 +17,8 @@
 
 - If a unary operator reads a `let` local before a later use settles the local, the call in the `let` writes the type argument. `(let (n (port)) (println (- n)) (take n))` emits `let n = port::<f64>();`.
 - If neither the place nor the stored value of a `set!` or a `push!` has a settled type, the write settles neither.
+- If a `let` states a type that holds a function, as in `(the (vec (fn (int) int)) (empty))`, the `let` emits no annotation. The call then emits `empty::<fn(i64) -> i64>()`.
+- If a later use stores a function in such a local, the call writes no type argument. A closure that captures has no type to write. If a `match` reads the local before the store, the call writes the type argument.
 - A borrow that Rust coerces, as from `(vec float)` to `(ref (slice float))`, needs the type before the coercion, so `(total (keep (build)))` emits `total(&keep(build::<Vec<f64>>()))`.
 - A `rust` template settles a type only where its text shows the type. With `blank` a template `Default::default()` of type `(fn () float)`, `(+ 1.5 (same (port) (blank)))` emits `1.5 + same(port::<f64>(), Default::default())`.
 - When the compiler cannot show that Rust settles the type, it writes the type argument.

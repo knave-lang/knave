@@ -1,0 +1,61 @@
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type none-of
+  (where (a) (fn () (option a))))
+
+(defn none-of () none)
+
+(type count-of
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn count-of (xs) (len xs))
+
+(type increment (fn (int) int))
+
+(defn increment (x) (+ x 1))
+
+(defn stated ()
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (empty? v)))
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (count-of (ref v))))
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v))
+    (set! v (empty))
+    (println (len v)))
+  (let ((v (vec (fn (int) int))) (empty))
+    (println (empty? v)))
+  (let (v (the (vec float) (empty)))
+    (println (empty? v)))
+  (let ((v (vec float)) (empty))
+    (println (empty? v))))
+
+(defn stored (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len v)))
+  (let (v (empty))
+    (println (len v))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len v)))
+  (let (v (empty)
+        add (fn (x) (+ x (the int step))))
+    (push! v add)
+    (println (len v))))
+
+(defn matched ()
+  (let (handler (the (option (fn (int) int)) (none-of)))
+    (println (some? handler))
+    (println (match handler
+               ((some handle) (handle 1))
+               (none 0)))
+    (set! handler (some increment))
+    (println (some? handler))))
+
+(defn main ()
+  (stated)
+  (stored 2)
+  (matched))

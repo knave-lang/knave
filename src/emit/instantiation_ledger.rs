@@ -6,7 +6,7 @@ use super::result_only_functions::ResultOnlyFunctions;
 use super::waiting_locals::WaitingLocals;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct InstantiationLedger<'a> {
     result_only: &'a ResultOnlyFunctions,
@@ -37,8 +37,8 @@ impl<'a> InstantiationLedger<'a> {
 
     pub(super) fn write_what_types(&mut self, expr: &TypedExpr, demand: Demand) {
         let is_leaf = matches!(expr.kind, TypedExprKind::Leaf(_));
-        if demand.settling() == Settling::Read && !is_leaf && self.waiting.are_mentioned_in(expr) {
-            self.progress.write_every_waiting();
+        if demand.settling() >= Settling::Read && !is_leaf && self.waiting.are_mentioned_in(expr) {
+            self.progress.read_every_waiting();
         }
     }
 
@@ -57,6 +57,7 @@ impl<'a> InstantiationLedger<'a> {
         let instantiation = Instantiation {
             span: value.span,
             is_whole_type: parameters.are_the_whole_result(),
+            holds_function: matches!(&value.ty, Type::Function(_, _, result) if result.holds_function()),
         };
         if Self::needs_a_known_head(instantiation, demand) {
             return self.progress.write(instantiation);
@@ -67,18 +68,20 @@ impl<'a> InstantiationLedger<'a> {
                 self.progress.wait(instantiation);
                 self.wait(local, instantiation, demand);
             }
-            Settling::Open | Settling::Read => self.progress.write(instantiation),
+            Settling::Open | Settling::Read | Settling::Matched => {
+                self.progress.write(instantiation)
+            }
         }
     }
 
     fn local(&mut self, local: BindingId, demand: Demand) {
-        let reads_a_type = demand.settling() == Settling::Read || demand.head() == Head::Read;
+        let reads_a_type = demand.settling() >= Settling::Read || demand.head() == Head::Read;
         if reads_a_type && self.waiting.is_derived(local) {
-            self.progress.write_every_waiting();
+            self.progress.read_every_waiting();
         }
         for instantiation in self.waiting.instantiations_of(local) {
             if Self::needs_a_known_head(instantiation, demand) {
-                self.progress.write_if_waiting(instantiation);
+                self.progress.write_if_unsettled(instantiation);
             } else {
                 self.use_waiting(instantiation, demand);
             }
@@ -87,8 +90,9 @@ impl<'a> InstantiationLedger<'a> {
 
     fn use_waiting(&mut self, instantiation: Instantiation, demand: Demand) {
         match demand.settling() {
-            Settling::Settled => self.progress.settle_if_waiting(instantiation),
-            Settling::Read => self.progress.write_if_waiting(instantiation),
+            Settling::Settled => self.progress.settle_if_open(instantiation),
+            Settling::Read => self.progress.read_if_waiting(instantiation),
+            Settling::Matched => self.progress.write_if_unsettled(instantiation),
             Settling::Waits(receiving) => self.wait(receiving, instantiation, demand),
             Settling::Linked | Settling::Open => {}
         }

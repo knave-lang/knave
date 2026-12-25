@@ -105,7 +105,6 @@ impl<'a> FixityJudge<'a> {
                 Fixity::Literal
             }
             TypedLeaf::Local(local) if waiting.is_waiting(*local) => Fixity::OpenCall,
-            TypedLeaf::Local(_) if matches!(ty, Type::Function(..)) => Fixity::Unfixed,
             TypedLeaf::Global(binding) => self.global(*binding, ty),
             TypedLeaf::Rust(template) if !Self::shows_its_type(&template.template) => {
                 Fixity::Unfixed

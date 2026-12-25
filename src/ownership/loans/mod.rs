@@ -105,6 +105,7 @@ mod loop_scope;
 mod loop_walk;
 mod match_walk;
 mod matched_value;
+mod method_ties;
 mod outliving_lifetimes;
 mod part_walk;
 mod passed_holdings;

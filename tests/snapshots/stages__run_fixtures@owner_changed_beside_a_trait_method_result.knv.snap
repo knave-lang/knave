@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/owner_changed_beside_a_trait_method_result.knv
+---
+own
+sawowner
+owner
+saw

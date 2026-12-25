@@ -25,7 +25,7 @@ impl<'c, 'w> CallResult<'c, 'w> {
         Self {
             site,
             rules,
-            ties: rules.result_ties().of(site.callee()),
+            ties: rules.ties_of(site.callee()),
             kept_arguments: rules.result_ties().opaque_result_captures(site.callee()),
         }
     }

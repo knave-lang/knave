@@ -895,13 +895,13 @@
 
   `knave doc --write` reads a name between brackets in a docstring that a
   page shows, the module's own or that of a name the module exports, as a
-  link to a term in the scope of the page's module. A link to a term of
-  another module writes the module path, `/` and the name, such as
+  link to a term in the scope of the page's module. A link to a term outside
+  that scope writes the module path, `/` and the name, such as
   `[geometry/area/size]`. This warning reports a name that resolves to no
   term that a module of the command exports. It suggests the module path when
-  another module exports the name, or else a close name that links. The
-  command still writes the page, keeps the brackets as written, and exits
-  with status 0.
+  another module exports the name, or else a close name that links, when one
+  is near. The command still writes the page, keeps the brackets as written,
+  and exits with status 0.
 
   A macro may report the same warning, with `warn` and
   `(quote (:code unmatched-link))`. Then every command that checks the

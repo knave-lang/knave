@@ -38,7 +38,7 @@ A path through a module that re-exports the name leads to the name's home page, 
 
 A qualified link is no import and no use of one, so `L0808` reports an import that only such a docstring named.
 
-A name that only another module exports, the prelude's modules included, is no link without its path.
+A name outside the page's scope is no link without its module path, even when a prelude module exports it.
 
 A link between two pages of `written-modules` is relative, such as `../geometry/area.md#area`.
 
@@ -46,13 +46,17 @@ A link to a module of `prelude-modules` alone points at `https://knave-lang.org/
 
 The fragment percent-encodes each character other than a letter, a digit, `-`, `.`, `_` and `~`, so a link to `>=` ends in `#%3E%3D`.
 
-A name that resolves to no listed module's term, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
+A name that resolves to no term that a listed module exports, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
 
-`knave doc --write` warns of each name that resolves to no listed module's term with `L0802`, labeled at the name in its docstring.
+`knave doc --write` warns with `L0802` of each name that resolves to no term that a listed module exports, labeled at the name in its docstring.
 
-The help suggests only a spelling that links: the qualified link when a listed module exports the written name, and otherwise a close name, bare if it is in the page's scope and qualified if it is not.
+The help suggests only a spelling that links, from the first of these rules that finds one:
 
-For a qualified link, a close name keeps either the module path or the name as written.
+1. If a listed module exports the whole text between the brackets as a name, the help suggests the qualified link to that name.
+2. If the text holds a `/`, the help suggests a close qualified link that keeps the module path or the name exactly as written.
+3. The help suggests any close name, bare if the bare name links from the page and qualified otherwise.
+
+If no rule finds a spelling, the help suggests none.
 
 A name that does not read back as one symbol, such as `[a(b]`, labels the whole docstring.
 

@@ -1,15 +1,16 @@
 use std::rc::Rc;
 
 use super::level_words::LevelWords;
-use super::lint_level::LintLevel;
+use super::lint_threshold::LintThreshold;
+use super::rule_setting::RuleSetting;
 use super::written_entries::WrittenEntries;
 use crate::diagnostic::{CodeStage, DiagnosticCode, SimilarName};
-use crate::reader::Form;
+use crate::reader::{Form, FormKind};
 use crate::source::Span;
 
 #[derive(Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct LintDefaults {
-    levels: Vec<(DiagnosticCode, LintLevel)>,
+    settings: Vec<(DiagnosticCode, RuleSetting)>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -51,7 +52,9 @@ impl LintDefaultProblem {
 
     fn fault(&self) -> String {
         match self {
-            Self::Malformed(_) => "needs one lint name and one level name".to_string(),
+            Self::Malformed(_) => {
+                "needs one lint name, one level name and at most one threshold".to_string()
+            }
             Self::Repeated { lint, .. } => format!("gives `{lint}` a second default level"),
             Self::UnknownLint(_, lint, closest) => {
                 let suggestion = Self::suggestion("lint", closest.as_deref());
@@ -82,13 +85,13 @@ impl LintDefaults {
         Ok(reading.defaults)
     }
 
-    pub(super) fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
-        let (_, level) = self.levels[self.position_of(code)?];
-        Some(level)
+    pub(super) fn setting_of(&self, code: &DiagnosticCode) -> Option<RuleSetting> {
+        let (_, setting) = self.settings[self.position_of(code)?];
+        Some(setting)
     }
 
     fn position_of(&self, code: &DiagnosticCode) -> Option<usize> {
-        self.levels
+        self.settings
             .iter()
             .position(|(default_code, _)| default_code == code)
     }
@@ -96,8 +99,8 @@ impl LintDefaults {
     fn entry_of(
         note: &Form,
         words: &LevelWords,
-    ) -> Result<(DiagnosticCode, LintLevel), LintDefaultProblem> {
-        let Some([lint, level]) = note.as_list() else {
+    ) -> Result<(DiagnosticCode, RuleSetting), LintDefaultProblem> {
+        let Some([lint, level, thresholds @ ..]) = note.as_list() else {
             return Err(Self::malformed(note));
         };
         let (lint_name, level_name) = Self::name_of(lint)
@@ -109,7 +112,19 @@ impl LintDefaults {
         let level = words
             .level_named(level_name)
             .ok_or_else(|| Self::unknown_level(level, level_name, words))?;
-        Ok((code, level))
+        let threshold = Self::threshold_of(thresholds).ok_or_else(|| Self::malformed(note))?;
+        Ok((code, RuleSetting { level, threshold }))
+    }
+
+    fn threshold_of(written: &[Form]) -> Option<Option<LintThreshold>> {
+        match written {
+            [] => Some(None),
+            [form] => match form.kind() {
+                FormKind::Number(number) => LintThreshold::read(number).map(Some),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 
     fn unknown_lint(lint: &Form, name: &str) -> LintDefaultProblem {
@@ -157,7 +172,7 @@ struct LintDefaultsReading {
 
 impl LintDefaultsReading {
     fn add(&mut self, note: &Form, words: &LevelWords) -> Result<(), LintDefaultProblem> {
-        let (code, level) = LintDefaults::entry_of(note, words)?;
+        let (code, setting) = LintDefaults::entry_of(note, words)?;
         if let Some(position) = self.defaults.position_of(&code) {
             return Err(LintDefaults::repeated(
                 note,
@@ -165,7 +180,7 @@ impl LintDefaultsReading {
                 self.first_sites[position],
             ));
         }
-        self.defaults.levels.push((code, level));
+        self.defaults.settings.push((code, setting));
         self.first_sites.push(LintDefaults::site_of(note));
         Ok(())
     }
@@ -176,7 +191,7 @@ mod tests {
     use super::{LintDefaultProblem, LintDefaults};
     use crate::diagnostic::DiagnosticCode;
     use crate::project::level_words::LevelWords;
-    use crate::project::{LintLevel, WrittenEntries};
+    use crate::project::{LintLevel, LintThreshold, WrittenEntries};
     use crate::reader::{Form, Reader};
     use crate::source::{SourceMap, Span};
 
@@ -263,14 +278,35 @@ mod tests {
         let defaults =
             DefaultsFixture::read("(needless-type hush) (unused-binding stop)").defaults();
         assert_eq!(
-            defaults.level_of(&DiagnosticCode::NEEDLESS_TYPE),
-            Some(LintLevel::Allow)
+            defaults.setting_of(&DiagnosticCode::NEEDLESS_TYPE),
+            Some(LintLevel::Allow.into())
         );
         assert_eq!(
-            defaults.level_of(&DiagnosticCode::UNUSED_BINDING),
-            Some(LintLevel::Deny)
+            defaults.setting_of(&DiagnosticCode::UNUSED_BINDING),
+            Some(LintLevel::Deny.into())
         );
-        assert_eq!(defaults.level_of(&DiagnosticCode::UNUSED_IMPORT), None);
+        assert_eq!(defaults.setting_of(&DiagnosticCode::UNUSED_IMPORT), None);
+    }
+
+    #[test]
+    fn a_note_gives_its_lint_a_default_threshold() {
+        let defaults = DefaultsFixture::read("(needless-type hush 15)").defaults();
+        let setting = defaults
+            .setting_of(&DiagnosticCode::NEEDLESS_TYPE)
+            .expect("the note gives a default");
+        assert_eq!(setting.level, LintLevel::Allow);
+        assert_eq!(setting.threshold.map(LintThreshold::count), Some(15));
+    }
+
+    #[test]
+    fn a_default_with_a_malformed_threshold_is_refused() {
+        for thresholds in ["-3", "many", "15 20"] {
+            let fixture = DefaultsFixture::read(&format!("(needless-type hush {thresholds})"));
+            assert_eq!(
+                fixture.refusal().1,
+                "needs one lint name, one level name and at most one threshold"
+            );
+        }
     }
 
     #[test]
@@ -377,7 +413,7 @@ mod tests {
             fixture.refusal(),
             (
                 "needless-type",
-                "needs one lint name and one level name".to_string()
+                "needs one lint name, one level name and at most one threshold".to_string()
             )
         );
     }
@@ -387,7 +423,7 @@ mod tests {
         let fixture = DefaultsFixture::read("(needless-type \"hush\")");
         assert_eq!(
             fixture.refusal().1,
-            "needs one lint name and one level name"
+            "needs one lint name, one level name and at most one threshold"
         );
     }
 

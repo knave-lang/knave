@@ -3,23 +3,23 @@ use rustc_hash::FxHashMap;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::lint_setting::LintSetting;
 use crate::diagnostic::{CodeStage, Diagnostic, DiagnosticCode};
-use crate::project::{LintLevel, LintTable};
+use crate::project::{LintLevel, LintTable, RuleSetting};
 
 #[derive(Clone, Default)]
 pub struct LintLevels {
-    levels: FxHashMap<DiagnosticCode, LintLevel>,
+    settings: FxHashMap<DiagnosticCode, RuleSetting>,
 }
 
 impl LintLevels {
     pub fn of(table: &LintTable) -> Self {
         table
-            .levels()
-            .map(|(code, level)| (code.clone(), level))
+            .settings()
+            .map(|(code, setting)| (code.clone(), setting))
             .collect()
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        self.levels.is_empty()
+        self.settings.is_empty()
     }
 
     pub(super) fn setting_of(&self, diagnostic: &Diagnostic) -> Option<LintSetting> {
@@ -35,14 +35,23 @@ impl LintLevels {
     pub(super) fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
         EmbeddedPrelude::project_vocabulary()
             .lints()
-            .level_of(code, self.levels.get(code).copied())
+            .level_of(code, self.written(code).map(|setting| setting.level))
+    }
+
+    fn written(&self, code: &DiagnosticCode) -> Option<RuleSetting> {
+        self.settings.get(code).copied()
     }
 }
 
-impl FromIterator<(DiagnosticCode, LintLevel)> for LintLevels {
-    fn from_iter<Levels: IntoIterator<Item = (DiagnosticCode, LintLevel)>>(levels: Levels) -> Self {
+impl<Setting: Into<RuleSetting>> FromIterator<(DiagnosticCode, Setting)> for LintLevels {
+    fn from_iter<Settings: IntoIterator<Item = (DiagnosticCode, Setting)>>(
+        settings: Settings,
+    ) -> Self {
         Self {
-            levels: levels.into_iter().collect(),
+            settings: settings
+                .into_iter()
+                .map(|(code, setting)| (code, setting.into()))
+                .collect(),
         }
     }
 }

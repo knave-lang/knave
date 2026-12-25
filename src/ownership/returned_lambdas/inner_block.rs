@@ -5,7 +5,8 @@ use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::later_change_reads::LaterChangeReads;
 use crate::ownership::loans::CaptureUses;
 use crate::types::{
-    ReturnedValues, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedLambda,
+    ReturnedValues, Type, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedLambda,
 };
 
 pub struct InnerBlock<'p> {
@@ -48,6 +49,7 @@ impl<'p> InnerBlock<'p> {
     pub fn closures_over_its_locals(&self) -> impl Iterator<Item = &'p TypedLambda> {
         let locals: FxHashSet<BindingId> = (self.matched.iter().copied())
             .chain(self.block.items.iter().filter_map(TypedBodyItem::binder))
+            .filter(|binder| !Self::borrows_a_reference(&binder.ty))
             .map(|binder| binder.binding)
             .collect();
         let changes = LaterChangeReads::within(self.block);
@@ -57,6 +59,10 @@ impl<'p> InnerBlock<'p> {
                 Self::captures_any(closure, &locals) && !changes.reads_a_change_of(closure, *made)
             })
             .map(|(closure, _)| closure)
+    }
+
+    fn borrows_a_reference(ty: &Type) -> bool {
+        ty.is_reference() && ty.referent().is_reference()
     }
 
     fn captures_any(closure: &TypedLambda, locals: &FxHashSet<BindingId>) -> bool {

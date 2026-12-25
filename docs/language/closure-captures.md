@@ -68,6 +68,8 @@ A closure that leaves a `let`, a `do` or a `match` arm and captures a local boun
 
 So `(let (v 2) (fn () (+ outer v)))` emits `move || outer + v`.
 
+A local that holds a reference to a reference does not make the closure `move`: in `(let (q (ref r)) (fn () (len (deref q))))`, the closure borrows what `r` refers to, and a `move` closure would keep the borrow of `r`.
+
 When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`.
 
 A `move` closure still lends each outer Copy capture it copies for as long as the closure value lives, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.

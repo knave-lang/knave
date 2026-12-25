@@ -1,0 +1,19 @@
+(defn wrap (f) (fn () (f)))
+
+(defn count-of (v) (len v))
+
+(defn main ()
+  (local v (vec 1 2))
+  (local r (ref v))
+  (local direct
+    (let (q (ref r))
+      (fn () (len (deref q)))))
+  (local nested
+    (let (inner (ref v))
+      (let (q (ref inner))
+        (fn () (count-of (deref q))))))
+  (local wrapped
+    (let (inner (ref v))
+      (let (q (ref inner))
+        (wrap (fn () (len (deref q)))))))
+  (println (direct) (nested) (wrapped)))

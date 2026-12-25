@@ -69,7 +69,7 @@
   (rust "std::time::Instant::now()" (fn () instant)))
 
 (def elapsed
-  (rust "{0}.elapsed()" (fn (instant) duration)))
+  (rust "{&0}.elapsed()" (fn (instant) duration)))
 
 (def literal-seconds
   (rust "std::time::Duration::from_secs({0})"

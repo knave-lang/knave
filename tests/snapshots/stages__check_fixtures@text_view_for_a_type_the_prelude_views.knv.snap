@@ -15,8 +15,8 @@ error[L0470]: a `text-view` already views this lent type
      |
 1244 | / (text-view (ref (own str))
 1245 | |            (ref str)
-1246 | |            "{0}.as_str()")
-     | |__________________________- first row
+1246 | |            "{&0}.as_str()")
+     | |___________________________- first row
      |
      = help: remove this row
      = note: run `knave doc L0470` for an explanation

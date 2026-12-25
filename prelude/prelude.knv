@@ -448,13 +448,13 @@
   "States how the compiler views lent text.
 
   Where a program needs a view of a value whose type is `lent`, the compiler
-  writes the template, with `{0}` standing for the value, and the result has
+  writes the template, with `{&0}` standing for the value, and the result has
   the type `view`.
 
   ```
   (text-view (ref (own str))
              (ref str)
-             \"{0}.as_str()\")
+             \"{&0}.as_str()\")
   ```")
 
 (document (rust-trait name "Path" type ...)

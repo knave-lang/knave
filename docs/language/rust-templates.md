@@ -10,7 +10,7 @@
 (def not (rust "!{0}" (fn (bool) bool)))
 ```
 
-A `rust` template names a type parameter of its `where` by name, as `{target}` in `"{0}.parse::<{target}>()"`. The emitter fills it with the Rust type that the binder takes at that call. The name must be a binder of the template's `where`; a name with no matching binder is an error.
+A `rust` template names a type parameter of its `where` by name, as `{target}` in `"{&0}.parse::<{target}>()"`. The emitter fills it with the Rust type that the binder takes at that call. The name must be a binder of the template's `where`; a name with no matching binder is an error.
 
 `{name target}` takes the name of that type as diagnostics print it, as a `&str` expression, so a template passes it to a runtime function that writes the type in a message.
 
@@ -72,7 +72,7 @@ A shared reference passes as a copy of itself, so a `(ref T)` parameter may be a
 
 A clause may also write `{N}` where the template writes `&{&N}`, which borrows the argument again, when the argument is a `(ref T)` parameter or a parameter whose type in the clause, read from the clause's target and the traits of the `where`, is a shared reference.
 
-`contains?` writes `{0}.contains(&{&1})`, and its `str` and `string` clauses write `{0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
+`contains?` writes `{&0}.contains(&{&1})`, and its `str` and `string` clauses write `{&0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
 
 A clause that names a trait cannot drop the borrow of a parameter that is not a `(ref T)`, because the part has no one type there.
 
@@ -130,7 +130,7 @@ Clauses belong to the `rust` kernel form because a macro sees forms and not type
 | Loans | A template's result holds the loans of the arguments its written lifetimes tie to it, and of the arguments whose type parameters it shares. |
 | Unsized | A type parameter used only behind references is declared `?Sized` exactly when a reached instantiation is unsized, so a caller that passes `str` can fill it. |
 
-Placeholders: `{&0}` takes an argument that Rust borrows by itself, as a format macro or a comparison operator does.
+Placeholders: `{&0}` takes an argument that Rust borrows by itself, as a format macro, a comparison operator or a [method that takes `&self`](arguments.md#call-sites) does.
 
 Placeholders: No `&` is written before it, and the call does not move it.
 

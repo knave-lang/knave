@@ -4,7 +4,7 @@
 
 An argument is borrowed automatically when the parameter is a reference.
 
-A method-style template such as `"{0}.clone()"` borrows its receiver the way Rust's method calls do.
+A method-style template such as `"{&0}.clone()"` borrows its receiver the way Rust's method calls do.
 
 A receiver or a `{&0}` argument is written without `&`, even when it reads a field, because Rust borrows it.
 

@@ -151,11 +151,11 @@
     (hash-map k v)))
 
 (def display-string
-  (rust "{0}.to_string()"
+  (rust "{&0}.to_string()"
     (where ((a printable))
       (fn ((ref a)) string))
-    (display "{0}.to_string()")
-    (debug "format!(\"{{:?}}\", {0})")))
+    (display "{&0}.to_string()")
+    (debug "format!(\"{{:?}}\", {&0})")))
 
 (def print-printed-form
   (rust "println!(\"{{}}\", crate::rt::Shown({0}))"
@@ -229,11 +229,11 @@
   (where () f64 (parse-error parse-float-error)))
 
 (def chars
-  (rust "{0}.chars()"
+  (rust "{&0}.chars()"
     (fn ((ref str)) (iterator char))))
 
 (def lines
-  (rust "{0}.lines()"
+  (rust "{&0}.lines()"
     (fn ((ref str)) (iterator (ref str)))))
 
 (deftrait pattern
@@ -264,7 +264,7 @@
   (slice (ref str)))
 
 (def join
-  (rust "{0}.join({1})"
+  (rust "{&0}.join({1})"
     (where ((items joinable))
       (fn ((ref items) (ref str)) string))))
 
@@ -274,20 +274,20 @@
   (where ((text prefixed)) (ref text)))
 
 (def starts-with?
-  (rust "{0}.starts_with({1})"
+  (rust "{&0}.starts_with({1})"
     (where ((text prefixed))
       (fn ((ref text) (ref str)) bool))))
 
 (def trim
-  (rust "{0}.trim()"
+  (rust "{&0}.trim()"
     (fn ((ref str)) (ref str))))
 
 (def as-str
-  (rust "{0}.as_str()"
+  (rust "{&0}.as_str()"
     (fn ((ref string)) (ref str))))
 
 (def parse
-  (rust "{0}.parse::<{target}>()"
+  (rust "{&0}.parse::<{target}>()"
     (where ((target from-str))
       (fn ((ref str))
         (result target (parse-error target))))))
@@ -816,11 +816,11 @@
         (quote char)))
 
 (def lower-case
-  (rust "{0}.to_lowercase()"
+  (rust "{&0}.to_lowercase()"
     (fn ((ref str)) string)))
 
 (def upper-case
-  (rust "{0}.to_uppercase()"
+  (rust "{&0}.to_uppercase()"
     (fn ((ref str)) string)))
 
 (def alphanumeric?
@@ -830,7 +830,7 @@
   (rust "{0}.is_whitespace()" (fn (char) bool)))
 
 (def digit?
-  (rust "{0}.is_ascii_digit()" (fn (char) bool)))
+  (rust "{&0}.is_ascii_digit()" (fn (char) bool)))
 
 (def subs
   (rust "&{0}[{index 1}..{index 2}]"
@@ -1243,7 +1243,7 @@
 
 (text-view (ref (own str))
            (ref str)
-           "{0}.as_str()")
+           "{&0}.as_str()")
 
 (text-view (option (ref (own str)))
            (option (ref str))

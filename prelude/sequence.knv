@@ -9,7 +9,7 @@
 (export contains? empty? len)
 
 (def empty?
-  (rust "{0}.is_empty()"
+  (rust "{&0}.is_empty()"
     (where ((collection sequence))
       (fn ((ref collection)) bool))))
 
@@ -26,14 +26,14 @@
     (with (ref whole) part)))
 
 (def contains?
-  (rust "{0}.contains(&{&1})"
+  (rust "{&0}.contains(&{&1})"
     (where ((whole (contains part)) part)
       (fn ((ref whole) part) bool))
-    (str "{0}.contains({1})")
-    (string "{0}.contains({1})")))
+    (str "{&0}.contains({1})")
+    (string "{&0}.contains({1})")))
 
 (def len
-  (rust "crate::rt::length({0}.len())"
+  (rust "crate::rt::length({&0}.len())"
     (where ((a sequence))
       (fn ((ref a)) int))))
 

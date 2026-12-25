@@ -708,10 +708,10 @@
     }}
     let task: &str = {0};
     let positional_count: usize = {1};
-    let flags: Vec<&str> = {2}.split_whitespace().collect();
-    let switches: Vec<&str> = {3}.split_whitespace().collect();
+    let flags: Vec<&str> = {&2}.split_whitespace().collect();
+    let switches: Vec<&str> = {&3}.split_whitespace().collect();
     let usage: &str = {4};
-    let written: Vec<&str> = {5}.lines().collect();
+    let written: Vec<&str> = {&5}.lines().collect();
     let margin = written.iter().skip(1).filter(|line| !line.trim().is_empty()).map(|line| line.len() - line.trim_start().len()).min().unwrap_or(0);
     let documentation: String = written.iter().enumerate().map(|(index, line)| if index == 0 {{ line.trim() }} else {{ line.get(margin..).unwrap_or_else(|| line.trim()) }}).collect::<Vec<_>>().join(\"\\n\");
     let mut values: Vec<Option<String>> = vec![None; positional_count + flags.len() + switches.len()];

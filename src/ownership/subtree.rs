@@ -24,16 +24,16 @@ impl Subtree {
     }
 
     pub fn first_capture(closure: &TypedExpr) -> Option<BindingId> {
-        Self::first_outer_local(&Self::of(closure))
+        Self::outer_locals(&Self::of(closure)).next()
     }
 
-    pub fn first_outer_local(expressions: &[&TypedExpr]) -> Option<BindingId> {
+    pub fn outer_locals<'l>(expressions: &'l [&TypedExpr]) -> impl Iterator<Item = BindingId> + 'l {
         let bound: FxHashSet<BindingId> = expressions
             .iter()
             .flat_map(|expr| expr.binders())
             .map(|binder| binder.binding)
             .collect();
-        expressions.iter().find_map(|expr| match expr.kind {
+        expressions.iter().filter_map(move |expr| match expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) if !bound.contains(&binding) => {
                 Some(binding)
             }

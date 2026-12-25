@@ -20,6 +20,10 @@ A named function, or a closure that captures nothing, can become a `fn` pointer 
 
 A closure captures no value for an argument that a `rust` template leaves out of the emitted Rust, so with `(def seven (rust "7" (where (a) (fn (a) int))))`, the closure `(fn () (seven year))` captures nothing.
 
+A closure captures nothing for the name of a `let` closure that emits as [a function beside its uses](closure-results.md#the-function-beside-its-uses), because the emitted Rust calls a function there.
+
+So with `walk` from that section, the closure `(fn () (count (walk "abc")))` captures nothing, while `(fn () (+ year (count (walk "abc"))))` captures `year`.
+
 A function-typed parameter of a named function has a type of its own, unless the body stores it in a field or a payload whose type holds a function type, which makes it a `fn` pointer.
 
 A function-typed parameter of a closure is a borrowed trait object where [closure parameters](closure-parameters.md) says so, and a `fn` pointer elsewhere.

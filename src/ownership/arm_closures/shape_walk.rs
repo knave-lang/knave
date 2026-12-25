@@ -84,7 +84,8 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         let mut last = ClosureShape::Unknown;
         for item in &block.items {
             last = self.expr(item.expr());
-            if let TypedBodyItem::Let(binder, _) = item {
+            if let TypedBodyItem::Let(binder, value) = item {
+                self.captures.record_let(binder, value);
                 self.locals
                     .bind(binder, std::mem::replace(&mut last, ClosureShape::Unknown));
             }

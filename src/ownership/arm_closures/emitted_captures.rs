@@ -1,18 +1,32 @@
+use rustc_hash::FxHashSet;
+
 use super::literal_capture::LiteralCapture;
 use crate::core::{BindingId, PlaceholderOrder};
 use crate::ownership::subtree::Subtree;
-use crate::types::{ClauseChoice, PassedCall, TypedExpr, TypedProgram};
+use crate::types::{ClauseChoice, PassedCall, TiedClosure, TypedBinder, TypedExpr, TypedProgram};
 
 type EmitsArgument = fn(&PlaceholderOrder, usize) -> bool;
 
 pub struct EmittedCaptures<'p> {
+    program: &'p TypedProgram,
     clauses: ClauseChoice<'p>,
+    nested_functions: FxHashSet<BindingId>,
 }
 
 impl<'p> EmittedCaptures<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
+            program,
             clauses: ClauseChoice::new(program),
+            nested_functions: FxHashSet::default(),
+        }
+    }
+
+    pub fn record_let(&mut self, binder: &TypedBinder, value: &TypedExpr) {
+        if TiedClosure::of(self.program, binder, value)
+            .is_some_and(|closure| closure.is_a_nested_function())
+        {
+            self.nested_functions.insert(binder.binding);
         }
     }
 
@@ -32,7 +46,7 @@ impl<'p> EmittedCaptures<'p> {
 
     fn first_outer_local(&self, closure: &TypedExpr, emits: EmitsArgument) -> Option<BindingId> {
         let emitted = Subtree::reached(closure, |expr| self.emitted_children(expr, emits));
-        Subtree::first_outer_local(&emitted)
+        Subtree::outer_locals(&emitted).find(|local| !self.nested_functions.contains(local))
     }
 
     fn emitted_children<'e>(

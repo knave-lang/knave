@@ -360,7 +360,6 @@ impl OwnershipChecker {
         Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
-        let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules, &program.ownership.field_copies);
@@ -368,6 +367,7 @@ impl OwnershipChecker {
         Self::apply_kinds(program, report, &mut diagnostics);
         program.ownership.stored_lenders = StoredLending::of(program);
         Self::record_regions(program);
+        let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);

@@ -45,7 +45,6 @@ mod spread_links;
 mod starting_type;
 mod surveyed_reader;
 
-pub(super) use copied_calls::CopiedCalls;
 pub use copies::FieldCopies;
 pub(super) use copy_check::CopyCheck;
 pub(super) use copy_check_context::CopyCheckContext;

@@ -48,6 +48,10 @@ The same signature tells whether a call can store the argument in another argume
 
 A parameter with a function type links two arguments only when its own type mentions them. So `(fn (i64) i64)` links nothing, and `(fn (a) b)` lets a `b` hold a borrow that an `a` holds.
 
+A call of a trait method follows the signature that the trait emits, whether the call names an implementing type or goes through a bound.
+
+So the result of `(fn ((ref self) (ref guard)) (ref str))` borrows only from `self`, and a loop that starts with such a call releases the lock that it passes.
+
 A part whose type is a type parameter lends nothing to a part whose type writes its own borrow. So reading `:text` of a `(defstruct (note a) :item a :text (ref str))` releases a lock that `:item` holds.
 
 A call of a closure that a name holds has no such signature, and neither does a `rust` template written inside a call, such as the one that `vec` expands to. So each of these lends every argument.

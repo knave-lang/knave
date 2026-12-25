@@ -25,10 +25,28 @@ impl<'p> CalledSignature<'p> {
         program: &'p TypedProgram,
         definition: &'p TypedDefinition,
     ) -> Option<Self> {
-        let callee = match definition.value.lambda_value() {
-            Some(lambda) => CalleeKind::Function(SignatureTies::of(program, definition, lambda)),
-            None => CalleeKind::Template,
-        };
+        match definition.value.lambda_value() {
+            Some(lambda) => {
+                let ties = SignatureTies::of(program, definition, lambda);
+                Self::of_function(program, definition, ties)
+            }
+            None => Self::of_callee(program, definition, CalleeKind::Template),
+        }
+    }
+
+    pub fn of_function(
+        program: &'p TypedProgram,
+        definition: &'p TypedDefinition,
+        ties: SignatureTies,
+    ) -> Option<Self> {
+        Self::of_callee(program, definition, CalleeKind::Function(ties))
+    }
+
+    fn of_callee(
+        program: &'p TypedProgram,
+        definition: &'p TypedDefinition,
+        callee: CalleeKind,
+    ) -> Option<Self> {
         let scheme = &definition.scheme;
         let Type::Function(_, parameters, result) = &scheme.body else {
             return None;

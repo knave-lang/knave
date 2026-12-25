@@ -166,6 +166,7 @@ mod taken_parts;
 mod taken_whole;
 mod text;
 mod tied_parts;
+mod trait_method_signatures;
 mod trait_slices;
 mod typed_part;
 mod uncoerced_parameters;
@@ -255,6 +256,7 @@ pub use signatures::{
 };
 pub use text::TextDecisions;
 use text::TextRewrite;
+pub use trait_method_signatures::TraitMethodSignatures;
 pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 

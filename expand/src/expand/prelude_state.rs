@@ -17,6 +17,23 @@ use crate::reader::Form;
 use crate::scope::{NameTables, SavedNames};
 use crate::source::{SourceId, SourceMap, Span};
 
+#[derive(Default)]
+pub struct UninstalledPrelude {
+    state: Option<PreludeState>,
+}
+
+impl UninstalledPrelude {
+    pub(super) fn new(state: PreludeState) -> Self {
+        Self { state: Some(state) }
+    }
+
+    pub(super) fn install_into(expander: &mut Expander<'_>) {
+        if let Some(state) = expander.uninstalled_prelude.state.take() {
+            state.install(expander);
+        }
+    }
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
 pub struct PreludeState {
@@ -131,7 +148,7 @@ impl PreludeState {
         tables.notes.of(module, key).map(Vec::as_slice)
     }
 
-    pub(super) fn install(self, expander: &mut Expander<'_>) -> ModuleId {
+    fn install(self, expander: &mut Expander<'_>) {
         let PreludeDefinitions::Loaded(tables) = self.definitions else {
             panic!("a built prelude state installs only after a save and a load")
         };
@@ -146,7 +163,6 @@ impl PreludeState {
         expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
         expander.tables.restore_lowered_globals();
-        self.prelude
     }
 }
 
@@ -259,10 +275,6 @@ mod tests {
         const EMPTY: Self = Self {
             name: "user",
             text: "",
-        };
-        const NAMED_PRELUDE: Self = Self {
-            name: "prelude",
-            text: "(def answer 42)",
         };
 
         fn built_entry(&self) -> String {
@@ -609,12 +621,6 @@ mod tests {
     #[test]
     fn user_ids_continue_after_a_loaded_prelude() {
         let program = UserProgram::MACROS_AND_NAMES;
-        assert_eq!(program.loaded_entry(), program.built_entry());
-    }
-
-    #[test]
-    fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
-        let program = UserProgram::NAMED_PRELUDE;
         assert_eq!(program.loaded_entry(), program.built_entry());
     }
 

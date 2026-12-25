@@ -3,7 +3,6 @@ mod module_level_problems;
 use std::borrow::Cow;
 
 use super::Expander;
-use super::binder_introductions::BinderIntroductions;
 use super::context::DefinitionContext;
 use super::def_parts::DefParts;
 use super::macro_call_lookup::MacroCallLookup;
@@ -126,11 +125,6 @@ impl Expander<'_> {
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
         rest_of_body.add_scope(scope);
         let binder = self.lower_binder(&Self::scoped(&items[1], scope), Some(context))?;
-        BinderIntroductions::new(
-            self.tables.scopes.introductions(),
-            &mut self.tables.bindings,
-        )
-        .note_function(&binder, &items[1], &value);
         Ok(BodyItem::Let(binder, value))
     }
 

@@ -37,32 +37,6 @@ impl BindingId {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum Namespace {
-    Value,
-    Type,
-}
-
-impl Namespace {
-    pub const IMPORTED: [Self; 2] = [Self::Value, Self::Type];
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Declaration {
-    Value,
-    Macro,
-    Type,
-}
-
-impl Declaration {
-    pub fn namespace(self) -> Namespace {
-        match self {
-            Self::Value | Self::Macro => Namespace::Value,
-            Self::Type => Namespace::Type,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BindingKind {
     KernelForm(KernelForm),
@@ -154,6 +128,7 @@ impl BindingArena {
     }
 
     pub fn take_saved(&mut self) -> BindingTables {
+        self.forget_local_origins();
         let tables = BindingTables::of(self.infos.iter());
         self.infos.clear();
         self.definitions.take();
@@ -168,7 +143,7 @@ impl BindingArena {
         self.saved = Rc::new(saved);
     }
 
-    pub fn ids(&self) -> impl Iterator<Item = BindingId> {
+    pub fn ids(&self) -> impl DoubleEndedIterator<Item = BindingId> {
         (0..self.count()).map(BindingId::at)
     }
 
@@ -206,10 +181,7 @@ impl BindingArena {
     }
 
     pub fn origin(&self, id: BindingId) -> BinderOrigin {
-        self.origins
-            .get(&id)
-            .copied()
-            .unwrap_or(BinderOrigin::Written)
+        self.origins.get(&id).copied().unwrap_or_default()
     }
 
     pub fn record_answering_macro(&mut self, function: BindingId, answering: BindingId) {
@@ -220,8 +192,23 @@ impl BindingArena {
         self.answering_macros.get(&function).copied()
     }
 
+    fn forget_local_origins(&mut self) {
+        let mut origins = std::mem::take(&mut self.origins);
+        origins.retain(|id, _| self.get(*id).kind() != BindingKind::Local);
+        self.origins = origins;
+    }
+
     fn count(&self) -> usize {
         self.saved.count() + self.infos.len()
+    }
+}
+
+impl Extend<BindingInfo> for BindingArena {
+    fn extend<Infos: IntoIterator<Item = BindingInfo>>(&mut self, infos: Infos) {
+        let added = infos.into_iter();
+        let (known_count, _) = added.size_hint();
+        self.infos.reserve_exact(known_count);
+        self.infos.extend(added);
     }
 }
 
@@ -382,6 +369,18 @@ mod tests {
     }
 
     #[test]
+    fn a_copied_arena_grows_by_only_the_bindings_that_extend_it() {
+        let mut fixture = DefinitionsFixture::new();
+        for name in ["area", "square", "width", "height", "depth"] {
+            fixture.add(name, BindingKind::Local);
+        }
+        let mut copied = fixture.bindings.clone();
+        copied.extend([BindingInfo::new("red".into(), BindingKind::Local, None)]);
+        assert_eq!(copied.infos.len(), 6);
+        assert_eq!(copied.infos.capacity(), 6);
+    }
+
+    #[test]
     fn a_fresh_binding_was_written() {
         let mut fixture = DefinitionsFixture::new();
         let area = fixture.add("area", BindingKind::Global(DefinitionsFixture::shapes()));
@@ -398,6 +397,22 @@ mod tests {
         fixture.bindings.set_origin(area, BinderOrigin::Written);
         assert_eq!(fixture.bindings.origin(area), BinderOrigin::Written);
         assert!(fixture.bindings.origins.is_empty());
+    }
+
+    #[test]
+    fn saving_the_bindings_keeps_the_origins_of_globals_alone() {
+        let mut fixture = DefinitionsFixture::new();
+        let helper = fixture.add("helper", BindingKind::Global(DefinitionsFixture::shapes()));
+        let scratch = fixture.add("scratch", BindingKind::Local);
+        fixture
+            .bindings
+            .set_origin(helper, BinderOrigin::Introduced);
+        fixture
+            .bindings
+            .set_origin(scratch, BinderOrigin::Introduced);
+        fixture.bindings.take_saved();
+        assert_eq!(fixture.bindings.origin(helper), BinderOrigin::Introduced);
+        assert_eq!(fixture.bindings.origin(scratch), BinderOrigin::Written);
     }
 
     #[test]

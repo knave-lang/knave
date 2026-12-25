@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::bound_links::BoundLinks;
 use super::bounds::{BoundOrigins, HeldBound};
@@ -60,10 +60,6 @@ impl OpenAnnotations {
 
     pub(super) fn reads_mut(&mut self) -> &mut OpenReadFacts {
         &mut self.reads
-    }
-
-    pub(super) fn take_requested(&mut self) -> FxHashSet<Rc<str>> {
-        self.reads.take_requested()
     }
 
     pub(super) fn end_round(

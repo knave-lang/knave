@@ -17,6 +17,23 @@ use crate::reader::Form;
 use crate::scope::{NameTables, SavedNames};
 use crate::source::{SourceId, SourceMap, Span};
 
+#[derive(Default)]
+pub struct UninstalledPrelude {
+    state: Option<PreludeState>,
+}
+
+impl UninstalledPrelude {
+    pub(super) fn new(state: PreludeState) -> Self {
+        Self { state: Some(state) }
+    }
+
+    pub(super) fn install_into(expander: &mut Expander<'_>) {
+        if let Some(state) = expander.uninstalled_prelude.state.take() {
+            state.install(expander);
+        }
+    }
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
 pub struct PreludeState {
@@ -131,7 +148,7 @@ impl PreludeState {
         tables.notes.of(module, key).map(Vec::as_slice)
     }
 
-    pub(super) fn install(self, expander: &mut Expander<'_>) {
+    fn install(self, expander: &mut Expander<'_>) {
         let PreludeDefinitions::Loaded(tables) = self.definitions else {
             panic!("a built prelude state installs only after a save and a load")
         };

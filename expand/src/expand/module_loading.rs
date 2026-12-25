@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::Expander;
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
 use super::imported_members::{ImportedMembers, MemberTables};
@@ -13,6 +12,7 @@ use super::problems::{ExpandProblems, MissingExportRemedy};
 use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
+use super::{Expander, UninstalledPrelude};
 use crate::core::{
     BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
     Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
@@ -48,9 +48,6 @@ impl Expander<'_> {
         path: &ModulePath,
         span: Span,
     ) -> Result<ModuleId, Diagnostic> {
-        if let Some(prelude) = self.saved_prelude.take() {
-            prelude.install(self);
-        }
         if let Some(id) = self.modules.find(path) {
             return self.loaded(id, path, span);
         }
@@ -110,6 +107,7 @@ impl Expander<'_> {
         sources: &[SourceId],
     ) -> ModuleId {
         let id = self.register_source_module(path.clone());
+        UninstalledPrelude::install_into(self);
         let forms = self.read_sources(sources);
         let first = *sources.first().expect("a source module has a source");
         self.import_base(id, &path, Span::new(first, 0..0));

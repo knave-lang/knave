@@ -90,7 +90,7 @@ where
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
         let sources = self.context.unproven_bound_sources();
-        if !sources.signature_names.state(generic) {
+        if !sources.signature_names.declare(generic) {
             return self.context.infer_bound(generic, bound);
         }
         let projections = sources.declarations.traits().table.projections();

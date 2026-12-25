@@ -33,7 +33,7 @@ impl<'c> SignatureNames<'c> {
             .collect()
     }
 
-    pub(super) fn state(&self, generic: GenericId) -> bool {
+    pub(super) fn declare(&self, generic: GenericId) -> bool {
         self.signature_of(generic).is_some()
     }
 

@@ -27,7 +27,7 @@ impl<'a> StructBorrowWalk<'a> {
         self.stores_borrow || self.borrows.block(body)
     }
 
-    pub(super) fn is_reassigned_to(mut self, position: usize, body: &TypedBlock) -> bool {
+    pub(super) fn reaches_next_value_at(mut self, position: usize, body: &TypedBlock) -> bool {
         self.block(body);
         (self.reassigned.next_values_at(position))
             .any(|next| self.borrows.passed(next, PositionTie::Lent))

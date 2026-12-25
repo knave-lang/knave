@@ -89,7 +89,7 @@ impl<'p> StoredLending<'p> {
             .filter(|lent| lent.copy == taker.copy && !lenders.include(lent.copy, lent.position))
             .any(|lent| {
                 let walk = self.walk(lent, lenders);
-                walk.is_reassigned_to(taker.position, &lent.lambda.body)
+                walk.reaches_next_value_at(taker.position, &lent.lambda.body)
             })
     }
 

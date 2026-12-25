@@ -185,7 +185,7 @@ impl ReadTally {
     }
 
     fn outcome(mut self, known: usize, display: &TypeDisplay) -> OpenReadOutcome {
-        self.settle_pins(known);
+        self.settle_owners();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
             self.verdicts.agree(*span, TypePaster::paste(display, read));
@@ -202,24 +202,17 @@ impl ReadTally {
         }
     }
 
-    fn settle_pins(&mut self, known: usize) {
-        let waits = |pin: &PinnedRead| self.waiting_functions.contains(&pin.function);
-        let (waiting, ready) = std::mem::take(&mut self.pinned)
-            .into_iter()
-            .partition(waits);
-        self.settle_owners(ready);
-        if self.agreed.is_empty() && self.settled.len() == known {
-            self.settle_owners(waiting);
+    fn settle_owners(&mut self) {
+        for pin in std::mem::take(&mut self.pinned) {
+            if !self.waits(&pin) {
+                (self.settled)
+                    .entry(pin.read)
+                    .or_insert(SettledRead::Owner(pin.owner));
+            }
         }
     }
 
-    fn settle_owners(&mut self, pinned: Vec<PinnedRead>) {
-        for PinnedRead { read, owner, .. } in pinned {
-            if !self.waiting_reads.contains(&read) {
-                (self.settled)
-                    .entry(read)
-                    .or_insert(SettledRead::Owner(owner));
-            }
-        }
+    fn waits(&self, pin: &PinnedRead) -> bool {
+        self.waiting_functions.contains(&pin.function) || self.waiting_reads.contains(&pin.read)
     }
 }

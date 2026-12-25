@@ -13,17 +13,14 @@ type Pools<'f> = FxHashMap<ReaderPool, Vec<&'f FieldReader>>;
 
 pub(super) struct PooledReads<'r> {
     calls: &'r ReachedCalls<'r>,
-    read_generics: ReadGenerics,
     unsettled_reads: ReadGenerics,
 }
 
 impl<'r> PooledReads<'r> {
     pub(super) fn new(calls: &'r ReachedCalls<'r>, readers: &[FieldReader]) -> Self {
-        let read_generics = ReadGenerics::of(readers);
         Self {
             calls,
-            unsettled_reads: read_generics.clone(),
-            read_generics,
+            unsettled_reads: ReadGenerics::of(readers),
         }
     }
 
@@ -91,17 +88,22 @@ impl<'r> PooledReads<'r> {
 
     fn reads_of(&self, reader: &FieldReader) -> SurveyedReads {
         match self.calls.all_reads().of(reader) {
-            Ok(found) => self.resolved_reads(reader, found.into_reads()),
+            Ok(found) if found.differ() => Self::known(found.into_reads()),
+            Ok(found) => self.agreed_reads(reader, found.into_reads()),
             Err(_) => self.open_reads(reader),
         }
     }
 
-    fn resolved_reads(&self, reader: &FieldReader, found: Vec<ReachingRead>) -> SurveyedReads {
+    fn agreed_reads(&self, reader: &FieldReader, found: Vec<ReachingRead>) -> SurveyedReads {
         if self.is_copied_by_calls(reader, &found) {
             SurveyedReads::OpenArgument
         } else {
-            SurveyedReads::Known(found.into_iter().map(|reached| reached.read).collect())
+            Self::known(found)
         }
+    }
+
+    fn known(found: Vec<ReachingRead>) -> SurveyedReads {
+        SurveyedReads::Known(found.into_iter().map(|reached| reached.read).collect())
     }
 
     fn is_copied_by_calls(&self, reader: &FieldReader, found: &[ReachingRead]) -> bool {
@@ -128,13 +130,12 @@ impl<'r> PooledReads<'r> {
     }
 
     fn differ_as_passed(&self, reader: &FieldReader) -> bool {
-        let passed = self.calls.all_reads().as_passed(reader);
+        let passed = self.calls.all_reads().when_passed(reader);
         passed.differ()
     }
 
     fn open_reads(&self, reader: &FieldReader) -> SurveyedReads {
         match self.calls.structs().of(reader.binding, reader.owner) {
-            _ if self.receives_a_read(reader) => SurveyedReads::ReadFromOwner,
             Some(reached) if self.settle_arguments(&reached) => SurveyedReads::OpenArgument,
             Some(_) => SurveyedReads::OpenStruct,
             None => SurveyedReads::NoStruct,
@@ -144,11 +145,5 @@ impl<'r> PooledReads<'r> {
     fn settle_arguments(&self, reached: &[ReachedStruct]) -> bool {
         let mut arguments = reached.iter().flat_map(|(_, arguments)| arguments);
         !arguments.any(|argument| self.unsettled_reads.leave_open(argument))
-    }
-
-    fn receives_a_read(&self, reader: &FieldReader) -> bool {
-        let structs = self.calls.structs();
-        let callers = structs.generic_callers(reader.binding, reader.owner);
-        (callers.iter()).any(|caller| self.read_generics.contain(*caller))
     }
 }

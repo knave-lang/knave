@@ -4,7 +4,6 @@ use crate::types::fields::FieldReader;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::ty::{GenericId, Type};
 
-#[derive(Clone)]
 pub(super) struct ReadGenerics {
     ids: FxHashSet<GenericId>,
 }

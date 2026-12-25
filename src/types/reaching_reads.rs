@@ -31,8 +31,8 @@ impl<'r> ReachingReads<'r> {
         Ok(self.reads_in(structs, reader))
     }
 
-    pub(super) fn as_passed(&self, reader: &FieldReader) -> ReachingReadSet {
-        let structs = ReachingStructs::new(self.report).as_passed(reader.binding, reader.owner);
+    pub(super) fn when_passed(&self, reader: &FieldReader) -> ReachingReadSet {
+        let structs = ReachingStructs::new(self.report).passed_to(reader.binding, reader.owner);
         self.reads_in(structs, reader)
     }
 

@@ -60,7 +60,7 @@ impl<'r> ReachingStructs<'r> {
         self.visited
     }
 
-    pub(super) fn as_passed(
+    pub(super) fn passed_to(
         mut self,
         binding: BindingId,
         generic: GenericId,

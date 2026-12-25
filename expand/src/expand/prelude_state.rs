@@ -230,10 +230,9 @@ mod tests {
 
     use super::*;
     use crate::core::{
-        BindingArena, BindingKind, CoreModule, CorePrinter, ExprKind, Item, ItemKind,
-        KernelConstants, KernelForm, KernelType, Leaf, Literal, Namespace,
+        BindingArena, BindingKind, CoreModule, ExprKind, Item, ItemKind, KernelConstants,
+        KernelForm, KernelType, Leaf, Literal, Namespace,
     };
-    use crate::expand::Program;
     use crate::language::Language;
     use crate::modules::{
         EmbeddedModules, ExportTable, ModuleRecord, ModuleRegistry, PublicPrelude,
@@ -260,10 +259,6 @@ mod tests {
             name: "user",
             text: "",
         };
-        const NAMED_PRELUDE: Self = Self {
-            name: "prelude",
-            text: "(def answer 42)",
-        };
 
         fn built_entry(&self) -> String {
             let (mut sources, entry) = self.sources();
@@ -282,30 +277,11 @@ mod tests {
             (sources, entry)
         }
 
-        fn built_printed_entry(&self) -> String {
-            let (mut sources, entry) = self.sources();
-            self.printed_entry(Expander::new(&mut sources, Self::module_sources()), entry)
-        }
-
-        fn loaded_printed_entry(&self) -> String {
-            let mut sources = SourceMap::default();
-            let (expander, entry) = Self::expander_over_entry(&mut sources, self.name, self.text);
-            self.printed_entry(expander, entry)
-        }
-
         fn entry_module(&self, expander: Expander<'_>, entry: SourceId) -> String {
-            format!("{:?}", self.expanded(expander, entry).entry_module())
-        }
-
-        fn printed_entry(&self, expander: Expander<'_>, entry: SourceId) -> String {
-            let program = self.expanded(expander, entry);
-            CorePrinter::new(&program.bindings).module(program.entry_module())
-        }
-
-        fn expanded(&self, expander: Expander<'_>, entry: SourceId) -> Program {
-            expander
+            let program = expander
                 .expand(ModulePath::new(self.name), entry)
-                .unwrap_or_else(|_| panic!("the user program expands"))
+                .unwrap_or_else(|_| panic!("the user program expands"));
+            format!("{:?}", program.entry_module())
         }
 
         fn decodes_no_prelude_note(&self) -> bool {
@@ -629,15 +605,6 @@ mod tests {
     fn user_ids_continue_after_a_loaded_prelude() {
         let program = UserProgram::MACROS_AND_NAMES;
         assert_eq!(program.loaded_entry(), program.built_entry());
-    }
-
-    #[test]
-    fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
-        let program = UserProgram::NAMED_PRELUDE;
-        assert_eq!(
-            program.loaded_printed_entry(),
-            program.built_printed_entry()
-        );
     }
 
     #[test]

@@ -1,4 +1,5 @@
 use super::field_copies::JudgedDefinitions;
+use super::ty::GenericId;
 use super::typed::{TypedDefinition, TypedModule, TypedProgram};
 use crate::core::BindingId;
 use crate::modules::ModuleSources;
@@ -29,6 +30,16 @@ impl<'p> ProgramDefinitions<'p> {
 
     pub fn find(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.iter().find(|definition| definition.binding == binding)
+    }
+
+    pub(super) fn generic_over(
+        &self,
+        generic: GenericId,
+    ) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {
+        self.iter().filter(move |definition| {
+            let mut params = definition.scheme.params.iter();
+            params.any(|param| param.id == generic)
+        })
     }
 
     fn judged_in<M: IntoIterator<Item = &'p TypedModule>>(

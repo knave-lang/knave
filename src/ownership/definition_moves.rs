@@ -1,38 +1,46 @@
 use super::closure_results::ClosureResults;
+use super::move_problem::MoveProblem;
 use super::move_report::MoveReport;
+use super::move_rules::MoveRules;
 use super::moves::MoveChecker;
 use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
-use super::stored_definitions::StoredDefinitions;
-use super::undivided_values::UndividedValues;
-use crate::types::{InferredCopies, ProgramDefinitions, TypedDefinition, TypedExprKind};
+use crate::types::{ProgramDefinitions, TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {
-    stored_definitions: StoredDefinitions,
     owned_functions: OwnedFunctions<'a>,
     results: ClosureResults<'a>,
-    undivided: UndividedValues<'a>,
+    rules: MoveRules<'a>,
 }
 
 impl<'a> DefinitionMoves<'a> {
-    pub(super) fn new(results: ClosureResults<'a>, undivided: UndividedValues<'a>) -> Self {
+    pub(super) fn new(results: ClosureResults<'a>, rules: MoveRules<'a>) -> Self {
         let program = results.program();
         Self {
-            stored_definitions: StoredDefinitions::of(program),
             owned_functions: OwnedFunctions::except(&program.ownership.stored_function_parameters),
             results,
-            undivided,
+            rules,
         }
     }
 
-    pub(super) fn copies_of_replaced_readers(&self) -> InferredCopies {
+    pub(super) fn of_replaced_readers(
+        &self,
+    ) -> impl Iterator<Item = (&'a TypedDefinition, MoveReport)> {
         let program = self.results.program();
         let readers = program.ownership.field_copies.checked().readers();
-        let mut copies = InferredCopies::default();
         (ProgramDefinitions::new(program).iter())
-            .filter(|definition| readers.contains(&definition.binding))
-            .for_each(|reader| copies.extend(self.check(reader).inferred_copies));
-        copies
+            .filter(move |definition| readers.contains(&definition.binding))
+            .map(|reader| (reader, self.check_replaced(reader)))
+    }
+
+    fn check_replaced(&self, reader: &TypedDefinition) -> MoveReport {
+        let mut report = self.check(reader);
+        (report.problems).retain(|problem| self.is_caused_by_an_owner(problem, reader));
+        report
+    }
+
+    fn is_caused_by_an_owner(&self, problem: &MoveProblem, reader: &TypedDefinition) -> bool {
+        (problem.used).is_some_and(|used| self.rules.moving_owners.cause(reader, &[used]).is_some())
     }
 
     pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {
@@ -41,7 +49,7 @@ impl<'a> DefinitionMoves<'a> {
             TypedExprKind::Fn(lambda) => self
                 .checker(owned.owning(self.owned_functions.passed_to(lambda)))
                 .check(definition.binding, lambda),
-            _ if self.stored_definitions.contains(definition.binding) => {
+            _ if self.rules.stored_definitions.contains(definition.binding) => {
                 self.checker(owned).check_value(&definition.value)
             }
             _ => MoveReport::default(),
@@ -49,6 +57,6 @@ impl<'a> DefinitionMoves<'a> {
     }
 
     fn checker<'c>(&'c self, owned: OwnedBindings<'c>) -> MoveChecker<'c> {
-        MoveChecker::new(&self.stored_definitions, owned, &self.undivided)
+        MoveChecker::new(&self.rules, owned)
     }
 }

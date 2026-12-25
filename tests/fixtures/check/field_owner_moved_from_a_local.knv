@@ -1,0 +1,17 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defn age-of (x)
+  (local y x)
+  (:age y))
+
+(defn f (b)
+  (local c b)
+  (+ (age-of c) (age-of c)))
+
+(defn main ()
+  (println (f (->cat 1)))
+  (println (f (->dog 2))))

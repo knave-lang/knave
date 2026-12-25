@@ -156,6 +156,10 @@ A `deref` of a borrow whose referent type is open requires `copy` the same way.
 
 A caller that passes a type without `copy` gets `L0404` at its argument, with a label at the use that copies it again or at the `deref` and a help that suggests `(clone ...)`.
 
+A parameter whose field the body reads through an inferred `has` bound gets no `copy` when a struct that reaches it is not Copy, and the second use is `L0501`. A generic struct is not Copy there, whatever its type arguments.
+
+When another struct that reaches the function is Copy, the `L0501` or the `L0509` labels the first call that passes the first such struct in source order, and its notes name the struct and each function that passes the value on, as `` `b` is not Copy because `f` is called with `pet` `` and `` `g` passes `x` to `f` ``.
+
 A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`.
 
 ## Written types

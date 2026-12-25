@@ -5,10 +5,12 @@ use rustc_hash::FxHashSet;
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::closure_passes::ClosurePasses;
+use super::copied_owners::CopiedOwners;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
 use super::matched_place::MatchedPlace;
 use super::move_report::MoveReport;
+use super::move_rules::MoveRules;
 use super::moved_captures::MovedCaptures;
 use super::moved_definition_problems::MovedDefinitionProblems;
 use super::moved_place::MovedPlace;
@@ -30,9 +32,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    CopyRules, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type, TypedArgument,
+    TypedAssignment, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -51,24 +53,20 @@ pub struct MoveChecker<'a> {
     reported: FxHashSet<BindingId>,
     parameters: LambdaParameters,
     bound_field_moves: BoundFieldMoves,
-    inferred_copies: InferredCopies,
+    copied_owners: CopiedOwners<'a>,
     diagnostics: Vec<PendingDiagnostic>,
 }
 
 impl<'a> MoveChecker<'a> {
-    pub(super) fn new(
-        stored_definitions: &'a StoredDefinitions,
-        owned: OwnedBindings<'a>,
-        undivided: &'a UndividedValues<'a>,
-    ) -> Self {
+    pub(super) fn new(rules: &'a MoveRules<'a>, owned: OwnedBindings<'a>) -> Self {
         let program = owned.results().program();
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
-            undivided,
+            undivided: &rules.undivided,
             bindings: &program.bindings,
             template_borrows: &program.template_borrows,
-            stored_definitions,
+            stored_definitions: &rules.stored_definitions,
             changed: ChangedValues::default(),
             moved: MovedValues::default(),
             repeating: None,
@@ -78,7 +76,7 @@ impl<'a> MoveChecker<'a> {
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
             bound_field_moves: BoundFieldMoves::default(),
-            inferred_copies: InferredCopies::default(),
+            copied_owners: CopiedOwners::except(rules.moving_owners),
             diagnostics: Vec::new(),
         }
     }
@@ -98,7 +96,7 @@ impl<'a> MoveChecker<'a> {
     fn report(self) -> MoveReport {
         MoveReport {
             problems: self.bound_field_moves.settle(self.diagnostics),
-            inferred_copies: self.inferred_copies,
+            inferred_copies: self.copied_owners.into_copies(),
         }
     }
 
@@ -460,7 +458,7 @@ impl<'a> MoveChecker<'a> {
         }
         let moved_use = MovedUse::new(place, span, site);
         let offered = self.use_after_move_diagnostic(&moved_use);
-        let pending = self.bound_field_moves.offer(site, offered, |site| {
+        let pending = self.bound_field_moves.offer(&moved_use, offered, |site| {
             self.use_after_move_diagnostic(&moved_use.after(site))
         });
         self.diagnostics.push(pending);
@@ -489,10 +487,9 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn records_inferred_copy(&mut self, place: &FieldPlace, copied_again: Span) -> bool {
-        let copies_parameter = self.parameters.is_unwritten_here_or_nested(place.root)
-            && matches!(place.root_type, Type::Generic(_));
+        let copies_parameter = self.copied_owners.may_copy(place, &self.parameters);
         if copies_parameter {
-            self.inferred_copies.insert(place.root, copied_again);
+            self.copied_owners.record(place, copied_again);
         }
         copies_parameter
     }

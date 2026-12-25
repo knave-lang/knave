@@ -13,6 +13,7 @@ use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::types::written_signatures::WrittenSignatures;
 
+#[derive(Default)]
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,

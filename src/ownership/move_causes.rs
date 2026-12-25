@@ -1,30 +1,43 @@
 use super::move_problem::MoveProblem;
+use super::moving_owner_problems::MovingOwnerProblems;
 use super::moving_read::MovingRead;
 use super::owning_parameter::OwningParameter;
 use super::owning_parameter_problems::OwningParameterProblems;
 use super::owning_parameters::OwningParameters;
 use crate::diagnostic::Diagnostic;
-use crate::types::{PassedCall, ReturnedValues, TypedArgument, TypedExpr, TypedProgram};
+use crate::types::owners::MovingOwners;
+use crate::types::{
+    PassedCall, ReturnedValues, TypedArgument, TypedDefinition, TypedExpr, TypedProgram,
+};
 
 pub struct MoveCauses<'p> {
     values: ReturnedValues<'p>,
     parameters: &'p OwningParameters<'p>,
+    owners: &'p MovingOwners<'p>,
 }
 
 impl<'p> MoveCauses<'p> {
-    pub fn new(program: &'p TypedProgram, parameters: &'p OwningParameters<'p>) -> Self {
+    pub fn new(
+        program: &'p TypedProgram,
+        parameters: &'p OwningParameters<'p>,
+        owners: &'p MovingOwners<'p>,
+    ) -> Self {
         Self {
             values: ReturnedValues::new(program),
             parameters,
+            owners,
         }
     }
 
-    pub fn explained(&self, problem: MoveProblem, body: &TypedExpr) -> Diagnostic {
-        let owner = (problem.moved).and_then(|moved| self.owner_of_moved(body, moved));
-        owner
+    pub fn explained(&self, problem: MoveProblem, definition: &TypedDefinition) -> Diagnostic {
+        let body = &definition.value;
+        let taker = (problem.moved).and_then(|moved| self.owner_of_moved(body, moved));
+        let labeled = taker
             .and_then(|owner| OwningParameterProblems::inferred_cause_label(&owner))
             .into_iter()
-            .fold(problem.diagnostic, Diagnostic::with_label)
+            .fold(problem.diagnostic, Diagnostic::with_label);
+        let owner = (problem.used).and_then(|used| self.owners.cause(definition, &[used]));
+        MovingOwnerProblems::explained(labeled, owner.as_ref())
     }
 
     fn owner_of_moved(&self, expr: &TypedExpr, moved: MovingRead) -> Option<OwningParameter<'p>> {

@@ -22,6 +22,13 @@ impl ClosureFacts {
         self.moved_captures.first().copied()
     }
 
+    pub fn moved_capture_bindings(&self) -> Vec<BindingId> {
+        self.moved_captures
+            .iter()
+            .map(|(binding, _)| *binding)
+            .collect()
+    }
+
     pub fn capture_behind(&self, kind: ClosureKind) -> Option<BindingId> {
         let capture = match kind {
             ClosureKind::Fn => None,

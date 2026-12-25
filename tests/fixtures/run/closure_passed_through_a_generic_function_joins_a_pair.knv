@@ -1,0 +1,36 @@
+(type keep
+  (where (a)
+    (fn ((pair a int)) (pair a int))))
+
+(defn keep (item) item)
+
+(type view
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn view (item) item)
+
+(type view-first
+  (where (a)
+    (fn ((ref (pair a int))) (ref a))))
+
+(defn view-first (item)
+  (ref (first item)))
+
+(defn one () 1)
+
+(defn main ()
+  (local year 2019)
+  (local next (fn () (+ year 1)))
+  (local named one)
+  (local kept
+    (pair (keep (pair (fn () (+ year 2)) 3))
+          4))
+  (local lent (pair (view next) 5))
+  (local lent-name (pair (view named) 6))
+  (local lent-part
+    (pair (view-first (first kept)) 7))
+  (println ((first (first kept)))
+           (second kept))
+  (println (second lent)
+           (second lent-name)
+           (second lent-part)))

@@ -1,0 +1,9 @@
+(defn same (f) f)
+
+(defn one () 1)
+
+(defn work (g c)
+  (let (w (fn (q) 1))
+    (if c (g) (w (same g)))))
+
+(defn main () (println (work one true)))

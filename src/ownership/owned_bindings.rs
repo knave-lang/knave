@@ -18,6 +18,11 @@ impl<'a> OwnedBindings<'a> {
         }
     }
 
+    pub(super) fn owning(mut self, bindings: impl Iterator<Item = BindingId>) -> Self {
+        self.owned.extend(bindings);
+        self
+    }
+
     pub(super) fn results(&self) -> ClosureResults<'a> {
         self.results
     }

@@ -1,0 +1,22 @@
+(defstruct (shelf a)
+  :item (option a)
+  :age int)
+
+(defn numbers () (->shelf (some 3) 1))
+
+(defn main ()
+  (local n (vec 1))
+  (println (:age (numbers)))
+  (local older
+    (assoc (->shelf (some (fn () (push! n 1) (len n)))
+                    1)
+           :age 4))
+  (match older
+    ((shelf (some g) _) (println (g)))
+    ((shelf none _) (println 0)))
+  (local filled
+    (assoc (->shelf none 1)
+           :item (some (fn () (push! n 1) (len n)))))
+  (match filled
+    ((shelf (some g) _) (println (g)))
+    ((shelf none _) (println 0))))

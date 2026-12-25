@@ -1,0 +1,19 @@
+(def number-or
+  (rust "|text| text.parse::<i64>().unwrap_or({0})"
+    (fn (int) (fn ((ref str)) int))))
+
+(def adder
+  (rust "|number: i64| number + {0}"
+    (fn (int) (fn (int) int))))
+
+(defn make-adder (step)
+  (fn (number) (+ number step)))
+
+(defn main ()
+  (let ((read-number (fn ((ref str)) int)) (number-or 3))
+    (println (read-number "7") (read-number "seven")))
+  (let (step 4
+        (add (fn (int) int)) (adder step))
+    (println (add 2)))
+  (let ((add (fn (int) int)) (make-adder 5))
+    (println (add 2))))

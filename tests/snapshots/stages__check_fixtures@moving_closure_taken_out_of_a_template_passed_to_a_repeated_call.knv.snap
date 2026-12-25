@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moving_closure_taken_out_of_a_template_passed_to_a_repeated_call.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/moving_closure_taken_out_of_a_template_passed_to_a_repeated_call.knv:7:10
+  |
+7 |   (twice (unwrap (some (fn () n)))))
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+  |
+  = help: clone the closure's captures, or borrow them instead
+  = note: run `knave doc L0509` for an explanation

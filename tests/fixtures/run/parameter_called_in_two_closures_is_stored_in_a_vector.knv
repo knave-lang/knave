@@ -1,0 +1,7 @@
+(defn work (f)
+  (let (a (fn () (f))
+        b (fn () (f)))
+    (+ (a) (b) (len (vec f)))))
+
+(defn main ()
+  (println (work (fn () 1))))

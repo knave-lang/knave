@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_lends_its_capture_to_a_calling_closure_is_called_twice.knv
+---
+33

@@ -1,0 +1,13 @@
+(defn ignore (f) 1)
+
+(defn eat (v) (let (w v) (len w)))
+
+(defn walk (n step)
+  (ignore (fn ()
+            (if (> n 0)
+              (walk (- n 1) (fn () (step)))
+              (step)))))
+
+(defn main ()
+  (local v (vec 1 2))
+  (println (walk 2 (fn () (eat v)))))

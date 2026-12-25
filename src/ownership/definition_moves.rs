@@ -1,47 +1,54 @@
 use super::closure_results::ClosureResults;
 use super::move_report::MoveReport;
 use super::moves::MoveChecker;
+use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
 use super::stored_definitions::StoredDefinitions;
 use super::undivided_values::UndividedValues;
-use crate::types::{TypedDefinition, TypedExprKind};
+use crate::types::{InferredCopies, ProgramDefinitions, TypedDefinition, TypedExprKind};
 
-pub struct DefinitionMoves<'a> {
-    stored: &'a StoredDefinitions,
+pub(super) struct DefinitionMoves<'a> {
+    stored_definitions: StoredDefinitions,
+    owned_functions: OwnedFunctions<'a>,
     results: ClosureResults<'a>,
-    undivided: &'a UndividedValues<'a>,
-    owned: OwnedFunctions<'a>,
+    undivided: UndividedValues<'a>,
 }
 
 impl<'a> DefinitionMoves<'a> {
-    pub fn new(
-        stored: &'a StoredDefinitions,
-        results: ClosureResults<'a>,
-        undivided: &'a UndividedValues<'a>,
-    ) -> Self {
-        let ownership = &results.program().ownership;
+    pub(super) fn new(results: ClosureResults<'a>, undivided: UndividedValues<'a>) -> Self {
+        let program = results.program();
         Self {
-            stored,
+            stored_definitions: StoredDefinitions::of(program),
+            owned_functions: OwnedFunctions::except(&program.ownership.stored_function_parameters),
             results,
             undivided,
-            owned: OwnedFunctions::except(&ownership.stored_function_parameters),
         }
     }
 
-    pub fn of(&self, definition: &TypedDefinition) -> MoveReport {
+    pub(super) fn copies_of_replaced_readers(&self) -> InferredCopies {
+        let program = self.results.program();
+        let readers = program.ownership.field_copies.checked().readers();
+        let mut copies = InferredCopies::default();
+        (ProgramDefinitions::new(program).iter())
+            .filter(|definition| readers.contains(&definition.binding))
+            .for_each(|reader| copies.extend(self.check(reader).inferred_copies));
+        copies
+    }
+
+    pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {
+        let owned = OwnedBindings::new(self.results);
         match &definition.value.kind {
             TypedExprKind::Fn(lambda) => self
-                .checker()
-                .owning_functions(self.owned.passed_to(lambda))
+                .checker(owned.owning(self.owned_functions.passed_to(lambda)))
                 .check(definition.binding, lambda),
-            _ if self.stored.contains(definition.binding) => {
-                self.checker().check_value(&definition.value)
+            _ if self.stored_definitions.contains(definition.binding) => {
+                self.checker(owned).check_value(&definition.value)
             }
             _ => MoveReport::default(),
         }
     }
 
-    fn checker(&self) -> MoveChecker<'_> {
-        MoveChecker::new(self.stored, self.results, self.undivided)
+    fn checker<'c>(&'c self, owned: OwnedBindings<'c>) -> MoveChecker<'c> {
+        MoveChecker::new(&self.stored_definitions, owned, &self.undivided)
     }
 }

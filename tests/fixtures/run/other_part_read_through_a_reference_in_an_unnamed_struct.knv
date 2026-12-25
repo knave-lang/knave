@@ -23,14 +23,13 @@
                   (fn (p) "lit")))))
 
 (defn field-stored-in-a-struct (s)
-  (let (own (str s "o")
-        items (:items (:items (->shelf :items (:items
-                                                (->shelf
-                                                  :items (->shelf
-                                                           :items (vec (pair "x"
-                                                                             (as-str
-                                                                               own))))))))))
-    (collect (map (iter items) (fn (p) (first p))))))
+  (let (o (str s "o")
+        i (:items (:items (->shelf
+                            :items (:items (->shelf
+                                             :items (->shelf
+                                                      :items (vec (pair "x"
+                                                                        (as-str o))))))))))
+    (collect (map (iter i) (fn (p) (first p))))))
 
 (defn reference-stored-in-a-named-struct (s)
   (let (nested (->shelf :items (->shelf :items (ref (vec (pair (as-str

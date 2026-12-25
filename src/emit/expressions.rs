@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::box_call::BoxCall;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -39,6 +40,7 @@ use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
+use super::type_cast::TypeCast;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
@@ -1167,7 +1169,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn payload_argument(&mut self, argument: &TypedExpr, payload: &Type) -> Code {
         let value = self.expr(argument);
         if self.program.is_box(payload) && !self.program.is_box(&argument.ty) {
-            self.box_new(value)
+            BoxCall::of(value, self.types.rust_types())
         } else {
             value
         }
@@ -1179,39 +1181,9 @@ impl<'a> ExpressionEmitter<'a> {
             .rust_types()
             .box_binding()
             .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
         let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
-    }
-
-    fn box_new(&self, argument: Code) -> Code {
-        let binding = self
-            .types
-            .rust_types()
-            .box_binding()
-            .expect("an inferred box names the prelude's box type");
-        let rust_type = self
-            .types
-            .rust_types()
-            .get(binding)
-            .expect("the prelude's box type is a Rust type");
-        Code::joined(
-            vec![
-                Code::atom(format!("{}::new(", rust_type.leading_name())),
-                argument,
-                Code::atom(")"),
-            ],
-            Precedence::Atom,
-        )
+        let boxed = Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]);
+        TypeCast::of(value, &self.types().show(&boxed, TypePosition::Value))
     }
 
     fn structure(&mut self, structure: &TypedStructExpr, ty: &Type) -> Code {

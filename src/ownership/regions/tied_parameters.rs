@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::covered_functions::CoveredFunctions;
+use super::generic_stores::GenericStores;
 use super::parameter_ties::ParameterTies;
 use super::reference_flows::ReferenceFlows;
 use super::stored_arguments::Store;
@@ -118,6 +119,7 @@ impl ParameterTies for TiedParameters<'_> {
                 .collect()
         };
         let values = positions_in(&stored.values);
+        let generic = GenericStores::of(lambda).positions();
         (positions_in(&stored.targets).into_iter())
             .flat_map(|target| {
                 values.iter().map(move |value| Store {
@@ -125,6 +127,7 @@ impl ParameterTies for TiedParameters<'_> {
                     value: *value,
                 })
             })
+            .chain(generic)
             .collect()
     }
 }
@@ -361,5 +364,19 @@ mod tests {
              (defn probe! (place next _) (set! place next) (held-text place))",
         );
         assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_borrow_that_a_generic_callee_stores_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn put! (target value) (set! target value))
+             (defn probe! (place next _)
+               (set! place next)
+               (let (kept none count 1)
+                 (put! count 2)
+                 (put! kept (some (ref place)))
+                 kept))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
     }
 }

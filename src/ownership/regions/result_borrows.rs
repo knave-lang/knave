@@ -57,7 +57,8 @@ impl<'a> ResultBorrows<'a> {
             Some(lambda) if self.may_receive_store(lambda) => {
                 self.receiving_stores(definition, lambda)
             }
-            _ => Rc::clone(&self.no_stores),
+            Some(lambda) => Rc::new(DefinitionStores::new(StoredFlows::default(), lambda)),
+            None => Rc::clone(&self.no_stores),
         };
         self.remember_stores(definition, &stores);
         stores

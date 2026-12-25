@@ -6,6 +6,7 @@ mod callee_visit;
 mod checked_program;
 mod covered_functions;
 mod definition_stores;
+mod generic_stores;
 mod lambda_flows;
 mod left_out_parameters;
 mod local_borrow_calls;

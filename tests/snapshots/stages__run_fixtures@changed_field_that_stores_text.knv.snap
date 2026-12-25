@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_that_stores_text.knv
+---
+(->tin :item 2)
+(->note :text "new")
+(->tin :item "new")
+(->tin :item 3) (->tin :item false)

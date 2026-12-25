@@ -101,11 +101,11 @@ impl WrittenEntries for LonePreludeModule {
     fn quoted_call(&self, site: Span) -> String {
         let written = self.written_call(site);
         let text = &self.sources.file(written.source()).text()[written.range()];
-        format!("{}: `{text}`", self.sources.location(written))
+        format!("{}: `{text}`", self.sources.locations().named(written))
     }
 
     fn location(&self, site: Span) -> String {
-        self.sources.location(self.written_call(site))
+        self.sources.locations().named(self.written_call(site))
     }
 }
 

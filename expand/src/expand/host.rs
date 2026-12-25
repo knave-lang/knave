@@ -252,7 +252,7 @@ impl SourceQueries for Expander<'_> {
     fn form_location(&self, form: &Form) -> String {
         let span = form.span();
         let file = self.sources.file(span.source());
-        let position = self.sources.start_position(span);
+        let position = self.sources.locations().start_of(span);
         format!(
             "{}:{position}",
             self.module_sources.relative_name(file.name())

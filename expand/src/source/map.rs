@@ -1,23 +1,19 @@
-use rustc_hash::FxHashMap;
-use std::cell::{OnceCell, RefCell};
+use std::cell::RefCell;
 use std::ops::Range;
 
+use rustc_hash::FxHashMap;
+
+use super::slots::SourceSlots;
 use super::{
-    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceNumbering, Span, TextPosition,
+    EmbeddedSources, LineStarts, SourceFile, SourceId, SourceLocations, SourceNumbering,
+    TextPosition,
 };
-use crate::spliced_list::SplicedList;
 
 #[derive(Default)]
 pub struct SourceMap {
-    files: SplicedList<OnceCell<SourceFile>>,
+    slots: SourceSlots,
     line_starts: RefCell<FxHashMap<SourceId, LineStarts>>,
-    embedded: Option<EmbeddedRange>,
     numbering: SourceNumbering,
-}
-
-struct EmbeddedRange {
-    first: SourceId,
-    sources: Box<dyn EmbeddedSources>,
 }
 
 impl From<SourceNumbering> for SourceMap {
@@ -33,18 +29,12 @@ impl SourceMap {
     pub fn add(&mut self, name: impl Into<String>, text: impl Into<String>) -> SourceId {
         let id = self.next_id();
         let text: String = text.into();
-        self.push(SourceFile::new(id, name.into(), text))
+        self.slots.push(SourceFile::new(id, name.into(), text))
     }
 
     pub fn add_embedded(&mut self, sources: Box<dyn EmbeddedSources>) {
-        assert!(
-            self.embedded.is_none(),
-            "a source map holds at most one embedded range"
-        );
         let first = self.next_id();
-        let cells = (0..sources.count()).map(|_| OnceCell::new()).collect();
-        self.files.adopt(cells);
-        self.embedded = Some(EmbeddedRange { first, sources });
+        self.slots.embed(first, sources);
     }
 
     pub fn add_inside(
@@ -61,75 +51,28 @@ impl SourceMap {
     }
 
     pub fn next_id(&self) -> SourceId {
-        self.numbering.id_at(self.files.len())
+        self.numbering.id_at(self.slots.count())
     }
 
     pub fn file(&self, id: SourceId) -> &SourceFile {
-        self.files
-            .get(id.index())
-            .get_or_init(|| self.embedded_file(id))
+        self.slots.file(id)
     }
 
-    pub fn start_position(&self, span: Span) -> TextPosition {
-        let source = span.source();
-        self.line_starts
-            .borrow_mut()
-            .entry(source)
-            .or_insert_with(|| LineStarts::of(self.file(source).text()))
-            .position(span.range().start)
-    }
-
-    pub fn location(&self, span: Span) -> String {
-        let name = self.file(span.source()).name();
-        format!("{name}:{}", self.start_position(span))
+    pub fn locations(&self) -> SourceLocations<'_> {
+        SourceLocations::new(&self.slots, &self.line_starts)
     }
 
     fn add_excerpt(&mut self, enclosing: SourceId, range: Range<usize>) -> SourceId {
         let id = self.next_id();
         let excerpt = self.file(enclosing).excerpt(id, range);
-        self.push(excerpt)
-    }
-
-    fn push(&mut self, file: SourceFile) -> SourceId {
-        let id = file.id();
-        self.files.push(OnceCell::from(file));
-        id
-    }
-
-    fn embedded_file(&self, id: SourceId) -> SourceFile {
-        let range = self
-            .embedded
-            .as_ref()
-            .expect("a source without a file is an embedded one");
-        let position = id.index() - range.first.index();
-        SourceFile::new(
-            id,
-            range.sources.name(position),
-            range.sources.text(position),
-        )
+        self.slots.push(excerpt)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::SourceMap;
-    use crate::source::{EmbeddedSources, SourceId, SourceNumbering, Span, TextPosition};
-
-    struct TwoEmbeddedFiles;
-
-    impl EmbeddedSources for TwoEmbeddedFiles {
-        fn count(&self) -> usize {
-            2
-        }
-
-        fn name(&self, position: usize) -> String {
-            format!("embedded-{position}.knv")
-        }
-
-        fn text(&self, _position: usize) -> &'static str {
-            "(embedded)"
-        }
-    }
+    use crate::source::{SourceId, SourceNumbering, Span, TextPosition};
 
     struct InsideFixture {
         sources: SourceMap,
@@ -206,7 +149,7 @@ mod tests {
         let span = Span::new(fixture.enclosing, second_line..second_line);
         assert!(fixture.sources.line_starts.borrow().is_empty());
         assert_eq!(
-            fixture.sources.start_position(span),
+            fixture.sources.locations().start_of(span),
             InsideFixture::second_line()
         );
         assert!(
@@ -225,7 +168,7 @@ mod tests {
             .find(InsideFixture::SECOND_LINE)
             .expect("the text holds the line");
         let span = Span::new(fixture.enclosing, second_line..second_line);
-        assert_eq!(fixture.sources.location(span), "geometry.knv:2:1");
+        assert_eq!(fixture.sources.locations().named(span), "geometry.knv:2:1");
     }
 
     #[test]
@@ -238,30 +181,5 @@ mod tests {
         assert!(first.is_set_apart() && second.is_set_apart());
         assert_eq!(first.index(), id.index());
         assert_eq!(apart.file(second).name(), "more-rules.knv");
-    }
-
-    #[test]
-    fn embedded_sources_fill_no_slot_until_a_file_is_read() {
-        let mut sources = SourceMap::default();
-        let entry = sources.add("geometry.knv", "(area 2 3)");
-        sources.add_embedded(Box::new(TwoEmbeddedFiles));
-        assert!(
-            sources
-                .files
-                .iter()
-                .skip(1)
-                .all(|slot| slot.get().is_none())
-        );
-        let second = SourceId::new(entry.index() + 2);
-        assert_eq!(sources.file(second).name(), "embedded-1.knv");
-        assert!(sources.files.get(1).get().is_none());
-    }
-
-    #[test]
-    #[should_panic(expected = "a source map holds at most one embedded range")]
-    fn a_second_embedded_range_is_refused() {
-        let mut sources = SourceMap::default();
-        sources.add_embedded(Box::new(TwoEmbeddedFiles));
-        sources.add_embedded(Box::new(TwoEmbeddedFiles));
     }
 }

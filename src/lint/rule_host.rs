@@ -173,7 +173,7 @@ impl NameComparison for RuleHost<'_> {
 
 impl SourceQueries for RuleHost<'_> {
     fn form_location(&self, form: &Form) -> String {
-        self.program.sources.location(form.span())
+        self.program.sources.locations().named(form.span())
     }
 
     fn project_folders(&self, _form: &Form) -> Vec<ProjectFolder> {

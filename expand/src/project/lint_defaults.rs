@@ -263,13 +263,13 @@ mod tests {
             let written = self.written_note(site);
             format!(
                 "{}: `{}`",
-                self.sources.location(written),
+                self.sources.locations().named(written),
                 self.text_at(written)
             )
         }
 
         fn location(&self, site: Span) -> String {
-            self.sources.location(self.written_note(site))
+            self.sources.locations().named(self.written_note(site))
         }
     }
 

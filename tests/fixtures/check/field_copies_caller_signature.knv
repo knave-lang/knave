@@ -1,0 +1,14 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn shown (x) (str (:name x)))
+
+(defn describe (x)
+  (str "it is " (shown x)))
+
+(defn main ()
+  (println (describe (->user "a")))
+  (println (describe (->product 1))))

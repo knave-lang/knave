@@ -1,0 +1,25 @@
+(defstruct film
+  :title string
+  :tags (vec string))
+
+(defstruct book
+  :title int
+  :tags (vec int))
+
+(defn words () (vec (str "t")))
+
+(defn counts () (vec 1 2))
+
+(defn titled? (x title)
+  (= (:title x) title))
+
+(defn tagged? (x tags)
+  (= (:tags x) tags))
+
+(defn main ()
+  (local f (->film (str "a") (words)))
+  (local b (->book 4 (counts)))
+  (println (titled? f (str "b")))
+  (println (titled? b 4))
+  (println (tagged? f (words)))
+  (println (tagged? b (counts))))

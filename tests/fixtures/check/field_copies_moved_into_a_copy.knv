@@ -1,0 +1,18 @@
+(defstruct cat
+  :age int
+  :name string)
+
+(defstruct drone
+  :age u8
+  :name i32)
+
+(defn take (x)
+  (println (:name x))
+  (vec x))
+
+(defn main ()
+  (let (tom (->cat 1 (str "tom"))
+        scout (->drone 1 1))
+    (println (count (take scout)))
+    (println (count (take tom)))
+    (println (:name tom))))

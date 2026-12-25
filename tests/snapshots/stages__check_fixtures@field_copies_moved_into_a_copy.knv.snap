@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_moved_into_a_copy.knv
+---
+error[L0501]: use of moved value `tom`
+  --> check/field_copies_moved_into_a_copy.knv:18:21
+   |
+11 |   (vec x))
+   |        - `take` owns `x` because of this use
+...
+17 |     (println (count (take tom)))
+   |                           --- value moved here
+18 |     (println (:name tom))))
+   |                     ^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+17 -     (println (count (take tom)))
+17 +     (println (count (take (clone tom))))
+   |
+   = note: run `knave doc L0501` for an explanation

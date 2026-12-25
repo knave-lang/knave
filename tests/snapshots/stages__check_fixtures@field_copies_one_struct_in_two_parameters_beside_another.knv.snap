@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_one_struct_in_two_parameters_beside_another.knv
+---
+error[L0401]: mismatched types
+ --> check/field_copies_one_struct_in_two_parameters_beside_another.knv:8:28
+  |
+8 |   (vec (:size x) (:size y) "s"))
+  |                            ^^^ expected `int`, found `str`
+  |
+  = note: `sizes` is called with `film` and `book`
+  = note: run `knave doc L0401` for an explanation

@@ -1,6 +1,7 @@
 use super::TypingSession;
 use crate::types::access::FactAccess;
 use crate::types::collected_facts::CollectedFacts;
+use crate::types::field_copies::CopyContext;
 use crate::types::literal_state::LiteralState;
 use crate::types::passing::{PassingFacts, PassingTables};
 use crate::types::place_types::PlaceTypes;
@@ -10,6 +11,10 @@ use crate::types::unifier::Unifier;
 impl FactAccess for TypingSession<'_> {
     fn collected(&self) -> &CollectedFacts {
         self.collected
+    }
+
+    fn copies_mut(&mut self) -> &mut CopyContext {
+        &mut self.collected.copies
     }
 
     fn literals_beside_unifier(&mut self) -> (&mut LiteralState, &Unifier) {

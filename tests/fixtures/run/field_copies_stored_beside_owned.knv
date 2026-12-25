@@ -1,0 +1,73 @@
+(defstruct film
+  :title string
+  :tag str
+  :note (option str))
+
+(defstruct book
+  :title int
+  :tag str
+  :note (option str))
+
+(type same (fn (str) str))
+
+(defn same (text) text)
+
+(defn tag-of (x)
+  (println (:title x))
+  (same (:tag x)))
+
+(defn last-tag (x)
+  (println (:title x))
+  (loop (n 0
+         last (:tag x))
+    (if (> n 2)
+      last
+      (recur (+ n 1) (:tag x)))))
+
+(defn note-of (x)
+  (println (:title x))
+  (match (:note x)
+    ((some note) note)
+    (none "none")))
+
+(defn tag-or (x other)
+  (println (:title x))
+  (if (> (len other) 2) other (:tag x)))
+
+(defn a-film ()
+  (->film (str "ana") "k" (some "n")))
+
+(defn film-tag ()
+  (local f (a-film))
+  (tag-of f))
+
+(defn film-last-tag ()
+  (local f (a-film))
+  (last-tag f))
+
+(defn film-note ()
+  (local f (a-film))
+  (note-of f))
+
+(defn film-tag-or (other)
+  (local f (a-film))
+  (tag-or f other))
+
+(defn tag-beside (other)
+  (local n (->book 8 "tag" none))
+  (println (:title other))
+  (tag-of n))
+
+(defn main ()
+  (local b (->book 7 "j" none))
+  (println (film-tag))
+  (println (film-last-tag))
+  (println (film-note))
+  (println (film-tag-or "long"))
+  (println (film-tag-or "x"))
+  (println (tag-of b))
+  (println (last-tag b))
+  (println (note-of b))
+  (println (tag-or b "y"))
+  (println (tag-beside (a-film)))
+  (println (tag-beside b)))

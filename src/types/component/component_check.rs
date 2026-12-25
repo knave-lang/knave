@@ -104,6 +104,7 @@ where
     }
 
     fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
+        self.context.enter_member(member.binding);
         let mut session = self.context.session();
         let expected = (session.schemes().component.expected(member.binding)).clone();
         let signatures = &session.collected().signatures;

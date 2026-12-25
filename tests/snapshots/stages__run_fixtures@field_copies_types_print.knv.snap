@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_types_print.knv
+---
+(where ((a (has :name b)) (b display)) (fn ((ref a)) str))
+ana
+3

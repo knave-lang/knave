@@ -1,0 +1,39 @@
+(defstruct film
+  :size int)
+
+(defstruct book
+  :size u8)
+
+(defstruct (box t)
+  :size t)
+
+(defstruct (held a)
+  :action a)
+
+(defn maybe (f x)
+  (println (:size x))
+  (some f))
+
+(defn hold (f x)
+  (println (:size x))
+  (->held f))
+
+(defn main ()
+  (let (step 5)
+    (match (maybe (fn ((n int)) (+ n step))
+                  (->film 1))
+      ((some action) (println (action 1)))
+      (none (println 0))))
+  (match (maybe (fn ((n int)) (+ n 1))
+                (->book 2))
+    ((some action) (println (action 1)))
+    (none (println 0)))
+  (match (maybe (fn ((n int)) (+ n 2)) (->box 3))
+    ((some action) (println (action 1)))
+    (none (println 0)))
+  (match (hold (fn ((n int)) (+ n 1)) (->film 1))
+    ((held action) (println (action 1))))
+  (match (hold (fn ((n int)) (+ n 2)) (->book 2))
+    ((held action) (println (action 1))))
+  (match (hold (fn ((n int)) (+ n 3)) (->box 3))
+    ((held action) (println (action 1)))))

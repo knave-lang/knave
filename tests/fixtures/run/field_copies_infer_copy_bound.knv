@@ -1,0 +1,14 @@
+(defstruct film
+  :size int)
+
+(defstruct book
+  :size u8)
+
+(defn pair-up (x g)
+  (println (:size x))
+  (vec g g))
+
+(defn main ()
+  (println (infer pair-up))
+  (prn (pair-up (->film 1) 4))
+  (prn (pair-up (->book 2) true)))

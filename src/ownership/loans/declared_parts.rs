@@ -73,6 +73,18 @@ impl<'p> DeclaredParts<'p> {
         }
     }
 
+    pub fn kept_field(&self, structure: &Type, name: &str) -> PartMoves {
+        let Type::Named(binding, _) = structure else {
+            return PartMoves::unchanged();
+        };
+        if !TypeParts::exist_in(structure) {
+            return PartMoves::unchanged();
+        }
+        Self::moves(self.structure_field(*binding, name), |kept| {
+            kept.written().after(&kept.read())
+        })
+    }
+
     pub fn written_payload(&self, built: &TypedExpr, written: usize) -> PartMoves {
         let TypedExprKind::Variant(variant, values, order) = &built.kind else {
             return PartMoves::unchanged();

@@ -37,11 +37,8 @@ impl<'c, 'w> BuiltWalk<'c, 'w> {
     ) -> Walked {
         let read = self.walk.expr(update.base(), at);
         let written = self.built(expr, read.end);
-        if update.keeps_borrows_of_its_base(self.walk.rules()) {
-            Walked::holding(written.end, read.held.merged(written.held))
-        } else {
-            written
-        }
+        let kept = (read.held).moved(&update.kept_from_its_base(self.walk.rules()));
+        Walked::holding(written.end, kept.merged(written.held))
     }
 
     fn built(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {

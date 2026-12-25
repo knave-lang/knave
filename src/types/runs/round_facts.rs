@@ -45,7 +45,6 @@ impl RoundFacts {
                 self.seeds = seeds;
             }
             RoundGrowth::VectorBases(found) => self.learned.add_vector_bases(found),
-            RoundGrowth::SharedFields(fields) => self.learned.add_shared_fields(fields),
             RoundGrowth::SettledReads(reads) => self.learned.settle_reads(reads),
         }
     }
@@ -84,5 +83,18 @@ mod tests {
                 .vector_bases()
                 .contains(&RoundFactsFixture::base())
         );
+    }
+
+    #[test]
+    fn the_work_of_a_round_carries_into_the_next() {
+        let mut facts = RoundFacts::default();
+        let checking = CheckWork {
+            inferred_expressions: 3,
+            type_text_walks: 2,
+            ..CheckWork::default()
+        };
+        facts.grow(RoundGrowth::VectorBases(FxHashSet::default()), checking);
+        assert_eq!(facts.checking().inferred_expressions, 3);
+        assert_eq!(facts.checking().type_text_walks, 2);
     }
 }

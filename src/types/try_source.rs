@@ -74,3 +74,45 @@ impl TrySource {
         self.value
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TrySource;
+    use crate::types::Type;
+    use crate::types::declarations::DeclarationsFixture;
+
+    struct OperandFixture {
+        declarations: DeclarationsFixture,
+    }
+
+    impl OperandFixture {
+        const SOURCE: &str = "
+            (defenum (either a b) (left a) (right b))
+            (defenum (kept a) (whole a) (halves a a))
+            (defn main ())";
+
+        fn new() -> Self {
+            Self {
+                declarations: DeclarationsFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn unwraps(&self, name: &str, arguments: usize) -> bool {
+            let operand = Type::Named(
+                self.declarations.type_named(name),
+                vec![Type::bool(); arguments],
+            );
+            TrySource::of(&operand, self.declarations.types()).is_some()
+        }
+    }
+
+    #[test]
+    fn an_enum_that_only_counts_its_arguments_like_a_result_is_not_unwrapped() {
+        assert!(!OperandFixture::new().unwraps("either", 2));
+    }
+
+    #[test]
+    fn an_enum_that_only_counts_its_arguments_like_an_option_is_not_unwrapped() {
+        assert!(!OperandFixture::new().unwraps("kept", 1));
+    }
+}

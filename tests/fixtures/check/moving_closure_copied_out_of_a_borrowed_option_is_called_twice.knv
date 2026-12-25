@@ -1,0 +1,13 @@
+(defn own ((name string)) (len name))
+
+(defn main ()
+  (local name (str "pear"))
+  (local held (some (fn () (own name))))
+  (local copied
+    ((rust "{0}.clone()"
+       (where (a)
+         (fn ((ref (option a))) (option a))))
+     (ref held)))
+  (match copied
+    ((some action) (println (+ (action) (action))))
+    (none (println 0))))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_passed_on_by_the_parameter_of_a_local_closure_that_recurs.knv
+---
+1

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_parameter_is_chosen_into_a_vector_in_a_repeated_callback.knv
+---
+2

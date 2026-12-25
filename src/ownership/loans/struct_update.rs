@@ -29,7 +29,7 @@ impl<'w> StructUpdate<'w> {
     }
 
     pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
-        let unlisted = (rules.update_bases()).unlisted_fields(self.update, self.fields);
+        let unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
         let mut kept = (unlisted.iter())
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));

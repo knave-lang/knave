@@ -1,0 +1,27 @@
+(defn stored-second (name)
+  (local kept
+    (vec (fn () (str "x")) (fn () name)))
+  (match (pop! kept)
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn stored-inline (name)
+  (match ((rust "Some({0})"
+            (where (a) (fn (a) (option a))))
+          (fn () name))
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn lent-inline (name)
+  (local kept (some (fn () name)))
+  (match ((rust "{0}.take()"
+            (where (a)
+              (fn ((mut (option a))) (option a))))
+          (mut kept))
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn main ()
+  (stored-second (str "a"))
+  (stored-inline (str "b"))
+  (lent-inline (str "c")))

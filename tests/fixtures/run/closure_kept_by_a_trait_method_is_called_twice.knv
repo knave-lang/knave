@@ -1,0 +1,21 @@
+(defn same (action) action)
+
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int))
+
+  (give (fn ((ref self) (fn () int)) int)
+    (let (g (same argument-1)) (+ (g) (g)))))
+
+(defstruct shop
+  :n int)
+
+(impl keeper shop
+  (hold (self action)
+    (match (pair action 1)
+      ((pair f n) (+ (f) (f) n)))))
+
+(defn main ()
+  (local v (vec 1))
+  (println (hold (->shop 3) (fn () (len v))))
+  (println (give (->shop 3) (fn () (len v)))))

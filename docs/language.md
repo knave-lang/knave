@@ -35,7 +35,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [infer](language/infer.md) | the text that `infer` returns |
 | [literals](language/literals.md) | the type that a number or string literal takes |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
-| [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce` |
+| [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
 | [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |

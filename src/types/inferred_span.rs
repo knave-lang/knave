@@ -5,8 +5,12 @@ pub(super) struct InferredSpan {
     innermost: Option<Span>,
 }
 
+pub(super) trait InferredSpanHolder {
+    fn inferred_span_mut(&mut self) -> &mut InferredSpan;
+}
+
 impl InferredSpan {
-    pub(super) fn around<C: AsMut<Self>, T>(
+    pub(super) fn around<C: InferredSpanHolder, T>(
         context: &mut C,
         span: Span,
         infer: impl FnOnce(&mut C) -> T,
@@ -14,9 +18,9 @@ impl InferredSpan {
         let inner = Self {
             innermost: Some(span),
         };
-        let enclosing = std::mem::replace(context.as_mut(), inner);
+        let enclosing = std::mem::replace(context.inferred_span_mut(), inner);
         let inferred = infer(context);
-        *context.as_mut() = enclosing;
+        *context.inferred_span_mut() = enclosing;
         inferred
     }
 
@@ -27,7 +31,7 @@ impl InferredSpan {
 
 #[cfg(test)]
 mod tests {
-    use super::InferredSpan;
+    use super::{InferredSpan, InferredSpanHolder};
     use crate::source::{SourceId, Span};
 
     #[derive(Default)]
@@ -62,8 +66,8 @@ mod tests {
         }
     }
 
-    impl AsMut<InferredSpan> for NestedFixture {
-        fn as_mut(&mut self) -> &mut InferredSpan {
+    impl InferredSpanHolder for NestedFixture {
+        fn inferred_span_mut(&mut self) -> &mut InferredSpan {
             &mut self.inferring
         }
     }

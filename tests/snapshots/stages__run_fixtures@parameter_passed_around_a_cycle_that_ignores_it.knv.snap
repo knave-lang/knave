@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_passed_around_a_cycle_that_ignores_it.knv
+---
+2
+1

@@ -1,0 +1,14 @@
+(defn put (years key item)
+  (assoc years (key) (item)))
+
+(defn put-into (years item)
+  (assoc (do (item) years) 0 (item)))
+
+(defn main ()
+  (let (calls (vec)
+        years (put (vec 1) (fn () 0) (fn () 5)))
+    (println (len years) (at years 0))
+    (let (changed (put-into years
+                    (fn () (push! calls 1) (len calls))))
+      (println (at changed 0)))
+    (println (len calls))))

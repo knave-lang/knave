@@ -2,8 +2,9 @@ use knave_expand::mangle::NameMangler;
 
 use super::field_getter_name::FieldGetterName;
 use super::field_reader::FieldReader;
+use super::field_readers::FieldReaders;
 use super::field_traits::FieldTraits;
-use crate::core::{CopyTrait, ModulePath};
+use crate::core::{BindingId, CopyTrait, ModulePath};
 use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct FieldTraitNames<'p> {
@@ -34,7 +35,11 @@ impl<'p> FieldTraitNames<'p> {
         let mut others = (traits.rust_paths().field_traits().bindings().iter())
             .map(|(_, binding)| binding)
             .filter(|binding| *binding != reader.trait_binding);
-        !others.any(|binding| path_of(binding) == Some(own))
+        !others.any(|binding| path_of(binding) == Some(own) && self.is_read(binding))
+    }
+
+    fn is_read(&self, field_trait: BindingId) -> bool {
+        (FieldReaders::of(self.program).iter()).any(|reader| reader.trait_binding == field_trait)
     }
 
     fn module_name_is_free(&self) -> bool {

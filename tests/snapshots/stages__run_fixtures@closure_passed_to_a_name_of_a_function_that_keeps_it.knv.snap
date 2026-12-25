@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_passed_to_a_name_of_a_function_that_keeps_it.knv
+---
+3

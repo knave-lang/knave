@@ -1,0 +1,5 @@
+(defn main ()
+  (local held (pair (fn () 3) 4))
+  (local g
+    (fn () (match held ((pair _ n) n))))
+  (println (+ (g) (g))))

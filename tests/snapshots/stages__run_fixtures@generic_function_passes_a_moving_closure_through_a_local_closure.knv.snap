@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_function_passes_a_moving_closure_through_a_local_closure.knv
+---
+true
+cedar
+cedar
+birch
+birch

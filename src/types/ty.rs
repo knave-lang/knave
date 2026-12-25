@@ -1,9 +1,13 @@
+mod generic_id;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
 use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
+
+pub use generic_id::GenericId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);
@@ -15,15 +19,6 @@ impl TypeVar {
 
     pub fn index(self) -> usize {
         self.0 as usize
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct GenericId(u32);
-
-impl GenericId {
-    pub fn new(index: usize) -> Self {
-        Self(u32::try_from(index).expect("fewer than 2^32 generic parameters"))
     }
 }
 

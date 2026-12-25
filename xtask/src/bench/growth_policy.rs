@@ -24,6 +24,22 @@ enum MissingRule {
     AcceptedByTrailer,
 }
 
+impl MissingRule {
+    fn accepted_findings(&self) -> &'static str {
+        match self {
+            Self::Fails => "rises",
+            Self::AcceptedByTrailer => "rises and missing stages",
+        }
+    }
+
+    fn failure_clause(&self) -> &'static str {
+        match self {
+            Self::Fails => "",
+            Self::AcceptedByTrailer => ", or is missing from the candidate",
+        }
+    }
+}
+
 impl GrowthPolicy {
     pub const COUNTERS: Self = Self {
         every_subject: "gated counter",
@@ -57,15 +73,20 @@ impl GrowthPolicy {
 
     pub fn option_help(&self) -> String {
         format!(
-            "A program that the pull request's `{}` trailers name, so that its rises pass",
-            self.trailer
+            "A program that the pull request's `{}` trailers name, so that its {} pass",
+            self.trailer,
+            self.missing_rule.accepted_findings()
         )
     }
 
     pub fn command_about(&self) -> String {
         format!(
-            "Fail when a {} rose more than {}, unless `--{}` names its program, as `{}` trailers do",
-            self.every_subject, self.tolerance, self.option, self.trailer
+            "Fail when a {} rose more than {}{}, unless `--{}` names its program, as `{}` trailers do",
+            self.every_subject,
+            self.tolerance,
+            self.missing_rule.failure_clause(),
+            self.option,
+            self.trailer
         )
     }
 
@@ -85,8 +106,8 @@ impl GrowthPolicy {
         unaccepted_missing: &[&MissingSubject],
         unaccepted_rises: &[&GrowthChange],
     ) -> Result<String, TaskFailure> {
-        if let Some(missing) = unaccepted_missing.first() {
-            return Err(self.missing_failure(missing));
+        if !unaccepted_missing.is_empty() {
+            return Err(self.missing_failure(unaccepted_missing));
         }
         match unaccepted_rises.is_empty() {
             true => Ok(self.pass_line()),
@@ -94,13 +115,21 @@ impl GrowthPolicy {
         }
     }
 
-    fn missing_failure(&self, missing: &MissingSubject) -> TaskFailure {
+    fn missing_failure(&self, unaccepted: &[&MissingSubject]) -> TaskFailure {
+        let lines: Vec<String> = unaccepted
+            .iter()
+            .map(|missing| self.missing_line(missing))
+            .collect();
+        TaskFailure::new(lines.join("\n"))
+    }
+
+    fn missing_line(&self, missing: &MissingSubject) -> String {
         match self.missing_rule {
-            MissingRule::Fails => TaskFailure::new(missing.to_string()),
-            MissingRule::AcceptedByTrailer => TaskFailure::new(format!(
+            MissingRule::Fails => missing.to_string(),
+            MissingRule::AcceptedByTrailer => format!(
                 "{missing}, and no `{}` trailer names the program",
                 self.trailer
-            )),
+            ),
         }
     }
 
@@ -141,8 +170,8 @@ mod tests {
         assert_eq!(
             GrowthPolicy::INSTRUCTIONS.command_about(),
             "Fail when a stage of any program rose more than 1% and by more than 0.01% of the \
-             program's instructions, unless `--instructions-accepted` names its program, as \
-             `Instructions-Accepted:` trailers do"
+             program's instructions, or is missing from the candidate, unless \
+             `--instructions-accepted` names its program, as `Instructions-Accepted:` trailers do"
         );
     }
 }

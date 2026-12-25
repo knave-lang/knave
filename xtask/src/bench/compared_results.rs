@@ -130,16 +130,20 @@ mod tests {
 
     #[test]
     fn the_help_of_each_option_names_its_own_trailer() {
-        for (option, trailer) in [
-            ("counters-accepted", "`Counters-Accepted:`"),
-            ("instructions-accepted", "`Instructions-Accepted:`"),
+        for (option, trailer, accepted) in [
+            ("counters-accepted", "`Counters-Accepted:`", "rises"),
+            (
+                "instructions-accepted",
+                "`Instructions-Accepted:`",
+                "rises and missing stages",
+            ),
         ] {
             let help = ArgumentsFixture::help_of(option);
             assert_eq!(
                 help,
                 format!(
                     "A program that the pull request's {trailer} trailers name, so that its \
-                     rises pass"
+                     {accepted} pass"
                 )
             );
         }

@@ -312,6 +312,23 @@ mod tests {
     }
 
     #[test]
+    fn the_failure_lists_every_unmeasured_program_no_trailer_names() {
+        let message = InstructionGateFixture::check(
+            &InstructionGateFixture::two_checked(1_000, 1_000),
+            &ResultSet::new(vec![]),
+            &[],
+        )
+        .unwrap_err();
+        assert_eq!(
+            message,
+            "the candidate did not measure `warehouse`, so its growth cannot be checked, \
+             and no `Instructions-Accepted:` trailer names the program\n\
+             the candidate did not measure `orders`, so its growth cannot be checked, \
+             and no `Instructions-Accepted:` trailer names the program"
+        );
+    }
+
+    #[test]
     fn a_program_the_candidate_did_not_measure_passes_when_accepted() {
         for candidate in [InstructionGateFixture::unmeasured(), ResultSet::new(vec![])] {
             let checked = InstructionGateFixture::check(

@@ -15,6 +15,6 @@ pub trait GrowthSubjects {
 
     fn missing_of<'a>(
         baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
+        candidate: Option<&'a ProgramResult>,
     ) -> Vec<MissingSubject<'a>>;
 }

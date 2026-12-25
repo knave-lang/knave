@@ -99,14 +99,8 @@ impl<'a> Comparison<'a> {
             (Some(before), Some(after)) => {
                 ProgramComparison::Measured(StageChange::all(program, before, after))
             }
-            (None, _) => ProgramComparison::Unmeasured {
-                program,
-                side: "before",
-            },
-            (_, None) => ProgramComparison::Unmeasured {
-                program,
-                side: "after",
-            },
+            (None, _) => ProgramComparison::UnmeasuredBefore(program),
+            (_, None) => ProgramComparison::UnmeasuredAfter(program),
         }
     }
 
@@ -123,13 +117,13 @@ impl<'a> Comparison<'a> {
     }
 
     fn note_lines(&self, programs: &[ProgramComparison]) -> Vec<String> {
-        let unmeasured = programs
+        let unmeasured_before = programs
             .iter()
-            .filter_map(ProgramComparison::unmeasured_note);
+            .filter_map(ProgramComparison::unmeasured_before_note);
         self.instructions
             .notes()
             .into_iter()
-            .chain(unmeasured)
+            .chain(unmeasured_before)
             .collect()
     }
 
@@ -191,38 +185,46 @@ impl<'a> Comparison<'a> {
 
 enum ProgramComparison<'a> {
     Measured(Vec<StageChange<'a>>),
-    Unmeasured {
-        program: &'a str,
-        side: &'static str,
-    },
+    UnmeasuredBefore(&'a str),
+    UnmeasuredAfter(&'a str),
 }
 
 impl ProgramComparison<'_> {
-    fn unmeasured_note(&self) -> Option<String> {
+    const UNMEASURED_BEFORE: &'static str = "not measured before";
+    const UNMEASURED_AFTER: &'static str = "not measured after";
+
+    fn unmeasured_before_note(&self) -> Option<String> {
         match self {
-            Self::Measured(_) => None,
-            Self::Unmeasured { program, side } => {
-                Some(format!("`{program}` was not measured {side}"))
+            Self::UnmeasuredBefore(program) => {
+                Some(format!("`{program}` was {}", Self::UNMEASURED_BEFORE))
             }
+            Self::Measured(_) | Self::UnmeasuredAfter(_) => None,
         }
     }
 
     fn stages(&self) -> &[StageChange<'_>] {
         match self {
             Self::Measured(stages) => stages,
-            Self::Unmeasured { .. } => &[],
+            Self::UnmeasuredBefore(_) | Self::UnmeasuredAfter(_) => &[],
         }
     }
 
     fn rows(&self, risen: &RisenStages) -> Vec<Vec<String>> {
         match self {
             Self::Measured(stages) => stages.iter().map(|stage| stage.row(risen)).collect(),
-            Self::Unmeasured { program, side } => {
-                let mut row = vec![program.to_string(), format!("not measured {side}")];
-                row.resize(Comparison::HEADER.len(), String::new());
-                vec![row]
+            Self::UnmeasuredBefore(program) => {
+                vec![Self::unmeasured_row(program, Self::UNMEASURED_BEFORE)]
+            }
+            Self::UnmeasuredAfter(program) => {
+                vec![Self::unmeasured_row(program, Self::UNMEASURED_AFTER)]
             }
         }
+    }
+
+    fn unmeasured_row(program: &str, reason: &str) -> Vec<String> {
+        let mut row = vec![program.to_string(), reason.to_string()];
+        row.resize(Comparison::HEADER.len(), String::new());
+        row
     }
 }
 
@@ -431,6 +433,24 @@ mod tests {
                 "- `inventory` `source`: missing after, and `Instructions-Accepted:` names the \
                  program\n"
             ),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn notes_a_program_the_candidate_did_not_measure_once() {
+        let before = ComparisonFixture::measured_only(&[ComparisonFixture::expand(500_000)]);
+        let after = ResultSet::new(vec![]);
+        let report = ComparisonFixture::report(&before, &after);
+        assert!(
+            report.contains(
+                ":\n\n- `inventory` was not measured after, and no `Instructions-Accepted:` \
+                 trailer names the program\n\n"
+            ),
+            "{report}"
+        );
+        assert!(
+            report.contains("| inventory | not measured after |  |  |  |"),
             "{report}"
         );
     }

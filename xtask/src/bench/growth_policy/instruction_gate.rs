@@ -2,25 +2,12 @@ use super::GrowthPolicy;
 use super::growth_gate::GrowthGate;
 use super::growth_subjects::GrowthSubjects;
 use crate::bench::growth_change::GrowthChange;
-use crate::bench::measurement::Measurement;
 use crate::bench::missing_subject::MissingSubject;
 use crate::bench::results::{ProgramResult, ResultSet};
 
 pub type InstructionGate<'a> = GrowthGate<'a, InstructionSubjects>;
 
 pub struct InstructionSubjects;
-
-impl InstructionSubjects {
-    fn measurements<'a>(
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Option<(&'a Measurement, &'a Measurement)> {
-        baseline
-            .measurement
-            .as_ref()
-            .zip(candidate.measurement.as_ref())
-    }
-}
 
 impl GrowthSubjects for InstructionSubjects {
     const POLICY: &'static GrowthPolicy = &GrowthPolicy::INSTRUCTIONS;
@@ -33,8 +20,10 @@ impl GrowthSubjects for InstructionSubjects {
         baseline: &'a ProgramResult,
         candidate: &'a ProgramResult,
     ) -> Vec<GrowthChange<'a>> {
-        Self::measurements(baseline, candidate)
-            .into_iter()
+        baseline
+            .measurement
+            .iter()
+            .zip(&candidate.measurement)
             .flat_map(|(before, after)| {
                 before.rows().map(move |(stage, _)| {
                     GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
@@ -46,17 +35,18 @@ impl GrowthSubjects for InstructionSubjects {
 
     fn missing_of<'a>(
         baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
+        candidate: Option<&'a ProgramResult>,
     ) -> Vec<MissingSubject<'a>> {
-        Self::measurements(baseline, candidate)
-            .into_iter()
-            .flat_map(|(before, after)| {
-                before
-                    .modules()
-                    .filter(|stage| after.instructions_of(stage).is_none())
-                    .map(|stage| MissingSubject::new(&candidate.program, stage))
-            })
-            .collect()
+        let after = candidate.and_then(|candidate| candidate.measurement.as_ref());
+        match (&baseline.measurement, after) {
+            (None, _) => Vec::new(),
+            (Some(_), None) => vec![MissingSubject::whole_program(&baseline.program)],
+            (Some(before), Some(after)) => before
+                .modules()
+                .filter(|stage| after.instructions_of(stage).is_none())
+                .map(|stage| MissingSubject::new(&baseline.program, stage))
+                .collect(),
+        }
     }
 }
 
@@ -65,6 +55,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::bench::measurement::Measurement;
     use crate::bench::results::Counters;
 
     struct InstructionGateFixture;
@@ -82,6 +73,13 @@ mod tests {
                 Self::program("warehouse", warehouse),
                 Self::program("orders", orders),
             ])
+        }
+
+        fn unmeasured() -> ResultSet {
+            ResultSet::new(vec![ProgramResult {
+                measurement: None,
+                ..Self::unstaged_program("warehouse")
+            }])
         }
 
         fn unstaged() -> ResultSet {
@@ -294,6 +292,45 @@ mod tests {
             &["warehouse"],
         );
         assert!(checked.is_ok());
+    }
+
+    #[test]
+    fn a_program_the_candidate_did_not_measure_fails() {
+        for candidate in [InstructionGateFixture::unmeasured(), ResultSet::new(vec![])] {
+            let message = InstructionGateFixture::check(
+                &InstructionGateFixture::checked(1_000),
+                &candidate,
+                &["orders"],
+            )
+            .unwrap_err();
+            assert_eq!(
+                message,
+                "the candidate did not measure `warehouse`, so its growth cannot be checked, \
+                 and no `Instructions-Accepted:` trailer names the program"
+            );
+        }
+    }
+
+    #[test]
+    fn a_program_the_candidate_did_not_measure_passes_when_accepted() {
+        for candidate in [InstructionGateFixture::unmeasured(), ResultSet::new(vec![])] {
+            let checked = InstructionGateFixture::check(
+                &InstructionGateFixture::checked(1_000),
+                &candidate,
+                &["warehouse"],
+            );
+            assert!(checked.is_ok(), "{checked:?}");
+        }
+    }
+
+    #[test]
+    fn a_program_neither_side_measured_passes() {
+        let checked = InstructionGateFixture::check(
+            &InstructionGateFixture::unmeasured(),
+            &InstructionGateFixture::unmeasured(),
+            &[],
+        );
+        assert!(checked.is_ok(), "{checked:?}");
     }
 
     #[test]

@@ -49,23 +49,26 @@ impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
 
     pub fn rises(&self) -> Vec<GrowthChange<'a>> {
         let changes = self
-            .program_pairs()
-            .flat_map(|(baseline, candidate)| S::changes_of(baseline, candidate))
+            .baseline_programs()
+            .filter_map(|(baseline, candidate)| Some(S::changes_of(baseline, candidate?)))
+            .flatten()
             .collect();
         S::POLICY.rises_among(changes)
     }
 
     pub fn missing(&self) -> Vec<MissingSubject<'a>> {
-        self.program_pairs()
+        self.baseline_programs()
             .flat_map(|(baseline, candidate)| S::missing_of(baseline, candidate))
             .collect()
     }
 
-    fn program_pairs(&self) -> impl Iterator<Item = (&'a ProgramResult, &'a ProgramResult)> {
-        let baseline = self.baseline;
-        self.candidate
+    fn baseline_programs(
+        &self,
+    ) -> impl Iterator<Item = (&'a ProgramResult, Option<&'a ProgramResult>)> {
+        let candidate = self.candidate;
+        self.baseline
             .programs()
             .iter()
-            .filter_map(|candidate| Some((baseline.find(&candidate.program)?, candidate)))
+            .map(|baseline| (baseline, candidate.find(&baseline.program)))
     }
 }

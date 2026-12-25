@@ -26,6 +26,19 @@ impl CounterSubjects {
         );
         Some(GrowthChange::new(&candidate.program, counter, change))
     }
+
+    fn uncounted_in<'a>(
+        baseline: &'a ProgramResult,
+        candidate: &'a ProgramResult,
+    ) -> impl Iterator<Item = MissingSubject<'a>> {
+        GatedCounters::NAMES
+            .into_iter()
+            .filter(|counter| {
+                baseline.counters.contains_key(*counter)
+                    && !candidate.counters.contains_key(*counter)
+            })
+            .map(|counter| MissingSubject::new(&baseline.program, counter))
+    }
 }
 
 impl GrowthSubjects for CounterSubjects {
@@ -51,15 +64,11 @@ impl GrowthSubjects for CounterSubjects {
 
     fn missing_of<'a>(
         baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
+        candidate: Option<&'a ProgramResult>,
     ) -> Vec<MissingSubject<'a>> {
-        GatedCounters::NAMES
+        candidate
             .into_iter()
-            .filter(|counter| {
-                baseline.counters.contains_key(*counter)
-                    && !candidate.counters.contains_key(*counter)
-            })
-            .map(|counter| MissingSubject::new(&candidate.program, counter))
+            .flat_map(|candidate| Self::uncounted_in(baseline, candidate))
             .collect()
     }
 }
@@ -250,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn the_check_passes_a_new_program() {
+    fn the_check_passes_a_new_program_and_one_the_candidate_lacks() {
         let checked = GateFixture::check(
             &GateFixture::results("warehouse", 1_000),
             &GateFixture::results("orders", 9_000),

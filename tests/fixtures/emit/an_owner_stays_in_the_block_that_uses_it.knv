@@ -54,7 +54,7 @@
   (as-str (:title page)))
 
 (def kept-page
-  (rust "{{ let kept = {0}; kept }}"
+  (rust "{{ let kept = {0}; std::convert::identity(kept) }}"
     (fn ((ref page)) (ref page))))
 
 (defn nested (name)

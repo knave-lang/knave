@@ -144,7 +144,7 @@ fn nested(name: &str) {
                     };
                     &owner
                 };
-                kept
+                std::convert::identity(kept)
             },
             "after match",
         );

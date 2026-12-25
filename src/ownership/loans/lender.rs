@@ -62,10 +62,11 @@ impl<'l> Lender<'l> {
         let point = self.point;
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
-        self.graph
-            .receive(point, self.regions.loans_of_ended(passed));
         for value in passed.values() {
-            if !self.regions.has_ended(value.binding()) {
+            if self.regions.has_ended(value.binding()) {
+                let loans = self.regions.loans_of(&Holdings::from(value));
+                self.graph.receive(point, loans);
+            } else {
                 self.graph.values().using(point, value.binding(), span);
             }
         }

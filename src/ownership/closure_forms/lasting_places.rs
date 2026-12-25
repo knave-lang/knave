@@ -6,7 +6,7 @@ use crate::core::BindingId;
 use crate::ownership::block_calls::{ConflictingArguments, MutableLocals};
 use crate::types::{
     PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern, TypedProgram,
-    TypedStructExpr,
+    TypedStructExpr, Unborrowed,
 };
 
 pub(super) struct LastingPlaces<'e> {
@@ -77,11 +77,20 @@ impl<'e> LastingPlaces<'e> {
     fn keeps_arguments(&self, call: PassedCall) -> bool {
         match (&call.callee.kind, self.calls.template_of(call.callee)) {
             (TypedExprKind::Fn(_), _) => false,
+            _ if self.may_store_an_argument(call) => false,
             (_, Some(template)) => template.keeps_temporaries(),
             _ => {
                 self.program.template_borrows.is_template(call.callee)
                     || (ConflictingArguments::of(call).last(&self.mutable_locals)).is_none()
             }
         }
+    }
+
+    fn may_store_an_argument(&self, call: PassedCall) -> bool {
+        let arguments = ConflictingArguments::of(call);
+        (call.arguments.iter().enumerate()).any(|(position, argument)| {
+            arguments.takes_mutably(position)
+                && (self.program).type_holds_borrow(Unborrowed::of(&argument.value.ty))
+        })
     }
 }

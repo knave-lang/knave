@@ -143,7 +143,7 @@ At every other place the closure gets neither form, and the call gets `L0512`. T
 - the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
 - an argument or the result of a called closure literal, and a first value or a next value of a `loop`
 - an argument of a template that places it in a block or a closure, calls a macro other than the standard formatting macros and `vec!`, or writes its arguments twice or out of order, as `hash-map`, `sorted-map` and a template of the program can
-- a value that `assoc` or `set!` stores
+- a value that `assoc` or `set!` stores, and an argument of a call that changes a value that can hold a borrow, as `(push! names (f (as-str (str "tt"))))` does
 - the value of a `do`, a `let`, a branch or an arm that no `local` keeps, as in `(println (do (f (as-str (str "tt")))))`
 - the result of a function or a closure
 

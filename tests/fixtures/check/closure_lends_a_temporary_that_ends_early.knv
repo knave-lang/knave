@@ -431,6 +431,27 @@
             (none "none"))))
   (println kept))
 
+(defn stored-by-a-push ()
+  (local same (fn ((s (ref str))) s))
+  (local shown (vec "a"))
+  (push! shown (same (as-str (str "tt"))))
+  (println (len shown)))
+
+(defn stored-in-each-turn ()
+  (local same (fn ((s (ref str))) s))
+  (local shown (vec "a"))
+  (for-each (vec 1 2)
+    (fn (_)
+      (push! shown (same (as-str (str "tt"))))))
+  (println (len shown)))
+
+(defn stored-by-set ()
+  (local same (fn ((s (ref str))) s))
+  (local shown (some "a"))
+  (set! shown
+        (some (same (as-str (str "tt")))))
+  (println (some? shown)))
+
 (defn main ()
   (called-again-in-the-same-argument)
   (called-again-in-a-later-argument)
@@ -491,4 +512,7 @@
   (returned-by-a-closure-in-a-struct)
   (kept-from-an-arm-that-owns-the-value)
   (kept-from-a-block-that-owns-the-value)
-  (kept-from-an-arm-that-ended-the-value))
+  (kept-from-an-arm-that-ended-the-value)
+  (stored-by-a-push)
+  (stored-in-each-turn)
+  (stored-by-set))

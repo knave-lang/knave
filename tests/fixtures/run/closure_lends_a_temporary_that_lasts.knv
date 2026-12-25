@@ -194,6 +194,20 @@
       (same view)))
   (println kept))
 
+(defn read-by-a-push ()
+  (local same (fn ((s (ref str))) s))
+  (local sizes (vec 1))
+  (push! sizes
+         (len (same (as-str (str "tt")))))
+  (println (len sizes) (at sizes 1)))
+
+(defn pushed-from-a-local ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local shown (vec "a"))
+  (push! shown (same (as-str own)))
+  (println (at shown 1)))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -217,4 +231,6 @@
   (passed-to-a-template-without-a-block)
   (stored-in-a-vec)
   (kept-from-an-arm-that-binds-a-borrow)
-  (kept-from-a-block-that-binds-a-borrow))
+  (kept-from-a-block-that-binds-a-borrow)
+  (read-by-a-push)
+  (pushed-from-a-local))

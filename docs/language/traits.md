@@ -97,6 +97,8 @@ A method is an ordinary function type whose first parameter states the receiver'
 
 Such a method emits a Rust receiver, `fn area(&self) -> f64`, and a call emits `c.area()`.
 
+On an indexed element whose type comes from Rust, the call names its trait instead, as [Call sites](arguments.md#call-sites) says.
+
 Every other method has no receiver and emits an associated function, `Shape::name(...)`.
 
 A call picks the implementor from the type of a parameter or the result that is `self`, so a method whose signature never mentions `self` is an error at each call and each method value, `L0456`.

@@ -1,0 +1,85 @@
+(use trait_method_on_indexed_element/scales scale)
+
+(deftrait measured
+  (size (fn ((ref self) int) int)))
+
+(defstruct crate
+  :weight int)
+
+(defenum parcel
+  small
+  (large int))
+
+(impl measured crate
+  (size (c extra) (+ extra (:weight c))))
+
+(impl measured parcel
+  (size (p extra)
+    (match p
+      (small extra)
+      ((large weight) (+ extra weight)))))
+
+(impl measured string
+  (size (text extra) (+ extra (len text))))
+
+(impl measured (vec int)
+  (size (row extra) (+ extra (len row))))
+
+(impl measured (option int)
+  (size (o extra) extra))
+
+(deftrait tagged
+  (tag (fn ((ref self)) int)))
+
+(impl tagged (box measured)
+  (tag (boxed) 9))
+
+(type first-size
+  (where ((a measured))
+    (fn ((ref (vec a))) int)))
+
+(defn first-size (items)
+  (size (at items 0) 1))
+
+(type first-lent-size
+  (fn ((ref (vec (ref string)))) int))
+
+(defn first-lent-size (names)
+  (size (at names 0) 1))
+
+(type first-boxed-size
+  (fn ((ref (vec (box measured)))) int))
+
+(defn first-boxed-size (boxes)
+  (size (at boxes 0) 1))
+
+(type first-lent-boxed-size
+  (fn ((ref (vec (ref (box measured)))))
+    int))
+
+(defn first-lent-boxed-size (boxes)
+  (size (at boxes 0) 1))
+
+(defn main ()
+  (local crates (vec (->crate :weight 3)))
+  (local parcels (vec parcel/small (parcel/large 4)))
+  (local names (vec (str "ada")))
+  (local rows (vec (vec 1 2)))
+  (local choices (vec (some 1)))
+  (local boxes
+    (vec (the (box measured)
+              (box (->crate :weight 5)))))
+  (local lent-names (vec (at names 0)))
+  (local lent-boxes (vec (at boxes 0)))
+  (local weights (vec 1.5))
+  (println (size (at crates 0) 1))
+  (println (size (at parcels 1) 1))
+  (println (size (at names 0) 1))
+  (println (size (at rows 0) 1))
+  (println (size (at choices 0) 1))
+  (println (first-size (ref crates)))
+  (println (first-lent-size (ref lent-names)))
+  (println (first-boxed-size (ref boxes)))
+  (println (first-lent-boxed-size (ref lent-boxes)))
+  (println (tag (at boxes 0)))
+  (println (scale (at weights 0))))

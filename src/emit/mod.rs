@@ -141,6 +141,8 @@ mod tied_let;
 mod tied_let_writer;
 mod tied_signature;
 mod tied_signature_builder;
+mod trait_call;
+mod trait_receiver;
 mod trait_use_search;
 mod tree_position;
 mod try_scope;

@@ -3,7 +3,7 @@ use super::fragment::{Code, Precedence};
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId};
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{TraitMethodInfo, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct GlobalPaths<'a> {
     plan: &'a EmitPlan<'a>,
@@ -31,6 +31,18 @@ impl<'a> GlobalPaths<'a> {
             }
             _ => None,
         }
+    }
+
+    pub(super) fn trait_name(&self, method: &TraitMethodInfo) -> String {
+        if self.plan.uses_trait(self.module, method.trait_binding) {
+            method.rust_name.to_string()
+        } else {
+            self.trait_path(method)
+        }
+    }
+
+    pub(super) fn trait_path(&self, method: &TraitMethodInfo) -> String {
+        self.plan.trait_path(method.trait_binding, self.module)
     }
 
     pub(super) fn static_place(&self, binding: BindingId) -> Option<Code> {

@@ -18,7 +18,7 @@ fn report(p: &Person, rows: &[Vec<i64>]) {
     println!("{}", first_tag(p));
     println!("{}", p.tags[0].len());
     println!("{}", DEFAULT_TAG.len());
-    println!("{}", rows[0].label());
+    println!("{}", Labeled::label(&rows[0]));
     println!("{}", crate::rt::length(rows[0].len()));
     println!("{}", crate::rt::count(rows[0].chunks(2)));
     println!("{}", crate::rt::length(rows[0].clone().len()));
@@ -238,4 +238,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_receiver_on_indexed_element.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#.9#%,'&#R%D&#15'##$F&#1$'&#(.#;2%##(1#;.###(:#;&'$%$%#:$'&#7@#B0'##AB#B:'##7C$#B/'##(D$#B&'$#7=#C$@%##7@#C$<###7F$#C$/'##(G$#C$&'$#7B#D$<###7H$#D$/'##(I$#D$&'$#7;#E$:%##7>#E$6###7F$#E$/'##(G$#E$&'$#I$M$#F$8%##I$P$#F$4'##7W$#F$/'##(X$#F$&'$#H$L$#G$B%##H$O$#G$>###H$Y$#G$6'##7Z$#G$/'##([$#G$&'$#I$M$#H$?%##I$P$#H$;###I$X$#H$4'##7_$#H$/'##(`$#H$&'$#9=#I$@)##7A#I$<###7U$#I$/'##(V$#I$&'$,$%#A$'(#(.#L$''%#;L$#L$C$'##6M$#L$>'$%--#L$.'#%,-#L$.'$#7<#M$8'##>C$#M$:'##2D$#M$3'$$-(#M$.'#$,(#M$.'#(()#L$&'$,$%#K$$'+#,=#+3'$%()#+&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_receiver_on_indexed_element.knv"]; const ENCODED: &'static str = r"'$#$1#$/'$#.9#%,'&#R%D&#15'##$F&#1$'&#(.#;2%##(1#;.###(:#;&'$%$%#:$'&#7@#B0'##AB#B:'##7C$#B/'##(D$#B&'$#7=#C$@%##7@#C$<###7F$#C$/'##(G$#C$&'$#7B#D$<###7H$#D$/'##(I$#D$&'$#G$K$#E$:)##F$N$#E$6'##7O$#E$/'##(P$#E$&'$#I$M$#F$8%##I$P$#F$4'##7W$#F$/'##(X$#F$&'$#H$L$#G$B%##H$O$#G$>###H$Y$#G$6'##7Z$#G$/'##([$#G$&'$#I$M$#H$?%##I$P$#H$;###I$X$#H$4'##7_$#H$/'##(`$#H$&'$#9=#I$@)##7A#I$<###7U$#I$/'##(V$#I$&'$,$%#A$'(#(.#L$''%#;L$#L$C$'##6M$#L$>'$%--#L$.'#%,-#L$.'$#7<#M$8'##>C$#M$:'##2D$#M$3'$$-(#M$.'#$,(#M$.'#(()#L$&'$,$%#K$$'+#,=#+3'$%()#+&"; }

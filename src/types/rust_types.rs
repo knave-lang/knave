@@ -1,4 +1,5 @@
 mod opaque_types;
+mod rust_defined_types;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -10,6 +11,7 @@ use super::ty::Type;
 use crate::core::{BindingId, ParsedTemplate, PrintFormat, RustDrop};
 
 pub use opaque_types::OpaqueTypes;
+pub use rust_defined_types::RustDefinedTypes;
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,

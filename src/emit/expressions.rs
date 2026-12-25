@@ -47,6 +47,7 @@ use super::tied_let::TiedLet;
 use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
+use super::trait_call::{TraitCall, TraitCallWriter};
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
@@ -119,6 +120,21 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
+    }
+}
+
+impl TraitCallWriter for ExpressionEmitter<'_> {
+    fn indexes_in_place(&self, value: &TypedExpr) -> bool {
+        self.is_borrowed_index_call(value)
+    }
+
+    fn trait_call_argument(
+        &mut self,
+        argument: &TypedArgument,
+        context: TypeContext,
+        role: ArgumentRole,
+    ) -> Code {
+        self.argument(argument, context, role)
     }
 }
 
@@ -1321,11 +1337,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
         if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
             let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = if self.plan.uses_trait(self.module, info.trait_binding) {
-                info.rust_name.to_string()
-            } else {
-                self.plan.trait_path(info.trait_binding, self.module)
-            };
+            let path = self.global_paths().trait_name(info);
             return Code::atom(format!("{path}::{name}"));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
@@ -1417,7 +1429,10 @@ impl<'a> ExpressionEmitter<'a> {
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
-            CallForm::TraitMethod(method) => self.trait_method_call(method, arguments),
+            CallForm::TraitMethod(method) => {
+                let (program, paths) = (self.program, self.global_paths());
+                TraitCall::new(self, paths, method).code(program, arguments)
+            }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
             CallForm::Plain => self.plain_call(call),
@@ -1472,33 +1487,6 @@ impl<'a> ExpressionEmitter<'a> {
             ),
             None => value,
         }
-    }
-
-    fn trait_method_call(&mut self, binding: BindingId, arguments: &[TypedArgument]) -> Code {
-        let methods = self.program.declarations.traits().methods();
-        let info = methods
-            .get(&binding)
-            .expect("a trait method call names a method");
-        let name = NameMangler::value(self.program.bindings.get(binding).name());
-        if let Some(kind) = info.receiver {
-            let (receiver, rest) = arguments
-                .split_first()
-                .expect("a receiver method has a receiver argument");
-            let receiver = self.argument(receiver, TypeContext::Unknown, kind.into());
-            let receiver = AtomicCode::of(receiver);
-            let rest: Vec<Code> = rest
-                .iter()
-                .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-                .collect();
-            let call = ArgumentList::of(rest).after(Code::atom(format!(".{name}")));
-            return Code::joined_outside_delimiters(vec![receiver, call], Precedence::Atom);
-        }
-        let arguments: Vec<Code> = arguments
-            .iter()
-            .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-            .collect();
-        let path = self.plan.trait_path(info.trait_binding, self.module);
-        ArgumentList::of(arguments).after(Code::atom(format!("{path}::{name}")))
     }
 
     fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {

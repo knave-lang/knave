@@ -104,6 +104,8 @@ Each probe ran on `main` at `47c45fd50` and on the prototype. "Lints" counts the
 
 The project owner chose the receiver marker on 2026-12-22 (decision rm-7893, option `receiver-marker`). Prelude templates whose method borrows its receiver write `{&0}` before the method. A trait method needs no marker, because its signature states the receiver. A template that writes `{0}` keeps the `&`.
 
+The project owner added an exception for trait methods on 2026-12-25 (decision rm-01b1, option `path-for-built-in-types`). Without the `&`, Rust can pick a method of its own that has the trait method's name. With a trait method `round` on `float`, `xs[0].round()` runs Rust's `f64::round` and prints 7, where the trait method gives 107.4. A `(ref self)` trait method on an indexed element therefore names its trait when the element has a type from Rust, as in `Shaped::round(&xs[0])`. On a struct or an enum of the program it stays `crates[0].size()`.
+
 A marked receiver takes its type as an unmarked one does, so `(clone (ref r))` is a `string` for `r : (ref string)` with a `"{&0}.clone()"` template as with a `"{0}.clone()"` one.
 
 ## Rejected options and why

@@ -16,6 +16,14 @@ An indexed element is written as a place where the method borrows its receiver, 
 
 A trait method needs no marker, because its `(ref self)` or `(mut self)` receiver states the borrow.
 
+A `(ref self)` trait method on an indexed element of the program's own struct or enum is a method call, so `(size (at crates 0))` emits `crates[0].size()`.
+
+On an indexed element whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round (at xs 0))` emits `Shaped::round(&xs[0])`.
+
+An indexed `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*boxes[0])`.
+
+An indexed element whose type is a type parameter keeps the method call, because Rust defines no methods on a type parameter.
+
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
 
 The compiler does not check a marker against the method, so `"{&0}.into_iter().count()"` on `(at rows 0)` fails in rustc.

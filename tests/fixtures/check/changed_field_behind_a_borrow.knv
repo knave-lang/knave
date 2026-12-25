@@ -4,6 +4,9 @@
 (defstruct shelf
   :tin (tin int))
 
+(defstruct display
+  :tin (ref (tin int)))
+
 (defn put! (place value) (set! place value))
 
 (defn fill-borrowed! (tin value)
@@ -13,11 +16,23 @@
 (defn fill-shelf! ((shelf (ref shelf)) value)
   (put! (:item (:tin shelf)) value))
 
+(defn fill-display! (display value)
+  (put! (:item (:tin display)) value))
+
+(defn fill-lent! ((lent (mut (ref (tin int)))) value)
+  (put! (:item lent) value))
+
+(defn fill-temporary! (value)
+  (put! (:item (->tin value)) value))
+
 (defn main ()
   (let (count (->tin 1)
         flag (->tin true)
-        shelf (->shelf (->tin 1)))
+        shelf (->shelf (->tin 1))
+        display (->display (ref count)))
     (fill-borrowed! count 2)
     (fill-borrowed! flag false)
     (fill-shelf! shelf 3)
-    (prn count flag shelf)))
+    (fill-display! display 4)
+    (fill-temporary! 5)
+    (prn count flag shelf display)))

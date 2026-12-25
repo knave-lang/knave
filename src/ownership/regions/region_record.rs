@@ -35,22 +35,29 @@ impl RegionRecord<'_> {
             regions: Regions::default(),
         };
         let functions = CoveredFunctions::new(definitions, covered);
+        let mut borrowing = Vec::new();
         for definition in functions.definitions() {
             record.definition(definition);
+            borrowing.extend(
+                (definition.value.lambda_value()).filter(|lambda| Self::takes_a_reference(lambda)),
+            );
         }
-        record.lending_content_alone(&functions);
+        record.lending_content_alone(&functions, &borrowing);
         record.regions
     }
 
-    fn lending_content_alone(&mut self, functions: &CoveredFunctions<'_>) {
-        let alone =
-            TiedParameters::new(self.program, functions, &self.regions).lending_content_alone();
-        let lambdas =
-            (functions.definitions()).filter_map(|definition| definition.value.lambda_value());
-        for lambda in lambdas {
-            let parameters = (lambda.params.iter().map(|parameter| parameter.binding))
-                .filter(|parameter| alone.contains(parameter))
-                .collect();
+    fn takes_a_reference(lambda: &TypedLambda) -> bool {
+        (lambda.params.iter()).any(|parameter| parameter.ty.is_reference())
+    }
+
+    fn lending_content_alone(
+        &mut self,
+        functions: &CoveredFunctions<'_>,
+        borrowing: &[&TypedLambda],
+    ) {
+        let alone = TiedParameters::new(self.program, functions, &self.regions)
+            .lending_content_alone_in(borrowing);
+        for (lambda, parameters) in alone {
             (self.regions).record(ParameterRole::LendsContentAlone, lambda, parameters);
         }
     }
@@ -102,6 +109,11 @@ impl RegionRecord<'_> {
             .record(ParameterRole::StoredValue, lambda, stored.values);
         self.regions
             .record(ParameterRole::StoredTarget, lambda, stored.targets);
+        self.regions.record(
+            ParameterRole::LendsContentAlone,
+            lambda,
+            FxHashSet::default(),
+        );
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {

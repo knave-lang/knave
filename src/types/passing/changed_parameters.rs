@@ -81,7 +81,9 @@ impl ChangedParameters {
             }
             self.collect_changed_roots(&argument.value, roots);
         }
-        self.collect_changed_roots(call.callee, roots);
+        if !matches!(call.callee.kind, TypedExprKind::Leaf(_)) {
+            self.collect_changed_roots(call.callee, roots);
+        }
     }
 
     fn positions_changed_by(&self, callee: &TypedExpr) -> Option<&FxHashSet<usize>> {

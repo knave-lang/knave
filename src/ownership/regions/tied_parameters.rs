@@ -5,9 +5,7 @@ use super::parameter_ties::ParameterTies;
 use super::reference_flows::ReferenceFlows;
 use super::stored_arguments::Store;
 use crate::core::BindingId;
-use crate::types::{
-    ParameterRole, Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram,
-};
+use crate::types::{Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram};
 
 pub(super) struct TiedParameters<'a> {
     program: &'a TypedProgram,
@@ -30,17 +28,22 @@ impl<'a> TiedParameters<'a> {
         }
     }
 
-    pub(super) fn lending_content_alone(mut self) -> FxHashSet<BindingId> {
-        let assumed: Vec<(&TypedLambda, FxHashSet<BindingId>)> = (self.functions.definitions())
-            .filter_map(|definition| definition.value.lambda_value())
-            .map(|lambda| (lambda, self.assumed_in(lambda)))
+    pub(super) fn lending_content_alone_in<'l>(
+        mut self,
+        borrowing: &[&'l TypedLambda],
+    ) -> Vec<(&'l TypedLambda, FxHashSet<BindingId>)> {
+        let mut assumed: Vec<_> = (borrowing.iter())
+            .map(|lambda| (*lambda, self.assumed_in(lambda)))
             .filter(|(_, parameters)| !parameters.is_empty())
             .collect();
         for (_, parameters) in &assumed {
             self.lending_content_alone.extend(parameters);
         }
         while self.tie_lent_references(&assumed) {}
-        self.lending_content_alone
+        for (_, parameters) in &mut assumed {
+            parameters.retain(|parameter| self.lending_content_alone.contains(parameter));
+        }
+        assumed
     }
 
     fn assumed_in(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
@@ -52,9 +55,8 @@ impl<'a> TiedParameters<'a> {
             return FxHashSet::default();
         }
         let sharing = ResultRegions::of(self.regions, lambda).sharing();
-        let reassigned = self.regions.of(ParameterRole::Reassigned, lambda);
         (referring.into_iter())
-            .filter(|parameter| sharing.contains(parameter) && !reassigned.contains(parameter))
+            .filter(|parameter| sharing.contains(parameter))
             .collect()
     }
 
@@ -94,9 +96,8 @@ impl ParameterTies for TiedParameters<'_> {
 
     fn may_return(&self, function: BindingId, position: usize) -> bool {
         self.functions.lambda(function).is_none_or(|lambda| {
-            let parameter = &lambda.params[position];
-            !parameter.ty.is_reference()
-                || (ResultRegions::of(self.regions, lambda).sharing()).contains(&parameter.binding)
+            let sharing = ResultRegions::of(self.regions, lambda).sharing();
+            sharing.contains(&lambda.params[position].binding)
         })
     }
 
@@ -186,5 +187,179 @@ mod tests {
         );
         assert!(ties.lending_content_alone("probe!").is_empty());
         assert!(ties.lending_content_alone("again!").is_empty());
+    }
+
+    #[test]
+    fn a_parameter_that_the_result_does_not_share_lends_nothing() {
+        let ties = TiesFixture::of(
+            "(type present (fn ((ref (option (ref str)))) bool))
+             (defn present (held) (match held ((some _) true) (none false)))
+             (defn probe! (place next _) (set! place next) (present place))",
+        );
+        assert!(ties.lending_content_alone("present").is_empty());
+    }
+
+    #[test]
+    fn a_parameter_with_a_written_lifetime_lends_as_written() {
+        let ties = TiesFixture::of(
+            "(type text-of (where ('a) (fn ((ref 'a (option (ref 'a str)))) (ref 'a str))))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _) (set! place next) (text-of place))",
+        );
+        assert!(ties.lending_content_alone("text-of").is_empty());
+    }
+
+    #[test]
+    fn a_borrow_inside_a_returned_value_lends_the_parameter() {
+        let ties =
+            TiesFixture::of("(defn probe! (place next _) (set! place next) (some (ref place)))");
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_callee_that_returns_its_reference_lends_the_argument() {
+        let ties = TiesFixture::of(
+            "(type same (fn ((ref (option (ref str)))) (ref (option (ref str)))))
+             (defn same (held) held)
+             (defn probe! (place next _) (set! place next) (same place))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_callee_that_takes_a_copy_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type held-text (fn ((option (ref str))) (ref str)))
+             (defn held-text (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _) (set! place next) (held-text (deref place)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_callee_that_returns_an_owned_argument_lends_what_the_argument_holds() {
+        let ties = TiesFixture::of(
+            "(type same (fn ((option (ref (option (ref str))))) (option (ref (option (ref str))))))
+             (defn same (held) held)
+             (defn probe! (place next _) (set! place next) (same (some (ref place))))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_written_borrow_of_an_argument_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _) (set! place next) (text-of (ref place)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_value_that_holds_no_borrow_lends_nothing() {
+        let ties = TiesFixture::of(
+            "(type present (fn ((ref (option (ref str)))) bool))
+             (defn present (held) (match held ((some _) true) (none false)))
+             (type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _) (set! place next) (pair (present place) (text-of place)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_borrow_stored_beside_another_value_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place next _)
+             (set! place next)
+             (let (kept (vec)) (prn (do (push! kept (ref place)) 1)) kept))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_callee_that_stores_nothing_keeps_the_argument_apart() {
+        let ties = TiesFixture::of(
+            "(type show! (fn ((mut (vec (ref (option (ref str))))) (ref (option (ref str)))) unit))
+             (defn show! (kept held) (prn held) (set! kept (vec)))
+             (type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _)
+             (set! place next)
+             (let (kept (vec)) (show! kept place) (pair kept (text-of place))))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_callee_that_stores_its_argument_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(type keep! (where ('a) (fn ((mut (vec (ref 'a (option (ref 'a str))))) (ref 'a (option (ref 'a str)))) unit)))
+             (defn keep! (kept held) (push! kept held))
+             (defn probe! (place next _)
+             (set! place next)
+             (let (kept (vec)) (keep! kept (ref place)) kept))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_borrow_that_a_loop_hands_on_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place next _)
+             (set! place next)
+             (let (held none last none)
+             (for-each (iter (vec 1 2)) (fn (_) (set! last held) (set! held (some (ref place)))))
+             last))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_reassigned_parameter_lends_its_reference() {
+        let ties = TiesFixture::of(
+            "(type last-text (fn ((ref (option (ref str))) (ref (option (ref str))) int) (ref str)))
+             (defn last-text (held other count) (if (> count 0) (recur other held (- count 1)) (match held ((some text) text) (none \"none\"))))
+             (defn probe! (place next _) (set! place next) (last-text place place 1))",
+        );
+        assert!(ties.lending_content_alone("last-text").is_empty());
+    }
+
+    #[test]
+    fn a_comparison_of_the_parameter_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _)
+               (let (same (= (deref place) next))
+                 (set! place next)
+                 (pair (= (deref place) next) (text-of place))))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_borrow_stored_inside_an_argument_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(type counted (fn (int) int))
+             (defn counted (count) (+ count 1))
+             (defn probe! (place next _)
+               (set! place next)
+               (let (kept (vec) count (counted (do (push! kept (ref place)) 1)))
+                 (prn count)
+                 kept))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_callee_that_takes_the_place_by_value_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type held-text (fn ((option (ref str))) (ref str)))
+             (defn held-text (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _) (set! place next) (held-text place))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
     }
 }

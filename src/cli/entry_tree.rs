@@ -1,5 +1,6 @@
 use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use super::diagnostic_output::StandardErrorMessages;
 use super::exit_status::ExitStatus;
@@ -21,7 +22,7 @@ pub struct EntryTree {
     project: Option<LocatedProject>,
     skipped: SkippedDirectory,
     kind: TreeKind,
-    modules: OnceCell<Result<TreeModules, ExitStatus>>,
+    modules: OnceCell<Result<Rc<TreeModules>, ExitStatus>>,
 }
 
 impl EntryTree {
@@ -90,11 +91,10 @@ impl EntryTree {
         }
     }
 
-    pub fn modules(&self) -> Result<&TreeModules, ExitStatus> {
+    pub fn modules(&self) -> Result<Rc<TreeModules>, ExitStatus> {
         self.modules
-            .get_or_init(|| self.walk())
-            .as_ref()
-            .map_err(|status| *status)
+            .get_or_init(|| self.walk().map(Rc::new))
+            .clone()
     }
 
     fn walk(&self) -> Result<TreeModules, ExitStatus> {
@@ -124,7 +124,8 @@ impl EntryTree {
     }
 
     fn load_directory(&self, terminal: &mut Terminal) -> Result<ModuleOfSources, ExitStatus> {
-        let files = &self.modules()?.files;
+        let modules = self.modules()?;
+        let files = &modules.files;
         self.taken_module_paths().refuse(files, terminal)?;
         let uses: Vec<String> = files
             .iter()

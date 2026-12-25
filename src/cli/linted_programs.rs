@@ -83,7 +83,7 @@ impl LintedPrograms {
             return Ok(Diagnostics::default());
         };
         FolderLint::new(rules)
-            .warnings(terminal, walked)
+            .warnings(terminal, || walked.paths())
             .map_err(|failure| Self::report(terminal, &failure))
     }
 

@@ -6,7 +6,6 @@ use super::held_files::HeldFiles;
 use super::library_tasks::LibraryTasks;
 use super::loaded_programs::LoadedPrograms;
 use super::located_project::LocatedProject;
-use super::nested_projects::NestedProjects;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
 use super::project_roles::ProjectRoles;
@@ -16,14 +15,12 @@ use super::task_runners::TaskRunners;
 use super::terminal::Terminal;
 use super::test_entries::TestEntries;
 use super::test_runner_program::TestRunnerProgram;
-use super::tree_file::TreeFile;
 use super::walked_files::WalkedFiles;
 
 pub struct ProjectPrograms<'t> {
     terminal: &'t mut Terminal,
     held: HeldFiles,
     loaded: LoadedPrograms,
-    walked: WalkedFiles,
 }
 
 impl<'t> ProjectPrograms<'t> {
@@ -34,23 +31,25 @@ impl<'t> ProjectPrograms<'t> {
             held: HeldFiles::default(),
             terminal,
             loaded: LoadedPrograms::default(),
-            walked: WalkedFiles::default(),
         }
     }
 
     pub fn with_project(mut self, project: LocatedProject) -> Self {
         self.loaded.keep_roles(ProjectRoles::of(&project));
         self.load_entry_and_library_root(&project);
-        let project = self.load_tests(project);
-        let project = self.load_tasks(project);
-        self.load_unreached(&project);
-        self.loaded
-            .keep_walked_files(std::mem::take(&mut self.walked));
+        let mut walked = WalkedFiles::under(project.root());
+        let project = self.load_tests(project, &mut walked);
+        let project = self.load_tasks(project, &mut walked);
+        self.load_unreached(&project, &mut walked);
+        self.loaded.keep_walked_files(walked);
         self
     }
 
     pub fn with_file(mut self, file: ProgramFile) -> Self {
-        self.load_unheld(file);
+        self.hold_new_sources();
+        if !self.held.holds(file.path()) {
+            self.load_entry(file);
+        }
         self
     }
 
@@ -87,14 +86,14 @@ impl<'t> ProjectPrograms<'t> {
         Ok(ProjectProgram { file, program })
     }
 
-    fn load_tests(&mut self, project: LocatedProject) -> LocatedProject {
+    fn load_tests(&mut self, project: LocatedProject, walked: &mut WalkedFiles) -> LocatedProject {
         if Self::would_build_an_empty_test_program(&project) {
             return project;
         }
         let tree = TestEntries::project_tree(project);
         let program = self.test_program(&tree);
         self.loaded.add(program);
-        self.add_walked_tree(&tree);
+        walked.add_tree(tree.modules());
         Self::project_of(tree)
     }
 
@@ -109,35 +108,20 @@ impl<'t> ProjectPrograms<'t> {
         Ok(ProjectProgram { file, program })
     }
 
-    fn load_tasks(&mut self, project: LocatedProject) -> LocatedProject {
+    fn load_tasks(&mut self, project: LocatedProject, walked: &mut WalkedFiles) -> LocatedProject {
         let tree = EntryTree::of_tasks(project);
         if tree.holds_tasks() {
             match TaskCatalog::load(&tree, self.terminal, "") {
                 Ok(catalog) => self.load_task_program(&catalog),
                 Err(status) => self.loaded.add(Err(status)),
             }
-            self.add_walked_tree(&tree);
+            walked.add_tree(tree.modules());
         }
         let project = Self::project_of(tree);
         let lending = project.task_layout().lending();
         let lent = LibraryTasks::check_lenders(self.terminal, lending);
         self.loaded.require(lent);
         project
-    }
-
-    fn add_walked_tree(&mut self, tree: &EntryTree) {
-        let root = tree.project().map_or(Path::new(""), LocatedProject::root);
-        let nested = NestedProjects::under(root);
-        let walked = tree.modules().ok().map(|modules| {
-            modules
-                .files
-                .iter()
-                .map(TreeFile::path)
-                .filter(|path| !nested.hold(path))
-                .map(Path::to_path_buf)
-                .collect()
-        });
-        self.walked.add(walked);
     }
 
     fn load_task_program(&mut self, catalog: &TaskCatalog) {
@@ -154,22 +138,33 @@ impl<'t> ProjectPrograms<'t> {
             .expect("a tree of a project keeps its project")
     }
 
-    fn load_unreached(&mut self, project: &LocatedProject) {
-        match SourceFiles::under(project.root().to_path_buf(), project).real_paths_first() {
+    fn load_unreached(&mut self, project: &LocatedProject, walked: &mut WalkedFiles) {
+        match Self::source_paths(project) {
             Ok(paths) => {
-                let files: Vec<PathBuf> = paths
-                    .into_iter()
-                    .map(Self::without_current_folder)
-                    .filter(|path| ProgramFile::canonical(path).is_some())
-                    .collect();
-                self.walked.add(Some(files.clone()));
-                files
-                    .into_iter()
-                    .for_each(|path| self.load_unheld(project.placement().file_within(path)));
+                self.load_unheld(project, &paths);
+                walked.add_sources(paths);
             }
             Err(status) => {
-                self.walked.add(None);
                 self.loaded.add(Err(status));
+                walked.record_failure(status);
+            }
+        }
+    }
+
+    fn source_paths(project: &LocatedProject) -> Result<Vec<PathBuf>, ExitStatus> {
+        let paths = SourceFiles::under(project.root().to_path_buf(), project).real_paths_first()?;
+        Ok(paths
+            .into_iter()
+            .map(Self::without_current_folder)
+            .filter(|path| ProgramFile::canonical(path).is_some())
+            .collect())
+    }
+
+    fn load_unheld(&mut self, project: &LocatedProject, paths: &[PathBuf]) {
+        for path in paths {
+            self.hold_new_sources();
+            if !self.held.holds(path) {
+                self.load_entry(project.placement().file_within(path.clone()));
             }
         }
     }
@@ -178,13 +173,6 @@ impl<'t> ProjectPrograms<'t> {
         path.strip_prefix(Self::CURRENT_FOLDER)
             .map(Path::to_path_buf)
             .unwrap_or(path)
-    }
-
-    fn load_unheld(&mut self, file: ProgramFile) {
-        self.hold_new_sources();
-        if !self.held.holds(file.path()) {
-            self.load_entry(file);
-        }
     }
 
     fn hold_new_sources(&mut self) {

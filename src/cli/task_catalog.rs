@@ -53,7 +53,7 @@ impl TaskCatalog {
         terminal: &mut Terminal,
         export_arguments: &str,
     ) -> Result<Self, ExitStatus> {
-        let modules = Self::tree_arguments(tree.modules()?);
+        let modules = Self::tree_arguments(&*tree.modules()?);
         let exported_tasks = Self::exported_task_names(tree)?;
         let mut catalog = Self {
             request: EvaluationRequest {

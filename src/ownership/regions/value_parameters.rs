@@ -3,7 +3,7 @@ use std::cell::OnceCell;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{DefinitionTable, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{DefinitionTable, TypedExpr, TypedExprKind, TypedProgram};
 
 pub(super) struct ValueParameters<'a> {
     program: &'a TypedProgram,
@@ -40,9 +40,6 @@ impl<'a> ValueParameters<'a> {
 
     fn collect(expr: &TypedExpr, functions: &mut FxHashSet<BindingId>) {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                functions.insert(*function);
-            }
             TypedExprKind::Call(callee, arguments) => {
                 if !matches!(callee.kind, TypedExprKind::Leaf(_)) {
                     Self::collect(callee, functions);

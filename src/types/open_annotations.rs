@@ -98,3 +98,19 @@ impl OpenAnnotations {
         UnsettledReads::new(variables, &links, opened).report(missing)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::OpenAnnotations;
+    use crate::types::bounds::BoundOrigins;
+    use crate::types::fields::FieldBoundProblems;
+    use crate::types::macro_call_sites::MacroCallSites;
+
+    #[test]
+    fn a_held_read_counts_as_open() {
+        let mut annotations = OpenAnnotations::default();
+        let problems = FieldBoundProblems::new("has", "a", MacroCallSites::span(0));
+        annotations.hold(problems, "_".to_string(), BoundOrigins::none());
+        assert_eq!(annotations.open_read_count(), 1);
+    }
+}

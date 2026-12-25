@@ -13,7 +13,7 @@ use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;
 use crate::source::Span;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct VectorModes {
     functions: FxHashMap<BindingId, Vec<ParamMode>>,
 }

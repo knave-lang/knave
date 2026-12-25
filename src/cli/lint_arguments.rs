@@ -25,3 +25,34 @@ impl LintArguments {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use clap::{Args, Command, FromArgMatches};
+
+    use super::LintArguments;
+    use crate::cli::body_probe::BodyProbe;
+
+    struct ParsedLint;
+
+    impl ParsedLint {
+        fn probe(arguments: &[&str]) -> BodyProbe {
+            let command = LintArguments::augment_args(Command::new("lint").no_binary_name(true));
+            let matches = command
+                .try_get_matches_from(arguments)
+                .expect("the arguments parse");
+            LintArguments::from_arg_matches(&matches)
+                .expect("the arguments fit")
+                .body_probe()
+        }
+    }
+
+    #[test]
+    fn the_probe_runs_unless_the_flag_skips_it() {
+        assert!(matches!(ParsedLint::probe(&[]), BodyProbe::Run));
+        assert!(matches!(
+            ParsedLint::probe(&["--skip-body-probe"]),
+            BodyProbe::Skip
+        ));
+    }
+}

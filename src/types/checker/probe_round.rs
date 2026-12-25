@@ -140,4 +140,29 @@ mod tests {
         );
         assert!(fixture.failing_alone(&["both"]).is_empty());
     }
+
+    #[test]
+    fn a_caller_of_a_failing_body_is_probed_too() {
+        let fixture = ProbeFixture::new(
+            "(type inner (fn ((ref str)) (result bool failure)))
+(defn inner (text) (do (try (number text)) (ok (try (flag text)))))
+(type outer (fn ((ref str)) (result bool failure)))
+(defn outer (text) (do (inner text) (try (number text)) (ok (try (flag text)))))
+(defn main () (println (unwrap-ok (outer \"1\"))))",
+        );
+        assert_eq!(
+            fixture.failing_alone(&["inner", "outer"]),
+            ["inner", "outer"]
+        );
+    }
+
+    #[test]
+    fn a_program_that_fails_its_check_gets_no_probe() {
+        let fixture = ProbeFixture::new(
+            "(type both (fn ((ref str)) (result bool failure)))
+(defn both (text) (do (try (number text)) (ok (try (flag text)))))
+(defn main () (println (+ 1 true)))",
+        );
+        assert!(fixture.failing_alone(&["both"]).is_empty());
+    }
 }

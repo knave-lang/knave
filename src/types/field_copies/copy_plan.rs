@@ -36,7 +36,7 @@ impl CopyPlan {
         &self.copies
     }
 
-    pub(super) fn copying(&self) -> &FxHashSet<BindingId> {
+    pub(in crate::types) fn copying(&self) -> &FxHashSet<BindingId> {
         &self.copying
     }
 

@@ -47,7 +47,7 @@ The threshold is the lint's default limit, as in `(lint-default folder-modules a
 
 A default that names an unknown lint or an unknown level, that gives a malformed threshold, or a second default for one lint, stops `knave` from building.
 
-`prelude/lint` gives `L0809` `needless-type` the default `allow`, so it stays off until the `lints` section turns it on with `warn` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it keeps.
+`prelude/lint` gives `L0809` `needless-type` the default `allow`, so it stays off until the `lints` section turns it on with `warn` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it tries and keeps.
 
 At `allow`, `knave lint` runs none of those checks.
 
@@ -92,7 +92,7 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | `L0806` | `unused-parameter` | A parameter of a `fn` that nothing in its body reads, labeled at the parameter. |
 | `L0807` | `unreachable-definition` | A private top-level definition that nothing reachable reads, labeled at its name. |
 | `L0808` | `unused-import` | A name of a `use` that no lookup of the program resolves to, labeled at the name, or the whole `use` when none of its names is used. |
-| `L0809` | `needless-type` | Off unless the `lints` section writes `(needless-type warn)` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it keeps. |
+| `L0809` | `needless-type` | Off unless the `lints` section writes `(needless-type warn)` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it tries and keeps. |
 | `L0810` | `test-outside-tests` | A `deftest` in a file of a project outside its `tests/` directory, labeled at the test's name. |
 | `L0811` | `needless-derive` | Off unless the `lints` section writes `(needless-derive warn)` or `deny`. |
 | `L0812` | `exported-for-tests` | An exported function or value of a project that at least one definition outside its module reads, when each such reader is test code, labeled at its name. |
@@ -163,6 +163,12 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 `L0809`: When `knave lint` lints several programs of a project, a declaration must be removable in every program that holds it.
 
 `L0809`: A declaration that writes a lifetime, one that a macro wrote, a `def` annotation and a docstring example are left out.
+
+`L0809`: A declaration is left out without a trial if its function's own definition, with every other declaration kept, reports an error without it in the first check and asks that check for nothing more from the rest of the program.
+
+`L0809`: To find those declarations, each linted program with a declaration to try pays for one more check and one more round of checking, whatever the number of its declarations.
+
+`L0809`: A function that is mutually recursive with another function whose declaration the lint tries, that reads a value whose type is still open, or that calls a [function copied for each struct](structs.md#functions-copied-for-each-struct), always gets its trial.
 
 `L0809`: Only `knave lint` runs those checks: `knave check`, `knave build` and `knave run` run none.
 

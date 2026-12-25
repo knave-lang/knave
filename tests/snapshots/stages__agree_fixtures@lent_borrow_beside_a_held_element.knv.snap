@@ -6,3 +6,4 @@ input_file: tests/fixtures/agree/lent_borrow_beside_a_held_element.knv
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0502 in `main`
 CompiledDebug: rejected: L0518 in `main`
+NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

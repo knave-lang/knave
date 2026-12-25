@@ -78,10 +78,6 @@ impl<'a> OpenInstantiationSearch<'a> {
 
     fn leaf(&mut self, leaf: &TypedLeaf, value: &'a TypedExpr, demand: Demand) {
         if matches!(leaf, TypedLeaf::Local(_)) {
-            if !self.schedule.ends_an_enclosing_part(demand.arrival()) {
-                let head = demand.need().of_head_alone();
-                self.ledger.receive(TypingEffect::Leaf(value, head));
-            }
             self.arrive(demand.arrival(), TypingEffect::Leaf(value, demand.need()));
         } else {
             (self.ledger).receive(TypingEffect::Leaf(value, demand.need()));
@@ -126,7 +122,7 @@ impl<'a> OpenInstantiationSearch<'a> {
     fn in_order(&mut self, parts: impl Iterator<Item = (usize, (TypedPart<'a>, Demand))>) {
         self.schedule.open();
         for (position, (part, demand)) in parts {
-            let arrival = self.schedule.begin(position, demand.arrival());
+            let arrival = self.schedule.arrival_at(position, demand.arrival());
             self.part(part, demand.arriving(arrival));
             for effect in self.schedule.finish(position) {
                 self.apply(effect);

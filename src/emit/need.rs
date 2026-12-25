@@ -49,13 +49,6 @@ impl Need {
     pub(super) fn with_head(self, head: Head) -> Self {
         Self { head, ..self }
     }
-
-    pub(super) fn of_head_alone(self) -> Self {
-        match self.settling {
-            Settling::Named => Self::of(Settling::Linked),
-            _ => Self::of(Settling::Linked).with_head(self.head),
-        }
-    }
 }
 
 impl Settling {

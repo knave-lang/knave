@@ -7,7 +7,6 @@ pub(super) struct TypingSchedule<T> {
 }
 
 struct Sequence<T> {
-    current: Option<usize>,
     typed: FxHashSet<usize>,
     postponed: Vec<(usize, T)>,
 }
@@ -21,15 +20,13 @@ impl<T> TypingSchedule<T> {
 
     pub(super) fn open(&mut self) {
         self.sequences.push(Sequence {
-            current: None,
             typed: FxHashSet::default(),
             postponed: Vec::new(),
         });
     }
 
-    pub(super) fn begin(&mut self, position: usize, arrival: Arrival) -> Arrival {
+    pub(super) fn arrival_at(&self, position: usize, arrival: Arrival) -> Arrival {
         let depth = self.sequences.len() - 1;
-        self.sequences[depth].current = Some(position);
         let moment = match arrival {
             Arrival::Now => return Arrival::Now,
             Arrival::Completed => Moment::new(depth, position),
@@ -41,11 +38,6 @@ impl<T> TypingSchedule<T> {
         } else {
             Arrival::At(moment)
         }
-    }
-
-    pub(super) fn ends_an_enclosing_part(&self, arrival: Arrival) -> bool {
-        matches!(arrival, Arrival::At(moment)
-            if self.sequences[moment.depth()].current == Some(moment.position()))
     }
 
     fn has_passed(&self, moment: Moment) -> bool {

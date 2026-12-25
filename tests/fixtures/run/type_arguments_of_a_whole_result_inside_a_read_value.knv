@@ -32,11 +32,19 @@
   (rust "{0}.abs()"
     (where ((a number)) (fn (a) a))))
 
+(defenum side north)
+
+(type weigh (where (a) (fn (a) int)))
+
+(defn weigh (x) 1)
+
 (deftrait fresh (made (fn () self)))
 
 (impl fresh (cell float)
   (made ()
     (new cell (held 2.5) (weight 1))))
+
+(impl fresh side (made () side/north))
 
 (type make
   (where ((a fresh)) (fn () a)))
@@ -61,7 +69,31 @@
   (let (c (make))
     (println (take-cell (:left (new pair (left (make)) (right c)))))))
 
+(defn settled-through-a-part ()
+  (let (c (make))
+    (println (take-cell (same (make) c))))
+  (let (c (make)
+        v (vec (:left (new pair (left c) (right c)))))
+    (push! v c)
+    (println (take-cell (at v 0))))
+  (let (c (make)
+        v (vec (:held (same c
+                            (new cell (held 2.5) (weight 1))))))
+    (push! v 1.5)
+    (println (- (at v 0)))
+    (println (take-cell c)))
+  (let (c (make)
+        x side/north)
+    (println (weigh (same x c)))))
+
 (defn open-at-the-read ()
+  (let (c (make))
+    (println (take (:held (at (vec c c) 0)))))
+  (let (c (make)
+        v (vec (:held c)))
+    (push! v 1.5)
+    (println (take-cell c))
+    (println (- (at v 0))))
   (let (c (make))
     (println (take (:held (same c c))))
     (println (take-cell c)))
@@ -70,4 +102,5 @@
 
 (defn main ()
   (settled-before-the-read)
+  (settled-through-a-part)
   (open-at-the-read))

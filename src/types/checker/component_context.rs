@@ -9,6 +9,10 @@ impl ComponentContext for TypeChecker {
         TypeChecker::session(self)
     }
 
+    fn schemes(&self) -> &SchemeEnvironment {
+        TypeChecker::schemes(self)
+    }
+
     fn schemes_mut(&mut self) -> &mut SchemeEnvironment {
         TypeChecker::schemes_mut(self)
     }

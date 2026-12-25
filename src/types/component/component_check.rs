@@ -2,7 +2,7 @@ use super::member_preparation::MemberPreparation;
 use super::{ComponentContext, ComponentGeneralization, ComponentSignatures};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::access::{DeferralAccess, FactAccess, GenericAccess, ReportAccess, SchemeAccess};
+use crate::types::access::{DeferralAccess, FactAccess, FormContext, ReportAccess, SchemeAccess};
 use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
@@ -25,6 +25,16 @@ pub(in crate::types) struct ComponentCheck<'c, 'd, C> {
 struct InferredMember<'d> {
     definition: &'d Definition<'d>,
     value: TypedExpr,
+}
+
+impl InferredMember<'_> {
+    fn is_monomorphic(&self, signature: Option<&Scheme>) -> bool {
+        signature.is_none() && !self.is_function()
+    }
+
+    fn is_function(&self) -> bool {
+        matches!(self.value.kind, TypedExprKind::Fn(_))
+    }
 }
 
 impl<'c, 'd, C> ComponentCheck<'c, 'd, C>
@@ -180,7 +190,11 @@ where
         signatures: &ComponentSignatures,
     ) -> (BindingId, TypedDefinition) {
         let binding = member.definition.binding;
-        let scheme = self.finish_scheme(&member, signatures.get(binding));
+        let signature = signatures.get(binding);
+        let scheme = self.finish_scheme(&member, signature);
+        if member.is_monomorphic(signature) {
+            self.hold_monomorphic(&scheme);
+        }
         self.context.settle_scheme(binding, scheme.clone());
         let definition = TypedDefinition {
             binding,
@@ -193,7 +207,8 @@ where
     }
 
     fn finish_scheme(&mut self, member: &InferredMember, signature: Option<&Scheme>) -> Scheme {
-        let inferred = self.inferred_type(member.definition.binding);
+        let types = InferredTypes::new(self.context.session());
+        let inferred = types.of_member(member.definition.binding);
         if let Some(signature) = signature {
             return Scheme {
                 lifetimes: signature.lifetimes.clone(),
@@ -201,37 +216,26 @@ where
                 body: inferred,
             };
         }
-        if matches!(member.value.kind, TypedExprKind::Fn(_)) {
+        if member.is_function() {
             return Scheme {
                 lifetimes: Vec::new(),
-                params: self.inferred_params(&inferred),
+                params: types.params_of(&inferred),
                 body: inferred,
             };
         }
-        let component = &mut self.context.schemes_mut().component;
-        component.hold_monomorphic(inferred.clone());
         Scheme::monomorphic(inferred)
     }
 
-    fn inferred_type(&mut self, binding: BindingId) -> Type {
-        let session = self.context.session();
-        session.resolve(session.schemes().component.expected(binding))
-    }
-
-    fn inferred_params(&mut self, inferred: &Type) -> Vec<GenericParam> {
-        let session = self.context.session();
-        let mut params = session.scheme_generics().mentioned_in(inferred);
-        for bound in params.iter_mut().flat_map(|param| &mut param.bounds) {
-            bound.argument = (bound.argument.as_ref()).map(|argument| session.resolve(argument));
-        }
-        params
+    fn hold_monomorphic(&mut self, scheme: &Scheme) {
+        let component = &mut self.context.schemes_mut().component;
+        component.hold_monomorphic(scheme.body.clone());
     }
 
     fn typed_rust_definitions(
-        &mut self,
+        &self,
         rust_definitions: &[RustDefinition],
     ) -> Vec<(BindingId, TypedDefinition)> {
-        let schemes = &self.context.schemes_mut().schemes;
+        let schemes = &self.context.schemes().schemes;
         rust_definitions
             .iter()
             .filter_map(|definition| definition.typed_in(schemes))
@@ -242,6 +246,30 @@ where
         let schemes = self.context.schemes_mut();
         schemes.component.clear();
         schemes.order.close_component();
+    }
+}
+
+struct InferredTypes<S> {
+    session: S,
+}
+
+impl<S: FormContext> InferredTypes<S> {
+    fn new(session: S) -> Self {
+        Self { session }
+    }
+
+    fn of_member(&self, member: BindingId) -> Type {
+        let expected = self.session.schemes().component.expected(member);
+        self.session.resolve(expected)
+    }
+
+    fn params_of(&self, inferred: &Type) -> Vec<GenericParam> {
+        let mut params = self.session.scheme_generics().mentioned_in(inferred);
+        for bound in params.iter_mut().flat_map(|param| &mut param.bounds) {
+            let argument = bound.argument.as_ref();
+            bound.argument = argument.map(|argument| self.session.resolve(argument));
+        }
+        params
     }
 }
 

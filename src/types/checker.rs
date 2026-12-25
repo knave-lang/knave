@@ -257,6 +257,10 @@ impl TypeChecker {
         (&mut self.deferred.projection_check, facts)
     }
 
+    fn schemes(&self) -> &SchemeEnvironment {
+        &self.schemes
+    }
+
     fn schemes_mut(&mut self) -> &mut SchemeEnvironment {
         &mut self.schemes
     }

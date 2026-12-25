@@ -1,3 +1,4 @@
+mod capture_mode_report;
 mod selected_impl_report;
 
 use std::path::Path;
@@ -11,6 +12,7 @@ use knave::source::SourceMap;
 use knave::types::TypedProgram;
 
 use super::Fixture;
+use capture_mode_report::CaptureModeReport;
 use selected_impl_report::SelectedImplReport;
 
 pub struct ProgramReport;
@@ -31,6 +33,12 @@ impl ProgramReport {
     pub fn selected_impls(path: &Path) -> String {
         Self::of_checked::<EnforcedOwnership>(path, |program, sources| {
             SelectedImplReport::new(program, sources).text()
+        })
+    }
+
+    pub fn capture_modes(path: &Path) -> String {
+        Self::of_checked::<EnforcedOwnership>(path, |program, sources| {
+            CaptureModeReport::new(program, sources).text()
         })
     }
 

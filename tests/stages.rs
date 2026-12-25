@@ -183,6 +183,12 @@ fn selected_impl_fixtures() {
 }
 
 #[test]
+fn capture_mode_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    assert_report_snapshots!("fixtures/capture-mode/*.knv", ProgramReport::capture_modes);
+}
+
+#[test]
 fn emit_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let glob = FixtureGlob::from_environment();

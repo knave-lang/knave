@@ -70,7 +70,7 @@ impl<'a> ArgumentDemands<'a> {
                 demands[Self::RECEIVER] = demands[Self::RECEIVER].with_head(Head::Read);
                 demands
             }
-            _ => Self::operand_demands(reading, call, demand),
+            _ => Self::operand_demands(reading, call),
         }
     }
 
@@ -88,12 +88,9 @@ impl<'a> ArgumentDemands<'a> {
         demands
     }
 
-    fn operand_demands(reading: TemplateReading, call: &PassedCall, demand: Demand) -> Vec<Demand> {
+    fn operand_demands(reading: TemplateReading, call: &PassedCall) -> Vec<Demand> {
         let count = call.arguments.len();
         match reading {
-            TemplateReading::Element => {
-                vec![Demand::of(demand.settling().of_collection()); count]
-            }
             TemplateReading::Operands => vec![Demand::OPEN; count],
             TemplateReading::ResolvedReceiver(receiver) => {
                 let mut demands = vec![Demand::READ; count];

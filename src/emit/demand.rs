@@ -102,13 +102,6 @@ impl Settling {
         }
     }
 
-    pub(super) fn of_collection(self) -> Self {
-        match self {
-            Self::Named => Self::Named,
-            _ => Self::Read,
-        }
-    }
-
     pub(super) fn beside_a_literal(self) -> Self {
         match self {
             Self::Waits(local) | Self::LiteralWaits(local) => Self::LiteralWaits(local),

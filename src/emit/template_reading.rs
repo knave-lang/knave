@@ -8,7 +8,6 @@ pub(super) enum TemplateReading {
     Operands,
     ResolvedOperand,
     ResolvedReceiver(usize),
-    Element,
     Unknown,
 }
 
@@ -31,7 +30,6 @@ impl TemplateReading {
             TemplateExpression::MethodCall(receiver, arguments) => {
                 Self::of_method(template, receiver, arguments)
             }
-            TemplateExpression::Index(collection, _) => Self::Element.of_placeholders([collection]),
             TemplateExpression::Unary(_, operand) => {
                 Self::ResolvedOperand.of_placeholders([operand])
             }
@@ -190,19 +188,11 @@ mod tests {
     }
 
     #[test]
-    fn an_index_reads_an_element() {
-        assert_eq!(
-            TemplateReading::of("{0}[{index 1}]"),
-            TemplateReading::Element
-        );
-    }
-
-    #[test]
     fn every_other_template_reads_its_arguments_in_an_unknown_way() {
         for template in [
             "{0}.to_string()",
             "{0}.abs().sqrt()",
-            "{0}.abs()[{index 1}]",
+            "{0}[{index 1}]",
             "({0}.len(), {1})",
             "[{0}.len()]",
             "Box::new({0}.len())",

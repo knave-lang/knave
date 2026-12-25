@@ -10,16 +10,11 @@ pub struct HoistedArguments<'e> {
 
 impl<'e> HoistedArguments<'e> {
     pub fn of(rules: &OwnerRules<'_>, call: PassedCall<'e>) -> Self {
-        let templates = CalledTemplates::new(rules.program(), rules.plan());
-        let locals = rules.locals().definition_locals();
-        let last = match locals.call_form(call, |callee| templates.of(callee)) {
-            CallForm::BlockOfArguments { last } => Some(last),
-            _ => None,
-        };
-        Self {
-            conflicts: ConflictingArguments::of(call),
-            last,
-        }
+        let conflicts = ConflictingArguments::of(call);
+        let last = (rules.locals().definition_locals())
+            .last_conflict(&conflicts)
+            .filter(|_| Self::is_a_block(rules, call));
+        Self { conflicts, last }
     }
 
     pub fn up_to(call: PassedCall<'e>, last: usize) -> Self {
@@ -35,6 +30,13 @@ impl<'e> HoistedArguments<'e> {
 
     pub fn contain(&self, position: usize) -> bool {
         self.last.is_some_and(|last| position <= last) && !self.conflicts.takes_mutably(position)
+    }
+
+    fn is_a_block(rules: &OwnerRules<'_>, call: PassedCall<'_>) -> bool {
+        let templates = CalledTemplates::new(rules.program(), rules.plan());
+        let locals = rules.locals().definition_locals();
+        let form = locals.call_form(call, |callee| templates.of(callee));
+        matches!(form, CallForm::BlockOfArguments { .. })
     }
 }
 

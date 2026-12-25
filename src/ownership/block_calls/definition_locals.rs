@@ -67,10 +67,14 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(template) = template_of(call.callee) {
             return CallForm::Template(template);
         }
-        match ConflictingArguments::of(call).last(&self.mutable) {
+        match self.last_conflict(&ConflictingArguments::of(call)) {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }
+    }
+
+    pub fn last_conflict(&self, arguments: &ConflictingArguments<'_>) -> Option<usize> {
+        arguments.last(&self.mutable)
     }
 
     fn trait_method(&self, callee: &TypedExpr) -> Option<BindingId> {

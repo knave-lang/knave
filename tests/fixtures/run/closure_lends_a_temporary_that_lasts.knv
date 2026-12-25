@@ -212,6 +212,14 @@
   (local same (fn ((s (ref str))) s))
   (println (same (pass (same (as-str (str "tt"))) 1))))
 
+(type checked
+  (fn ((ref str))
+    (result (ref str) io-error)))
+
+(defn checked (text) (ok text))
+
+(defn view ((s (ref str))) s)
+
 (defn called-outside-tail-position ((s (ref str)) (n int))
   (local same (fn ((s (ref str))) s))
   (if (> n 0)
@@ -232,6 +240,60 @@
   (if (> n 0)
     (passed-on-to-the-next-self-call (same s) (- n 1))
     (len (same (as-str (str s "tt"))))))
+
+(defn read-out-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (println (deref (at (vec (same (as-str (str "tt"))) "k")
+                      0))))
+
+(defn copied-out-of-a-vec-with-a-local ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (deref (at (vec (same (as-str own)) "k") 0)))
+  (println kept))
+
+(defn measured-out-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (local size
+    (len (deref (at (vec (same (as-str (str "tt"))) "k")
+                    0))))
+  (println size))
+
+(defn kept-as-a-place-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (at (vec (same (as-str (str "tt"))) "k")
+        0))
+  (println kept))
+
+(defn passed-to-a-function ()
+  (local same (fn ((s (ref str))) s))
+  (println (view (same (as-str (str "tt")))))
+  (local kept
+    (view (same (as-str (str "tt")))))
+  (println kept))
+
+(defn read-from-a-field ()
+  (local same (fn ((s (ref str))) s))
+  (println (:make (->car (same (as-str (str "tt"))) 1)))
+  (local kept
+    (:make (->car (same (as-str (str "tt"))) 1)))
+  (println kept))
+
+(defn read-through-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (println (deref (ref (same (as-str (str "tt")))))))
+
+(type kept-from-a-try
+  (fn () (result int io-error)))
+
+(defn kept-from-a-try ()
+  (local same (fn ((s (ref str))) s))
+  (println (try (checked (same (as-str (str "tt"))))))
+  (local kept
+    (try (checked (same (as-str (str "tt"))))))
+  (ok (len kept)))
 
 (defn main ()
   (called-once)
@@ -262,4 +324,12 @@
   (passed-through-a-parameter (fn (s _) s))
   (println (called-outside-tail-position "abc" 2))
   (println (measured-for-the-next-self-call 1 2))
-  (println (passed-on-to-the-next-self-call "abc" 2)))
+  (println (passed-on-to-the-next-self-call "abc" 2))
+  (read-out-of-a-vec)
+  (copied-out-of-a-vec-with-a-local)
+  (measured-out-of-a-vec)
+  (kept-as-a-place-of-a-vec)
+  (passed-to-a-function)
+  (read-from-a-field)
+  (read-through-a-borrow)
+  (println (ok? (kept-from-a-try))))

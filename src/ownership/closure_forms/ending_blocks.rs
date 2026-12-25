@@ -40,9 +40,7 @@ impl<'e> EndingBlocks<'e> {
         if let TypedExprKind::Control(TypedControl::Block(_)) = &value.kind {
             self.found.push(EndingBlock::KeptValue(value));
         }
-        let ending = self.places.ending_before(value);
-        self.found
-            .extend(ending.into_iter().map(EndingBlock::Value));
+        self.found.extend(self.places.ending_before(value));
         match &value.kind {
             TypedExprKind::Fn(closure) => self.function(None, closure),
             TypedExprKind::Control(control) => self.control(control, position),
@@ -103,7 +101,7 @@ impl<'e> EndingBlocks<'e> {
         self.value(call.callee, ValuePosition::Operand);
         let lent: Vec<usize> = (self
             .calls
-            .held_by_result(call, BorrowDepth::OUTERMOST)
+            .may_be_held_by_result(call, BorrowDepth::OUTERMOST)
             .each())
         .map(|borrowing| borrowing.position)
         .collect();

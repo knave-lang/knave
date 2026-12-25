@@ -135,14 +135,19 @@ A temporary lives until the end of the Rust statement that builds it, or as long
 - an argument of a template of one expression, as those of `len`, `println` and `vec` are
 - a field of a new struct, a payload of a variant, or a field that is read
 - the value that a `match` with a refutable pattern takes apart, so `(match (some (f (as-str (str "tt")))) ((some s) s) (none ""))` runs
-- the value of a `local`, so `(let (z (f (as-str (str "tt")))) (len z))` runs, unless the value is an iterator, as in `(local letters (chars (f (as-str (str "tt")))))`
+- the value of a `local`, so `(let (z (f (as-str (str "tt")))) (len z))` runs, when the compiler can lift the temporary out of the value, as the next paragraph says
 - a `do`, a `let`, a branch of an `if` or an arm of a `match` whose value a `local` keeps, so `(local kept (do (f (as-str (str "tt")))))` runs
+
+The compiler lifts the temporary of a `local` when the borrow passes only through calls, new values, fields and branches that hold it.
+It lifts none out of an iterator, as in `(local letters (chars (f (as-str (str "tt")))))`, or out of a value that `deref` copies, as in `(local kept (deref (at (vec (f (as-str (str "tt"))) "k") 0)))`.
+The same copy runs as an argument, as in `(println (deref (at (vec (f (as-str (str "tt"))) "k") 0)))`.
 
 At every other place the closure gets neither form, and the call gets `L0512`. These are the common ones:
 
 - the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
 - an argument or the result of a called closure literal, and a first value or a next value of a `loop`
 - an argument of a tail call of the function to itself, because it emits an assignment to the parameter in a Rust `loop`, as in `(go (f (as-str (str "tt"))) (- n 1))` at the end of `go`
+- a value that becomes a trait object, as in `(box (->tag (f (as-str (str "tt")))))` for a `(box shape)` parameter, because the trait object's type is `'static`
 - an argument of a template that places it in a block or a closure, calls a macro other than the standard formatting macros and `vec!`, or writes its arguments twice or out of order, as `hash-map`, `sorted-map` and a template of the program can
 - a value that `assoc` or `set!` stores, and an argument of a call that changes a value that can hold a borrow, as `(push! names (f (as-str (str "tt"))))` does
 - the value of a `do`, a `let`, a branch or an arm that no `local` keeps, as in `(println (do (f (as-str (str "tt")))))`
@@ -160,6 +165,10 @@ An owned value that a pattern binds ends with its arm, and a `local` of a block 
 A borrow of a `local` outside the block outlives it, so `(f (f (as-str own)))` runs.
 
 Each turn of a tail call ends every `local` and every owned parameter of the function, so `(go (f (as-str own)) (- n 1))` gets `L0512` too.
+
+A trait object outlives every `local` and every owned parameter, so `(box (->tag (f (as-str own))))` gets `L0512` for a `(box shape)` parameter.
+
+An argument of a `rust` template that the program writes counts here as a borrow that the result can hold, because the compiler does not know which borrows the template returns.
 
 ## The calls that `L0512` refuses
 

@@ -1,5 +1,6 @@
 use super::borrow_depth::BorrowDepth;
 use super::borrow_layers::BorrowLayers;
+use super::borrow_question::BorrowQuestion;
 use super::borrowing_argument::BorrowingArgument;
 use super::callback_input::CallbackInput;
 use super::input_borrow::InputBorrow;
@@ -43,18 +44,48 @@ impl<'p> CallBorrows<'p> {
         }
     }
 
-    pub(super) fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
+    pub(super) fn lenders_sought_by(
+        &self,
+        question: BorrowQuestion,
+        call: PassedCall,
+        depth: BorrowDepth,
+    ) -> LendingArguments {
+        if question.is_about_a_block() {
+            self.may_be_held_by_result(call, depth)
+        } else {
+            self.held_by_result(call, depth)
+        }
+    }
+
+    pub(super) fn may_be_held_by_result(
+        &self,
+        call: PassedCall,
+        depth: BorrowDepth,
+    ) -> LendingArguments {
+        if !self.hides_its_lenders(call.callee) {
+            return self.held_by_result(call, depth);
+        }
+        let every_argument = (0..call.arguments.len()).map(|position| BorrowingArgument {
+            position,
+            depth: BorrowDepth::OUTERMOST,
+            passage: Passage::Possible,
+        });
+        LendingArguments::UNKNOWN.and(every_argument)
+    }
+
+    fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
         match self.signatures.of(call.callee) {
-            _ if self.user_rust().implements(call.callee)
-                || (self.signatures).name_a_lifetime_no_call_chooses(call.callee) =>
-            {
-                LendingArguments::UNKNOWN
-            }
+            _ if self.hides_its_lenders(call.callee) => LendingArguments::UNKNOWN,
             Some(Type::Function(_, parameters, result)) => {
                 self.held_by_declared_result(call, (parameters, result), depth)
             }
             _ => LendingArguments::of(self.held_by_undeclared_result(call, depth)),
         }
+    }
+
+    fn hides_its_lenders(&self, callee: &TypedExpr) -> bool {
+        self.user_rust().implements(callee)
+            || self.signatures.name_a_lifetime_no_call_chooses(callee)
     }
 
     pub(super) fn held_by_input(&self, passed: CallbackInput, depth: BorrowDepth) -> InputBorrow {

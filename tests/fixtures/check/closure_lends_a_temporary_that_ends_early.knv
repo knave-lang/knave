@@ -502,6 +502,20 @@
   (println (same (pass (view (as-str (str "tt")))
                        (len (pass "a" 1))))))
 
+(deftrait measured
+  (size (fn ((ref self)) int)))
+
+(impl measured car
+  (size (c) (len (:make c))))
+
+(defn size-of-boxed ((boxed (box measured)))
+  (size boxed))
+
+(def passed-on
+  (rust "{0}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
 (defn given-to-the-next-self-call ((s (ref str)) (n int))
   (local same (fn ((s (ref str))) s))
   (if (> n 0)
@@ -554,6 +568,57 @@
   (if (> n 0)
     (kept-by-a-local-for-the-next-self-call kept (- n 1))
     (len s)))
+
+(defn copied-out-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (deref (at (vec (same (as-str (str "tt"))) "k")
+               0)))
+  (println kept))
+
+(defn copied-out-of-an-option ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (deref (unwrap (get (vec (same (as-str (str "tt"))) "k")
+                        0))))
+  (println kept))
+
+(defn copied-into-a-variant ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (some (deref (at (vec (same (as-str (str "tt"))) "k")
+                     0))))
+  (println (unwrap kept)))
+
+(defn copied-into-a-struct ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (->car (deref (at (vec (same (as-str (str "tt"))) "k")
+                      0))
+           1))
+  (println (:make kept)))
+
+(defn boxed-as-a-trait-object ()
+  (local same (fn ((s (ref str))) s))
+  (println (size-of-boxed (box (->car (same (as-str (str "tt"))) 1)))))
+
+(defn boxed-as-a-trait-object-with-a-local ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (println (size-of-boxed (box (->car (same (as-str own)) 1)))))
+
+(defn passed-on-by-rust-before-a-block-ends ()
+  (local same (fn ((s (ref str))) s))
+  (println (do
+             (println "in")
+             (passed-on (same (as-str (str "tt")))))))
+
+(defn copied-out-of-a-vec-by-rust ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (passed-on (deref (at (vec (same (as-str (str "tt"))) "k")
+                          0))))
+  (println kept))
 
 (defn main ()
   (called-again-in-the-same-argument)
@@ -632,4 +697,12 @@
   (println (borrowed-from-a-parameter-for-the-next-self-call (str "o")
                                                              "abc"
                                                              2))
-  (println (kept-by-a-local-for-the-next-self-call "abc" 2)))
+  (println (kept-by-a-local-for-the-next-self-call "abc" 2))
+  (copied-out-of-a-vec)
+  (copied-out-of-an-option)
+  (copied-into-a-variant)
+  (copied-into-a-struct)
+  (boxed-as-a-trait-object)
+  (boxed-as-a-trait-object-with-a-local)
+  (passed-on-by-rust-before-a-block-ends)
+  (copied-out-of-a-vec-by-rust))

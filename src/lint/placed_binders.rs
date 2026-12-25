@@ -23,14 +23,10 @@ impl<'p> PlacedBinders<'p> {
 
     pub fn origin(self, binding: BindingId, place: Span) -> BinderOrigin {
         let recorded = self.arena.origin(binding);
-        if recorded == BinderOrigin::Written && self.is_macro_call(place) {
+        if recorded == BinderOrigin::Written && self.calls.is_macro_call(place) {
             BinderOrigin::Introduced
         } else {
             recorded
         }
-    }
-
-    fn is_macro_call(self, place: Span) -> bool {
-        self.calls.introducing_macro(place).is_some()
     }
 }

@@ -126,17 +126,10 @@ impl<'p> ModuleTable<'p> {
         if import.provenance == Provenance::ThroughMacroCall {
             parts.push(SpannedForms::symbol(Self::MACRO_CALL, span));
         }
-        if self.is_rebuilt(import) {
+        if self.program.call_origins.is_macro_call(span) {
             parts.push(SpannedForms::symbol(Self::REBUILT, span));
         }
         SpannedForms::list(parts, span)
-    }
-
-    fn is_rebuilt(&self, import: &Import) -> bool {
-        self.program
-            .call_origins
-            .introducing_macro(import.span)
-            .is_some()
     }
 
     fn unread_name<'i>(

@@ -50,21 +50,16 @@ impl<'e> FieldOwner<'e> {
         context: &mut C,
         owner: &Type,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let candidates = context.open_field_reads().candidates(self.label);
-        match candidates.as_slice() {
-            [binding] => {
-                let arguments = context.fresh_arguments(*binding);
-                let expected = Type::Named(*binding, arguments.clone());
+        match context.open_field_reads().only_owner(self.label) {
+            Some(binding) => {
+                let arguments = context.fresh_arguments(binding);
+                let expected = Type::Named(binding, arguments.clone());
                 context.fit(Expectation::plain(&expected), owner, self.label.span)?;
-                Ok((*binding, arguments))
+                Ok((binding, arguments))
             }
-            [] => Err(FieldOwnerProblems::undeclared(
+            None => Err(FieldOwnerProblems::undeclared(
                 self.label,
                 context.closest_declared_field(&self.label.name),
-            )),
-            _ => Err(FieldOwnerProblems::ambiguous(
-                &self.label.name,
-                self.label.span,
             )),
         }
     }

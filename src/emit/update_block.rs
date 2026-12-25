@@ -1,4 +1,3 @@
-use super::update_argument::UpdateArgument;
 use crate::ownership::StructUpdateOrder;
 use crate::types::{
     PassedCall, SyntheticTemplate, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
@@ -17,7 +16,6 @@ impl UpdateBlock {
 
     fn binds_base(base: &TypedExpr) -> bool {
         matches!(StructUpdateOrder::of(base), StructUpdateOrder::BaseFirst)
-            && !UpdateArgument::repeats(base)
     }
 
     fn is_map_update(callee: &TypedExpr) -> bool {

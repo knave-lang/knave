@@ -108,7 +108,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let drops_plainly = path
             .last()
             .is_none_or(|temporary| self.drops_plainly(temporary));
-        !ends_with_the_value && !drops_plainly && !path[form].is_place()
+        !ends_with_the_value && !drops_plainly
     }
 }
 
@@ -144,6 +144,10 @@ mod tests {
             (defn enclosed () (local x (in-a-block (peek (make-file)) \"s\")) 1)
             (def twice (rust \"{{ let _ = ({0}, {0}); {1} }}\"
               (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str)))))
+            (def read-in-a-block (rust \"{{ let _ = {0}; {1} }}\"
+              (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str)))))
+            (defn untied-in-a-block ()
+              (local x (read-in-a-block (peek (make-file)) \"s\")) (len x))
             (defstruct cover :held (ref file))
             (type cover-file (fn ((ref cover)) (ref file)))
             (defn cover-file (c) (:held c))
@@ -160,6 +164,8 @@ mod tests {
             (defn tested ()
               (local x (if (match (some (peek (make-file))) ((some f) true) (none false)) \"s\" \"t\"))
               (len x))
+            (defn branch-that-ends (flag)
+              (local x (pick (if flag (peek (make-file)) (peek (make-file))) \"s\")) (len x))
             (defn covered () (local x (cover-file (->cover :held (peek (make-file))))) 1)
             (defn unused-arm ()
               (local x (let-match ((pair _ k) (pair (peek (make-file)) (make-text))) k)) (len x))
@@ -311,6 +317,17 @@ mod tests {
             Self::is_in_place(ReleasedTemporary::new(&rules, names).borrow_end(&path))
         }
 
+        fn is_left_to_the_outer_code(function: &str) -> bool {
+            let fixture = Self::new();
+            let plan = fixture.program.plan();
+            let definition = fixture.program.definition(function);
+            let rules = OwnerRules::new(fixture.program.program(), &plan, definition);
+            let value = fixture.program.last_let_value(function);
+            let path = fixture.program.path_to(value, Self::TEMPORARY);
+            let released = ReleasedTemporary::new(&rules, BoundNames::Unbound);
+            matches!(released.borrow_end(&path), BorrowEnd::BeyondTheValue)
+        }
+
         fn assert_released(function: &str) {
             assert!(
                 Self::new().releases(function, Self::TEMPORARY),
@@ -366,6 +383,11 @@ mod tests {
     #[test]
     fn an_argument_within_a_block_of_the_template_keeps_the_temporary() {
         ReleaseFixture::assert_kept("enclosed");
+    }
+
+    #[test]
+    fn an_untied_argument_within_a_block_of_the_template_releases_the_temporary() {
+        ReleaseFixture::assert_released("untied-in-a-block");
     }
 
     #[test]
@@ -435,6 +457,14 @@ mod tests {
     #[test]
     fn a_match_with_an_arm_that_stores_the_borrow_keeps_the_temporary() {
         ReleaseFixture::assert_kept("arm-that-stores");
+    }
+
+    #[test]
+    fn a_borrow_that_an_arm_stores_outside_does_not_end_with_the_match() {
+        assert!(ReleaseFixture::is_left_to_the_outer_code("arm-that-stores"));
+        assert!(!ReleaseFixture::is_left_to_the_outer_code(
+            "branch-that-ends"
+        ));
     }
 
     #[test]

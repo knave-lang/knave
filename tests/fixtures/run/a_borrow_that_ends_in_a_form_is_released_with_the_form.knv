@@ -390,6 +390,38 @@
                        "s")))
     (println x (free? c))))
 
+(type step-of
+  (fn ((ref guard)) (fn (i64) i64)))
+
+(defn step-of (g)
+  (println (held g))
+  add-one)
+
+(type add-one (fn (i64) i64))
+
+(defn add-one (n) (+ n 1))
+
+(defn ends-in-a-called-value (c d yes)
+  (let (one 1
+        x ((step-of (if yes
+                      (peek (lock-it c))
+                      (peek (lock-it d))))
+           one))
+    (println x (free? c)))
+  (let (one 1)
+    (let-match ((pair x k) (pair ((step-of (if yes
+                                             (peek (lock-it c))
+                                             (peek (lock-it d))))
+                                  one)
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x ((step-of (if yes
+                         (peek (lock-it c))
+                         (peek (lock-it d))))
+              one))
+      (println x (free? c)))))
+
 (defn ends-in-an-update (c d yes)
   (let (x (:size (assoc (->settings :size (size-of (if yes
                                                      (peek (lock-it c))
@@ -485,6 +517,25 @@
                                    (peek (lock-it d)))))))
     (println x (free? c))))
 
+(defn ends-in-a-map-that-keeps-its-default (c d yes)
+  (let (x (len (update (hash-map "k" (peek (lock-it d)))
+                       "z"
+                       (fn (g) g)
+                       (peek (lock-it c)))))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (len (update (hash-map "k" (peek (lock-it d)))
+                                            "z"
+                                            (fn (g) g)
+                                            (peek (lock-it c))))
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (len (update (hash-map "k" (peek (lock-it d)))
+                        "z"
+                        (fn (g) g)
+                        (peek (lock-it c)))))
+    (println x (free? c))))
+
 (defn ends-in-an-owned-value (c d yes)
   (let (x (len (as-str (str "a"
                             (size-of (if yes
@@ -522,7 +573,9 @@
     (ends-in-a-loop-result (ref c) (ref d) yes)
     (ends-in-a-recur-argument (ref c) (ref d) yes)
     (ends-in-a-called-closure (ref c) (ref d) yes)
+    (ends-in-a-called-value (ref c) (ref d) yes)
     (ends-in-an-update (ref c) (ref d) yes)
     (ends-in-a-vector-update (ref c) (ref d) yes)
     (ends-in-a-map-update (ref c) (ref d) yes)
+    (ends-in-a-map-that-keeps-its-default (ref c) (ref d) yes)
     (ends-in-an-owned-value (ref c) (ref d) yes)))

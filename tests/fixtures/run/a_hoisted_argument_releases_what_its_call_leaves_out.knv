@@ -280,6 +280,43 @@
            (peek (lock-it d)))
          "s")))
 
+(type give!
+  (where ('a 'b)
+    (fn ((mut (vec (ref 'b str)))
+         (ref 'a guard)
+         (ref 'b str))
+      (ref 'a guard))))
+
+(defn give! (log g text)
+  (push! log text)
+  g)
+
+(defn hoists-what-an-outer-call-leaves-out (c d)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (pick (give! logs
+                         (peek (lock-it c))
+                         (note! logs (peek (lock-it d)) "s"))
+                  "t"))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (pick (give!
+                                         logs
+                                         (peek (lock-it c))
+                                         (note! logs (peek (lock-it d)) "s"))
+                                       "t")
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (pick (give! logs
+                          (peek (lock-it c))
+                          (note! logs (peek (lock-it d)) "s"))
+                   "t"))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (pick (give! logs
+                  (peek (lock-it c))
+                  (note! logs (peek (lock-it d)) "s"))
+           "t"))))
+
 (defn main ()
   (let (c (new-cell)
         d (new-cell)
@@ -290,4 +327,5 @@
     (hoists-a-do (ref c) (ref d) yes)
     (hoists-a-loop (ref c) (ref d) yes)
     (hoists-a-closure (ref c) (ref d) yes)
-    (picks-a-branch (ref c) (ref d) yes)))
+    (picks-a-branch (ref c) (ref d) yes)
+    (hoists-what-an-outer-call-leaves-out (ref c) (ref d))))

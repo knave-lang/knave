@@ -41,7 +41,7 @@ impl TemplateCallLayout {
     }
 
     pub fn names_argument(&self, argument: usize) -> bool {
-        self.enclosed.names(argument) && !self.defers_argument(argument)
+        self.enclosed.names(argument)
     }
 
     pub fn defers_child(&self, child: usize) -> bool {

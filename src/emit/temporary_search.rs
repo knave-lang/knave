@@ -59,7 +59,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if !self.statements.have_nothing_to_own(expr) && !self.found.holds(expr) {
+        if !self.statements.have_nothing_to_own(expr) {
             self.blocks_within(expr);
         }
     }
@@ -167,14 +167,21 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             return self.borrowed(inner);
         }
         self.path.push(inner);
-        let end = self.released.borrow_end(&self.path);
+        let end = self.reachable_end();
         self.path.pop();
         match end {
-            BorrowEnd::InPlace => self.operand(inner, TemporaryScope::Statement),
-            BorrowEnd::WithinForm(form) => self.enclose(form),
-            BorrowEnd::BeyondTheValue if self.deferred_from.is_some() => {}
-            BorrowEnd::BeyondTheValue => self.assign_borrowed_borrow(inner),
+            Some(BorrowEnd::InPlace) => self.operand(inner, TemporaryScope::Statement),
+            Some(BorrowEnd::WithinForm(form)) => self.enclose(form),
+            Some(BorrowEnd::BeyondTheValue) => self.assign_borrowed_borrow(inner),
+            None => {}
         }
+    }
+
+    fn reachable_end(&self) -> Option<BorrowEnd> {
+        let end = self.released.borrow_end(&self.path);
+        let is_out_of_reach =
+            self.deferred_from.is_some() && matches!(end, BorrowEnd::BeyondTheValue);
+        (!is_out_of_reach).then_some(end)
     }
 
     fn assign_borrowed_borrow(&mut self, inner: &'e TypedExpr) {
@@ -214,11 +221,11 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         if self.found.holds(temporary) {
             return;
         }
-        match self.released.borrow_end(&self.path) {
-            BorrowEnd::InPlace => self.visit(temporary, TemporaryScope::Statement),
-            BorrowEnd::WithinForm(form) => self.enclose(form),
-            BorrowEnd::BeyondTheValue if self.deferred_from.is_some() => {}
-            BorrowEnd::BeyondTheValue => self.lift_out(temporary, in_place),
+        match self.reachable_end() {
+            Some(BorrowEnd::InPlace) => self.visit(temporary, TemporaryScope::Statement),
+            Some(BorrowEnd::WithinForm(form)) => self.enclose(form),
+            Some(BorrowEnd::BeyondTheValue) => self.lift_out(temporary, in_place),
+            None => {}
         }
     }
 

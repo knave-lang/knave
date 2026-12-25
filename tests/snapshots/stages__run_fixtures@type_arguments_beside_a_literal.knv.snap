@@ -38,6 +38,11 @@ input_file: tests/fixtures/run/type_arguments_beside_a_literal.knv
 80
 2.5
 80
+80
+80
+2.5
+12.5
+80
 -2.5
 80
 -5

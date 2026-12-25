@@ -1,6 +1,9 @@
+use std::rc::Rc;
+
 use rustc_hash::FxHashSet;
 
 use super::argument_lenders::Lenders;
+use super::definition_stores::DefinitionStores;
 use super::function_uses::FunctionUses;
 use super::region_rules::RegionRules;
 use super::shrinking_types::ShrinkingTypes;
@@ -11,6 +14,7 @@ pub(super) struct SharableLenders<'a, 'l> {
     rules: &'a dyn RegionRules,
     lambda: &'l TypedLambda,
     flows: FxHashSet<BindingId>,
+    stores: Rc<DefinitionStores>,
 }
 
 impl<'a, 'l> SharableLenders<'a, 'l> {
@@ -23,13 +27,24 @@ impl<'a, 'l> SharableLenders<'a, 'l> {
             rules,
             lambda,
             flows: rules.callee_visit(function).parameters.sharing(lambda),
+            stores: rules.stores_of(function),
         }
     }
 
     pub(super) fn restrict(&self, uses: &mut [FunctionUses]) {
-        for function in uses {
+        for function in uses.iter_mut() {
             function.keep_lenders(|lenders| self.include(lenders));
         }
+        if self.any_is_stored(uses) {
+            for function in uses {
+                function.keep_lenders(|lenders| lenders.is_subset(&self.stores.flows.values));
+            }
+        }
+    }
+
+    fn any_is_stored(&self, uses: &[FunctionUses]) -> bool {
+        (uses.iter().filter_map(|function| function.lenders.as_ref()))
+            .any(|lenders| !lenders.is_disjoint(&self.stores.flows.values))
     }
 
     fn include(&self, lenders: &Lenders) -> bool {

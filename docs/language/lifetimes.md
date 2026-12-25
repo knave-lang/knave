@@ -65,6 +65,18 @@ It also stays elided when a borrowed parameter passed to it cannot take the shar
 - That parameter's type gives a type that holds a borrow to a type parameter that a struct or an enum uses in a function type, a mutable reference or a Rust type: `(ref (checker (ref str)))` with `(defstruct (checker a) :test (fn (a) bool))`.
 - The function returns a closure or an iterator.
 - The program uses the function as a value, because Rust then accepts the function only at one lifetime.
+- The body stores the borrow of another parameter, which it also passes to a function-typed parameter, and does not store that parameter's borrow. A store is a change of a parameter that keeps the borrow, in the body or in a function that it calls.
+
+A stored borrow has the lifetime of what its target holds, so a parameter that shares it would have to live as long as the target's content:
+
+```lisp
+(defn keep! (measure out text other)
+  (push! out text)
+  (measure text)
+  (measure other))
+```
+
+This emits `measure: impl FnMut(&str) -> B`, `out: &mut Vec<&'a str>`, `text: &'a str` and `other: &str`. When `measure` receives only `text`, it names `'a`.
 
 A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with two exceptions.
 

@@ -8,6 +8,7 @@ use super::demand::Demand;
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::instantiation_ledger::InstantiationLedger;
+use super::lent_references::LentReferences;
 use super::let_binder::LetBinder;
 use super::need::{Need, Settling};
 use super::open_literals::OpenLiterals;
@@ -47,6 +48,7 @@ impl OpenInstantiations {
             ledger,
             schedule: TypingSchedule::new(),
             sequences: CallSequences::new(callees, DefinitionLocals::of(callees.program(), value)),
+            lent: LentReferences::new(callees),
         };
         search.expr(value, Demand::SETTLED);
         Self {
@@ -66,6 +68,7 @@ struct OpenInstantiationSearch<'a> {
     ledger: InstantiationLedger<'a>,
     schedule: TypingSchedule<TypingEffect<'a>>,
     sequences: CallSequences<'a>,
+    lent: LentReferences<'a>,
 }
 
 impl<'a> OpenInstantiationSearch<'a> {
@@ -183,7 +186,7 @@ impl<'a> OpenInstantiationSearch<'a> {
     }
 
     fn parts(&self) -> CompositeParts<'_> {
-        CompositeParts::new(self.callees, self.demands())
+        CompositeParts::new(self.callees, self.demands(), &self.lent)
     }
 
     fn call(&mut self, span: Span, call: PassedCall<'a>, demand: Demand) {
@@ -264,6 +267,7 @@ impl<'a> OpenInstantiationSearch<'a> {
         let binders = LetBinder::new(self.program, self.callees.plan());
         let context = binders.context(binder, value);
         let value = value.let_block_value().unwrap_or(value);
+        self.lent.bind(binder.binding, value);
         if context == TypeContext::Known {
             return self.expr(value, Demand::SETTLED);
         }

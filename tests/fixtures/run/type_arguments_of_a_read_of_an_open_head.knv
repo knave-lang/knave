@@ -58,6 +58,11 @@
 (impl fresh (vec float)
   (made () (vec 2.5)))
 
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
 (def larger
   (rust "{0}.max({1})" (fn (float float) float)))
 
@@ -111,6 +116,18 @@
     (println (same (match o ((some x) x) (none 1.5))
                    (opt o)))))
 
+(defn behind-a-lent-reference ()
+  (let (xs (ports))
+    (println (- (same (do (println 1) (at xs 0))
+                      (do (println (takev xs)) 2.5)))))
+  (let (xs (ports)
+        x (at xs 0))
+    (println (- (same x (do (println (takev xs)) 2.5)))))
+  (let (xs (ports)
+        x (at xs 0))
+    (println (- (deref x)))
+    (println (takev xs))))
+
 (defn read-after-the-type-is-known ()
   (let (c (build))
     (println (held-of c))
@@ -127,4 +144,5 @@
   (read-by-a-method)
   (read-by-an-index)
   (read-by-a-match)
+  (behind-a-lent-reference)
   (read-after-the-type-is-known))

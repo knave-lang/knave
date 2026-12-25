@@ -5,6 +5,7 @@ use super::declared_payloads::DeclaredPayloads;
 use super::demand::Demand;
 use super::generic_callees::GenericCallees;
 use super::holder_demand::HolderDemand;
+use super::lent_references::LentReferences;
 use super::part_sequence::PartSequence;
 use super::signature_slot::SignatureSlot;
 use super::template_reading::TemplateReading;
@@ -20,13 +21,22 @@ use crate::types::{
 pub(super) struct CompositeParts<'a> {
     callees: &'a GenericCallees<'a>,
     demands: ArgumentDemands<'a>,
+    lent: &'a LentReferences<'a>,
 }
 
 impl<'a> CompositeParts<'a> {
     const FIRST_KEY: usize = 1;
 
-    pub(super) fn new(callees: &'a GenericCallees<'a>, demands: ArgumentDemands<'a>) -> Self {
-        Self { callees, demands }
+    pub(super) fn new(
+        callees: &'a GenericCallees<'a>,
+        demands: ArgumentDemands<'a>,
+        lent: &'a LentReferences<'a>,
+    ) -> Self {
+        Self {
+            callees,
+            demands,
+            lent,
+        }
     }
 
     pub(super) fn of<'e>(
@@ -242,22 +252,9 @@ impl<'a> CompositeParts<'a> {
                 TypedPart::Value(owner),
                 self.demands.of_owner(owner, label, demand),
             ),
-            _ if self.is_lent_by_a_call(value) => (TypedPart::Value(value), demand),
+            _ if self.lent.contain(value) => (TypedPart::Value(value), demand),
             _ => (TypedPart::Value(value), HolderDemand::of(demand).read()),
         }
-    }
-
-    fn is_lent_by_a_call(&self, value: &TypedExpr) -> bool {
-        PassedCall::of(value).is_some_and(|call| self.lends_its_result(call.callee))
-    }
-
-    fn lends_its_result(&self, callee: &TypedExpr) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
-            return false;
-        };
-        (self.callees.plan().definition(function)).is_some_and(|definition| {
-            matches!(&definition.scheme.body, Type::Function(_, _, result) if result.is_reference())
-        })
     }
 
     fn tried<'e>(&self, value: &'e TypedExpr, demand: Demand) -> (TypedPart<'e>, Demand) {

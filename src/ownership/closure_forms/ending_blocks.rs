@@ -34,6 +34,15 @@ impl<'e> EndingBlocks<'e> {
     }
 
     fn value(&mut self, value: &'e TypedExpr, position: ValuePosition) {
+        if position == ValuePosition::Kept && self.places.end_before_the_next_statement(value) {
+            self.found.push(EndingBlock::Value(value));
+            self.form(value, ValuePosition::Operand);
+        } else {
+            self.form(value, position);
+        }
+    }
+
+    fn form(&mut self, value: &'e TypedExpr, position: ValuePosition) {
         if self.places.end_with(value, position) {
             self.found.push(EndingBlock::Value(value));
         }
@@ -69,7 +78,7 @@ impl<'e> EndingBlocks<'e> {
         let last = block.items.len().saturating_sub(1);
         for (index, item) in block.items.iter().enumerate() {
             match item {
-                TypedBodyItem::Let(_, value) => self.kept_value(value),
+                TypedBodyItem::Let(_, value) => self.value(value, ValuePosition::Kept),
                 TypedBodyItem::Expr(value) if index == last => self.value(value, position),
                 TypedBodyItem::Expr(value) => self.value(value, ValuePosition::Operand),
             }
@@ -85,7 +94,7 @@ impl<'e> EndingBlocks<'e> {
                 self.value(otherwise, position);
             }
             TypedControl::Match(matched) => {
-                self.part(&matched.value, position);
+                self.value(&matched.value, position);
                 for arm in &matched.arms {
                     self.found.push(match position {
                         ValuePosition::Operand => EndingBlock::Arm(arm),
@@ -107,7 +116,7 @@ impl<'e> EndingBlocks<'e> {
         .collect();
         for (index, argument) in call.arguments.iter().enumerate() {
             if lent.contains(&index) {
-                self.part(&argument.value, position);
+                self.value(&argument.value, position);
             } else {
                 self.value(&argument.value, ValuePosition::Operand);
             }
@@ -116,23 +125,7 @@ impl<'e> EndingBlocks<'e> {
 
     fn parts(&mut self, value: &'e TypedExpr, position: ValuePosition) {
         for part in value.children() {
-            self.part(part, position);
-        }
-    }
-
-    fn part(&mut self, part: &'e TypedExpr, position: ValuePosition) {
-        match position {
-            ValuePosition::Kept => self.kept_value(part),
-            ValuePosition::Operand => self.value(part, ValuePosition::Operand),
-        }
-    }
-
-    fn kept_value(&mut self, value: &'e TypedExpr) {
-        if self.places.end_before_the_next_statement(value) {
-            self.found.push(EndingBlock::Value(value));
-            self.value(value, ValuePosition::Operand);
-        } else {
-            self.value(value, ValuePosition::Kept);
+            self.value(part, position);
         }
     }
 }

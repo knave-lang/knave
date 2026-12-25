@@ -620,6 +620,129 @@
                           0))))
   (println kept))
 
+(defn copied-in-a-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (deref (at (vec (same (as-str (str "tt"))) "k")
+                 0))
+      "a"))
+  (println kept))
+
+(defn copied-in-another-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      "a"
+      (deref (at (vec (same (as-str (str "tt"))) "k")
+                 0))))
+  (println kept))
+
+(defn copied-in-a-kept-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "a")
+      (_ (deref (at (vec (same (as-str (str "tt"))) "k") 0)))))
+  (println kept))
+
+(defn copied-in-a-kept-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (println "in")
+      (deref (at (vec (same (as-str (str "tt"))) "k")
+                 0))))
+  (println kept))
+
+(defn copied-in-a-kept-let ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (let (y 1)
+      (println y)
+      (deref (at (vec (same (as-str (str "tt"))) "k")
+                 0))))
+  (println kept))
+
+(defn copied-in-a-kept-clause ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (cond
+      ((> turns 1)
+       (deref (at (vec (same (as-str (str "tt"))) "k")
+                  0)))
+      (else "a")))
+  (println kept))
+
+(defn copied-through-a-borrow-in-a-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (deref (ref (same (as-str (str "tt")))))
+      "a"))
+  (println kept))
+
+(defn copied-out-of-an-option-in-a-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (deref (unwrap (get (vec (same (as-str (str "tt"))) "k")
+                          0)))
+      "a"))
+  (println kept))
+
+(defn copied-in-a-branch-of-a-kept-variant ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (some (if (> turns 1)
+            (deref (at (vec (same (as-str (str "tt"))) "k")
+                       0))
+            "a")))
+  (println (unwrap kept)))
+
+(defn copied-in-a-branch-of-a-kept-argument ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (view (if (> turns 1)
+            (deref (at (vec (same (as-str (str "tt"))) "k")
+                       0))
+            "a")))
+  (println kept))
+
+(defn copied-by-a-changing-closure-in-a-kept-branch ((turns int))
+  (local calls 0)
+  (local same
+    (fn ((s (ref str)))
+      (set! calls (+ calls 1))
+      s))
+  (local kept
+    (if (> turns 1)
+      (deref (at (vec (same (as-str (str "tt"))) "k")
+                 0))
+      "a"))
+  (println kept calls))
+
+(defn copied-in-a-branch-that-a-let-keeps ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (let (kept (if (> turns 1)
+                        (deref (at (vec (same (as-str (str "tt"))) "k")
+                                   0))
+                        "a"))
+             (len kept))))
+
+(defn copied-in-a-branch-of-a-kept-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "a")
+      (_ (do
+           (println "in")
+           (if (> turns 1)
+             (deref (at (vec (same (as-str (str "tt"))) "k")
+                        0))
+             "a")))))
+  (println kept))
+
 (defn main ()
   (called-again-in-the-same-argument)
   (called-again-in-a-later-argument)
@@ -705,4 +828,17 @@
   (boxed-as-a-trait-object)
   (boxed-as-a-trait-object-with-a-local)
   (passed-on-by-rust-before-a-block-ends)
-  (copied-out-of-a-vec-by-rust))
+  (copied-out-of-a-vec-by-rust)
+  (copied-in-a-kept-branch 2)
+  (copied-in-another-kept-branch 1)
+  (copied-in-a-kept-arm 2)
+  (copied-in-a-kept-block)
+  (copied-in-a-kept-let)
+  (copied-in-a-kept-clause 2)
+  (copied-through-a-borrow-in-a-kept-branch 2)
+  (copied-out-of-an-option-in-a-kept-branch 2)
+  (copied-in-a-branch-of-a-kept-variant 2)
+  (copied-in-a-branch-of-a-kept-argument 2)
+  (copied-by-a-changing-closure-in-a-kept-branch 2)
+  (copied-in-a-branch-that-a-let-keeps 2)
+  (copied-in-a-branch-of-a-kept-arm 2))

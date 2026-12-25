@@ -295,6 +295,25 @@
     (try (checked (same (as-str (str "tt"))))))
   (ok (len kept)))
 
+(defn copied-in-a-kept-branch-with-a-local ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (if (> turns 1)
+      (deref (at (vec (same (as-str own)) "k") 0))
+      "none"))
+  (println kept))
+
+(defn kept-from-a-branch-of-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "one")
+      (_ (if (> turns 1)
+           (view (same (as-str (str "tt"))))
+           "none"))))
+  (println kept))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -332,4 +351,6 @@
   (passed-to-a-function)
   (read-from-a-field)
   (read-through-a-borrow)
+  (copied-in-a-kept-branch-with-a-local 2)
+  (kept-from-a-branch-of-an-arm 2)
   (println (ok? (kept-from-a-try))))

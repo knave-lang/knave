@@ -136,10 +136,11 @@ A temporary lives until the end of the Rust statement that builds it, or as long
 - a field of a new struct, a payload of a variant, or a field that is read
 - the value that a `match` with a refutable pattern takes apart, so `(match (some (f (as-str (str "tt")))) ((some s) s) (none ""))` runs
 - the value of a `local`, so `(let (z (f (as-str (str "tt")))) (len z))` runs, when the compiler can lift the temporary out of the value, as the next paragraph says
-- a `do`, a `let`, a branch of an `if` or an arm of a `match` whose value a `local` keeps, so `(local kept (do (f (as-str (str "tt")))))` runs
+- a `do`, a `let`, a branch of an `if` or an arm of a `match` whose value a `local` keeps, so `(local kept (do (f (as-str (str "tt")))))` runs, when the compiler can lift the temporary out of the last value of that block, branch or arm
 
 The compiler lifts the temporary of a `local` when the borrow passes only through calls, new values, fields and branches that hold it.
 It lifts none out of an iterator, as in `(local letters (chars (f (as-str (str "tt")))))`, or out of a value that `deref` copies, as in `(local kept (deref (at (vec (f (as-str (str "tt"))) "k") 0)))`.
+It asks this of each value that gives the result of a kept `do`, `let`, branch or arm, at any depth, so `(local kept (if (> n 1) (deref (at (vec (f (as-str (str "tt"))) "k") 0)) "a"))` gets `L0512` too.
 The same copy runs as an argument, as in `(println (deref (at (vec (f (as-str (str "tt"))) "k") 0)))`.
 
 At every other place the closure gets neither form, and the call gets `L0512`. These are the common ones:

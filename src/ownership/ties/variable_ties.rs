@@ -1,34 +1,20 @@
-use rustc_hash::FxHashSet;
-
 use super::lending_types::LendingTypes;
-use crate::types::{GenericId, TemplateTies, Type};
+use crate::types::{TemplateTies, Type};
 
 pub struct VariableTies<'t> {
     lending: &'t dyn LendingTypes,
-    returned: FxHashSet<GenericId>,
+    result: &'t Type,
 }
 
 impl<'t> VariableTies<'t> {
-    pub fn of(lending: &'t dyn LendingTypes, declared: &Type, called: &Type) -> TemplateTies {
+    pub fn of(lending: &'t dyn LendingTypes, declared: &'t Type, called: &Type) -> TemplateTies {
         let (Type::Function(_, parameters, result), Type::Function(_, passed, _)) =
             (declared, called)
         else {
             return TemplateTies::default();
         };
-        let ties = Self {
-            lending,
-            returned: Self::variables_in(result),
-        };
+        let ties = Self { lending, result };
         TemplateTies::holding(parameters, ties.tied_positions(parameters, passed))
-    }
-
-    fn variables_in(ty: &Type) -> FxHashSet<GenericId> {
-        match ty {
-            Type::Generic(variable) => FxHashSet::from_iter([*variable]),
-            _ => (ty.parts().into_iter())
-                .flat_map(Self::variables_in)
-                .collect(),
-        }
     }
 
     fn tied_positions(&self, parameters: &[Type], passed: &[Type]) -> Vec<usize> {
@@ -53,7 +39,7 @@ impl<'t> VariableTies<'t> {
             return true;
         }
         match (parameter, passed) {
-            (Type::Generic(variable), _) => self.returned.contains(variable),
+            (Type::Generic(variable), _) => self.result.mentions(*variable),
             (Type::Named(_, parts), Type::Named(_, passed_parts)) => {
                 !self.lending.include_apart_from_variables(parameter)
                     && (parts.iter().zip(passed_parts))

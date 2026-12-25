@@ -60,9 +60,11 @@ impl<'p> ResultTies<'p> {
 
     fn returned_variable_ties(&self, callee: &TypedExpr) -> TemplateTies {
         (self.called_function(callee))
-            .filter(|_| !self.result_has_several_readable_parts(callee))
             .map(|(definition, _)| {
                 VariableTies::of(&self.borrow_holding, &definition.value.ty, &callee.ty)
+            })
+            .filter(|ties| {
+                *ties != TemplateTies::default() && !self.result_has_several_readable_parts(callee)
             })
             .unwrap_or_default()
     }

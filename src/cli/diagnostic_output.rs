@@ -9,7 +9,7 @@ use super::exit_status::ExitStatus;
 use super::json_replies::{JsonObject, JsonReplies};
 use super::standard_error::StandardError;
 use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
-use crate::source::{SourceMap, TextPosition};
+use crate::source::{SourceKind, SourceMap, TextPosition};
 pub use message_output::MessageOutput;
 pub use standard_error_messages::StandardErrorMessages;
 
@@ -145,13 +145,56 @@ impl<'a> JsonDiagnostic<'a> {
     fn with_place(&self, object: JsonObject, diagnostic: &Diagnostic) -> JsonObject {
         let span = diagnostic.primary().span();
         let file = self.sources.file(span.source());
+        let named = object.with("file", file.name());
+        if file.kind() == SourceKind::Folder {
+            return named;
+        }
         let start = TextPosition::of_offset(file.text(), span.range().start);
         let end = TextPosition::of_offset(file.text(), span.range().end);
-        object
-            .with("file", file.name())
+        named
             .with("line", start.line())
             .with("column", start.column())
             .with("end_line", end.line())
             .with("end_column", end.column())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::JsonDiagnostic;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::source::{SourceMap, Span};
+
+    struct JsonFixture;
+
+    impl JsonFixture {
+        fn warning_at_start_of(name: &str) -> serde_json::Value {
+            let mut sources = SourceMap::default();
+            let source = sources.add(name, "");
+            let warning = Diagnostic::warning(
+                DiagnosticCode::UNUSED_BINDING,
+                "a title",
+                Label::new(Span::new(source, 0..0), "a label"),
+            );
+            let object = JsonDiagnostic::new(&sources).of(&warning).to_string();
+            serde_json::from_str(&object).expect("a diagnostic is a JSON object")
+        }
+    }
+
+    #[test]
+    fn a_folder_has_a_file_and_no_position() {
+        let object = JsonFixture::warning_at_start_of("src/");
+        assert_eq!(object["file"], "src/");
+        for position in ["line", "column", "end_line", "end_column"] {
+            assert!(object.get(position).is_none(), "{object}");
+        }
+    }
+
+    #[test]
+    fn a_file_has_a_position() {
+        let object = JsonFixture::warning_at_start_of("src/main.knv");
+        assert_eq!(object["file"], "src/main.knv");
+        assert_eq!(object["line"], 1);
+        assert_eq!(object["end_column"], 1);
     }
 }

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use super::SourceId;
+use super::{SourceId, SourceKind};
 
 pub struct SourceFile {
     id: SourceId,
@@ -39,8 +39,8 @@ impl SourceFile {
         &self.name
     }
 
-    pub fn is_generated(&self) -> bool {
-        self.name.starts_with('<') && self.name.ends_with('>')
+    pub fn kind(&self) -> SourceKind {
+        SourceKind::of_name(&self.name)
     }
 
     pub fn text(&self) -> &str {

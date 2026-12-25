@@ -24,7 +24,7 @@ use crate::modules::ReservedModulePaths;
 use crate::modules::{LocatedModule, ModuleScopes, ModuleSource, ModuleSources};
 use crate::reader::{Form, Reader, Symbol};
 use crate::scope::{Phase, ScopeKind, ScopeSet};
-use crate::source::{SourceId, Span};
+use crate::source::{SourceId, SourceKind, Span};
 use crate::stack::DeepRecursion;
 
 impl Expander<'_> {
@@ -269,7 +269,7 @@ impl Expander<'_> {
     }
 
     fn written_by_user(&self, span: Span) -> bool {
-        !self.sources.file(span.source()).is_generated()
+        self.sources.file(span.source()).kind() != SourceKind::Generated
     }
 
     fn importing_from_prelude(&self) -> bool {

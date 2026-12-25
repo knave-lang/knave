@@ -1,0 +1,8 @@
+(defn keep (xs) xs)
+
+(defn main ()
+  (local p
+    (pair (vec (str "a")) (vec (str "b"))))
+  (local r (at (second p) 0))
+  (local k (keep (second p)))
+  (println r (len k)))

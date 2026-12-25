@@ -27,8 +27,8 @@
               (project-file-name)
               "` at the project root")
       (quote (:code project-form-in-program
-                    :label "not a form of a program"
-                    :note "the compiler reads the project file as data, and never expands it")))))
+              :label "not a form of a program"
+              :note "the compiler reads the project file as data, and never expands it")))))
 
 (def project-role
   (macro (form)

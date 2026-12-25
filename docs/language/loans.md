@@ -64,6 +64,8 @@ A callback that names a function holds what the function's signature lends.
 
 An argument with more references than its parameter passes the loans of the innermost ones alone, as Rust copies the reference that they lead to, so with `(defn tidy (x) (trim x))`, `(collect (map (parts s) (fn (x) (tidy x))))` returns the views of `s` that `(parts s)` collects.
 
+A block, a branch or a call whose value has more references than its place does the same in a field, a payload, a declared result or a typed local, so with `s` a `(ref str)`, `(the (ref str) (do (println 1) (at (vec s) 0)))` keeps the loans of `s` and not the loan of the vector.
+
 A struct that a call copies out of a borrow passes what the struct stores, so with `(defn text-of (m) (:text m))`, `(collect (map items text-of))` keeps the loans that the items of `items` store.
 
 A callback that assigns, changes a value in place, passes a closure on or calls a closure that the check cannot see keeps every loan of a local that its items come from.

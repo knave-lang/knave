@@ -5,6 +5,7 @@ use crate::core::{BindingArena, Keyword};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::display::TypeDisplay;
+use crate::types::problems::QuotedNames;
 
 pub(in crate::types) struct CopyProblems<'d> {
     bindings: &'d BindingArena,
@@ -69,22 +70,13 @@ impl<'d> CopyProblems<'d> {
     }
 
     fn call(called: &CalledWith) -> String {
-        let structs = Self::listed(&called.structs);
+        let structs = QuotedNames::new(&called.structs).joined_by("and");
         match &called.read {
             Some((field, read)) => format!(
                 "with {structs}, whose `{}{field}` reads as `{read}`",
                 Keyword::MARKER
             ),
             None => format!("with {structs}"),
-        }
-    }
-
-    fn listed(structs: &[String]) -> String {
-        let shown: Vec<String> = structs.iter().map(|name| format!("`{name}`")).collect();
-        match shown.split_last() {
-            Some((last, [])) => last.clone(),
-            Some((last, others)) => format!("{} and {last}", others.join(", ")),
-            None => String::new(),
         }
     }
 }

@@ -11,6 +11,7 @@ pub(in crate::types) struct CopyFamily {
     pub(super) checked: StartedCopies,
 }
 
+#[derive(Default)]
 pub(in crate::types) struct StartedCopies {
     pub(in crate::types) typed: FxHashMap<BindingId, TypedDefinition>,
     pub(in crate::types) waiting: Vec<Obligation>,

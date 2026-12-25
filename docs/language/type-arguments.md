@@ -20,6 +20,7 @@
 
   - Rust types the parts of a call, an operator, a struct, a vector, a `match` and an `if` from left to right, and the closures among a call's arguments last.
   - `(same (- n) (take n))` writes the type argument of `n`, because `(- n)` comes first. `(same (take n) (- n))` writes none.
+  - Rust types an operator's left operand before its right operand. If only a number literal in the right operand settles the left one, the result stays open, so `(println (- (+ n (same n 2.5))))` writes the type argument of `n`. `(println (- (+ (same n 2.5) n)))` writes none.
   - A `set!` or a `push!` settles its place after Rust types the stored value, so `(set! n (same (- n) 2.5))` writes the type argument of `n`.
 
 - A read marks only the calls whose type the read value takes. A call in an argument of a function whose declared result fixes the type is not marked, so `(let (n (port)) (println (- (take n))))` emits `let n = port();`.

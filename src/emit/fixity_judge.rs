@@ -98,7 +98,9 @@ impl<'a> FixityJudge<'a> {
                 self.field(owner, label, ledger)
             }
             TypedExprKind::Recur(_) => Fixity::Unfixed,
-            _ => PassedCall::of(value).map_or(Fixity::Evident, |call| self.call(&call, ledger)),
+            _ => PassedCall::of(value).map_or(Fixity::Evident, |call| {
+                self.call(&call, ledger.sources().of(value).fixity(), ledger)
+            }),
         }
     }
 
@@ -164,10 +166,10 @@ impl<'a> FixityJudge<'a> {
         }
     }
 
-    fn call(&self, call: &PassedCall, ledger: &InstantiationLedger) -> Fixity {
+    fn call(&self, call: &PassedCall, sources: Fixity, ledger: &InstantiationLedger) -> Fixity {
         let definition = CalleeDefinitions::new(self.callees.plan()).of(call.callee);
         if matches!(definition, CalleeDefinition::Template { .. }) {
-            return self.template_call(call, ledger);
+            return self.template_call(call, sources, ledger);
         }
         let callee = self.judge(call.callee, ledger);
         if matches!(callee, Fixity::OpenCall | Fixity::FallbackLiteral) {
@@ -177,7 +179,12 @@ impl<'a> FixityJudge<'a> {
         self.passed(call.callee, self.all(&values, ledger))
     }
 
-    fn template_call(&self, call: &PassedCall, ledger: &InstantiationLedger) -> Fixity {
+    fn template_call(
+        &self,
+        call: &PassedCall,
+        sources: Fixity,
+        ledger: &InstantiationLedger,
+    ) -> Fixity {
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
         let Some(template) = templates.of(call.callee) else {
             return Fixity::Evident;
@@ -189,7 +196,7 @@ impl<'a> FixityJudge<'a> {
         match TemplateReading::of(&template.template) {
             TemplateReading::Unknown | TemplateReading::ResolvedReceiver(_) => Fixity::Unfixed,
             TemplateReading::Operands | TemplateReading::ResolvedOperand
-                if Self::holds_an_open_local(call, ledger) =>
+                if sources == Fixity::Derived =>
             {
                 self.passed(call.callee, vec![Fixity::Derived; arguments.len()])
             }
@@ -200,11 +207,6 @@ impl<'a> FixityJudge<'a> {
                 self.passed(call.callee, arguments)
             }
         }
-    }
-
-    fn holds_an_open_local(call: &PassedCall, ledger: &InstantiationLedger) -> bool {
-        (call.arguments.iter())
-            .any(|operand| ledger.sources().of(&operand.value).fixity() == Fixity::Derived)
     }
 
     fn operation(&self, callee: &TypedExpr, operands: Vec<Fixity>) -> Fixity {

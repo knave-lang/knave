@@ -33,7 +33,8 @@ impl WaitingLocals {
     }
 
     pub(super) fn derive_operation(&mut self, operation: Span, sources: ComputedSources) {
-        self.operations.insert(operation, sources);
+        let earlier = self.operations.remove(&operation).unwrap_or_default();
+        self.operations.insert(operation, earlier.joined(sources));
     }
 
     pub(super) fn sources_of_operation(&self, operation: Span) -> Option<&ComputedSources> {

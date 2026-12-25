@@ -97,10 +97,15 @@ impl<'g> TypeFlow<'g> {
     fn demand_beside_an_open_local(&self, generic: usize, position: usize) -> Demand {
         (self.parameters_of(generic))
             .filter(|other| *other != position)
-            .find_map(|position| self.open_locals.get(position).copied().flatten())
-            .map_or(Demand::OPEN, |local| {
-                Demand::of(Settling::Waits(local)).with_head(Head::Part)
+            .find_map(|other| {
+                let local = self.open_locals.get(other).copied().flatten()?;
+                Some(
+                    Demand::of(Settling::Waits(local))
+                        .with_head(Head::Part)
+                        .arriving(Arrival::Beside(other)),
+                )
             })
+            .unwrap_or(Demand::OPEN)
     }
 
     fn demand_beside_a_literal(through_result: Option<Demand>, literal: Arrival) -> Demand {

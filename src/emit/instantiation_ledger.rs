@@ -1,18 +1,16 @@
 use rustc_hash::FxHashSet;
 
-use super::called_templates::CalledTemplates;
 use super::computed_sources::ComputedSources;
 use super::fixity::Fixity;
 use super::generic_callees::GenericCallees;
 use super::instantiation::Instantiation;
 use super::instantiation_progress::{InstantiationProgress, Use};
 use super::need::{Head, Need, Settling};
-use super::template_reading::TemplateReading;
 use super::type_sources::TypeSources;
 use super::waiting_locals::WaitingLocals;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct InstantiationLedger<'a> {
     callees: &'a GenericCallees<'a>,
@@ -42,16 +40,9 @@ impl<'a> InstantiationLedger<'a> {
         }
     }
 
-    pub(super) fn derive_operation(&mut self, operation: &TypedExpr) {
-        if PassedCall::of(operation).is_some_and(|call| self.joins_operands(&call)) {
-            let sources = self.sources().of(operation);
-            self.waiting.derive_operation(operation.span, sources);
-        }
-    }
-
-    fn joins_operands(&self, call: &PassedCall) -> bool {
-        let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
-        templates.reading_of(call.callee) == TemplateReading::Operands
+    pub(super) fn derive_operand(&mut self, operand: &TypedExpr, operation: Span) {
+        let sources = self.sources().of(operand);
+        self.waiting.derive_operation(operation, sources);
     }
 
     pub(super) fn into_unsettled(self) -> FxHashSet<Span> {

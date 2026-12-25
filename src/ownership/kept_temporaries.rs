@@ -9,12 +9,11 @@ use super::loans::LabeledSpans;
 use super::program_tables::ProgramTables;
 use super::result_scope::ResultScope;
 use crate::diagnostic::Diagnostic;
-use crate::modules::ModuleSources;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CalledFunction, DefinitionTable, Regions, ResultRegions, ReturnedValues, TypedArgument,
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedMatch, TypedProgram,
+    CalledFunction, DefinitionTable, ProgramDefinitions, Regions, ResultRegions, ReturnedValues,
+    TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedMatch, TypedProgram,
 };
 
 pub struct KeptTemporaries<'p> {
@@ -55,13 +54,7 @@ impl<'p> KeptTemporaries<'p> {
     }
 
     pub fn check(mut self) -> Vec<Diagnostic> {
-        let user_definitions = self
-            .program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions);
-        for definition in user_definitions {
+        for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.definition(&definition.value);
         }
         self.problems

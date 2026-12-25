@@ -1,0 +1,14 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn age-of (x) (clone (:age x)))
+
+(defn age-again (x) (age-of x))
+
+(defn main ()
+  (println (age-of (->cat 1)))
+  (println (age-of (->drone 2)))
+  (println (infer (age-again (->drone 3)))))

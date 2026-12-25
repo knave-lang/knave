@@ -32,29 +32,23 @@ impl<'a> RustcDiagnosticMapper<'a> {
     }
 
     pub fn errors_of(&self, messages: &[String]) -> Diagnostics {
-        let mut diagnostics = Diagnostics::default();
-        messages
-            .iter()
-            .filter_map(|message| serde_json::from_str::<Value>(message).ok())
-            .filter_map(|message| self.diagnostic(&message))
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        diagnostics
+        self.distinct(messages.iter().map(String::as_str))
     }
 
     pub fn map(&self, stderr: &str) -> Diagnostics {
-        let mut diagnostics = Diagnostics::default();
-        for message in stderr
-            .lines()
-            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-        {
-            if let Some(diagnostic) = self.diagnostic(&message) {
-                diagnostics.push(diagnostic);
-            }
-        }
+        let mut diagnostics = self.distinct(stderr.lines());
         if !diagnostics.has_errors() {
             diagnostics.push(self.unexplained(stderr));
         }
         diagnostics
+    }
+
+    fn distinct<'m>(&self, messages: impl Iterator<Item = &'m str>) -> Diagnostics {
+        messages
+            .filter_map(|message| serde_json::from_str::<Value>(message).ok())
+            .filter_map(|message| self.diagnostic(&message))
+            .collect::<Diagnostics>()
+            .distinct()
     }
 
     fn diagnostic(&self, message: &Value) -> Option<Diagnostic> {
@@ -155,5 +149,56 @@ impl<'a> RustcDiagnosticMapper<'a> {
         }
         rewritten.pop();
         rewritten
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::RustcDiagnosticMapper;
+    use crate::diagnostic::Diagnostics;
+    use crate::emit::{EmissionWork, EmittedCrate, SpanMap};
+    use crate::source::{SourceId, Span};
+
+    struct CopiedReader;
+
+    impl CopiedReader {
+        fn error(label: &str) -> String {
+            json!({
+                "level": "error",
+                "message": "temporary value dropped while borrowed",
+                "code": { "code": "E0716" },
+                "spans": [{ "is_primary": true, "label": label, "byte_start": 0, "byte_end": 1 }],
+                "children": [],
+            })
+            .to_string()
+        }
+
+        fn mapped(messages: &[String]) -> [Diagnostics; 2] {
+            let emitted = EmittedCrate {
+                code: String::new(),
+                span_map: SpanMap::default(),
+                names: Vec::new(),
+                emission: EmissionWork::default(),
+                formatting: None,
+            };
+            let mapper = RustcDiagnosticMapper::new(&emitted, Span::new(SourceId::default(), 0..1));
+            [mapper.errors_of(messages), mapper.map(&messages.join("\n"))]
+        }
+
+        fn counts(labels: [&str; 2]) -> [usize; 2] {
+            Self::mapped(&labels.map(Self::error)).map(|errors| errors.len())
+        }
+    }
+
+    #[test]
+    fn an_error_of_two_copies_is_reported_once() {
+        assert_eq!(CopiedReader::counts(["freed here", "freed here"]), [1, 1]);
+    }
+
+    #[test]
+    fn two_errors_with_different_labels_both_stay() {
+        assert_eq!(CopiedReader::counts(["freed here", "used here"]), [2, 2]);
     }
 }

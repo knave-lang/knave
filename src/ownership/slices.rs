@@ -508,6 +508,7 @@ mod tests {
 
     use super::ShrinkSelection;
     use crate::core::BindingId;
+    use crate::ownership::copied_parameters::CopiedParameters;
     use crate::ownership::functions::FunctionTable;
     use crate::ownership::inferred_modes::InferredModes;
     use crate::ownership::modes::ModeInference;
@@ -555,7 +556,7 @@ mod tests {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
             let copy = CopyRules::new(&program.declarations, &program.generics);
-            let inferred = ModeInference::new(&functions, copy).run();
+            let inferred = ModeInference::new(&functions, copy, &CopiedParameters::default()).run();
             Self {
                 program,
                 functions,

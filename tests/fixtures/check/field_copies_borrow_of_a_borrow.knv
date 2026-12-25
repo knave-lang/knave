@@ -1,0 +1,19 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn tag (x y)
+  (if (= (:title x) y) 1 2))
+
+(type through
+  (fn ((ref film) (ref string)) int))
+
+(defn through (film text)
+  (tag film (ref text)))
+
+(defn main ()
+  (local s (str "a"))
+  (println (through (->film (str "a")) s))
+  (println (tag (->book 1) 1)))

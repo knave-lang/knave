@@ -31,7 +31,7 @@ impl<'p> OwningParameters<'p> {
     }
 
     pub fn of_function(&self, function: BindingId, position: usize) -> Option<OwningParameter<'p>> {
-        let function_name = WrittenFunctions::new(&self.program.bindings).name(function)?;
+        let function_name = WrittenFunctions::new(self.program).name(function)?;
         let info = self.functions.get(function)?;
         let slot = info.params.get(position)?;
         let cause = if slot.inferable {

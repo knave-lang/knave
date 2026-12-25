@@ -1,0 +1,17 @@
+(defstruct film
+  :size int)
+
+(defstruct book
+  :size u8)
+
+(defn shower (n x)
+  (println (:size x))
+  (fn () (println n)))
+
+(defn count-from ((n int) x)
+  (println (:size x))
+  (shower n x))
+
+(defn main ()
+  ((count-from 3 (->film 1)))
+  ((count-from 4 (->book 2))))

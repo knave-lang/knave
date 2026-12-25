@@ -22,6 +22,10 @@ impl ObligationQueue {
         self.obligations.push(obligation);
     }
 
+    pub fn replace(&mut self, obligations: Vec<Obligation>) -> Vec<Obligation> {
+        std::mem::replace(&mut self.obligations, obligations)
+    }
+
     pub fn take(&mut self) -> Vec<Obligation> {
         std::mem::take(&mut self.obligations)
     }

@@ -1,0 +1,20 @@
+(defstruct film
+  :title string
+  :tags (vec string))
+
+(defstruct book
+  :title int
+  :tags (vec int))
+
+(defn film-of ()
+  (->film (str "a") (vec (str "t"))))
+
+(defn book-of () (->book 4 (vec 1 2)))
+
+(defn first-tag (x) (first (:tags x)))
+
+(defn main ()
+  (local f (film-of))
+  (local b (book-of))
+  (prn (first-tag f))
+  (prn (first-tag b)))

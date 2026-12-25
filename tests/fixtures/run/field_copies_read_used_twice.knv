@@ -1,0 +1,15 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn twice (x)
+  (local a (:name x))
+  (local b a)
+  (local c a)
+  (str b c))
+
+(defn main ()
+  (println (twice (->user "ana")))
+  (println (twice (->product 3))))

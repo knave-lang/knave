@@ -4,7 +4,8 @@
 (defstruct sack
   :items (vec string))
 
-(defn first-item (x) (first (:items x)))
+(defn first-item (xs)
+  (first (:items (at xs 0))))
 
 (defn empty ()
   (local v (vec))
@@ -14,7 +15,7 @@
   (println (empty))
   (local seen (vec))
   (push! seen
-         (first-item (->book (vec 3 1))))
+         (first-item (vec (ref (->book (vec 3 1))))))
   (println (len seen))
-  (prn (first-item (->book (vec 3 1))))
-  (prn (first-item (->sack (vec (str "a"))))))
+  (prn (first-item (vec (ref (->book (vec 3 1))))))
+  (prn (first-item (vec (ref (->sack (vec (str "a"))))))))

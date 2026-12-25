@@ -6,7 +6,10 @@ use super::moved_captures::MovedCaptures;
 use super::owned_bindings::OwnedBindings;
 use super::owned_closures::OwnedClosures;
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{
+    ClosureKind, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPattern,
+    TypedStructExpr,
+};
 
 pub(super) struct BoundClosureKinds<'a> {
     copied: FxHashSet<BindingId>,
@@ -40,6 +43,24 @@ impl<'a> BoundClosureKinds<'a> {
         OwnedClosures::new(captures, &mut self.owned).record(binding, value);
     }
 
+    pub(super) fn record_taken(&mut self, pattern: &TypedPattern) {
+        for binder in pattern.binders() {
+            if Self::kind_of_taken_value(&binder.ty) == Some(ClosureKind::FnOnce) {
+                self.once.insert(binder.binding);
+            }
+        }
+    }
+
+    pub(super) fn is_moved_by_call(&self, callee: &TypedExpr) -> bool {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.is_once(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => {
+                Self::kind_of_taken_value(&callee.ty) == Some(ClosureKind::FnOnce)
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn may_lend(
         &self,
         argument: &TypedExpr,
@@ -50,10 +71,6 @@ impl<'a> BoundClosureKinds<'a> {
             return false;
         };
         self.copied.contains(&closure) && self.passes.may_lend(callee, position)
-    }
-
-    pub(super) fn record_owned_parameter(&mut self, parameter: BindingId) {
-        self.owned.record_owned(parameter);
     }
 
     pub(super) fn moved_into<'l>(
@@ -68,7 +85,7 @@ impl<'a> BoundClosureKinds<'a> {
         self.copied.contains(&binding) && !self.owned.is_owned(binding)
     }
 
-    pub(super) fn is_once(&self, binding: BindingId) -> bool {
+    fn is_once(&self, binding: BindingId) -> bool {
         self.once.contains(&binding)
     }
 
@@ -79,8 +96,7 @@ impl<'a> BoundClosureKinds<'a> {
                 matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(aliased)) => self.kind_of_alias(*aliased),
-            TypedExprKind::Call(..) => Self::kind_of_call_result(&value.ty),
-            _ => None,
+            _ => Self::kind_of_taken_value(&value.ty),
         }
     }
 
@@ -94,7 +110,7 @@ impl<'a> BoundClosureKinds<'a> {
         }
     }
 
-    fn kind_of_call_result(ty: &Type) -> Option<ClosureKind> {
+    fn kind_of_taken_value(ty: &Type) -> Option<ClosureKind> {
         match ty {
             Type::Function(ClosureKind::FnOnce, _, _) => Some(ClosureKind::FnOnce),
             _ => None,

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::labeled_spans::LabeledSpans;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::Diagnostics;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::problems::OwnershipProblems;
 
@@ -9,7 +9,7 @@ use crate::ownership::problems::OwnershipProblems;
 pub struct EscapedTemporaries(Vec<DroppedValue>);
 
 impl EscapedTemporaries {
-    pub fn unlabeled(self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
+    pub fn unlabeled(self, labeled: &LabeledSpans) -> Diagnostics {
         let mut reported_spans = FxHashSet::default();
         self.0
             .iter()

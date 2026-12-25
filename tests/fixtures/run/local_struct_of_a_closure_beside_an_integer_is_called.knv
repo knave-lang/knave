@@ -1,0 +1,12 @@
+(defstruct (shelf a b)
+  :left a
+  :right b)
+
+(defn main ()
+  (local n (vec 1))
+  (local kept
+    (new shelf
+      (left (fn () (len n)))
+      (right 2)))
+  (match kept
+    ((shelf count more) (println (+ (count) more)))))

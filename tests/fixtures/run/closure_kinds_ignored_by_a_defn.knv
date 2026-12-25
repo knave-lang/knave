@@ -1,0 +1,24 @@
+(defn ignore (action) 1)
+
+(defn first-arg (value action) value)
+
+(type ignore-once
+  (fn ((fn-once () int)) int))
+
+(defn ignore-once (action) (ignore action))
+
+(type ignore-changing
+  (fn ((fn-mut () int)) int))
+
+(defn ignore-changing (action) (ignore action))
+
+(type first-once
+  (fn (int (fn-once () int)) int))
+
+(defn first-once (value action) (first-arg value action))
+
+(defn main ()
+  (local counts (vec 1))
+  (println (ignore-once (fn () 1)))
+  (println (ignore-changing (fn () (push! counts 2) 1)))
+  (println (first-once 3 (fn () 1))))

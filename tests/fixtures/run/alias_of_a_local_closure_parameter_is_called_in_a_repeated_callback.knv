@@ -1,0 +1,9 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn one () 1)
+
+(defn main ()
+  (local work
+    (fn (p)
+      (call2 (fn () (let (alias p) (alias))))))
+  (println (work one)))

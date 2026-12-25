@@ -1,12 +1,21 @@
-use std::rc::Rc;
-
 use super::{BindingId, BoundField, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
 #[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
 )]
 pub enum ClosureKind {
+    #[default]
     Fn,
     FnMut,
     FnOnce,
@@ -91,10 +100,6 @@ impl TypeBound {
             argument,
             field: None,
         }
-    }
-
-    pub fn field_name(&self) -> Option<Rc<str>> {
-        (self.field.as_ref()).map(|field| Rc::clone(&field.name))
     }
 
     pub fn named_bindings(&self) -> Vec<BindingId> {

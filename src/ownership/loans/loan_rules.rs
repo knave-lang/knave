@@ -1,15 +1,16 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::loan_shapes::LoanShapes;
 use super::type_memo::TypeMemo;
+use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{CopyRules, Type, TypedProgram};
+use crate::types::{Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: ResultTies<'p>,
     shapes: LoanShapes<'p>,
-    copy: CopyRules<'p>,
+    copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
     borrow_holding: BorrowHoldingTypes<'p>,
 }
@@ -20,7 +21,7 @@ impl<'p> LoanRules<'p> {
             program,
             ties: ResultTies::new(program),
             shapes: LoanShapes::new(program),
-            copy: CopyRules::new(&program.declarations, &program.generics),
+            copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
             borrow_holding: BorrowHoldingTypes::new(program),
         }
@@ -44,7 +45,10 @@ impl<'p> LoanRules<'p> {
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
-        UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
+        UpdateBases::new(
+            self.program.declarations.types().structs(),
+            self.copy.rules(),
+        )
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {

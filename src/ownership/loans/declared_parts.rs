@@ -49,7 +49,7 @@ impl<'p> DeclaredParts<'p> {
     }
 
     pub fn of_variant(&self, variant: BindingId) -> Vec<DeclaredPart<'p>> {
-        let cases = EnumCases::new(self.program);
+        let cases = EnumCases::new(self.program.declarations.types(), &self.program.bindings);
         let Some(owner) = cases.owner_of(variant) else {
             return Vec::new();
         };

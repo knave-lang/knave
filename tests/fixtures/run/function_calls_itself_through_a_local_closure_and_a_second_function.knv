@@ -1,0 +1,10 @@
+(defn one () 1)
+
+(defn work (f n)
+  (if (= n 0)
+    (f)
+    (let (v (fn (q) (again q 0))) (v f))))
+
+(defn again (f n) (work f 0))
+
+(defn main () (println (work one 1)))

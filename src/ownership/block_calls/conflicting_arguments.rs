@@ -21,7 +21,7 @@ impl<'a> ConflictingArguments<'a> {
         }
     }
 
-    pub fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
+    pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
         self.last_mentioning_a_mutable_callee(mutable_locals)
             .max(self.last_mentioning_a_lent_place())
             .max(self.last_changing_a_passed_on_place())

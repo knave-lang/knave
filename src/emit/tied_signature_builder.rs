@@ -4,13 +4,13 @@ use super::emitted_types::EmittedTypes;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::helper_generics::HelperGenerics;
 use super::literal_generics::LiteralGenerics;
-use super::local_closures::LocalClosures;
 use super::nested_generics::NestedGenerics;
 use super::signature_parts::SignatureParts;
 use super::tied_signature::TiedSignature;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ClosureKind};
+use crate::ownership::BorrowedFunctions;
 use crate::types::{
     OpaqueTypes, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
 };
@@ -26,7 +26,7 @@ struct TiedClosure<'e> {
     value: &'e TypedExpr,
     lambda: &'e TypedLambda,
     result: &'e Type,
-    local_closures: &'e LocalClosures<'e>,
+    borrowed_functions: &'e BorrowedFunctions<'e>,
     tied_lifetime: Option<String>,
     fresh: FreshLifetimes,
 }
@@ -48,7 +48,7 @@ impl<'a> TiedSignatureBuilder<'a> {
     pub(super) fn of(
         &self,
         value: &TypedExpr,
-        local_closures: &LocalClosures,
+        borrowed_functions: &BorrowedFunctions,
     ) -> Option<TiedSignature> {
         let (TypedExprKind::Fn(lambda), Type::Function(kind, _, result)) = (&value.kind, &value.ty)
         else {
@@ -61,7 +61,7 @@ impl<'a> TiedSignatureBuilder<'a> {
             value,
             lambda,
             result,
-            local_closures,
+            borrowed_functions,
             tied_lifetime: None,
             fresh: FreshLifetimes::new(Vec::new()),
         };
@@ -92,7 +92,7 @@ impl<'a> TiedSignatureBuilder<'a> {
         let tied = self.tied(closure.lambda);
         (closure.lambda.params.iter()).any(|parameter| {
             !tied.contains(&parameter.binding)
-                && self.lifetime_positions_of(parameter, closure.local_closures) > 0
+                && self.lifetime_positions_of(parameter, closure.borrowed_functions) > 0
         })
     }
 
@@ -103,16 +103,16 @@ impl<'a> TiedSignatureBuilder<'a> {
 
     fn lifetime_positions(&self, closure: &TiedClosure) -> usize {
         (closure.lambda.params.iter())
-            .map(|parameter| self.lifetime_positions_of(parameter, closure.local_closures))
+            .map(|parameter| self.lifetime_positions_of(parameter, closure.borrowed_functions))
             .sum()
     }
 
     fn lifetime_positions_of(
         &self,
         parameter: &TypedBinder,
-        local_closures: &LocalClosures,
+        borrowed_functions: &BorrowedFunctions,
     ) -> usize {
-        match local_closures.parameter_borrow(parameter.binding) {
+        match borrowed_functions.parameter_borrow(parameter.binding) {
             Some(_) => 1,
             None => self.program.borrow_lifetimes(&parameter.ty),
         }
@@ -156,7 +156,7 @@ impl<'a> TiedSignatureBuilder<'a> {
                 } else {
                     self.lifetime_of_its_own(parameter, &closure.fresh)
                 };
-                self.parameter_type(parameter, closure.local_closures, lifetime)
+                self.parameter_type(parameter, closure.borrowed_functions, lifetime)
             })
             .collect()
     }
@@ -177,10 +177,10 @@ impl<'a> TiedSignatureBuilder<'a> {
     fn parameter_type(
         &self,
         parameter: &TypedBinder,
-        local_closures: &LocalClosures,
+        borrowed_functions: &BorrowedFunctions,
         lifetime: Option<String>,
     ) -> String {
-        local_closures
+        borrowed_functions
             .parameter_borrow(parameter.binding)
             .and_then(|borrow| {
                 (self.helper_types).borrowed_function(borrow, &parameter.ty, lifetime.as_deref())

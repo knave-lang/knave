@@ -9,7 +9,7 @@ use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
 use super::plan::EmitPlan;
-use crate::core::{BindingId, ModuleId, Piece};
+use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
 use crate::types::{
     Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
@@ -478,7 +478,7 @@ impl<'a> RustTypes<'a> {
 
     pub fn borrowed_function(
         &self,
-        borrow: FunctionBorrow,
+        borrow: ReferenceKind,
         function: &Type,
         enclosing_lifetime: Option<&str>,
     ) -> Option<String> {
@@ -489,7 +489,7 @@ impl<'a> RustTypes<'a> {
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         Some(format!(
             "{}{}",
-            borrow.trait_object(&binder),
+            FunctionBorrow::new(borrow).trait_object(&binder),
             self.function_shape(parameters, result, &inner_scope)
         ))
     }

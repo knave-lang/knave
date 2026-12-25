@@ -39,6 +39,26 @@
     (fn ((s (ref str))) (println "seen") s))
   (println (f (f (as-str (str "tt"))))))
 
+(defn show-one (g) (println (g "x")))
+
+(defn called-again-after-a-function-takes-it ()
+  (local f (fn ((s (ref str))) s))
+  (show-one f)
+  (println (f (f (as-str (str "tt"))))))
+
+(defn called-once-after-a-closure-borrows-it ()
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (as-str (str "tt")))))
+
+(defn called-again-with-a-local-after-a-closure-borrows-it ()
+  (local own (str "own"))
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (f (as-str own)))))
+
 (defn measured-in-a-later-argument ()
   (local n 0)
   (local g
@@ -318,6 +338,9 @@
   (called-once)
   (called-again-with-a-local)
   (called-again-without-a-change)
+  (called-again-after-a-function-takes-it)
+  (called-once-after-a-closure-borrows-it)
+  (called-again-with-a-local-after-a-closure-borrows-it)
   (measured-in-a-later-argument)
   (given-again-from-a-local)
   (passed-to-a-method)

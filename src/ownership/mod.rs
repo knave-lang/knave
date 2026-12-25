@@ -258,7 +258,9 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 
-pub use block_calls::{ConflictingArguments, MutableLocals};
+pub use block_calls::{
+    BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
+};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;

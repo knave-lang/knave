@@ -18,14 +18,12 @@ use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
 use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
-use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
-use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
@@ -35,8 +33,8 @@ use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    MethodElisions, MethodLifetimes, MethodSignature, MutableLocals, OpaqueBorrows,
-    SharedLifetimes, TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
+    TraitMethodElisions,
 };
 use crate::source::Span;
 use crate::types::{
@@ -1371,19 +1369,9 @@ impl<'a> ItemEmitter<'a> {
             .iter()
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
-        let mut mutable = MutableLocals::of(value);
-        let mutable_functions = &self.program.ownership.mutable_function_bindings;
-        mutable.extend(mutable_functions.iter().copied());
-        let local_closures = LocalClosures::of(self.program, self.plan, value);
-        mutable.extend(local_closures.mutably_borrowed_arguments());
-        let reused_locals = ReusedLocals::of(self.program, value);
-        let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
-        mutable.extend(changed);
         let locals = LocalNames::new(reserved.collect::<Vec<String>>());
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
-            .with_mutable_locals(mutable.into_set())
-            .with_local_closures(local_closures)
-            .with_reused_locals(reused_locals)
+            .within(value)
             .with_expected_types(ExpectedTypes::of(
                 self.program,
                 &self.generic_callees,

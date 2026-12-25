@@ -146,7 +146,7 @@ The same copy runs as an argument, as in `(println (deref (at (vec (f (as-str (s
 At every other place the closure gets neither form, and the call gets `L0512`. These are the common ones:
 
 - the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
-- an argument or the result of a called closure literal, and a first value or a next value of a `loop`
+- an argument or the result of a called closure literal, even when a `try` in the literal keeps it a Rust closure, and a first value or a next value of a `loop`
 - an argument of a tail call of the function to itself, because it emits an assignment to the parameter in a Rust `loop`, as in `(go (f (as-str (str "tt"))) (- n 1))` at the end of `go`
 - a value that becomes a trait object, as in `(box (->tag (f (as-str (str "tt")))))` for a `(box shape)` parameter, because the trait object's type is `'static`
 - an argument of a template that places it in a block or a closure, calls a macro other than the standard formatting macros and `vec!`, or writes its arguments twice or out of order, as `hash-map`, `sorted-map` and a template of the program can
@@ -157,6 +157,7 @@ At every other place the closure gets neither form, and the call gets `L0512`. T
 A call needs a block of its own when Rust needs an argument evaluated before the call borrows a value:
 
 - a call of a closure or a function parameter that changes a value, when one of its arguments names the callee, as `(f (f (as-str (str "tt"))))` does when `f` changes a capture
+- a call of a closure that a closure bound by a `local` borrows as a function that can change a value, when one of its arguments names the callee, as `(f (f (as-str (str "tt"))))` does when the same function also has `(show f)`, before or after the call, with `(local show (fn (g) (println (g "x"))))`
 - a call that changes one argument and names it in another, as `(grow! counts (f (as-str (str "tt"))) (len counts))` does
 
 A closure gets neither form too when its argument is a borrow that such a place has already ended, as in `(f (do (println "in") (as-str (str "tt"))))`.

@@ -1,10 +1,7 @@
-use rustc_hash::FxHashSet;
-
 use super::call_borrows::CallBorrows;
 use super::ending_block::EndingBlock;
 use super::value_position::ValuePosition;
-use crate::core::BindingId;
-use crate::ownership::block_calls::{ConflictingArguments, MutableLocals};
+use crate::ownership::block_calls::{CallForm, ConflictingArguments, DefinitionLocals};
 use crate::types::owners::{LendingExpression, TemporaryScope};
 use crate::types::{
     PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern, TypedProgram,
@@ -14,7 +11,7 @@ use crate::types::{
 pub(super) struct LastingPlaces<'e> {
     program: &'e TypedProgram,
     calls: &'e CallBorrows<'e>,
-    mutable_locals: FxHashSet<BindingId>,
+    locals: DefinitionLocals<'e>,
 }
 
 impl<'e> LastingPlaces<'e> {
@@ -23,13 +20,10 @@ impl<'e> LastingPlaces<'e> {
         calls: &'e CallBorrows<'e>,
         value: &TypedExpr,
     ) -> Self {
-        let mut mutable_locals = MutableLocals::of(value);
-        let mutable_functions = &program.ownership.mutable_function_bindings;
-        mutable_locals.extend(mutable_functions.iter().copied());
         Self {
             program,
             calls,
-            mutable_locals: mutable_locals.into_set(),
+            locals: DefinitionLocals::of(program, value),
         }
     }
 
@@ -83,12 +77,17 @@ impl<'e> LastingPlaces<'e> {
     }
 
     fn keeps_arguments(&self, call: PassedCall) -> bool {
-        match (&call.callee.kind, self.calls.template_of(call.callee)) {
-            (TypedExprKind::Fn(_), _) => false,
-            _ if self.may_store_an_argument(call) => false,
-            (_, Some(template)) => template.keeps_temporaries(),
-            _ => (ConflictingArguments::of(call).last(&self.mutable_locals)).is_none(),
+        let form = (self.locals).call_form(call, |callee| self.calls.template_of(callee));
+        match form {
+            CallForm::InlinedLiteral(_) | CallForm::BlockOfArguments { .. } => false,
+            _ if Self::calls_a_literal(call) || self.may_store_an_argument(call) => false,
+            CallForm::Template(template) => template.keeps_temporaries(),
+            CallForm::TraitMethod(_) | CallForm::Plain => true,
         }
+    }
+
+    fn calls_a_literal(call: PassedCall) -> bool {
+        matches!(call.callee.kind, TypedExprKind::Fn(_))
     }
 
     fn may_store_an_argument(&self, call: PassedCall) -> bool {

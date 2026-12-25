@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
-use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
 use super::called_templates::CalledTemplates;
@@ -14,12 +13,12 @@ use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
+use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
-use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::matches_call::MatchesCall;
@@ -36,7 +35,6 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
 use super::result_parameters::ResultParameters;
-use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
@@ -49,6 +47,7 @@ use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
@@ -56,7 +55,9 @@ use crate::core::{
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::ownership::{ConflictingArguments, StructUpdateOrder};
+use crate::ownership::{
+    CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
+};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
@@ -70,7 +71,6 @@ use crate::types::{
 mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
-pub(super) use tail_loop::TailLoop;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -94,10 +94,9 @@ pub struct ExpressionEmitter<'a> {
     module: ModuleId,
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
-    mutable_locals: FxHashSet<BindingId>,
+    definition_locals: DefinitionLocals<'a>,
+    unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
-    local_closures: LocalClosures<'a>,
-    reused_locals: ReusedLocals,
     expected_types: ExpectedTypes<'a>,
     enclosing_lifetime: Option<String>,
     self_names: SelfNames,
@@ -115,7 +114,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let source_name = self.program.bindings.get(binder.binding).name();
         let name = self.locals.bind(binder.binding, source_name);
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
+        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
     }
 }
@@ -175,10 +174,9 @@ impl<'a> ExpressionEmitter<'a> {
             module,
             locals,
             problems: Vec::new(),
-            mutable_locals: FxHashSet::default(),
+            definition_locals: DefinitionLocals::none_in(program),
+            unnamed_closures: UnnamedClosures::new(program, plan),
             stored_functions: StoredFunctions::new(program),
-            local_closures: LocalClosures::new(program, plan),
-            reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
             enclosing_lifetime: None,
             self_names: SelfNames::Keyword,
@@ -196,18 +194,9 @@ impl<'a> ExpressionEmitter<'a> {
         self.tail_loop = TailLoop::of(function, lambda);
     }
 
-    pub fn with_mutable_locals(mut self, mutable_locals: FxHashSet<BindingId>) -> Self {
-        self.mutable_locals = mutable_locals;
-        self
-    }
-
-    pub fn with_local_closures(mut self, local_closures: LocalClosures<'a>) -> Self {
-        self.local_closures = local_closures;
-        self
-    }
-
-    pub fn with_reused_locals(mut self, reused_locals: ReusedLocals) -> Self {
-        self.reused_locals = reused_locals;
+    pub fn within(mut self, definition: &'a TypedExpr) -> Self {
+        self.definition_locals = DefinitionLocals::of(self.program, definition);
+        self.unnamed_closures = self.unnamed_closures.within(definition);
         self
     }
 
@@ -255,8 +244,11 @@ impl<'a> ExpressionEmitter<'a> {
         result_parameters: &ResultParameters,
     ) -> String {
         let enclosing = self.enclosing_lifetime.as_deref();
-        let borrowed = (self.local_closures.parameter_borrow(param.binding))
-            .and_then(|borrow| self.types().borrowed_function(borrow, &param.ty, enclosing));
+        let borrowed = (self
+            .definition_locals
+            .borrowed_functions()
+            .parameter_borrow(param.binding))
+        .and_then(|borrow| self.types().borrowed_function(borrow, &param.ty, enclosing));
         if let Some(ty) = borrowed {
             return format!("{}: {ty}", self.bind_untyped_parameter(param));
         }
@@ -286,10 +278,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.mutable_locals.contains(&param.binding)
+        self.definition_locals.is_mutable(param.binding)
             && !param.ty.is_reference()
             && self
-                .local_closures
+                .definition_locals
+                .borrowed_functions()
                 .parameter_borrow(param.binding)
                 .is_none()
     }
@@ -731,7 +724,7 @@ impl<'a> ExpressionEmitter<'a> {
             binder.binding,
             self.program.bindings.get(binder.binding).name(),
         );
-        if self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+        if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
             name
@@ -757,7 +750,7 @@ impl<'a> ExpressionEmitter<'a> {
         );
         let expression = place.hidden(&name).unboxed();
         let peeled =
-            match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+            match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
                 true => format!("mut {name}"),
                 false => name.clone(),
             };
@@ -1250,11 +1243,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &self.local_closures.annotated(binder, value);
+        let binder = &self.unnamed_closures.annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let signatures = TiedSignatureBuilder::new(self.program, self.types, self.types());
         if !binder.annotated
-            && let Some(signature) = signatures.of(value, &self.local_closures)
+            && let Some(signature) =
+                signatures.of(value, self.definition_locals.borrowed_functions())
         {
             return TiedLet::new(binder, value, signature).code(self);
         }
@@ -1288,7 +1282,11 @@ impl<'a> ExpressionEmitter<'a> {
             return self.expr(value);
         };
         let result_parameters = ResultParameters::of(self.program, lambda, &value.ty);
-        if !self.local_closures.borrows_arguments_of(binder.binding) && result_parameters.is_empty()
+        if !self
+            .definition_locals
+            .borrowed_functions()
+            .borrows_arguments_of(binder.binding)
+            && result_parameters.is_empty()
         {
             return self.expr(value);
         }
@@ -1412,21 +1410,18 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn call(&mut self, call: PassedCall, span: Span) -> Code {
         let PassedCall { callee, arguments } = call;
-        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
-            return self.inline_call(lambda, arguments);
+        let templates = self.called_templates();
+        let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
+        match form {
+            CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
+            CallForm::TraitMethod(method) => self.trait_method_call(method, arguments),
+            CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
+            CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
+            CallForm::Plain => self.plain_call(call),
         }
-        let trait_methods = self.program.declarations.traits().methods();
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
-            && trait_methods.get(binding).is_some()
-        {
-            return self.trait_method_call(*binding, arguments);
-        }
-        if let Some(template) = self.called_templates().of(callee) {
-            return self.rust_call(callee, &template, arguments, span);
-        }
-        if let Some(last) = ConflictingArguments::of(call).last(&self.mutable_locals) {
-            return self.call_with_temporaries(call, last);
-        }
+    }
+
+    fn plain_call(&mut self, PassedCall { callee, arguments }: PassedCall) -> Code {
         let arguments = arguments
             .iter()
             .enumerate()
@@ -1463,12 +1458,13 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Code {
         let role = CoercedParameters::new(self.plan).role(callee, position, argument);
         let value = self.argument(argument, TypeContext::Known, role);
-        match self
-            .local_closures
-            .argument_borrow(callee, position, &argument.value)
-        {
+        match self.definition_locals.borrowed_functions().argument_borrow(
+            callee,
+            position,
+            &argument.value,
+        ) {
             Some(borrow) => Code::joined_outside_delimiters(
-                vec![Code::atom(borrow.prefix()), value],
+                vec![Code::atom(FunctionBorrow::new(borrow).prefix()), value],
                 Precedence::Prefix,
             ),
             None => value,
@@ -2140,7 +2136,7 @@ impl<'a> ExpressionEmitter<'a> {
                 let Some(argument) = arguments.next() else {
                     return Vec::new();
                 };
-                if let Some(local) = emitter.reused_locals.local_of(param.binding) {
+                if let Some(local) = emitter.definition_locals.reused_by(param.binding) {
                     emitter.locals.reuse(param.binding, local);
                     return Vec::new();
                 }

@@ -1,38 +1,30 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::function_borrow::FunctionBorrow;
-use super::plan::EmitPlan;
-use super::unnamed_closures::UnnamedClosures;
-use crate::core::BindingId;
+use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    PassedCall, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    ClosureKind, PassedCall, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedProgram,
 };
 
-pub struct LocalClosures<'a> {
+pub struct BorrowedFunctions<'a> {
     program: &'a TypedProgram,
-    argument_borrows: FxHashMap<BindingId, Vec<Option<FunctionBorrow>>>,
-    borrowed_parameters: FxHashMap<BindingId, FunctionBorrow>,
+    argument_borrows: FxHashMap<BindingId, Vec<Option<ReferenceKind>>>,
+    borrowed_parameters: FxHashMap<BindingId, ReferenceKind>,
     mutably_borrowed_arguments: FxHashSet<BindingId>,
-    unnamed: UnnamedClosures<'a>,
 }
 
-impl<'a> LocalClosures<'a> {
-    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+impl<'a> BorrowedFunctions<'a> {
+    pub(super) fn none_in(program: &'a TypedProgram) -> Self {
         Self {
             program,
             argument_borrows: FxHashMap::default(),
             borrowed_parameters: FxHashMap::default(),
             mutably_borrowed_arguments: FxHashSet::default(),
-            unnamed: UnnamedClosures::new(program, plan),
         }
     }
 
-    pub fn of(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, value: &'a TypedExpr) -> Self {
-        let mut found = Self {
-            unnamed: UnnamedClosures::new(program, plan).within(value),
-            ..Self::new(program, plan)
-        };
+    pub(super) fn of(program: &'a TypedProgram, value: &TypedExpr) -> Self {
+        let mut found = Self::none_in(program);
         if !program.ownership.borrowing_lambdas.is_empty() {
             found.find_closures(value);
         }
@@ -48,15 +40,11 @@ impl<'a> LocalClosures<'a> {
         }
     }
 
-    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
-        self.unnamed.annotated(binder, value)
-    }
-
     pub fn borrows_arguments_of(&self, closure: BindingId) -> bool {
         self.argument_borrows.contains_key(&closure)
     }
 
-    pub fn parameter_borrow(&self, parameter: BindingId) -> Option<FunctionBorrow> {
+    pub fn parameter_borrow(&self, parameter: BindingId) -> Option<ReferenceKind> {
         self.borrowed_parameters.get(&parameter).copied()
     }
 
@@ -65,7 +53,7 @@ impl<'a> LocalClosures<'a> {
         callee: &TypedExpr,
         position: usize,
         argument: &TypedExpr,
-    ) -> Option<FunctionBorrow> {
+    ) -> Option<ReferenceKind> {
         let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind else {
             return None;
         };
@@ -79,7 +67,7 @@ impl<'a> LocalClosures<'a> {
             .flatten()
     }
 
-    pub fn mutably_borrowed_arguments(&self) -> impl Iterator<Item = BindingId> + '_ {
+    pub(super) fn mutably_borrowed_arguments(&self) -> impl Iterator<Item = BindingId> + '_ {
         self.mutably_borrowed_arguments.iter().copied()
     }
 
@@ -120,7 +108,7 @@ impl<'a> LocalClosures<'a> {
         lambda: &TypedLambda,
         borrowed: &FxHashSet<BindingId>,
     ) {
-        let borrows: Vec<Option<FunctionBorrow>> = lambda
+        let borrows: Vec<Option<ReferenceKind>> = lambda
             .params
             .iter()
             .map(|param| Self::function_borrow(param, borrowed))
@@ -137,13 +125,20 @@ impl<'a> LocalClosures<'a> {
     fn function_borrow(
         param: &TypedBinder,
         borrowed: &FxHashSet<BindingId>,
-    ) -> Option<FunctionBorrow> {
+    ) -> Option<ReferenceKind> {
         let Type::Function(kind, _, _) = param.ty else {
             return None;
         };
         borrowed
             .contains(&param.binding)
-            .then(|| FunctionBorrow::of(kind))
+            .then(|| Self::kind_of_borrow(kind))
+    }
+
+    fn kind_of_borrow(function: ClosureKind) -> ReferenceKind {
+        match function {
+            ClosureKind::Fn => ReferenceKind::Shared,
+            ClosureKind::FnMut | ClosureKind::FnOnce => ReferenceKind::Mutable,
+        }
     }
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
@@ -160,7 +155,7 @@ impl<'a> LocalClosures<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Local(local)) = argument.kind else {
             return;
         };
-        if let Some(FunctionBorrow::Mutable) = self.argument_borrow(callee, position, argument) {
+        if let Some(ReferenceKind::Mutable) = self.argument_borrow(callee, position, argument) {
             self.mutably_borrowed_arguments.insert(local);
         }
     }

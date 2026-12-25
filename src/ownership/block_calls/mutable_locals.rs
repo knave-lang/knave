@@ -7,14 +7,14 @@ use crate::types::{
     TypedExprKind, TypedLambda, TypedLeaf,
 };
 
-pub struct MutableLocals {
+pub(super) struct MutableLocals {
     bindings: FxHashSet<BindingId>,
     mutating_closures: FxHashSet<BindingId>,
     called_closures: FxHashSet<BindingId>,
 }
 
 impl MutableLocals {
-    pub fn of(value: &TypedExpr) -> Self {
+    pub(super) fn of(value: &TypedExpr) -> Self {
         let mut found = Self {
             bindings: FxHashSet::default(),
             mutating_closures: FxHashSet::default(),
@@ -30,15 +30,15 @@ impl MutableLocals {
         found
     }
 
-    pub fn extend(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
+    pub(super) fn extend(&mut self, bindings: impl IntoIterator<Item = BindingId>) {
         self.bindings.extend(bindings);
     }
 
-    pub fn contains(&self, binding: BindingId) -> bool {
+    pub(super) fn contains(&self, binding: BindingId) -> bool {
         self.bindings.contains(&binding)
     }
 
-    pub fn into_set(self) -> FxHashSet<BindingId> {
+    pub(super) fn into_set(self) -> FxHashSet<BindingId> {
         self.bindings
     }
 

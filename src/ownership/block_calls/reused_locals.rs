@@ -1,13 +1,14 @@
 use rustc_hash::FxHashMap;
 
-use super::expressions::TailLoop;
+use super::tail_loop::TailLoop;
 use crate::core::BindingId;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
-pub struct ReusedLocals {
+#[derive(Default)]
+pub(super) struct ReusedLocals {
     reuses: FxHashMap<BindingId, Reuse>,
 }
 
@@ -30,7 +31,7 @@ struct InlineCall<'a> {
 }
 
 impl ReusedLocals {
-    pub fn of(program: &TypedProgram, value: &TypedExpr) -> Self {
+    pub(super) fn of(program: &TypedProgram, value: &TypedExpr) -> Self {
         let mut search = ReuseSearch {
             program,
             reuses: FxHashMap::default(),
@@ -41,17 +42,14 @@ impl ReusedLocals {
         }
     }
 
-    pub fn empty() -> Self {
-        Self {
-            reuses: FxHashMap::default(),
-        }
-    }
-
-    pub fn local_of(&self, parameter: BindingId) -> Option<BindingId> {
+    pub(super) fn local_of(&self, parameter: BindingId) -> Option<BindingId> {
         self.reuses.get(&parameter).map(|reuse| reuse.local)
     }
 
-    pub fn changed_locals(&self, changes_in_place: impl Fn(BindingId) -> bool) -> Vec<BindingId> {
+    pub(super) fn changed_locals(
+        &self,
+        changes_in_place: impl Fn(BindingId) -> bool,
+    ) -> Vec<BindingId> {
         self.reuses
             .iter()
             .filter(|(parameter, reuse)| reuse.reassigned || changes_in_place(**parameter))

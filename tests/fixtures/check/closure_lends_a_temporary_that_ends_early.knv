@@ -55,6 +55,68 @@
   (println (g (len (g 1 "z")) (as-str (str "tt"))))
   (println n))
 
+(defn called-again-after-a-closure-borrows-it ()
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (f (as-str (str "tt"))))))
+
+(defn called-again-before-a-closure-borrows-it ()
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (println (f (f (as-str (str "tt")))))
+  (show f))
+
+(defn called-again-after-a-written-type-borrows-it ()
+  (local f (fn ((s (ref str))) s))
+  (local show
+    (fn ((g (fn ((ref str)) (ref str))))
+      (println (g "x"))))
+  (show f)
+  (println (f (f (as-str (str "tt"))))))
+
+(defn called-again-after-a-changing-closure-borrows-it ()
+  (local shown 0)
+  (local f (fn ((s (ref str))) s))
+  (local show
+    (fn (g)
+      (set! shown (+ shown 1))
+      (println (g "x"))))
+  (show f)
+  (println (f (f (as-str (str "tt")))))
+  (println shown))
+
+(defn called-again-by-a-printing-closure-that-is-borrowed ()
+  (local f
+    (fn ((s (ref str))) (println "seen") s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (f (as-str (str "tt"))))))
+
+(defn called-again-with-two-borrows-after-a-closure-borrows-it ()
+  (local g
+    (fn ((s (ref str)) (t (ref str)))
+      (if (empty? s) t s)))
+  (local show
+    (fn (h) (println (h "x" "y"))))
+  (show g)
+  (println (g (g (as-str (str "tt")) "a") "z")))
+
+(defn called-again-before-a-literal-reuses-its-name ()
+  (local f (fn ((s (ref str))) s))
+  (println (f (f (as-str (str "tt")))))
+  ((fn (f)
+     (local show (fn (g) (println (g "x"))))
+     (show f))
+   f))
+
+(defn passed-to-a-literal-that-tries ((turns (result int string)))
+  (local same (fn ((s (ref str))) s))
+  ((fn ((s (ref str)))
+     (local n (try turns))
+     (ok (+ n (len s))))
+   (same (as-str (str "tt")))))
+
 (defn passed-on-beside-a-changed-argument ()
   (local counts (vec 1))
   (local same (fn ((s (ref str))) s))
@@ -748,6 +810,14 @@
   (called-again-in-a-later-argument)
   (called-again-inside-another-call)
   (called-again-in-an-earlier-argument)
+  (called-again-after-a-closure-borrows-it)
+  (called-again-before-a-closure-borrows-it)
+  (called-again-after-a-written-type-borrows-it)
+  (called-again-after-a-changing-closure-borrows-it)
+  (called-again-by-a-printing-closure-that-is-borrowed)
+  (called-again-with-two-borrows-after-a-closure-borrows-it)
+  (called-again-before-a-literal-reuses-its-name)
+  (println (ok? (passed-to-a-literal-that-tries (ok 1))))
   (passed-on-beside-a-changed-argument)
   (given-by-a-block)
   (given-by-a-local-of-a-block)

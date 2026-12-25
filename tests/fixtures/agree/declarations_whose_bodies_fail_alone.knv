@@ -7,14 +7,17 @@
     (result int failure)))
 
 (defn size-if-wide (size wide)
-  (let (number (try (the (result int (parse-error int)) (parse size)))
-        flag (try (the (result bool (parse-error bool)) (parse wide))))
+  (let (number (try (the (result int (parse-error int))
+                         (parse size)))
+        flag (try (the (result bool (parse-error bool))
+                       (parse wide))))
     (ok (if flag number 0))))
 
 (defn count-down (items n)
   (if (= n 0) (len items) (step items n)))
 
-(defn step (items n) (count-down items (- n 1)))
+(defn step (items n)
+  (count-down items (- n 1)))
 
 (defn main ()
   (println (unwrap-ok (size-if-wide "4" "true")))

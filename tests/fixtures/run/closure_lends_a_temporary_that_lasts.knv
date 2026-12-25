@@ -15,6 +15,10 @@
     (set! (:turns self) (+ (:turns self) k))
     s))
 
+(def measured
+  (rust "{0}.len() as i64"
+    (fn ((ref str)) int)))
+
 (defn called-once ()
   (local n 0)
   (local f
@@ -109,12 +113,6 @@
       (none "none")))
   (println kept))
 
-(defn kept-from-a-called-literal ()
-  (local same (fn ((s (ref str))) s))
-  (local kept
-    ((fn (s) s) (same (as-str (str "tt")))))
-  (println kept))
-
 (defn kept-from-an-argument ((turns int))
   (local same (fn ((s (ref str))) s))
   (local kept
@@ -154,6 +152,29 @@
              (1 "one")
              (_ (same (as-str own))))))
 
+(defn kept-by-a-let ()
+  (local same (fn ((s (ref str))) s))
+  (println (let (z (same (as-str (str "tt"))))
+             (len z))))
+
+(defn read-from-an-iterator ()
+  (local same (fn ((s (ref str))) s))
+  (println (count (chars (same (as-str (str "tt"))))))
+  (println (len (collect (chars (same (as-str (str "tt"))))))))
+
+(defn given-to-each-turn ()
+  (local same (fn ((s (ref str))) s))
+  (for-each (chars (same (as-str (str "tt"))))
+    (fn (letter) (println letter))))
+
+(defn passed-to-a-template-without-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (measured (same (as-str (str "tt"))))))
+
+(defn stored-in-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (println (len (vec (same (as-str (str "tt"))) "b"))))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -167,8 +188,12 @@
   (kept-in-a-value 2)
   (matched-by-its-parts)
   (kept-from-a-matched-block)
-  (kept-from-a-called-literal)
   (kept-from-an-argument 2)
   (kept-from-the-end-of-a-block 2)
   (kept-from-an-argument-of-a-call 1)
-  (borrowed-from-a-local-outside-an-arm 2))
+  (borrowed-from-a-local-outside-an-arm 2)
+  (kept-by-a-let)
+  (read-from-an-iterator)
+  (given-to-each-turn)
+  (passed-to-a-template-without-a-block)
+  (stored-in-a-vec))

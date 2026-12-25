@@ -19,6 +19,7 @@ mod input_borrow;
 mod instantiated_reach;
 mod judgement;
 mod kept_parts;
+mod lasting_places;
 mod lending_arguments;
 mod lending_closure_use;
 mod lending_value;
@@ -111,9 +112,10 @@ impl ClosureFormChoice<'_> {
         let mut uses =
             ClosureUses::new(&aliases, &self.calls, &borrows.values).in_definition(definition);
         uses.extend(self.mixing_lifetimes(&aliases));
-        let temporaries = BlockTemporaries::new(self.program, &borrows, self.lending);
+        let lending_out_temporaries = BlockTemporaries::new(self.program, &borrows, self.lending)
+            .parameters_of_their_closures(&definition.value, &uses);
         let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses)
-            .refusing(temporaries.parameters_that_lend_one_out(&definition.value))
+            .refusing(lending_out_temporaries)
             .settled();
         if !refused.is_empty() {
             forms.refusing_definitions.insert(definition.binding);

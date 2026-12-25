@@ -91,7 +91,7 @@ A closure gets neither form in each of these cases:
 - a borrow of its parameter can leave the call, as when it pushes the parameter onto a captured vector
 - its body uses a closure that has neither form
 - the compiler cannot tell where its body puts a borrow
-- it takes a borrow of a temporary, and its result leaves a Rust block that ends the temporary, as the next section says
+- it takes a borrow of a temporary that may end before the last use of its result, as the next section says
 - a parameter's type is or holds an opaque type, as an `(iterator char)` parameter does
 - its result holds an opaque type inside another type, as `(option (iterator char))` does
 - its result is opaque and can hold a function-typed parameter or a borrow that the parameter returns
@@ -125,18 +125,36 @@ The body must also do none of these things:
 
 The lending parameters of a closure that gets neither form take the enclosing function's shared lifetime, or `'static` when the function has none: `(fn ((s (ref str))) (if (empty? s) (as-str fallback) s))` in `main` emits `|s: &'static str|`, and in a function with the shared lifetime emits `|s: &'a str|`.
 
-## When a block ends a temporary
+## When a temporary lasts long enough
 
-A temporary that a Rust block builds ends with that block, so a closure whose result carries a borrow of the temporary out of the block gets neither form.
+A closure that takes a borrow of a temporary gets one of these forms only where the compiler is certain that the temporary lives until the last use of the result.
 
-These calls emit such a block, because Rust needs an argument evaluated before the call borrows a value:
+A temporary lives until the end of the Rust statement that builds it, or as long as the `local` that keeps a borrow of it. The result of the closure can pass through these places on its way to its last use there:
+
+- an argument of a function, a closure or a trait method, when the call needs no block of its own
+- an argument of a template of one expression, as those of `len`, `println` and `vec` are
+- a field of a new struct, a payload of a variant, or a field that is read
+- the value that a `match` with a refutable pattern takes apart, so `(match (some (f (as-str (str "tt")))) ((some s) s) (none ""))` runs
+- the value of a `local`, so `(let (z (f (as-str (str "tt")))) (len z))` runs, unless the value is an iterator, as in `(local letters (chars (f (as-str (str "tt")))))`
+- a `do`, a `let`, a branch of an `if` or an arm of a `match` whose value a `local` keeps, so `(local kept (do (f (as-str (str "tt")))))` runs
+
+At every other place the closure gets neither form, and the call gets `L0512`. These are the common ones:
+
+- the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
+- an argument or the result of a called closure literal, and a first value or a next value of a `loop`
+- an argument of a template that places it in a block or a closure, calls a macro other than the standard formatting macros and `vec!`, or writes its arguments twice or out of order, as `hash-map`, `sorted-map` and a template of the program can
+- a value that `assoc` or `set!` stores
+- the value of a `do`, a `let`, a branch or an arm that no `local` keeps, as in `(println (do (f (as-str (str "tt")))))`
+- the result of a function or a closure
+
+A call needs a block of its own when Rust needs an argument evaluated before the call borrows a value:
 
 - a call of a closure or a function parameter that changes a value, when one of its arguments names the callee, as `(f (f (as-str (str "tt"))))` does when `f` changes a capture
 - a call that changes one argument and names it in another, as `(grow! counts (f (as-str (str "tt"))) (len counts))` does
 
-A `do`, a `let`, a branch of an `if`, an arm of a `match` and a called closure literal are such blocks too, unless a `local` keeps their value or a function returns it. A value that the code drops counts as one that no `local` keeps: `(println (do (f (as-str (str "tt")))))` gets `L0512`, and `(local kept (do (f (as-str (str "tt")))))` runs.
+A closure gets neither form too when its argument is a borrow that such a place has already ended, as in `(f (do (println "in") (as-str (str "tt"))))`.
 
-The value that a `match` takes apart lives as long as the statement around the `match`, so `(match (some (f (as-str (str "tt")))) ((some s) s) (none ""))` runs. An owned value that a pattern binds ends with its arm, so `(println (match (some (str "tt")) ((some s) (f (as-str s))) (none "")))` gets `L0512`.
+An owned value that a pattern binds ends with its arm, so `(println (match (some (str "tt")) ((some s) (f (as-str s))) (none "")))` gets `L0512`.
 
 A borrow of a `local` outside the block outlives it, so `(f (f (as-str own)))` runs.
 

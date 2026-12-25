@@ -69,6 +69,7 @@ mod template_lexer;
 mod template_operation;
 mod template_parser;
 mod template_paths;
+mod template_temporaries;
 mod template_tokens;
 mod text_origin;
 mod text_view;

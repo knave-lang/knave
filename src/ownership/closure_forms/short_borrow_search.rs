@@ -108,15 +108,27 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     fn value(&mut self, value: &'e TypedExpr, sought: SoughtBorrow) -> bool {
         match &value.kind {
+            _ if self.question.is_answered_by(value) => true,
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.local(*local, sought),
             TypedExprKind::Fn(function) => {
                 (function.body.tail()).is_some_and(|tail| self.value(tail, sought))
+            }
+            _ if self.question.ending_block().is_some()
+                && self.borrows.layers.are_hidden_in(&value.ty) =>
+            {
+                self.hidden(value)
             }
             _ => (sought.within(&value.ty, self.borrows.layers)).is_some_and(|sought| {
                 let site = BorrowSite::Value(value);
                 self.verdict(SearchedBorrow { site, sought })
             }),
         }
+    }
+
+    fn hidden(&mut self, value: &'e TypedExpr) -> bool {
+        let tied = TiedCall::in_value(value, self.borrows.aliases, self.tied);
+        tied.is_some_and(|call| self.tied_call(call).is_short)
+            || (value.children().into_iter()).any(|child| self.is_result(child))
     }
 
     fn held(&mut self, value: &'e TypedExpr, sought: SoughtBorrow) -> Judgement {
@@ -162,10 +174,8 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         if let Some(call) = TiedCall::of(call, self.borrows.aliases, self.tied) {
             return self.tied_call(call);
         }
-        match &call.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(closure))
-                if self.question.ending_block().is_none() =>
-            {
+        match (&call.callee.kind, self.question.ending_block()) {
+            (TypedExprKind::Leaf(TypedLeaf::Local(closure)), None) => {
                 self.local(*closure, sought).into()
             }
             _ => {
@@ -197,12 +207,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         let mut found: Vec<FoundBorrow> = (held.each())
             .filter_map(|borrowing| self.borrowing(borrowing, call, sought))
             .collect();
-        if held.may_hold_a_long_one() {
-            found.push(FoundBorrow {
-                passage: Passage::Possible,
-                judgement: Judgement::from(false),
-            });
-        }
+        found.extend(held.long_one());
         self.question.among(found, sought)
     }
 
@@ -212,21 +217,16 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         call: PassedCall<'e>,
         sought: SoughtBorrow,
     ) -> Option<FoundBorrow> {
-        let BorrowingArgument {
-            position,
-            depth,
-            passage,
-        } = borrowing;
-        let argument = PassedArgument::in_call(call, position)
-            .filter(|argument| argument.may_hold_a_borrow(depth, self.borrows.layers))?;
-        let sought = sought.passed_at(depth, passage);
-        let judgement = self.argument(argument, sought);
-        Some(FoundBorrow { passage, judgement })
+        let argument = PassedArgument::lending(borrowing, call, self.borrows.layers)?;
+        let sought = sought.passed_at(borrowing.depth, borrowing.passage);
+        Some(FoundBorrow {
+            passage: borrowing.passage,
+            judgement: self.argument(argument, sought),
+        })
     }
 
     fn local(&mut self, local: BindingId, sought: SoughtBorrow) -> bool {
-        let block = self.question.ending_block();
-        if block.is_some_and(|block| !block.binds_in_its_body(local)) {
+        if (self.question.ending_block()).is_some_and(|block| !block.binds_in_its_body(local)) {
             return false;
         }
         let borrows = self.borrows;
@@ -295,6 +295,6 @@ impl<'e> VerdictSearch<'e> for ShortBorrowSearch<'_, 'e> {
     }
 
     fn presumes_short(&self, repeated: SoughtBorrow) -> bool {
-        self.question.presumes_short(repeated)
+        matches!(self.question, BorrowQuestion::IsShort) && repeated.is_in_a_part()
     }
 }

@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::passed_argument::PassedArgument;
 use crate::core::BindingId;
 use crate::ownership::aliases::LetAliases;
-use crate::types::{PassedCall, TypedExprKind, TypedLambda};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda};
 
 pub(super) struct TiedCall<'e> {
     pub closure: &'e TypedLambda,
@@ -11,6 +11,14 @@ pub(super) struct TiedCall<'e> {
 }
 
 impl<'e> TiedCall<'e> {
+    pub(super) fn in_value(
+        value: &'e TypedExpr,
+        aliases: &LetAliases<'e>,
+        tied: &FxHashSet<BindingId>,
+    ) -> Option<Self> {
+        PassedCall::of(value).and_then(|call| Self::of(call, aliases, tied))
+    }
+
     pub(super) fn of(
         call: PassedCall<'e>,
         aliases: &LetAliases<'e>,

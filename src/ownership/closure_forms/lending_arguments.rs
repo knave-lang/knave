@@ -1,4 +1,7 @@
 use super::borrowing_argument::BorrowingArgument;
+use super::found_borrow::FoundBorrow;
+use super::judgement::Judgement;
+use super::passage::Passage;
 use super::sought_borrow::SoughtBorrow;
 
 pub(super) struct LendingArguments {
@@ -58,8 +61,11 @@ impl LendingArguments {
         self.arguments.iter().copied()
     }
 
-    pub(super) fn may_hold_a_long_one(&self) -> bool {
-        self.may_hold_a_long_one
+    pub(super) fn long_one(&self) -> Option<FoundBorrow> {
+        self.may_hold_a_long_one.then(|| FoundBorrow {
+            passage: Passage::Possible,
+            judgement: Judgement::from(false),
+        })
     }
 }
 

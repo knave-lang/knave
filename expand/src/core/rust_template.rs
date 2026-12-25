@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::template_temporaries::TemplateTemporaries;
 use super::{ClausePassing, TextOrigin, TypeExpr, TypeExprKind};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -31,6 +32,10 @@ impl RustTemplate {
         };
         (parameters.get(position))
             .is_some_and(|parameter| matches!(parameter.kind(), TypeExprKind::Function(..)))
+    }
+
+    pub fn keeps_temporaries(&self) -> bool {
+        self.texts().all(|text| TemplateTemporaries::last_in(text))
     }
 
     pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {

@@ -6,7 +6,7 @@ use super::judgement::Judgement;
 use super::shortness_decision::ShortnessDecision;
 use super::sought_borrow::SoughtBorrow;
 use crate::core::BindingId;
-use crate::types::TypedLambda;
+use crate::types::{TypedExpr, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub(super) enum BorrowQuestion<'e> {
@@ -15,6 +15,7 @@ pub(super) enum BorrowQuestion<'e> {
     MayBeAShortResultOf(&'e TypedLambda),
     MayBeATemporaryOf(EndingBlock<'e>),
     MayBeATemporaryThrough(&'e TypedLambda, EndingBlock<'e>),
+    MayComeOutOf(EndingBlock<'e>),
 }
 
 impl<'q> BorrowQuestion<'q> {
@@ -44,6 +45,15 @@ impl<'q> BorrowQuestion<'q> {
         }
     }
 
+    pub(super) fn is_answered_by(self, value: &TypedExpr) -> bool {
+        match self {
+            Self::MayComeOutOf(block) => {
+                (block.result()).is_some_and(|result| ptr::eq(result, value))
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn of_what_is_lent_to(self, called: &TypedLambda) -> Option<Self> {
         match self {
             Self::MayBeAShortResultOf(closure) if ptr::eq(closure, called) => {
@@ -68,9 +78,5 @@ impl<'q> BorrowQuestion<'q> {
                 lends_only_short: false,
             },
         }
-    }
-
-    pub(super) fn presumes_short(self, repeated: SoughtBorrow) -> bool {
-        matches!(self, Self::IsShort) && repeated.is_in_a_part()
     }
 }

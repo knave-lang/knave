@@ -1,5 +1,6 @@
 use super::borrow_depth::BorrowDepth;
 use super::borrow_layers::BorrowLayers;
+use super::borrowing_argument::BorrowingArgument;
 use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedBinder, TypedExpr};
 
 #[derive(Clone, Copy)]
@@ -15,6 +16,15 @@ impl<'e> PassedArgument<'e> {
             argument: call.arguments.get(position)?,
             parameter: parameters.get(position),
         })
+    }
+
+    pub(super) fn lending(
+        borrowing: BorrowingArgument,
+        call: PassedCall<'e>,
+        layers: BorrowLayers,
+    ) -> Option<Self> {
+        Self::in_call(call, borrowing.position)
+            .filter(|argument| argument.may_hold_a_borrow(borrowing.depth, layers))
     }
 
     pub(super) fn bound_to(parameter: &'e TypedBinder, argument: &'e TypedArgument) -> Self {

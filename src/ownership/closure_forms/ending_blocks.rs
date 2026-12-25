@@ -1,20 +1,16 @@
-use rustc_hash::FxHashSet;
-
 use super::borrow_depth::BorrowDepth;
 use super::call_borrows::CallBorrows;
 use super::ending_block::EndingBlock;
+use super::lasting_places::LastingPlaces;
 use super::value_position::ValuePosition;
-use crate::core::BindingId;
-use crate::ownership::block_calls::{ConflictingArguments, MutableLocals};
 use crate::types::{
     PassedCall, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
 };
 
 pub(super) struct EndingBlocks<'e> {
-    program: &'e TypedProgram,
     calls: &'e CallBorrows<'e>,
-    mutable_locals: FxHashSet<BindingId>,
+    places: LastingPlaces<'e>,
     found: Vec<EndingBlock<'e>>,
 }
 
@@ -24,34 +20,24 @@ impl<'e> EndingBlocks<'e> {
         calls: &'e CallBorrows<'e>,
         value: &'e TypedExpr,
     ) -> Vec<EndingBlock<'e>> {
-        let mut mutable_locals = MutableLocals::of(value);
-        let mutable_functions = &program.ownership.mutable_function_bindings;
-        mutable_locals.extend(mutable_functions.iter().copied());
         let mut blocks = Self {
-            program,
             calls,
-            mutable_locals: mutable_locals.into_set(),
+            places: LastingPlaces::in_value(program, calls, value),
             found: Vec::new(),
         };
         blocks.value(value, ValuePosition::Operand);
         blocks.found
     }
 
-    fn kept_value(&mut self, value: &'e TypedExpr) {
-        let position = if self.program.type_holds_borrow(&value.ty) {
-            ValuePosition::Kept
-        } else {
-            ValuePosition::Operand
-        };
-        self.value(value, position);
-    }
-
     fn value(&mut self, value: &'e TypedExpr, position: ValuePosition) {
-        if self.ends_its_temporaries(value, position) {
+        if self.places.end_with(value, position) {
             self.found.push(EndingBlock::Value(value));
         }
+        let ending = self.places.ending_before(value);
+        self.found
+            .extend(ending.into_iter().map(EndingBlock::Value));
         match &value.kind {
-            TypedExprKind::Fn(function) => self.block(&function.body, ValuePosition::Kept),
+            TypedExprKind::Fn(function) => self.function(function),
             TypedExprKind::Control(control) => self.control(control, position),
             _ => match PassedCall::of(value) {
                 Some(call) => self.call(call, position),
@@ -60,36 +46,28 @@ impl<'e> EndingBlocks<'e> {
         }
     }
 
-    fn ends_its_temporaries(&self, value: &TypedExpr, position: ValuePosition) -> bool {
-        let is_operand = position == ValuePosition::Operand;
-        match PassedCall::of(value) {
-            Some(call) if TypedLambda::inlinable_literal(call.callee).is_some() => is_operand,
-            Some(call) => self.names_its_arguments_first(call),
-            None => is_operand && Self::is_a_block_or_branch(value),
-        }
-    }
-
-    fn is_a_block_or_branch(value: &TypedExpr) -> bool {
-        matches!(
-            value.kind,
-            TypedExprKind::Control(TypedControl::Block(_) | TypedControl::If(..))
-        )
-    }
-
-    fn names_its_arguments_first(&self, call: PassedCall) -> bool {
-        !self.program.template_borrows.is_template(call.callee)
-            && (ConflictingArguments::of(call).last(&self.mutable_locals)).is_some()
+    fn function(&mut self, function: &'e TypedLambda) {
+        self.found
+            .extend(function.body.tail().map(EndingBlock::Value));
+        self.block(&function.body, ValuePosition::Operand);
     }
 
     fn block(&mut self, block: &'e TypedBlock, position: ValuePosition) {
         let last = block.items.len().saturating_sub(1);
         for (index, item) in block.items.iter().enumerate() {
             match item {
-                TypedBodyItem::Let(_, value) => self.kept_value(value),
+                TypedBodyItem::Let(_, value) => self.local(value),
                 TypedBodyItem::Expr(value) if index == last => self.value(value, position),
                 TypedBodyItem::Expr(value) => self.value(value, ValuePosition::Operand),
             }
         }
+    }
+
+    fn local(&mut self, value: &'e TypedExpr) {
+        if self.places.end_before_the_next_statement(value) {
+            self.found.push(EndingBlock::Value(value));
+        }
+        self.kept_value(value);
     }
 
     fn control(&mut self, control: &'e TypedControl, position: ValuePosition) {
@@ -113,10 +91,7 @@ impl<'e> EndingBlocks<'e> {
     }
 
     fn call(&mut self, call: PassedCall<'e>, position: ValuePosition) {
-        match &call.callee.kind {
-            TypedExprKind::Fn(function) => self.block(&function.body, position),
-            _ => self.value(call.callee, ValuePosition::Operand),
-        }
+        self.value(call.callee, ValuePosition::Operand);
         let lent: Vec<usize> = (self
             .calls
             .held_by_result(call, BorrowDepth::OUTERMOST)
@@ -143,5 +118,14 @@ impl<'e> EndingBlocks<'e> {
             ValuePosition::Kept => self.kept_value(part),
             ValuePosition::Operand => self.value(part, ValuePosition::Operand),
         }
+    }
+
+    fn kept_value(&mut self, value: &'e TypedExpr) {
+        let position = if self.places.end_before_the_next_statement(value) {
+            ValuePosition::Operand
+        } else {
+            ValuePosition::Kept
+        };
+        self.value(value, position);
     }
 }

@@ -1,6 +1,6 @@
 use super::borrow_depth::BorrowDepth;
 use crate::core::BindingId;
-use crate::types::{Type, TypedProgram, Unborrowed};
+use crate::types::{OpaqueTypes, Type, TypedProgram, Unborrowed};
 
 #[derive(Clone, Copy)]
 pub(super) struct BorrowLayers<'p> {
@@ -14,6 +14,10 @@ impl<'p> BorrowLayers<'p> {
 
     pub(super) fn hold_a_borrow(&self, ty: &Type, depth: BorrowDepth) -> bool {
         self.borrows_from(ty, depth) > 0
+    }
+
+    pub(super) fn are_hidden_in(&self, ty: &Type) -> bool {
+        OpaqueTypes::new(self.program.declarations.types().rust_types()).appear_in(ty)
     }
 
     pub(super) fn hold_one_borrow(&self, ty: &Type, depth: BorrowDepth) -> bool {

@@ -10,6 +10,18 @@
   (push! counts k)
   s)
 
+(def measured-in-a-block
+  (rust "{{ let a = {0}; a.len() as i64 }}"
+    (fn ((ref str)) int)))
+
+(def measured-in-a-closure
+  (rust "(|| {0}.len() as i64)()"
+    (fn ((ref str)) int)))
+
+(def measured-twice
+  (rust "({0}.len() + {0}.len()) as i64"
+    (fn ((ref str)) int)))
+
 (defn called-again-in-the-same-argument ()
   (local n 0)
   (local f
@@ -245,6 +257,153 @@
                     (same (as-str own))))
                 kept))))
 
+(defn matched-by-a-pair ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (pair (same (as-str (str "tt"))) 1)
+             ((pair a _) (len a)))))
+
+(defn matched-by-a-name ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (same (as-str (str "tt")))
+             (z (len z)))))
+
+(defn matched-by-a-struct ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (->car (same (as-str (str "tt"))) 1)
+             ((car make _) (len make)))))
+
+(defn matched-as-a-statement ()
+  (local same (fn ((s (ref str))) s))
+  (match (same (as-str (str "tt")))
+    (z (println z))))
+
+(defn matched-for-a-kept-value ()
+  (local same (fn ((s (ref str))) s))
+  (local size
+    (match (same (as-str (str "tt")))
+      (z (len z))))
+  (println size))
+
+(defn kept-from-a-sure-match ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (pair (same (as-str (str "tt"))) 1)
+      ((pair a _) a)))
+  (println kept))
+
+(defn passed-to-a-called-literal ()
+  (local same (fn ((s (ref str))) s))
+  (println ((fn (z) (len z))
+            (same (as-str (str "tt"))))))
+
+(defn passed-to-a-called-literal-for-a-kept-value ()
+  (local same (fn ((s (ref str))) s))
+  (local size
+    ((fn (z) (len z))
+     (same (as-str (str "tt")))))
+  (println size))
+
+(defn passed-to-a-literal-called-as-a-statement ()
+  (local same (fn ((s (ref str))) s))
+  ((fn (z) (println z))
+   (same (as-str (str "tt")))))
+
+(defn kept-from-a-called-literal ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    ((fn (s) s) (same (as-str (str "tt")))))
+  (println kept))
+
+(defn given-to-start-a-loop ()
+  (local same (fn ((s (ref str))) s))
+  (println (loop (a (same (as-str (str "tt")))
+                  i 0)
+             (if (< i 2) (recur a (+ i 1)) (len a)))))
+
+(defn given-to-the-next-turn-of-a-loop ()
+  (local same (fn ((s (ref str))) s))
+  (println (loop (a "one"
+                  i 0)
+             (if (< i 2)
+               (recur (same (as-str (str "tt")))
+                      (+ i 1))
+               (len a)))))
+
+(defn stored-in-a-hash-map ()
+  (local same (fn ((s (ref str))) s))
+  (println (len (hash-map (same (as-str (str "tt"))) 1))))
+
+(defn stored-in-a-sorted-map ()
+  (local same (fn ((s (ref str))) s))
+  (println (len (sorted-map (same (as-str (str "tt")))
+                            1))))
+
+(defn stored-by-assoc ()
+  (local same (fn ((s (ref str))) s))
+  (println (:year (assoc (->car "a" 1)
+                         :make (same (as-str (str "tt")))))))
+
+(defn stored-by-assoc-in-a-map ()
+  (local same (fn ((s (ref str))) s))
+  (println (len (assoc (hash-map "a" 1)
+                       (same (as-str (str "tt")))
+                       2))))
+
+(defn passed-to-a-template-with-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (measured-in-a-block (same (as-str (str "tt"))))))
+
+(defn passed-to-a-template-with-a-closure ()
+  (local same (fn ((s (ref str))) s))
+  (println (measured-in-a-closure (same (as-str (str "tt"))))))
+
+(defn passed-to-a-template-that-repeats-it ()
+  (local same (fn ((s (ref str))) s))
+  (println (measured-twice (same (as-str (str "tt"))))))
+
+(defn kept-by-an-iterator ()
+  (local same (fn ((s (ref str))) s))
+  (local letters
+    (chars (same (as-str (str "tt")))))
+  (println (count letters)))
+
+(defn kept-by-an-iterator-inside-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (count (let (letters (chars (same (as-str (str "tt")))))
+                    letters))))
+
+(defn matched-by-the-name-of-an-iterator ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (chars (same (as-str (str "tt"))))
+             (letters (count letters)))))
+
+(defn dropped-before-the-call ()
+  (local same (fn ((s (ref str))) s))
+  (println (same (do (println "in") (as-str (str "tt"))))))
+
+(defn dropped-before-the-call-by-an-arm ()
+  (local same (fn ((s (ref str))) s))
+  (println (same (match (str "tt") (own (as-str own))))))
+
+(defn kept-by-the-iterator-of-a-closure ()
+  (local letters-of
+    (fn ((s (ref str))) (chars s)))
+  (local letters
+    (letters-of (as-str (str "tt"))))
+  (println (count letters)))
+
+(defn returned-in-a-struct ((year (ref int)))
+  (local same (fn ((s (ref str))) s))
+  (->car (same (as-str (str "tt")))
+         (deref year)))
+
+(defn returned-by-a-closure-in-a-struct ()
+  (local same (fn ((s (ref str))) s))
+  (local build
+    (fn ()
+      (->car (same (as-str (str "tt"))) 1)))
+  (println (:year (build))))
+
 (defn main ()
   (called-again-in-the-same-argument)
   (called-again-in-a-later-argument)
@@ -275,4 +434,31 @@
   (borrowed-from-a-value-that-an-arm-takes)
   (given-by-the-other-closure)
   (returned-by-a-closure)
-  (kept-by-a-local-inside-an-arm 2))
+  (kept-by-a-local-inside-an-arm 2)
+  (matched-by-a-pair)
+  (matched-by-a-name)
+  (matched-by-a-struct)
+  (matched-as-a-statement)
+  (matched-for-a-kept-value)
+  (kept-from-a-sure-match)
+  (passed-to-a-called-literal)
+  (passed-to-a-called-literal-for-a-kept-value)
+  (passed-to-a-literal-called-as-a-statement)
+  (kept-from-a-called-literal)
+  (given-to-start-a-loop)
+  (given-to-the-next-turn-of-a-loop)
+  (stored-in-a-hash-map)
+  (stored-in-a-sorted-map)
+  (stored-by-assoc)
+  (stored-by-assoc-in-a-map)
+  (passed-to-a-template-with-a-block)
+  (passed-to-a-template-with-a-closure)
+  (passed-to-a-template-that-repeats-it)
+  (kept-by-an-iterator)
+  (kept-by-an-iterator-inside-a-block)
+  (matched-by-the-name-of-an-iterator)
+  (dropped-before-the-call)
+  (dropped-before-the-call-by-an-arm)
+  (kept-by-the-iterator-of-a-closure)
+  (println (:year (returned-in-a-struct 1)))
+  (returned-by-a-closure-in-a-struct))

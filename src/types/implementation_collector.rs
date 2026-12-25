@@ -90,7 +90,8 @@ mod tests {
     use crate::types::lowered_impl::LoweredImpl;
     use crate::types::written_type_fixture::WrittenTypeFixture;
 
-    const SOURCE: &str = "(trait container (type item) (size (fn ((ref self)) usize)))\n\
+    const SOURCE: &str = "(use kernel trait)\n\
+                          (trait container (type item) (size (fn ((ref self)) usize)))\n\
                           (trait producer (type output) (produce (fn ((ref self)) usize)))\n";
 
     struct CollectorFixture {

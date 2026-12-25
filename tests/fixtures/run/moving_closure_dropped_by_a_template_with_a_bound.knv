@@ -1,0 +1,10 @@
+(use kernel rust-trait)
+
+(rust-trait callable "Send" (fn () int))
+
+(defn main ()
+  (local items (vec 1 2 3))
+  ((rust "drop({0})"
+     (where ((a callable)) (fn (a) unit)))
+   (fn () (let (gone items) (len gone))))
+  (println "dropped"))

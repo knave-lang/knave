@@ -44,10 +44,9 @@ impl VariableReference {
         if let Some(problem) = context.uncallable_method_problem(self.binding, name, self.span) {
             return Err(problem);
         }
-        Ok(self.typed(
-            TypedLeaf::Global(self.binding),
-            context.global_type(self.binding),
-        ))
+        let referenced = context.referenced_global(self.binding, self.span);
+        let ty = context.global_type(referenced);
+        Ok(self.typed(TypedLeaf::Global(referenced), ty))
     }
 
     fn typed(&self, leaf: TypedLeaf, ty: Type) -> TypedExpr {
@@ -195,6 +194,10 @@ mod tests {
             _span: Span,
         ) -> Option<Diagnostic> {
             self.selfless.then(Self::selfless_problem)
+        }
+
+        fn referenced_global(&mut self, binding: BindingId, _span: Span) -> BindingId {
+            binding
         }
 
         fn global_type(&mut self, _binding: BindingId) -> Type {

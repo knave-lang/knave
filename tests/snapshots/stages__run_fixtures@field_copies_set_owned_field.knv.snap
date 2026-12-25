@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_set_owned_field.knv
+---
+z
+9
+2
+1

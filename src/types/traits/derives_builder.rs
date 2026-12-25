@@ -104,7 +104,8 @@ mod tests {
     use crate::types::traits::derive_candidate::DeriveCandidate;
     use crate::types::traits::derive_source::DeriveSource;
 
-    const SOURCE: &str = "(struct point)\n(enum mood calm angry)\n(defn main () (do))";
+    const SOURCE: &str =
+        "(use kernel enum struct)\n(struct point)\n(enum mood calm angry)\n(defn main () (do))";
     const WRITTEN_AT: usize = 3;
 
     struct DerivesFixture {

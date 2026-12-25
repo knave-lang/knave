@@ -1,0 +1,7 @@
+(defn twice (step)
+  (println (step))
+  (println (step)))
+
+(defn main ()
+  (local n (str "n"))
+  (twice (unwrap (some (fn () n)))))

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_tried_out_of_an_option_is_called.knv
+---
+2
+3
+true
+2
+end
+true

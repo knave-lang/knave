@@ -28,7 +28,8 @@ impl<'p> HelperKinds<'p> {
 
     fn infer(&self) -> FxHashMap<BindingId, ClosureKind> {
         let mut modules = self.program.modules.clone();
-        ClosureKinds::new(KindSources::of(self.program, &modules)).run(&mut modules);
+        ClosureKinds::new(KindSources::of(self.program, &modules))
+            .run(&mut modules, &self.program.ownership.field_copies);
         Self::of_bound_closures(&modules)
     }
 

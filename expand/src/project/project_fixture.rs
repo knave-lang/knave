@@ -2,20 +2,32 @@ use super::level_words::LevelWords;
 use super::section_names::SectionNames;
 use super::{LintLevel, Project, ProjectReader, ProjectVocabulary};
 use crate::diagnostic::Diagnostics;
-use crate::reader::Reader;
-use crate::source::{SourceMap, Span};
+use crate::reader::{Form, Reader};
+use crate::source::{SourceId, SourceMap, Span};
 
 pub struct ProjectFixture;
 
 impl ProjectFixture {
+    const LINT_DEFAULTS: &str = "(needless-type allow 15) (unreachable-arm deny 9)";
+
     pub fn read(text: &str) -> Result<Project, Diagnostics> {
         let mut sources = SourceMap::default();
         let source = sources.add("project", text);
-        let forms = Reader::new(sources.file(source))
-            .read()
-            .expect("the project reads");
+        let forms = Self::forms(&sources, source);
         let file = Span::new(source, 0..text.len());
         ProjectReader::new(&Self::vocabulary()).read(&forms, file)
+    }
+
+    fn forms(sources: &SourceMap, source: SourceId) -> Vec<Form> {
+        Reader::new(sources.file(source))
+            .read()
+            .expect("the text reads")
+    }
+
+    fn lint_defaults() -> Vec<Form> {
+        let mut sources = SourceMap::default();
+        let source = sources.add("lint", Self::LINT_DEFAULTS);
+        Self::forms(&sources, source)
     }
 
     fn vocabulary() -> ProjectVocabulary {
@@ -34,5 +46,7 @@ impl ProjectFixture {
                 .collect(),
         );
         ProjectVocabulary::new("defproject".to_string(), sections, levels)
+            .with_lint_defaults(&Self::lint_defaults())
+            .expect("the lint defaults read")
     }
 }

@@ -1,0 +1,15 @@
+(defstruct user
+  :name str)
+
+(defstruct badge
+  :name (fn () int))
+
+(defn one () 1)
+
+(defn twice (x)
+  (println (:name x))
+  (println (:name x)))
+
+(defn main ()
+  (twice (->user "a"))
+  (twice (->badge one)))

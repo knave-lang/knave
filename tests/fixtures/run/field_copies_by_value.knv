@@ -1,0 +1,14 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn f (b)
+  (local c b)
+  (local d b)
+  (str (:age c) (:age d)))
+
+(defn main ()
+  (println (f (->cat 1)))
+  (println (f (->drone 3))))

@@ -1,3 +1,4 @@
+use super::binder_origins::BinderOrigins;
 use super::bound_names::BoundNames;
 use super::definition_reach::DefinitionReach;
 use super::linted_module::LintedModule;
@@ -57,7 +58,8 @@ impl<'p> Linter<'p> {
 
     #[inline(never)]
     pub fn lint(&self, rules: &mut RuleProgram) -> Result<Diagnostics, RuleFailure> {
-        let mut read_back = rules.read_back(&self.program.bindings);
+        let mut read_back =
+            rules.read_back(&self.program.bindings, BinderOrigins::of(self.program));
         let modules: Vec<LintedModule<'_>> = self
             .linted
             .iter()
@@ -183,6 +185,7 @@ mod tests {
     use super::Linter;
     use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
     use crate::interpret::StepBudget;
+    use crate::lint::binder_origins::BinderOrigins;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::linted_modules::LintedModules;
     use crate::lint::rule_host::RuleHost;
@@ -201,7 +204,9 @@ mod tests {
             let source = ExpandedSource::expand("(defn helper () 1)\n(defn main () (println 1))");
             let program = source.program();
             let mut rules = RuleProgram::of_built_prelude();
-            let names = rules.read_back(&program.bindings).into_names();
+            let names = rules
+                .read_back(&program.bindings, BinderOrigins::of(program))
+                .into_names();
             let linter = Linter::new(program, source.sources()).with_step_limit(step_limit);
             let mut host = RuleHost::new(&rules, linter.facts(&names));
             let helper = program
@@ -377,7 +382,7 @@ mod tests {
         let places: Vec<String> = warnings
             .in_source_order()
             .into_iter()
-            .map(|warning| source.sources().location(warning.primary().span()))
+            .map(|warning| source.sources().locations().named(warning.primary().span()))
             .collect();
         assert_eq!(places, ["fixture:1:1"]);
     }

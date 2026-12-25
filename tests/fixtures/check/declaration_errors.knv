@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (def where-in-rust
   (rust "x" (fn ((where (t) t)) i64)))
 

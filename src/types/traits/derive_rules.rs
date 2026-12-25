@@ -138,6 +138,7 @@ mod tests {
     use crate::types::traits::derived_trait::DerivedTrait;
 
     const SOURCE: &str = "
+        (use kernel enum struct)
         (struct point)
         (struct depot)
         (struct ticket (id u32) (owner string))

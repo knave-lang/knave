@@ -138,7 +138,7 @@ mod tests {
     fn a_literal_kept_open_becomes_a_literal_generic() {
         let mut fixture = GeneralizationFixture::new();
         let literal = fixture.literal_var();
-        let rules = GeneralizationFixture::rules(&[literal], LiteralParameters::KeepOpen);
+        let rules = GeneralizationFixture::rules(&[literal], LiteralParameters::KeepPinnableOpen);
         fixture
             .generalization()
             .generalize(vec![literal], 0, &rules);

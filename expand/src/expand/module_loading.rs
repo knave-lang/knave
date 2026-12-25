@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::Expander;
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
 use super::imported_members::{ImportedMembers, MemberTables};
@@ -13,6 +12,7 @@ use super::problems::{ExpandProblems, MissingExportRemedy};
 use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
+use super::{Expander, UninstalledPrelude};
 use crate::core::{
     BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
     Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
@@ -24,7 +24,7 @@ use crate::modules::ReservedModulePaths;
 use crate::modules::{LocatedModule, ModuleScopes, ModuleSource, ModuleSources};
 use crate::reader::{Form, Reader, Symbol};
 use crate::scope::{Phase, ScopeKind, ScopeSet};
-use crate::source::{SourceId, Span};
+use crate::source::{SourceId, SourceKind, Span};
 use crate::stack::DeepRecursion;
 
 impl Expander<'_> {
@@ -50,12 +50,6 @@ impl Expander<'_> {
     ) -> Result<ModuleId, Diagnostic> {
         if let Some(id) = self.modules.find(path) {
             return self.loaded(id, path, span);
-        }
-        if let Some(prelude) = self
-            .saved_prelude
-            .take_if(|_| path.as_str() == ReservedModulePaths::PRELUDE)
-        {
-            return Ok(prelude.install(self));
         }
         if ReservedModulePaths::is_reserved(path) {
             return Err(ExpandProblems::reserved_module(path, span));
@@ -113,6 +107,7 @@ impl Expander<'_> {
         sources: &[SourceId],
     ) -> ModuleId {
         let id = self.register_source_module(path.clone());
+        UninstalledPrelude::install_into(self);
         let forms = self.read_sources(sources);
         let first = *sources.first().expect("a source module has a source");
         self.import_base(id, &path, Span::new(first, 0..0));
@@ -265,16 +260,13 @@ impl Expander<'_> {
         let Some(shadow) = self.module_sources.hidden_source_module(owner, written) else {
             return;
         };
-        if !self.written_by_user(span) || self.reported_hidden_modules.contains(&shadow.hidden) {
+        let in_generated_source = self.sources.file(span.source()).kind() == SourceKind::Generated;
+        if in_generated_source || self.reported_hidden_modules.contains(&shadow.hidden) {
             return;
         }
         let warning = ExpandProblems::test_module_hides_source_module(&shadow, span);
         self.problems.report_warning(warning);
         self.reported_hidden_modules.push(shadow.hidden);
-    }
-
-    fn written_by_user(&self, span: Span) -> bool {
-        !self.sources.file(span.source()).is_generated()
     }
 
     fn importing_from_prelude(&self) -> bool {
@@ -462,10 +454,22 @@ impl Expander<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::ModulePath;
+    use crate::core::{CorePrinter, ModulePath};
     use crate::expand::Expander;
     use crate::expand::expanded_module::ExpandedModule;
     use crate::source::SourceMap;
+
+    #[test]
+    fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
+        let (path, text) = ("prelude", "(def answer 42)");
+        let [built, loaded] = [
+            ExpandedModule::of_entry(path, text),
+            ExpandedModule::of_entry_on_saved_prelude(path, text),
+        ]
+        .map(|program| CorePrinter::new(&program.bindings).module(program.entry_module()));
+        assert_eq!(built, "(def answer 42)\n");
+        assert_eq!(loaded, built);
+    }
 
     #[test]
     fn a_module_records_the_source_it_was_loaded_from() {

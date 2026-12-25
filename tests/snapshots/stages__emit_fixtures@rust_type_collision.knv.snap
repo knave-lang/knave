@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/emit/rust_type_collision.knv
 ---
 error[L0602]: `wrapped` and `wrapper` both become `Wrapper` in Rust
- --> emit/rust_type_collision.knv:7:9
+ --> emit/rust_type_collision.knv:9:9
   |
-1 | (deftype (wrapped item) (rust "Wrapper<{0}>"))
+3 | (deftype (wrapped item) (rust "Wrapper<{0}>"))
   |           ------- this also becomes `Wrapper`
 ...
-7 | (struct wrapper (value i64))
+9 | (struct wrapper (value i64))
   |         ^^^^^^^ this becomes `Wrapper`
   |
   = help: rename one of them

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_calls_itself_through_a_local_closure.knv
+---
+1
+3

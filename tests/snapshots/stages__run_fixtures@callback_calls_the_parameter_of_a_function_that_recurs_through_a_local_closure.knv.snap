@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/callback_calls_the_parameter_of_a_function_that_recurs_through_a_local_closure.knv
+---
+2

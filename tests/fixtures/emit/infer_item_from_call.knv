@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftrait container
   (type item)
   (put (fn ((mut self) item) unit)))

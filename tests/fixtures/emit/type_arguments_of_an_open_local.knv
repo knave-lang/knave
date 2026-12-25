@@ -1,3 +1,5 @@
+(use kernel new)
+
 (type port
   (where ((a number)) (fn () a)))
 

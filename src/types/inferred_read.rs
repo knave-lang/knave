@@ -1,6 +1,6 @@
 use crate::source::Span;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InferredRead {
     read: Span,
     stage: ReadStage,

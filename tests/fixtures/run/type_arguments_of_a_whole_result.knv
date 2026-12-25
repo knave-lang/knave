@@ -1,3 +1,5 @@
+(use kernel new)
+
 (deftrait fresh (made (fn () self)))
 
 (impl fresh float (made () 2.5))

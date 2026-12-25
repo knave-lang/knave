@@ -19,7 +19,7 @@ impl AcceptedPrograms {
         }
     }
 
-    pub fn note(&self, finding: &impl GrowthFinding) -> String {
+    pub fn note(&self, finding: &dyn GrowthFinding) -> String {
         let trailer = self.policy.trailer();
         match self.accepts(finding) {
             true => format!("{}, and `{trailer}` names the program", finding.describe()),
@@ -44,7 +44,7 @@ impl AcceptedPrograms {
         self.policy.verdict(&unaccepted_missing, &unaccepted_rises)
     }
 
-    fn accepts(&self, finding: &impl GrowthFinding) -> bool {
+    fn accepts(&self, finding: &dyn GrowthFinding) -> bool {
         self.programs.contains(finding.program())
     }
 

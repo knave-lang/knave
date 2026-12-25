@@ -1,0 +1,78 @@
+(defstruct film
+  :size int
+  :note string
+  :tag str)
+
+(defstruct book
+  :size u8
+  :note string
+  :tag str)
+
+(defstruct summary
+  :tag str
+  :length int)
+
+(def without-prefix
+  (rust "{0}.trim_start_matches({1})"
+    (where ('text)
+      (fn ((ref 'text str) (ref str))
+        (ref 'text str)))))
+
+(type push-length!
+  (fn ((mut (vec int)) (ref string)) unit))
+
+(defn push-length! (lengths text)
+  (push! lengths (len text)))
+
+(defn short-tag (x)
+  (println (:size x))
+  (without-prefix (:tag x)
+                  (as-str (:note x))))
+
+(defn measured-tag (x)
+  (println (:size x))
+  (local lengths (vec 0))
+  (push-length! lengths (:note x))
+  (println (len lengths))
+  (:tag x))
+
+(defn renamed-tag (x)
+  (println (:size x))
+  (local same x)
+  (:tag same))
+
+(defn summary-of (x)
+  (println (:size x))
+  (local noted
+    (->summary (as-str (:note x)) 3))
+  (->summary (:tag x) (:length noted)))
+
+(defn a-film ()
+  (->film 1 (str "k") "kind"))
+
+(defn film-short-tag ()
+  (local f (a-film))
+  (short-tag f))
+
+(defn film-measured-tag ()
+  (local f (a-film))
+  (measured-tag f))
+
+(defn film-renamed-tag ()
+  (local f (a-film))
+  (renamed-tag f))
+
+(defn film-summary ()
+  (local f (a-film))
+  (summary-of f))
+
+(defn main ()
+  (local b (->book 2 (str "j") "join"))
+  (println (film-short-tag))
+  (println (film-measured-tag))
+  (println (film-renamed-tag))
+  (println (short-tag b))
+  (println (measured-tag b))
+  (println (:tag (film-summary)))
+  (println (:length (summary-of b)))
+  (println (renamed-tag b)))

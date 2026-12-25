@@ -1,0 +1,15 @@
+(type run-first
+  (fn (int (fn-once () int)) int))
+
+(defn run-first (count action)
+  (if (= count 0)
+    (action)
+    (run-second (- count 1) action)))
+
+(defn run-second (count action)
+  (if (= count 0)
+    (+ (action) (action))
+    (run-first (- count 1) action)))
+
+(defn main ()
+  (println (run-first 1 (fn () 1))))

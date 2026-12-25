@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unwrapped_closure_that_matches_an_option_is_called_twice.knv
+---
+4

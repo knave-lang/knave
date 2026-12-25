@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_an_applied_function.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_an_applied_function.knv:18:15
+  --> check/impl_grows_its_type_through_an_applied_function.knv:20:15
    |
-13 |     (shown (->tag (clone value) (- depth 1)))))
+15 |     (shown (->tag (clone value) (- depth 1)))))
    |     ----------------------------------------- this leads back to that call
 ...
-18 |     (apply-to again
+20 |     (apply-to again
    |               ^^^^^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

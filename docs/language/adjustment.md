@@ -48,9 +48,9 @@ The function's callers never decide it.
 
 A `str` of literal parts only, such as `(str "a")`, passed to a parameter that takes `&str` this way passes the literal itself, so `(same-name b (str "a"))` emits `same_name(&b, "a")` with no `to_string`.
 
-A function passed to a `defn` parameter written with a function type, a `->` constructor included, whose parameter takes `&str` this way, is wrapped in a closure, as [Function values](arguments.md#function-values) says, so `(->checker plum?)` and `(kept plum?)` pass `|argument: &String| is_plum(argument)`.
+A function passed to a `defn` parameter written with a function type, a positional `->` constructor call included, whose parameter takes `&str` this way, is wrapped in a closure, as [Function values](arguments.md#function-values) says, so `(->checker plum?)` and `(kept plum?)` pass `|argument: &String| is_plum(argument)`.
 
-A function passed to a `rust` form, such as `(map (iter names) plum?)`, or to a `defn` parameter whose type is a type variable, or named directly as the value of a local or of a `new` field, as `(new checker (:test plum?))`, keeps its parameter `&String`.
+A function passed to a `rust` form, such as `(map (iter names) plum?)`, or to a `defn` parameter whose type is a type variable, or named directly as the value of a local or of a labeled constructor field, as `(->checker :test plum?)`, keeps its parameter `&String`.
 
 Where such a parameter shares a type variable of a call with lent text, the lent argument takes the view that a `text-view` row states for its type, and the variable takes `str`, because Rust fixes a type parameter from every argument and coerces none of them.
 

@@ -1,0 +1,11 @@
+(deftype delay (rust "std::time::Duration"))
+
+(def pause
+  (rust "std::time::Duration::from_secs(3)" (fn () delay)))
+
+(defn main ()
+  (local wait (pause))
+  (local name (str "Civic"))
+  (match (some (fn () (pair wait name)))
+    ((some g) (println (second (g))) (println (second (g))))
+    (none (println 0))))

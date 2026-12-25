@@ -1,0 +1,59 @@
+(defstruct card
+  :body string)
+
+(defstruct film
+  :size int
+  :inner card)
+
+(defstruct book
+  :size u8
+  :inner card)
+
+(defstruct letter
+  :size int
+  :note (option string))
+
+(defstruct parcel
+  :size u8
+  :note (option string))
+
+(defn through-local (x)
+  (println (:size x))
+  (local i (:inner x))
+  (:body i))
+
+(defn through-str (x)
+  (println (:size x))
+  (local i (:inner x))
+  (as-str (:body i)))
+
+(defn through-some (x)
+  (println (:size x))
+  (local i (:inner x))
+  (some (:body i)))
+
+(defn through-let (x)
+  (println (:size x))
+  (let (i (:inner x)
+        b (:body i))
+    b))
+
+(defn through-match (x)
+  (println (:size x))
+  (match (:note x)
+    ((some n) (as-str n))
+    (none "none")))
+
+(defn main ()
+  (let (f (->film 1 (->card (str "w")))
+        b (->book 2 (->card (str "v"))))
+    (println (through-local f))
+    (println (through-local b))
+    (println (through-str f))
+    (println (through-str b))
+    (prn (through-some f))
+    (prn (through-some b))
+    (println (through-let f))
+    (println (through-let b)))
+  (println (through-match (->letter 3 (some (str "a")))))
+  (println (through-match (->parcel 4 none))))

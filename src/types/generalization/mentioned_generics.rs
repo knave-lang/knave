@@ -1,15 +1,19 @@
 use crate::types::ty::{GenericId, GenericParam, Type};
 
 #[derive(Default)]
-pub(in crate::types) struct MentionedGenerics {
+pub struct MentionedGenerics {
     ids: Vec<GenericId>,
 }
 
 impl MentionedGenerics {
-    pub(in crate::types) fn of(value: &Type) -> Self {
+    pub fn of(value: &Type) -> Self {
         let mut mentioned = Self::default();
         mentioned.collect(value);
         mentioned
+    }
+
+    pub fn exist(&self) -> bool {
+        !self.ids.is_empty()
     }
 
     pub(in crate::types) fn collect(&mut self, value: &Type) {
@@ -81,6 +85,17 @@ mod tests {
         );
         let ids = MentionedGenerics::of(&function).into_ids();
         assert_eq!(ids, vec![GenericId::new(1), GenericId::new(0)]);
+    }
+
+    #[test]
+    fn a_generic_under_a_reference_is_mentioned() {
+        let borrowed = Type::shared(Generics::generic(0));
+        assert!(MentionedGenerics::of(&borrowed).exist());
+    }
+
+    #[test]
+    fn a_concrete_type_mentions_no_generic() {
+        assert!(!MentionedGenerics::of(&Type::str_ref()).exist());
     }
 
     #[test]

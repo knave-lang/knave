@@ -1,3 +1,5 @@
+(use kernel new)
+
 (type none-of
   (where (a) (fn () (option a))))
 

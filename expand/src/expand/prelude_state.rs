@@ -17,6 +17,23 @@ use crate::reader::Form;
 use crate::scope::{NameTables, SavedNames};
 use crate::source::{SourceId, SourceMap, Span};
 
+#[derive(Default)]
+pub struct UninstalledPrelude {
+    state: Option<PreludeState>,
+}
+
+impl UninstalledPrelude {
+    pub(super) fn new(state: PreludeState) -> Self {
+        Self { state: Some(state) }
+    }
+
+    pub(super) fn install_into(expander: &mut Expander<'_>) {
+        if let Some(state) = expander.uninstalled_prelude.state.take() {
+            state.install(expander);
+        }
+    }
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(deserialize = "'de: 'static"))]
 pub struct PreludeState {
@@ -131,7 +148,7 @@ impl PreludeState {
         tables.notes.of(module, key).map(Vec::as_slice)
     }
 
-    pub(super) fn install(self, expander: &mut Expander<'_>) -> ModuleId {
+    fn install(self, expander: &mut Expander<'_>) {
         let PreludeDefinitions::Loaded(tables) = self.definitions else {
             panic!("a built prelude state installs only after a save and a load")
         };
@@ -146,7 +163,6 @@ impl PreludeState {
         expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
         expander.tables.restore_lowered_globals();
-        self.prelude
     }
 }
 
@@ -224,299 +240,19 @@ impl Expander<'_> {
 }
 
 #[cfg(test)]
+mod prelude_pages;
+
+#[cfg(test)]
+mod user_program;
+
+#[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use rustc_hash::FxHashMap;
-
+    use super::user_program::UserProgram;
     use super::*;
-    use crate::core::{
-        BindingArena, BindingKind, CoreModule, ExprKind, Item, ItemKind, KernelConstants,
-        KernelForm, KernelType, Leaf, Literal, Namespace,
-    };
+    use crate::core::{BindingKind, CoreModule};
     use crate::language::Language;
-    use crate::modules::{
-        EmbeddedModules, ExportTable, ModuleRecord, ModuleRegistry, PublicPrelude,
-    };
+    use crate::modules::EmbeddedModules;
     use crate::scope::ImportedCounts;
-
-    struct UserProgram {
-        name: &'static str,
-        text: &'static str,
-    }
-
-    impl UserProgram {
-        const GARBLED_STATE: &[u8] = &[1, 2, 3];
-        const MACROS_AND_NAMES: Self = Self {
-            name: "user",
-            text: "\
-(defmacro define-caller (name function argument)
-  (template (def (unquote name) (fn () ((unquote function) (unquote argument))))))
-(def map (fn (x) (+ x 1)))
-(define-caller call-it map 3)
-(defn main () (println \"{}\" (call-it)))",
-        };
-        const EMPTY: Self = Self {
-            name: "user",
-            text: "",
-        };
-        const NAMED_PRELUDE: Self = Self {
-            name: "prelude",
-            text: "(def answer 42)",
-        };
-
-        fn built_entry(&self) -> String {
-            let (mut sources, entry) = self.sources();
-            self.entry_module(Expander::new(&mut sources, Self::module_sources()), entry)
-        }
-
-        fn loaded_entry(&self) -> String {
-            let mut sources = SourceMap::default();
-            let (expander, entry) = Self::expander_over_entry(&mut sources, self.name, self.text);
-            self.entry_module(expander, entry)
-        }
-
-        fn sources(&self) -> (SourceMap, SourceId) {
-            let mut sources = SourceMap::default();
-            let entry = sources.add(self.name, self.text);
-            (sources, entry)
-        }
-
-        fn entry_module(&self, expander: Expander<'_>, entry: SourceId) -> String {
-            let program = expander
-                .expand(ModulePath::new(self.name), entry)
-                .unwrap_or_else(|_| panic!("the user program expands"));
-            format!("{:?}", program.entry_module())
-        }
-
-        fn decodes_no_prelude_note(&self) -> bool {
-            let mut sources = SourceMap::default();
-            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
-            expander.tables.module_notes.decoded_no_saved_note()
-        }
-
-        fn installed_paths(&self) -> Vec<(ModulePath, Option<ModulePath>)> {
-            let mut sources = SourceMap::default();
-            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
-            let registry = &expander.modules;
-            registry
-                .records()
-                .map(|record| {
-                    let found = registry.find(record.path());
-                    let found_path = found.map(|id| registry.get(id).path().clone());
-                    (record.path().clone(), found_path)
-                })
-                .collect()
-        }
-
-        fn imported_prelude(&self) -> ImportedCounts {
-            let mut sources = SourceMap::default();
-            let expander = Self::expander_with_loaded_entry(&mut sources, self.name, self.text);
-            expander.tables.table.imported_prelude_counts()
-        }
-
-        fn expander_with_loaded_entry<'s>(
-            sources: &'s mut SourceMap,
-            name: &'static str,
-            text: &str,
-        ) -> Expander<'s> {
-            let (mut expander, entry) = Self::expander_over_entry(sources, name, text);
-            expander.load_source_module(ModulePath::new(name), &[entry]);
-            expander
-        }
-
-        fn expander_over_entry<'s>(
-            sources: &'s mut SourceMap,
-            name: &'static str,
-            text: &str,
-        ) -> (Expander<'s>, SourceId) {
-            let entry = sources.add(name, text);
-            let expander =
-                Expander::with_prelude(sources, Self::module_sources(), Self::loaded_state());
-            (expander, entry)
-        }
-
-        fn loaded_state() -> PreludeState {
-            PreludeState::load(PreludeState::build().save().leak())
-                .expect("the saved prelude loads")
-        }
-
-        fn module_sources() -> ModuleSources {
-            ModuleSources::new(PathBuf::new(), PathBuf::new())
-        }
-    }
-
-    struct PreludePages {
-        lookups: FxHashMap<String, String>,
-    }
-
-    impl PreludePages {
-        const ENTRY: &str = "kernel-pages";
-        const ALTERNATIVE: &str = " or ";
-        const OPTIONAL_PART_END: &str = ")?";
-        const OPTIONAL_PART_START: &str = " (";
-        const UNDOCUMENTED_TERM: &str = "undocumented-term";
-        const UNDOCUMENTED_BODY_NAME: &str = "undocumented-body";
-
-        fn of_saved_prelude(names: &[&str]) -> Self {
-            Self::of_entry(Self::lookups(names))
-        }
-
-        fn of_module_exports(module: &str, names: &[&str]) -> Self {
-            let import = format!("(use {module} {})\n", names.join(" "));
-            Self::of_entry(import + &Self::lookups(names))
-        }
-
-        fn of_entry(text: String) -> Self {
-            let mut sources = SourceMap::default();
-            let (expander, entry) =
-                UserProgram::expander_over_entry(&mut sources, Self::ENTRY, &text);
-            let program = expander
-                .expand(ModulePath::new(Self::ENTRY), entry)
-                .unwrap_or_else(|_| panic!("the kernel lookups expand"));
-            let lookups = program
-                .entry_module()
-                .items
-                .iter()
-                .filter_map(|item| Self::string_definition(&program.bindings, item))
-                .collect();
-            Self { lookups }
-        }
-
-        fn names_the_prelude_documents_by_type() -> Vec<(&'static str, &'static str)> {
-            let state = UserProgram::loaded_state();
-            let prelude = Self::module(&state, ReservedModulePaths::PRELUDE);
-            KernelType::all()
-                .flat_map(|kernel_type| {
-                    kernel_type
-                        .names()
-                        .map(move |name| (name, kernel_type.shape()))
-                })
-                .filter(|(name, _)| prelude.exported(name, Namespace::Value).is_none())
-                .chain(KernelConstants::BOOLEANS.map(|(name, _)| (name, name)))
-                .collect()
-        }
-
-        fn module<'a>(state: &'a PreludeState, path: &str) -> &'a ModuleRecord {
-            let path = ModulePath::new(path);
-            Self::records(state)
-                .find(|record| *record.path() == path)
-                .expect("the saved state holds the module")
-        }
-
-        fn records(state: &PreludeState) -> impl Iterator<Item = &ModuleRecord> {
-            let PreludeDefinitions::Loaded(tables) = &state.definitions else {
-                panic!("only a loaded prelude state holds its records")
-            };
-            tables.modules.records()
-        }
-
-        fn exported_names(module: &str) -> Vec<String> {
-            let modules = Self::modules_after_use_of(module);
-            let exports = Self::exports_of(&modules, module).entries();
-            let names: BTreeSet<String> = exports.map(|(name, _, _)| name.to_string()).collect();
-            names.into_iter().collect()
-        }
-
-        fn modules_after_use_of(module: &str) -> ModuleRegistry {
-            let mut sources = SourceMap::default();
-            let text = format!("(use {module})");
-            UserProgram::expander_with_loaded_entry(&mut sources, Self::ENTRY, &text).modules
-        }
-
-        fn exports_of<'a>(modules: &'a ModuleRegistry, module: &str) -> &'a ExportTable {
-            let loaded = modules
-                .find(&ModulePath::new(module))
-                .expect("the entry loads the module");
-            modules.get(loaded).exports()
-        }
-
-        fn lookups(names: &[&str]) -> String {
-            let term_lookups: String = names
-                .iter()
-                .enumerate()
-                .map(|(index, name)| {
-                    format!(
-                        "(def {} (doc-header {name}))\n(def {} (doc-body {name}))\n",
-                        Self::header_name(index),
-                        Self::body_name(index),
-                    )
-                })
-                .collect();
-            format!("{}{term_lookups}", Self::undocumented_lookup())
-        }
-
-        fn undocumented_lookup() -> String {
-            let term = Self::UNDOCUMENTED_TERM;
-            let name = Self::UNDOCUMENTED_BODY_NAME;
-            format!("(def {term} 0)\n(def {name} (doc-body {term}))\n")
-        }
-
-        fn header_name(index: usize) -> String {
-            format!("header-{index}")
-        }
-
-        fn body_name(index: usize) -> String {
-            format!("body-{index}")
-        }
-
-        fn string_definition(bindings: &BindingArena, item: &Item) -> Option<(String, String)> {
-            let ItemKind::Def(binding, value) = &item.kind else {
-                return None;
-            };
-            let ExprKind::Leaf(Leaf::Literal(Literal::String(text))) = value.kind() else {
-                return None;
-            };
-            Some((bindings.get(*binding).name().to_string(), text.to_string()))
-        }
-
-        fn header(&self, index: usize) -> Option<&str> {
-            self.lookups
-                .get(&Self::header_name(index))
-                .map(String::as_str)
-        }
-
-        fn documents(&self, index: usize) -> bool {
-            let undocumented_body = &self.lookups[Self::UNDOCUMENTED_BODY_NAME];
-            self.lookups
-                .get(&Self::body_name(index))
-                .is_some_and(|body| body != undocumented_body)
-        }
-
-        fn header_of_shape(shape: &str) -> String {
-            let first_alternative = shape
-                .split(Self::ALTERNATIVE)
-                .next()
-                .expect("a shape has a first alternative");
-            Self::without_optional_parts(first_alternative)
-        }
-
-        fn without_optional_parts(shape: &str) -> String {
-            let mut header = shape.to_string();
-            while let Some(end) = header.find(Self::OPTIONAL_PART_END) {
-                let start = header[..end]
-                    .rfind(Self::OPTIONAL_PART_START)
-                    .expect("an optional part opens after a space");
-                header.replace_range(start..end + Self::OPTIONAL_PART_END.len(), "");
-            }
-            header
-        }
-    }
-
-    #[test]
-    fn each_kernel_form_page_shows_its_shape_as_header() {
-        let names: Vec<&str> = KernelForm::all().map(KernelForm::name).collect();
-        let pages = PreludePages::of_saved_prelude(&names);
-        for (index, form) in KernelForm::all().enumerate() {
-            let header = PreludePages::header_of_shape(form.shape());
-            assert_eq!(
-                pages.header(index),
-                Some(header.as_str()),
-                "{}",
-                form.name()
-            );
-        }
-    }
 
     #[test]
     fn an_empty_program_imports_the_saved_prelude_and_decodes_none_of_its_names() {
@@ -533,7 +269,7 @@ mod tests {
         let bytes: &'static [u8] = PreludeState::build().save().leak();
         let state = PreludeState::load(bytes).expect("the saved prelude loads");
         let saved = bytes.as_ptr_range();
-        for record in PreludePages::records(&state) {
+        for record in UserProgram::records(&state) {
             let path = record.path().as_str();
             assert!(saved.contains(&path.as_ptr()), "{path} is a copy");
         }
@@ -584,37 +320,8 @@ mod tests {
     }
 
     #[test]
-    fn each_kernel_type_and_constant_has_a_page_headed_by_its_shape() {
-        let entries = PreludePages::names_the_prelude_documents_by_type();
-        let names: Vec<&str> = entries.iter().map(|(name, _)| *name).collect();
-        let pages = PreludePages::of_saved_prelude(&names);
-        for (index, (name, shape)) in entries.iter().enumerate() {
-            assert_eq!(pages.header(index), Some(*shape), "{name}");
-            assert!(pages.documents(index), "{name} has no docstring");
-        }
-    }
-
-    #[test]
-    fn each_export_of_a_public_module_has_a_docstring() {
-        for module in PublicPrelude::paths() {
-            let names = PreludePages::exported_names(&module);
-            let lookups: Vec<&str> = names.iter().map(String::as_str).collect();
-            let pages = PreludePages::of_module_exports(&module, &lookups);
-            for (index, name) in names.iter().enumerate() {
-                assert!(pages.documents(index), "{module} {name} has no docstring");
-            }
-        }
-    }
-
-    #[test]
     fn user_ids_continue_after_a_loaded_prelude() {
         let program = UserProgram::MACROS_AND_NAMES;
-        assert_eq!(program.loaded_entry(), program.built_entry());
-    }
-
-    #[test]
-    fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
-        let program = UserProgram::NAMED_PRELUDE;
         assert_eq!(program.loaded_entry(), program.built_entry());
     }
 
@@ -743,7 +450,7 @@ mod tests {
         let program = UserProgram::MACROS_AND_NAMES;
         let mut sources = SourceMap::default();
         sources.add("earlier", "");
-        let entry = sources.add(program.name, program.text);
+        let entry = program.add_to(&mut sources);
         let expander = Expander::with_prelude(
             &mut sources,
             UserProgram::module_sources(),

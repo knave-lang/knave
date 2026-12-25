@@ -1,3 +1,5 @@
+(use kernel new)
+
 (deftrait fresh (made (fn () self)))
 
 (defstruct (cell a)

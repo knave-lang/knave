@@ -36,6 +36,10 @@
                     (vec (as-str (announced s))))
                   (vec "short")))))
 
+(defn in-a-block-of-one-form (s)
+  (println "before"
+           (len (do (as-str (announced s))))))
+
 (defn main ()
   (println (join (the (vec (ref str))
                       (beside-a-local "a"))
@@ -47,4 +51,5 @@
   (after-a-statement "c")
   (from-a-block-local "d")
   (in-a-branch "e")
-  (in-a-branch "ee"))
+  (in-a-branch "ee")
+  (in-a-block-of-one-form "f"))

@@ -78,6 +78,15 @@ mod tests {
             (defn branch (flag)
               (local t (if flag (do (println 1) (vec (as-str (announced \"g\")))) (vec \"h\")))
               (len t))
+            (def longer
+              (rust \"if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}\"
+                (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str)))))
+            (defn owned-tail ()
+              (local n (doubled (do (println 1) (len (longer (as-str (announced \"i\")) \"j\")))))
+              n)
+            (defn matched (flag)
+              (local n (len (match flag (true (vec (as-str (announced \"k\")))) (false (vec \"l\")))))
+              n)
             (defn main ())";
 
         fn new() -> Self {
@@ -108,7 +117,7 @@ mod tests {
     #[test]
     fn a_block_that_is_no_operand_or_holds_no_borrow_keeps_none() {
         let fixture = OperandFixture::new();
-        for function in ["owned-value", "branch"] {
+        for function in ["owned-value", "owned-tail", "matched", "branch"] {
             assert_eq!(fixture.kept_before_the_statement(function), 0, "{function}");
         }
     }

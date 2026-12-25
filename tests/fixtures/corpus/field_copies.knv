@@ -1,0 +1,66 @@
+(defstruct truck
+  :name str
+  :load int
+  :speed float)
+
+(defstruct drone
+  :name str
+  :load u8
+  :speed f32)
+
+(defstruct ship
+  :name string
+  :load i64
+  :speed float)
+
+(defstruct bike
+  :name str
+  :load u16
+  :speed f32)
+
+(defstruct cart
+  :name (ref str)
+  :load int
+  :speed float)
+
+(defn name-of (v) (:name v))
+
+(defn load-text (v)
+  (str "load " (:load v)))
+
+(defn speed-text (v)
+  (str "speed " (:speed v)))
+
+(defn label (v)
+  (str (name-of v)
+       ": "
+       (load-text v)
+       ", "
+       (speed-text v)))
+
+(defn banner (v)
+  (str "[" (label v) "]"))
+
+(defn heavier (v limit)
+  (str (:name v)
+       (if (> (len (load-text v)) limit)
+         " heavy" " light")))
+
+(defn summary (vs)
+  (collect (map (iter vs) banner)))
+
+(defn main ()
+  (local cart-name "cart")
+  (local trucks
+    (vec (->truck "t1" 40 80.0) (->truck "t2" 12 95.5)))
+  (local drones
+    (vec (->drone "d1" 2 30.0) (->drone "d2" 5 42.5)))
+  (println (banner (->truck "t3" 7 60.0)))
+  (println (banner (->drone "d3" 1 25.0)))
+  (println (banner (->ship (str "s1") 9000 22.0)))
+  (println (banner (->bike "b1" 3 18.5)))
+  (println (banner (->cart cart-name 1 4.0)))
+  (println (heavier (->truck "t4" 400 50.0) 8))
+  (println (heavier (->bike "b2" 2 15.0) 8))
+  (println (len (the (vec string) (summary trucks))))
+  (println (len (the (vec string) (summary drones)))))

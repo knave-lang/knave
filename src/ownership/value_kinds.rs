@@ -19,6 +19,13 @@ impl ValueKind {
         }
     }
 
+    pub fn held_as(self, mode: ParamMode) -> Self {
+        match (self, mode) {
+            (ValueKind::SmallCopy, ParamMode::Ref) => ValueKind::LargeCopy,
+            _ => self,
+        }
+    }
+
     pub fn starting_mode(self, rebuilt: bool) -> ParamMode {
         match self {
             ValueKind::SmallCopy | ValueKind::LargeCopy => ParamMode::Copy,
@@ -68,6 +75,12 @@ mod tests {
     #[test]
     fn a_small_copy_value_needs_no_borrow_to_be_read() {
         assert_eq!(ValueKind::SmallCopy.need(ParamMode::Ref), ParamMode::Copy);
+    }
+
+    #[test]
+    fn a_borrowed_small_copy_value_is_owned_when_a_call_needs_it() {
+        let borrowed = ValueKind::SmallCopy.held_as(ParamMode::Ref);
+        assert_eq!(borrowed.need(ParamMode::Own), ParamMode::Own);
     }
 
     #[test]

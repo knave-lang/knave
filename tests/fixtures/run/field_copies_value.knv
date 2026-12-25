@@ -1,0 +1,19 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn next-age (x) (+ (:age x) 1))
+
+(defn show-age (x)
+  (str "age " (:age x)))
+
+(defn main ()
+  (println (next-age (->cat 3)))
+  (println (next-age (->dog 5)))
+  (println (show-age (->cat 3)))
+  (println (show-age (->drone 6))))

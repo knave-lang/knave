@@ -1,0 +1,15 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn labeled (x label)
+  (str (:name x) " " label))
+
+(defn main ()
+  (println (labeled (->user "ana" 1) 5))
+  (println (labeled (->user "bob" 1) true))
+  (println (labeled (->product 4 1) "text")))

@@ -17,6 +17,7 @@ mod open_functions;
 mod parameter_joins;
 mod region_record;
 mod region_rules;
+mod remembered_stores;
 mod result_borrows;
 mod result_held_parameters;
 mod sharable_lenders;

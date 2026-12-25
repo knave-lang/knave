@@ -1,0 +1,16 @@
+(defstruct film
+  :title string
+  :tags (vec string))
+
+(defstruct book
+  :title int
+  :tags (vec int))
+
+(defn first-tag (x other)
+  (unwrap-or (first (:tags x)) other))
+
+(defn main ()
+  (let (film (->film (str "a") (vec (str "t")))
+        book (->book 1 (vec 2)))
+    (println (first-tag film (ref (str "z")))
+             (first-tag book 3))))

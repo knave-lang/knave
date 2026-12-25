@@ -1,0 +1,17 @@
+(defstruct (boxed a)
+  :size int
+  :name a)
+
+(defstruct (crate a)
+  :size u8
+  :name a)
+
+(defn name-of (x)
+  (println (:size x))
+  (:name x))
+
+(defn main ()
+  (println (name-of (->boxed 1 "ana")))
+  (println (name-of (->crate 2 "rex")))
+  (println (name-of (->boxed 3 7)))
+  (println (name-of (->crate 4 (str "zoe")))))

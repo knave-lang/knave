@@ -1,0 +1,24 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defstruct shelf
+  :size int)
+
+(defn describe (x shelf suffix)
+  (str (:title x) (:size shelf) suffix))
+
+(type describe-film
+  (fn ((ref film) (ref shelf) (ref string))
+    string))
+
+(defn describe-film (film shelf suffix)
+  (describe film shelf suffix))
+
+(defn main ()
+  (local shelf (->shelf 3))
+  (local suffix (str "!" "?"))
+  (println (describe-film (->film (str "Alien")) shelf suffix))
+  (println (describe (->book 7) shelf suffix)))

@@ -10,6 +10,7 @@ use super::definition_stores::DefinitionStores;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
+use super::remembered_stores::RememberedStores;
 use super::store_sites::StoreSites;
 use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
@@ -22,7 +23,7 @@ pub(super) struct ResultBorrows<'a> {
     definitions: &'a DefinitionTable<'a>,
     parameters_by_callee: RefCell<FxHashMap<BindingId, CalleeParameters>>,
     open_callees: RefCell<OpenCallees>,
-    stores_by_definition: RefCell<FxHashMap<BindingId, Rc<DefinitionStores>>>,
+    remembered_stores: RememberedStores,
     no_stores: Rc<DefinitionStores>,
     value_parameters: ValueParameters<'a>,
 }
@@ -34,7 +35,7 @@ impl<'a> ResultBorrows<'a> {
             definitions,
             parameters_by_callee: RefCell::new(FxHashMap::default()),
             open_callees: RefCell::new(OpenCallees::default()),
-            stores_by_definition: RefCell::new(FxHashMap::default()),
+            remembered_stores: RememberedStores::default(),
             no_stores: Rc::default(),
             value_parameters: ValueParameters::new(program, definitions),
         }
@@ -53,26 +54,19 @@ impl<'a> ResultBorrows<'a> {
     }
 
     fn definition_stores(&self, definition: BindingId) -> Rc<DefinitionStores> {
-        if let Some(stores) = self.stores_by_definition.borrow().get(&definition) {
-            return Rc::clone(stores);
+        if let Some(stores) = self.remembered_stores.of(definition) {
+            return stores;
         }
         let stores = match self.callee_lambda(definition) {
             Some(lambda) if self.may_receive_store(lambda) => {
-                self.receiving_stores(definition, lambda)
+                self.remembered_stores.settle(definition, || {
+                    DefinitionStores::new(self.stored_at_sites(lambda), lambda)
+                })
             }
             _ => Rc::clone(&self.no_stores),
         };
-        self.remember_stores(definition, &stores);
+        self.remembered_stores.remember(definition, &stores);
         stores
-    }
-
-    fn receiving_stores(
-        &self,
-        definition: BindingId,
-        lambda: &TypedLambda,
-    ) -> Rc<DefinitionStores> {
-        self.remember_stores(definition, &self.no_stores);
-        Rc::new(DefinitionStores::new(self.stored_at_sites(lambda), lambda))
     }
 
     fn stored_at_sites(&self, lambda: &TypedLambda) -> StoredFlows {
@@ -81,12 +75,6 @@ impl<'a> ResultBorrows<'a> {
             return StoredFlows::default();
         }
         ParameterJoins::of_stores(self, lambda, &sites)
-    }
-
-    fn remember_stores(&self, definition: BindingId, stores: &Rc<DefinitionStores>) {
-        self.stores_by_definition
-            .borrow_mut()
-            .insert(definition, Rc::clone(stores));
     }
 
     fn may_receive_store(&self, lambda: &TypedLambda) -> bool {

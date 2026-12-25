@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_passed_function_mismatch.knv
+---
+error[L0507]: mismatched function type
+  --> check/field_copies_passed_function_mismatch.knv:14:23
+   |
+14 |   (map (vec (:tag x)) show-it))
+   |                       ^^^^^^^ expected `(fn ((ref (ref str))) (vec str))`, found `(fn (str) (vec str))`
+   |
+   = note: no adjustment makes parameter 1 match
+   = help: change the parameter's ownership in a `type` signature, or pass a function that matches
+   = note: run `knave doc L0507` for an explanation

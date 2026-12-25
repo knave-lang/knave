@@ -1,0 +1,30 @@
+(defstruct user
+  :name str
+  :step int)
+
+(defstruct pilot
+  :name int
+  :step int)
+
+(defn name-after (x count)
+  (if (> count (:step x))
+    (:name x)
+    (name-after x (+ count 1))))
+
+(defn copied (x)
+  (println (:name x))
+  (deref x))
+
+(defn pick ()
+  (local u (->user "ana" 3))
+  (name-after u 0))
+
+(defn pick-copied ()
+  (local u (->user "bo" 3))
+  (copied u))
+
+(defn main ()
+  (println (pick))
+  (println (:name (pick-copied)))
+  (println (name-after (->pilot 4 3) 0))
+  (println (:name (copied (->pilot 5 3)))))

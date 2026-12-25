@@ -66,8 +66,11 @@ impl CertainTies<'_> {
     fn whole_ties(&self, call: PassedCall<'_>, ties: TemplateTies) -> TemplateTies {
         match self.ties.signature(call.callee) {
             Some((signature, declared)) => {
-                self.ties_by_lifetime(&signature, declared, ties)
-                    | VariableTies::of(&self.borrows, declared, &call.callee.ty)
+                let by_lifetime = self.ties_by_lifetime(&signature, declared, ties);
+                match VariableTies::of(&self.borrows, declared, &call.callee.ty) {
+                    Some(by_variable) => by_lifetime | by_variable,
+                    None => by_lifetime,
+                }
             }
             None => self.of_templates.whole(call, ties),
         }

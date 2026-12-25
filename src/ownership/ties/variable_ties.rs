@@ -7,14 +7,18 @@ pub struct VariableTies<'t> {
 }
 
 impl<'t> VariableTies<'t> {
-    pub fn of(lending: &'t dyn LendingTypes, declared: &'t Type, called: &Type) -> TemplateTies {
+    pub fn of(
+        lending: &'t dyn LendingTypes,
+        declared: &'t Type,
+        called: &Type,
+    ) -> Option<TemplateTies> {
         let (Type::Function(_, parameters, result), Type::Function(_, passed, _)) =
             (declared, called)
         else {
-            return TemplateTies::default();
+            return None;
         };
-        let ties = Self { lending, result };
-        TemplateTies::holding(parameters, ties.tied_positions(parameters, passed))
+        let tied = Self { lending, result }.tied_positions(parameters, passed);
+        (!tied.is_empty()).then(|| TemplateTies::holding(parameters, tied))
     }
 
     fn tied_positions(&self, parameters: &[Type], passed: &[Type]) -> Vec<usize> {

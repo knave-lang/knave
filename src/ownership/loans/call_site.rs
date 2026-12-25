@@ -1,3 +1,5 @@
+use std::ops::BitOr;
+
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
@@ -30,7 +32,10 @@ impl<'c> CallSite<'c> {
         Self {
             callee,
             arguments,
-            ties: ties.unwrap_or_default() | kept.argument_ties().cloned().unwrap_or_default(),
+            ties: (ties.into_iter())
+                .chain(kept.argument_ties().cloned())
+                .reduce(BitOr::bitor)
+                .unwrap_or_default(),
             result_keeps_closures,
             kept,
         }

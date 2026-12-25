@@ -95,10 +95,6 @@ impl TemplateTies {
         }
     }
 
-    fn is_empty(&self) -> bool {
-        *self == Self::default()
-    }
-
     pub fn tie_at(&self, position: usize) -> Option<PositionTie> {
         if self.lifetime.contains(position) {
             Some(PositionTie::Lent)
@@ -136,12 +132,6 @@ impl BitOr for TemplateTies {
     type Output = Self;
 
     fn bitor(self, other: Self) -> Self {
-        if other.is_empty() {
-            return self;
-        }
-        if self.is_empty() {
-            return other;
-        }
         let held = self.held.union(&other.held);
         let beneath =
             TiedPositions::of(held.positions().filter(|position| {

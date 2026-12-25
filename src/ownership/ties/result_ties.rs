@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::ops::BitOr;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -34,10 +35,11 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::Arguments(
-            TemplateTies::new(&[], &self.opaque_result_captures(callee))
-                | self.returned_variable_ties(callee),
-        )
+        let ties = [
+            self.opaque_result_captures(callee),
+            self.returned_variable_ties(callee),
+        ];
+        KeptByResult::Arguments(ties.into_iter().flatten().reduce(BitOr::bitor))
     }
 }
 
@@ -58,15 +60,10 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
-    fn returned_variable_ties(&self, callee: &TypedExpr) -> TemplateTies {
-        (self.called_function(callee))
-            .map(|(definition, _)| {
-                VariableTies::of(&self.borrow_holding, &definition.value.ty, &callee.ty)
-            })
-            .filter(|ties| {
-                *ties != TemplateTies::default() && !self.result_has_several_readable_parts(callee)
-            })
-            .unwrap_or_default()
+    fn returned_variable_ties(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let (definition, _) = self.called_function(callee)?;
+        VariableTies::of(&self.borrow_holding, &definition.value.ty, &callee.ty)
+            .filter(|_| !self.result_has_several_readable_parts(callee))
     }
 
     fn result_has_several_readable_parts(&self, callee: &TypedExpr) -> bool {
@@ -74,21 +71,18 @@ impl<'p> ResultTies<'p> {
         matches!(&callee.ty, Type::Function(_, _, result) if parts.are_several_in(result))
     }
 
-    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
-            return Vec::new();
-        };
+    fn opaque_result_captures(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let parameters = self.parameters_beside_an_opaque_result(callee)?;
         let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
-        parameters
-            .iter()
-            .enumerate()
+        let captured: Vec<usize> = (parameters.iter().enumerate())
             .filter(|(_, parameter)| {
                 self.pipelines.may_hold_a_closure(parameter)
                     || matches!(parameter, Type::Generic(_))
                     || (captures_every_lifetime && parameter.is_reference())
             })
             .map(|(position, _)| position)
-            .collect()
+            .collect();
+        Some(TemplateTies::new(&[], &captured))
     }
 
     fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {

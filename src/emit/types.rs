@@ -17,12 +17,7 @@ use crate::types::{
     Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TypePosition {
-    Signature,
-    StaticResult,
-    Value,
-}
+pub use super::type_position::TypePosition;
 
 #[derive(Default, Clone)]
 pub struct LifetimeScope {
@@ -220,7 +215,7 @@ impl<'a> RustTypes<'a> {
         format!(
             "&{}{mutability}{}",
             self.outer_lifetime(lifetime, position, scope),
-            self.show_in(inner, Self::inner(position), &scope.entering_reference())
+            self.show_in(inner, position.inner(), &scope.entering_reference())
         )
     }
 
@@ -445,7 +440,7 @@ impl<'a> RustTypes<'a> {
             None => {
                 let mut arguments: Vec<String> = arguments
                     .iter()
-                    .map(|argument| self.show_in(argument, Self::inner(position), scope))
+                    .map(|argument| self.show_in(argument, position.inner(), scope))
                     .collect();
                 let lifetime_arguments = self.lifetime_parameter_count(binding);
                 for _ in 0..lifetime_arguments {
@@ -478,7 +473,7 @@ impl<'a> RustTypes<'a> {
             .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
         format!(
             "<{} as {trait_path}>::{}",
-            self.show_in(owner, Self::inner(position), scope),
+            self.show_in(owner, position.inner(), scope),
             associated.rust_name
         )
     }
@@ -513,7 +508,7 @@ impl<'a> RustTypes<'a> {
             .map(|piece| match piece {
                 Piece::Literal(text) => text.to_string(),
                 Piece::Placeholder { index, .. } => {
-                    self.show_in(&arguments[*index], Self::inner(position), &argument_scope)
+                    self.show_in(&arguments[*index], position.inner(), &argument_scope)
                 }
                 Piece::TypePlaceholder { .. }
                 | Piece::TypeNamePlaceholder { .. }
@@ -754,13 +749,6 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> Option<String> {
         self.lifetime_name(reference.reference_lifetime()?, position, scope)
-    }
-
-    fn inner(position: TypePosition) -> TypePosition {
-        match position {
-            TypePosition::StaticResult => TypePosition::StaticResult,
-            TypePosition::Signature | TypePosition::Value => TypePosition::Value,
-        }
     }
 
     pub fn struct_path(&self, binding: BindingId) -> String {

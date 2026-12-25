@@ -113,6 +113,14 @@ mod tests {
     }
 
     #[test]
+    fn a_key_takes_a_struct_like_its_own_owner() {
+        let tied = Keys::duo(Keys::open(0), Keys::open(0));
+        let duo = |first, second| Type::Named(Keys::DUO, vec![first, second]);
+        assert!(tied.takes(&duo(Keys::open(4), Keys::open(4))));
+        assert!(!tied.takes(&duo(Keys::open(4), Keys::open(5))));
+    }
+
+    #[test]
     fn a_key_holds_a_struct_whose_arguments_are_settled() {
         let owner = |argument| Type::Named(Keys::DUO, vec![argument]);
         assert!(CopyKey::may_hold(&owner(Keys::open(0))));

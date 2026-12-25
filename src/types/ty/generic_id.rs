@@ -17,3 +17,19 @@ impl GenericId {
         is_open_argument.then_some((self.0 & !Self::OPEN_ARGUMENT) as usize)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::GenericId;
+
+    #[test]
+    fn an_open_argument_keeps_its_position() {
+        let argument = GenericId::of_open_argument(3);
+        assert_eq!(argument.open_argument_position(), Some(3));
+    }
+
+    #[test]
+    fn a_declared_generic_has_no_open_argument_position() {
+        assert_eq!(GenericId::new(3).open_argument_position(), None);
+    }
+}

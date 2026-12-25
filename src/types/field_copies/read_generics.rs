@@ -60,3 +60,61 @@ impl FromIterator<GenericId> for ReadGenerics {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ReadGenerics;
+    use crate::core::{BindingId, ClosureKind};
+    use crate::types::{GenericId, Type, TypeVar};
+
+    struct Reads;
+
+    impl Reads {
+        fn first() -> ReadGenerics {
+            ReadGenerics::from_iter([GenericId::new(0)])
+        }
+
+        fn read() -> Type {
+            Type::Generic(GenericId::new(0))
+        }
+
+        fn unread() -> Type {
+            Type::Generic(GenericId::new(1))
+        }
+
+        fn boxed(argument: Type) -> Type {
+            Type::Named(BindingId::from_index(0), vec![argument])
+        }
+
+        fn fill(passed: Type) -> bool {
+            let function = Type::Function(ClosureKind::Fn, vec![passed], Type::unit().into());
+            Self::first().fill_a_struct_passed_to(&function)
+        }
+    }
+
+    #[test]
+    fn a_read_fills_a_struct_that_holds_it() {
+        assert!(Reads::fill(Reads::boxed(Reads::read())));
+        assert!(!Reads::fill(Reads::boxed(Reads::unread())));
+    }
+
+    #[test]
+    fn a_read_fills_a_struct_inside_another_type() {
+        assert!(Reads::fill(Type::shared(Reads::boxed(Reads::read()))));
+        assert!(Reads::fill(Reads::boxed(Reads::boxed(Reads::read()))));
+    }
+
+    #[test]
+    fn a_read_passed_without_a_struct_fills_none() {
+        assert!(!Reads::fill(Reads::read()));
+        assert!(!Reads::fill(Type::shared(Reads::read())));
+    }
+
+    #[test]
+    fn a_read_or_an_unsettled_type_leaves_an_argument_open() {
+        let reads = Reads::first();
+        assert!(reads.leave_open(&Type::shared(Reads::read())));
+        assert!(reads.leave_open(&Type::Var(TypeVar::new(0))));
+        assert!(!reads.leave_open(&Reads::unread()));
+    }
+}

@@ -2,10 +2,10 @@ use super::code_book::CodeBook;
 use super::failure::FailureDescription;
 use crate::diagnostic::{CodeStage, Diagnostic, RuleName};
 use crate::interpret::arguments::Arguments;
+use crate::interpret::builtin_host::BuiltinHost;
 use crate::interpret::warning_problems::WarningProblems;
-use crate::interpret::{Value, Warnings};
-use crate::reader::{Form, FormKind};
-use crate::source::Span;
+use crate::interpret::{SourceQueries, Value};
+use crate::reader::FormKind;
 
 pub struct WarnCall<'a> {
     arguments: &'a Arguments<'a>,
@@ -22,43 +22,29 @@ impl<'a> WarnCall<'a> {
         Self { arguments }
     }
 
-    pub fn report(&self, warnings: &mut dyn Warnings) -> Result<Value, Diagnostic> {
-        let warning = self.warning(warnings)?;
+    pub(super) fn report(&self, mut host: BuiltinHost<'_, '_>) -> Result<Value, Diagnostic> {
+        let sources = host.reborrowed().granted(|host| host.source_queries())?;
+        let warning = self.warning(sources)?;
+        let warnings = host.granted(|host| host.warnings())?;
         warnings.report_warning(warning);
         Ok(Value::Unit)
     }
 
-    fn warning(&self, warnings: &dyn Warnings) -> Result<Diagnostic, Diagnostic> {
+    pub fn warning(&self, sources: &dyn SourceQueries) -> Result<Diagnostic, Diagnostic> {
         self.expect_count_in_range()?;
         let message = self.arguments.string(Self::MESSAGE)?.to_string();
-        let culprit = self.arguments.form(Self::CULPRIT)?.span();
+        let culprit = self.arguments.form(Self::CULPRIT)?;
         let help = self.help()?;
         let description = self.description()?;
         let rule = self.rule(&description)?;
-        self.expect_parts_of(culprit, warnings)?;
-        let failure = description.diagnostic(message, culprit, help);
-        Ok(failure.into_lint_warning(rule))
-    }
-
-    fn expect_parts_of(&self, culprit: Span, warnings: &dyn Warnings) -> Result<(), Diagnostic> {
-        if warnings.is_folder(culprit) {
-            self.expect_no_text_part()
-        } else {
-            Ok(())
+        match description.first_text_part() {
+            Some(part) if sources.is_folder(&culprit) => {
+                Err(WarningProblems::text_part_at_a_folder(part))
+            }
+            _ => Ok(description
+                .diagnostic(message, culprit.span(), help)
+                .into_lint_warning(rule)),
         }
-    }
-
-    fn expect_no_text_part(&self) -> Result<(), Diagnostic> {
-        let parts = self.arguments.list_forms(self.description_position())?;
-        match parts.iter().step_by(2).find(|part| Self::needs_text(part)) {
-            Some(part) => Err(WarningProblems::text_part_at_a_folder(part.span())),
-            None => Ok(()),
-        }
-    }
-
-    fn needs_text(part: &Form) -> bool {
-        FailureDescription::part_name(part)
-            .is_some_and(|name| FailureDescription::TEXT_PARTS.contains(&name))
     }
 
     fn expect_count_in_range(&self) -> Result<(), Diagnostic> {
@@ -107,45 +93,45 @@ mod tests {
     use super::WarnCall;
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::interpret::builtins::builtin_fixture::BuiltinFixture;
-    use crate::interpret::{StepBudget, Value, Warnings};
+    use crate::interpret::builtins::known_sources::KnownSources;
+    use crate::interpret::{StepBudget, Value};
     use crate::reader::{Form, FormKind};
-    use crate::source::Span;
+    use crate::source::{SourceId, Span};
 
-    struct WarningsAt {
-        in_folder: bool,
-        reported: Vec<Diagnostic>,
+    struct WarningAt {
+        sources: KnownSources,
     }
 
-    impl Warnings for WarningsAt {
-        fn report_warning(&mut self, warning: Diagnostic) {
-            self.reported.push(warning);
-        }
-
-        fn is_folder(&self, _culprit: Span) -> bool {
-            self.in_folder
-        }
-    }
-
-    impl WarningsAt {
+    impl WarningAt {
         fn a_folder() -> Self {
             Self {
-                in_folder: true,
-                reported: Vec::new(),
+                sources: KnownSources {
+                    are_folders: true,
+                    ..KnownSources::default()
+                },
             }
         }
 
         fn a_file() -> Self {
             Self {
-                in_folder: false,
-                ..Self::a_folder()
+                sources: KnownSources::default(),
             }
         }
 
-        fn warn(&mut self, parts: &[(&str, Form)]) -> Result<Value, Diagnostic> {
-            let code = (":code", Self::symbol("unmatched-link"));
-            let description = std::iter::once(&code)
+        fn warn(&self, parts: &[(&str, Form)]) -> Result<Diagnostic, Diagnostic> {
+            self.warn_of(
+                parts
+                    .iter()
+                    .map(|(name, value)| (Self::symbol(name), value.clone()))
+                    .collect(),
+            )
+        }
+
+        fn warn_of(&self, parts: Vec<(Form, Form)>) -> Result<Diagnostic, Diagnostic> {
+            let code = (Self::symbol(":code"), Self::symbol("unmatched-link"));
+            let description = std::iter::once(code)
                 .chain(parts)
-                .flat_map(|(name, value)| [Self::symbol(name), value.clone()])
+                .flat_map(|(name, value)| [name, value])
                 .collect();
             let values = [
                 Value::Form(Self::text("parked")),
@@ -153,7 +139,7 @@ mod tests {
                 Value::Form(Self::form(FormKind::List(description))),
             ];
             let arguments = BuiltinFixture::arguments(&values, StepBudget::DEFAULT_LIMIT);
-            WarnCall::new(&arguments).report(self)
+            WarnCall::new(&arguments).warning(&self.sources)
         }
 
         fn text_parts() -> [Vec<(&'static str, Form)>; 3] {
@@ -185,29 +171,43 @@ mod tests {
 
     #[test]
     fn a_warning_at_a_folder_refuses_each_part_that_needs_text() {
-        for parts in WarningsAt::text_parts() {
-            let mut warnings = WarningsAt::a_folder();
-            let refusal = warnings.warn(&parts).expect_err("the part is refused");
+        for parts in WarningAt::text_parts() {
+            let refusal = WarningAt::a_folder()
+                .warn(&parts)
+                .expect_err("the part is refused");
             assert_eq!(refusal.code(), Some(&DiagnosticCode::FAILURE_PART));
-            assert!(warnings.reported.is_empty());
         }
     }
 
     #[test]
+    fn a_refusal_at_a_folder_points_at_the_first_part_that_needs_text() {
+        let first = Span::new(SourceId::new(0), 3..9);
+        let label = Form::new(WarningAt::symbol(":label").kind().clone(), first);
+        let refusal = WarningAt::a_folder()
+            .warn_of(vec![
+                (
+                    WarningAt::symbol(":note"),
+                    WarningAt::text("vans fill the lot"),
+                ),
+                (label, WarningAt::text("here")),
+                (WarningAt::symbol(":suggest"), WarningAt::symbol("bus")),
+            ])
+            .expect_err("the part is refused");
+        assert_eq!(refusal.primary().span(), first);
+    }
+
+    #[test]
     fn a_warning_at_a_file_takes_each_part_that_needs_text() {
-        for parts in WarningsAt::text_parts() {
-            let mut warnings = WarningsAt::a_file();
-            warnings.warn(&parts).expect("the part is taken");
-            assert_eq!(warnings.reported.len(), 1);
+        for parts in WarningAt::text_parts() {
+            assert!(WarningAt::a_file().warn(&parts).is_ok());
         }
     }
 
     #[test]
     fn a_warning_at_a_folder_takes_a_note() {
-        let mut warnings = WarningsAt::a_folder();
-        warnings
-            .warn(&[(":note", WarningsAt::text("vans fill the lot"))])
+        let warning = WarningAt::a_folder()
+            .warn(&[(":note", WarningAt::text("vans fill the lot"))])
             .expect("a note needs no text");
-        assert_eq!(warnings.reported[0].notes(), ["vans fill the lot"]);
+        assert_eq!(warning.notes(), ["vans fill the lot"]);
     }
 }

@@ -17,7 +17,7 @@ use crate::modules::{
 };
 use crate::reader::{Form, LiteralForms, Symbol};
 use crate::scope::{LargestCandidates, Phase, Resolution, ScopeSet, VisibleNames};
-use crate::source::Span;
+use crate::source::{SourceKind, Span};
 
 impl Host for Expander<'_> {
     fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
@@ -259,6 +259,10 @@ impl SourceQueries for Expander<'_> {
         )
     }
 
+    fn is_folder(&self, form: &Form) -> bool {
+        self.sources.file(form.span().source()).kind() == SourceKind::Folder
+    }
+
     fn project_folders(&self, form: &Form) -> Vec<ProjectFolder> {
         let file = self.sources.file(form.span().source());
         self.module_sources.project_folders(file.name())
@@ -495,6 +499,18 @@ mod tests {
         let call_site = fixture.span();
         let written = Span::new(call_site.source(), 1..4);
         assert_eq!(fixture.introducing_macro_at(call_site, written), None);
+    }
+
+    #[test]
+    fn only_a_form_of_a_folder_source_is_in_a_folder() {
+        let mut fixture = HostFixture::new();
+        let folder = fixture.sources.add_folder("src/");
+        let in_folder = fixture.hidden(Span::new(folder, 0..0));
+        let written = fixture.span();
+        let in_file = fixture.hidden(written);
+        let expander = fixture.expander();
+        assert!(expander.is_folder(&in_folder));
+        assert!(!expander.is_folder(&in_file));
     }
 
     #[test]

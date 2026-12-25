@@ -1,4 +1,5 @@
 use super::code_book::CodeBook;
+use super::earlier_parts::{Earlier, EarlierLabel, EarlierParts};
 use crate::core::Keyword;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::interpret::arguments::Arguments;
@@ -70,21 +71,11 @@ impl<'a> FailCall<'a> {
 pub struct FailureDescription {
     code: Option<DiagnosticCode>,
     label: Option<String>,
-    earlier: Option<Earlier>,
-    earlier_label: Option<EarlierLabel>,
+    earlier: EarlierParts,
     replacement: Option<String>,
     note: Option<String>,
     once_per_definition: bool,
-}
-
-struct Earlier {
-    form: Span,
-    part: Span,
-}
-
-struct EarlierLabel {
-    text: String,
-    part: Span,
+    first_text_part: Option<Span>,
 }
 
 impl FailureDescription {
@@ -95,12 +86,6 @@ impl FailureDescription {
         Self::LABEL,
         Self::NOTE,
         Self::ONCE_PER,
-        Self::SUGGEST,
-    ];
-    pub(super) const TEXT_PARTS: [&'static str; 4] = [
-        Self::EARLIER,
-        Self::EARLIER_LABEL,
-        Self::LABEL,
         Self::SUGGEST,
     ];
     const CODE: &'static str = "code";
@@ -120,7 +105,10 @@ impl FailureDescription {
         })?;
         match lone_part {
             Some(part) => Err(Self::malformed_part(part)),
-            None => description.expect_earlier_label(),
+            None => Ok(Self {
+                earlier: description.earlier.paired()?,
+                ..description
+            }),
         }
     }
 
@@ -128,25 +116,15 @@ impl FailureDescription {
         self.code.as_ref()
     }
 
-    fn expect_earlier_label(self) -> Result<Self, Diagnostic> {
-        match (self.earlier, self.earlier_label) {
-            (Some(earlier), None) => Err(InterpretProblems::missing_earlier_label(earlier.part)),
-            (None, Some(earlier_label)) => {
-                Err(InterpretProblems::stray_earlier_label(earlier_label.part))
-            }
-            (earlier, earlier_label) => Ok(Self {
-                earlier,
-                earlier_label,
-                ..self
-            }),
-        }
+    pub fn first_text_part(&self) -> Option<Span> {
+        self.first_text_part
     }
 
     fn with_part(self, part: &Form, value: &Form, codes: &CodeBook) -> Result<Self, Diagnostic> {
         match Self::part_name(part) {
             Some(Self::CODE) => self.with_code(value, codes),
-            Some(Self::EARLIER) => Ok(self.with_earlier(part, value)),
-            Some(Self::EARLIER_LABEL) => self.with_earlier_label(part, value),
+            Some(Self::EARLIER) => Ok(self.needing_text(part).with_earlier(part, value)),
+            Some(Self::EARLIER_LABEL) => self.needing_text(part).with_earlier_label(part, value),
             Some(name) => self.with_value_part(name, part, value),
             None => Err(Self::malformed_part(part)),
         }
@@ -154,11 +132,18 @@ impl FailureDescription {
 
     fn with_value_part(self, name: &str, part: &Form, value: &Form) -> Result<Self, Diagnostic> {
         match name {
-            Self::LABEL => self.with_label(value),
+            Self::LABEL => self.needing_text(part).with_label(value),
             Self::NOTE => self.with_note(value),
             Self::ONCE_PER => self.with_once_per(value),
-            Self::SUGGEST => self.with_replacement(value),
+            Self::SUGGEST => self.needing_text(part).with_replacement(value),
             _ => Err(Self::malformed_part(part)),
+        }
+    }
+
+    fn needing_text(self, part: &Form) -> Self {
+        Self {
+            first_text_part: self.first_text_part.or(Some(part.span())),
+            ..self
         }
     }
 
@@ -171,20 +156,26 @@ impl FailureDescription {
 
     fn with_earlier(self, part: &Form, value: &Form) -> Self {
         Self {
-            earlier: Some(Earlier {
-                form: value.span(),
-                part: part.span(),
-            }),
+            earlier: EarlierParts {
+                earlier: Some(Earlier {
+                    form: value.span(),
+                    part: part.span(),
+                }),
+                ..self.earlier
+            },
             ..self
         }
     }
 
     fn with_earlier_label(self, part: &Form, value: &Form) -> Result<Self, Diagnostic> {
         Ok(Self {
-            earlier_label: Some(EarlierLabel {
-                text: Self::label_text(value)?,
-                part: part.span(),
-            }),
+            earlier: EarlierParts {
+                label: Some(EarlierLabel {
+                    text: Self::label_text(value)?,
+                    part: part.span(),
+                }),
+                ..self.earlier
+            },
             ..self
         })
     }
@@ -220,7 +211,7 @@ impl FailureDescription {
         })
     }
 
-    pub(super) fn part_name(part: &Form) -> Option<&str> {
+    fn part_name(part: &Form) -> Option<&str> {
         part.as_symbol()
             .and_then(|symbol| Keyword::field_name(symbol.name()))
     }
@@ -267,10 +258,7 @@ impl FailureDescription {
 
     fn labelled(self, message: String, culprit: Span) -> Diagnostic {
         let primary = self.primary_label(culprit);
-        let earlier = self
-            .earlier
-            .zip(self.earlier_label)
-            .map(|(earlier, label)| (earlier.form, label.text));
+        let earlier = self.earlier.into_labelled_form();
         let code = self.code.unwrap_or(DiagnosticCode::MACRO_FAILED);
         InterpretProblems::failed(code, message, primary, earlier)
     }

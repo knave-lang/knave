@@ -176,6 +176,11 @@ impl SourceQueries for RuleHost<'_> {
         self.program.sources.locations().named(form.span())
     }
 
+    fn is_folder(&self, form: &Form) -> bool {
+        let source = form.span().source();
+        !source.is_set_apart() && self.program.sources.file(source).kind() == SourceKind::Folder
+    }
+
     fn project_folders(&self, _form: &Form) -> Vec<ProjectFolder> {
         Vec::new()
     }
@@ -199,11 +204,6 @@ impl SourceQueries for RuleHost<'_> {
 impl Warnings for RuleHost<'_> {
     fn report_warning(&mut self, warning: Diagnostic) {
         self.warnings.push(warning);
-    }
-
-    fn is_folder(&self, culprit: Span) -> bool {
-        let source = culprit.source();
-        !source.is_set_apart() && self.program.sources.file(source).kind() == SourceKind::Folder
     }
 }
 
@@ -278,6 +278,13 @@ mod tests {
             Form::new(
                 FormKind::Symbol(Symbol::new("form")),
                 self.source.span_of(text),
+            )
+        }
+
+        fn form_in(source: SourceId) -> Form {
+            Form::new(
+                FormKind::Symbol(Symbol::new("form")),
+                Span::new(source, 0..0),
             )
         }
 
@@ -399,9 +406,9 @@ mod tests {
         let folder = sources.add_folder("src/");
         let file = sources.add("src/main.knv", "");
         let host = fixture.host_over(&sources);
-        assert!(host.is_folder(Span::new(folder, 0..0)));
-        assert!(!host.is_folder(Span::new(file, 0..0)));
-        assert!(!host.is_folder(Span::new(folder.set_apart(), 0..0)));
+        assert!(host.is_folder(&HostFixture::form_in(folder)));
+        assert!(!host.is_folder(&HostFixture::form_in(file)));
+        assert!(!host.is_folder(&HostFixture::form_in(folder.set_apart())));
     }
 
     #[test]

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recursive_call_that_is_no_tail_call_leaves_a_closure_its_capture.knv
+---
+6

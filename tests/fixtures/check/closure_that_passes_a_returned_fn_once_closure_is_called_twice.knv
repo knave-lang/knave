@@ -1,0 +1,13 @@
+(defn call1 (f) (f))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn wrap (f) (fn () (f)))
+
+(defn size-of (s)
+  (let (taken s) (len taken)))
+
+(defn main ()
+  (local s (str "ab"))
+  (local g (wrap (fn () (size-of s))))
+  (println (call2 (fn () (call1 g)))))

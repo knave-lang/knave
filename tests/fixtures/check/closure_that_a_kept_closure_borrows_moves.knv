@@ -1,0 +1,20 @@
+(defn same (f) f)
+
+(defn changes ()
+  (local a 1)
+  (local bump (fn () (set! a (+ a 1)) a))
+  (local kept (same (fn () (bump))))
+  (local again bump)
+  (again))
+
+(defn owns ()
+  (local s (str "ab"))
+  (local double
+    (let (size (len s))
+      (fn () (+ size size))))
+  (local kept (same (fn () (double))))
+  (local again double)
+  (again))
+
+(defn main ()
+  (println (changes) (owns)))

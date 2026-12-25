@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reference_leaves_a_block_beside_a_closure.knv
+---
+23

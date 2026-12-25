@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_passes_a_returned_fn_once_closure_is_called_twice.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_passes_a_returned_fn_once_closure_is_called_twice.knv:13:33
+   |
+13 |   (println (call2 (fn () (call1 g)))))
+   |                   --------------^--
+   |                   |             |
+   |                   |             `g` moves here
+   |                   this closure is passed here
+   |
+   = help: clone `g`, or borrow it with `(ref g)`
+   = note: run `knave doc L0509` for an explanation

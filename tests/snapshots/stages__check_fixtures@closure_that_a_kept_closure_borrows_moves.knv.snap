@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_a_kept_closure_borrows_moves.knv
+---
+error[L0519]: `bump` moves while `kept` still borrows it
+ --> check/closure_that_a_kept_closure_borrows_moves.knv:7:16
+  |
+6 |   (local kept (same (fn () (bump))))
+  |                             ---- `kept` borrows `bump` here
+7 |   (local again bump)
+  |                ^^^^ `bump` moves here
+  |
+  = note: `kept` holds a closure that a function returned, so it borrows `bump` until its block ends
+  = help: bind `kept` in a block that ends before moving `bump`
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `double` moves while `kept` still borrows it
+  --> check/closure_that_a_kept_closure_borrows_moves.knv:16:16
+   |
+15 |   (local kept (same (fn () (double))))
+   |                             ------ `kept` borrows `double` here
+16 |   (local again double)
+   |                ^^^^^^ `double` moves here
+   |
+   = note: `kept` holds a closure that a function returned, so it borrows `double` until its block ends
+   = help: bind `kept` in a block that ends before moving `double`
+   = note: run `knave doc L0519` for an explanation

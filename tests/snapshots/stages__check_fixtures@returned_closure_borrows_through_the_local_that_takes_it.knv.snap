@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_borrows_through_the_local_that_takes_it.knv
+---
+error[L0518]: `n` changes while `alias` still borrows it
+ --> check/returned_closure_borrows_through_the_local_that_takes_it.knv:8:9
+  |
+5 |   (local g (same (fn () n)))
+  |                         - `alias` borrows `n` here
+...
+8 |   (set! n 5)
+  |         ^ `n` changes here
+  |
+  = note: `alias` holds a closure that a function returned, so it borrows `n` until its block ends
+  = help: bind `alias` in a block that ends before changing `n`
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` is borrowed while `taker` still borrows it as `mut`
+  --> check/returned_closure_borrows_through_the_local_that_takes_it.knv:17:8
+   |
+14 |     (same (fn () (push! v 1) (len v))))
+   |                         - `taker` borrows `v` here
+...
+17 |   (len v))
+   |        ^ `v` is borrowed here
+   |
+   = note: `taker` holds a closure that a function returned, so it borrows `v` until its block ends
+   = help: bind `taker` in a block that ends before borrowing `v`
+   = note: run `knave doc L0518` for an explanation

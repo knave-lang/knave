@@ -1,0 +1,7 @@
+(defn sum-to (n total)
+  (local seen (fn () total))
+  (if (< n 1)
+    (seen)
+    (+ (sum-to (- n 1) (+ total 1)) (seen))))
+
+(defn main () (println (sum-to 3 0)))

@@ -14,6 +14,8 @@
     (where ((a ord) b) (fn (a a b) a))
     (i64 "std::cmp::max({1}, {0})")))
 
+(defn next_year (year) (+ year 1))
+
 (defn main ()
   (let (year 2019
         month 3
@@ -34,4 +36,7 @@
                 (fn () month))))
     (println ((if flag
                 (fn () (doubled (+ 1 2) year))
-                (fn () month))))))
+                (fn () month))))
+    (println ((if flag
+                (fn () (next_year year))
+                (fn () 6))))))

@@ -48,23 +48,20 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         if LendingExpression::new(value).may_lend() {
             self.visit(value, TemporaryScope::Binding);
         }
-        self.binding_blocks(value);
+        self.blocks_within(value);
         self.found
     }
 
     pub fn of_statement(mut self, value: &'e TypedExpr) -> FoundTemporaries {
         self.path.push(value);
-        self.binding_blocks(value);
+        self.blocks_within(value);
         self.found
     }
 
-    fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if !self.statements.have_nothing_to_own(expr) {
-            self.blocks_within(expr);
-        }
-    }
-
     fn blocks_within(&mut self, expr: &'e TypedExpr) {
+        if self.statements.have_nothing_to_own(expr) {
+            return;
+        }
         if self.path.len() > Self::ROOT_LENGTH && self.statements.end_temporaries(expr) {
             self.escaping(|search| search.visit(expr, TemporaryScope::Statement));
         }
@@ -83,9 +80,9 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         match PassedCall::of(expr) {
             Some(PassedCall { callee, arguments }) => {
                 let values = arguments.iter().map(|argument| &argument.value);
-                self.child_binding_blocks(std::iter::once(callee).chain(values), &layout);
+                self.blocks_of_the_children(std::iter::once(callee).chain(values), &layout);
             }
-            None => self.child_binding_blocks(expr.children(), &layout),
+            None => self.blocks_of_the_children(expr.children(), &layout),
         }
     }
 
@@ -95,7 +92,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         };
         if SureArm::sole_of(matched, self.program).is_none() {
             self.path.push(&matched.value);
-            self.binding_blocks(&matched.value);
+            self.blocks_within(&matched.value);
             self.path.pop();
         }
     }
@@ -107,7 +104,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         self.released = within_the_value;
     }
 
-    fn child_binding_blocks(
+    fn blocks_of_the_children(
         &mut self,
         children: impl IntoIterator<Item = &'e TypedExpr>,
         layout: &TemplateCallLayout,
@@ -120,7 +117,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             if layout.defers_child(position) {
                 self.deferred_blocks(child);
             } else {
-                self.binding_blocks(child);
+                self.blocks_within(child);
             }
             self.path.pop();
         }
@@ -129,7 +126,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     fn deferred_blocks(&mut self, child: &'e TypedExpr) {
         let outer = self.deferred_from;
         self.deferred_from = outer.or(Some(self.path.len() - 1));
-        self.binding_blocks(child);
+        self.blocks_within(child);
         self.deferred_from = outer;
     }
 

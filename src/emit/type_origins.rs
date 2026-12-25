@@ -24,11 +24,27 @@ impl<'a> TypeOrigins<'a> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.owner(owner, label).into_iter().collect()
             }
+            TypedExprKind::Struct(TypedStructExpr::New(binding, fields)) => {
+                let declared =
+                    DeclaredPayloads::of_struct(self.callees.program(), *binding, fields);
+                Self::generic_payloads(&declared, fields.iter().map(|(_, value)| value))
+            }
             _ => match PassedCall::of(value) {
                 Some(call) => self.call(&call),
                 None => value.children(),
             },
         }
+    }
+
+    fn generic_payloads<'e>(
+        declared: &DeclaredPayloads,
+        values: impl Iterator<Item = &'e TypedExpr>,
+    ) -> Vec<&'e TypedExpr> {
+        let positions = declared.positions();
+        (values.enumerate())
+            .filter(|(position, _)| Self::reaches_the_result(&positions, *position))
+            .map(|(_, value)| value)
+            .collect()
     }
 
     fn tail(block: &TypedBlock) -> Option<&TypedExpr> {

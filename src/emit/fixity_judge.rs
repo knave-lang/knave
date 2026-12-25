@@ -157,13 +157,10 @@ impl<'a> FixityJudge<'a> {
     fn field(&self, owner: &TypedExpr, label: &FieldLabel, ledger: &InstantiationLedger) -> Fixity {
         let is_generic = DeclaredPayloads::of_field(self.callees.program(), &owner.ty, label)
             .is_some_and(|field| field.mention_a_generic());
-        match self.judge(owner, ledger) {
-            fixity @ (Fixity::FallbackLiteral | Fixity::Derived | Fixity::OpenCall)
-                if is_generic =>
-            {
-                fixity
-            }
-            _ => Fixity::Evident,
+        if is_generic {
+            self.judge(owner, ledger)
+        } else {
+            Fixity::Evident
         }
     }
 
@@ -214,7 +211,7 @@ impl<'a> FixityJudge<'a> {
         let are_literals = (operands.iter()).all(|operand| *operand == Fixity::FallbackLiteral);
         match self.passed(callee, operands) {
             Fixity::FallbackLiteral if !are_literals => Fixity::Evident,
-            Fixity::Derived | Fixity::OpenCall => Fixity::Evident,
+            Fixity::OpenCall => Fixity::Evident,
             fixity => fixity,
         }
     }

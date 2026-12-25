@@ -1,3 +1,5 @@
+(use kernel new)
+
 (type port
   (where ((a number)) (fn () a)))
 
@@ -34,6 +36,10 @@
   (size-it (fn ((ref self)) int)))
 
 (impl sized float (size-it (x) 1))
+
+(defstruct (pair a)
+  :left a
+  :right a)
 
 (defn read-in-a-part-of-the-stored-value ()
   (let (n (port))
@@ -78,10 +84,24 @@
     (push! xs (same (- (at xs 0)) 2.5))
     (println (len xs))))
 
+(defn read-in-a-field-of-the-stored-value ()
+  (let (n (port)
+        m (port))
+    (println m)
+    (set! m
+          (:left (new pair (left (- n)) (right (- n)))))
+    (println (take n) (take m))))
+
 (defn settled-before-the-read ()
   (let (n (port))
+    (println n)
     (set! n 2.5)
     (println (- n)))
+  (let (n (port)
+        s n)
+    (println s)
+    (set! n 2.5)
+    (println (- s) n))
   (let (n (port))
     (set! n (same (take n) (- n)))
     (println n))
@@ -93,4 +113,5 @@
   (read-in-a-part-of-the-stored-value)
   (read-in-a-value-a-closure-stores)
   (read-in-a-value-stored-in-a-field-or-an-element)
+  (read-in-a-field-of-the-stored-value)
   (settled-before-the-read))

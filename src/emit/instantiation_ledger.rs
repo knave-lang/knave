@@ -43,20 +43,15 @@ impl<'a> InstantiationLedger<'a> {
     }
 
     pub(super) fn derive_operation(&mut self, operation: &TypedExpr) {
-        if PassedCall::of(operation).is_some_and(|call| self.computes_a_type(&call)) {
+        if PassedCall::of(operation).is_some_and(|call| self.joins_operands(&call)) {
             let sources = self.sources().of(operation);
-            if sources.fixity() != Fixity::Evident {
-                self.waiting.derive_operation(operation.span, sources);
-            }
+            self.waiting.derive_operation(operation.span, sources);
         }
     }
 
-    fn computes_a_type(&self, call: &PassedCall) -> bool {
+    fn joins_operands(&self, call: &PassedCall) -> bool {
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
-        matches!(
-            templates.reading_of(call.callee),
-            TemplateReading::Operands | TemplateReading::ResolvedOperand
-        )
+        templates.reading_of(call.callee) == TemplateReading::Operands
     }
 
     pub(super) fn into_unsettled(self) -> FxHashSet<Span> {

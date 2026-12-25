@@ -104,8 +104,7 @@ impl GenericPositions {
             })
             .collect();
         let whole = |type_expr: &TypeExpr| {
-            (binders.iter())
-                .position(|binder| Self::is_or_lends_the_variable(type_expr, binder.variable))
+            (binders.iter()).position(|binder| Self::is_the_variable(type_expr, binder.variable))
         };
         Some(Self {
             whole_parameters: parameters.iter().map(whole).collect(),
@@ -147,13 +146,6 @@ impl GenericPositions {
                 .parts()
                 .into_iter()
                 .any(|part| Self::names_variable(part, variable))
-    }
-
-    fn is_or_lends_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
-        match type_expr.kind() {
-            TypeExprKind::Reference(_, _, lent) => Self::is_or_lends_the_variable(lent, variable),
-            _ => Self::is_the_variable(type_expr, variable),
-        }
     }
 
     fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {

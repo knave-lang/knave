@@ -66,25 +66,31 @@ impl<'g> TypeFlow<'g> {
     fn demand_of_generic(&self, generic: usize, position: usize, outer: Demand) -> Demand {
         let through_result = self.demand_through_result(generic, position, outer);
         if let Some(demand) = through_result
-            && demand.need().settling() == Settling::Settled
-            && !demand.need().head().is_read()
-            && demand.arrival() == Arrival::Now
+            && Self::settles_at_once(demand)
         {
             return demand;
         }
-        let Some(anchor) = self.anchor(generic).filter(|anchor| *anchor != position) else {
-            return through_result
-                .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position));
-        };
-        let beside_the_anchor = Arrival::Beside(anchor);
+        (self.anchor(generic))
+            .filter(|anchor| *anchor != position)
+            .and_then(|anchor| self.demand_beside(anchor, through_result))
+            .or(through_result)
+            .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position))
+    }
+
+    fn settles_at_once(demand: Demand) -> bool {
+        let need = demand.need();
+        need.settling() == Settling::Settled
+            && !need.head().is_read()
+            && demand.arrival() == Arrival::Now
+    }
+
+    fn demand_beside(&self, anchor: usize, through_result: Option<Demand>) -> Option<Demand> {
+        let arrival = Arrival::Beside(anchor);
         match self.fixities[anchor] {
-            Fixity::Evident => Demand::SETTLED.arriving(beside_the_anchor),
-            Fixity::FallbackLiteral => {
-                Self::demand_beside_a_literal(through_result, beside_the_anchor)
-            }
-            Fixity::Derived | Fixity::OpenCall => Demand::of(Settling::Linked),
-            Fixity::Literal | Fixity::Unfixed => through_result
-                .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position)),
+            Fixity::Evident => Some(Demand::SETTLED.arriving(arrival)),
+            Fixity::FallbackLiteral => Some(Self::demand_beside_a_literal(through_result, arrival)),
+            Fixity::Derived | Fixity::OpenCall => Some(Demand::of(Settling::Linked)),
+            Fixity::Literal | Fixity::Unfixed => None,
         }
     }
 

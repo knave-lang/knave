@@ -7,6 +7,19 @@ fn port<A: crate::rt::Number>() -> A {
     A::from_literal(80)
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Cell<A> {
+    held: A,
+    weight: i64,
+}
+
+fn fill<A: crate::rt::Number>() -> Cell<A> {
+    Cell {
+        held: port(),
+        weight: 1,
+    }
+}
+
 fn take(x: f64) -> f64 {
     x
 }
@@ -16,6 +29,12 @@ fn same<A>(x: A, y: A) -> A {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Both<A, B> {
+    first: A,
+    second: B,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct Pair<A> {
     left: A,
     right: A,
@@ -35,16 +54,56 @@ fn held_by_an_empty_vector() {
     println!("{}", take(xs[0]))
 }
 
+fn held_by_an_empty_vector_in_a_struct() {
+    {
+        let n = port::<f64>();
+        let mut d = Pair {
+            left: Vec::new(),
+            right: Vec::new(),
+        };
+        d.left.push(n);
+        println!("{}", -d.left[0]);
+        println!("{}{}", take(n), crate::rt::length(d.right.len()))
+    }
+    let n = port::<f64>();
+    let mut d = Cell {
+        held: Vec::new(),
+        weight: 1,
+    };
+    d.held.push(n);
+    println!("{}", -d.held[0]);
+    println!("{}{}", take(n), d.weight)
+}
+
+fn held_from_a_field() {
+    let c = fill();
+    let mut ys = Vec::new();
+    ys.push(c.held);
+    println!("{}", take(ys[0]))
+}
+
+fn held_by_a_field_of_two() {
+    let n = port();
+    let d: Both<f64, i64> = Both {
+        first: n + n,
+        second: 1,
+    };
+    println!("{}", -d.first);
+    println!("{}{}", take(n), d.second)
+}
+
 fn held_by_none() {
     {
         let n = port::<f64>();
         let mut x = None;
+        println!("{}", x.is_some());
         x = Some(n);
         println!("{}", -x.unwrap_or(n));
         println!("{}", take(n))
     }
     let n = port();
     let mut x = None;
+    println!("{}", x.is_some());
     x = Some(n);
     println!("{}", take(x.unwrap_or(n)))
 }
@@ -53,6 +112,7 @@ fn held_beside_a_literal() {
     {
         let n = port::<f64>();
         let mut x = 2.5;
+        println!("{}", x);
         x = n;
         println!("{}", x.abs());
         println!("{}", take(n))
@@ -60,6 +120,7 @@ fn held_beside_a_literal() {
     {
         let n = port();
         let mut x = 2.5;
+        println!("{}", x);
         x = n;
         println!("{}", take(x))
     }
@@ -79,8 +140,10 @@ fn held_beside_a_literal() {
         )
     }
     {
-        let n = port::<f64>();
-        println!("{}", (*vec![2.5, n].get(0).unwrap_or(&1.5_f64)).abs())
+        let n = port();
+        let mut v = vec![2.5_f64];
+        v.push(n);
+        println!("{}", (*v.get(0).unwrap_or(&1.5_f64)).abs())
     }
     let mut n = port::<f64>();
     n = same(2.5, same(n, -n));
@@ -91,6 +154,9 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     held_by_an_empty_vector();
+    held_by_an_empty_vector_in_a_struct();
+    held_from_a_field();
+    held_by_a_field_of_two();
     held_by_none();
     held_beside_a_literal()
 }
@@ -149,6 +215,22 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -291,4 +373,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_of_a_call_an_untyped_local_holds.knv"]; const ENCODED: &'static str = r"'$#(;#'2'$%$%#'$'&#()#:3'$%$%#:$'&#()#>5'$%$%#>$'&#$2#D$0'$#./#E$,'$#/0#F$-'(#4?#I$/'##4A#I$.'$#9C$#J$/'$#,.#K$/'##45#K$2###,6#K$('$#<>#L$8%##<A#L$4'##;A#L$1'##,B#L$('$#;?#M$2'##@A#M$7'##;B#M$1'##,C$#M$('$)()#I$&'$#04#N$/'##06#N$.'$#5?#O$/'$#(*#P$/'##01#P$2###(2#P$('$#7;#Q$2'##<>#Q$;%##<A#Q$7'##7B#Q$1'##(C$#Q$('$/$%#H$$''#4?#T$/'##4A#T$.'$#8<#U$.'$#,-#V$.'##56#V$6'##07#V$0###,7#V$('$#<=#W$?'##H$I$#W$A###<J$#W$4'##;J$#W$1'##,K$#W$('$#;?#X$2'##@A#X$7'##;B#X$1'##,C$#X$('$)()#T$&'$#04#Y$/'##06#Y$.'$#48#Z$.'$#()#[$.'##12#[$6'##,3#[$0###(3#[$('$#7;#\$2'##<=#\$B'##H$I$#\$D$###<J$#\$7'##7K$#\$1'##(L$#\$('$/$%#S$$''#4?#_$/'##4A#_$.'$#8;#`$.'$#,-#a$.'##01#a$0###,1#a$('$#;<#b$;###;B#b$1'##,C$#b$('$#;?#C%2'##@A#C%7'##;B#C%1'##,C$#C%('$)()#_$&'%#48#D%/'##4:#D%.'$#8;#E%.'$#,-#F%.'##01#F%0###,1#F%('$#;?#G%2'##@A#G%7'##;B#G%1'##,C$#G%('$(()#D%&'%#4?#H%/'##4A#H%.'(#>A#I%Y$'$#?B#I%E%'$&?5#I%I$'$#AB#J%O$'&+00#I%;#$,0,#I%1'#.,-#I%('$1()#H%&'%#4?#K%/'##4A#K%.'$#BE$#L%W$'##G$H$#L%[$'##=I$#L%R$###=P$#L%M$'##[$C%#M%M$###=D%#L%B'##;E%#L%;###;K%#L%1'##,L%#L%('$&()#K%&'$#4?#N%/'##4A#N%.'$#()#O%.'##,0#O%1'##14#O%6'##6:#O%;'##;<#O%@'##?@#O%E$'##>@#O%B'##6A#O%:'##,B#O%0###(B#O%('$#78#P%1'##(9#P%('$G$$%#^$$'(#(?#S%''##(A#S%&'$#(4#T%''##(6#T%&'$#(=#U%''##(?#U%&'$)$%#R%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_of_a_call_an_untyped_local_holds.knv"]; const ENCODED: &'static str = r"'$#(;#)2'$%$%#)$'&#$2#+0'$#./#,,'$#03#-.'(#26#37'##28#36'$#45#3F$'$&()#3&'$($%#2$'&#()#<3'$%$%#<$'&#()#@5'$%$%#@$'&#$5#F$0'$#/0#G$-'$#01#H$.''#$2#J$0'$#./#K$,'$#/0#L$-'(#4?#O$/'##4A#O$.'$#9C$#P$/'$#,.#Q$/'##45#Q$2###,6#Q$('$#<>#R$8%##<A#R$4'##;A#R$1'##,B#R$('$#;?#S$2'##@A#S$7'##;B#S$1'##,C$#S$('$)()#O$&'$#04#T$/'##06#T$.'$#5?#U$/'$#(*#V$/'##01#V$2###(2#V$('$#7;#W$2'##<>#W$;%##<A#W$7'##7B#W$1'##(C$#W$('$/$%#N$$''#4?#Z$/'##4A#Z$.'%#6@#[$>'$#7A#[$L$'$&8-#[$.'$#,2#\$/'##89#\$9###,:#\$('$#<B#]$8%##<E$#]$4'##;E$#]$1'##,F$#]$('$#=A#^$2'##BC$#^$7'##=D$#^$1'##X$_$#^$?'##F$F%#^$:'##,G%#^$('$,()#Z$&'$#0;#_$/'##0=#_$.'%#2<#`$>'$#45#`$M$'$&4)#`$.'$#(.#a$/'##45#a$9###(6#a$('$#8>#b$8%##8A#b$4'##7A#b$1'##(B#b$('$#9=#C%2'##>?#C%7'##9@#C%1'##BJ$#C%:'##(K$#C%('$6$%#Y$$'&#04#F%/'##06#F%.'$#5?#G%/'$#(*#H%/'##06#H%2###(7#H%('$#7;#I%2'##<>#I%;%##<A#I%7'##7B#I%1'##(C$#I%('$($%#E%$'&#04#L%/'##06#L%.'%#34#M%B'##78#M%D$$##38#M%?'$#45#M%P$'$&@)#M%.'$#8?#N%4'##7?#N%1'##(@#N%('$#9=#O%2'##>?#O%7'##9@#O%1'##BJ$#O%:'##(K$#O%('$+$%#K%$''#4?#R%/'##4A#R%.'$#8<#S%.'$#;<#T%8###;F$#T%1'##,G$#T%('$#,-#U%.'##56#U%6'##07#U%0###,7#U%('$#<=#V%?'##H$I$#V%A###<J$#V%4'##;J$#V%1'##,K$#V%('$#;?#W%2'##@A#W%7'##;B#W%1'##,C$#W%('$*()#R%&'$#04#X%/'##06#X%.'$#48#Y%.'$#78#Z%8###7B#Z%1'##(C$#Z%('$#()#[%.'##12#[%6'##,3#[%0###(3#[%('$#7;#\%2'##<=#\%B'##H$I$#\%D$###<J$#\%7'##7K$#\%1'##(L$#\%('$1$%#Q%$''#4?#_%/'##4A#_%.'$#8;#`%.'$#;<#a%1'##,=#a%('$#,-#b%.'##01#b%0###,1#b%('$#;<#C&;###;B#C&1'##,C$#C&('$#;?#D&2'##@A#D&7'##;B#D&1'##,C$#D&('$*()#_%&'%#48#E&/'##4:#E&.'$#8;#F&.'$#;<#G&1'##,=#G&('$#,-#H&.'##01#H&0###,1#H&('$#;?#I&2'##@A#I&7'##;B#I&1'##,C$#I&('$)()#E&&'%#4?#J&/'##4A#J&.'(#>A#K&Y$'$#?B#K&E%'$&?5#K&I$'$#AB#L&O$'&+00#K&;#$,0,#K&1'#.,-#K&('$1()#J&&'%#48#M&/'##4:#M&.'$#=D$#N&3'##8E$#N&.'$#,-#O&/'##34#O&1###,5#O&('$#=>#P&R$###=E$#P&M$'##P$X$#P&W$###=Y$#P&B'##;Z$#P&;###;`$#P&1'##,a$#P&('$(()#M&&'$#4?#Q&/'##4A#Q&.'$#()#R&.'##,0#R&1'##14#R&6'##6:#R&;'##;<#R&@'##?@#R&E$'##>@#R&B'##6A#R&:'##,B#R&0###(B#R&('$#78#S&1'##(9#S&('$K$$%#^%$'(#(?#V&''##(A#V&&'$#(K$#W&''##(M$#W&&'$#(9#X&''##(;#X&&'$#(>#Y&''##(@#Y&&'$#(4#Z&''##(6#Z&&'$#(=#[&''##(?#[&&'$,$%#U&$"; }

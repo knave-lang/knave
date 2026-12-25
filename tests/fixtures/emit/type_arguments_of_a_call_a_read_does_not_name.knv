@@ -1,3 +1,5 @@
+(use kernel new)
+
 (type port
   (where ((a number)) (fn () a)))
 
@@ -37,7 +39,8 @@
   (let (n (port))
     (println (match (take n) (4 1) (_ 2))))
   (let (n (port))
-    (println (not (< (take n) 3))))
+    (let (is-small (< (take n) 3))
+      (println (not is-small))))
   (let (c (fill))
     (println (- (take (:held c))))))
 

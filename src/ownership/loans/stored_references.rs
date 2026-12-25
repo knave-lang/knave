@@ -153,7 +153,7 @@ impl<'r> StoredReferences<'r> {
         matches!(
             &read.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
-                if read.ty.is_reference() && !self.parts.are_shared_in(&owner.ty, label)
+                if read.ty.is_reference() && self.parts.shared_reference_in(&owner.ty, label).is_none()
         )
     }
 }

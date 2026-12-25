@@ -1,0 +1,33 @@
+(defstruct (shelf t)
+  :items t)
+
+(defn read-at (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (vec (second (at (:items (:items (->shelf :items (ref (->shelf
+                                                            :items items)))))
+                     0)))))
+
+(defn read-in-a-struct (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (vec (second (at (:items (->shelf :items (ref items)))
+                     0)))))
+
+(defn literal-stepped (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (collect (map (iter (:items (:items (->shelf :items (ref
+                                                          (->shelf
+                                                            :items items))))))
+                  (fn (p) "lit")))))
+
+(defn main ()
+  (println (join (the (vec (ref str)) (read-at "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (read-in-a-struct "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (literal-stepped "a"))
+                 "|")))

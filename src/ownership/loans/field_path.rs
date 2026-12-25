@@ -13,7 +13,7 @@ pub struct FieldPath {
 
 impl FieldPath {
     pub fn of(field: &TypedExpr, stored: &StoredParts<'_>) -> Self {
-        let copies_a_reference = Self::reads_a_stored_reference(field, stored);
+        let copies_a_reference = Self::reference_read_by(field, stored).is_some();
         Self {
             crossed: Self::crossed_by_the_owner_of(field, stored),
             copies_a_reference,
@@ -49,19 +49,21 @@ impl FieldPath {
             return Vec::new();
         };
         let mut crossed = Self::crossed_by_the_owner_of(owner, stored);
-        if LoanPlace::is_a_field_read(owner) && !Self::reads_a_stored_reference(owner, stored) {
-            return crossed;
+        if LoanPlace::is_a_field_read(owner) {
+            let stored_reference = Self::reference_read_by(owner, stored);
+            crossed.extend(stored_reference.iter().flat_map(Self::references_around));
+        } else {
+            crossed.extend(Self::references_around(&owner.ty));
         }
-        crossed.extend(Self::references_around(&owner.ty));
         crossed
     }
 
-    fn reads_a_stored_reference(read: &TypedExpr, stored: &StoredParts<'_>) -> bool {
+    fn reference_read_by(read: &TypedExpr, stored: &StoredParts<'_>) -> Option<Type> {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                stored.are_shared_in(&owner.ty, label)
+                stored.shared_reference_in(&owner.ty, label)
             }
-            _ => false,
+            _ => None,
         }
     }
 
@@ -93,5 +95,19 @@ mod tests {
         let types = source.program().declarations.types();
         let path = FieldPath::of(source.bound("part"), &StoredParts::new(types));
         assert!(path.crosses_a_reference());
+    }
+
+    #[test]
+    fn a_field_that_stores_a_reference_crosses_that_reference_alone() {
+        let source = LambdaSource::new(
+            "(defstruct (shelf t) :items t)
+            (defn main ()
+              (local lent (:items (:items (->shelf :items (ref (->shelf :items (vec 1)))))))
+              (println (len lent)))",
+        );
+        let types = source.program().declarations.types();
+        let path = FieldPath::of(source.bound("lent"), &StoredParts::new(types));
+        assert!(path.crosses_a_reference());
+        assert_eq!(path.layers_left_by_a_borrow(), 0);
     }
 }

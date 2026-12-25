@@ -16,8 +16,9 @@ impl<'r> StoredParts<'r> {
             .is_some_and(|part| part.is_reference())
     }
 
-    pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {
-        matches!(self.stored_part(owner, label), Some(Type::Ref(..)))
+    pub fn shared_reference_in(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
+        self.stored_part(owner, label)
+            .filter(|part| matches!(part, Type::Ref(..)))
     }
 
     pub fn struct_behind(&self, owner: &Type) -> Option<BindingId> {

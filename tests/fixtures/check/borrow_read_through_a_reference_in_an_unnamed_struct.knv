@@ -1,0 +1,43 @@
+(defstruct (shelf t)
+  :items t)
+
+(defn stepped (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (collect (map (iter (:items (:items (->shelf :items (ref
+                                                          (->shelf
+                                                            :items items))))))
+                  (fn (p) (first p))))))
+
+(defn mapped (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (collect (map (:items (:items (->shelf :items (ref (->shelf
+                                                         :items items)))))
+                  (fn (p) (first p))))))
+
+(defn read-at (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (vec (first (at (:items (:items (->shelf :items (ref (->shelf
+                                                           :items items)))))
+                    0)))))
+
+(defn other-part-stepped (s)
+  (let (own (str s "t")
+        items (vec (pair (as-str own) "x")))
+    (collect (map (iter (:items (:items (->shelf :items (ref
+                                                          (->shelf
+                                                            :items items))))))
+                  (fn (p) (second p))))))
+
+(defn main ()
+  (println (join (the (vec (ref str)) (stepped "a"))
+                 "|"))
+  (println (join (the (vec (ref str)) (mapped "a"))
+                 "|"))
+  (println (join (the (vec (ref str)) (read-at "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (other-part-stepped "a"))
+                 "|")))

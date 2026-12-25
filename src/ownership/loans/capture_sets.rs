@@ -14,6 +14,8 @@ struct CapturedLoans {
 }
 
 impl CaptureSets {
+    pub const EMPTY: Self = Self { captured: None };
+
     pub fn new(all: SortedSet<LoanId>, result_captures: SortedSet<LoanId>) -> Self {
         Self::from(CapturedLoans {
             all,

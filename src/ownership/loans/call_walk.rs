@@ -58,9 +58,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn keep_outlived_borrows(&self, passed: &mut [PassedHoldings]) {
         for (position, passed) in passed.iter_mut().enumerate() {
-            if let Some(outlived) = OutlivedBorrows::of_an_argument(&self.site, position) {
-                passed.keep(|held| outlived.kept_with(held));
-            }
+            passed.keep(
+                |held| match OutlivedBorrows::of_an_argument(&self.site, position) {
+                    Some(outlived) => outlived.kept_with(held),
+                    None => held,
+                },
+            );
         }
     }
 
@@ -84,7 +87,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn held_by_the_result(&mut self, called: Walked, passed: Vec<PassedHoldings>) -> Walked {
-        let holds_a_borrow = called.held != Holdings::default();
+        let holds_a_borrow = called.held != *Holdings::NOTHING;
         let made = if holds_a_borrow && CallParts::told_apart(&self.site, self.walk).is_some() {
             self.made_by_the_callee(&called)
         } else {

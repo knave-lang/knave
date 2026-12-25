@@ -39,6 +39,12 @@ pub struct HeldByName<'h> {
 pub struct OutermostLayer<'h>(pub &'h Holdings);
 
 impl Holdings {
+    pub const NOTHING: &'static Self = &Self {
+        loans: LoanLayers::EMPTY,
+        captures: CaptureSets::EMPTY,
+        values: SortedSet::EMPTY,
+    };
+
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
         let Self {
             loans,

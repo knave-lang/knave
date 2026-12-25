@@ -9,6 +9,10 @@ pub struct LoanLayers {
 }
 
 impl LoanLayers {
+    pub const EMPTY: Self = Self {
+        loans: SortedSet::EMPTY,
+    };
+
     pub fn insert(&mut self, held: HeldLoan) {
         self.loans.insert(held);
     }

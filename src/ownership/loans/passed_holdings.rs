@@ -23,14 +23,14 @@ impl PassedHoldings {
 
     pub fn keep(&mut self, kept: impl Fn(Holdings) -> Holdings) {
         for held in [&mut self.held, &mut self.lent] {
-            if *held != Holdings::default() {
+            if *held != *Holdings::NOTHING {
                 *held = kept(mem::take(held));
             }
         }
     }
 
     pub fn moved(self, moves: impl FnOnce() -> ArgumentMove) -> Self {
-        if self.holds_nothing() && self.lent == Holdings::default() {
+        if self.holds_nothing() && self.lent == *Holdings::NOTHING {
             return self;
         }
         let moves = moves();
@@ -41,7 +41,7 @@ impl PassedHoldings {
     }
 
     pub fn holds_nothing(&self) -> bool {
-        self.held == Holdings::default()
+        self.held == *Holdings::NOTHING
     }
 
     pub fn beneath(&self) -> Holdings {
@@ -49,7 +49,7 @@ impl PassedHoldings {
     }
 
     pub fn all(&self) -> Cow<'_, Holdings> {
-        if self.lent == Holdings::default() {
+        if self.lent == *Holdings::NOTHING {
             Cow::Borrowed(&self.held)
         } else if self.holds_nothing() {
             Cow::Borrowed(&self.lent)

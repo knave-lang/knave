@@ -3,9 +3,13 @@ pub struct SortedSet<T> {
     items: Vec<T>,
 }
 
+impl<T> SortedSet<T> {
+    pub const EMPTY: Self = Self { items: Vec::new() };
+}
+
 impl<T> Default for SortedSet<T> {
     fn default() -> Self {
-        Self { items: Vec::new() }
+        Self::EMPTY
     }
 }
 

@@ -4,15 +4,16 @@ use crate::types::fields::FieldReader;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::ty::{GenericId, Type};
 
+#[derive(Clone)]
 pub(super) struct ReadGenerics {
     ids: FxHashSet<GenericId>,
 }
 
 impl ReadGenerics {
     pub(super) fn of(readers: &[FieldReader]) -> Self {
-        let ids =
-            (readers.iter()).flat_map(|reader| MentionedGenerics::of(&reader.read).into_ids());
-        Self { ids: ids.collect() }
+        (readers.iter())
+            .flat_map(|reader| MentionedGenerics::of(&reader.read).into_ids())
+            .collect()
     }
 
     pub(super) fn remove_reads_of(&mut self, readers: &[&FieldReader]) -> bool {
@@ -49,5 +50,13 @@ impl ReadGenerics {
     pub(super) fn leave_open(&self, argument: &Type) -> bool {
         let mut mentioned = MentionedGenerics::of(argument).into_ids().into_iter();
         argument.has_vars() || mentioned.any(|generic| self.contain(generic))
+    }
+}
+
+impl FromIterator<GenericId> for ReadGenerics {
+    fn from_iter<I: IntoIterator<Item = GenericId>>(ids: I) -> Self {
+        Self {
+            ids: ids.into_iter().collect(),
+        }
     }
 }

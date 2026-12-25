@@ -13,7 +13,6 @@ use super::site_copies::SiteCopies;
 use super::site_readings::SiteReadings;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::fields::FieldReaders;
 use crate::types::pinning::InstantiationReport;
 use crate::types::pipelines::Pipelines;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -27,18 +26,18 @@ pub(in crate::types) struct CopyPlanner<'p> {
     pins: FxHashMap<CopyKey, CopyPins>,
     pending: Vec<CopyKey>,
     sites: SiteCopies,
-    read_generics: ReadGenerics,
 }
 
 struct CopyCaller<'c, 'p> {
     definition: &'p TypedDefinition,
     copy: Option<&'c CopyKey>,
     known: FxHashMap<GenericId, Type>,
+    unchecked_reads: Option<ReadGenerics>,
 }
 
 impl CopyCaller<'_, '_> {
-    fn is_unchecked(&self) -> bool {
-        (self.copy).is_some_and(|copy| copy.reader() == self.definition.binding)
+    fn passes_an_unchecked_read_to(&self, function: &Type) -> bool {
+        (self.unchecked_reads.as_ref()).is_some_and(|reads| reads.fill_a_struct_passed_to(function))
     }
 }
 
@@ -58,7 +57,6 @@ impl<'p> CopyPlanner<'p> {
             pins: FxHashMap::default(),
             pending: Vec::new(),
             sites: SiteCopies::default(),
-            read_generics: ReadGenerics::of(&FieldReaders::of(program)),
         }
     }
 
@@ -87,6 +85,7 @@ impl<'p> CopyPlanner<'p> {
                 definition,
                 copy,
                 known: single.unwrap_or_default(),
+                unchecked_reads: None,
             };
             self.follow(&caller, |_| true);
         }
@@ -100,6 +99,7 @@ impl<'p> CopyPlanner<'p> {
             definition: self.readers[&key.reader()],
             copy: Some(key),
             known,
+            unchecked_reads: Some(self.reader(key.reader()).reads_from_fields().collect()),
         };
         self.follow(&caller, |generic| {
             generic.open_argument_position().is_some() || differing.contains(&generic)
@@ -124,11 +124,12 @@ impl<'p> CopyPlanner<'p> {
             };
             let passed = used.ty.substitute(&caller.known);
             let reader = self.reader(function);
-            let known = self.taken_at(&site, readings.next(&site));
-            let waits =
-                caller.is_unchecked() && self.read_generics.fill_a_struct_passed_to(&used.ty);
-            let found = (!waits).then(|| reader.key_at(&passed)).flatten();
-            let taken = SiteCopies::looser(known, found);
+            let waits = caller.passes_an_unchecked_read_to(used.ty);
+            let found = || (!waits).then(|| reader.key_at(&passed)).flatten();
+            let taken = match self.taken_at(&site, readings.next(&site)) {
+                Some(known) if passed.is_concrete() => Some(known),
+                known => SiteCopies::looser(known, found()),
+            };
             let pins = SitePins::of(
                 reader.pins_at(&passed),
                 |passed| pipelines.may_hold_a_closure(passed),

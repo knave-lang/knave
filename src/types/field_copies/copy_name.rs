@@ -7,7 +7,7 @@ use rustc_hash::FxHashSet;
 use super::copy_key::CopyKey;
 use crate::core::BindingId;
 use crate::types::passing::ParameterNames;
-use crate::types::ty::{GenericId, Type};
+use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 
 pub(super) struct CopyName<'p> {
@@ -76,16 +76,18 @@ impl<'p> CopyName<'p> {
             Type::Ref(..) => "ref".to_string(),
             Type::Mut(..) => "mut".to_string(),
             Type::Function(..) => "fn".to_string(),
-            Type::Generic(argument) => Self::open_argument_word(*argument),
-            Type::Var(_) => unreachable!("a copy key numbers each open argument"),
+            Type::Generic(_) | Type::Var(_) => Self::open_argument_word(spelled),
         };
         let parts = spelled.parts().into_iter();
         let words = std::iter::once(head).chain(parts.map(|part| self.type_words(part)));
         words.collect::<Vec<_>>().join(Self::WORD_SEPARATOR)
     }
 
-    fn open_argument_word(argument: GenericId) -> String {
-        let position = argument.open_argument_position();
+    fn open_argument_word(argument: &Type) -> String {
+        let position = match argument {
+            Type::Generic(argument) => argument.open_argument_position(),
+            _ => None,
+        };
         ParameterNames::at(position.expect("a copy key numbers each open argument"))
     }
 

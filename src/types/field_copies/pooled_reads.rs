@@ -25,11 +25,12 @@ impl<'r> PooledReads<'r> {
         program: &'r TypedProgram,
         readers: &[FieldReader],
     ) -> Self {
+        let read_generics = ReadGenerics::of(readers);
         Self {
             report,
             program,
-            read_generics: ReadGenerics::of(readers),
-            unsettled_reads: ReadGenerics::of(readers),
+            unsettled_reads: read_generics.clone(),
+            read_generics,
         }
     }
 

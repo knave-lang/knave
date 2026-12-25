@@ -261,12 +261,17 @@ mod tests {
     impl PassingFixture {
         const OUTER: LoanId = LoanId::new(0);
         const INNER: LoanId = LoanId::new(1);
+        const INNERMOST: LoanId = LoanId::new(2);
 
-        fn loans_behind_one_layer(passed: &Type) -> Vec<LoanId> {
-            let held = Holdings::from(Self::INNER)
-                .moved(&SlotMove::INTO_A_REFERENCE.into())
-                .merged(Holdings::from(Self::OUTER));
-            let behind = PassedArgument::behind(passed, 1, held.into()).read();
+        fn loans_behind(layers: usize, passed: &Type) -> Vec<LoanId> {
+            let held = [Self::INNER, Self::OUTER].into_iter().fold(
+                Holdings::from(Self::INNERMOST),
+                |referent, reference| {
+                    (referent.moved(&SlotMove::INTO_A_REFERENCE.into()))
+                        .merged(Holdings::from(reference))
+                },
+            );
+            let behind = PassedArgument::behind(passed, layers, held.into()).read();
             behind.loans().map(|(_, loan)| loan).collect()
         }
 
@@ -365,8 +370,8 @@ mod tests {
     fn a_layer_taken_off_leaves_the_loans_of_the_outer_shared_reference() {
         let twice = Type::shared(Type::shared(Type::unit()));
         assert_eq!(
-            PassingFixture::loans_behind_one_layer(&twice),
-            [PassingFixture::INNER]
+            PassingFixture::loans_behind(1, &twice),
+            [PassingFixture::INNER, PassingFixture::INNERMOST]
         );
     }
 
@@ -374,8 +379,31 @@ mod tests {
     fn a_layer_taken_off_a_mut_borrow_keeps_the_loans_of_the_outer_reference() {
         let changing = Type::shared(Type::mutable(Type::unit()));
         assert_eq!(
-            PassingFixture::loans_behind_one_layer(&changing),
-            [PassingFixture::OUTER, PassingFixture::INNER]
+            PassingFixture::loans_behind(1, &changing),
+            [
+                PassingFixture::OUTER,
+                PassingFixture::INNER,
+                PassingFixture::INNERMOST
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_mut_borrow_on_the_way_keeps_its_loans_beside_the_reached_one() {
+        let reached = Type::mutable(Type::unit());
+        let behind_shared = Type::shared(Type::shared(reached.clone()));
+        let behind_changing = Type::mutable(Type::mutable(reached));
+        assert_eq!(
+            PassingFixture::loans_behind(2, &behind_shared),
+            [PassingFixture::INNER, PassingFixture::INNERMOST]
+        );
+        assert_eq!(
+            PassingFixture::loans_behind(2, &behind_changing),
+            [
+                PassingFixture::OUTER,
+                PassingFixture::INNER,
+                PassingFixture::INNERMOST
+            ]
         );
     }
 

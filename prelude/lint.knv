@@ -381,17 +381,17 @@
 
   (defn total (cents count) (* cents count))
 
-  ;; src/label.knv
-  (export label)
+  ;; src/dollars.knv
+  (export dollars)
 
-  (defn label (cents) (string cents \" cents\"))
+  (defn dollars (cents) (/ cents 100))
 
   ;; src/main.knv
-  (use label label)
+  (use dollars dollars)
   (use price total)
 
   (defn main ()
-    (println (label (total 99 3))))
+    (println (dollars (total 99 3))))
   ```
 
   ## Fixes
@@ -409,17 +409,17 @@
 
   (defn total (cents count) (* cents count))
 
-  ;; src/pricing/label.knv
-  (export label)
+  ;; src/pricing/dollars.knv
+  (export dollars)
 
-  (defn label (cents) (string cents \" cents\"))
+  (defn dollars (cents) (/ cents 100))
 
   ;; src/main.knv
-  (use pricing/label label)
+  (use pricing/dollars dollars)
   (use pricing/price total)
 
   (defn main ()
-    (println (label (total 99 3))))
+    (println (dollars (total 99 3))))
   ```
 
   Or raise the limit, when one flat list still reads well:
@@ -434,17 +434,17 @@
 
   (defn total (cents count) (* cents count))
 
-  ;; src/label.knv
-  (export label)
+  ;; src/dollars.knv
+  (export dollars)
 
-  (defn label (cents) (string cents \" cents\"))
+  (defn dollars (cents) (/ cents 100))
 
   ;; src/main.knv
-  (use label label)
+  (use dollars dollars)
   (use price total)
 
   (defn main ()
-    (println (label (total 99 3))))
+    (println (dollars (total 99 3))))
   ```")
 
 (document rule-names

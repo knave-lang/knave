@@ -52,10 +52,9 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         let infos: Vec<BindingInfo> = (field_traits.iter())
             .map(|field_trait| field_trait.binding_info(bindings))
             .collect();
-        let earlier_count = bindings.ids().count();
         bindings.extend(infos);
-        let added = bindings.ids().skip(earlier_count);
-        for (binding, field_trait) in added.zip(field_traits) {
+        let newest_first = bindings.ids().rev();
+        for (binding, field_trait) in newest_first.zip(field_traits.into_iter().rev()) {
             let (field, rust_trait) = field_trait.into_rust_trait();
             self.traits.table.add(binding, rust_trait);
             let field_traits = &mut self.traits.rust_paths.field_traits;

@@ -142,7 +142,7 @@ impl BindingArena {
         self.saved = Rc::new(saved);
     }
 
-    pub fn ids(&self) -> impl Iterator<Item = BindingId> {
+    pub fn ids(&self) -> impl DoubleEndedIterator<Item = BindingId> {
         (0..self.count()).map(BindingId::at)
     }
 

@@ -28,6 +28,10 @@ impl<'e> TailCalls<'e> {
         &self.calls
     }
 
+    pub fn include(&self, arguments: &[TypedArgument]) -> bool {
+        self.calls.iter().any(|call| std::ptr::eq(*call, arguments))
+    }
+
     pub fn recurrence(function: Option<BindingId>, expr: &TypedExpr) -> Option<&[TypedArgument]> {
         match &expr.kind {
             TypedExprKind::Recur(arguments) => Some(arguments),

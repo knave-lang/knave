@@ -4,19 +4,19 @@ expression: report
 input_file: tests/fixtures/check/field_read_inferred_refusal_beside_waiting_and_error.knv
 ---
 error[L0407]: type annotations needed
-  --> check/field_read_inferred_refusal_beside_waiting_and_error.knv:18:18
+  --> check/field_read_inferred_refusal_beside_waiting_and_error.knv:19:11
    |
-18 | (defn title (x) (:title x))
-   |                  ^^^^^^ this read of `:title` infers a `has` bound
+19 |   (first (:titles (at xs 0))))
+   |           ^^^^^^^ this read of `:titles` infers a `has` bound
    |
-   = note: the structs that reach this function read `:title` as different types: `book` as `str`, `novel` as `int`
+   = note: the structs that reach this function read `:titles` as different types: `book` as `(ref (vec str))`, `novel` as `(ref (vec int))`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0407` for an explanation
 
 error[L0401]: mismatched types
-  --> check/field_read_inferred_refusal_beside_waiting_and_error.knv:20:19
+  --> check/field_read_inferred_refusal_beside_waiting_and_error.knv:21:19
    |
-20 | (defn bad () (+ 1 "s"))
+21 | (defn bad () (+ 1 "s"))
    |                   ^^^ expected an integer, found `str`
    |
    = note: run `knave doc L0401` for an explanation

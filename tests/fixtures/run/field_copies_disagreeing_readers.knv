@@ -1,0 +1,22 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defstruct user
+  :age str)
+
+(defstruct admin
+  :age str)
+
+(defn age-of (x) (:age x))
+
+(defn label-of (x)
+  (str "age " (:age x)))
+
+(defn main ()
+  (println (age-of (->cat 1)))
+  (println (age-of (->dog 2)))
+  (println (label-of (->user "old")))
+  (println (label-of (->admin "new"))))

@@ -1,0 +1,19 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title string)
+
+(defstruct boxed-int
+  :title int)
+
+(defn get (b) (:title b))
+
+(defn size (x) (str (:title x)))
+
+(defn main ()
+  (println (get (->boxed 5)))
+  (println (get (->boxed (str "x"))))
+  (println (get (->film (str "f"))))
+  (println (size (->boxed 7)))
+  (println (size (->boxed-int 8))))

@@ -1,9 +1,12 @@
+mod shared_reads;
+
 use super::TraitTable;
 use super::traits::TraitArguments;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
+use shared_reads::SharedReads;
 
 pub(super) struct VariableLinking<'a> {
     unifier: &'a mut Unifier,
@@ -17,6 +20,10 @@ impl<'a> VariableLinking<'a> {
 
     pub(super) fn link(&mut self, vars: &[TypeVar], span: Span) {
         while self.link_round(vars, span) {}
+    }
+
+    pub(super) fn share_reads(&mut self, vars: &[TypeVar], span: Span) -> bool {
+        SharedReads::new(self.unifier, self.traits).share(vars, span)
     }
 
     fn link_round(&mut self, vars: &[TypeVar], span: Span) -> bool {

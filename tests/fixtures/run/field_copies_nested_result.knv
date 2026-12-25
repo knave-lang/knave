@@ -1,0 +1,17 @@
+(defstruct tag
+  :text str)
+
+(defstruct mark
+  :text i32)
+
+(defstruct user
+  :tag tag)
+
+(defstruct badge
+  :tag mark)
+
+(defn text-of (x) (:text (:tag x)))
+
+(defn main ()
+  (println (text-of (->user (->tag "ana"))))
+  (println (text-of (->badge (->mark 7)))))

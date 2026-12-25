@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_beside_written_read.knv
+---
+error[L0427]: the structs that reach this `has` bound read `:name` as different types
+  --> check/field_copies_beside_written_read.knv:13:20
+   |
+13 | (defn name-of (x) (:name x))
+   |                    ^^^^^ this read goes through the `has` bound
+   |
+   = note: the structs that reach this function read `:name` as different types: `user` as `str`, `product` as `i32`
+   = help: write one function for each struct, or declare the field with one type in every struct
+   = note: run `knave doc L0427` for an explanation

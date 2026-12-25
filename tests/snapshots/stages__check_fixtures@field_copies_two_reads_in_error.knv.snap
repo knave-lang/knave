@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_two_reads_in_error.knv
+---
+error[L0401]: mismatched types
+ --> check/field_copies_two_reads_in_error.knv:9:30
+  |
+9 | (defn same? (x) (= (:name x) (:nick x)))
+  |                              ^^^^^^^^^ expected `i32`, found `str`
+  |
+  = note: `same?` is called with `dog`
+  = note: run `knave doc L0401` for an explanation

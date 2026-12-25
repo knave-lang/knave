@@ -24,6 +24,7 @@ use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
+use super::outer_references::OuterReferences;
 use super::owner_rules::OwnerRules;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
@@ -838,18 +839,6 @@ impl<'a> ItemEmitter<'a> {
         scope.clone()
     }
 
-    fn store_target_scope(
-        scope: LifetimeScope,
-        store_targets: &FxHashSet<BindingId>,
-        param: &TypedBinder,
-    ) -> LifetimeScope {
-        if store_targets.contains(&param.binding) {
-            scope.eliding_outer_reference()
-        } else {
-            scope
-        }
-    }
-
     fn parameter_scope(
         &self,
         param: &TypedBinder,
@@ -890,7 +879,6 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result_regions = ResultRegions::of(regions, lambda.as_ref());
         let sharing = result_regions.sharing();
-        let store_targets = result_regions.store_only_targets();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
@@ -898,13 +886,18 @@ impl<'a> ItemEmitter<'a> {
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
+        let lenders = &self.program.ownership.stored_lenders;
+        let outer_references = OuterReferences::of_store_targets(&result_regions)
+            .with_lenders(lenders, definition.binding, &lambda.params)
+            .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
         let params: Vec<String> = lambda
             .params
             .iter()
             .map(|param| {
                 let scope = Self::naming_parameter_lifetimes(
-                    Self::store_target_scope(
+                    outer_references.scope_of(
+                        param,
                         self.parameter_scope(
                             param,
                             &definition.scheme.lifetimes,
@@ -912,8 +905,6 @@ impl<'a> ItemEmitter<'a> {
                             inferred.as_deref(),
                             &sharing,
                         ),
-                        &store_targets,
-                        param,
                     ),
                     &opaque_lifetimes,
                     &higher_ranked,

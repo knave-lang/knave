@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_failed_at_result.knv
+---
+error[L0401]: mismatched types
+ --> check/field_copies_failed_at_result.knv:7:24
+  |
+7 | (defn first-of (x) (at (:v x) 0))
+  |                        ^^^^^^ expected `(slice _)`, found `int`
+  |
+  = note: `first-of` is called with `user`, whose `:v` reads as `int`
+  = note: run `knave doc L0401` for an explanation

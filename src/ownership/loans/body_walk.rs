@@ -13,6 +13,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
+use super::sibling_arms::SiblingArms;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
@@ -206,6 +207,9 @@ impl<'w> BodyWalk<'w> {
             .iter()
             .map(|arm| {
                 let bound = self.builder.join(&[value.end]);
+                for binding in SiblingArms::of(matched, arm).bindings() {
+                    self.builder.leave_out(bound, binding);
+                }
                 if let Some(place) = self.moved_by(arm, &matched.value) {
                     self.builder
                         .lender(bound)

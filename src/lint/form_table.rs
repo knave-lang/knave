@@ -23,7 +23,6 @@ struct TableRow {
 #[derive(Clone, Copy, PartialEq)]
 enum SymbolRole {
     Binds,
-    Introduces,
     Reads,
     Neither,
 }
@@ -106,9 +105,7 @@ impl FormTable {
         let form = row.form.clone().expect("every opened row is closed");
         let span = form.span();
         let read_count = match (row.role, row.binding) {
-            (SymbolRole::Binds | SymbolRole::Introduces, Some(binding)) => {
-                reads.get(&binding).copied().unwrap_or(0)
-            }
+            (SymbolRole::Binds, Some(binding)) => reads.get(&binding).copied().unwrap_or(0),
             _ => 0,
         };
         let parent = row
@@ -129,15 +126,13 @@ impl SymbolRole {
     fn of_binder(origin: BinderOrigin) -> Self {
         match origin {
             BinderOrigin::Written => Self::Binds,
-            BinderOrigin::Introduced => Self::Introduces,
-            BinderOrigin::NamedByCompiler => Self::Neither,
+            BinderOrigin::Introduced | BinderOrigin::NamedByCompiler => Self::Neither,
         }
     }
 
     fn symbol(self, span: Span) -> Form {
         let spelled = match self {
             Self::Binds => "binds",
-            Self::Introduces => "introduces",
             Self::Reads => "reads",
             Self::Neither => "none",
         };
@@ -210,27 +205,23 @@ mod tests {
     }
 
     #[test]
-    fn a_binder_that_a_macro_introduced_introduces_and_counts_its_reads() {
+    fn a_binder_that_a_macro_introduced_is_neither() {
         let rows = TableFixture::rows(
             "(defrule with-scratch ((body) (let (scratch 0) (do scratch body))))\n\
              (defn area (width) (with-scratch width))",
         );
-        assert_eq!(
-            TableFixture::row_of(&rows, "scratch"),
-            ["introduces", "reads"]
-        );
-        assert_eq!(TableFixture::reads_of(&rows, "scratch"), ["1", "0"]);
+        assert_eq!(TableFixture::row_of(&rows, "scratch"), ["none", "reads"]);
     }
 
     #[test]
-    fn a_binder_that_a_macro_built_introduces() {
+    fn a_binder_that_a_macro_built_is_neither() {
         let rows = TableFixture::rows(
             "(use code first list symbol)\n\
              (defmacro with-it (value body)\n\
                (list (quote let) (list (symbol (first body) \"it\") value) body))\n\
              (defn area (width) (with-it 1 (+ width 1)))",
         );
-        assert_eq!(TableFixture::row_of(&rows, "it"), ["introduces"]);
+        assert_eq!(TableFixture::row_of(&rows, "it"), ["none"]);
     }
 
     #[test]

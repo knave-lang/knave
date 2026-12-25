@@ -22,6 +22,8 @@ A closure captures no value for an argument that a `rust` template leaves out of
 
 The same holds for an argument that a template writes only inside a comment or a string.
 
+A call of a trait method leaves out no argument, so with `(deftrait aged (age (fn ((ref self)) int)))`, the closure `(fn () (age year))` captures `year`.
+
 A closure captures nothing for the name of a `let` closure that emits as [a function beside its uses](closure-results.md#the-function-beside-its-uses), because the emitted Rust calls a function there.
 
 So with `walk` from that section, the closure `(fn () (count (walk "abc")))` captures nothing, while `(fn () (+ year (count (walk "abc"))))` captures `year`.

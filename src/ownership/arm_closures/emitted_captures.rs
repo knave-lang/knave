@@ -1,16 +1,15 @@
 use rustc_hash::FxHashSet;
 
+use super::emitted_templates::EmittedTemplates;
 use super::filled_template::{Emission, FilledTemplate};
 use super::literal_capture::LiteralCapture;
-use crate::core::{BindingId, BindingKind, ParsedTemplate, VariantInfo};
+use crate::core::{BindingId, ParsedTemplate};
 use crate::ownership::subtree::Subtree;
-use crate::types::{
-    ClauseChoice, PassedCall, TiedClosure, TypedBinder, TypedExpr, TypedExprKind, TypedProgram,
-};
+use crate::types::{PassedCall, TiedClosure, TypedBinder, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct EmittedCaptures<'p> {
     program: &'p TypedProgram,
-    clauses: ClauseChoice<'p>,
+    templates: EmittedTemplates<'p>,
     nested_functions: FxHashSet<BindingId>,
 }
 
@@ -18,7 +17,7 @@ impl<'p> EmittedCaptures<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            clauses: ClauseChoice::new(program),
+            templates: EmittedTemplates::new(program),
             nested_functions: FxHashSet::default(),
         }
     }
@@ -63,32 +62,31 @@ impl<'p> EmittedCaptures<'p> {
         emission: Emission,
     ) -> Vec<&'e TypedExpr> {
         let payloads: Vec<&TypedExpr> = payloads.iter().collect();
-        match self.variant_template(variant) {
+        match self.templates.of_variant(variant) {
             Some(template) => self.emitted_arguments(template, &payloads, emission),
             None => payloads,
         }
-    }
-
-    fn variant_template(&self, variant: BindingId) -> Option<&'p ParsedTemplate> {
-        let BindingKind::Variant(_, VariantInfo { owner, .. }) =
-            self.program.bindings.get(variant).kind()
-        else {
-            return None;
-        };
-        let rust = (self.program.declarations.types().enums().get(owner)?.rust).as_ref()?;
-        rust.template_clause.then_some(&*rust.template)
     }
 
     fn emitted_call<'e>(&self, call: PassedCall<'e>, emission: Emission) -> Vec<&'e TypedExpr> {
         let arguments: Vec<&TypedExpr> = (call.arguments.iter())
             .map(|argument| &argument.value)
             .collect();
-        let emitted = (self.clauses).read_selected_template(call.callee, None, |template| {
-            Some(self.emitted_arguments(template, &arguments, emission))
-        });
+        let written = self.written_by_template(call.callee, &arguments, emission);
         std::iter::once(call.callee)
-            .chain(emitted.unwrap_or(arguments))
+            .chain(written.unwrap_or(arguments))
             .collect()
+    }
+
+    fn written_by_template<'e>(
+        &self,
+        callee: &TypedExpr,
+        arguments: &[&'e TypedExpr],
+        emission: Emission,
+    ) -> Option<Vec<&'e TypedExpr>> {
+        (self.templates).read_of_call(callee, |template| {
+            self.emitted_arguments(template, arguments, emission)
+        })
     }
 
     fn emitted_arguments<'e>(

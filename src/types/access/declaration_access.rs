@@ -7,9 +7,10 @@ use crate::types::GenericAnswer;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::forms::{
-    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorShapes, MissingTraitReports,
-    OptionShapes, PairParts, PairShapes, PipelineShapes, ReferentCollections, ShallowResolution,
-    SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources, VectorShapes,
+    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorShapes, MapKeyTraits,
+    MissingTraitReports, OptionShapes, PairParts, PairShapes, PipelineShapes, ReferentCollections,
+    ShallowResolution, SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources,
+    VectorShapes,
 };
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::prelude_types::PreludeTypes;
@@ -79,6 +80,14 @@ impl<C: DeclarationAccess> CollectionLookups for C {
 impl<C: DeclarationAccess> ReferentCollections for C {
     fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
         Collection::of_referent(ty, &self.declarations().types().rust_types)
+    }
+}
+
+impl<C: DeclarationAccess> MapKeyTraits for C {
+    fn key_traits(&self, map: &Collection) -> Rc<[BindingId]> {
+        let rust_types = &self.declarations().types().rust_types;
+        (rust_types.maps().key_traits(map.kind()))
+            .expect("the prelude states the traits of a map's keys")
     }
 }
 

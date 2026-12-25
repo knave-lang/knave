@@ -1,15 +1,20 @@
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
 use crate::core::{BindingId, FieldLabel, FieldSpelling};
+use crate::ownership::slots::DeclaredSlots;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
 
 pub struct HolderShapes<'p> {
     program: &'p TypedProgram,
+    slots: DeclaredSlots<'p>,
 }
 
 impl<'p> HolderShapes<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+        Self {
+            program,
+            slots: DeclaredSlots::new(program),
+        }
     }
 
     pub fn new_struct(
@@ -27,15 +32,10 @@ impl<'p> HolderShapes<'p> {
         fields: Vec<(&FieldLabel, ClosureShape<'p>)>,
     ) -> ClosureShape<'p> {
         let written = (fields.into_iter())
-            .filter_map(|(label, shape)| {
-                Some((
-                    DeclaredShapes::position_of(self.program, owner, label)?,
-                    shape,
-                ))
-            })
+            .filter_map(|(label, shape)| Some((self.slots.field_position(owner, label)?, shape)))
             .collect();
-        DeclaredShapes::of_struct(self.program, owner).map_or(ClosureShape::Unknown, |declared| {
-            declared.updating(updated, written)
+        (self.slots.of_struct(owner)).map_or(ClosureShape::Unknown, |slots| {
+            DeclaredShapes::new(slots).updating(updated, written)
         })
     }
 
@@ -44,10 +44,9 @@ impl<'p> HolderShapes<'p> {
         variant: BindingId,
         held: Vec<(usize, ClosureShape<'p>)>,
     ) -> ClosureShape<'p> {
-        DeclaredShapes::of_variant(self.program, variant)
-            .map_or(ClosureShape::Unknown, |declared| {
-                declared.holding(held.into_iter())
-            })
+        (self.slots.of_variant(variant)).map_or(ClosureShape::Unknown, |slots| {
+            DeclaredShapes::new(slots).holding(held.into_iter())
+        })
     }
 
     pub fn field(
@@ -63,8 +62,9 @@ impl<'p> HolderShapes<'p> {
         (structs.behind(holder))
             .and_then(|underlying| {
                 let owner = underlying.binding;
-                let position = DeclaredShapes::position_of(self.program, owner, label)?;
-                Some(DeclaredShapes::of_struct(self.program, owner)?.slot_of(shape, position))
+                let position = self.slots.field_position(owner, label)?;
+                let slots = self.slots.of_struct(owner)?;
+                Some(DeclaredShapes::new(slots).slot_of(shape, position))
             })
             .unwrap_or(ClosureShape::Unknown)
     }

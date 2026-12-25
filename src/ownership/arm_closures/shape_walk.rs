@@ -9,6 +9,7 @@ use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
+use crate::ownership::slots::DeclaredSlots;
 use crate::types::{
     AssignmentPath, FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock,
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -16,7 +17,7 @@ use crate::types::{
 };
 
 pub struct ShapeWalk<'p, 'd> {
-    program: &'p TypedProgram,
+    slots: DeclaredSlots<'p>,
     parameters: &'d ParameterShapes<'p>,
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
@@ -33,7 +34,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         called: CalledShapes<'p, 'd>,
     ) -> Self {
         Self {
-            program,
+            slots: DeclaredSlots::new(program),
             parameters,
             called,
             holders: HolderShapes::new(program),
@@ -233,17 +234,15 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     }
 
     fn bind_pattern(&mut self, pattern: &TypedPattern, value: &ClosureShape<'p>) {
-        let (parts, declared) = match &pattern.kind {
+        let (parts, slots) = match &pattern.kind {
             TypedPatternKind::Bind(binder) => return self.locals.bind_part(binder, value.clone()),
-            TypedPatternKind::Variant(variant, parts) => {
-                (parts, DeclaredShapes::of_variant(self.program, *variant))
-            }
-            TypedPatternKind::Struct(owner, parts) => {
-                (parts, DeclaredShapes::of_struct(self.program, *owner))
-            }
+            TypedPatternKind::Variant(variant, parts) => (parts, self.slots.of_variant(*variant)),
+            TypedPatternKind::Struct(owner, parts) => (parts, self.slots.of_struct(*owner)),
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => return,
         };
-        let Some(declared) = declared else { return };
+        let Some(declared) = slots.map(DeclaredShapes::new) else {
+            return;
+        };
         for (position, part) in parts.iter().enumerate() {
             self.bind_pattern(part, &declared.slot_of(value, position));
         }

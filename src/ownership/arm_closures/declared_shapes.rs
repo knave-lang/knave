@@ -1,45 +1,14 @@
 use super::closure_shape::ClosureShape;
 use super::shape_bindings::ShapeBindings;
-use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
-use crate::types::{GenericParam, Type, TypedProgram};
+use crate::ownership::slots::SlotTypes;
 
 pub struct DeclaredShapes<'d> {
-    owner: BindingId,
-    params: &'d [GenericParam],
-    slots: Vec<&'d Type>,
+    slots: SlotTypes<'d>,
 }
 
 impl<'d> DeclaredShapes<'d> {
-    pub fn of_struct(program: &'d TypedProgram, owner: BindingId) -> Option<Self> {
-        let definition = program.declarations.types().structs().get(owner)?;
-        Some(Self {
-            owner,
-            params: &definition.params,
-            slots: definition.fields.iter().map(|(_, field)| field).collect(),
-        })
-    }
-
-    pub fn of_variant(program: &'d TypedProgram, variant: BindingId) -> Option<Self> {
-        let BindingKind::Variant(_, VariantInfo { owner, index, .. }) =
-            program.bindings.get(variant).kind()
-        else {
-            return None;
-        };
-        let definition = program.declarations.types().enums().get(owner)?;
-        Some(Self {
-            owner,
-            params: &definition.params,
-            slots: definition.variants.get(index)?.payload_types(),
-        })
-    }
-
-    pub fn position_of(
-        program: &TypedProgram,
-        owner: BindingId,
-        label: &FieldLabel,
-    ) -> Option<usize> {
-        let definition = program.declarations.types().structs().get(owner)?;
-        (definition.fields.iter()).position(|(declared, _)| *declared == label.name)
+    pub fn new(slots: SlotTypes<'d>) -> Self {
+        Self { slots }
     }
 
     pub fn holding<'p>(
@@ -48,12 +17,12 @@ impl<'d> DeclaredShapes<'d> {
     ) -> ClosureShape<'p> {
         let mut bindings = ShapeBindings::new(ClosureShape::Unknown);
         for (position, shape) in held {
-            if let Some(slot) = self.slots.get(position) {
+            if let Some(slot) = self.slots.types.get(position) {
                 bindings.bind(slot, &shape);
             }
         }
-        let parts = (self.params.iter()).map(|param| bindings.shape_of(param.id));
-        ClosureShape::holder(self.owner, parts.collect())
+        let parts = (self.slots.params.iter()).map(|param| bindings.shape_of(param.id));
+        ClosureShape::holder(self.slots.owner, parts.collect())
     }
 
     pub fn updating<'p>(
@@ -61,7 +30,7 @@ impl<'d> DeclaredShapes<'d> {
         updated: &ClosureShape<'p>,
         written: Vec<(usize, ClosureShape<'p>)>,
     ) -> ClosureShape<'p> {
-        let kept: Vec<(usize, ClosureShape<'p>)> = (0..self.slots.len())
+        let kept: Vec<(usize, ClosureShape<'p>)> = (0..self.slots.types.len())
             .filter(|position| !written.iter().any(|(replaced, _)| replaced == position))
             .map(|position| (position, self.slot_of(updated, position)))
             .collect();
@@ -69,7 +38,9 @@ impl<'d> DeclaredShapes<'d> {
     }
 
     pub fn slot_of<'p>(&self, holder: &ClosureShape<'p>, position: usize) -> ClosureShape<'p> {
-        let bindings = ShapeBindings::of_parameters(self.params, holder.parts_of(self.owner));
-        (self.slots.get(position)).map_or(ClosureShape::Unknown, |slot| bindings.instantiate(slot))
+        let bindings =
+            ShapeBindings::of_parameters(self.slots.params, holder.parts_of(self.slots.owner));
+        (self.slots.types.get(position))
+            .map_or(ClosureShape::Unknown, |slot| bindings.instantiate(slot))
     }
 }

@@ -24,7 +24,7 @@ impl SiteCopies {
     }
 
     pub(super) fn extends(&self, known: &Self) -> bool {
-        (self.taken()).any(|(site, reading, _)| known.taken_at(site, reading).is_none())
+        (self.taken()).any(|(site, reading, key)| known.taken_at(site, reading) != Some(key))
     }
 
     pub(super) fn complete(&mut self, found: Self) {
@@ -36,9 +36,14 @@ impl SiteCopies {
     fn fill(taken: &mut TakenCopies, found: TakenCopies) {
         taken.resize(taken.len().max(found.len()), None);
         for (copy, found) in taken.iter_mut().zip(found) {
-            if copy.is_none() {
-                *copy = found;
-            }
+            *copy = Self::looser(copy.take(), found);
+        }
+    }
+
+    pub(super) fn looser(known: Option<CopyKey>, found: Option<CopyKey>) -> Option<CopyKey> {
+        match (known, found) {
+            (Some(known), Some(found)) if found.loosens(&known) => Some(found),
+            (known, found) => known.or(found),
         }
     }
 
@@ -47,5 +52,72 @@ impl SiteCopies {
             (copies.iter().enumerate())
                 .filter_map(move |(reading, copy)| Some((site, reading, copy.as_ref()?)))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SiteCopies;
+    use crate::core::BindingId;
+    use crate::source::{SourceId, Span};
+    use crate::types::field_copies::copy_key::CopyKey;
+    use crate::types::field_copies::copy_site::CopySite;
+    use crate::types::{GenericId, Type};
+
+    struct SiteFixture;
+
+    impl SiteFixture {
+        const READER: BindingId = BindingId::from_index(0);
+        const BOX: BindingId = BindingId::from_index(1);
+
+        fn key(argument: Type) -> CopyKey {
+            CopyKey::new(Self::READER, &[Type::Named(Self::BOX, vec![argument])])
+        }
+
+        fn open_key() -> CopyKey {
+            Self::key(Type::Generic(GenericId::new(0)))
+        }
+
+        fn known_key() -> CopyKey {
+            Self::key(Type::bool())
+        }
+
+        fn site() -> CopySite {
+            CopySite {
+                caller: None,
+                type_text: None,
+                reader: Self::READER,
+                span: Span::new(SourceId::new(0), 0..1),
+            }
+        }
+
+        fn taking(key: CopyKey) -> SiteCopies {
+            let mut sites = SiteCopies::default();
+            sites.record(Self::site(), Some(key));
+            sites
+        }
+    }
+
+    #[test]
+    fn a_site_moves_to_a_copy_with_looser_arguments() {
+        let mut sites = SiteFixture::taking(SiteFixture::known_key());
+        sites.complete(SiteFixture::taking(SiteFixture::open_key()));
+        let taken = sites.taken_at(&SiteFixture::site(), 0);
+        assert_eq!(taken, Some(&SiteFixture::open_key()));
+    }
+
+    #[test]
+    fn a_site_never_moves_to_a_copy_with_tighter_arguments() {
+        let mut sites = SiteFixture::taking(SiteFixture::open_key());
+        sites.complete(SiteFixture::taking(SiteFixture::known_key()));
+        let taken = sites.taken_at(&SiteFixture::site(), 0);
+        assert_eq!(taken, Some(&SiteFixture::open_key()));
+    }
+
+    #[test]
+    fn a_site_that_takes_another_copy_extends_the_known_sites() {
+        let known = SiteFixture::taking(SiteFixture::known_key());
+        assert!(SiteFixture::taking(SiteFixture::open_key()).extends(&known));
+        assert!(!SiteFixture::taking(SiteFixture::known_key()).extends(&known));
     }
 }

@@ -6,9 +6,10 @@
 
 (defn get (b) (:title b))
 
-(defn both (v) (get (->boxed v)))
+(defn both (v)
+  (println (get (->boxed v))))
 
 (defn main ()
-  (println (both 5))
-  (println (both (str "x")))
+  (both 5)
+  (both (str "x"))
   (println (get (->film (str "f")))))

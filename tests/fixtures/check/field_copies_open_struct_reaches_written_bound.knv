@@ -1,0 +1,24 @@
+(defstruct (tag t)
+  :k int
+  :z t)
+
+(defstruct kit
+  :k int)
+
+(defstruct bit
+  :k u8)
+
+(type g
+  (where ((a (has :k int)) (b display))
+    (fn ((ref a) b) string)))
+
+(defn g (x w) (str (show-k x) w))
+
+(defn show-k (x) (str (:k x)))
+
+(defn both (v) (g (->tag 1 v) 2))
+
+(defn main ()
+  (println (both 1) (both "s"))
+  (println (g (->kit 2) 3))
+  (println (show-k (->bit 2))))

@@ -33,6 +33,10 @@ impl CopiedCalls {
         functions.iter().any(|function| copying.contains(function))
     }
 
+    pub(in crate::types) fn serve_any(&self, functions: &[BindingId]) -> bool {
+        (functions.iter()).any(|function| self.plan.serves(*function))
+    }
+
     pub(in crate::types) fn callee_at(
         &mut self,
         function: BindingId,

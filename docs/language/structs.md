@@ -67,7 +67,7 @@ A function that one struct reaches, at any type arguments, takes that struct as 
 
 When two or more structs reach it and read the field as one type, the function is checked as if its signature wrote that bound, as `(type hello (where ((a (has :name (ref str)))) (fn ((ref a)) string)))` does.
 
-When they read the field as different types, the function is checked and emitted once for each struct that reaches it, as [Functions copied for each struct](#functions-copied-for-each-struct) says.
+When they read the field as different types, or one has a type argument that its caller leaves generic, the function is checked and emitted once for each struct that reaches it, as [Functions copied for each struct](#functions-copied-for-each-struct) says.
 
 A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust.
 
@@ -97,7 +97,7 @@ The function may only read the field. `L0427` reports a function in each of thes
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
-When structs read the field as different types, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+In the two cases about the structs that reach it, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
 
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
@@ -112,6 +112,12 @@ With `user` holding `:name str` and `product` holding `:name i32`, `(defn show-n
 The rule covers a function whose signature is inferred.
 
 A function is copied when the structs that reach it read its field as different types.
+
+It is also copied when two or more structs reach it and one has a type argument that its caller leaves generic, whatever the type of the field. With `(defstruct (boxed a) :title a)` and `film` holding `:title string`, `(defn get (x) (:title x))` reached with `(->boxed v)` from a generic function emits `fn get_boxed_a<A>(x: &Boxed<A>) -> &A` beside `get_film`.
+
+A copy keeps the generics and the bounds that its struct leaves open, and ties the arguments that the call ties. With `(defstruct (duo a b) :x a :y b)`, `(= (:x d) (:y d))` reached with `(->duo v v)` emits `fn same_duo_a_a<A: PartialEq>(d: &Duo<A, A>) -> bool`.
+
+Structs that differ only in the names of their generic arguments share one copy.
 
 A function whose structs agree keeps the field's trait beside it.
 
@@ -145,16 +151,16 @@ A copy returns a borrow that its struct stores with the lifetime that the struct
 
 A borrow of a field that the struct owns, as a `string`, is a borrow of the parameter, so the same return is `L0510`.
 
-A copy's Rust name is the function's name and the struct's, with the struct's type arguments, as `size_boxed_int` for `(boxed int)`.
+A copy's Rust name is the function's name and the struct's, with the struct's type arguments, as `size_boxed_int` for `(boxed int)`. Generic arguments are spelled `a`, `b` and so on, in order of first appearance.
 
 Copies of one function whose names spell alike take a number each, as `size_boxed_int_1` and `size_boxed_int_2`, and a copy whose name the program uses takes the next free number.
 
 Structs whose reads differ are still `L0407` at the read in these two cases:
 
 - When a struct reaches the function as a borrow inside another type, as in `(vec (ref user))`, the note names each struct and its read.
-- When a struct reaches it with an open type argument, the note says that such a struct reaches the `has` bound, and names no struct and no read. Only the reads that such a struct reaches are reported, so another reader that the same function calls reports nothing.
+- When a struct reaches it with a type argument that nothing fixes, as in `(->box none)`, the note says that such a struct reaches the `has` bound, and names no struct and no read. Only the reads that such a struct reaches are reported, so another reader that the same function calls reports nothing.
 
-An argument that a field read gives, as in `(->box (:name y))`, is not open once every struct that reaches the read gives it one type.
+An argument that a field read gives, as in `(->box (:name y))`, takes the type that each struct's read gives.
 
 A literal that meets the read takes the number type of each struct. With `cat` holding `:age int` and `drone` holding `:age u8`, `(defn next-age (x) (+ (:age x) 1))` returns an `int` for a `cat` and a `u8` for a `drone`.
 

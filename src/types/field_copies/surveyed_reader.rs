@@ -8,6 +8,7 @@ pub(super) struct SurveyedReader<'r> {
 
 pub(super) enum SurveyedReads {
     Known(Vec<FieldRead>),
+    OpenArgument,
     OpenStruct,
     NoStruct,
     ReadFromOwner,
@@ -34,11 +35,14 @@ impl<'r> SurveyedReader<'r> {
     }
 
     pub(super) fn is_open(&self) -> bool {
-        matches!(self.reads, SurveyedReads::OpenStruct)
+        match self.reads {
+            SurveyedReads::OpenArgument => self.is_written(),
+            reads => reads.hold_open_struct(),
+        }
     }
 
     pub(super) fn differs(&self) -> bool {
-        self.may_choose() && matches!(self.reads, SurveyedReads::Known(reads) if reads.len() > 1)
+        self.may_choose() && self.reads.are_unlike()
     }
 
     pub(super) fn disagrees_with(&self, surveyed: &[SurveyedReader]) -> bool {
@@ -74,5 +78,19 @@ impl<'r> SurveyedReader<'r> {
 
     fn is_written(&self) -> bool {
         !self.reader.inferred_at.is_inferred()
+    }
+}
+
+impl SurveyedReads {
+    pub(super) fn are_unlike(&self) -> bool {
+        match self {
+            Self::Known(reads) => reads.len() > 1,
+            Self::OpenArgument => true,
+            _ => false,
+        }
+    }
+
+    pub(super) fn hold_open_struct(&self) -> bool {
+        matches!(self, Self::OpenStruct)
     }
 }

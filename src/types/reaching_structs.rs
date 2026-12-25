@@ -5,7 +5,7 @@ use super::ty::{GenericId, Type};
 use super::unborrowed::Unborrowed;
 use crate::core::BindingId;
 
-type ReachedStruct = (BindingId, Vec<Type>);
+pub(super) type ReachedStruct = (BindingId, Vec<Type>);
 
 pub(super) struct ReachingStructs<'r> {
     report: &'r InstantiationReport,

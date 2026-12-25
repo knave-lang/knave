@@ -90,6 +90,9 @@ where
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
         let sources = self.context.unproven_bound_sources();
+        if sources.are_inferred_for_copies(generic) {
+            return self.context.infer_bound(generic, bound);
+        }
         let projections = sources.declarations.traits().table.projections();
         if sources
             .projection_check
@@ -175,6 +178,8 @@ where
                 &environment.component,
                 self.generics(),
             ),
+            open_group: environment.order.recursive_group(),
+            copied_calls: &self.collected().copies.calls,
         }
     }
 
@@ -188,6 +193,13 @@ where
 
     fn open_item_explanation(&self) -> OpenItemExplanation<'_> {
         OpenItemExplanation::new(self.unifier(), self.explanation_sources())
+    }
+
+    fn infer_bound(&mut self, generic: GenericId, bound: Bound) {
+        if let Some(mut param) = self.generics().param(generic).cloned() {
+            let bounds = param.bounds.iter().cloned().chain([bound]).collect();
+            self.generic_declarations().redeclare(&mut param, bounds);
+        }
     }
 
     fn hold_open_read(

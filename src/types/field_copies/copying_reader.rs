@@ -36,7 +36,7 @@ impl<'p> CopyingReader<'p> {
         let owners = (self.owners())
             .map(|owner| self.owner_at(owner, &bound))
             .collect::<Option<Vec<Type>>>()?;
-        Some(CopyKey::new(self.definition.binding, owners))
+        Some(CopyKey::new(self.definition.binding, &owners))
     }
 
     pub(super) fn lacks_field_at(&self, site: &Type) -> bool {
@@ -112,8 +112,7 @@ impl<'p> CopyingReader<'p> {
     fn owner_at(&self, owner: GenericId, bound: &Substitution) -> Option<Type> {
         let passed = bound.get(&owner)?;
         let owned = Unborrowed::of(passed);
-        let is_struct = matches!(owned, Type::Named(..)) && owned.is_concrete();
-        let is_copied = is_struct
+        let is_copied = CopyKey::may_hold(owned)
             && self.declares_reads(owner, owned)
             && (passed == owned || self.takes_only_whole(owner));
         is_copied.then(|| owned.clone())

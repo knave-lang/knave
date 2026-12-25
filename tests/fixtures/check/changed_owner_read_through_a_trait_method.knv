@@ -31,8 +31,27 @@
           (echoed tool (as-str own))))
   (second both))
 
+(deftrait named
+  (name-beside
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct label
+  :name string)
+
+(impl named label
+  (name-beside (self text)
+    (println text)
+    (:name self)))
+
+(defn changed-receiver ()
+  (local label (->label (str "saw")))
+  (local kept (name-beside label "beside"))
+  (set! label (->label (str "axe")))
+  (println kept (:name label)))
+
 (defn main ()
   (local tool (->tool 1))
   (changed tool)
   (moved tool)
-  (println (returned tool)))
+  (println (returned tool))
+  (changed-receiver))

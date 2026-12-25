@@ -3,8 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
 use crate::types::{
-    DefinitionTable, ReceiverKind, TemplateTies, Type, TypeLifetimes, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, ReceiverKind, TemplateTies, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 const RECEIVER: usize = 0;
@@ -26,16 +25,8 @@ impl<'p> MethodTies<'p> {
 
     pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
         let method = self.trait_method(callee)?;
-        let Type::Function(_, _, result) = &callee.ty else {
-            return None;
-        };
-        let elides_its_lifetime =
-            self.program.type_holds_borrow(result) && !TypeLifetimes::of(result).names_written();
-        let lent = elides_its_lifetime.then(|| self.lent_by(method))?;
-        Some(TemplateTies::new(
-            &lent.into_iter().collect::<Vec<_>>(),
-            &[],
-        ))
+        let lent: Vec<usize> = self.lent_by(method).into_iter().collect();
+        Some(TemplateTies::new(&lent, &[]))
     }
 
     fn trait_method(&self, callee: &TypedExpr) -> Option<BindingId> {

@@ -16,9 +16,9 @@ impl<'s> SlotTypes<'s> {
         Self::settled(slots).sites
     }
 
-    pub(super) fn shared_constructors(slots: &'s SlotArena) -> Vec<BindingId> {
+    pub(super) fn shared_results(slots: &'s SlotArena) -> Vec<BindingId> {
         let types = Self::settled(slots);
-        HeldTypes::of(slots, &types.sites).shared_constructors()
+        HeldTypes::of(slots, &types.sites).shared_results()
     }
 
     fn settled(slots: &'s SlotArena) -> Self {

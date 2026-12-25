@@ -1,7 +1,6 @@
 use super::declared_callee::DeclaredCallee;
 use super::global_paths::GlobalPaths;
 use super::hidden_parts::HiddenParts;
-use super::pinned_constructor::PinnedConstructor;
 use super::plan::EmitPlan;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
@@ -58,18 +57,8 @@ impl<'a> CalleeSlots<'a> {
     fn hidden_parts(&self, function: BindingId) -> HiddenParts {
         HiddenParts {
             parameters: self.hidden_params(function),
-            result: if self.is_pinned_constructor(function) {
-                SlotType::Constructed(function)
-            } else {
-                SlotType::Captured
-            },
+            result: SlotType::Returned(function),
         }
-    }
-
-    fn is_pinned_constructor(&self, function: BindingId) -> bool {
-        (self.plan.definition(function)).is_some_and(|definition| {
-            PinnedConstructor::of(definition, self.program.declarations.types()).is_some()
-        })
     }
 
     fn hidden_params(&self, function: BindingId) -> Vec<usize> {

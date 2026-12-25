@@ -1,0 +1,13 @@
+(defstruct badge
+  :label string)
+
+(defn seven () 7)
+
+(defn label-of (badge) (:label badge))
+
+(defn bump! (n) (set! n (+ n 1)))
+
+(defn main ()
+  (println (some? (some seven)))
+  (println (some? (some label-of)))
+  (println (some? (some bump!))))

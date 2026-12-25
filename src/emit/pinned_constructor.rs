@@ -20,12 +20,6 @@ pub(super) struct PinnedConstructor<'p> {
 
 impl<'p> PinnedConstructor<'p> {
     pub(super) fn of(definition: &'p TypedDefinition, types: &'p TypeDeclarations) -> Option<Self> {
-        let Type::Function(_, _, result) = &definition.scheme.body else {
-            return None;
-        };
-        if !definition.scheme.params.is_empty() || !result.holds_function() {
-            return None;
-        }
         let lambda = definition.value.lambda_value()?;
         let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
             return None;
@@ -46,8 +40,7 @@ impl<'p> PinnedConstructor<'p> {
     }
 
     fn only_stores(&self) -> bool {
-        self.fields.len() == self.lambda.params.len()
-            && (self.fields.iter()).all(|(_, value)| Self::stored(value).is_some())
+        (self.fields.iter()).all(|(_, value)| Self::stored(value).is_some())
     }
 
     fn stored(value: &TypedExpr) -> Option<BindingId> {
@@ -81,7 +74,7 @@ impl<'p> PinnedConstructor<'p> {
     pub(super) fn generic(&self) -> TypedDefinition {
         let params = self.function_params();
         let built = self.generic_holder(&params);
-        let stored = self.generic_parameters(&built, &params);
+        let stored = self.generic_parameters(&built);
         let mut generic = self.definition.clone();
         if let TypedExprKind::Fn(lambda) = &mut generic.value.kind {
             Self::retype(Rc::make_mut(lambda), &built, &stored);
@@ -104,17 +97,12 @@ impl<'p> PinnedConstructor<'p> {
         Type::Named(self.owner, arguments)
     }
 
-    fn generic_parameters(
-        &self,
-        built: &Type,
-        params: &[&GenericParam],
-    ) -> FxHashMap<BindingId, Type> {
+    fn generic_parameters(&self, built: &Type) -> FxHashMap<BindingId, Type> {
         let arguments: Vec<Type> = built.parts().into_iter().cloned().collect();
         (self.fields.iter())
             .filter_map(|(label, value)| {
                 let field = (self.structure).instantiated_field(&label.name, &arguments)?;
-                let is_generic = params.iter().any(|param| field.mentions(param.id));
-                Some((Self::stored(value)?, field)).filter(|_| is_generic)
+                Some((Self::stored(value)?, field))
             })
             .collect()
     }

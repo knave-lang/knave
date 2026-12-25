@@ -340,7 +340,7 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn loses_by_a_wrapper(&self, parts: &FunctionParts, adjustments: &[Adjustment]) -> bool {
-        parts.may_lend_a_parameter(self.program)
+        parts.may_return_a_borrow(self.program)
             || self.lost_change(parts.binding, adjustments).is_some()
     }
 

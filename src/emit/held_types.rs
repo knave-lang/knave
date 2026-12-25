@@ -90,20 +90,16 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
-    pub(super) fn shared_constructors(&self) -> Vec<BindingId> {
+    pub(super) fn shared_results(&self) -> Vec<BindingId> {
         (self.slots.all())
             .flat_map(|(id, slot)| (slot.entries.iter()).map(move |entry| (id, entry)))
-            .filter_map(|(id, entry)| self.shared_constructor(id, entry))
+            .filter_map(|(id, entry)| self.shared_result(id, entry))
             .collect()
     }
 
-    fn shared_constructor(&self, slot: TypeVar, entry: &SlotEntry) -> Option<BindingId> {
+    fn shared_result(&self, slot: TypeVar, entry: &SlotEntry) -> Option<BindingId> {
         match self.held_by(entry.source)? {
-            held @ SlotType::Constructed(constructor)
-                if self.is_typed(entry.reach) || self.get(slot) != Some(held) =>
-            {
-                Some(constructor)
-            }
+            held @ SlotType::Returned(function) if self.get(slot) != Some(held) => Some(function),
             _ => None,
         }
     }

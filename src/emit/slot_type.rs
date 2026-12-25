@@ -8,7 +8,7 @@ pub(super) enum SlotType {
     Unnamed(usize),
     Pointer,
     Captured,
-    Constructed(BindingId),
+    Returned(BindingId),
 }
 
 impl SlotType {
@@ -17,8 +17,9 @@ impl SlotType {
             _ if self == other => self,
             (Self::Unknown, _) => other,
             (_, Self::Unknown) => self,
-            (Self::Captured | Self::Constructed(_), _)
-            | (_, Self::Captured | Self::Constructed(_)) => Self::Captured,
+            (Self::Captured | Self::Returned(_), _) | (_, Self::Captured | Self::Returned(_)) => {
+                Self::Captured
+            }
             (Self::TakesFunction(_), _) => self,
             (_, Self::TakesFunction(_)) => other,
             _ => Self::Pointer,

@@ -36,8 +36,8 @@ impl FunctionParts {
         }
     }
 
-    pub(super) fn may_lend_a_parameter(&self, program: &TypedProgram) -> bool {
-        self.parameters.iter().any(Type::holds_reference) && program.type_holds_borrow(&self.result)
+    pub(super) fn may_return_a_borrow(&self, program: &TypedProgram) -> bool {
+        program.type_holds_borrow(&self.result)
     }
 }
 

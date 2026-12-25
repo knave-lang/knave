@@ -7,6 +7,8 @@ use super::fixity::Fixity;
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
+use super::holder_demand::HolderDemand;
+use super::indexed_place::IndexedPlace;
 use super::instantiation_ledger::InstantiationLedger;
 use super::need::Settling;
 use super::open_locals::OpenLocals;
@@ -69,13 +71,35 @@ impl<'a> ArgumentDemands<'a> {
             TemplateReading::Components => self.component_demands(call, demand),
             TemplateReading::ReceiverAndComponents => {
                 let mut demands = self.component_demands(call, demand);
-                let last = Arrival::Beside(demands.len() - 1);
-                let receiver = demands[Self::RECEIVER].of_read_head();
-                demands[Self::RECEIVER] = receiver.arriving(receiver.arrival().max(last));
+                demands[Self::RECEIVER] = HolderDemand::of(Self::beside_the_last(&demands)).read();
+                demands
+            }
+            TemplateReading::IndexedComponents => {
+                let mut demands = self.component_demands(call, demand);
+                let place = (templates.of(call.callee))
+                    .and_then(|template| IndexedPlace::of_template(&template.template))
+                    .expect("a template that reads indexed components holds an indexed place");
+                demands[Self::RECEIVER] = Self::of_indexed(&place, Self::beside_the_last(&demands));
                 demands
             }
             _ => Self::operand_demands(reading, call),
         }
+    }
+
+    fn beside_the_last(demands: &[Demand]) -> Demand {
+        let receiver = demands[Self::RECEIVER];
+        receiver.arriving(
+            receiver
+                .arrivals()
+                .settled()
+                .max(Arrival::Beside(demands.len() - 1)),
+        )
+    }
+
+    fn of_indexed(place: &IndexedPlace, collection: Demand) -> Demand {
+        let read =
+            (place.element_read()).map_or(collection, |element| Demand::READ.arriving(element));
+        HolderDemand::of(read).read_at(place.collection_read())
     }
 
     fn component_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
@@ -137,13 +161,20 @@ impl<'a> ArgumentDemands<'a> {
         .demands(demand)
     }
 
-    pub(super) fn of_stored(&self, collection: &TypedExpr, demand: Demand) -> Demand {
-        if demand.need().settling() == Settling::Settled {
-            return Demand::SETTLED;
-        }
+    pub(super) fn of_stored(
+        &self,
+        collection: &TypedExpr,
+        known: Arrival,
+        outer: Demand,
+    ) -> Demand {
+        let is_settled_outside = outer.need().settling() == Settling::Settled;
         match self.judge.judge(collection, self.ledger) {
-            Fixity::Evident => Demand::SETTLED,
-            Fixity::FallbackLiteral => Demand::of(Settling::Literal),
+            Fixity::Evident if is_settled_outside => {
+                Demand::SETTLED.arriving(known.min(outer.arrivals().settled()))
+            }
+            Fixity::Evident => Demand::SETTLED.arriving(known),
+            _ if is_settled_outside => Demand::SETTLED.arriving(outer.arrivals().settled()),
+            Fixity::FallbackLiteral => Demand::of(Settling::Literal).arriving(known),
             _ => Demand::of(Settling::Linked),
         }
     }
@@ -153,12 +184,12 @@ impl<'a> ArgumentDemands<'a> {
             .filter(Self::fixes_every_generic)
             .map_or(Demand::OPEN, |field| {
                 if field.are_generic() {
-                    demand.of_opened()
+                    HolderDemand::of(demand).opened()
                 } else {
                     demand
                 }
             });
-        demanded.of_read_head()
+        HolderDemand::of(demanded).read()
     }
 
     fn fixes_every_generic(field: &DeclaredPayloads) -> bool {
@@ -169,12 +200,22 @@ impl<'a> ArgumentDemands<'a> {
     pub(super) fn of_updated(&self, base: &TypedExpr, demand: Demand) -> Demand {
         match &base.ty {
             Type::Named(_, arguments) if arguments.is_empty() => Demand::SETTLED,
-            _ => demand.with_head(demand.need().head().of_component()),
+            _ => HolderDemand::of(demand).with_component(),
         }
     }
 
     pub(super) fn of_branches(&self, tails: &[&TypedExpr], demand: Demand) -> Vec<Demand> {
         let positions = GenericPositions::of_branches(tails.len());
-        TypeFlow::new(Some(&positions), self.judge.all(tails, self.ledger)).demands(demand)
+        let flow = TypeFlow::new(Some(&positions), self.judge.all(tails, self.ledger));
+        let demands = flow.demands(demand);
+        if demand.settles_at_once() {
+            return demands;
+        }
+        (demands.into_iter().enumerate())
+            .map(|(position, branch)| {
+                let joined = Arrival::Beside(position);
+                branch.arriving(branch.arrivals().no_earlier_than(joined))
+            })
+            .collect()
     }
 }

@@ -1,0 +1,130 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 2)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type takev
+  (fn ((ref (vec float))) int))
+
+(defn takev (xs) (len xs))
+
+(deftrait fresh (made (fn () self)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(defstruct car
+  :price float)
+
+(impl fresh car
+  (made () (new car (price 2.5))))
+
+(type price (fn ((ref car)) float))
+
+(defn price (k) (:price k))
+
+(impl fresh (cell float)
+  (made ()
+    (new cell (held 2.5) (weight 1))))
+
+(impl fresh (option float)
+  (made () (some 2.5)))
+
+(type opt (fn ((option float)) float))
+
+(defn opt (o) (unwrap-or o 1.5))
+
+(impl fresh (vec float)
+  (made () (vec 2.5)))
+
+(def larger
+  (rust "{0}.max({1})" (fn (float float) float)))
+
+(defn read-by-a-field ()
+  (let (c (build))
+    (set! (:held c) (held-of c))
+    (println (held-of c)))
+  (let (c (build))
+    (set! (:held c) (+ (held-of c) 1.5))
+    (println (held-of c)))
+  (let (c (build))
+    (println (same (clone (:held c)) (held-of c))))
+  (let (k (build))
+    (println (unwrap-or (some (:price k)) (price k))))
+  (let (k (build)
+        f (port))
+    (println (takev (clone (vec f (:price k)))))
+    (println (take f))
+    (println (price k))))
+
+(defn read-before-a-known-value ()
+  (let (c (build))
+    (set! (:held c) 1.5)
+    (println (held-of c)))
+  (let (c (build))
+    (println (+ (:held c) (held-of c))))
+  (let (k (build))
+    (set! (:price k) (price k))
+    (println (price k))))
+
+(defn read-by-a-method ()
+  (let (o (build))
+    (println (unwrap-or o (opt o))))
+  (let (k (build))
+    (println (larger (:price k) (price k)))))
+
+(defn read-by-an-index ()
+  (let (xs (build))
+    (println (same (at xs 0)
+                   (do (println (takev xs)) 2.5))))
+  (let (xs (build))
+    (set! (at xs 0)
+          (do (println (takev xs)) 2.5))
+    (println (takev xs))))
+
+(defn read-by-a-match ()
+  (let (c (build))
+    (println (same (match c ((cell held _) held))
+                   (held-of c))))
+  (let (o (build))
+    (println (same (match o ((some x) x) (none 1.5))
+                   (opt o)))))
+
+(defn read-after-the-type-is-known ()
+  (let (c (build))
+    (println (held-of c))
+    (set! (:held c) (held-of c)))
+  (let (o (build))
+    (println (opt o))
+    (println (unwrap-or o 1.5)))
+  (let (k (build))
+    (println (same (price k) (:price k)))))
+
+(defn main ()
+  (read-by-a-field)
+  (read-before-a-known-value)
+  (read-by-a-method)
+  (read-by-an-index)
+  (read-by-a-match)
+  (read-after-the-type-is-known))

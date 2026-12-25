@@ -3,6 +3,7 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
+use super::argument_roles::ArgumentRoles;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -63,10 +64,10 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, Type, TypeDisplay, TypedArgument,
+    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram,
+    TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -1635,16 +1636,9 @@ impl<'a> ExpressionEmitter<'a> {
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = BoundLiteral::shared_argument_context(arguments);
-        let roles: Vec<ArgumentRole> = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
-            .collect();
-        let places: Vec<bool> = roles
-            .iter()
-            .map(|role| *role == ArgumentRole::MutPlace)
-            .collect();
-        let compared = self.compares_borrowed_operands(&parsed, &roles);
+        let assigned = ArgumentRoles::of(&parsed, arguments);
+        let (roles, places) = (assigned.roles(), assigned.places());
+        let compared = self.compares_borrowed_operands(&parsed, roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
                 TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
@@ -1652,7 +1646,7 @@ impl<'a> ExpressionEmitter<'a> {
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
             let levels = if compared {
-                emitter.depth_above_shallowest(operand, arguments, &roles)
+                emitter.depth_above_shallowest(operand, arguments, roles)
             } else {
                 0
             };
@@ -1660,7 +1654,7 @@ impl<'a> ExpressionEmitter<'a> {
             emitter.argument_at_depth(argument, context, roles[position], levels)
         };
         let positions = 0..arguments.len();
-        let mut codes = if inlined.template().binds_arguments(&places) {
+        let mut codes = if inlined.template().argument_order().binds_arguments(&places) {
             let bind = |position: usize| {
                 self.preceded(&arguments[position], |emitter, value| {
                     emit(emitter, value, position)
@@ -1908,24 +1902,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             UpdateArgument::named(self.locals.temporary(role), code)
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

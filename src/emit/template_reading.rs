@@ -1,10 +1,12 @@
 use super::fixed_result_call::FixedResultCall;
+use super::indexed_place::IndexedPlace;
 use crate::core::{ParsedTemplate, TemplateExpression};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum TemplateReading {
     Components,
     ReceiverAndComponents,
+    IndexedComponents,
     Operands,
     ResolvedOperand,
     ResolvedReceiver(usize),
@@ -27,13 +29,9 @@ impl TemplateReading {
             return Self::Unknown;
         };
         match expression.unwrapped() {
+            place if IndexedPlace::of(place).is_some() => Self::IndexedComponents,
             TemplateExpression::MethodCall(receiver, arguments) => {
                 Self::of_method(template, receiver, arguments)
-            }
-            TemplateExpression::Reference { value, .. }
-                if let TemplateExpression::Index(collection, _) = value.unwrapped() =>
-            {
-                Self::ReceiverAndComponents.of_placeholders([collection])
             }
             TemplateExpression::Unary(_, operand) => {
                 Self::ResolvedOperand.of_placeholders([operand])
@@ -122,7 +120,6 @@ mod tests {
             "&[{0}]",
             "Box::new({0})",
             "*{0} = {1}",
-            "{0}[{index 1}] = {2}",
         ] {
             assert_eq!(
                 TemplateReading::of(template),
@@ -133,11 +130,26 @@ mod tests {
     }
 
     #[test]
-    fn a_method_that_stores_an_argument_or_an_index_reads_its_receiver_first() {
-        for template in ["{0}.push({1})", "{0}.unwrap_or({1})", "&{0}[{index 1}]"] {
+    fn a_method_that_stores_an_argument_reads_its_receiver_first() {
+        for template in ["{0}.push({1})", "{0}.unwrap_or({1})"] {
             assert_eq!(
                 TemplateReading::of(template),
                 TemplateReading::ReceiverAndComponents,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_index_reads_an_indexed_collection() {
+        for template in [
+            "&{0}[{index 1}]",
+            "{0}[{index 1}] = {2}",
+            "{0}[{index 1}][{index 2}] = {3}",
+        ] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::IndexedComponents,
                 "{template}"
             );
         }

@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::argument_demands::ArgumentDemands;
 use super::arrival::Arrival;
+use super::call_sequences::CallSequences;
 use super::composite_parts::CompositeParts;
 use super::demand::Demand;
 use super::fixity_judge::FixityJudge;
@@ -17,6 +18,7 @@ use super::typed_part::TypedPart;
 use super::typing_effect::TypingEffect;
 use super::typing_schedule::TypingSchedule;
 use super::untyped_local_search::UntypedLocalSearch;
+use crate::ownership::DefinitionLocals;
 use crate::source::Span;
 use crate::types::{
     PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
@@ -44,6 +46,7 @@ impl OpenInstantiations {
             judge,
             ledger,
             schedule: TypingSchedule::new(),
+            sequences: CallSequences::new(callees, DefinitionLocals::of(callees.program(), value)),
         };
         search.expr(value, Demand::SETTLED);
         Self {
@@ -62,6 +65,7 @@ struct OpenInstantiationSearch<'a> {
     judge: FixityJudge<'a>,
     ledger: InstantiationLedger<'a>,
     schedule: TypingSchedule<TypingEffect<'a>>,
+    sequences: CallSequences<'a>,
 }
 
 impl<'a> OpenInstantiationSearch<'a> {
@@ -78,7 +82,15 @@ impl<'a> OpenInstantiationSearch<'a> {
 
     fn leaf(&mut self, leaf: &TypedLeaf, value: &'a TypedExpr, demand: Demand) {
         if matches!(leaf, TypedLeaf::Local(_)) {
-            self.arrive(demand.arrival(), TypingEffect::Leaf(value, demand.need()));
+            let head = demand.need().head();
+            if head.is_read() {
+                let read = TypingEffect::Leaf(value, Need::of_head(head));
+                self.arrive(demand.arrivals().head(), read);
+            }
+            self.arrive(
+                demand.arrivals().settled(),
+                TypingEffect::Leaf(value, demand.need()),
+            );
         } else {
             (self.ledger).receive(TypingEffect::Leaf(value, demand.need()));
         }
@@ -88,7 +100,10 @@ impl<'a> OpenInstantiationSearch<'a> {
         let settling = demand.need().settling();
         if settling >= Settling::Read {
             let sources = self.ledger.sources().of(value);
-            self.arrive(demand.arrival(), TypingEffect::Read(sources, settling));
+            self.arrive(
+                demand.arrivals().settled(),
+                TypingEffect::Read(sources, settling),
+            );
         } else if settling == Settling::Settled {
             self.settle(value, demand);
         }
@@ -96,9 +111,9 @@ impl<'a> OpenInstantiationSearch<'a> {
 
     fn settle(&mut self, value: &'a TypedExpr, demand: Demand) {
         let need = Need::of(demand.need().settling());
-        if demand.arrival() != Arrival::Now {
+        if demand.arrivals().settled() != Arrival::Now {
             for local in SettledLocals::new(self.callees).of(value) {
-                self.arrive(demand.arrival(), TypingEffect::Leaf(local, need));
+                self.arrive(demand.arrivals().settled(), TypingEffect::Leaf(local, need));
             }
         }
     }
@@ -116,14 +131,12 @@ impl<'a> OpenInstantiationSearch<'a> {
     }
 
     fn sequence(&mut self, parts: Vec<(TypedPart<'a>, Demand)>) {
-        self.in_order(parts.into_iter().enumerate());
-    }
-
-    fn in_order(&mut self, parts: impl Iterator<Item = (usize, (TypedPart<'a>, Demand))>) {
         self.schedule.open();
-        for (position, (part, demand)) in parts {
-            let arrival = self.schedule.arrival_at(position, demand.arrival());
-            self.part(part, demand.arriving(arrival));
+        for (position, (part, demand)) in parts.into_iter().enumerate() {
+            let demand = demand.arriving(
+                (demand.arrivals()).resolved(|arrival| self.schedule.arrival_at(position, arrival)),
+            );
+            self.part(part, demand);
             for effect in self.schedule.finish(position) {
                 self.apply(effect);
             }
@@ -174,11 +187,15 @@ impl<'a> OpenInstantiationSearch<'a> {
     }
 
     fn call(&mut self, span: Span, call: PassedCall<'a>, demand: Demand) {
-        let demands = self.demands().of_arguments(&call, demand);
+        let sequence = self.sequences.of(&call);
+        let demands = sequence.ranked(self.demands().of_arguments(&call, demand));
         let mut parts = self.parts().of_call(span, &call, demands);
-        parts.push((TypedPart::Value(call.callee), demand));
+        parts.push((
+            TypedPart::Value(call.callee),
+            demand.arriving(demand.arrivals().no_earlier_than(sequence.last())),
+        ));
         let links = OpenLocals::new(self.callees, &self.judge, &self.ledger).linked_by(&call);
-        self.in_order(TypedPart::with_closures_last(parts));
+        self.sequence(sequence.arranged(&parts));
         for (local, value) in links {
             let sources = self.ledger.sources().of(value);
             self.ledger.derive(local, sources);

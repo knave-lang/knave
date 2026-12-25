@@ -38,6 +38,13 @@ impl Need {
         }
     }
 
+    pub(super) const fn of_head(head: Head) -> Self {
+        Self {
+            settling: Settling::Open,
+            head,
+        }
+    }
+
     pub(super) fn settling(self) -> Settling {
         self.settling
     }

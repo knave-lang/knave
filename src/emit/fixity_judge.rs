@@ -214,9 +214,9 @@ impl<'a> FixityJudge<'a> {
             TemplateReading::Operands | TemplateReading::ResolvedOperand => {
                 self.operation(call.callee, arguments)
             }
-            TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
-                self.passed(call.callee, arguments)
-            }
+            TemplateReading::Components
+            | TemplateReading::ReceiverAndComponents
+            | TemplateReading::IndexedComponents => self.passed(call.callee, arguments),
         }
     }
 

@@ -2,6 +2,7 @@ use super::arrival::Arrival;
 use super::demand::Demand;
 use super::fixity::Fixity;
 use super::generic_positions::GenericPositions;
+use super::holder_demand::HolderDemand;
 use super::need::{Head, Settling};
 use super::signature_slot::SignatureSlot;
 use crate::core::BindingId;
@@ -52,21 +53,14 @@ impl<'g> TypeFlow<'g> {
         });
         (generics.iter())
             .map(|generic| self.demand_of_generic(*generic, position, outer))
-            .reduce(Self::combined)
+            .reduce(Demand::combined)
             .unwrap_or(Demand::SETTLED)
-    }
-
-    fn combined(first: Demand, second: Demand) -> Demand {
-        let (one, other) = (first.need(), second.need());
-        Demand::of(one.settling().max(other.settling()))
-            .with_head(one.head().max(other.head()))
-            .arriving(first.arrival().max(second.arrival()))
     }
 
     fn demand_of_generic(&self, generic: usize, position: usize, outer: Demand) -> Demand {
         let through_result = self.demand_through_result(generic, position, outer);
         if let Some(demand) = through_result
-            && Self::settles_at_once(demand)
+            && demand.settles_at_once()
         {
             return demand;
         }
@@ -75,13 +69,6 @@ impl<'g> TypeFlow<'g> {
             .and_then(|anchor| self.demand_beside(anchor, through_result))
             .or(through_result)
             .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position))
-    }
-
-    fn settles_at_once(demand: Demand) -> bool {
-        let need = demand.need();
-        need.settling() == Settling::Settled
-            && !need.head().is_read()
-            && demand.arrival() == Arrival::Now
     }
 
     fn demand_beside(&self, anchor: usize, through_result: Option<Demand>) -> Option<Demand> {
@@ -111,7 +98,7 @@ impl<'g> TypeFlow<'g> {
     fn demand_beside_a_literal(through_result: Option<Demand>, literal: Arrival) -> Demand {
         let outer = through_result.unwrap_or(Demand::OPEN);
         let arrival = match outer.need().settling() {
-            Settling::Literal => outer.arrival().min(literal),
+            Settling::Literal => outer.arrivals().settled().min(literal),
             _ => literal,
         };
         Demand::of(outer.need().settling().beside_a_literal())
@@ -129,11 +116,11 @@ impl<'g> TypeFlow<'g> {
             (self.positions).filter(|each| each.at(SignatureSlot::Result).contains(&generic))?;
         Some(
             if positions.whole_at(SignatureSlot::Result) != Some(generic) {
-                outer.with_head(outer.need().head().of_component())
+                HolderDemand::of(outer).with_component()
             } else if positions.whole_at(SignatureSlot::Parameter(position)) == Some(generic) {
                 outer
             } else {
-                outer.of_opened()
+                HolderDemand::of(outer).opened()
             },
         )
     }

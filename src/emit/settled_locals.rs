@@ -67,7 +67,9 @@ impl<'a> SettledLocals<'a> {
             .is_none_or(|template| {
                 matches!(
                     TemplateReading::of(&template.template),
-                    TemplateReading::Components | TemplateReading::ReceiverAndComponents
+                    TemplateReading::Components
+                        | TemplateReading::ReceiverAndComponents
+                        | TemplateReading::IndexedComponents
                 )
             })
     }

@@ -76,6 +76,7 @@ mod template_tokens;
 mod text_origin;
 mod text_view;
 mod types;
+mod typing_order;
 mod unnamed_part_path;
 mod written_types;
 
@@ -168,5 +169,6 @@ pub use template_tokens::Unsupported;
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
+pub use typing_order::TypingOrder;
 pub use unnamed_part_path::UnnamedPartPath;
 pub use written_types::WrittenTypes;

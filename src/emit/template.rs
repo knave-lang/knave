@@ -1,6 +1,7 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+use self::argument_order::ArgumentOrder;
 use self::inlined_call::InlinedCall;
 use super::argument_role::ArgumentRole;
 use super::converted_argument::ConvertedArgument;
@@ -12,9 +13,9 @@ use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
-use crate::core::PlaceholderOrder;
 use crate::core::{Access, AutoborrowedReceiver, Conversion, ParsedTemplate, Piece, PieceLiterals};
 
+mod argument_order;
 pub(super) mod call_layout;
 mod inlined_call;
 pub(super) mod judged_templates;
@@ -161,7 +162,7 @@ impl Template {
         ) {
             return Err(TemplateError::MissingArgument(missing.clone()));
         }
-        let arguments = if self.binds_arguments(places) {
+        let arguments = if self.argument_order().binds_arguments(places) {
             arguments.bound()
         } else {
             arguments
@@ -358,9 +359,8 @@ impl Template {
         RustText::new(text).has_top_level_operator()
     }
 
-    pub fn binds_arguments(&self, places: &[bool]) -> bool {
-        PlaceholderOrder::of(&self.parsed).repeats_or_reorders_arguments()
-            && !places.iter().any(|place| *place)
+    pub fn argument_order(&self) -> ArgumentOrder<'_> {
+        ArgumentOrder::new(&self.parsed)
     }
 
     fn inline_with_temporaries(
@@ -857,12 +857,20 @@ mod tests {
 
     #[test]
     fn a_repeated_placeholder_binds_its_arguments() {
-        assert!(Template::new("{0} * {0}").binds_arguments(&[false]));
+        assert!(
+            Template::new("{0} * {0}")
+                .argument_order()
+                .binds_arguments(&[false])
+        );
     }
 
     #[test]
     fn a_mutable_place_is_never_bound() {
-        assert!(!Template::new("{0} = {0} + 1").binds_arguments(&[true]));
+        assert!(
+            !Template::new("{0} = {0} + 1")
+                .argument_order()
+                .binds_arguments(&[true])
+        );
     }
 
     #[test]

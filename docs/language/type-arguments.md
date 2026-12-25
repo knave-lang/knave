@@ -18,10 +18,16 @@
 - If a unary operator reads a `let` local before a later use settles the local, the call in the `let` writes the type argument. `(let (n (port)) (println (- n)) (take n))` emits `let n = port::<f64>();`.
 - A read counts against a later use in the order in which Rust types the program:
 
-  - Rust types the parts of a call, an operator, a struct, a vector, a `match` and an `if` from left to right, and the closures among a call's arguments last.
+  - Rust types the parts of an operator, a struct, a vector, a `match` and an `if` from left to right. The order is the order of the emitted Rust, not of the source.
+  - Rust types the parts of a call from left to right, and the closures among the call's arguments last. A closure in any other place, such as a tuple of a `rust` template, keeps its place.
   - `(same (- n) (take n))` writes the type argument of `n`, because `(- n)` comes first. `(same (take n) (- n))` writes none.
   - Rust types an operator's left operand before its right operand. If only a number literal in the right operand settles the left one, the result stays open, so `(println (- (+ n (same n 2.5))))` writes the type argument of `n`. `(println (- (+ (same n 2.5) n)))` writes none.
   - A `set!` or a `push!` settles its place after Rust types the stored value, so `(set! n (same (- n) 2.5))` writes the type argument of `n`.
+  - An `assoc` or an `update` of a struct that a place holds emits `Cell { held: .., ..c }`. Rust types the new fields first and `c` last, so `(held-of (assoc c :held (- (:held c))))` writes the type argument of the call that `c` holds.
+  - An `assoc` or an `update` of any other struct value emits `let base = ..;` before the struct. Rust types the value first and the new fields after it, so `(assoc (cell-of (take n)) :held (- n))` writes none.
+  - If a call or a template binds its arguments to `let` statements first, Rust types the bound arguments in the order of those statements. A template that writes `{1}` before `{0}`, or writes a placeholder twice, binds each argument in the order of the call.
+  - An argument, a field or a branch that Rust types with no expected type meets the type of its place only when Rust has typed the whole of it. So `(println (if ready (take 1.5) (same n (- n))))` writes the type argument of `n`.
+  - A read of a field, a method or an index of a local needs the type of the local at once. A type that a later part of the same expression gives comes too late. With `build` of type `(where ((a fresh)) (fn () a))`, `(let (c (build)) (set! (:held c) (held-of c)))` emits `let mut c = build::<Cell<f64>>();`.
 
 - A read marks only the calls whose type the read value takes. A call in an argument of a function whose declared result fixes the type is not marked, so `(let (n (port)) (println (- (take n))))` emits `let n = port();`.
 - A value that becomes a trait object neither reads nor settles a call, because Rust defers the check of the trait. With `(type weigh (fn ((box shape)) int))`, a call stored in `n` writes no type argument for `(weigh (box n))` if a later use settles `n`.

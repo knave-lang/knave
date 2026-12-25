@@ -1,12 +1,16 @@
 use super::argument_demands::ArgumentDemands;
+use super::arrival::Arrival;
 use super::called_templates::CalledTemplates;
 use super::declared_payloads::DeclaredPayloads;
 use super::demand::Demand;
 use super::generic_callees::GenericCallees;
+use super::holder_demand::HolderDemand;
+use super::part_sequence::PartSequence;
 use super::signature_slot::SignatureSlot;
 use super::template_reading::TemplateReading;
 use super::typed_part::TypedPart;
-use crate::core::PrimitiveType;
+use crate::core::{FieldLabel, PrimitiveType};
+use crate::ownership::StructUpdateOrder;
 use crate::source::Span;
 use crate::types::{
     Borrow, Collection, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -19,6 +23,8 @@ pub(super) struct CompositeParts<'a> {
 }
 
 impl<'a> CompositeParts<'a> {
+    const FIRST_KEY: usize = 1;
+
     pub(super) fn new(callees: &'a GenericCallees<'a>, demands: ArgumentDemands<'a>) -> Self {
         Self { callees, demands }
     }
@@ -32,7 +38,13 @@ impl<'a> CompositeParts<'a> {
             TypedExprKind::Struct(structure) => self.of_structure(structure, &composite.ty, demand),
             TypedExprKind::Variant(binding, payloads, order) => {
                 let declared = DeclaredPayloads::of_variant(self.callees.program(), *binding);
-                self.of_payloads(&declared, &order.in_field_order(payloads), demand)
+                let written = (0..payloads.len()).map(|written| order.field_of(written));
+                let sequence = PartSequence::passed(written.collect());
+                self.of_payloads(
+                    &declared,
+                    &order.in_field_order(payloads),
+                    (sequence, demand),
+                )
             }
             TypedExprKind::Assoc(value, keys, item) => {
                 self.of_association(value, (keys, item), demand)
@@ -52,18 +64,10 @@ impl<'a> CompositeParts<'a> {
                 let program = self.callees.program();
                 let declared = DeclaredPayloads::of_struct(program, *binding, fields);
                 let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
-                self.of_payloads(&declared, &values, demand)
+                let sequence = PartSequence::as_written(values.len());
+                self.of_payloads(&declared, &values, (sequence, demand))
             }
-            TypedStructExpr::Update(_, base, fields) => {
-                let stored = self.demands.of_stored(base, demand);
-                let updated = (
-                    TypedPart::Value(base),
-                    self.demands.of_updated(base, demand),
-                );
-                std::iter::once(updated)
-                    .chain((fields.iter()).map(|(_, value)| (TypedPart::Value(value), stored)))
-                    .collect()
-            }
+            TypedStructExpr::Update(_, base, fields) => self.of_update(base, fields, demand),
             TypedStructExpr::Field(owner, label) => {
                 let demand = match ty {
                     Type::Ref(_, read) | Type::Mut(_, read) => {
@@ -79,17 +83,44 @@ impl<'a> CompositeParts<'a> {
         }
     }
 
+    fn of_update<'e>(
+        &self,
+        base: &'e TypedExpr,
+        fields: &'e [(FieldLabel, TypedExpr)],
+        demand: Demand,
+    ) -> Vec<(TypedPart<'e>, Demand)> {
+        let base_position = fields.len();
+        let sequence = PartSequence::passed(match StructUpdateOrder::of(base) {
+            StructUpdateOrder::FieldsBeforePlace(_) => (0..=base_position).collect(),
+            StructUpdateOrder::BaseFirst => std::iter::once(base_position)
+                .chain(0..base_position)
+                .collect(),
+        });
+        let joined = sequence.last();
+        let stored = self.demands.of_stored(base, joined, demand);
+        let updated = self.demands.of_updated(base, demand);
+        let parts: Vec<_> = (fields.iter())
+            .map(|(_, value)| (TypedPart::Value(value), stored))
+            .chain([(
+                TypedPart::Value(base),
+                updated.arriving(updated.arrivals().no_earlier_than(joined)),
+            )])
+            .collect();
+        sequence.arranged(&parts)
+    }
+
     fn of_payloads<'e>(
         &self,
         declared: &DeclaredPayloads,
         values: &[&'e TypedExpr],
-        demand: Demand,
+        (sequence, demand): (PartSequence, Demand),
     ) -> Vec<(TypedPart<'e>, Demand)> {
         let demands = self.demands.of_payloads(declared, values, demand);
-        (values.iter().copied())
+        let parts: Vec<_> = (values.iter().copied())
             .map(TypedPart::Value)
-            .zip(demands)
-            .collect()
+            .zip(sequence.ranked(demands))
+            .collect();
+        sequence.arranged(&parts)
     }
 
     fn of_association<'e>(
@@ -98,15 +129,33 @@ impl<'a> CompositeParts<'a> {
         (keys, item): (&'e [TypedExpr], &'e TypedExpr),
         demand: Demand,
     ) -> Vec<(TypedPart<'e>, Demand)> {
-        let stored = self.demands.of_stored(value, demand);
-        let rust_types = self.callees.program().declarations.types().rust_types();
-        let is_map =
-            Collection::of(&value.ty, rust_types).is_some_and(|collection| collection.is_map());
+        let last = Arrival::Beside(keys.len() + 1);
+        let demand = demand.arriving(demand.arrivals().no_earlier_than(last));
+        let stored = self.demands.of_stored(value, Arrival::Now, demand);
+        let is_map = self.is_map(&value.ty);
         let key = if is_map { stored } else { Demand::READ };
-        std::iter::once((TypedPart::Value(value), demand.of_read_head()))
-            .chain(keys.iter().map(|each| (TypedPart::Value(each), key)))
-            .chain([(TypedPart::Value(item), stored)])
-            .collect()
+        let head_read = if is_map {
+            Arrival::Completed
+        } else {
+            Arrival::Beside(Self::FIRST_KEY)
+        };
+        let updated = if keys.len() > 1 {
+            Demand::READ.arriving(Arrival::Beside(Self::FIRST_KEY + 1))
+        } else {
+            demand
+        };
+        std::iter::once((
+            TypedPart::Value(value),
+            HolderDemand::of(updated).read_at(head_read),
+        ))
+        .chain(keys.iter().map(|each| (TypedPart::Value(each), key)))
+        .chain([(TypedPart::Value(item), stored)])
+        .collect()
+    }
+
+    fn is_map(&self, collection: &Type) -> bool {
+        let rust_types = self.callees.program().declarations.types().rust_types();
+        Collection::of(collection, rust_types).is_some_and(|collection| collection.is_map())
     }
 
     fn of_wrapper<'e>(
@@ -174,7 +223,7 @@ impl<'a> CompositeParts<'a> {
 
     fn demand_behind_a_borrow(&self, borrowed: &Type, demand: Demand) -> Demand {
         if self.can_be_coerced(borrowed) {
-            demand.with_head(demand.need().head().read())
+            HolderDemand::of(demand).coerced()
         } else {
             demand
         }
@@ -194,7 +243,7 @@ impl<'a> CompositeParts<'a> {
                 self.demands.of_owner(owner, label, demand),
             ),
             _ if self.is_lent_by_a_call(value) => (TypedPart::Value(value), demand),
-            _ => (TypedPart::Value(value), demand.of_read_head()),
+            _ => (TypedPart::Value(value), HolderDemand::of(demand).read()),
         }
     }
 
@@ -215,7 +264,7 @@ impl<'a> CompositeParts<'a> {
         let demanded = if self.leaves_the_error_open(value) {
             Demand::READ
         } else {
-            demand.of_opened().of_read_head()
+            HolderDemand::of(HolderDemand::of(demand).opened()).read()
         };
         (TypedPart::Value(value), demanded)
     }

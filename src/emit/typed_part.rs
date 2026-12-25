@@ -1,6 +1,5 @@
-use super::demand::Demand;
 use crate::source::Span;
-use crate::types::{TypedBlock, TypedExpr, TypedExprKind};
+use crate::types::{TypedBlock, TypedExpr};
 
 #[derive(Clone, Copy)]
 pub(super) enum TypedPart<'e> {
@@ -15,17 +14,5 @@ impl TypedPart<'_> {
             Self::Value(value) => Self::Operand(value, operation),
             part => part,
         }
-    }
-
-    pub(super) fn with_closures_last(
-        parts: Vec<(Self, Demand)>,
-    ) -> impl Iterator<Item = (usize, (Self, Demand))> {
-        let (closures, values): (Vec<_>, Vec<_>) =
-            (parts.into_iter().enumerate()).partition(|(_, (part, _))| part.is_closure());
-        values.into_iter().chain(closures)
-    }
-
-    fn is_closure(&self) -> bool {
-        matches!(self, Self::Value(value) if matches!(value.kind, TypedExprKind::Fn(_)))
     }
 }

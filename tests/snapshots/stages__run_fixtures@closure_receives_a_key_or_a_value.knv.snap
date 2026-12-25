@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_key_or_a_value.knv
+---
+get
+keys
+vals
+getchanged
+sorted getchanged
+keyschanged
+valschanged
+2changed
+each value
+literalchanged
+n
+get
+n
+keys
+n
+vals

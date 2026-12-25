@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closure_facts::ClosureFacts;
+use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
@@ -72,14 +72,6 @@ impl TypedExpr {
             }
             _ => None,
         }
-    }
-
-    pub fn mentions_local(&self, binding: BindingId) -> bool {
-        matches!(self.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == binding)
-            || self
-                .children()
-                .into_iter()
-                .any(|child| child.mentions_local(binding))
     }
 }
 
@@ -268,7 +260,7 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macro_field_reads: FxHashMap<Span, Rc<str>>,
+    pub macros: super::macros::MacroFacts,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,

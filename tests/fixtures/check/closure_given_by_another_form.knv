@@ -1,0 +1,15 @@
+(defn identity (value) value)
+
+(defn main ()
+  (local own (str "z"))
+  (local from-a-block
+    (do
+      (println "made")
+      (fn ((s (ref str))) s)))
+  (println (from-a-block (as-str own)))
+  (local from-a-call
+    (identity (fn ((s (ref str))) s)))
+  (println (from-a-call (as-str own)))
+  (local bound-directly
+    (fn ((s (ref str))) s))
+  (println (bound-directly (as-str own))))

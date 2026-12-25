@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::signatures::SharedLifetimes;
-use crate::types::{ResultRegions, TypedDefinition, TypedLambda, TypedProgram};
+use crate::types::{Parameterized, ResultRegions, TypedDefinition, TypedLambda, TypedProgram};
 
 pub enum SignatureTies {
     Named(FxHashSet<usize>),
@@ -13,13 +13,8 @@ impl SignatureTies {
         if !SharedLifetimes::new(program).is_named_by_function(definition, lambda) {
             return Self::Elided;
         }
-        let sharing = ResultRegions::of(&program.ownership.regions, lambda).sharing();
-        Self::Named(
-            (lambda.params.iter().enumerate())
-                .filter(|(_, parameter)| sharing.contains(&parameter.binding))
-                .map(|(position, _)| position)
-                .collect(),
-        )
+        let regions = ResultRegions::of(&program.ownership.regions, lambda);
+        Self::Named(lambda.positions_of(&regions.sharing()))
     }
 
     pub fn are_named(&self) -> bool {

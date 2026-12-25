@@ -1,4 +1,4 @@
-use crate::types::ty::{GenericId, GenericParam, Type};
+use crate::types::ty::{Bound, GenericId, Type};
 
 #[derive(Default)]
 pub struct MentionedGenerics {
@@ -27,26 +27,31 @@ impl MentionedGenerics {
         }
     }
 
-    pub(in crate::types) fn with_bound_arguments<'p>(
-        mut self,
-        param_of: impl Fn(GenericId) -> Option<&'p GenericParam>,
-    ) -> Self {
-        let mut position = 0;
-        while let Some(id) = self.get(position) {
-            let bounds = param_of(id).into_iter().flat_map(|param| &param.bounds);
-            for argument in bounds.filter_map(|bound| bound.argument.as_ref()) {
-                self.collect(argument);
-            }
-            position += 1;
+    pub fn reach<'b, Bounds: IntoIterator<Item = &'b Bound>>(
+        &mut self,
+        id: GenericId,
+        bounds_of: &impl Fn(GenericId) -> Bounds,
+    ) {
+        if self.ids.contains(&id) {
+            return;
         }
-        self
+        self.ids.push(id);
+        for argument in (bounds_of(id).into_iter()).filter_map(|bound| bound.argument.as_ref()) {
+            for mentioned in Self::of(argument).ids {
+                self.reach(mentioned, bounds_of);
+            }
+        }
     }
 
     pub(in crate::types) fn get(&self, position: usize) -> Option<GenericId> {
         self.ids.get(position).copied()
     }
 
-    pub(in crate::types) fn into_ids(self) -> Vec<GenericId> {
+    pub fn ids(&self) -> &[GenericId] {
+        &self.ids
+    }
+
+    pub fn into_ids(self) -> Vec<GenericId> {
         self.ids
     }
 }
@@ -108,8 +113,13 @@ mod tests {
     #[test]
     fn follows_the_arguments_of_each_bound() {
         let owner = Generics::bounded(0, Generics::generic(1));
-        let mentioned = MentionedGenerics::of(&Generics::generic(0))
-            .with_bound_arguments(|id| (id == owner.id).then_some(&owner));
+        let mut mentioned = MentionedGenerics::default();
+        mentioned.reach(owner.id, &|id| {
+            (id == owner.id)
+                .then_some(&owner.bounds)
+                .into_iter()
+                .flatten()
+        });
         assert_eq!(
             mentioned.into_ids(),
             vec![GenericId::new(0), GenericId::new(1)]

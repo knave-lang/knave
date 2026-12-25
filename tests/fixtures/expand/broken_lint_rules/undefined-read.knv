@@ -25,7 +25,7 @@
 
 (def check-project (fn (rule settings folders) folders))
 
-(export check-definition check-module check-project check-rule
-        check-source definition-rule-names kept-definition?
-        project-rule-names rule-names source-rule-names
-        test-functions)
+(export check-definition check-module check-project
+        check-rule check-source definition-rule-names
+        kept-definition? project-rule-names rule-names
+        source-rule-names test-functions)

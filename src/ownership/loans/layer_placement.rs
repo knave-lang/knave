@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 use super::loan_depth::LoanDepth;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LayerPlacement {
     offset: isize,
     shallowest: LoanDepth,

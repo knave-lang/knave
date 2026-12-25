@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
-use super::capture_sets::CaptureSets;
 use super::held_loan::HeldLoan;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
@@ -15,7 +14,6 @@ use crate::core::BindingId;
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
-    captures: CaptureSets,
 }
 
 impl ValueRegions {
@@ -25,7 +23,6 @@ impl ValueRegions {
             .entry(binding)
             .or_default()
             .extend(held.values());
-        self.captures.extend(held.as_ref());
     }
 
     pub fn resolved(mut self) -> Self {
@@ -82,7 +79,6 @@ impl ValueRegions {
             .filter(|_| value.role() != HeldRole::CallResult)
             .into_iter()
             .flat_map(|binding| self.layers_of(binding))
-            .filter(move |held| self.captures.keeps(kept, held.loan))
             .filter_map(move |held| {
                 Some(HeldLoan {
                     depth: value.placement().layers.placed(held.depth)?,
@@ -90,7 +86,7 @@ impl ValueRegions {
                     ..held
                 })
             })
-            .filter(move |held| kept.include_what_computes() || !held.only_computes())
+            .filter(move |held| held.is_kept(kept))
     }
 
     fn grow(&mut self) -> bool {

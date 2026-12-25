@@ -38,7 +38,9 @@ impl<'p> DeclaredParts<'p> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &place.kind else {
             return PartMoves::unchanged();
         };
-        let moves = if self.are_apart_in([&owner.ty, &place.ty]) {
+        let moves = if !self.kept.tells_apart_the_parts_read_by(place) {
+            PartMoves::spread()
+        } else if Self::are_apart_in([&owner.ty, &place.ty]) {
             Self::moves(self.field(&owner.ty, label), DeclaredPart::read)
         } else {
             PartMoves::unchanged()
@@ -50,7 +52,7 @@ impl<'p> DeclaredParts<'p> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &place.kind else {
             return PartMoves::unchanged();
         };
-        let moves = if self.are_apart_in([&owner.ty, &place.ty]) {
+        let moves = if Self::are_apart_in([&owner.ty, &place.ty]) {
             Self::moves(self.field(&owner.ty, label), DeclaredPart::written)
         } else {
             PartMoves::unchanged()
@@ -64,7 +66,7 @@ impl<'p> DeclaredParts<'p> {
         field: &(FieldLabel, TypedExpr),
     ) -> PartMoves {
         let (label, value) = field;
-        if self.are_apart_in([&structure.ty, &value.ty]) {
+        if Self::are_apart_in([&structure.ty, &value.ty]) {
             Self::moves(self.field(&structure.ty, label), DeclaredPart::written)
         } else {
             PartMoves::unchanged()
@@ -75,7 +77,7 @@ impl<'p> DeclaredParts<'p> {
         let TypedExprKind::Variant(variant, values, order) = &built.kind else {
             return PartMoves::unchanged();
         };
-        if !self.are_apart_in([&built.ty, &values[written].ty]) {
+        if !Self::are_apart_in([&built.ty, &values[written].ty]) {
             return PartMoves::unchanged();
         }
         let position = FieldOrder::field_of(order, written);
@@ -88,7 +90,7 @@ impl<'p> DeclaredParts<'p> {
         matched: &Type,
     ) -> Vec<(&'e TypedBinder, PartMoves)> {
         let binders = pattern.binders();
-        let are_apart = (binders.iter()).any(|binder| self.are_apart_in([matched, &binder.ty]));
+        let are_apart = (binders.iter()).any(|binder| Self::are_apart_in([matched, &binder.ty]));
         if are_apart {
             self.bound_after(&PartMoves::unchanged(), pattern)
         } else {
@@ -148,10 +150,14 @@ impl<'p> DeclaredParts<'p> {
                 part: position.part_of(&variant.payload_types()).copied()?,
             });
         }
-        let definition = types.structs().get(*binding)?;
+        self.structure_field(*binding, &label.name)
+    }
+
+    fn structure_field(&self, structure: BindingId, name: &str) -> Option<DeclaredPart<'p>> {
+        let definition = (self.program.declarations.types().structs()).get(structure)?;
         Some(DeclaredPart {
-            whole: Self::whole(*binding, &definition.params),
-            part: definition.field(&label.name)?,
+            whole: Self::whole(structure, &definition.params),
+            part: definition.field(name)?,
         })
     }
 
@@ -180,8 +186,8 @@ impl<'p> DeclaredParts<'p> {
         Type::Named(binding, params)
     }
 
-    pub fn are_apart_in(&self, types: [&Type; 2]) -> bool {
-        self.kept.parts_are_told_apart() && types.into_iter().any(TypeParts::exist_in)
+    fn are_apart_in(types: [&Type; 2]) -> bool {
+        types.into_iter().any(TypeParts::exist_in)
     }
 
     fn behind_references(ty: &Type) -> &Type {

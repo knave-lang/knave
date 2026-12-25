@@ -10,8 +10,7 @@ use super::labeled_spans::LabeledSpans;
 use super::lent_local::LentLocal;
 use super::loan_reports::{DroppedValueReport, LoanReports};
 use super::loan_rules::LoanRules;
-use super::returned_half::ReturnedHalf;
-use super::whole_values_kept::WholeValuesKept;
+use super::over_borrowed_reads::OverBorrowedReads;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::modules::ModuleSources;
@@ -132,11 +131,12 @@ impl<'p> LoanConflicts<'p> {
         labeled: &LabeledSpans,
     ) -> Vec<Diagnostic> {
         let owned = OwnedValues::new(body.lambda, body.owner);
-        if ReturnedHalf::new(self.rules.ties()).may_reach_rustc_from(body.lambda) {
+        let over_borrowed = OverBorrowedReads::new(self.program);
+        if over_borrowed.may_reach_the_result_of(body.lambda) {
             let ties = ResultTies::new(self.program);
-            let rules = LoanRules::new(self.program, ties, WholeValuesKept);
-            let whole = body.facts(&rules);
-            EscapingLoans::new(&whole, owned).diagnostics(labeled)
+            let rules = LoanRules::new(self.program, ties, over_borrowed);
+            let joined = body.facts(&rules);
+            EscapingLoans::new(&joined, owned).diagnostics(labeled)
         } else {
             EscapingLoans::new(facts, owned).diagnostics(labeled)
         }

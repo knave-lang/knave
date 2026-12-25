@@ -3,10 +3,11 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_parts::CallParts;
 use super::call_site::CallSite;
+use super::callee_holdings::CalleeHoldings;
 use super::declared_parts::DeclaredParts;
 use super::drop_scope::ScopeStart;
 use super::expression_walk::ExpressionWalk;
-use super::holdings::Holdings;
+use super::holdings::{HeldOutright, Holdings};
 use super::item_roots::CallResult;
 use super::item_sources::ItemSources;
 use super::kept_captures::KeptCaptures;
@@ -83,25 +84,30 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn held_by_the_result(&mut self, called: Walked, passed: Vec<PassedHoldings>) -> Walked {
-        let holds_a_borrow = called.held != *Holdings::NOTHING;
-        let made = if holds_a_borrow && CallParts::told_apart(&self.site, self.walk).is_some() {
-            self.made_by_the_callee(&called)
-        } else {
-            called.held
-        };
+        let end = called.end;
+        let called = self.held_by_the_callee(called);
         let parts = CallParts::told_apart(&self.site, self.walk);
-        let held = (self.site).result_holdings(made, passed, |position| {
+        let held = (self.site).result_holdings(called, passed, |position| {
             parts.as_ref().map_or_else(
                 || ArgumentMove::Whole(PartMoves::unchanged()),
                 |parts| parts.argument_move(position),
             )
         });
-        Walked::holding(called.end, held)
+        Walked::holding(end, held)
     }
 
-    fn made_by_the_callee(&mut self, called: &Walked) -> Holdings {
-        (self.held_by_a_closure_result(self.site.callee(), called))
-            .unwrap_or_else(|| called.held.clone().moved(&PartMoves::spread()))
+    fn held_by_the_callee(&mut self, called: Walked) -> CalleeHoldings {
+        if called.held == *Holdings::NOTHING {
+            return CalleeHoldings::Untraced(called.held);
+        }
+        if let Some(made) = self.held_by_a_closure_result(self.site.callee(), &called) {
+            return CalleeHoldings::Traced(made);
+        }
+        CalleeHoldings::Untraced(if CallParts::told_apart(&self.site, self.walk).is_some() {
+            called.held.moved(&PartMoves::spread())
+        } else {
+            called.held
+        })
     }
 
     fn held_by_a_closure_result(
@@ -113,7 +119,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let results = self.walk.roots_of_the_result(lambda);
         let held = self.walk.held_behind_names(read.held.clone());
         let lender = self.walk.builder().lender(read.end);
-        Some(lender.moved_by_root(&held, &CallResult(&results)))
+        let made = lender.moved_by_root(&held, &CallResult(&results));
+        Some(Holdings::from(HeldOutright(made)))
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
@@ -185,7 +192,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             if let Some(items) = items {
                 let held = self.walk.held_behind_names(passed.all().into_owned());
                 let lender = self.walk.builder().lender(point);
-                *passed = PassedHoldings::kept(lender.moved_by_root(&held, items.as_ref()));
+                let made = lender.moved_by_root(&held, items.as_ref());
+                *passed = PassedHoldings::kept(Holdings::from(HeldOutright(made)));
             }
         }
     }

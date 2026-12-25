@@ -75,7 +75,7 @@ impl<'b> LiveLoanFinder<'b> {
     pub fn value_holding(&self, loan: LoanId, point: PointId) -> Option<BindingId> {
         self.holders
             .holders(loan)
-            .filter(|(value, part)| self.values.holds_before(point, *value, *part))
+            .filter(|(value, held)| self.values.holds_before(point, *value, *held))
             .map(|(value, _)| value)
             .find(|value| LoanReach::new(self.record, loan).reaches(point, *value))
     }

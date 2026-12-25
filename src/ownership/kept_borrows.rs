@@ -5,7 +5,7 @@ pub trait KeptBorrows {
 
     fn layers_coerced_away(&self, read: &TypedExpr) -> usize;
 
-    fn parts_are_told_apart(&self) -> bool {
+    fn tells_apart_the_parts_read_by(&self, _read: &TypedExpr) -> bool {
         true
     }
 }

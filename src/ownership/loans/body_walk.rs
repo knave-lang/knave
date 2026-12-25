@@ -12,7 +12,7 @@ use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
-use super::holdings::Holdings;
+use super::holdings::{HeldOutright, Holdings};
 use super::item_roots::ItemRoots;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -185,8 +185,13 @@ impl<'w> BodyWalk<'w> {
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
         let root = self.place_root(owner, at);
+        let held = if (self.rules().kept_borrows()).tells_apart_the_parts_read_by(expr) {
+            root.held
+        } else {
+            Holdings::from(HeldOutright(root.held))
+        };
         let stored = self.rules().stored_references();
-        let read = Walked::holding(root.end, stored.held_by(expr, root.held));
+        let read = Walked::holding(root.end, stored.held_by(expr, held));
         match (stored.parts().place_of(expr)).filter(|_| expr.ty.is_reference()) {
             Some(place) if stored.parts().are_read_through(expr) => {
                 PlaceUse::after(read, &mut self.builder).read(place, expr.span)

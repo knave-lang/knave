@@ -1,4 +1,6 @@
+use super::kept_captures::KeptCaptures;
 use super::loan_depth::LoanDepth;
+use super::loan_hold::LoanHold;
 use super::loan_id::LoanId;
 use super::part_moves::PartMoves;
 use super::value_part::ValuePart;
@@ -8,6 +10,7 @@ pub struct HeldLoan {
     pub depth: LoanDepth,
     pub part: ValuePart,
     pub loan: LoanId,
+    pub hold: LoanHold,
 }
 
 impl HeldLoan {
@@ -27,6 +30,14 @@ impl HeldLoan {
         })
     }
 
+    pub fn held_as(self, hold: LoanHold) -> Self {
+        Self { hold, ..self }
+    }
+
+    pub fn is_kept(&self, kept: KeptCaptures) -> bool {
+        kept.include(self.hold) && (kept.include_what_computes() || !self.only_computes())
+    }
+
     pub fn only_computes(&self) -> bool {
         self.part == ValuePart::COMPUTING
     }
@@ -38,6 +49,7 @@ impl From<LoanId> for HeldLoan {
             depth: LoanDepth::TOP,
             part: ValuePart::WHOLE,
             loan,
+            hold: LoanHold::Outright,
         }
     }
 }

@@ -56,7 +56,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn reborrows(&self, captured: &CaptureUse<'_>) -> bool {
-        captured.read.ty.is_reference()
+        (self.rules.stored_references().parts()).are_read_through(captured.read)
             && (captured.reader).is_some_and(|reader| {
                 PassedCall::of(reader)
                     .is_some_and(|call| self.passes_a_reference_on(&call, captured))

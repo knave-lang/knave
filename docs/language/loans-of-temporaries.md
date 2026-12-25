@@ -38,4 +38,3 @@ This holds for each of these values:
 - two such closures in one vector or in the branches of an `if`
 - such a closure in a `loop` binder
 - a returned vector that `push!` or `extend!` gives a call over a parameter whose lifetime the result does not name, as `(push! found (larger (:make c) (:make d)))` does
-- a returned `collect` of a closure whose result is the call when the function borrows from more than one parameter

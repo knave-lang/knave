@@ -1,10 +1,10 @@
 use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
+use super::held_loan::HeldLoan;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::{Holdings, MovedParts};
 use super::lending::Lending;
 use super::lent_temporary_value::LentTemporaryValue;
-use super::loan_id::LoanId;
 use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::part_moves::PartMoves;
@@ -41,9 +41,9 @@ impl<'l> Lender<'l> {
     }
 
     pub fn moved_by_root(&self, held: &Holdings, moves: &dyn RootMoves) -> Holdings {
-        let moves_of_a_loan = |loan: LoanId| {
-            (self.loans.loan(loan).lending()).map_or_else(PartMoves::unchanged, |lending| {
-                moves.of_a_loan_on(lending.lent().root())
+        let moves_of_a_loan = |held: HeldLoan| {
+            (self.loans.loan(held.loan).lending()).map_or_else(PartMoves::unchanged, |lending| {
+                moves.of_a_loan_on(lending.lent().root(), held.hold)
             })
         };
         let moves_of_a_value = |value: HeldValue| match value.role() {
@@ -76,7 +76,7 @@ impl<'l> Lender<'l> {
         for value in passed.values() {
             let used = ValueUse {
                 binding: value.binding(),
-                taken: value.placement().part.taken(),
+                taken: value.placement().into(),
                 span,
             };
             self.graph.using(point, used);

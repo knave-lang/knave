@@ -20,15 +20,14 @@ pub struct CallParts<'c, 'w> {
 
 impl<'c, 'w> CallParts<'c, 'w> {
     pub fn told_apart(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Option<Self> {
-        Self::are_apart_in(site, walk).then(|| Self::of(site, walk))
+        Self::are_apart_in(site).then(|| Self::of(site, walk))
     }
 
-    fn are_apart_in(site: &CallSite<'w>, walk: &dyn ExpressionWalk<'w>) -> bool {
+    fn are_apart_in(site: &CallSite<'w>) -> bool {
         let Type::Function(_, passed, returned) = &site.callee().ty else {
             return false;
         };
-        walk.rules().kept_borrows().parts_are_told_apart()
-            && (passed.iter().any(TypeParts::exist_in) || TypeParts::exist_in(returned))
+        passed.iter().any(TypeParts::exist_in) || TypeParts::exist_in(returned)
     }
 
     fn of(site: &'c CallSite<'w>, walk: &'c dyn ExpressionWalk<'w>) -> Self {
@@ -171,12 +170,10 @@ impl<'c, 'w> CallParts<'c, 'w> {
 mod tests {
     use super::{CallParts, CalledSignature, PartMoves, PartPlacement};
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
-    use crate::ownership::kept_borrows::KeptBorrows;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_walk::BodyWalk;
     use crate::ownership::loans::call_site::CallSite;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::loans::whole_values_kept::WholeValuesKept;
     use crate::ownership::result_ties::ResultTies;
     use crate::types::PassedCall;
 
@@ -200,31 +197,25 @@ mod tests {
             Self::calling("(map (iter halves) (fn (half) half))")
         }
 
-        fn are_told_apart(&self, kept: impl KeptBorrows + 'static) -> bool {
-            self.read(kept, |parts| parts.is_some())
+        fn are_told_apart(&self) -> bool {
+            self.read(|parts| parts.is_some())
         }
 
         fn moves_from(&self, position: usize) -> PartMoves {
-            self.read(EveryBorrowKept, |parts| {
-                (parts.expect("the parts are told apart")).moves_to_result(position)
-            })
+            self.read(|parts| (parts.expect("the parts are told apart")).moves_to_result(position))
         }
 
         fn moves_as_emitted_from(&self, position: usize) -> PartMoves {
-            self.read(EveryBorrowKept, |parts| {
+            self.read(|parts| {
                 let parts = parts.expect("the parts are told apart");
                 let signature = CalledSignature::Emitted(parts.site.callee().ty.clone());
                 CallParts { signature, ..parts }.moves_to_result(position)
             })
         }
 
-        fn read<R>(
-            &self,
-            kept: impl KeptBorrows + 'static,
-            read: impl FnOnce(Option<CallParts<'_, '_>>) -> R,
-        ) -> R {
+        fn read<R>(&self, read: impl FnOnce(Option<CallParts<'_, '_>>) -> R) -> R {
             let program = self.source.program();
-            let rules = LoanRules::new(program, ResultTies::new(program), kept);
+            let rules = LoanRules::new(program, ResultTies::new(program), EveryBorrowKept);
             let call = PassedCall::of(self.source.bound("made")).expect("the value is a call");
             let site = CallSite::new(call.callee, call.arguments, &rules);
             read(CallParts::told_apart(&site, &BodyWalk::new(&rules)))
@@ -232,10 +223,9 @@ mod tests {
     }
 
     #[test]
-    fn the_parts_of_a_call_are_told_apart_only_where_the_rules_tell_parts_apart() {
-        let copied = PartsFixture::calling("(clone (pair 1 2))");
-        assert!(copied.are_told_apart(EveryBorrowKept));
-        assert!(!copied.are_told_apart(WholeValuesKept));
+    fn the_parts_of_a_call_are_told_apart_only_where_a_type_has_parts() {
+        assert!(PartsFixture::calling("(clone (pair 1 2))").are_told_apart());
+        assert!(!PartsFixture::calling("(clone (vec 1 2))").are_told_apart());
     }
 
     #[test]

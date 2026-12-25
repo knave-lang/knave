@@ -20,10 +20,6 @@ impl<T: Ord + Copy> SortedSet<T> {
         }
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
-    }
-
     pub fn contains(&self, item: &T) -> bool {
         self.items.binary_search(item).is_ok()
     }
@@ -59,7 +55,5 @@ mod tests {
         assert_eq!(set.iter().collect::<Vec<_>>(), [1, 2, 3]);
         assert!(set.contains(&2));
         assert!(!set.contains(&4));
-        assert!(!set.is_empty());
-        assert!(SortedSet::<u8>::default().is_empty());
     }
 }

@@ -35,7 +35,7 @@ impl<'w> BuiltValue<'w> {
     }
 
     fn success_of(&self, tried: &Type) -> PartMoves {
-        if !self.declared.are_apart_in([tried, &self.built.ty]) {
+        if ![tried, &self.built.ty].into_iter().any(TypeParts::exist_in) {
             return PartMoves::unchanged();
         }
         let success = TypeParts::of(tried)

@@ -1,4 +1,5 @@
 use super::argument_move::ArgumentMove;
+use super::callee_holdings::CalleeHoldings;
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
@@ -87,7 +88,7 @@ impl<'c> CallSite<'c> {
 
     pub fn result_holdings(
         &self,
-        called: Holdings,
+        called: CalleeHoldings,
         passed: Vec<PassedHoldings>,
         moves: impl Fn(usize) -> ArgumentMove,
     ) -> Holdings {
@@ -111,10 +112,23 @@ impl<'c> CallSite<'c> {
                     PositionTie::Held => held.merged(Holdings::from(passed)),
                 }
             });
-        if self.result_keeps_closures {
-            held.merged(called.narrowed(KeptCaptures::ResultCaptures))
+        let held = if self.result_keeps_closures {
+            held
         } else {
             held.narrowed(KeptCaptures::Nothing)
+        };
+        held.merged(self.kept_from_the_callee(called))
+    }
+
+    fn kept_from_the_callee(&self, called: CalleeHoldings) -> Holdings {
+        match called {
+            CalleeHoldings::Traced(held) | CalleeHoldings::Untraced(held)
+                if self.result_keeps_closures =>
+            {
+                held.narrowed(KeptCaptures::ResultCaptures)
+            }
+            CalleeHoldings::Traced(held) => held.narrowed(KeptCaptures::Nothing),
+            CalleeHoldings::Untraced(_) => Holdings::default(),
         }
     }
 

@@ -71,6 +71,7 @@ mod tests {
     use super::LoanLayers;
     use crate::ownership::loans::held_loan::HeldLoan;
     use crate::ownership::loans::loan_depth::LoanDepth;
+    use crate::ownership::loans::loan_hold::LoanHold;
     use crate::ownership::loans::loan_id::LoanId;
 
     struct LayersFixture;
@@ -78,6 +79,7 @@ mod tests {
     impl LayersFixture {
         fn at(depth: LoanDepth) -> HeldLoan {
             HeldLoan {
+                hold: LoanHold::Outright,
                 depth,
                 ..HeldLoan::from(LoanId::new(1))
             }

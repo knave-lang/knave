@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::loan_hold::LoanHold;
 use super::part_moves::PartMoves;
 use super::part_placement::PartPlacement;
 use super::root_moves::RootMoves;
@@ -56,7 +57,7 @@ impl ItemRoots {
 }
 
 impl RootMoves for ItemRoots {
-    fn of_a_loan_on(&self, root: BindingId) -> PartMoves {
+    fn of_a_loan_on(&self, root: BindingId, _hold: LoanHold) -> PartMoves {
         Self::moves(&self.lent, root)
     }
 
@@ -71,8 +72,13 @@ impl RootMoves for ItemRoots {
 }
 
 impl RootMoves for CallResult<'_> {
-    fn of_a_loan_on(&self, root: BindingId) -> PartMoves {
-        ItemRoots::parts(&self.0.lent, root)
+    fn of_a_loan_on(&self, root: BindingId, hold: LoanHold) -> PartMoves {
+        let moves = ItemRoots::parts(&self.0.lent, root);
+        if moves.lose_everything() && hold == LoanHold::ResultCapture {
+            PartMoves::spread()
+        } else {
+            moves
+        }
     }
 
     fn of_a_value(&self, root: BindingId) -> PartMoves {
@@ -82,7 +88,7 @@ impl RootMoves for CallResult<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CallResult, ItemRoots, PartMoves, PartPlacement, RootMoves};
+    use super::{CallResult, ItemRoots, LoanHold, PartMoves, PartPlacement, RootMoves};
     use crate::core::BindingId;
     use crate::ownership::loans::value_part::ValuePart;
 
@@ -115,8 +121,23 @@ mod tests {
         let root = BindingId::from_index(1);
         let roots = ItemRoots::default();
         let result = CallResult(&roots);
-        assert!(result.of_a_loan_on(root).lose_everything());
+        assert!(
+            result
+                .of_a_loan_on(root, LoanHold::Capture)
+                .lose_everything()
+        );
         assert!(result.of_a_value(root).lose_everything());
-        assert_eq!(roots.of_a_loan_on(root), PartPlacement::COMPUTING.into());
+        assert_eq!(
+            roots.of_a_loan_on(root, LoanHold::Capture),
+            PartPlacement::COMPUTING.into()
+        );
+    }
+
+    #[test]
+    fn a_result_keeps_the_captures_of_a_closure_it_returns() {
+        let root = BindingId::from_index(1);
+        let roots = ItemRoots::default();
+        let kept = CallResult(&roots).of_a_loan_on(root, LoanHold::ResultCapture);
+        assert_eq!(kept, PartMoves::spread());
     }
 }

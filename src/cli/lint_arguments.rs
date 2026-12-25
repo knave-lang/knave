@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 
-use super::body_probe::BodyProbe;
+use super::probe_mode::ProbeMode;
 
 #[derive(Args)]
 pub struct LintArguments {
@@ -17,11 +17,11 @@ impl LintArguments {
         self.path.as_deref()
     }
 
-    pub fn body_probe(&self) -> BodyProbe {
+    pub fn probe_mode(&self) -> ProbeMode {
         if self.skip_body_probe {
-            BodyProbe::Skip
+            ProbeMode::Skip
         } else {
-            BodyProbe::Run
+            ProbeMode::Run
         }
     }
 }
@@ -31,28 +31,28 @@ mod tests {
     use clap::{Args, Command, FromArgMatches};
 
     use super::LintArguments;
-    use crate::cli::body_probe::BodyProbe;
+    use crate::cli::probe_mode::ProbeMode;
 
     struct ParsedLint;
 
     impl ParsedLint {
-        fn probe(arguments: &[&str]) -> BodyProbe {
+        fn probe_mode(arguments: &[&str]) -> ProbeMode {
             let command = LintArguments::augment_args(Command::new("lint").no_binary_name(true));
             let matches = command
                 .try_get_matches_from(arguments)
                 .expect("the arguments parse");
             LintArguments::from_arg_matches(&matches)
                 .expect("the arguments fit")
-                .body_probe()
+                .probe_mode()
         }
     }
 
     #[test]
     fn the_probe_runs_unless_the_flag_skips_it() {
-        assert!(matches!(ParsedLint::probe(&[]), BodyProbe::Run));
+        assert!(matches!(ParsedLint::probe_mode(&[]), ProbeMode::Run));
         assert!(matches!(
-            ParsedLint::probe(&["--skip-body-probe"]),
-            BodyProbe::Skip
+            ParsedLint::probe_mode(&["--skip-body-probe"]),
+            ProbeMode::Skip
         ));
     }
 }

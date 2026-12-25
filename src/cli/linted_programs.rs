@@ -1,8 +1,8 @@
-use super::body_probe::BodyProbe;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
 use super::folder_lint::FolderLint;
 use super::loaded_programs::LoadedPrograms;
+use super::probe_mode::ProbeMode;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
 use super::project_roles::ProjectRoles;
@@ -65,14 +65,14 @@ impl LintedPrograms {
     pub fn warnings(
         mut self,
         terminal: &mut Terminal,
-        probe: BodyProbe,
+        probe_mode: ProbeMode,
     ) -> Result<Diagnostics, ExitStatus> {
         let mut rules = RuleProgram::new(EmbeddedPrelude::lint_rules());
         let lints = self.rule_lints(terminal, &mut rules)?;
         let agreed = self.agreed_warnings(terminal, lints);
         let mut warnings = match self.failure {
             Some(_) => agreed,
-            None => self.with_trials(terminal, agreed, probe),
+            None => self.with_trials(terminal, agreed, probe_mode),
         }
         .into_diagnostics();
         warnings.extend(self.folder_warnings(terminal, &rules)?);
@@ -157,7 +157,7 @@ impl LintedPrograms {
         &mut self,
         terminal: &mut Terminal,
         agreed: ProjectWarnings,
-        probe: BodyProbe,
+        probe_mode: ProbeMode,
     ) -> ProjectWarnings {
         let lints = terminal.source_report().lints();
         let levels = TrialLintLevels::read(|code| lints.level_of(code));
@@ -172,7 +172,7 @@ impl LintedPrograms {
                 (&checked.file, linted)
             })
             .unzip();
-        let mut runs = TrialRuns::new(terminal, files, probe);
+        let mut runs = TrialRuns::new(terminal, files, probe_mode);
         agreed.with_trials(TrialLints::new(&mut runs, levels), &mut linted)
     }
 }

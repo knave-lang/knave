@@ -1,7 +1,6 @@
 mod add;
 mod agent_skill;
 mod announced_write;
-mod body_probe;
 mod build;
 mod build_directory;
 mod build_options;
@@ -111,6 +110,7 @@ mod owned_line;
 mod painted_program;
 mod path_scope;
 mod pending_writes;
+mod probe_mode;
 mod program_binary;
 mod program_command;
 mod program_file;

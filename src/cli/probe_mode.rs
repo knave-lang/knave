@@ -1,5 +1,5 @@
 #[derive(Clone, Copy)]
-pub enum BodyProbe {
+pub enum ProbeMode {
     Run,
     Skip,
 }

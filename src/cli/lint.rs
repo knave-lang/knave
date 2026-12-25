@@ -31,11 +31,11 @@ impl LintCommand {
 
     fn lint(self, terminal: &mut Terminal) -> Result<(), ExitStatus> {
         ProjectOutput::reroute(terminal);
-        let probe = self.arguments.body_probe();
+        let probe_mode = self.arguments.probe_mode();
         let (loaded, scope) = self.loaded(terminal)?;
         let linted = LintedPrograms::checked(terminal, loaded);
         let failure = linted.failure();
-        let warnings = linted.warnings(terminal, probe)?;
+        let warnings = linted.warnings(terminal, probe_mode)?;
         let report = terminal.source_report();
         let shown = scope.kept(report.sources(), warnings);
         let printed = report.lints().print(&shown).passed();

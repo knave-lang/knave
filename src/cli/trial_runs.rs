@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use super::body_probe::BodyProbe;
 use super::entry_span::EntrySpan;
 use super::module_alone::ModuleAlone;
+use super::probe_mode::ProbeMode;
 use super::program_file::ProgramFile;
 use super::source_paths::SourcePaths;
 use super::terminal::Terminal;
@@ -17,15 +17,19 @@ use crate::types::TypedProgram;
 pub struct TrialRuns<'t> {
     terminal: &'t mut Terminal,
     files: Vec<&'t ProgramFile>,
-    probe: BodyProbe,
+    probe_mode: ProbeMode,
 }
 
 impl<'t> TrialRuns<'t> {
-    pub fn new(terminal: &'t mut Terminal, files: Vec<&'t ProgramFile>, probe: BodyProbe) -> Self {
+    pub fn new(
+        terminal: &'t mut Terminal,
+        files: Vec<&'t ProgramFile>,
+        probe_mode: ProbeMode,
+    ) -> Self {
         Self {
             terminal,
             files,
-            probe,
+            probe_mode,
         }
     }
 }
@@ -36,9 +40,9 @@ impl ProgramRun for TrialRuns<'_> {
     }
 
     fn failing_alone(&self, program: &Program, functions: &[BindingId]) -> Vec<BindingId> {
-        match self.probe {
-            BodyProbe::Run => TrialStages::failing_alone(program, functions),
-            BodyProbe::Skip => Vec::new(),
+        match self.probe_mode {
+            ProbeMode::Run => TrialStages::failing_alone(program, functions),
+            ProbeMode::Skip => Vec::new(),
         }
     }
 
@@ -64,8 +68,8 @@ mod tests {
     use anstream::ColorChoice;
 
     use super::TrialRuns;
-    use crate::cli::body_probe::BodyProbe;
     use crate::cli::diagnostic_output::RenderedDiagnostics;
+    use crate::cli::probe_mode::ProbeMode;
     use crate::cli::terminal::Terminal;
     use crate::cli::terminal_settings::TerminalSettings;
     use crate::lint::ProgramRun;
@@ -83,12 +87,12 @@ mod tests {
     (ok (if flag number 0))))
 (defn main () (println (unwrap-ok (both \"1\"))))";
 
-        fn refused(probe: BodyProbe) -> usize {
+        fn refused(probe_mode: ProbeMode) -> usize {
             let source = TypedSource::expand(Self::NEEDS_ITS_DECLARATION);
             let rendered = RenderedDiagnostics::new(ColorChoice::Never);
             let mut terminal = Terminal::new(TerminalSettings::reporting_to(Rc::new(rendered)));
             let declared = source.binding_named("both");
-            TrialRuns::new(&mut terminal, Vec::new(), probe)
+            TrialRuns::new(&mut terminal, Vec::new(), probe_mode)
                 .failing_alone(source.program(), &[declared])
                 .len()
         }
@@ -96,7 +100,7 @@ mod tests {
 
     #[test]
     fn only_a_run_with_the_probe_refuses_a_body_that_fails_alone() {
-        assert_eq!(ProbedRuns::refused(BodyProbe::Run), 1);
-        assert_eq!(ProbedRuns::refused(BodyProbe::Skip), 0);
+        assert_eq!(ProbedRuns::refused(ProbeMode::Run), 1);
+        assert_eq!(ProbedRuns::refused(ProbeMode::Skip), 0);
     }
 }

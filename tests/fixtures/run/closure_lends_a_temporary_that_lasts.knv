@@ -1,0 +1,174 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(defstruct tally
+  :turns int)
+
+(deftrait counting
+  (counted!
+    (fn ((mut self) (ref str) int)
+      (ref str))))
+
+(impl counting tally
+  (counted! (self s k)
+    (set! (:turns self) (+ (:turns self) k))
+    s))
+
+(defn called-once ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (println (f (as-str (str "tt"))))
+  (println n))
+
+(defn called-again-with-a-local ()
+  (local n 0)
+  (local own (str "own"))
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (println (f (f (as-str own))))
+  (println n))
+
+(defn called-again-without-a-change ()
+  (local f
+    (fn ((s (ref str))) (println "seen") s))
+  (println (f (f (as-str (str "tt"))))))
+
+(defn measured-in-a-later-argument ()
+  (local n 0)
+  (local g
+    (fn ((s (ref str)) (k int))
+      (set! n (+ n k))
+      s))
+  (println (g "z" (len (g (as-str (str "tt")) 1))))
+  (println n))
+
+(defn given-again-from-a-local ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (local kept (f (as-str (str "tt"))))
+  (println (f (f kept)))
+  (println n))
+
+(defn passed-to-a-method ()
+  (local kept (->tally 1))
+  (local same (fn ((s (ref str))) s))
+  (println (counted! kept
+                     (same (as-str (str "tt")))
+                     (:turns kept)))
+  (println (:turns kept)))
+
+(defn kept-from-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (println "in")
+      (same (as-str (str "tt")))))
+  (println kept))
+
+(defn kept-from-a-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (same (as-str (str "tt")))
+      "none"))
+  (println kept))
+
+(defn kept-from-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "one")
+      (_ (same (as-str (str "tt"))))))
+  (println kept))
+
+(defn kept-in-a-value ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (->car (if (> turns 1)
+             (same (as-str (str "tt")))
+             "none")
+           turns))
+  (println (:make kept)))
+
+(defn matched-by-its-parts ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (some (same (as-str (str "tt"))))
+             ((some s) s)
+             (none "none"))))
+
+(defn kept-from-a-matched-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (do
+             (println "in")
+             (some (same (as-str (str "tt")))))
+      ((some s) s)
+      (none "none")))
+  (println kept))
+
+(defn kept-from-a-called-literal ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    ((fn (s) s) (same (as-str (str "tt")))))
+  (println kept))
+
+(defn kept-from-an-argument ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (same (if (> turns 1)
+            (same (as-str (str "tt")))
+            "none")))
+  (println kept))
+
+(defn kept-from-the-end-of-a-block ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (println "in")
+      (if (> turns 1)
+        (same (as-str (str "tt")))
+        "none")))
+  (println kept))
+
+(defn kept-from-an-argument-of-a-call ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local measured
+    (fn ((s (ref str)) (t (ref str)))
+      (println t)
+      s))
+  (local kept
+    (measured "a"
+              (measured (if (> turns 1)
+                          "none"
+                          (same (as-str (str "tt"))))
+                        "b")))
+  (println kept))
+
+(defn borrowed-from-a-local-outside-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (println (match turns
+             (1 "one")
+             (_ (same (as-str own))))))
+
+(defn main ()
+  (called-once)
+  (called-again-with-a-local)
+  (called-again-without-a-change)
+  (measured-in-a-later-argument)
+  (given-again-from-a-local)
+  (passed-to-a-method)
+  (kept-from-a-block)
+  (kept-from-a-branch 2)
+  (kept-from-an-arm 2)
+  (kept-in-a-value 2)
+  (matched-by-its-parts)
+  (kept-from-a-matched-block)
+  (kept-from-a-called-literal)
+  (kept-from-an-argument 2)
+  (kept-from-the-end-of-a-block 2)
+  (kept-from-an-argument-of-a-call 1)
+  (borrowed-from-a-local-outside-an-arm 2))

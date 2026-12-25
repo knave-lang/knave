@@ -15,6 +15,7 @@ pub(super) struct ClosureNeeds<'n, 'e> {
     tied: FxHashSet<BindingId>,
     refused: FxHashSet<BindingId>,
     kept: FxHashSet<BindingId>,
+    lending_out_temporaries: FxHashSet<BindingId>,
 }
 
 impl<'n, 'e> ClosureNeeds<'n, 'e> {
@@ -30,6 +31,14 @@ impl<'n, 'e> ClosureNeeds<'n, 'e> {
             tied: FxHashSet::default(),
             refused: FxHashSet::default(),
             kept: FxHashSet::default(),
+            lending_out_temporaries: FxHashSet::default(),
+        }
+    }
+
+    pub(super) fn refusing(self, lending_out_temporaries: FxHashSet<BindingId>) -> Self {
+        Self {
+            lending_out_temporaries,
+            ..self
         }
     }
 
@@ -54,10 +63,14 @@ impl<'n, 'e> ClosureNeeds<'n, 'e> {
             .filter_map(|closure_use| search.closure_to_tie(closure_use, &self.uses))
             .flat_map(|closure| self.lending.parameters_of(closure))
             .filter(|parameter| !self.kept.contains(parameter))
-            .partition(|parameter| self.lending.meet(*parameter));
+            .partition(|parameter| self.has_neither_form(*parameter));
         self.refused.extend(refused);
         self.tied.extend(tied);
         self.tied.len() > known
+    }
+
+    fn has_neither_form(&self, parameter: BindingId) -> bool {
+        self.lending.meet(parameter) || self.lending_out_temporaries.contains(&parameter)
     }
 
     fn keeps_one_whose_result_is_untraced(&mut self) -> bool {

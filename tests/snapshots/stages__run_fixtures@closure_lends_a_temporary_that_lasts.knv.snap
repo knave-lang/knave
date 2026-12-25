@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_lends_a_temporary_that_lasts.knv
+---
+tt
+1
+own
+2
+seen
+seen
+tt
+z
+3
+tt
+3
+tt
+2
+in
+tt
+tt
+tt
+tt
+tt
+in
+tt
+tt
+tt
+in
+tt
+b
+tt
+a
+own

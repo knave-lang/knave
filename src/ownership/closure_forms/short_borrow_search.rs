@@ -1,5 +1,3 @@
-use std::ptr;
-
 use rustc_hash::FxHashSet;
 
 use super::borrow_question::BorrowQuestion;
@@ -46,6 +44,10 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
         }
     }
 
+    pub(super) fn is_result(&mut self, value: &'e TypedExpr) -> bool {
+        self.value(value, SoughtBorrow::OUTERMOST)
+    }
+
     pub(super) fn argument(
         &mut self,
         argument: PassedArgument<'e>,
@@ -84,12 +86,14 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
 
     fn place(&mut self, place: &'e TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => self.question.about(true.into()).is_short,
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
+                self.question.about_a_local(*local).is_short
+            }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_by_field_of(owner),
             TypedExprKind::Deref(reference) => self.value(reference, SoughtBorrow::OUTERMOST),
             _ => {
                 let is_dropped = self.borrows.constants.dropped_temporary(place).is_some();
-                self.question.about(is_dropped.into()).is_short
+                self.question.about_a_temporary(is_dropped.into()).is_short
             }
         }
     }
@@ -159,7 +163,11 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
             return self.tied_call(call);
         }
         match &call.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.local(*closure, sought).into(),
+            TypedExprKind::Leaf(TypedLeaf::Local(closure))
+                if self.question.ending_block().is_none() =>
+            {
+                self.local(*closure, sought).into()
+            }
             _ => {
                 let held = self.borrows.calls.held_by_result(call, sought.depth());
                 self.among(held, call, sought)
@@ -168,10 +176,8 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
     }
 
     fn tied_call(&mut self, call: TiedCall<'e>) -> Judgement {
-        if let BorrowQuestion::MayBeAShortResultOf(closure) = self.question
-            && ptr::eq(closure, call.closure)
-        {
-            return Self::new(self.borrows, self.tied, BorrowQuestion::MayBeShort).tied_call(call);
+        if let Some(question) = self.question.of_what_is_lent_to(call.closure) {
+            return Self::new(self.borrows, self.tied, question).tied_call(call);
         }
         let question = self.question;
         let found = (call.lent.into_iter()).map(|argument| FoundBorrow {
@@ -219,14 +225,17 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
     }
 
     fn local(&mut self, local: BindingId, sought: SoughtBorrow) -> bool {
+        let block = self.question.ending_block();
+        if block.is_some_and(|block| !block.binds_in_its_body(local)) {
+            return false;
+        }
         let borrows = self.borrows;
         let within =
             (borrows.sources.type_of(local)).and_then(|ty| sought.within(ty, borrows.layers));
-        let Some(sought) = within else {
-            return false;
-        };
-        let site = BorrowSite::Local(local);
-        self.verdict(SearchedBorrow { site, sought })
+        within.is_some_and(|sought| {
+            let site = BorrowSite::Local(local);
+            self.verdict(SearchedBorrow { site, sought })
+        })
     }
 
     fn bound_local(&mut self, local: BindingId, sought: SoughtBorrow) -> Judgement {

@@ -1,0 +1,278 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(type grow!
+  (fn ((mut (vec int)) (ref str) int)
+    (ref str)))
+
+(defn grow! (counts s k)
+  (push! counts k)
+  s)
+
+(defn called-again-in-the-same-argument ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (println (f (f (as-str (str "tt")))))
+  (println n))
+
+(defn called-again-in-a-later-argument ()
+  (local n 0)
+  (local g
+    (fn ((s (ref str)) (k int))
+      (set! n (+ n k))
+      s))
+  (println (g (as-str (str "tt")) (len (g "z" 1))))
+  (println n))
+
+(defn called-again-inside-another-call ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (local size
+    (len (f (f (as-str (str "tt"))))))
+  (println size n))
+
+(defn called-again-in-an-earlier-argument ()
+  (local n 0)
+  (local g
+    (fn ((k int) (s (ref str)))
+      (set! n (+ n k))
+      s))
+  (println (g (len (g 1 "z")) (as-str (str "tt"))))
+  (println n))
+
+(defn passed-on-beside-a-changed-argument ()
+  (local counts (vec 1))
+  (local same (fn ((s (ref str))) s))
+  (println (grow! counts
+                  (same (as-str (str "tt")))
+                  (len counts))))
+
+(defn given-by-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (do
+             (println "in")
+             (same (as-str (str "tt"))))))
+
+(defn given-by-a-local-of-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (let (kept (same (as-str (str "tt"))))
+             kept)))
+
+(defn given-by-a-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (if (> turns 1)
+             (same (as-str (str "tt")))
+             "none")))
+
+(defn given-by-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (match turns
+             (1 "one")
+             (_ (same (as-str (str "tt")))))))
+
+(defn given-by-a-called-literal ()
+  (local same (fn ((s (ref str))) s))
+  (println ((fn (s) s) (same (as-str (str "tt"))))))
+
+(defn given-by-a-condition ()
+  (local same (fn ((s (ref str))) s))
+  (if (empty? (do
+                (println "in")
+                (same (as-str (str "tt")))))
+    (println "empty")
+    (println "full")))
+
+(defn given-by-a-local-of-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (match turns
+             (1 "one")
+             (_ (local kept (same (as-str (str "tt")))) kept))))
+
+(defn borrowed-from-a-local-of-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (do
+             (local own (str "tt"))
+             (same (as-str own)))))
+
+(defn measured-in-a-kept-value ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (pair "a"
+          (len (do
+                 (println "in")
+                 (same (as-str (str "tt")))))))
+  (println (first kept)))
+
+(defn passed-to-a-changing-function ((pass (fn-mut ((ref str) int) (ref str))))
+  (local same (fn ((s (ref str))) s))
+  (println (pass (same (as-str (str "tt")))
+                 (len (pass "z" 1)))))
+
+(defn matched-from-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (do
+             (println "in")
+             (some (same (as-str (str "tt")))))
+      ((some s) (len s))
+      (none 0)))
+  (println kept))
+
+(defn discarded-from-a-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (do
+             (if (> turns 1)
+               "none"
+               (same (as-str (str "tt"))))
+             "k")))
+
+(defn read-from-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (:make (do
+                    (println "in")
+                    (->car (same (as-str (str "tt"))) 1)))))
+
+(defn given-inside-a-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (len (do
+             (println "in")
+             (same (as-str (str "tt")))))
+      0))
+  (println kept))
+
+(defn given-inside-another-kept-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      0
+      (len (do
+             (println "in")
+             (same (as-str (str "tt")))))))
+  (println kept))
+
+(defn given-inside-a-kept-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 0)
+      (_ (len (do (println "in") (same (as-str (str "tt"))))))))
+  (println kept))
+
+(defn given-inside-a-called-literal ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    ((fn (k)
+       (+ k
+          (len (do
+                 (println "in")
+                 (same (as-str (str "tt")))))))
+     1))
+  (println kept))
+
+(defn given-inside-a-closure ()
+  (local same (fn ((s (ref str))) s))
+  (local measure
+    (fn ()
+      (len (do
+             (println "in")
+             (same (as-str (str "tt")))))))
+  (println (measure)))
+
+(defn discarded-from-a-kept-block ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (if (> turns 1)
+        "none"
+        (same (as-str (str "tt"))))
+      "k"))
+  (println kept))
+
+(defn given-to-choose-a-callee ()
+  (local same (fn ((s (ref str))) s))
+  (println ((if (empty? (do
+                          (println "in")
+                          (same (as-str (str "tt")))))
+              (fn (k) k)
+              (fn (k) (+ k 1)))
+            1)))
+
+(defn borrowed-from-a-local-inside-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (match turns
+             (1 "one")
+             (_ (do
+                  (local own (str "tt"))
+                  (println "in")
+                  (same (as-str own)))))))
+
+(defn borrowed-from-a-value-that-an-arm-takes ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (some (str "tt"))
+             ((some s) (same (as-str s)))
+             (none "none"))))
+
+(defn given-by-the-other-closure ()
+  (local same (fn ((s (ref str))) s))
+  (local other (fn ((s (ref str))) s))
+  (println (same (as-str (str "lasts"))))
+  (println (do
+             (println "in")
+             (other (as-str (str "tt"))))))
+
+(defn returned-by-a-closure ()
+  (local same (fn ((s (ref str))) s))
+  (local give
+    (fn ()
+      (do
+        (println "in")
+        (same (as-str (str "tt"))))))
+  (println (give)))
+
+(defn kept-by-a-local-inside-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (println (match turns
+             (1 "one")
+             (_ (local kept
+                  (do
+                    (local own (str "tt"))
+                    (println "in")
+                    (same (as-str own))))
+                kept))))
+
+(defn main ()
+  (called-again-in-the-same-argument)
+  (called-again-in-a-later-argument)
+  (called-again-inside-another-call)
+  (called-again-in-an-earlier-argument)
+  (passed-on-beside-a-changed-argument)
+  (given-by-a-block)
+  (given-by-a-local-of-a-block)
+  (given-by-a-branch 2)
+  (given-by-an-arm 2)
+  (given-by-a-called-literal)
+  (given-by-a-condition)
+  (given-by-a-local-of-an-arm 2)
+  (borrowed-from-a-local-of-a-block)
+  (measured-in-a-kept-value)
+  (passed-to-a-changing-function (fn (s _k) s))
+  (matched-from-a-block)
+  (discarded-from-a-branch 2)
+  (read-from-a-block)
+  (given-inside-a-kept-branch 2)
+  (given-inside-another-kept-branch 1)
+  (given-inside-a-kept-arm 2)
+  (given-inside-a-called-literal)
+  (given-inside-a-closure)
+  (discarded-from-a-kept-block 2)
+  (given-to-choose-a-callee)
+  (borrowed-from-a-local-inside-an-arm 2)
+  (borrowed-from-a-value-that-an-arm-takes)
+  (given-by-the-other-closure)
+  (returned-by-a-closure)
+  (kept-by-a-local-inside-an-arm 2))

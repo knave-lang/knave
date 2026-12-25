@@ -1,3 +1,4 @@
+mod block_temporaries;
 mod borrow_depth;
 mod borrow_layers;
 mod borrow_question;
@@ -5,11 +6,14 @@ mod borrow_site;
 mod borrow_source;
 mod borrow_verdicts;
 mod borrowing_argument;
+mod bound_local;
 mod call_borrows;
 mod callback_input;
 mod closure_needs;
 mod closure_uses;
 mod definition_borrows;
+mod ending_block;
+mod ending_blocks;
 mod found_borrow;
 mod input_borrow;
 mod instantiated_reach;
@@ -33,6 +37,7 @@ mod stored_argument;
 mod tie_search;
 mod tied_call;
 mod value_lenders;
+mod value_position;
 mod verdict_search;
 mod written_signatures;
 
@@ -48,6 +53,7 @@ use crate::types::{
     ClosureForms, DefinitionTable, ParameterRole, Parameterized, RecordedClosures, ReturnedValues,
     TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
+use block_temporaries::BlockTemporaries;
 use borrow_layers::BorrowLayers;
 use call_borrows::CallBorrows;
 use closure_needs::ClosureNeeds;
@@ -105,7 +111,10 @@ impl ClosureFormChoice<'_> {
         let mut uses =
             ClosureUses::new(&aliases, &self.calls, &borrows.values).in_definition(definition);
         uses.extend(self.mixing_lifetimes(&aliases));
-        let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses).settled();
+        let temporaries = BlockTemporaries::new(self.program, &borrows, self.lending);
+        let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses)
+            .refusing(temporaries.parameters_that_lend_one_out(&definition.value))
+            .settled();
         if !refused.is_empty() {
             forms.refusing_definitions.insert(definition.binding);
             (forms.elided_parameters).extend(Self::elided_parameters(&borrows));

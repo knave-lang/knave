@@ -27,24 +27,40 @@ impl<'p> ArmClosureProblems<'p> {
                 "one value cannot have the types of both functions",
             ),
         );
-        (conflict.functions.iter())
-            .fold(diagnostic, |diagnostic, function| {
-                let description = self.description(&function.identity);
-                diagnostic.with_label(Label::new(function.span, description))
-            })
-            .with_note(Self::reason(conflict))
+        let labeled = (conflict.functions.iter()).fold(diagnostic, |diagnostic, function| {
+            let description = self.description(&function.identity);
+            diagnostic.with_label(Label::new(function.span, description))
+        });
+        (Self::reason(conflict).into_iter())
+            .fold(labeled, Diagnostic::with_note)
             .with_help(format!(
                 "make the choice inside one closure, so that the {arms} give results instead of functions"
             ))
     }
 
-    fn reason(conflict: &ArmConflict<'_>) -> &'static str {
-        if (conflict.functions.iter())
-            .any(|function| matches!(function.identity, ClosureIdentity::BorrowedFunction))
-        {
-            "a borrow of a function has another type than the function"
-        } else {
-            "a closure that captures a value has a type of its own"
+    fn reason(conflict: &ArmConflict<'_>) -> Option<&'static str> {
+        (conflict.functions.iter()).find_map(|function| Self::own_type(&function.identity))
+    }
+
+    fn own_type(identity: &ClosureIdentity<'_>) -> Option<&'static str> {
+        match identity {
+            ClosureIdentity::PlainFunction
+            | ClosureIdentity::NamedFunction(_)
+            | ClosureIdentity::FunctionPointer => None,
+            ClosureIdentity::BorrowedFunction => {
+                Some("a borrow of a function has another type than the function")
+            }
+            ClosureIdentity::Literal(literal) => Subtree::first_capture(literal)
+                .map(|_| "a closure that captures a value has a type of its own"),
+            ClosureIdentity::Parameter(_) => {
+                Some("each function parameter has a type of its own, which the caller chooses")
+            }
+            ClosureIdentity::ClosureParameter(_) => Some(
+                "a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function",
+            ),
+            ClosureIdentity::Returned(_) => {
+                Some("a closure that a call returns has a type of its own")
+            }
         }
     }
 

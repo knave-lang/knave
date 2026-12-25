@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_without_a_capture.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_without_a_capture.knv:4:13
+  |
+4 |   (println ((if flag f g))))
+  |             ^^^^^^^^^-^-^
+  |             |        | |
+  |             |        | the caller chooses the type of `g`
+  |             |        the caller chooses the type of `f`
+  |             one value cannot have the types of both functions
+  |
+  = note: each function parameter has a type of its own, which the caller chooses
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_without_a_capture.knv:8:20
+  |
+8 |         p (fn (f) ((if (= y 2) f two))))
+  |                    ^^^^^^^^^^^^-^---^
+  |                    |           | |
+  |                    |           | this is a plain function
+  |                    |           each call can pass a different function as `f`
+  |                    one value cannot have the types of both functions
+  |
+  = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

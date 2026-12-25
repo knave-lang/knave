@@ -13,7 +13,7 @@ error[L0523]: the branches give functions of different types
    |               |        `adder` returns this closure with a type of its own
    |               one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -27,7 +27,7 @@ error[L0523]: the branches give functions of different types
    |      |        `shown` returns this closure with a type of its own
    |      one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -43,7 +43,7 @@ error[L0523]: the branches give functions of different types
    |                   |
    |                   `wrapped` returns this closure with a type of its own
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -57,7 +57,7 @@ error[L0523]: the branches give functions of different types
    |               |        `make` returns this closure with a type of its own
    |               one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -85,7 +85,7 @@ error[L0523]: the branches give functions of different types
    |            |        `maybe-named` returns this closure with a type of its own
    |            one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -99,6 +99,6 @@ error[L0523]: the branches give functions of different types
    |            |        `maybe-shift` returns this closure with a type of its own
    |            one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation

@@ -14,7 +14,7 @@ error[L0523]: the branches give functions of different types
   |         |
   |         this closure captures `year`
   |
-  = note: a closure that captures a value has a type of its own
+  = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
   = help: make the choice inside one closure, so that the branches give results instead of functions
   = note: run `knave doc L0523` for an explanation
 
@@ -28,7 +28,7 @@ error[L0523]: the branches give functions of different types
    |                 |        each call can pass a different function as `make`
    |                 one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -56,7 +56,7 @@ error[L0523]: the branches give functions of different types
    |                        |        each call can pass a different function as `make`
    |                        one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -70,7 +70,7 @@ error[L0523]: the branches give functions of different types
    |                        |        each call can pass a different function as `make`
    |                        one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -84,7 +84,7 @@ error[L0523]: the arms give functions of different types
    |                       |                 each call can pass a different function as `make`
    |                       one value cannot have the types of both functions
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
    = help: make the choice inside one closure, so that the arms give results instead of functions
    = note: run `knave doc L0523` for an explanation
 

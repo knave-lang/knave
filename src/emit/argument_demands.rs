@@ -59,24 +59,24 @@ impl<'a> ArgumentDemands<'a> {
     }
 
     fn template_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        let count = call.arguments.len();
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
         let reading = (templates.of(call.callee)).map_or(TemplateReading::Unknown, |template| {
             TemplateReading::of(&template.template)
         });
-        let mut demands = match reading {
-            TemplateReading::Unknown | TemplateReading::ResolvedOperand => {
-                return vec![Demand::READ; count];
+        match reading {
+            TemplateReading::Components => self.component_demands(call, demand),
+            TemplateReading::ReceiverAndComponents => {
+                let mut demands = self.component_demands(call, demand);
+                demands[Self::RECEIVER] = demands[Self::RECEIVER].with_head(Head::Read);
+                demands
             }
-            TemplateReading::Operands => return vec![Demand::OPEN; count],
-            TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
-                let fixities = self.judge.template_arguments(call.arguments, self.waiting);
-                self.demands_from(fixities, call, demand)
-            }
-        };
-        if reading == TemplateReading::ReceiverAndComponents {
-            demands[Self::RECEIVER] = demands[Self::RECEIVER].with_head(Head::Read);
+            _ => Self::operand_demands(reading, call, demand),
         }
+    }
+
+    fn component_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
+        let fixities = self.judge.template_arguments(call.arguments, self.waiting);
+        let mut demands = self.demands_from(fixities, call, demand);
         let conversions = self
             .callees
             .program()
@@ -86,6 +86,23 @@ impl<'a> ArgumentDemands<'a> {
             demands[*position] = Demand::READ;
         }
         demands
+    }
+
+    fn operand_demands(reading: TemplateReading, call: &PassedCall, demand: Demand) -> Vec<Demand> {
+        let count = call.arguments.len();
+        match reading {
+            TemplateReading::Element => {
+                vec![Demand::of(demand.settling().of_collection()); count]
+            }
+            TemplateReading::Operands => vec![Demand::OPEN; count],
+            TemplateReading::ResolvedReceiver(receiver) => {
+                let mut demands = vec![Demand::READ; count];
+                demands[receiver] =
+                    Demand::of(Settling::of_receiver(&call.arguments[receiver].value.ty));
+                demands
+            }
+            _ => vec![Demand::READ; count],
+        }
     }
 
     fn declared_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {

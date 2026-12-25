@@ -1,5 +1,5 @@
-use crate::core::{BindingId, PrimitiveType};
-use crate::types::{Collection, RustTypeTable, Type};
+use crate::core::{BindingId, Literal, PrimitiveType};
+use crate::types::{Collection, RustTypeTable, Type, TypedMatch, TypedPatternKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Demand {
@@ -10,10 +10,14 @@ pub(super) struct Demand {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Settling {
     Settled,
+    Literal,
+    LiteralWaits(BindingId),
     Linked,
     Waits(BindingId),
     Open,
     Read,
+    Named,
+    MatchedByLiteral,
     Matched,
 }
 
@@ -29,7 +33,6 @@ impl Demand {
     pub(super) const SETTLED: Self = Self::of(Settling::Settled);
     pub(super) const OPEN: Self = Self::of(Settling::Open);
     pub(super) const READ: Self = Self::of(Settling::Read);
-    pub(super) const MATCHED: Self = Self::of(Settling::Matched);
 
     pub(super) const fn of(settling: Settling) -> Self {
         Self {
@@ -72,6 +75,52 @@ impl Demand {
         Self {
             settling: self.settling.max(other.settling),
             head: self.head.max(other.head),
+        }
+    }
+}
+
+impl Settling {
+    pub(super) fn of_receiver(receiver: &Type) -> Self {
+        match receiver {
+            Type::Ref(_, held) | Type::Mut(_, held) => Self::of_receiver(held),
+            Type::Primitive(_) => Self::Named,
+            _ => Self::Read,
+        }
+    }
+
+    pub(super) fn of_scrutinee(matched: &TypedMatch) -> Self {
+        let has_number_pattern = (matched.arms.iter()).any(|arm| {
+            matches!(
+                arm.pattern.kind,
+                TypedPatternKind::Literal(Literal::Number(_), _)
+            )
+        });
+        if has_number_pattern {
+            Self::MatchedByLiteral
+        } else {
+            Self::Matched
+        }
+    }
+
+    pub(super) fn of_collection(self) -> Self {
+        match self {
+            Self::Named => Self::Named,
+            _ => Self::Read,
+        }
+    }
+
+    pub(super) fn beside_a_literal(self) -> Self {
+        match self {
+            Self::Waits(local) | Self::LiteralWaits(local) => Self::LiteralWaits(local),
+            Self::Named => Self::Named,
+            _ => Self::Literal,
+        }
+    }
+
+    pub(super) fn at_head(self, head: Head) -> Self {
+        match head {
+            Head::Read => self.max(Self::Read),
+            Head::Part | Head::Whole | Head::Opened => self,
         }
     }
 }

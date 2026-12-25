@@ -1,5 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::computed_sources::ComputedSources;
+use super::demand::Settling;
+use super::instantiation::Instantiation;
 use crate::source::Span;
 
 #[derive(Default)]
@@ -7,16 +10,32 @@ pub(super) struct InstantiationProgress {
     states: FxHashMap<Span, State>,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub(super) struct Instantiation {
-    pub(super) span: Span,
-    pub(super) is_whole_type: bool,
-    pub(super) holds_function: bool,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Use {
+    Settles,
+    MeetsLiteral,
+    Reads,
+    Names,
+    Matches,
+}
+
+impl Use {
+    pub(super) fn of(settling: Settling) -> Option<Self> {
+        match settling {
+            Settling::Settled => Some(Self::Settles),
+            Settling::Literal | Settling::LiteralWaits(_) => Some(Self::MeetsLiteral),
+            Settling::Read => Some(Self::Reads),
+            Settling::Named => Some(Self::Names),
+            Settling::MatchedByLiteral | Settling::Matched => Some(Self::Matches),
+            Settling::Linked | Settling::Waits(_) | Settling::Open => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     Waiting,
+    Literal,
     Settled,
     Read,
     Written,
@@ -34,47 +53,56 @@ impl InstantiationProgress {
             .or_insert(State::Waiting);
     }
 
-    pub(super) fn settle_if_open(&mut self, instantiation: Instantiation) {
-        self.decide(instantiation, State::Settled, |state| {
-            state == State::Waiting || (state == State::Read && instantiation.holds_function)
-        });
-    }
-
-    pub(super) fn read_if_waiting(&mut self, instantiation: Instantiation) {
-        self.decide(instantiation, State::Read, |state| state == State::Waiting);
-    }
-
-    pub(super) fn write_if_unsettled(&mut self, instantiation: Instantiation) {
-        self.decide(instantiation, State::Written, |state| {
-            state != State::Settled
-        });
-    }
-
-    fn decide(
-        &mut self,
-        instantiation: Instantiation,
-        decided: State,
-        is_undecided: impl Fn(State) -> bool,
-    ) {
-        if let Some(state) = self.states.get_mut(&instantiation.span)
-            && is_undecided(*state)
-        {
-            *state = decided;
+    pub(super) fn receive(&mut self, instantiation: Instantiation, received: Use) {
+        if let Some(state) = self.states.get_mut(&instantiation.span) {
+            *state = if instantiation.holds_function {
+                state.after_a_use_of_functions(received)
+            } else {
+                state.after(received)
+            };
         }
+    }
+
+    pub(super) fn sources_among(&self, instantiations: Vec<Instantiation>) -> ComputedSources {
+        let in_state = |state: State| -> Vec<Instantiation> {
+            (instantiations.iter().copied())
+                .filter(|instantiation| self.states.get(&instantiation.span) == Some(&state))
+                .collect()
+        };
+        ComputedSources::of_open(in_state(State::Waiting))
+            .joined(ComputedSources::of_literal(in_state(State::Literal)))
     }
 
     pub(super) fn read_every_waiting(&mut self) {
         for state in self.states.values_mut() {
-            if *state == State::Waiting {
-                *state = State::Read;
-            }
+            *state = state.after(Use::Reads);
         }
     }
 
     pub(super) fn into_unsettled(self) -> FxHashSet<Span> {
         (self.states.into_iter())
-            .filter(|(_, state)| *state != State::Settled)
+            .filter(|(_, state)| !matches!(state, State::Settled | State::Literal))
             .map(|(span, _)| span)
             .collect()
+    }
+}
+
+impl State {
+    fn after_a_use_of_functions(self, received: Use) -> Self {
+        match (received, self) {
+            (Use::Settles | Use::MeetsLiteral, Self::Waiting | Self::Read) => Self::Settled,
+            _ => self.after(received),
+        }
+    }
+
+    fn after(self, received: Use) -> Self {
+        match (received, self) {
+            (Use::Settles, Self::Waiting | Self::Literal) => Self::Settled,
+            (Use::MeetsLiteral, Self::Waiting) => Self::Literal,
+            (Use::Reads, Self::Waiting) => Self::Read,
+            (Use::Names, Self::Waiting | Self::Literal) => Self::Read,
+            (Use::Matches, Self::Waiting | Self::Read) => Self::Written,
+            _ => self,
+        }
     }
 }

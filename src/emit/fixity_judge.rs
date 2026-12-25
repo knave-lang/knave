@@ -2,34 +2,44 @@ use super::bound_literal::BoundLiteral;
 use super::called_templates::CalledTemplates;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::declared_payloads::DeclaredPayloads;
-use super::fixed_result_call::FixedResultCall;
 use super::fixity::Fixity;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
+use super::global_fixity::GlobalFixity;
+use super::literal_locals::LiteralLocals;
 use super::open_literals::OpenLiterals;
 use super::rust_fallback::RustFallback;
 use super::template_reading::TemplateReading;
 use super::type_context::TypeContext;
 use super::type_flow::TypeFlow;
 use super::waiting_locals::WaitingLocals;
-use crate::core::{BindingId, Literal, ParsedTemplate};
+use crate::core::{FieldLabel, Literal};
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
-#[derive(Clone, Copy)]
 pub(super) struct FixityJudge<'a> {
     callees: &'a GenericCallees<'a>,
     open_literals: &'a OpenLiterals,
+    literal_locals: LiteralLocals,
 }
 
 impl<'a> FixityJudge<'a> {
-    pub(super) fn new(callees: &'a GenericCallees<'a>, open_literals: &'a OpenLiterals) -> Self {
+    pub(super) fn new(
+        callees: &'a GenericCallees<'a>,
+        open_literals: &'a OpenLiterals,
+        literal_locals: LiteralLocals,
+    ) -> Self {
         Self {
             callees,
             open_literals,
+            literal_locals,
         }
+    }
+
+    pub(super) fn literal_locals_mut(&mut self) -> &mut LiteralLocals {
+        &mut self.literal_locals
     }
 
     pub(super) fn all(&self, values: &[&TypedExpr], waiting: &WaitingLocals) -> Vec<Fixity> {
@@ -94,6 +104,9 @@ impl<'a> FixityJudge<'a> {
                 let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
                 self.built(&declared, &values, waiting)
             }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.field(owner, label, waiting)
+            }
             TypedExprKind::Recur(_) => Fixity::Unfixed,
             _ => PassedCall::of(value).map_or(Fixity::Evident, |call| self.call(&call, waiting)),
         }
@@ -104,34 +117,17 @@ impl<'a> FixityJudge<'a> {
             TypedLeaf::Literal(Literal::Number(number)) if !RustFallback::gives(number, ty) => {
                 Fixity::Literal
             }
+            TypedLeaf::Literal(Literal::Number(_)) => Fixity::FallbackLiteral,
+            TypedLeaf::Local(local) if self.literal_locals.contain(*local) => {
+                Fixity::FallbackLiteral
+            }
             TypedLeaf::Local(local) if waiting.is_waiting(*local) => Fixity::OpenCall,
-            TypedLeaf::Global(binding) => self.global(*binding, ty),
-            TypedLeaf::Rust(template) if !Self::shows_its_type(&template.template) => {
+            TypedLeaf::Global(binding) => GlobalFixity::new(self.callees).of(*binding, ty),
+            TypedLeaf::Rust(template) if !GlobalFixity::shows_its_type(&template.template) => {
                 Fixity::Unfixed
             }
             _ => Fixity::Evident,
         }
-    }
-
-    fn global(&self, binding: BindingId, ty: &Type) -> Fixity {
-        if self.callees.result_only().get(binding).is_some() {
-            Fixity::OpenCall
-        } else if self.declares_type_parameters(binding) || self.hides_its_type(binding, ty) {
-            Fixity::Unfixed
-        } else {
-            Fixity::Evident
-        }
-    }
-
-    fn declares_type_parameters(&self, binding: BindingId) -> bool {
-        (self.callees.plan().definition(binding))
-            .is_some_and(|definition| !definition.scheme.params.is_empty())
-    }
-
-    fn hides_its_type(&self, binding: BindingId, ty: &Type) -> bool {
-        (CalledTemplates::new(self.callees.program(), self.callees.plan()))
-            .of_definition(binding, ty)
-            .is_some_and(|template| !Self::shows_its_type(&template.template))
     }
 
     fn block(&self, block: &TypedBlock, waiting: &WaitingLocals) -> Fixity {
@@ -164,13 +160,26 @@ impl<'a> FixityJudge<'a> {
         TypeFlow::new(Some(&positions), self.all(values, waiting)).result_fixity()
     }
 
+    fn field(&self, owner: &TypedExpr, label: &FieldLabel, waiting: &WaitingLocals) -> Fixity {
+        let is_generic = DeclaredPayloads::of_field(self.callees.program(), &owner.ty, label)
+            .is_some_and(|field| {
+                (field.generics().iter())
+                    .any(|generic| field.types().any(|declared| declared.mentions(generic.id)))
+            });
+        match self.kind(owner, waiting) {
+            Fixity::FallbackLiteral if is_generic => Fixity::FallbackLiteral,
+            _ => Fixity::Evident,
+        }
+    }
+
     fn call(&self, call: &PassedCall, waiting: &WaitingLocals) -> Fixity {
         let definition = CalleeDefinitions::new(self.callees.plan()).of(call.callee);
         if matches!(definition, CalleeDefinition::Template { .. }) {
             return self.template_call(call, waiting);
         }
-        if self.kind(call.callee, waiting) == Fixity::OpenCall {
-            return Fixity::OpenCall;
+        let callee = self.kind(call.callee, waiting);
+        if matches!(callee, Fixity::OpenCall | Fixity::FallbackLiteral) {
+            return callee;
         }
         let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
         self.passed(call.callee, self.all(&values, waiting))
@@ -182,17 +191,16 @@ impl<'a> FixityJudge<'a> {
         else {
             return Fixity::Evident;
         };
-        if Self::shows_its_type(&template.template) {
+        if GlobalFixity::shows_its_type(&template.template) {
             return Fixity::Evident;
         }
         let arguments = self.template_arguments(call.arguments, waiting);
         match TemplateReading::of(&template.template) {
-            TemplateReading::Unknown => Fixity::Unfixed,
+            TemplateReading::Unknown
+            | TemplateReading::ResolvedReceiver(_)
+            | TemplateReading::Element => Fixity::Unfixed,
             TemplateReading::Operands | TemplateReading::ResolvedOperand => {
-                match self.passed(call.callee, arguments) {
-                    Fixity::OpenCall => Fixity::Evident,
-                    fixity => fixity,
-                }
+                self.operation(call.callee, arguments)
             }
             TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
                 self.passed(call.callee, arguments)
@@ -200,15 +208,18 @@ impl<'a> FixityJudge<'a> {
         }
     }
 
+    fn operation(&self, callee: &TypedExpr, operands: Vec<Fixity>) -> Fixity {
+        let are_literals = (operands.iter()).all(|operand| *operand == Fixity::FallbackLiteral);
+        match self.passed(callee, operands) {
+            Fixity::FallbackLiteral if !are_literals => Fixity::Evident,
+            Fixity::OpenCall => Fixity::Evident,
+            fixity => fixity,
+        }
+    }
+
     fn passed(&self, callee: &TypedExpr, arguments: Vec<Fixity>) -> Fixity {
         self.callees.with_positions(callee, |positions| {
             TypeFlow::new(positions, arguments).result_fixity()
         })
-    }
-
-    fn shows_its_type(template: &str) -> bool {
-        FixedResultCall::is_whole(template)
-            || ParsedTemplate::parse(template)
-                .is_ok_and(|parsed| parsed.named_type_parameters().next().is_some())
     }
 }

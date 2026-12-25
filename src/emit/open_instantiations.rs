@@ -6,8 +6,8 @@ use super::demand::{Demand, Head, Settling};
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::instantiation_ledger::InstantiationLedger;
-use super::let_annotation::LetAnnotation;
 use super::let_binder::LetBinder;
+use super::literal_local_search::LiteralLocalSearch;
 use super::open_literals::OpenLiterals;
 use super::result_only_functions::ResultOnlyFunctions;
 use super::type_context::TypeContext;
@@ -38,8 +38,8 @@ impl OpenInstantiations {
             program: callees.program(),
             callees,
             result_only,
-            judge: FixityJudge::new(callees, open_literals),
-            ledger: InstantiationLedger::new(result_only),
+            judge: LiteralLocalSearch::new(callees, open_literals).judge_of(value),
+            ledger: InstantiationLedger::new(callees),
         };
         search.expr(value, Demand::SETTLED);
         Self {
@@ -64,7 +64,10 @@ impl OpenInstantiationSearch<'_> {
     fn expr(&mut self, expr: &TypedExpr, demand: Demand) {
         self.ledger.write_what_types(expr, demand);
         match &expr.kind {
-            TypedExprKind::Leaf(leaf) => self.ledger.leaf(leaf, expr, demand),
+            TypedExprKind::Leaf(leaf) => {
+                (self.judge.literal_locals_mut()).settle(leaf, demand.settling());
+                self.ledger.leaf(leaf, expr, demand);
+            }
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, demand),
             TypedExprKind::Control(control) => self.control(control, demand),
             TypedExprKind::Recur(arguments) => self.recursion(arguments),
@@ -197,7 +200,9 @@ impl OpenInstantiationSearch<'_> {
     }
 
     fn matching(&mut self, matched: &TypedMatch, demand: Demand) {
-        self.expr(&matched.value, Demand::MATCHED);
+        let settling = Settling::of_scrutinee(matched);
+        self.expr(&matched.value, Demand::of(settling));
+        self.ledger.derive_parts(matched, settling);
         let tails: Vec<&TypedExpr> = (matched.arms.iter())
             .filter_map(|arm| arm.body.tail())
             .collect();
@@ -220,15 +225,15 @@ impl OpenInstantiationSearch<'_> {
     }
 
     fn binding(&mut self, binder: &TypedBinder, value: &TypedExpr) {
-        let emitted = LetBinder::new(self.program, self.callees.plan()).annotated(binder, value);
+        let binders = LetBinder::new(self.program, self.callees.plan());
+        let context = binders.context(binder, value);
         let value = value.let_block_value().unwrap_or(value);
-        if LetAnnotation::new(self.program).context(&emitted) == TypeContext::Known {
+        if context == TypeContext::Known {
             return self.expr(value, Demand::SETTLED);
         }
         self.expr(value, Demand::of(Settling::Waits(binder.binding)));
-        let waiting = self.ledger.waiting();
-        if waiting.are_out_of_reach_of(binder.binding, value) {
-            self.ledger.derive(binder.binding);
+        if (self.ledger.waiting()).are_out_of_reach_of(binder.binding, value) {
+            self.ledger.derive(binder.binding, value);
         }
     }
 

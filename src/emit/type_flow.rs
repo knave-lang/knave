@@ -57,9 +57,15 @@ impl<'g> TypeFlow<'g> {
             .map(|anchor| self.fixities[anchor]);
         match anchor {
             Some(Fixity::Evident) => Demand::SETTLED,
+            Some(Fixity::FallbackLiteral) => Self::demand_beside_a_literal(through_result),
             Some(Fixity::Derived | Fixity::OpenCall) => Demand::of(Settling::Linked),
             _ => through_result.unwrap_or(Demand::OPEN),
         }
+    }
+
+    fn demand_beside_a_literal(through_result: Option<Demand>) -> Demand {
+        let outer = through_result.unwrap_or(Demand::OPEN);
+        Demand::of(outer.settling().beside_a_literal()).with_head(outer.head())
     }
 
     fn demand_through_result(

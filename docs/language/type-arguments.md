@@ -16,6 +16,13 @@
   - an argument of a `rust` template whose text does not show where the type goes
 
 - If a unary operator reads a `let` local before a later use settles the local, the call in the `let` writes the type argument. `(let (n (port)) (println (- n)) (take n))` emits `let n = port::<f64>();`.
+- A number literal whose text shows no type, such as `2.5` for a `float`, does not settle a call. The same holds for a local, a field or another value that holds only such literals, because Rust gives such a literal an open type.
+
+  - If `s` is computed from `n` before the literal reaches `n`, a later read of `s` that needs the type writes the type argument. `(let (n (port) s (+ n n)) (set! n 2.5) (println (- s)))` emits `let mut n = port::<f64>();`.
+  - If a method of a `rust` template reads `n` after the literal, the call writes the type argument, as in `(set! n 2.5) (println (sqrt n))`.
+  - Any other read of `n` after the literal writes none, so `(let (n (port)) (set! n 2.5) (println (- n)))` emits `let mut n = port();`.
+  - A value of a known type settles the call, as in `(set! n (the float 2.5))`.
+
 - If neither the place nor the stored value of a `set!` or a `push!` has a settled type, the write settles neither.
 - If a `let` states a type that holds a function, as in `(the (vec (fn (int) int)) (empty))`, the `let` emits no annotation. The call then emits `empty::<fn(i64) -> i64>()`.
 - If a later use stores a function in such a local, the call writes no type argument. A closure that captures has no type to write. If a `match` reads the local before the store, the call writes the type argument.

@@ -1,13 +1,14 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
-use super::instantiation_progress::Instantiation;
+use super::computed_sources::ComputedSources;
+use super::instantiation::Instantiation;
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Default)]
 pub(super) struct WaitingLocals {
     instantiations: FxHashMap<BindingId, Vec<Instantiation>>,
-    derived: FxHashSet<BindingId>,
+    sources: FxHashMap<BindingId, ComputedSources>,
 }
 
 impl WaitingLocals {
@@ -22,12 +23,12 @@ impl WaitingLocals {
         self.instantiations.get(&local).cloned().unwrap_or_default()
     }
 
-    pub(super) fn derive(&mut self, local: BindingId) {
-        self.derived.insert(local);
+    pub(super) fn derive(&mut self, local: BindingId, sources: ComputedSources) {
+        self.sources.insert(local, sources);
     }
 
-    pub(super) fn is_derived(&self, local: BindingId) -> bool {
-        self.derived.contains(&local)
+    pub(super) fn sources_of(&self, local: BindingId) -> Option<&ComputedSources> {
+        self.sources.get(&local)
     }
 
     pub(super) fn is_waiting(&self, local: BindingId) -> bool {
@@ -40,7 +41,7 @@ impl WaitingLocals {
         }
         match value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.is_waiting(local) || self.is_derived(local)
+                self.is_waiting(local) || self.sources.contains_key(&local)
             }
             _ => (value.children().into_iter()).any(|child| self.are_mentioned_in(child)),
         }
@@ -49,7 +50,7 @@ impl WaitingLocals {
     pub(super) fn are_out_of_reach_of(&self, holder: BindingId, value: &TypedExpr) -> bool {
         match value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.is_derived(local) || !self.shares_every_instantiation(holder, local)
+                self.sources.contains_key(&local) || !self.shares_every_instantiation(holder, local)
             }
             _ => {
                 (value.children().into_iter()).any(|child| self.are_out_of_reach_of(holder, child))

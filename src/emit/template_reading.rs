@@ -1,3 +1,4 @@
+use super::fixed_result_call::FixedResultCall;
 use crate::core::{ParsedTemplate, TemplateExpression};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -6,6 +7,8 @@ pub(super) enum TemplateReading {
     ReceiverAndComponents,
     Operands,
     ResolvedOperand,
+    ResolvedReceiver(usize),
+    Element,
     Unknown,
 }
 
@@ -25,11 +28,10 @@ impl TemplateReading {
             return Self::Unknown;
         };
         match expression.unwrapped() {
-            TemplateExpression::MethodCall(_, arguments)
-                if Self::calls_component_method(template) && Self::are_placeholders(arguments) =>
-            {
-                Self::ReceiverAndComponents
+            TemplateExpression::MethodCall(receiver, arguments) => {
+                Self::of_method(template, receiver, arguments)
             }
+            TemplateExpression::Index(collection, _) => Self::Element.of_placeholders([collection]),
             TemplateExpression::Unary(_, operand) => {
                 Self::ResolvedOperand.of_placeholders([operand])
             }
@@ -38,6 +40,22 @@ impl TemplateReading {
             }
             TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
             other if Self::is_built_from_placeholders(other) => Self::Components,
+            _ => Self::Unknown,
+        }
+    }
+
+    fn of_method(
+        template: &str,
+        receiver: &TemplateExpression,
+        arguments: &[TemplateExpression],
+    ) -> Self {
+        if Self::calls_component_method(template) && Self::are_placeholders(arguments) {
+            return Self::ReceiverAndComponents;
+        }
+        match receiver.placeholder() {
+            Some(position) if !FixedResultCall::is_whole(template) => {
+                Self::ResolvedReceiver(position)
+            }
             _ => Self::Unknown,
         }
     }
@@ -156,10 +174,35 @@ mod tests {
     }
 
     #[test]
+    fn a_method_reads_a_receiver_of_a_named_type() {
+        for (template, position) in [
+            ("{0}.sqrt()", 0),
+            ("{0}.max({1})", 0),
+            ("{0}.push({1}.len())", 0),
+            ("{1}.powf({0})", 1),
+        ] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::ResolvedReceiver(position),
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_index_reads_an_element() {
+        assert_eq!(
+            TemplateReading::of("{0}[{index 1}]"),
+            TemplateReading::Element
+        );
+    }
+
+    #[test]
     fn every_other_template_reads_its_arguments_in_an_unknown_way() {
         for template in [
-            "{0}.max({1})",
-            "{0}.push({1}.len())",
+            "{0}.to_string()",
+            "{0}.abs().sqrt()",
+            "{0}.abs()[{index 1}]",
             "({0}.len(), {1})",
             "[{0}.len()]",
             "Box::new({0}.len())",

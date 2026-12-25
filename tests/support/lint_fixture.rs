@@ -85,9 +85,9 @@ impl LintFixture {
             .project()
             .expect("the fixture project file is a project")
             .lints
-            .levels()
+            .settings()
             .find(|(written, _)| *written == code)
-            .map(|(_, level)| level)
+            .map(|(_, setting)| setting.level)
     }
 
     fn lint_warnings(&self, program: &Program) -> Diagnostics {

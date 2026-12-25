@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct inner (a i64) (b string))
 
 (struct (wrap 'r)

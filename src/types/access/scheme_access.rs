@@ -11,8 +11,9 @@ use crate::types::TextSpelling;
 use crate::types::entry_success::EntrySuccess;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
-use crate::types::generalization::{GeneralizableVariables, Generalization, GeneralizationRules};
-use crate::types::generalization_context::GeneralizationContext;
+use crate::types::generalization::{
+    GeneralizableVariables, Generalization, GeneralizationContext, GeneralizationRules,
+};
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
 use crate::types::literal_parameters::LiteralParameters;

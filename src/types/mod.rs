@@ -109,7 +109,6 @@ mod function_frame;
 mod function_shape;
 mod function_uses;
 mod generalization;
-mod generalization_context;
 mod generalized_parameters;
 mod generic_registry;
 mod given_holders;
@@ -417,6 +416,7 @@ pub use fields::{
     WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
+pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
@@ -456,7 +456,7 @@ pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RunRules};
 pub use rust_leaf::RustLeaf;
-pub use rust_types::{RustType, RustTypeTable};
+pub use rust_types::{OpaqueTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;
 pub use spelled_apart::SpelledApart;

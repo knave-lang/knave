@@ -166,6 +166,8 @@ A description without `:code` is `L0321`, and a name that is not a lint's is `L0
 
 The warning carries the lint's name as its rule, so a filter of lints can match it.
 
+A warning whose form stands for a folder of the project, as in a project rule of `prelude/lint`, cannot take `:label`, `:earlier`, `:earlier-label` or `:suggest`, because a folder has no text to label or edit.
+
 The compiler prints the warning with its other warnings and goes on.
 
 A warning that a discarded trial reports, such as one inside `expand-call`, goes away with the trial.

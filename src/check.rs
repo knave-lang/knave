@@ -306,6 +306,7 @@ mod tests {
             (defn main () (println (text)))";
 
         const STRUCT_CHANGED_IN_PLACE: &str = "
+            (use kernel field)
             (def add-one! (rust \"std::ops::AddAssign::add_assign({0}, 1)\" (fn ((mut i64)) unit)))
             (defstruct tally :total i64)
             (defn bump-tally! (t) (add-one! (field t total)))
@@ -377,6 +378,7 @@ mod tests {
               (prn (wrap 1)))";
 
         const READ_THAT_AN_IN_PLACE_CHANGE_TURNS_INTO_A_BORROW: &str = "
+            (use kernel field)
             (def add-one! (rust \"std::ops::AddAssign::add_assign({0}, 1)\" (fn ((mut i64)) unit)))
             (defstruct point :across i64)
             (defstruct cat :at point)

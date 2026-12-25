@@ -25,6 +25,7 @@ use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::mutable_locals::MutableLocals;
 use super::outer_references::OuterReferences;
+use super::parameter_lifetimes::ParameterLifetimes;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::reused_locals::ReusedLocals;
@@ -890,6 +891,11 @@ impl<'a> ItemEmitter<'a> {
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
+        let parameter_lifetimes = ParameterLifetimes::new(
+            result_capture.as_ref(),
+            &sharing,
+            regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
+        );
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -909,13 +915,7 @@ impl<'a> ItemEmitter<'a> {
                     &higher_ranked,
                     &param.binding,
                 );
-                let lender_lifetime = (result_capture.as_ref())
-                    .filter(|_| !sharing.contains(&param.binding))
-                    .and_then(|capture| capture.lender_lifetime(param.binding, &lender_lifetimes));
-                let scope = match lender_lifetime {
-                    Some(lifetime) => scope.with_elided(Some(lifetime)),
-                    None => scope,
-                };
+                let scope = parameter_lifetimes.naming(param.binding, scope, &lender_lifetimes);
                 emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
             })
             .collect();

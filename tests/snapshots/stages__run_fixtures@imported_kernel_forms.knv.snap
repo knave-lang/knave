@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/imported_kernel_forms.knv
+---
+7
+1
+2
+true

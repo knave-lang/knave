@@ -259,6 +259,7 @@ mod tests {
 
     impl WalkedBody {
         const DEFINITIONS: &'static str = r#"
+            (use kernel trait)
             (defn marked (n) (println n) (str "marked"))
             (defn drop-it (f) 1)
             (defn call-it (f) (f))

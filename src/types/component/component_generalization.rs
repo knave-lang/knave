@@ -5,7 +5,7 @@ use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
 use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::forms::{TypeUnification, UnknownResolution};
-use crate::types::generalization_context::GeneralizationContext;
+use crate::types::generalization::GeneralizationContext;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;

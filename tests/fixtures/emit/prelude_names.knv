@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct sized (value i64))
 
 (deftrait send

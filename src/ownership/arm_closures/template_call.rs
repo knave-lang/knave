@@ -1,6 +1,5 @@
 use super::closure_shape::ClosureShape;
 use super::shape_pair::ShapePair;
-use crate::core::{TypeExpr, TypeExprKind};
 use crate::types::Type;
 
 pub struct TemplateCall<'c, 'p> {
@@ -11,24 +10,6 @@ pub struct TemplateCall<'c, 'p> {
 impl<'c, 'p> TemplateCall<'c, 'p> {
     pub fn new(template: &'c Type, passed: &'c [ClosureShape<'p>]) -> Self {
         Self { template, passed }
-    }
-
-    pub fn chooses_its_functions(written: &TypeExpr) -> bool {
-        Self::may_name_a_function(Self::written_result(written.where_body()))
-    }
-
-    fn written_result(written: &TypeExpr) -> &TypeExpr {
-        match written.kind() {
-            TypeExprKind::Function(_, _, result) => result,
-            _ => written,
-        }
-    }
-
-    fn may_name_a_function(written: &TypeExpr) -> bool {
-        matches!(
-            written.kind(),
-            TypeExprKind::Function(..) | TypeExprKind::Hole
-        ) || written.parts().into_iter().any(Self::may_name_a_function)
     }
 
     pub fn result(&self) -> ClosureShape<'p> {

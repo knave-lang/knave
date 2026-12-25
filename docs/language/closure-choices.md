@@ -139,7 +139,7 @@ Two calls to which Rust gives the same type arguments, because the compiler emit
 
 ## What the check follows
 
-The check can follow a function through a `let`, a pattern, a field, a call of a generic function and a value such as a `pair`, an `option` or a `vec` that holds it.
+The check can follow a function through a `let`, a pattern, a field, a call of a generic function and a value such as a `pair` or an `option` that holds it.
 
 It can also follow a function that `try` takes out, that `assoc` keeps in a struct, that `set!` gives to a local or to a part of a local that held none, or that `recur` gives to a loop parameter that started with none.
 
@@ -156,8 +156,9 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`
 - two iterators whose closures differ
+- a function that comes out of a `vec`, or out of a call of an inline `rust` template, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and in `(if flag (first ((rust "({0}, 1)" (where (a) (fn (a) (pair a int)))) f)) g)` with `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value
-- two values such as `(some (fn () 1))` and `(some (fn () 2))`, or two such `vec` calls, that hold different named functions or closures that capture nothing, because a written type can still make those one type
+- two values such as `(some (fn () 1))` and `(some (fn () 2))` that hold different named functions or closures that capture nothing, because a written type can still make those one type
 - such a value beside one from a call that takes a borrow or from a call of a function value
 - the result of a call of a closure that an earlier choice gives, such as `(make 1)` with `make` bound to `(if flag (fn (k) (adder k)) (fn (k) (adder 4)))`, where `adder` returns a closure
 - two calls that pass different functions to a function that returns a closure, where each passed function captures nothing or is a `fn` pointer, because a binding with a written type can make those one type

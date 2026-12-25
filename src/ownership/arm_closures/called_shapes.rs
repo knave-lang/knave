@@ -8,7 +8,6 @@ use super::parameter_shapes::ParameterShapes;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use super::template_call::TemplateCall;
-use crate::core::RustTemplate;
 use crate::ownership::closure_results::ClosureResults;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -37,9 +36,6 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         called: &ClosureShape<'p>,
         passed: &[ClosureShape<'p>],
     ) -> ClosureShape<'p> {
-        if let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &callee.kind {
-            return Self::built_by_template(template, &callee.ty, passed);
-        }
         match called.function() {
             Some(ClosureIdentity::NamedFunction(function))
                 if self.enclosing.is_reached_by(*function, &callee.ty) =>
@@ -56,17 +52,6 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             }
             _ => ClosureShape::Unknown,
         }
-    }
-
-    fn built_by_template(
-        template: &RustTemplate,
-        instantiated: &Type,
-        passed: &[ClosureShape<'p>],
-    ) -> ClosureShape<'p> {
-        if TemplateCall::chooses_its_functions(&template.type_expr) {
-            return ClosureShape::Unknown;
-        }
-        TemplateCall::new(instantiated, passed).result()
     }
 
     fn written_result(function: &Type) -> ClosureShape<'p> {

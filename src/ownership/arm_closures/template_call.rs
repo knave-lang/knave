@@ -1,4 +1,5 @@
 use super::closure_shape::ClosureShape;
+use super::shape_pair::ShapePair;
 use crate::core::{TypeExpr, TypeExprKind};
 use crate::types::Type;
 
@@ -62,7 +63,7 @@ impl<'c, 'p> TemplateCall<'c, 'p> {
                 let shape = shapes.get(position).unwrap_or(&ClosureShape::Unknown);
                 Self::taken_out(part, ty, shape)
             })
-            .reduce(|agreed, shape| agreed.agreed_with(&shape))
+            .reduce(|agreed, shape| ShapePair::new(&agreed, &shape).agreed())
     }
 
     fn taken_out(part: &Type, holder: &Type, shape: &ClosureShape<'p>) -> ClosureShape<'p> {

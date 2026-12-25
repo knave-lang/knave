@@ -15,6 +15,7 @@ mod parameter_shapes;
 mod problems;
 mod returned_closure;
 mod shape_bindings;
+mod shape_pair;
 mod shape_walk;
 mod template_call;
 

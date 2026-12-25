@@ -1,0 +1,27 @@
+(type payload
+  (fn ((ref str)) (ref str)))
+
+(defn payload (s)
+  (match (some (at (vec s) 0))
+    ((some found) found)
+    (none s)))
+
+(type got (fn ((ref str)) (ref str)))
+
+(defn got (s)
+  (match (get (vec s) 0)
+    ((some found) found)
+    (none s)))
+
+(type first-item
+  (fn ((ref str)) (ref str)))
+
+(defn first-item (s)
+  (match (first (vec s))
+    ((some found) found)
+    (none s)))
+
+(defn main ()
+  (println (payload "ab")
+           (got "cd")
+           (first-item "ef")))

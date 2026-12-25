@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_reference_in_a_callback_is_collected.knv
+---
+1

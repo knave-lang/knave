@@ -4,7 +4,6 @@ use super::call_result::CallResult;
 use super::callback_items::CallbackItems;
 use super::called_holdings::CalledHoldings;
 use super::changed_holdings::ChangedHoldings;
-use super::coerced_value::CoercedValue;
 use super::collapsed_onto::CollapsedOntoOneReference;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
@@ -102,7 +101,7 @@ impl HoldingRules for PossibleHoldings {
         value: &'w TypedExpr,
         walked: Walked,
     ) -> Walked {
-        match CoercedValue::of(value).dropped_references() {
+        match walk.rules().coercions().references_copied_away_by(value) {
             0 => walked,
             references => {
                 let changes = walk.builder().changes();

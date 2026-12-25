@@ -1,18 +1,18 @@
-use super::coerced_reads::CoercedReads;
 use super::held_borrows::HeldBorrows;
+use super::result_lifetimes::ResultLifetimes;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::types::{DefinitionTable, Type, TypedExpr, TypedProgram};
 
 pub struct SurelyKeptBorrows<'p> {
     borrows: HeldBorrows<'p>,
-    coerced: CoercedReads<'p>,
+    results: ResultLifetimes<'p>,
 }
 
 impl<'p> SurelyKeptBorrows<'p> {
     pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             borrows: HeldBorrows::new(program),
-            coerced: CoercedReads::new(program, definitions),
+            results: ResultLifetimes::new(definitions),
         }
     }
 }
@@ -22,7 +22,7 @@ impl KeptBorrows for SurelyKeptBorrows<'_> {
         self.borrows.all_fit_in(part, whole)
     }
 
-    fn layers_coerced_away(&self, read: &TypedExpr) -> usize {
-        self.coerced.layers_coerced_away(read)
+    fn references_share_a_lifetime_in(&self, result: &TypedExpr) -> bool {
+        self.results.are_shared_between_references_of(result)
     }
 }

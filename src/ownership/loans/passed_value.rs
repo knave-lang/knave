@@ -15,7 +15,7 @@ impl<'w> PassedValue<'w> {
                 .unwrap_or_default(),
             (Borrow::Deref(references), _) => references,
             (Borrow::None | Borrow::Passthrough, Some(parameter)) => {
-                Self::references_left_by(parameter, &value.ty)
+                Self::references_left_of(value.ty.reference_depth(), parameter)
             }
             _ => 0,
         };
@@ -29,9 +29,9 @@ impl<'w> PassedValue<'w> {
         self.dropped_references > 0
     }
 
-    pub fn references_left_by(parameter: &Type, passed: &Type) -> usize {
-        let taken = parameter.depth_of_references_and_muts().max(1);
-        passed.reference_depth().saturating_sub(taken)
+    pub fn references_left_of(passed: usize, taken: &Type) -> usize {
+        let kept = taken.depth_of_references_and_muts().max(1);
+        passed.saturating_sub(kept)
     }
 }
 

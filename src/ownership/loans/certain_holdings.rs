@@ -175,11 +175,14 @@ impl HoldingRules for CertainHoldings<'_> {
 
     fn coerced<'w>(
         &self,
-        _walk: &mut dyn ExpressionWalk<'w>,
+        walk: &mut dyn ExpressionWalk<'w>,
         value: &'w TypedExpr,
         walked: Walked,
     ) -> Walked {
-        walked.beneath(self.kept.layers_coerced_away(value))
+        if self.kept.references_share_a_lifetime_in(value) {
+            return walked;
+        }
+        walked.beneath(walk.rules().coercions().references_copied_away_by(value))
     }
 
     fn arguments(&self) -> &dyn ArgumentRules {

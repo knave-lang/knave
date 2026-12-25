@@ -30,6 +30,11 @@ impl<'p> BorrowHoldingTypes<'p> {
         BorrowingTypes::of(self.program).keeps_borrow(ty) || self.layers.exist_in(ty)
     }
 
+    pub fn include_behind(&self, references: usize, ty: &Type) -> bool {
+        let copied = (0..references).fold(ty, |ty, _| ty.referent());
+        self.include(copied)
+    }
+
     pub fn pipelines(&self) -> &Pipelines<'p> {
         &self.pipelines
     }

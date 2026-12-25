@@ -1,0 +1,14 @@
+(type first-part
+  (fn ((ref str)) (ref str)))
+
+(defn first-part (s)
+  (first (pair (at (vec s) 0) "x")))
+
+(type second-part
+  (fn ((ref str)) (ref str)))
+
+(defn second-part (s)
+  (second (pair 1 (at (vec s) 0))))
+
+(defn main ()
+  (println (first-part "ab") (second-part "cd")))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_reference_in_a_pattern_is_returned_in_an_option.knv
+---
+ab

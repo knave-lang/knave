@@ -50,7 +50,9 @@ impl dyn Passing {
         dropped: PassedValue<'_>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
-        if rules.hold_a_borrow_behind(dropped.dropped_references, &dropped.value.ty) {
+        if (rules.borrow_holding_types())
+            .include_behind(dropped.dropped_references, &dropped.value.ty)
+        {
             &Collapses
         } else {
             &Copies

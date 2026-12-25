@@ -1,0 +1,27 @@
+(type item (fn ((ref str)) (ref str)))
+
+(defn item (s)
+  (local found (at (vec s) 0))
+  found)
+
+(type item-after-a-print
+  (fn ((ref str)) (ref str)))
+
+(defn item-after-a-print (s)
+  (local found (at (vec s) 0))
+  (println "found")
+  found)
+
+(type piece (fn ((ref str)) (ref str)))
+
+(defn piece (s)
+  (local found
+    (at (the (vec (ref str))
+             (collect (split s ",")))
+        0))
+  found)
+
+(defn main ()
+  (println (item "ab")
+           (item-after-a-print "cd")
+           (piece "e,f")))

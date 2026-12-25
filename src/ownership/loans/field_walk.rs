@@ -1,4 +1,6 @@
 use super::borrowed_value::BorrowedValue;
+use super::changed_holdings::ChangedHoldings;
+use super::coerced_away::OutermostPossiblyCoercedAway;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
 use super::item_owner::ItemOwner;
@@ -28,11 +30,22 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
         }
         let held = reads.borrowed(field, root.held);
         let read = Walked::holding(root.end, held);
-        if path.crosses_a_reference() {
+        let borrowed = if path.crosses_a_reference() {
             self.read_in_place(field, read)
         } else {
             self.lent(field, read)
+        };
+        if path.borrows_a_view() {
+            self.possibly_coerced_away(borrowed)
+        } else {
+            borrowed
         }
+    }
+
+    fn possibly_coerced_away(&mut self, borrowed: Walked) -> Walked {
+        let changes = self.walk.builder().changes();
+        let held = ChangedHoldings::new(borrowed.held, changes).by(OutermostPossiblyCoercedAway);
+        Walked::holding(borrowed.end, held)
     }
 
     fn read_in_place(&mut self, field: &'w TypedExpr, read: Walked) -> Walked {

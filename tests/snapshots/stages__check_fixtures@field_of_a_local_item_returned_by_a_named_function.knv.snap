@@ -1,0 +1,85 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_of_a_local_item_returned_by_a_named_function.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/field_of_a_local_item_returned_by_a_named_function.knv:9:44
+  |
+8 |   (let (own (str s "o")
+  |         --- this local is dropped when the function returns
+9 |         got (vec (->numbered :text (as-str own) :n 1)))
+  |                                            ^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:14:50
+   |
+13 |   (let (own (str s "o"))
+   |         --- this local is dropped when the function returns
+14 |     (collect (map (vec (->numbered :text (as-str own) :n 1))
+   |                                                  ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:19:50
+   |
+18 |   (let (own (str s "o"))
+   |         --- this local is dropped when the function returns
+19 |     (collect (map (vec (->numbered :text (as-str own) :n 1))
+   |                                                  ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:24:58
+   |
+23 |   (let (own (str s "o"))
+   |         --- this local is dropped when the function returns
+24 |     (collect (map (filter (vec (->numbered :text (as-str own) :n 1))
+   |                                                          ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:30:60
+   |
+29 |   (let (own (str s "o"))
+   |         --- this local is dropped when the function returns
+30 |     (vec (unwrap (find (map (vec (->numbered :text (as-str own) :n 1))
+   |                                                            ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:39:59
+   |
+35 |   (let (own (str s "o")
+   |         --- this local is dropped when the function returns
+...
+39 |                                 (->numbered :text (as-str own) :n 1))))))
+   |                                                           ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `read` still borrows it
+  --> check/field_of_a_local_item_returned_by_a_named_function.knv:47:11
+   |
+45 |                   (collect (map (vec (->numbered :text (as-str own) :n 1))
+   |                                                                --- `read` borrows `own` here
+46 |                                 text-of))))
+47 |     (set! own (str "z"))
+   |           ^^^ `own` changes here
+48 |     (println (len read))))
+   |                   ---- `read` is used here, after the change
+   |
+   = help: finish using `read` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation

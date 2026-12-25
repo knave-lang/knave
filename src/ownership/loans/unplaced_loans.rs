@@ -24,6 +24,12 @@ impl<'p> UnplacedLoans<'p> {
         }
     }
 
+    pub fn share_the_lifetime_of(&self, owner: &Type) -> bool {
+        matches!(owner, Type::Named(named, arguments)
+            if DeclaredParts::new(self.program).hides_a_lifetime(*named)
+                && !self.holds_loans_apart(*named, arguments))
+    }
+
     fn holds_loans_apart(&self, owner: BindingId, arguments: &[Type]) -> bool {
         let borrowing_arguments = arguments
             .iter()
@@ -54,15 +60,39 @@ mod tests {
             (struct (apart 'a 'b) (x (ref 'a str)) (y (ref 'b str)))
             (struct (labeled t) (label (ref str)) (value t))";
 
-        fn reached(owner: &str) -> Certainty {
-            let source = LambdaSource::new(&format!(
+        fn source(owner: &str) -> LambdaSource {
+            LambdaSource::new(&format!(
                 "{}\n(defn main () (local owner {owner}) (println 1))",
                 Self::DECLARATIONS
-            ));
+            ))
+        }
+
+        fn reached(owner: &str) -> Certainty {
+            let source = Self::source(owner);
             let owner: &Type = &source.bound("owner").ty;
             UnplacedLoans::new(source.program())
                 .reach_a_part_of(owner)
                 .certainty
+        }
+    }
+
+    #[test]
+    fn only_a_struct_that_hides_one_lifetime_shares_it_with_every_loan() {
+        for (owner, shares) in [
+            (r#"(new labels (x "a") (y "b"))"#, true),
+            (r#"(new labeled (label "a") (value 1))"#, true),
+            (r#"(new labeled (label "a") (value "b"))"#, false),
+            (r#"(new apart (x "a") (y "b"))"#, false),
+            (r#"(some "a")"#, false),
+            ("1", false),
+        ] {
+            let source = OwnerFixture::source(owner);
+            let owned: &Type = &source.bound("owner").ty;
+            assert_eq!(
+                UnplacedLoans::new(source.program()).share_the_lifetime_of(owned),
+                shares,
+                "{owner}"
+            );
         }
     }
 

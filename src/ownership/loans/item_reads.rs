@@ -100,13 +100,6 @@ impl ItemReads {
         }
     }
 
-    pub fn beneath(self, layers: isize) -> Self {
-        Self {
-            moves: self.moves.beneath(layers),
-            ..self
-        }
-    }
-
     pub fn merged(self, other: Self) -> Self {
         Self {
             moves: self.moves.merged(other.moves),
@@ -128,8 +121,11 @@ impl ItemReads {
 #[cfg(test)]
 mod tests {
     use super::ItemReads;
+    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::item_moves::{ItemMove, ItemMoves};
     use crate::ownership::loans::layer_changes::LayerChanges;
+    use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_shapes::LoanShapes;
     use crate::types::TypedSource;
@@ -147,6 +143,18 @@ mod tests {
                 .merged(Holdings::from(LoanId::new(2)))
         }
 
+        fn beneath() -> ItemReads {
+            let moved = ItemMove {
+                from: LoanDepth::at(1),
+                to: LoanDepth::TOP,
+                certainty: Certainty::Certain,
+            };
+            ItemReads {
+                moves: ItemMoves::from_iter([moved]),
+                ..ItemReads::default()
+            }
+        }
+
         fn read_by(reads: &ItemReads) -> Holdings {
             let program = TypedSource::expand("(defn main () (println 1))").typed();
             let shapes = LoanShapes::new(&program);
@@ -162,13 +170,13 @@ mod tests {
 
     #[test]
     fn a_callback_that_reads_beneath_its_item_holds_only_what_the_item_holds() {
-        let beneath = ItemReads::whole().beneath(1);
+        let beneath = ReadsFixture::beneath();
         assert_eq!(ReadsFixture::read_by(&beneath), ReadsFixture::contents());
     }
 
     #[test]
     fn merged_reads_hold_what_either_callback_holds() {
-        let either = ItemReads::whole().merged(ItemReads::whole().beneath(1));
+        let either = ItemReads::whole().merged(ReadsFixture::beneath());
         assert_eq!(
             ReadsFixture::read_by(&either),
             ReadsFixture::item().merged(ReadsFixture::contents())

@@ -1,0 +1,24 @@
+(defstruct numbered
+  :text (ref str)
+  :n int)
+
+(defn text-of (m) (:text m))
+
+(defn named-items (s)
+  (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
+    (collect (map got text-of))))
+
+(defn named-items-in-a-lambda (s)
+  (let (got (vec (->numbered :text (as-str (str s "o")) :n 1)))
+    (collect (map got (fn (m) (text-of m))))))
+
+(defn unnamed-temporary (s)
+  (collect (map (vec (->numbered :text (as-str (str s "o")) :n 1))
+                text-of)))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (named-items "a"))))
+  (println (len (the (vec (ref str))
+                     (named-items-in-a-lambda "a"))))
+  (println (len (the (vec (ref str))
+                     (unnamed-temporary "a")))))

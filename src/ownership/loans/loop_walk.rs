@@ -1,4 +1,4 @@
-use super::argument_passing::Passing;
+use super::adjusted_argument::AdjustedArgument;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
@@ -65,12 +65,14 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> PointId {
         let rules = self.walk.rules();
-        let passings = arguments
+        let arguments = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
+            .map(|(argument, parameter)| {
+                AdjustedArgument::new(argument, Some(&parameter.ty), rules)
+            })
             .collect();
-        let values = ArgumentValues::new(arguments, passings, self.walk.argument_rules());
+        let values = ArgumentValues::new(arguments, self.walk.argument_rules());
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);

@@ -1,6 +1,7 @@
 use std::iter;
 
 use super::capture_sets::CaptureSets;
+use super::certainty::Certainty;
 use super::held_through::HeldThrough;
 use super::held_until::HeldUntil;
 use super::held_value::HeldValue;
@@ -35,6 +36,10 @@ pub struct LazyItems {
 }
 
 pub struct LostItem {
+    pub held: Holdings,
+}
+
+pub struct CoercibleView {
     pub held: Holdings,
 }
 
@@ -213,6 +218,12 @@ impl From<OutermostLayer<'_>> for Holdings {
 impl From<LostItem> for Holdings {
     fn from(lost: LostItem) -> Self {
         lost.held.of_a_lost_item()
+    }
+}
+
+impl From<CoercibleView> for Holdings {
+    fn from(view: CoercibleView) -> Self {
+        view.held.marked(Certainty::Possible)
     }
 }
 

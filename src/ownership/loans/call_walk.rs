@@ -1,4 +1,4 @@
-use super::argument_passing::Passing;
+use super::adjusted_argument::AdjustedArgument;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::called_holdings::CalledHoldings;
@@ -41,17 +41,17 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
         let called = self.walk.expr(self.site.callee(), at);
-        let passings = self
+        let arguments = self
             .site
             .arguments()
             .iter()
             .enumerate()
             .map(|(position, argument)| {
-                <dyn Passing>::of(argument, self.site.parameter(position), rules)
+                AdjustedArgument::new(argument, self.site.parameter(position), rules)
             })
             .collect();
         let argument_rules = self.walk.argument_rules();
-        let values = ArgumentValues::new(self.site.arguments(), passings, argument_rules);
+        let values = ArgumentValues::new(arguments, argument_rules);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let held = values.held(evaluated.held, self.walk.builder().changes());

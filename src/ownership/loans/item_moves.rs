@@ -38,16 +38,6 @@ impl ItemMoves {
         self
     }
 
-    pub fn beneath(self, layers: isize) -> Self {
-        self.moves
-            .into_iter()
-            .filter_map(|item| {
-                let to = item.to.shifted(-layers)?;
-                Some(ItemMove { to, ..item })
-            })
-            .collect()
-    }
-
     fn reached_from(&self, depths: DepthSet, certainty: Certainty) -> DepthSet {
         self.moves
             .iter()

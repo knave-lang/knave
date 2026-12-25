@@ -30,7 +30,9 @@ impl<'e> DroppedTemporaries<'e> {
 
     pub(super) fn borrowed(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
         match &borrowed.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) if owner.ty.is_reference() => {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if owner.ty.is_reference() || borrowed.ty.is_held_as_view() =>
+            {
                 None
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_to_a_call(owner),

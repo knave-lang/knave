@@ -16,7 +16,6 @@ use super::function_reads::FunctionReads;
 use super::held_value::HeldValue;
 use super::holding_rules::HoldingRules;
 use super::holdings::Holdings;
-use super::item_callback::ItemCallback;
 use super::item_reads::ItemReads;
 use super::known_closure::KnownClosure;
 use super::layer_probes::LayerProbes;
@@ -194,13 +193,12 @@ impl<'w> BodyWalk<'w> {
                 .received(probes.clone(), parameter, changes);
             walk.builder.define(PointId::ENTRY, parameter, &item);
         }
-        let coerced_layers = ItemCallback::new(lambda).coerced_layers();
         let kept = closure.kept_whole(self.rules.result_ties());
         let returned = walk.block(&lambda.body, PointId::ENTRY).held.merged(kept);
         walk.builder.probe_captures(&returned);
         let calls = walk.followed_calls.take().unwrap_or_default();
         let facts = walk.builder.into_facts(returned, walk.closures);
-        ItemReads::of_probes(&facts.origins(), &calls).beneath(coerced_layers)
+        ItemReads::of_probes(&facts.origins(), &calls)
     }
 
     fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {

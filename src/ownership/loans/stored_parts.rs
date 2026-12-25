@@ -21,6 +21,11 @@ impl<'r> StoredParts<'r> {
             .filter(|part| matches!(part, Type::Ref(..)))
     }
 
+    pub fn are_views_in(&self, owner: &Type, label: &FieldLabel) -> bool {
+        self.stored_part(owner, label)
+            .is_some_and(|part| part.is_held_as_view())
+    }
+
     pub fn struct_behind(&self, owner: &Type) -> Option<BindingId> {
         self.types
             .structs()

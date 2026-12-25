@@ -14,6 +14,7 @@ use super::loan_shapes::LoanShapes;
 use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;
 use super::unplaced_loans::UnplacedLoans;
+use super::view_references::ViewReferences;
 use crate::types::{GenericId, Lifetime, Type};
 
 #[derive(Clone)]
@@ -21,6 +22,7 @@ pub struct ReturnedFrom<'w> {
     pub function: Rc<Cow<'w, Type>>,
     pub position: usize,
     pub argument: &'w Type,
+    pub result: &'w Type,
     pub passed: PassedPart,
     pub unnamed: UnnamedLoans,
     pub holder: ResultHolder,
@@ -67,13 +69,14 @@ impl LayerChange for ReturnedFrom<'_> {
 
 impl ReturnedFrom<'_> {
     fn marks_of_an_unplaced_loan(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> LayerMarks {
+        let unplaced = UnplacedLoans::new(shapes.program());
         let is_known = self.holder == ResultHolder::Iterator
             || self.passed == PassedPart::Lent
-            || self.lends_the_argument(layer, shapes);
+            || self.lends_the_argument(layer, shapes)
+            || unplaced.share_the_lifetime_of(self.argument);
         if is_known {
             LayerMarks::NONE
         } else {
-            let unplaced = UnplacedLoans::new(shapes.program());
             LayerMarks::from(Certainty::Possible) & unplaced.reach_a_part_of(self.argument)
         }
     }
@@ -123,8 +126,27 @@ impl ReturnedFrom<'_> {
     ) -> impl Iterator<Item = Option<LoanLayer>> {
         lifetimes.into_iter().map(|lifetime| {
             let lent = LentLifetimes::Only(lifetime);
-            self.named(&LentPositions::of_lifetimes(lent, Lifetime::Elided), shapes)
+            let named = self.named(&LentPositions::of_lifetimes(lent, Lifetime::Elided), shapes)?;
+            Some(if self.lends_only_views(lifetime, shapes) {
+                named & Certainty::Possible
+            } else {
+                named
+            })
         })
+    }
+
+    fn lends_only_views(&self, lifetime: Lifetime, shapes: &LoanShapes<'_>) -> bool {
+        self.declared_result().is_some_and(|declared| {
+            ViewReferences::lent_by(lifetime, shapes.parts())
+                .are_all_that_hold_it(declared, self.result)
+        })
+    }
+
+    fn declared_result(&self) -> Option<&Type> {
+        match self.function.as_ref().as_ref() {
+            Type::Function(_, _, result) => Some(result),
+            _ => None,
+        }
     }
 
     fn named_by_generics(
@@ -138,10 +160,7 @@ impl ReturnedFrom<'_> {
     }
 
     fn named(&self, lent: &LentPositions, shapes: &LoanShapes<'_>) -> Option<LoanLayer> {
-        let Type::Function(_, _, result) = self.function.as_ref().as_ref() else {
-            return None;
-        };
-        shapes.layer_of(shapes.of_type(result, lent))
+        shapes.layer_of(shapes.of_type(self.declared_result()?, lent))
     }
 
     fn unnamed(&self, layer: LoanLayer) -> Option<LoanLayer> {
@@ -192,6 +211,7 @@ mod tests {
                 function: Rc::new(Cow::Owned(function)),
                 position: 0,
                 argument: &self.source.bound(argument).ty,
+                result: &self.source.bound("count").ty,
                 passed: PassedPart::Held,
                 unnamed: UnnamedLoans::Kept,
                 holder: ResultHolder::Value,

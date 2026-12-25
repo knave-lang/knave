@@ -3,7 +3,7 @@ use super::holdings::{BorrowedFrom, Holdings};
 use super::item_owner::ItemOwner;
 use super::lender::Lender;
 use super::point_id::PointId;
-use super::recorded_loan::RecordedLoan;
+use super::temporary_loan::TemporaryLoan;
 use crate::types::TypedExpr;
 
 pub struct Walked {
@@ -36,7 +36,7 @@ impl Walked {
     }
 
     pub fn beside_a_loan_of<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {
-        let lent = lender.hold(RecordedLoan::Temporary(value));
+        let lent = TemporaryLoan::of(value).held_by(&mut lender);
         Self::holding(self.end, self.held.merged(lent))
     }
 }

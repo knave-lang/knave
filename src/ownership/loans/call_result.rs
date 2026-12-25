@@ -84,6 +84,7 @@ impl<'c, 'w> CallResult<'c, 'w> {
             function: Rc::new(function),
             position,
             argument: self.site.parameter(position)?,
+            result: self.site.result()?,
             passed: PassedPart::Held,
             unnamed: UnnamedLoans::Kept,
             holder,

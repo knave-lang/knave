@@ -9,6 +9,7 @@ pub struct FieldPath {
     crossed: Vec<ReferenceKind>,
     copies_a_reference: bool,
     copies_its_value: bool,
+    borrows_a_view: bool,
 }
 
 impl FieldPath {
@@ -18,6 +19,7 @@ impl FieldPath {
             crossed: Self::crossed_by_the_owner_of(field, stored),
             copies_a_reference,
             copies_its_value: !field.ty.is_reference() || copies_a_reference,
+            borrows_a_view: field.ty.is_reference() && Self::reads_a_stored_view(field, stored),
         }
     }
 
@@ -27,6 +29,10 @@ impl FieldPath {
 
     pub fn copies_its_value(&self) -> bool {
         self.copies_its_value
+    }
+
+    pub fn borrows_a_view(&self) -> bool {
+        self.borrows_a_view
     }
 
     pub fn crosses_a_reference(&self) -> bool {
@@ -64,6 +70,15 @@ impl FieldPath {
                 stored.shared_reference_in(&owner.ty, label)
             }
             _ => None,
+        }
+    }
+
+    fn reads_a_stored_view(read: &TypedExpr, stored: &StoredParts<'_>) -> bool {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                stored.are_views_in(&owner.ty, label)
+            }
+            _ => false,
         }
     }
 

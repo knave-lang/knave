@@ -58,6 +58,8 @@ Returning a borrow of a temporary that a call takes is the error too: with `(def
 
 A result that holds a borrow the temporary only stored, as `(text-of (->view :text name))` does for a `str` field, borrows nothing of the temporary and runs.
 
+A borrow of a temporary `(ref str)`, such as `(ref (first (pair s "b")))`, is not reported, because Rust can copy the `&str` out of the temporary where the type asks for one, and rustc reports it where it does not.
+
 The check can miss a borrow read out of a generic struct that the program builds at more than one type, as `(second (:in (:in b)))` reads one with `(defstruct (box a) :in a)` and `b` bound to `(->box (->box (pair 1 text)))`.
 
 The check reports no borrow of a temporary, and no borrow that a callback took from its captures, where it cannot tell which part of a value holds the borrow, as when a callback reads one part of an item: `(collect (map (zip (split (as-str (str s)) ",") (split s ",")) (fn (p) (first p))))` holds a borrow of the created text, and rustc reports it.

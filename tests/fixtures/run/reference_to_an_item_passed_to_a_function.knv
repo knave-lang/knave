@@ -1,0 +1,131 @@
+(defstruct numbered
+  :text (ref str)
+  :n int)
+
+(defstruct (box t)
+  :item t
+  :n int)
+
+(defn keep (x) x)
+
+(defn tidy (x) (trim x))
+
+(defn parts (text)
+  (the (vec (ref str))
+       (collect (split text ","))))
+
+(defn wrap (x) (->numbered :text x :n 2))
+
+(defn first-of-split (s)
+  (collect (map (the (vec (ref str))
+                     (collect (split s ",")))
+                (fn (x) (tidy x)))))
+
+(defn stepped (s)
+  (collect (map (iter (the (vec (ref str))
+                           (collect (split s ","))))
+                (fn (x) (tidy x)))))
+
+(defn taken (s)
+  (collect (map (take (the (vec (ref str))
+                           (collect (split s ",")))
+                      1)
+                (fn (x) (tidy x)))))
+
+(defn filtered (s)
+  (collect (map (filter (the (vec (ref str))
+                             (collect (split s ",")))
+                        (fn (q) true))
+                (fn (x) (tidy x)))))
+
+(defn in-a-branch (s)
+  (collect (map (the (vec (ref str))
+                     (collect (split s ",")))
+                (fn (x)
+                  (if (> (len x) 1) (tidy x) "none")))))
+
+(defn from-a-function (s)
+  (collect (map (parts s) (fn (x) (tidy x)))))
+
+(defn named (s)
+  (collect (map (parts s) tidy)))
+
+(defn split-again (s)
+  (collect (split (first (pair s "b")) ",")))
+
+(defn gathered (s)
+  (vec (second (pair s s))))
+
+(defn found (s)
+  (unwrap (find (map (parts s) (fn (x) (tidy x)))
+            (fn (q) true))))
+
+(defn largest (s)
+  (match (max (parts s))
+    ((some x) (tidy x))
+    (none "")))
+
+(defn wrapped (s)
+  (wrap (first (pair s "b"))))
+
+(defn trimmed-field (s)
+  (vec (trim (first (pair s "b")))))
+
+(defn trimmed-borrow (s)
+  (vec (trim (ref (first (pair s "b"))))))
+
+(defn generic-field (s)
+  (vec (tidy (:item (->box :item s :n 1)))))
+
+(defn generic-field-of-an-element (s)
+  (vec (tidy (:item (at (vec (->box :item s :n 1)) 0)))))
+
+(defn kept-field (s)
+  (vec (:text (->numbered :text (keep (first (pair s "b")))
+                          :n 1))))
+
+(defn main ()
+  (println (join (the (vec (ref str))
+                      (trimmed-field " a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (trimmed-borrow " a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (generic-field " a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (generic-field-of-an-element " a"))
+                 "|"))
+  (println (join (the (vec (ref str)) (kept-field " a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (first-of-split " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (stepped " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (taken " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (filtered " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (in-a-branch " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (from-a-function " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (named " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (split-again " a=1, b=2"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (gathered " a=1, b=2"))
+                 "|"))
+  (println (found " a=1, b=2"))
+  (println (largest " a=1, b=2"))
+  (println (:text (wrapped "a"))))

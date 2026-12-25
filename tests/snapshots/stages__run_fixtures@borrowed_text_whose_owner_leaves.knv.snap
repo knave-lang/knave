@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_text_whose_owner_leaves.knv
+---
+(vec (->jar :name "jam" :label "a") (->jar :name "tea" :label "b") (->jar :name "jam" :label "a")) (->jar :name "jam" :label "a") (->jar :name "tea" :label "b") (->jar :name "tea" :label "b")
+"jam" "a" "left" 3
+(vec (->jar :name "jam" :label "a") (->jar :name "jam" :label "a"))

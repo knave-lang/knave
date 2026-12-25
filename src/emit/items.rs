@@ -838,12 +838,12 @@ impl<'a> ItemEmitter<'a> {
         scope.clone()
     }
 
-    fn store_target_scope(
+    fn content_scope(
         scope: LifetimeScope,
-        store_targets: &FxHashSet<BindingId>,
+        content_alone: &FxHashSet<BindingId>,
         param: &TypedBinder,
     ) -> LifetimeScope {
-        if store_targets.contains(&param.binding) {
+        if content_alone.contains(&param.binding) {
             scope.eliding_outer_reference()
         } else {
             scope
@@ -890,7 +890,7 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result_regions = ResultRegions::of(regions, lambda.as_ref());
         let sharing = result_regions.sharing();
-        let store_targets = result_regions.store_only_targets();
+        let content_alone = result_regions.lending_content_alone();
         let higher_ranked = regions.of(ParameterRole::HigherRanked, lambda.as_ref());
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
@@ -904,7 +904,7 @@ impl<'a> ItemEmitter<'a> {
             .iter()
             .map(|param| {
                 let scope = Self::naming_parameter_lifetimes(
-                    Self::store_target_scope(
+                    Self::content_scope(
                         self.parameter_scope(
                             param,
                             &definition.scheme.lifetimes,
@@ -912,7 +912,7 @@ impl<'a> ItemEmitter<'a> {
                             inferred.as_deref(),
                             &sharing,
                         ),
-                        &store_targets,
+                        &content_alone,
                         param,
                     ),
                     &opaque_lifetimes,

@@ -19,7 +19,7 @@ fn make_sorter(key: for<'a> fn(&'a User<'a>) -> &'a str, label: &str) -> Sorter<
     Sorter { key, label }
 }
 
-fn name_of<'a>(someone: &'a User<'a>) -> &'a str {
+fn name_of<'a>(someone: &User<'a>) -> &'a str {
     someone.name
 }
 

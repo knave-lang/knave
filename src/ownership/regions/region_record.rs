@@ -5,6 +5,7 @@ use super::left_out_parameters::LeftOutParameters;
 use super::region_rules::RegionRules;
 use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
+use super::tied_parameters::TiedParameters;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedDefinition,
@@ -32,13 +33,23 @@ impl RegionRecord<'_> {
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
         };
-        for definition in covered
+        let covered: Vec<_> = covered
             .iter()
             .filter_map(|binding| definitions.definition(*binding))
-        {
+            .collect();
+        for definition in &covered {
             record.definition(definition);
         }
+        TiedParameters::record(program, &Self::functions(&covered), &mut record.regions);
         record.regions
+    }
+
+    fn functions<'d>(definitions: &[&'d TypedDefinition]) -> Vec<(BindingId, &'d TypedLambda)> {
+        definitions
+            .iter()
+            .filter_map(|definition| Some((definition.binding, definition.value.lambda_value()?)))
+            .filter(|(_, lambda)| !lambda.params.is_empty())
+            .collect()
     }
 
     fn definition(&mut self, definition: &TypedDefinition) {
@@ -154,7 +165,8 @@ mod tests {
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
-                ParameterRole::StoredTarget => None,
+                ParameterRole::StoredTarget => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::LendsContentAlone => None,
             }
         }
     }

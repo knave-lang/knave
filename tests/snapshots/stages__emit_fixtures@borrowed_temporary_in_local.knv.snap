@@ -82,7 +82,7 @@ fn through_try(name: &str) -> Result<i64, std::io::Error> {
     Ok(crate::rt::length(letter.len()))
 }
 
-fn label_text<'a>(tag: &'a Label<'a>) -> &'a str {
+fn label_text<'a>(tag: &Label<'a>) -> &'a str {
     tag.text
 }
 

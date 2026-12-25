@@ -107,14 +107,22 @@ impl<'r> BodyFlows<'r> {
     pub(super) fn block(&mut self, block: &TypedBlock) -> FxHashSet<BindingId> {
         for item in &block.items {
             if let TypedBodyItem::Let(binder, value) = item {
-                let flows = self.bound(value);
-                self.aliases.insert(binder.binding, flows);
+                self.alias([binder.binding], value);
             }
         }
         match block.items.last() {
             Some(TypedBodyItem::Expr(expr)) => self.value(expr),
             _ => FxHashSet::default(),
         }
+    }
+
+    pub(super) fn alias(
+        &mut self,
+        bindings: impl IntoIterator<Item = BindingId>,
+        value: &TypedExpr,
+    ) {
+        let flows = self.bound(value);
+        (self.aliases).extend(bindings.into_iter().map(|binding| (binding, flows.clone())));
     }
 
     pub(super) fn bound(&mut self, value: &TypedExpr) -> FxHashSet<BindingId> {
@@ -197,15 +205,13 @@ impl<'r> BodyFlows<'r> {
     fn control(&mut self, control: &TypedControl) -> FxHashSet<BindingId> {
         match control {
             TypedControl::Block(block) => self.block(block),
-            TypedControl::If(_, then, otherwise) => self.branches(then, otherwise),
+            TypedControl::If(_, then, otherwise) => {
+                let mut flows = self.value(then);
+                flows.extend(self.value(otherwise));
+                flows
+            }
             TypedControl::Match(matched) => self.matched(matched),
         }
-    }
-
-    fn branches(&mut self, then: &TypedExpr, otherwise: &TypedExpr) -> FxHashSet<BindingId> {
-        let mut flows = self.value(then);
-        flows.extend(self.value(otherwise));
-        flows
     }
 
     fn matched(&mut self, matched: &TypedMatch) -> FxHashSet<BindingId> {

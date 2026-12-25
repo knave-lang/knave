@@ -22,6 +22,14 @@ impl<'a> BorrowedFields<'a> {
         }
     }
 
+    pub(super) fn lends(&self, read: &TypedExpr) -> bool {
+        matches!(
+            &read.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
+                if self.lends_its_read(read, owner, label)
+        )
+    }
+
     fn lends_its_read(&self, read: &TypedExpr, owner: &TypedExpr, label: &FieldLabel) -> bool {
         matches!(read.ty, Type::Ref(..)) && !self.stores_a_shared_reference(owner, label)
     }

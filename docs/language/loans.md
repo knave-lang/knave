@@ -8,6 +8,10 @@ A call stores an argument when the argument's parameter type appears inside the 
 
 The stored parameter and every elided borrow inside the target's referent take the shared lifetime `'a`, and the target's own reference stays elided, so the caller can use the target again: `(defn add-car! (cars car) (push! cars car))` with a borrowed struct `car` emits `fn add_car<'a>(cars: &mut Vec<Car<'a>>, car: Car<'a>)`.
 
+A returned or stored borrow that a parameter's referent holds, such as the text in an `(option (ref str))`, ties that borrow alone, so the parameter's own reference stays elided: `(defn replace! (place next) (set! place next) place)` emits `fn replace<'a>(place: &mut Option<&'a str>, next: Option<&'a str>) -> Option<&'a str>`, and the caller can use the place beside the result.
+
+The parameter's own reference takes the shared lifetime too when a borrow of the parameter or of a part that the parameter owns leaves the function, as `(ref place)` does.
+
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
 A tail call or `recur` that passes one parameter's borrow as another parameter's next value stores it in that parameter, so both parameters take the shared lifetime in their whole types, because the loop assigns one to the other.
@@ -46,7 +50,7 @@ A call whose result cannot hold a closure ends them, so `(collect (filter ...))`
 
 `check` decides loans in the functions of the program's own modules, not the prelude's.
 
-A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
+A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used. A parameter whose own reference stays elided is not lent: the result keeps only the loans that the argument already held.
 
 A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
 

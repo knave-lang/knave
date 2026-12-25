@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::changed_match::ChangedMatch;
+use super::changed_tails::ChangedTails;
 use super::copied_binders::CopiedBinders;
 use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
@@ -224,7 +225,10 @@ impl<'a> ModeRewrite<'a> {
         }
         self.rewrite_written(expr);
         match &mut expr.kind {
-            TypedExprKind::Call(callee, arguments) => self.borrow_arguments(callee, arguments),
+            TypedExprKind::Call(callee, arguments) => {
+                self.borrow_arguments(callee, arguments);
+                ChangedTails::new(&self.param_types, &self.copy_binders).lend_in(arguments);
+            }
             TypedExprKind::Recur(arguments) => self.borrow_recur(arguments, current),
             _ => {}
         }

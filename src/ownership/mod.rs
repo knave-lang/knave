@@ -21,6 +21,7 @@ mod changed_copies;
 mod changed_locals;
 mod changed_match;
 mod changed_places;
+mod changed_tails;
 mod changes;
 mod checks;
 mod closure_arguments;

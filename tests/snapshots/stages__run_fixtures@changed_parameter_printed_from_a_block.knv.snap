@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_parameter_printed_from_a_block.knv
+---
+"new"
+2
+"newer"
+2
+"newer" 2

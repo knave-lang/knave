@@ -1,0 +1,14 @@
+(defn print-after! (place next)
+  (prn (do (set! place next) place)))
+
+(defn print-either! (place next changes)
+  (prn (if changes (do (set! place next) place) place)))
+
+(defn main ()
+  (let (name (str "old")
+        count 1)
+    (print-after! name (str "new"))
+    (print-after! count 2)
+    (print-either! name (str "newer") true)
+    (print-either! count 3 false)
+    (prn name count)))

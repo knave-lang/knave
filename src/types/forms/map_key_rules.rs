@@ -1,10 +1,11 @@
 use super::{
-    MissingTraitReports, PlainTypeDisplays, ReferentCollections, TraitSatisfaction,
+    MapKeys, MissingTraitReports, PlainTypeDisplays, ReferentCollections, TraitSatisfaction,
     UnknownResolution,
 };
 use crate::core::{EqualityTrait, HashTrait, OrderTrait};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::collection::Collection;
 use crate::types::collection_kind::CollectionKind;
 use crate::types::problems::{MismatchContext, TypeProblems};
@@ -65,5 +66,11 @@ where
                 self.context.report_missing_trait(&bound, &key, span);
             }
         }
+    }
+}
+
+impl<C: FormContext> MapKeys for C {
+    fn require_map_key(&mut self, map: &Collection, span: Span) {
+        MapKeyRules::new(self).check_map_key(map, span);
     }
 }

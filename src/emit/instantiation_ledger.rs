@@ -130,7 +130,7 @@ impl<'a> InstantiationLedger<'a> {
         let Some(sources) = self.waiting.sources_of(local).cloned() else {
             return;
         };
-        let settling = demand.settling().at_head(demand.head());
+        let settling = demand.settling();
         if settling >= Settling::Read {
             self.progress.read_every_waiting();
         }

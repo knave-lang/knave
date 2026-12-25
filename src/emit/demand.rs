@@ -109,13 +109,6 @@ impl Settling {
             _ => Self::Literal,
         }
     }
-
-    pub(super) fn at_head(self, head: Head) -> Self {
-        match head {
-            Head::Read => self.max(Self::Read),
-            Head::Part | Head::Whole | Head::Opened => self,
-        }
-    }
 }
 
 impl Head {

@@ -14,9 +14,13 @@ impl<'c, 'p> TemplateCall<'c, 'p> {
     }
 
     pub fn chooses_its_functions(written: &TypeExpr) -> bool {
-        match written.where_body().kind() {
-            TypeExprKind::Function(_, _, result) => Self::may_name_a_function(result),
-            _ => true,
+        Self::may_name_a_function(Self::written_result(written.where_body()))
+    }
+
+    fn written_result(written: &TypeExpr) -> &TypeExpr {
+        match written.kind() {
+            TypeExprKind::Function(_, _, result) => result,
+            _ => written,
         }
     }
 

@@ -30,4 +30,9 @@
                           (fn ((fn () int))
                             (pair (fn () int) int)))
                         f))
+                next)))
+    (println ((if flag
+                (first ((rust "({{ let _ = {0}; (|| 5) as fn() -> i64 }}, 1)"
+                          (where (a) (fn (a) (pair _ int))))
+                        f))
                 next)))))

@@ -1,3 +1,7 @@
+(defstruct person
+  :name string
+  :age int)
+
 (defn same (f) f)
 
 (defn sizer (items) (fn () (len items)))
@@ -11,7 +15,40 @@
   (filter (iter items)
     (fn (x) (> (deref x) n))))
 
+(defn first-item (items) (at items 0))
+
+(defn change-behind-a-borrow-in-a-pair ()
+  (local a 1)
+  (local items (vec 1 2))
+  (local held
+    (pair (same (fn () a))
+          (first-item items)))
+  (println (deref (second held)))
+  (push! items 3)
+  (local walked
+    (pair (same (fn () a)) (iter items)))
+  (println ((first walked)))
+  (push! items 4)
+  (println (len items)))
+
+(defn update-beside-a-borrowed-field ()
+  (local ada
+    (new person (name (str "ada")) (age 3)))
+  (local size
+    (same (fn () (len (:name ada)))))
+  (local bo (new _ ada (name (str "bo"))))
+  (println (size) (:name bo) (:age bo)))
+
+(defn read-beside-a-closure ()
+  (local a 1)
+  (local lent (mut a))
+  (local read (same (fn () (deref lent))))
+  (println (deref lent) (read)))
+
 (defn main ()
+  (change-behind-a-borrow-in-a-pair)
+  (update-beside-a-borrowed-field)
+  (read-beside-a-closure)
   (local items (vec 1 2))
   (let (size (sizer (ref items)))
     (println (size))

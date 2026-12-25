@@ -42,7 +42,7 @@ impl<'l> Lender<'l> {
     }
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
-        if place.is_whole() && !self.is_copied(&place) {
+        if place.is_whole() {
             self.graph.values().release(self.point, place.root());
         }
         self.move_part_out(place, span);

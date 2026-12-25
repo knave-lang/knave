@@ -20,6 +20,10 @@ impl LoanTable {
         loan
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.loans.is_empty()
+    }
+
     pub fn lends_a_capture(&self) -> bool {
         self.lends_a_capture
     }

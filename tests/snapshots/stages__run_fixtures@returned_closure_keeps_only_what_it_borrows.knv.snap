@@ -3,6 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/returned_closure_keeps_only_what_it_borrows.knv
 ---
+1
+1
+4
+3bo3
+11
 2
 2
 2

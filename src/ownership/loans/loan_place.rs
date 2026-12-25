@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingArena, BindingId};
-use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoanPlace {
@@ -11,7 +11,15 @@ pub struct LoanPlace {
 
 impl LoanPlace {
     pub fn of(expr: &TypedExpr) -> Option<Self> {
-        let place = expr.field_place()?;
+        match &expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(Self::whole(*binding)),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => Self::of_field(expr),
+            _ => None,
+        }
+    }
+
+    fn of_field(field: &TypedExpr) -> Option<Self> {
+        let place = field.field_place()?;
         Some(Self {
             root: place.root,
             fields: place.path.iter().map(|label| label.name.clone()).collect(),

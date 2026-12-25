@@ -1,0 +1,16 @@
+(defstruct (labeled source)
+  :source source
+  :label string)
+
+(defn same (f) f)
+
+(defn main ()
+  (local a 1)
+  (local held
+    (new labeled
+      (source (same (fn () a)))
+      (label (str "ada"))))
+  (local label (:label held))
+  (println label)
+  (set! a 4)
+  (println a))

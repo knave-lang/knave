@@ -50,13 +50,62 @@ impl<'e> Operands<'e> {
     }
 }
 
+struct AssignedOperation<'e> {
+    callee: &'e TypedExpr,
+    sides: [&'e TypedArgument; 2],
+}
+
+impl<'e> AssignedOperation<'e> {
+    fn of(value: &'e TypedExpr) -> Option<Self> {
+        let TypedExprKind::Call(callee, operands) = &value.kind else {
+            return None;
+        };
+        let [left, right] = operands.as_slice() else {
+            return None;
+        };
+        Some(Self {
+            callee,
+            sides: [left, right],
+        })
+    }
+}
+
 struct AssignmentTemplate<'t> {
     template: &'t RustTemplate,
+    target: &'t str,
+    places: &'t [TypedArgument],
     types: &'t TypeArguments<'t>,
     span: Span,
 }
 
 impl AssignmentTemplate<'_> {
+    const ONLY_PLACE: &'static str = "{0}";
+
+    fn read_text(&self, emitter: &mut ExpressionEmitter, written: &Code) -> String {
+        match ChangedPlace::read_by(self.places) {
+            Some(read) => {
+                let target = self.target.trim_start_matches('*');
+                self.emit_part(emitter, target, &read).text()
+            }
+            None => written.text(),
+        }
+    }
+
+    fn compound(
+        &self,
+        emitter: &mut ExpressionEmitter,
+        operands: &Operands,
+        operator: &str,
+    ) -> Code {
+        let (target, places) = match ChangedPlace::read_by(self.places) {
+            Some(_) => (self.target, self.places),
+            None => (Self::ONLY_PLACE, std::slice::from_ref(operands.place)),
+        };
+        let compound = format!("{target} {operator}= {{{}}}", places.len());
+        let sides = [places, std::slice::from_ref(operands.value)].concat();
+        self.emit_part(emitter, &compound, &sides)
+    }
+
     fn emit_part(
         &self,
         emitter: &mut ExpressionEmitter,
@@ -73,7 +122,6 @@ impl AssignmentTemplate<'_> {
 
 impl ExpressionEmitter<'_> {
     const COMMUTING_OPERATORS: [&'static str; 2] = ["+", "*"];
-    const ONLY_PLACE: &'static str = "{0}";
     const READ_PLACE: &'static str = "{!current}";
     const COMPUTED_VALUE: &'static str = "{!value}";
 
@@ -85,39 +133,26 @@ impl ExpressionEmitter<'_> {
         span: Span,
     ) -> Option<Code> {
         let (value, places) = arguments.split_last()?;
-        let assigned = format!(" = {{{}}}", places.len());
-        let target = template.template.strip_suffix(assigned.as_str())?;
-        let TypedExprKind::Call(callee, operands) = &value.value.kind else {
-            return None;
-        };
-        let [left, right] = operands.as_slice() else {
-            return None;
-        };
-        let operator = self.compound_operator(callee, &value.value.ty)?;
+        let assigned_value = format!(" = {{{}}}", places.len());
+        let target = template.template.strip_suffix(assigned_value.as_str())?;
+        let assigned = AssignedOperation::of(&value.value)?;
+        let operator = self.compound_operator(assigned.callee, &value.value.ty)?;
         if !places.iter().all(|place| self.is_steady(&place.value)) {
             return None;
         }
         let assignment = AssignmentTemplate {
             template,
+            target,
+            places,
             types,
             span,
         };
         let written = assignment.emit_part(self, target, places);
-        let read = ChangedPlace::read_by(places);
-        let read_text = match &read {
-            Some(read) => (assignment.emit_part(self, target.trim_start_matches('*'), read)).text(),
-            None => written.text(),
-        };
-        let operands = self.operands_beside(&read_text, operator, [left, right])?;
+        let read_text = assignment.read_text(self, &written);
+        let operands = self.operands_beside(&read_text, operator, assigned.sides)?;
         let operation = value.value.span;
         if Self::leaves_places_alone(&operands.value.value) {
-            let (target, places) = match read {
-                Some(_) => (target, places),
-                None => (Self::ONLY_PLACE, std::slice::from_ref(operands.place)),
-            };
-            let compound = format!("{target} {operator}= {{{}}}", places.len());
-            let sides = [places, std::slice::from_ref(operands.value)].concat();
-            let compound = assignment.emit_part(self, &compound, &sides);
+            let compound = assignment.compound(self, &operands, operator);
             return Some(compound.spanned(operation));
         }
         let block = Self::block_in_written_order(&operands, operator);

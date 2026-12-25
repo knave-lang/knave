@@ -59,10 +59,14 @@ impl LiveLoans<'_> {
                 !used_later.is_empty()
             }
             TypedExprKind::Control(control) => self.overlap_in_control(control, used_later),
-            _ => match PassedCall::of(expr) {
-                Some(call) => self.overlap_in_call(expr, call, used_later),
-                None => self.overlap_in_parts(&expr.children(), used_later),
-            },
+            _ => self.overlap_in_operation(expr, used_later),
+        }
+    }
+
+    fn overlap_in_operation(&self, expr: &TypedExpr, used_later: &Holders) -> bool {
+        match PassedCall::of(expr) {
+            Some(call) => self.overlap_in_call(expr, call, used_later),
+            None => self.overlap_in_parts(&expr.children(), used_later),
         }
     }
 

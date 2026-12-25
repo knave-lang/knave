@@ -23,21 +23,28 @@ impl<'l> LentLoans<'l> {
     }
 
     pub(super) fn lent_by(&self, expr: &TypedExpr) -> Option<ReferenceKind> {
-        if !self.types.may_hold(&expr.ty) {
-            return None;
-        }
+        (self.types.may_hold(&expr.ty))
+            .then(|| self.lent_by_able(expr))
+            .flatten()
+    }
+
+    fn lent_by_able(&self, expr: &TypedExpr) -> Option<ReferenceKind> {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Deref(_) => self.lent_by_place(expr),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_by_place(owner),
             TypedExprKind::Borrow(kind, place) => self.lent_as(*kind, place),
             TypedExprKind::Fn(_) => self.captured_by(expr),
             TypedExprKind::Control(control) => self.lent_by_control(control),
-            _ => match PassedCall::of(expr) {
-                Some(call) => self.lent_by_call(call),
-                None => {
-                    HeldLoans::strongest(expr.children().into_iter().map(|part| self.lent_by(part)))
-                }
-            },
+            _ => self.lent_by_parts(expr),
+        }
+    }
+
+    fn lent_by_parts(&self, expr: &TypedExpr) -> Option<ReferenceKind> {
+        match PassedCall::of(expr) {
+            Some(call) => self.lent_by_call(call),
+            None => {
+                HeldLoans::strongest(expr.children().into_iter().map(|part| self.lent_by(part)))
+            }
         }
     }
 

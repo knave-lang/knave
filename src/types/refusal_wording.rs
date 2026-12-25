@@ -1,5 +1,5 @@
 use super::fields::{ChangingFieldTrait, FieldGetterName, FieldTrait, FieldTraits};
-use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
+use super::written_refusal::{ChangeRefusal, ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::Keyword;
 
 pub(super) struct RefusalWording {
@@ -82,24 +82,7 @@ impl RefusalWording {
         let field = &format!("{}{bare}", Keyword::MARKER);
         let remedy = self.remedy;
         match refusal {
-            UseRefusal::LendsWhileChanging => (
-                format!(
-                    "this function changes `{field}` through a `has` bound while it holds a borrow of the same value"
-                ),
-                format!("end the borrow before the change, or {remedy}"),
-            ),
-            UseRefusal::ChangesBorrowingField => (
-                format!(
-                    "this function changes `{field}` through a `has` bound, and the type of `{field}` holds a borrow"
-                ),
-                format!("{remedy} to change its fields"),
-            ),
-            UseRefusal::ChangesSharedOwner => (
-                format!(
-                    "this function changes `{field}` through a `has` bound on a value that it takes by `ref`"
-                ),
-                "take the value as `(mut a)`".to_string(),
-            ),
+            UseRefusal::Changes(change) => self.change_wording(change, field),
             UseRefusal::MovesOwner => (
                 format!(
                     "this function moves a value that it reads `{field}` from through a `has` bound"
@@ -132,6 +115,30 @@ impl RefusalWording {
                     ChangingFieldTrait::getter_of(bare)
                 ),
                 format!("rename what the program names that way, or {remedy}"),
+            ),
+        }
+    }
+
+    fn change_wording(&self, refusal: ChangeRefusal, field: &str) -> (String, String) {
+        let remedy = self.remedy;
+        match refusal {
+            ChangeRefusal::LendsWhileChanging => (
+                format!(
+                    "this function changes `{field}` through a `has` bound while it holds a borrow of the same value"
+                ),
+                format!("end the borrow before the change, or {remedy}"),
+            ),
+            ChangeRefusal::BorrowingField => (
+                format!(
+                    "this function changes `{field}` through a `has` bound, and the type of `{field}` holds a borrow"
+                ),
+                format!("{remedy} to change its fields"),
+            ),
+            ChangeRefusal::SharedOwner => (
+                format!(
+                    "this function changes `{field}` through a `has` bound on a value that it takes by `ref`"
+                ),
+                "take the value as `(mut a)`".to_string(),
             ),
         }
     }

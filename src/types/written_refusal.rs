@@ -35,14 +35,19 @@ pub(super) enum ReadRefusal {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UseRefusal {
-    LendsWhileChanging,
-    ChangesBorrowingField,
-    ChangesSharedOwner,
+    Changes(ChangeRefusal),
     MovesOwner,
     BorrowLeaves,
     ValueLeaves,
     NameTaken,
     ChangingNameTaken,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ChangeRefusal {
+    LendsWhileChanging,
+    BorrowingField,
+    SharedOwner,
 }
 
 impl UseRefusal {

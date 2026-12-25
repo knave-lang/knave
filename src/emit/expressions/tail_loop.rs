@@ -10,7 +10,7 @@ use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedMatch,
+    TypedExprKind, TypedLeaf, TypedMatch, TypedPattern,
 };
 
 impl ExpressionEmitter<'_> {
@@ -176,7 +176,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = self.sole_sure_arm(matched) {
+        if let Some(arm) = TypedPattern::sole_sure_arm(matched, self.program) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();

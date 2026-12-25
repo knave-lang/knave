@@ -214,17 +214,18 @@ mod view_passing;
 mod whole_value_changes;
 mod worklist;
 mod written_functions;
+mod written_modes;
 mod written_update;
 mod written_updates;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
-use crate::core::{BindingArena, BindingId};
+use crate::core::BindingId;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, PendingModeCheck,
-    Pipelines, ProgramDefinitions, TypedProgram,
+    CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, Pipelines,
+    ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -240,7 +241,7 @@ use deferred_temporaries::DeferredTemporaries;
 use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
-use functions::{FunctionTable, ParamMode};
+use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
@@ -252,7 +253,6 @@ use names::ChangingFunctionNames;
 use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
-use problems::OwnershipProblems;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
@@ -265,6 +265,7 @@ use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
+use written_modes::WrittenModes;
 
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
@@ -328,12 +329,11 @@ impl OwnershipChecker {
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
         let mut diagnostics = Diagnostics::default();
-        Self::check_written_modes(
-            &program.pending_mode_checks,
-            &functions,
-            modes,
-            &program.bindings,
-            &mut diagnostics,
+        let written = WrittenModes::new(&functions, modes, &program.bindings);
+        diagnostics.extend(
+            (written.mismatches(&program.pending_mode_checks))
+                .into_iter()
+                .collect(),
         );
         let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
@@ -439,32 +439,5 @@ impl OwnershipChecker {
             .diagnostics
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
-    }
-
-    fn check_written_modes(
-        checks: &[PendingModeCheck],
-        functions: &FunctionTable,
-        modes: &FxHashMap<BindingId, ParamMode>,
-        bindings: &BindingArena,
-        diagnostics: &mut Diagnostics,
-    ) {
-        for check in checks {
-            let Some(info) = functions.get(check.callee) else {
-                continue;
-            };
-            let Some(slot) = info.params.get(check.position) else {
-                continue;
-            };
-            let mode = modes.get(&slot.binding).copied().unwrap_or(ParamMode::Own);
-            if mode.accepts(check.kind) {
-                continue;
-            }
-            diagnostics.push(OwnershipProblems::written_mode_mismatch(
-                bindings.get(slot.binding).name(),
-                check.kind,
-                mode,
-                check.span,
-            ));
-        }
     }
 }

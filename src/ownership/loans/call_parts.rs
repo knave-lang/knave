@@ -53,8 +53,7 @@ impl<'c, 'w> CallParts<'c, 'w> {
     }
 
     fn copies_references_out_of(&self, position: usize) -> bool {
-        (self.result()).is_some_and(|result| self.makes_an_iterator(result))
-            && self.reaches_the_result_only_through_a_closure(position)
+        self.reaches_the_result_only_through_a_closure(position)
             && self.closure_over_each_item().is_some_and(|lambda| {
                 let roots = self.walk.roots_of_the_result(lambda);
                 (lambda.params.iter())
@@ -94,14 +93,12 @@ impl<'c, 'w> CallParts<'c, 'w> {
     }
 
     pub fn gives_only_what_it_makes(&self, position: usize) -> bool {
-        let (CalledSignature::Template(_), Some(result), Some(Type::Function(..))) =
-            (&self.signature, self.result(), self.parameter(position))
-        else {
-            return false;
-        };
-        let closure = &self.site.arguments()[position].value;
-        !(self.walk.rules().borrow_holding_types()).can_keep_a_closure(result)
-            && ItemSources::lambda_of(closure, self.walk).is_some()
+        match (&self.signature, self.result(), self.parameter(position)) {
+            (CalledSignature::Template(_), Some(result), Some(Type::Function(..))) => {
+                !(self.walk.rules().borrow_holding_types()).can_keep_a_closure(result)
+            }
+            _ => false,
+        }
     }
 
     fn is_read_to_its_end(&self) -> bool {

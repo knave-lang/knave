@@ -40,6 +40,7 @@ impl<'r, 'p> StoredBorrow<'r, 'p> {
 
 #[cfg(test)]
 mod tests {
+    use crate::emit::borrow_end::BorrowEnd;
     use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::released_temporary::ReleasedTemporary;
@@ -106,7 +107,8 @@ mod tests {
             let plan = Box::leak(Box::new(program.plan()));
             let rules = OwnerRules::new(program.program(), plan, program.definition(function));
             let path = program.path_to(program.last_let_value(function), "(make-file)");
-            ReleasedTemporary::new(&rules, names).is_last_of(&path)
+            let end = ReleasedTemporary::new(&rules, names).borrow_end(&path);
+            matches!(end, BorrowEnd::InPlace)
         }
 
         fn assert_released(function: &str) {

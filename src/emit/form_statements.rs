@@ -1,0 +1,73 @@
+use super::hoisted_arguments::HoistedArguments;
+use super::owner_rules::OwnerRules;
+use super::template::call_layout::TemplateCallLayout;
+use super::update_block::UpdateBlock;
+use super::written_type_call::WrittenTypeCall;
+use crate::types::owners::{Loan, TemporaryScope};
+use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda};
+
+#[derive(Clone, Copy)]
+pub struct FormStatements<'r, 'p> {
+    rules: &'r OwnerRules<'p>,
+}
+
+impl<'r, 'p> FormStatements<'r, 'p> {
+    pub fn new(rules: &'r OwnerRules<'p>) -> Self {
+        Self { rules }
+    }
+
+    pub fn end_temporaries(self, form: &TypedExpr) -> bool {
+        match &form.kind {
+            TypedExprKind::Control(_) => !self.are_left_out(form),
+            TypedExprKind::Call(callee, _) => TypedLambda::inlinable_literal(callee).is_some(),
+            _ => false,
+        }
+    }
+
+    pub fn hold_their_own_owners(self, form: &TypedExpr) -> bool {
+        let has_its_own_body = matches!(
+            form.kind,
+            TypedExprKind::Fn(_)
+                | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::Match(_))
+        );
+        has_its_own_body && !self.are_left_out(form)
+    }
+
+    pub fn loans<'e>(self, form: &'e TypedExpr, layout: &TemplateCallLayout) -> Vec<Loan<'e>> {
+        match PassedCall::of(form) {
+            Some(call) if self.surround_an_argument(form, call, layout) => {
+                Self::argument_loans(call, layout)
+            }
+            None if UpdateBlock::is_written_for(form) => Self::operand_loans(form),
+            _ => Vec::new(),
+        }
+    }
+
+    fn are_left_out(self, form: &TypedExpr) -> bool {
+        WrittenTypeCall::of_rules(self.rules).emits_alone(form)
+    }
+
+    fn surround_an_argument(
+        self,
+        form: &TypedExpr,
+        call: PassedCall<'_>,
+        layout: &TemplateCallLayout,
+    ) -> bool {
+        layout.encloses_arguments()
+            || UpdateBlock::is_written_for(form)
+            || !HoistedArguments::of(self.rules, call).are_empty()
+    }
+
+    fn argument_loans<'e>(call: PassedCall<'e>, layout: &TemplateCallLayout) -> Vec<Loan<'e>> {
+        (call.arguments.iter().enumerate())
+            .filter(|(position, _)| !layout.defers_argument(*position))
+            .map(|(_, argument)| Loan::of_argument(argument))
+            .collect()
+    }
+
+    fn operand_loans(form: &TypedExpr) -> Vec<Loan<'_>> {
+        (form.children().into_iter())
+            .map(|operand| Loan::Operand(operand, TemporaryScope::Statement))
+            .collect()
+    }
+}

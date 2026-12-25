@@ -1,3 +1,4 @@
+use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::extended_owner::ExtendedOwner;
@@ -35,16 +36,19 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         }
     }
 
-    pub fn is_last_of(self, path: &[&TypedExpr]) -> bool {
+    pub fn borrow_end(self, path: &[&TypedExpr]) -> BorrowEnd {
         let Some(temporary) = path.last() else {
-            return false;
+            return BorrowEnd::BeyondTheValue;
         };
         if self.leaves_lasting_values_in_place() && self.outlasts_its_borrow(temporary, path) {
-            return true;
+            return BorrowEnd::InPlace;
         }
-        let is_spared =
-            self.spared == SparedTemporaries::Plain && !self.may_drop_with_effect(temporary);
-        !is_spared && self.borrow_ends_along(path)
+        let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
+        if is_spared {
+            BorrowEnd::BeyondTheValue
+        } else {
+            self.followed_end(path)
+        }
     }
 
     fn leaves_lasting_values_in_place(self) -> bool {
@@ -74,6 +78,10 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
     }
 
+    fn drops_plainly(self, temporary: &TypedExpr) -> bool {
+        !self.may_drop_with_effect(temporary)
+    }
+
     fn may_drop_with_effect(self, temporary: &TypedExpr) -> bool {
         !self.rules.drops_plainly(&temporary.ty) || self.lends_a_dropping_part(temporary)
     }
@@ -85,15 +93,29 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
                 .any(|part| self.may_drop_with_effect(part))
     }
 
-    fn borrow_ends_along(self, path: &[&TypedExpr]) -> bool {
+    fn followed_end(self, path: &[&TypedExpr]) -> BorrowEnd {
         let borrow = FollowedBorrow::along(self.rules, path);
-        self.names.end(self.rules, borrow)
+        let form = borrow.end();
+        if self.names.end(self.rules, borrow) {
+            return BorrowEnd::InPlace;
+        }
+        form.filter(|form| self.can_enclose(path, *form))
+            .map_or(BorrowEnd::BeyondTheValue, BorrowEnd::WithinForm)
+    }
+
+    fn can_enclose(self, path: &[&TypedExpr], form: usize) -> bool {
+        let ends_with_the_value = form == 0 && self.names.end_with_the_value();
+        let drops_plainly = path
+            .last()
+            .is_none_or(|temporary| self.drops_plainly(temporary));
+        !ends_with_the_value && !drops_plainly && !path[form].is_place()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::ReleasedTemporary;
+    use crate::emit::borrow_end::BorrowEnd;
     use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
@@ -262,7 +284,11 @@ mod tests {
             let plan = Box::leak(Box::new(self.program.plan()));
             let definition = self.program.definition(function);
             let rules = OwnerRules::new(self.program.program(), plan, definition);
-            ReleasedTemporary::new(&rules, names).is_last_of(path)
+            Self::is_in_place(ReleasedTemporary::new(&rules, names).borrow_end(path))
+        }
+
+        fn is_in_place(end: BorrowEnd) -> bool {
+            matches!(end, BorrowEnd::InPlace)
         }
 
         fn used_binder(&self) -> &TypedBinder {
@@ -282,7 +308,7 @@ mod tests {
             let rules = OwnerRules::new(self.program.program(), plan, call);
             let value = self.program.last_let_value(function);
             let path = self.program.path_to(value, temporary);
-            ReleasedTemporary::new(&rules, names).is_last_of(&path)
+            Self::is_in_place(ReleasedTemporary::new(&rules, names).borrow_end(&path))
         }
 
         fn assert_released(function: &str) {
@@ -343,8 +369,8 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_that_the_template_binds_keeps_the_temporary() {
-        ReleaseFixture::assert_kept("untied-in-a-bound-argument");
+    fn an_argument_that_the_template_binds_is_left_to_the_statement_that_binds_it() {
+        ReleaseFixture::assert_released("untied-in-a-bound-argument");
     }
 
     #[test]
@@ -440,7 +466,8 @@ mod tests {
         let rules = OwnerRules::new(fixture.program.program(), &plan, value);
         let released =
             ReleasedTemporary::new(&rules, BoundNames::AlwaysUsed).of_an_escaping_borrow();
-        assert!(released.is_last_of(&fixture.program.path_to(value, "(->point :x 1)")));
+        let path = fixture.program.path_to(value, "(->point :x 1)");
+        assert!(ReleaseFixture::is_in_place(released.borrow_end(&path)));
     }
 
     #[test]

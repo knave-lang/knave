@@ -1,78 +1,82 @@
-use rustc_hash::FxHashSet;
-
 use super::assigned_in_place::AssignedInPlace;
-use super::bound_before::BoundBefore;
+use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
 use super::callee_definitions::CalleeDefinitions;
-use super::lift_placement::LiftPlacement;
+use super::form_statements::FormStatements;
+use super::found_temporaries::FoundTemporaries;
 use super::owner_rules::OwnerRules;
 use super::released_temporary::ReleasedTemporary;
 use super::short_form::ShortForm;
+use super::statement_start::StatementStart;
+use super::sure_arm::SureArm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
-use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct TemporarySearch<'r, 'p, 'e> {
     program: &'p TypedProgram,
     released: ReleasedTemporary<'r, 'p>,
-    short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
-    written_type_calls: WrittenTypeCall<'p>,
+    statements: FormStatements<'r, 'p>,
     path: Vec<&'e TypedExpr>,
-    root: Option<usize>,
-    lifted: FxHashSet<*const TypedExpr>,
-    lifts: Vec<Box<dyn LiftPlacement>>,
+    start: StatementStart<'p>,
+    deferred_from: Option<usize>,
+    found: FoundTemporaries,
 }
 
 impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     const ROOT_LENGTH: usize = 1;
 
     pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
-        let (program, plan) = (rules.program(), rules.plan());
+        let plan = rules.plan();
         Self {
-            program,
+            program: rules.program(),
             released: ReleasedTemporary::new(rules, names),
-            short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
-            written_type_calls: WrittenTypeCall::new(program, plan),
+            statements: FormStatements::new(rules),
             path: Vec::new(),
-            root: Some(0),
-            lifted: FxHashSet::default(),
-            lifts: Vec::new(),
+            start: StatementStart::new(ShortForm::new(CalleeDefinitions::new(plan))),
+            deferred_from: None,
+            found: FoundTemporaries::default(),
         }
     }
 
-    pub fn bound_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+    pub fn of_bound_value(mut self, value: &'e TypedExpr) -> FoundTemporaries {
         self.path.push(value);
         if LendingExpression::new(value).may_lend() {
             self.visit(value, TemporaryScope::Binding);
         }
         self.binding_blocks(value);
-        self.lifts
+        self.found
     }
 
-    pub fn statement_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
+    pub fn of_statement(mut self, value: &'e TypedExpr) -> FoundTemporaries {
         self.path.push(value);
         self.binding_blocks(value);
-        self.lifts
+        self.found
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if self.is_lifted(expr) {
-            return;
+        if !self.found.holds(expr) {
+            self.blocks_within(expr);
         }
-        if self.path.len() > Self::ROOT_LENGTH && self.ends_its_temporaries(expr) {
-            self.visit_escaping(expr);
+    }
+
+    fn blocks_within(&mut self, expr: &'e TypedExpr) {
+        if self.path.len() > Self::ROOT_LENGTH && self.statements.end_temporaries(expr) {
+            self.escaping(|search| search.visit(expr, TemporaryScope::Statement));
         }
-        if self.emits_its_own_statements(expr) {
-            return;
+        if self.statements.hold_their_own_owners(expr) {
+            return self.scrutinee_blocks(expr);
         }
         let layout = self.template_call_layouts.layout_of(expr);
         if layout.binds_arguments() {
             self.visit(expr, TemporaryScope::Binding);
+        } else {
+            let loans = self.statements.loans(expr, &layout);
+            self.escaping(|search| loans.into_iter().for_each(|loan| search.take(loan)));
         }
         match PassedCall::of(expr) {
             Some(PassedCall { callee, arguments }) => {
@@ -83,18 +87,21 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         }
     }
 
-    fn ends_its_temporaries(&self, expr: &TypedExpr) -> bool {
-        match &expr.kind {
-            TypedExprKind::Control(_) => self.written_type_calls.with_fixed_type(expr).is_none(),
-            TypedExprKind::Call(callee, _) => TypedLambda::inlinable_literal(callee).is_some(),
-            _ => false,
+    fn scrutinee_blocks(&mut self, expr: &'e TypedExpr) {
+        let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind else {
+            return;
+        };
+        if SureArm::sole_of(matched, self.program).is_none() {
+            self.path.push(&matched.value);
+            self.binding_blocks(&matched.value);
+            self.path.pop();
         }
     }
 
-    fn visit_escaping(&mut self, expr: &'e TypedExpr) {
+    fn escaping(&mut self, visit: impl FnOnce(&mut Self)) {
         let within_the_value = self.released;
         self.released = within_the_value.of_an_escaping_borrow();
-        self.visit(expr, TemporaryScope::Statement);
+        visit(self);
         self.released = within_the_value;
     }
 
@@ -104,25 +111,24 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         layout: &TemplateCallLayout,
     ) {
         for (position, child) in children.into_iter().enumerate() {
-            if !matches!(child.kind, TypedExprKind::Leaf(_)) && !layout.defers_child(position) {
-                self.path.push(child);
-                self.binding_blocks(child);
-                self.path.pop();
+            if matches!(child.kind, TypedExprKind::Leaf(_)) {
+                continue;
             }
+            self.path.push(child);
+            if layout.defers_child(position) {
+                self.deferred_blocks(child);
+            } else {
+                self.binding_blocks(child);
+            }
+            self.path.pop();
         }
     }
 
-    fn emits_its_own_statements(&self, expr: &TypedExpr) -> bool {
-        let has_its_own_body = matches!(
-            expr.kind,
-            TypedExprKind::Fn(_)
-                | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::Match(_))
-        );
-        has_its_own_body && self.written_type_calls.with_fixed_type(expr).is_none()
-    }
-
-    fn is_lifted(&self, expr: &TypedExpr) -> bool {
-        self.lifted.contains(&std::ptr::from_ref(expr))
+    fn deferred_blocks(&mut self, child: &'e TypedExpr) {
+        let outer = self.deferred_from;
+        self.deferred_from = outer.or(Some(self.path.len() - 1));
+        self.binding_blocks(child);
+        self.deferred_from = outer;
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
@@ -155,28 +161,37 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
-        if self.binds_before() {
+        if self.start.admits(&self.path) {
             return self.borrowed(inner);
         }
-        if self.releases(inner) {
-            return self.operand(inner, TemporaryScope::Statement);
+        self.path.push(inner);
+        let end = self.released.borrow_end(&self.path);
+        self.path.pop();
+        match end {
+            BorrowEnd::InPlace => self.operand(inner, TemporaryScope::Statement),
+            BorrowEnd::WithinForm(form) => self.enclose(form),
+            BorrowEnd::BeyondTheValue if self.deferred_from.is_some() => {}
+            BorrowEnd::BeyondTheValue => self.assign_borrowed_borrow(inner),
         }
-        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
-        self.operand(inner, TemporaryScope::Statement);
-        self.lifts.push(Box::new(in_place));
     }
 
-    fn releases(&mut self, temporary: &'e TypedExpr) -> bool {
-        self.path.push(temporary);
-        let releases = self.released.is_last_of(&self.path);
-        self.path.pop();
-        releases
+    fn assign_borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
+        self.operand(inner, TemporaryScope::Statement);
+        self.found.lifts.push(Box::new(in_place));
+    }
+
+    fn enclose(&mut self, form: usize) {
+        if self.deferred_from.is_none_or(|deferred| form >= deferred) {
+            let form = TreePosition::along(&self.path[..=form]);
+            self.found.enclosed.add(form);
+        }
     }
 
     fn borrowed(&mut self, temporary: &'e TypedExpr) {
         let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
         self.path.push(temporary);
-        self.lift(in_place);
+        self.lift(temporary, in_place);
         self.path.pop();
     }
 
@@ -189,38 +204,31 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     fn lift_argument(&mut self, temporary: &'e TypedExpr) {
         self.path.push(temporary);
         let in_place = AssignedInPlace::of_argument(TreePosition::along(&self.path));
-        self.lift(in_place);
+        self.lift(temporary, in_place);
         self.path.pop();
     }
 
-    fn lift(&mut self, in_place: AssignedInPlace) {
-        let temporary = self.path[self.path.len() - 1];
-        if self.is_lifted(temporary) {
+    fn lift(&mut self, temporary: &'e TypedExpr, in_place: AssignedInPlace) {
+        if self.found.holds(temporary) {
             return;
         }
-        if self.released.is_last_of(&self.path) {
-            return self.visit(temporary, TemporaryScope::Statement);
+        match self.released.borrow_end(&self.path) {
+            BorrowEnd::InPlace => self.visit(temporary, TemporaryScope::Statement),
+            BorrowEnd::WithinForm(form) => self.enclose(form),
+            BorrowEnd::BeyondTheValue if self.deferred_from.is_some() => {}
+            BorrowEnd::BeyondTheValue => self.lift_out(temporary, in_place),
         }
-        self.lifted.insert(std::ptr::from_ref(temporary));
-        let placement = self.placement(in_place);
+    }
+
+    fn lift_out(&mut self, temporary: &'e TypedExpr, in_place: AssignedInPlace) {
+        self.found.hold(temporary);
+        let placement = self.start.placement(&self.path, in_place);
         let inner_scope = placement.inner_scope();
-        let inner_root = (inner_scope == TemporaryScope::Binding).then_some(self.path.len() - 1);
-        let outer_root = std::mem::replace(&mut self.root, inner_root);
+        let outer_start = self.start;
+        self.start = outer_start.of_the_last_node(&self.path, inner_scope);
         self.visit(temporary, inner_scope);
-        self.root = outer_root;
-        self.lifts.push(placement);
-    }
-
-    fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {
-        if self.binds_before() {
-            Box::new(BoundBefore::new(TreePosition::along(&self.path)))
-        } else {
-            Box::new(in_place)
-        }
-    }
-
-    fn binds_before(&self) -> bool {
-        self.root
-            .is_some_and(|root| self.short_form.admits(&self.path[root..]))
+        self.blocks_within(temporary);
+        self.start = outer_start;
+        self.found.lifts.push(placement);
     }
 }

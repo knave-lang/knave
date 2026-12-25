@@ -1,6 +1,6 @@
 use crate::types::TypedExpr;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct TreePosition {
     children: Vec<usize>,
 }
@@ -18,6 +18,10 @@ impl TreePosition {
             })
             .collect();
         Self { children }
+    }
+
+    pub fn depth(&self) -> usize {
+        self.children.len()
     }
 
     pub fn node_mut<'e>(&self, root: &'e mut TypedExpr) -> &'e mut TypedExpr {

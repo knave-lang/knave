@@ -24,6 +24,7 @@ impl<'p> BlockLocal<'_, 'p> {
 #[derive(Clone, Copy)]
 pub enum BoundNames<'b, 'p> {
     Unbound,
+    EndOfBlock,
     AlwaysUsed,
     InBlock(BlockLocal<'b, 'p>),
     Local(&'b TypedBinder),
@@ -36,9 +37,13 @@ impl<'p> BoundNames<'_, 'p> {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 
+    pub fn end_with_the_value(self) -> bool {
+        matches!(self, Self::EndOfBlock)
+    }
+
     pub fn end(self, rules: &OwnerRules<'p>, borrow: FollowedBorrow<'_, 'p>) -> bool {
         match self {
-            Self::Unbound => borrow.is_in_place(),
+            Self::Unbound | Self::EndOfBlock => borrow.is_in_place(),
             Self::AlwaysUsed => borrow.has_ended(),
             Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {

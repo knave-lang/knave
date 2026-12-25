@@ -2,6 +2,7 @@ use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::borrow_step::BorrowStep;
 use super::inner_binding::InnerBinding;
 use super::kept_stores::KeptStores;
+use super::own_statement::OwnStatement;
 use super::owner_rules::OwnerRules;
 use super::stored_borrow::StoredBorrow;
 use crate::ownership::CarriedType;
@@ -12,6 +13,7 @@ pub struct FollowedBorrow<'r, 'p> {
     carried: Option<CarriedType>,
     stores: KeptStores,
     needs_owner: bool,
+    end: Option<usize>,
 }
 
 impl<'r, 'p> FollowedBorrow<'r, 'p> {
@@ -21,14 +23,25 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
             carried: Some(CarriedType::Free),
             stores: KeptStores::default(),
             needs_owner: false,
+            end: None,
         };
         for start in (0..path.len() - 1).rev() {
             borrow.leave(path, start);
-            if borrow.has_ended() {
+            if borrow.is_spent() {
+                borrow.end_at(path, start);
                 break;
             }
         }
         borrow
+    }
+
+    fn end_at(&mut self, path: &[&TypedExpr], start: usize) {
+        let ends_in_an_inner_statement =
+            || OwnStatement::new(self.rules).holds_one_of(&path[..start + 2]);
+        if self.needs_owner && ends_in_an_inner_statement() {
+            self.needs_owner = false;
+        }
+        self.end = Some(start);
     }
 
     fn leave(&mut self, path: &[&TypedExpr], start: usize) {
@@ -76,6 +89,14 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
 
     pub fn has_ended(&self) -> bool {
         self.is_in_place() && self.carried.is_none()
+    }
+
+    fn is_spent(&self) -> bool {
+        self.carried.is_none() && self.stores.are_empty()
+    }
+
+    pub fn end(&self) -> Option<usize> {
+        self.end
     }
 
     pub fn is_in_place(&self) -> bool {

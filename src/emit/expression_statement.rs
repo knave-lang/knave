@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use super::bound_names::BoundNames;
 use super::emitted_value::EmittedValue;
 use super::fragment::{Code, Precedence};
 use super::preceded_code::PrecededCode;
@@ -41,6 +42,13 @@ impl ExpressionStatement<'_> {
         ExpressionStatement {
             expression: Cow::Borrowed(expression),
             position: Position::Body,
+        }
+    }
+
+    pub fn names<'b, 'p>(&self) -> BoundNames<'b, 'p> {
+        match self.position {
+            Position::Leading => BoundNames::Unbound,
+            Position::Tail | Position::Body => BoundNames::EndOfBlock,
         }
     }
 

@@ -1,9 +1,11 @@
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::carried_step::CarriedStep;
+use super::own_statement::OwnStatement;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
 use super::pattern_reach::PatternReach;
 use super::template_call_layouts::TemplateCallLayouts;
+use super::update_block::UpdateBlock;
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{PassedCall, TypedArm, TypedControl, TypedExpr, TypedExprKind, TypedMatch};
@@ -30,6 +32,9 @@ struct StepSearch<'r, 'p> {
 impl StepSearch<'_, '_> {
     fn step(self, carried: CarriedType) -> BorrowStep {
         match &self.form.kind {
+            _ if UpdateBlock::is_written_for(self.form) => {
+                BorrowStep::Escapes(self.passed_on(carried))
+            }
             _ if PassedCall::of(self.form).is_some() => self.call_step(carried),
             TypedExprKind::Control(TypedControl::If(test, ..))
                 if std::ptr::eq(&**test, self.item) =>
@@ -41,7 +46,9 @@ impl StepSearch<'_, '_> {
             {
                 BorrowStep::InPlace(self.places_in_the_arms(matched, carried))
             }
-            TypedExprKind::Control(_) if !self.is_emitted_alone() => {
+            TypedExprKind::Control(_)
+                if !WrittenTypeCall::of_rules(self.rules).emits_alone(self.form) =>
+            {
                 BorrowStep::Escapes(self.passed_on(carried))
             }
             _ => BorrowStep::InPlace(self.passed_on(carried)),
@@ -58,11 +65,16 @@ impl StepSearch<'_, '_> {
     }
 
     fn lends_past_the_call(self, result: &ReachedPlaces) -> bool {
+        OwnStatement::new(self.rules).holds_argument(self.form, self.item)
+            || self.template_reads_past_a_statement(result)
+    }
+
+    fn template_reads_past_a_statement(self, result: &ReachedPlaces) -> bool {
         let layout = TemplateCallLayouts::new(self.rules.plan()).layout_of(self.form);
         PathStep::first_of(&[self.form, self.item])
             .passed_argument()
             .is_some_and(|(_, position)| {
-                layout.binds_arguments()
+                layout.names_argument(position)
                     || !result.value.is_free() && layout.encloses_argument(position)
             })
     }
@@ -70,12 +82,6 @@ impl StepSearch<'_, '_> {
     fn passed_on(self, carried: CarriedType) -> ReachedPlaces {
         let step = CarriedStep::new(self.rules);
         ReachedPlaces::of_value(step.into_parent(self.form, self.item, carried))
-    }
-
-    fn is_emitted_alone(self) -> bool {
-        WrittenTypeCall::new(self.rules.program(), self.rules.plan())
-            .with_fixed_type(self.form)
-            .is_some()
     }
 
     fn places_in_the_arms(self, matched: &TypedMatch, carried: CarriedType) -> ReachedPlaces {

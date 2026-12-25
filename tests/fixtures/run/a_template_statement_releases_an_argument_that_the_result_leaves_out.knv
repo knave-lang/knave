@@ -1,0 +1,244 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def bound
+  (rust "{{ let a = {0}; println!(\"{{}}\", **a); {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def twice
+  (rust "{{ let _ = ({0}, {0}); {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def swapped
+  (rust "{{ let b = {1}; let a = {0}; println!(\"{{}}\", **a); b }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def pushed
+  (rust "{{ let mut all = Vec::new(); all.push({0}); println!(\"{{}}\", all.len()); {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(defn releases-bound (c d yes)
+  (let (x (bound (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (do
+    (local x (bound (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (bound (peek (lock-it c)) "s") 1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (bound (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (bound (peek (lock-it c)) "s")))
+
+(defn releases-twice (c d yes)
+  (let (x (twice (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (do
+    (local x (twice (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice (peek (lock-it c)) "s") 1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice (peek (lock-it c)) "s")))
+
+(defn releases-swapped (c d yes)
+  (let (x (swapped (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (do
+    (local x
+      (swapped (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (swapped (peek (lock-it c)) "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (swapped (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (swapped (peek (lock-it c)) "s")))
+
+(defn releases-pushed (c d yes)
+  (let (x (pushed (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (do
+    (local x
+      (pushed (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (pushed (peek (lock-it c)) "s") 1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (pushed (peek (lock-it c)) "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (pushed (peek (lock-it c)) "s")))
+
+(defn releases-a-if (c d yes)
+  (let (x (twice (if yes
+                   (peek (lock-it c))
+                   (peek (lock-it d)))
+                 "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice (if yes
+                                        (peek (lock-it c))
+                                        (peek (lock-it d)))
+                                      "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice (if yes
+                    (peek (lock-it c))
+                    (peek (lock-it d)))
+                  "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice (if yes
+            (peek (lock-it c))
+            (peek (lock-it d)))
+          "s"))
+  (loop (x (bound (if yes
+                    (peek (lock-it c))
+                    (peek (lock-it d)))
+                  "s"))
+    (println x (free? c))))
+
+(defn releases-a-match (c d yes)
+  (let (x (twice (match yes
+                   (true (peek (lock-it c)))
+                   (false (peek (lock-it d))))
+                 "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice (match yes
+                                        (true (peek (lock-it c)))
+                                        (false (peek (lock-it d))))
+                                      "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice (match yes
+                    (true (peek (lock-it c)))
+                    (false (peek (lock-it d))))
+                  "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice (match yes
+            (true (peek (lock-it c)))
+            (false (peek (lock-it d))))
+          "s"))
+  (loop (x (bound (match yes
+                    (true (peek (lock-it c)))
+                    (false (peek (lock-it d))))
+                  "s"))
+    (println x (free? c))))
+
+(defn releases-a-do (c d yes)
+  (let (x (twice (do (println "do") (peek (lock-it c)))
+                 "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice (do (println "do") (peek (lock-it c)))
+                                      "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice (do (println "do") (peek (lock-it c)))
+                  "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice (do (println "do") (peek (lock-it c)))
+          "s"))
+  (loop (x (bound (do (println "do") (peek (lock-it c)))
+                  "s"))
+    (println x (free? c))))
+
+(defn releases-a-loop (c d yes)
+  (let (x (twice (loop (h (peek (lock-it c))
+                        i 0)
+                   (if (< i 1) (recur h (+ i 1)) h))
+                 "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice (loop (h (peek (lock-it c))
+                                             i 0)
+                                        (if (< i 1) (recur h (+ i 1)) h))
+                                      "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice (loop (h (peek (lock-it c))
+                         i 0)
+                    (if (< i 1) (recur h (+ i 1)) h))
+                  "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice (loop (h (peek (lock-it c))
+                 i 0)
+            (if (< i 1) (recur h (+ i 1)) h))
+          "s"))
+  (loop (x (bound (loop (h (peek (lock-it c))
+                         i 0)
+                    (if (< i 1) (recur h (+ i 1)) h))
+                  "s"))
+    (println x (free? c))))
+
+(defn releases-a-closure (c d yes)
+  (let (x (twice ((fn (h) h) (peek (lock-it c)))
+                 "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (twice ((fn (h) h) (peek (lock-it c)))
+                                      "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (twice ((fn (h) h) (peek (lock-it c)))
+                  "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (twice ((fn (h) h) (peek (lock-it c)))
+          "s"))
+  (loop (x (bound ((fn (h) h) (peek (lock-it c)))
+                  "s"))
+    (println x (free? c))))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell)
+        yes true)
+    (releases-bound (ref c) (ref d) yes)
+    (releases-twice (ref c) (ref d) yes)
+    (releases-swapped (ref c) (ref d) yes)
+    (releases-pushed (ref c) (ref d) yes)
+    (releases-a-if (ref c) (ref d) yes)
+    (releases-a-match (ref c) (ref d) yes)
+    (releases-a-do (ref c) (ref d) yes)
+    (releases-a-loop (ref c) (ref d) yes)
+    (releases-a-closure (ref c) (ref d) yes)))

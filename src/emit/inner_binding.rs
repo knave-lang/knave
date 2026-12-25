@@ -83,17 +83,11 @@ impl<'b, 'p> BindingSearch<'b, 'p> {
             TypedBodyItem::Let(binder, bound) if std::ptr::eq(bound, self.value) => Some(binder),
             _ => None,
         })?;
-        (!self.is_emitted_alone()).then(|| InnerBinding {
+        (!WrittenTypeCall::of_rules(self.rules).emits_alone(self.form)).then(|| InnerBinding {
             rules: self.rules,
             reach: BorrowReach::of(self.rules, self.form, block),
             names: InnerNames::Name(binder),
         })
-    }
-
-    fn is_emitted_alone(self) -> bool {
-        WrittenTypeCall::new(self.rules.program(), self.rules.plan())
-            .with_fixed_type(self.form)
-            .is_some()
     }
 
     fn of_parameter(self, lambda: &'b TypedLambda) -> Option<InnerBinding<'b, 'p>> {

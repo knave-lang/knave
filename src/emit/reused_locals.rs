@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::expressions::TailLoop;
+use super::tail_loop::TailLoop;
 use crate::core::BindingId;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,

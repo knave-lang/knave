@@ -5,6 +5,7 @@ use super::bound_names::{BlockLocal, BoundNames};
 use super::emitted_value::EmittedValue;
 use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
+use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::owner_rules::OwnerRules;
@@ -34,23 +35,38 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
         let (mut temporaries, kept_value) = self.kept_block(value, names);
-        let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.rules, names);
-        let lifts = if value.outlives_its_statement() {
-            search.bound_lifts(expression)
-        } else {
-            search.statement_lifts(expression)
-        };
-        if lifts.is_empty() && kept_value.is_none() {
-            return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
+        let expression = kept_value.map_or(Cow::Borrowed(value.expression()), Cow::Owned);
+        let (expression, lifts) = self.placed(value, expression, names);
+        if lifts.is_empty() && matches!(expression, Cow::Borrowed(_)) {
+            return LiftedValue::new(temporaries, Cow::Borrowed(value));
         }
-        let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
+        let mut rewritten = expression.into_owned();
         temporaries.extend(
             lifts
                 .iter()
                 .map(|lift| lift.take(&mut rewritten, (self.owner_names)(Self::OWNER))),
         );
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
+    }
+
+    fn placed<'e, T: EmittedValue>(
+        &self,
+        value: &T,
+        mut expression: Cow<'e, TypedExpr>,
+        names: BoundNames<'r, 'p>,
+    ) -> (Cow<'e, TypedExpr>, Vec<Box<dyn LiftPlacement>>) {
+        loop {
+            let search = TemporarySearch::new(self.rules, names);
+            let found = if value.outlives_its_statement() {
+                search.of_bound_value(&expression)
+            } else {
+                search.of_statement(&expression)
+            };
+            if found.enclosed.are_empty() {
+                return (expression, found.lifts);
+            }
+            found.enclosed.enclose_in(expression.to_mut());
+        }
     }
 
     fn kept_block<T: EmittedValue>(
@@ -80,9 +96,7 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
-        let is_emitted_alone = WrittenTypeCall::new(self.rules.program(), self.rules.plan())
-            .with_fixed_type(value)
-            .is_some();
+        let is_emitted_alone = WrittenTypeCall::of_rules(self.rules).emits_alone(value);
         if is_emitted_alone || !self.rules.program().type_holds_borrow(&value.ty) {
             return None;
         }

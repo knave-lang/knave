@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::called_templates::CalledTemplates;
 use super::fixed_result_call::FixedResultCall;
+use super::owner_rules::OwnerRules;
 use super::plan::EmitPlan;
 use crate::core::RustTemplate;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -15,6 +16,14 @@ pub struct WrittenTypeCall<'p> {
 impl<'p> WrittenTypeCall<'p> {
     pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self { program, plan }
+    }
+
+    pub fn of_rules(rules: &OwnerRules<'p>) -> Self {
+        Self::new(rules.program(), rules.plan())
+    }
+
+    pub fn emits_alone(&self, block: &TypedExpr) -> bool {
+        self.with_fixed_type(block).is_some()
     }
 
     pub fn with_fixed_type<'e>(&self, block: &'e TypedExpr) -> Option<&'e TypedExpr> {

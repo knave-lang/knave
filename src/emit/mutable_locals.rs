@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::local_facts::LocalFacts;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::ChangedValues;
 use crate::types::{
@@ -45,8 +46,8 @@ impl MutableLocals {
         self.bindings.contains(&binding)
     }
 
-    pub fn into_set(self) -> FxHashSet<BindingId> {
-        self.bindings
+    pub fn into_facts(self, definition: &TypedExpr) -> LocalFacts<'_> {
+        LocalFacts::new(definition).with_mutable(self.bindings)
     }
 
     fn expr(&mut self, expr: &TypedExpr) {

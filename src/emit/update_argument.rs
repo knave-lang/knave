@@ -1,4 +1,5 @@
 use super::fragment::{Code, Fragment};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct UpdateArgument {
     name: Option<String>,
@@ -6,6 +7,13 @@ pub(super) struct UpdateArgument {
 }
 
 impl UpdateArgument {
+    pub(super) fn repeats(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Local(_))
+        )
+    }
+
     pub(super) fn inline(code: Code) -> Self {
         Self { name: None, code }
     }

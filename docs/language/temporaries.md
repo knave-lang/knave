@@ -50,6 +50,8 @@ An argument that a call's signature certainly leaves out of its result lends not
 
 The compiler reads that from the signature that it emits for a function, and from the written type of a `rust` template.
 
+Such an argument's temporary is released when the call's code ends, before the body of the form that binds the result. So the Rust text of a template can use the argument until the text ends.
+
 The same signature tells whether a call can store the argument in another argument, so a function that pushes only its text argument to a vector releases a lock that it also takes.
 
 A parameter with a function type links two arguments only when its own type mentions them. So `(fn (i64) i64)` links nothing, and `(fn (a) b)` lets a `b` hold a borrow that an `a` holds.
@@ -100,7 +102,7 @@ A `local` in any other block whose value holds a borrow, or in a `match` arm, is
 
 Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
 
-A template that binds its arguments and whose result holds a borrow keeps each such argument value the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.
+A template that binds its arguments and whose result holds a borrow keeps each argument value that the result can borrow the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.
 
 A template inside a closure, a block or a `match` arm keeps its values in that body's statement.
 
@@ -112,13 +114,19 @@ A borrow that stays within a block keeps its `owner` in that block, also when an
 
 When an `if`, a `match`, a block or a closure called where it is written gives out a borrow of a temporary inside it, the `owner` is declared before the whole statement, so `(println (loop (p (as-str (str "zz"))) p))` declares `owner` before the `println!`.
 
+When a call or a form ends the borrow of a temporary that does something when dropped, the `owner` is declared in a block around that call or form: `(let (a (pick (if yes (peek (lock-it c)) (peek (lock-it d))) "s")) ...)` emits `let a = { let owner; let owner_2; pick(if yes { ... } else { ... }, "s") };`, so both locks are free in the body.
+
+That holds wherever the emitted Rust puts the argument in a statement of its own: a template that binds its argument or uses it twice, a call that evaluates an argument before its other arguments, a named call that reorders its arguments, a `recur`, an `assoc` and an `update`.
+
+An `owner` goes before the whole form only when the result or a store carries the borrow on.
+
 A borrow that Rust extends to the binding, such as `(let (text (ref (str name "-d"))) ...)`, a `ref` in a struct field or a case payload, or `(let (title (:title (make-page))) ...)`, stays in place.
 
 A template that runs an argument inside a closure or a loop builds the argument's temporaries there, where no `owner` can keep them, so when the template's result holds a borrow and the template's signature ties that argument's parameter to the result, an argument that lends a temporary is an error, `L0521`, from the ownership stage.
 
 An argument whose parameter the result does not borrow, as `{1}` in `{0}.iter().find(|s| s.len() == {1}.len())` with a result that borrows only `{0}`, may lend a temporary, and the temporary lives until the closure returns.
 
-No `owner` is lifted out of an argument that a template runs inside a closure or a loop.
+No `owner` is lifted out of an argument that a template runs inside a closure or a loop. A borrow that ends inside such an argument gets its `owner` there, in a block around the call that ends it.
 
 A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 

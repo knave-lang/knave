@@ -4,6 +4,7 @@ use super::judged_templates::JudgedTemplates;
 use crate::core::{DeferredArguments, RustTemplate};
 
 mod enclosed_arguments;
+mod text_ahead;
 
 #[derive(Clone, Default)]
 pub struct TemplateCallLayout {
@@ -35,9 +36,21 @@ impl TemplateCallLayout {
         self.enclosed.encloses(argument)
     }
 
+    pub fn encloses_arguments(&self) -> bool {
+        !self.enclosed.are_empty()
+    }
+
+    pub fn names_argument(&self, argument: usize) -> bool {
+        self.enclosed.names(argument) && !self.defers_argument(argument)
+    }
+
     pub fn defers_child(&self, child: usize) -> bool {
         child
             .checked_sub(Self::CALLEE_CHILDREN)
-            .is_some_and(|argument| self.deferred.defers(argument))
+            .is_some_and(|argument| self.defers_argument(argument))
+    }
+
+    pub fn defers_argument(&self, argument: usize) -> bool {
+        self.deferred.defers(argument)
     }
 }

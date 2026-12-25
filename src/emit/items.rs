@@ -1382,9 +1382,9 @@ impl<'a> ItemEmitter<'a> {
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
         mutable.extend(changed);
         let locals = LocalNames::new(reserved.collect::<Vec<String>>());
-        let owner_rules = OwnerRules::new(self.program, self.plan, value);
+        let facts = mutable.into_facts(value);
+        let owner_rules = OwnerRules::new(self.program, self.plan, facts);
         ExpressionEmitter::new(owner_rules, self.types, module, locals)
-            .with_mutable_locals(mutable.into_set())
             .with_local_closures(local_closures)
             .with_reused_locals(reused_locals)
             .with_expected_types(ExpectedTypes::of(

@@ -7,7 +7,6 @@ use super::argument_role::ArgumentRole;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
-use super::conflicting_arguments::ConflictingArguments;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -18,6 +17,7 @@ use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
 use super::global_paths::GlobalPaths;
+use super::hoisted_arguments::HoistedArguments;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
@@ -25,6 +25,7 @@ use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
+use super::loop_exit::LoopExit;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
@@ -38,6 +39,7 @@ use super::problems::EmitProblems;
 use super::reused_locals::ReusedLocals;
 use super::stored_functions::StoredFunctions;
 use super::sure_arm::SureArm;
+use super::tail_loop::TailLoop;
 use super::template::Template;
 use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
@@ -66,22 +68,6 @@ use crate::types::{
 
 mod compound_assignment;
 mod tail_loop;
-pub(super) use tail_loop::TailLoop;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum LoopExit {
-    Return,
-    Break,
-}
-
-impl LoopExit {
-    fn keyword(self) -> &'static str {
-        match self {
-            LoopExit::Return => "return",
-            LoopExit::Break => "break",
-        }
-    }
-}
 
 enum Prologue {
     Peel {
@@ -146,7 +132,6 @@ pub struct ExpressionEmitter<'a> {
     module: ModuleId,
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
-    mutable_locals: FxHashSet<BindingId>,
     owner_rules: OwnerRules<'a>,
     stored_functions: StoredFunctions<'a>,
     local_closures: LocalClosures<'a>,
@@ -167,7 +152,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let source_name = self.program.bindings.get(binder.binding).name();
         let name = self.locals.bind(binder.binding, source_name);
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
+        let mutability = Self::mutability(self.is_mutable(binder));
         format!("{mutability}{name}{annotation}")
     }
 }
@@ -195,7 +180,6 @@ impl<'a> ExpressionEmitter<'a> {
             module,
             locals,
             problems: Vec::new(),
-            mutable_locals: FxHashSet::default(),
             owner_rules,
             stored_functions: StoredFunctions::new(program),
             local_closures: LocalClosures::new(program),
@@ -214,11 +198,6 @@ impl<'a> ExpressionEmitter<'a> {
 
     pub fn prepare_tail_loop(&mut self, function: BindingId, lambda: &TypedLambda) {
         self.tail_loop = TailLoop::of(function, lambda);
-    }
-
-    pub fn with_mutable_locals(mut self, mutable_locals: FxHashSet<BindingId>) -> Self {
-        self.mutable_locals = mutable_locals;
-        self
     }
 
     pub fn with_local_closures(mut self, local_closures: LocalClosures<'a>) -> Self {
@@ -317,7 +296,11 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.mutable_locals.contains(&param.binding) && !param.ty.is_reference()
+        self.is_mutable(param) && !param.ty.is_reference()
+    }
+
+    fn is_mutable(&self, local: &TypedBinder) -> bool {
+        self.owner_rules.locals().is_mutable(local.binding)
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -756,7 +739,7 @@ impl<'a> ExpressionEmitter<'a> {
             binder.binding,
             self.program.bindings.get(binder.binding).name(),
         );
-        if self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+        if self.is_mutable(binder) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
             name
@@ -781,11 +764,10 @@ impl<'a> ExpressionEmitter<'a> {
             self.program.bindings.get(binder.binding).name(),
         );
         let expression = place.hidden(&name).unboxed();
-        let peeled =
-            match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
-                true => format!("mut {name}"),
-                false => name.clone(),
-            };
+        let peeled = match self.is_mutable(binder) && !binder.ty.is_reference() {
+            true => format!("mut {name}"),
+            false => name.clone(),
+        };
         PatternShape {
             guard: Code::atom("_"),
             binding: Code::atom(name.clone()),
@@ -1285,7 +1267,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedBodyItem::Let(binder, value) => self.let_statement(binder, value),
             TypedBodyItem::Expr(expr) => {
                 let statement = place(expr);
-                let code = self.preceded(&statement, BoundNames::Unbound, |emitter, statement| {
+                let code = self.preceded(&statement, statement.names(), |emitter, statement| {
                     statement.terminated(emitter.expr(statement.expression()))
                 });
                 statement.enclosed(code)
@@ -1473,11 +1455,9 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(template) = self.called_templates().of(callee) {
             return self.rust_call(callee, &template, arguments, span);
         }
-        if let Some(last) = self
-            .last_argument_mentioning_mutable_callee(callee, arguments)
-            .max(ConflictingArguments::of(callee, arguments).last())
-        {
-            return self.call_with_temporaries(callee, arguments, last);
+        let hoisted = HoistedArguments::of(&self.owner_rules, PassedCall { callee, arguments });
+        if !hoisted.are_empty() {
+            return self.call_with_temporaries(callee, arguments, &hoisted);
         }
         let arguments = arguments
             .iter()
@@ -1587,15 +1567,13 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        last: usize,
+        hoisted: &HoistedArguments<'_>,
     ) -> Code {
         self.locals.enter();
-        let conflicts = ConflictingArguments::of(callee, arguments);
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
+            if !hoisted.contain(position) {
                 codes.push(self.call_argument(callee, position, argument));
                 continue;
             }
@@ -1612,22 +1590,6 @@ impl<'a> ExpressionEmitter<'a> {
         statements.push(Fragment::Newline);
         statements.extend(call.fragments);
         Code::block(Fragment::braced(statements))
-    }
-
-    fn last_argument_mentioning_mutable_callee(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Option<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = callee.kind else {
-            return None;
-        };
-        if !self.mutable_locals.contains(&binding) {
-            return None;
-        }
-        arguments
-            .iter()
-            .rposition(|argument| argument.value.mentions_local(binding))
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {
@@ -1964,10 +1926,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn update_argument(&mut self, value: &TypedExpr, role: &str) -> UpdateArgument {
         let code = self.expr(value);
-        if matches!(
-            value.kind,
-            TypedExprKind::Leaf(TypedLeaf::Literal(_)) | TypedExprKind::Leaf(TypedLeaf::Local(_))
-        ) {
+        if UpdateArgument::repeats(value) {
             UpdateArgument::inline(code)
         } else {
             UpdateArgument::named(self.locals.temporary(role), code)

@@ -37,32 +37,6 @@ impl BindingId {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum Namespace {
-    Value,
-    Type,
-}
-
-impl Namespace {
-    pub const IMPORTED: [Self; 2] = [Self::Value, Self::Type];
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Declaration {
-    Value,
-    Macro,
-    Type,
-}
-
-impl Declaration {
-    pub fn namespace(self) -> Namespace {
-        match self {
-            Self::Value | Self::Macro => Namespace::Value,
-            Self::Type => Namespace::Type,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BindingKind {
     KernelForm(KernelForm),

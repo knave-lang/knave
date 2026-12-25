@@ -14,6 +14,7 @@ mod clause_passing;
 mod clone_trait;
 mod consulted_traits;
 mod conversion;
+mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
@@ -36,6 +37,7 @@ mod module_exports;
 mod module_id;
 mod module_path;
 mod named_types;
+mod namespace;
 mod number_literal;
 mod operator_shape;
 mod owned_text_literal;
@@ -81,8 +83,7 @@ pub use autoborrowed_receiver::AutoborrowedReceiver;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
 pub use binding::{
-    BindingArena, BindingId, BindingInfo, BindingKind, Declaration, ModuleDefinitions, Namespace,
-    VariantInfo,
+    BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
 };
 pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
@@ -93,6 +94,7 @@ pub use consulted_traits::{
     BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
 };
 pub use conversion::Conversion;
+pub use declaration::Declaration;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
@@ -128,6 +130,7 @@ use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
+pub use namespace::Namespace;
 pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;
 pub use owned_text_literal::OwnedTextLiteral;

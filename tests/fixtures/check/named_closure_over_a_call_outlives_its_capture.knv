@@ -1,0 +1,57 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local stored (vec))
+  (let (t (str "Bolt"))
+    (local best
+      (fn () (larger (:make c) t)))
+    (push! stored (best)))
+  (local with-an-argument (vec))
+  (let (t (str "Bolt"))
+    (local best
+      (fn (i) (larger (:make c) t)))
+    (push! with-an-argument (best 1)))
+  (local halves (vec))
+  (local n 1)
+  (let (d (->car :make (str "Bolt") :year 2003))
+    (local best
+      (fn ()
+        (pair (larger (:make d) (:make c))
+              (ref n))))
+    (push! halves (first (best))))
+  (local extended (vec))
+  (let (t (str "Bolt"))
+    (extend! extended
+             (map (iter (vec 1 2))
+               (fn (i)
+                 (let (best (fn () (larger (:make c) t)))
+                   (best))))))
+  (local each (vec))
+  (for-each (vec 1 2)
+    (fn (i)
+      (local t (str "Bolt"))
+      (local best
+        (fn () (larger (:make c) t)))
+      (push! each (best))))
+  (println (len stored)
+           (len with-an-argument)
+           (len halves)
+           (len extended)
+           (len each))
+  (println (let (d (->car :make (str "Bolt") :year 2003))
+             (local best
+               (fn () (larger (:make c) (:make d))))
+             (best)))
+  (println (loop (longest (:make c)
+                  i 0)
+             (if (> i 2)
+               (len longest)
+               (let (d (->car :make (str "Bolt") :year 2003))
+                 (local best
+                   (fn () (larger (:make c) (:make d))))
+                 (recur (best) (+ i 1)))))))

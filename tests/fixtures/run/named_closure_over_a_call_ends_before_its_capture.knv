@@ -1,0 +1,57 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local t (str "Bolt"))
+  (local d (->car :make (str "Volt") :year 2003))
+  (local n 1)
+  (local stored (vec))
+  (let (i 1)
+    (local best
+      (fn () (larger (:make c) t)))
+    (local numbered
+      (fn (i) (larger (:make c) t)))
+    (local paired
+      (fn ()
+        (pair (larger (:make d) (:make c))
+              (ref n))))
+    (push! stored (best))
+    (push! stored (numbered i))
+    (push! stored (first (paired)))
+    (extend! stored
+             (map (iter (vec 1 2))
+               (fn (i)
+                 (let (inner (fn () (larger (:make c) t)))
+                   (inner))))))
+  (for-each (vec 1 2)
+    (fn (i)
+      (local best
+        (fn () (larger (:make c) t)))
+      (push! stored (best))))
+  (println (len stored))
+  (println (let (i 1)
+             (local best
+               (fn () (larger (:make c) (:make d))))
+             (best)))
+  (println (loop (longest (:make c)
+                  i 0)
+             (if (> i 2)
+               (len longest)
+               (let (best (fn () (larger (:make c) (:make d))))
+                 (recur (best) (+ i 1))))))
+  (local best
+    (fn () (larger (:make c) (:make d))))
+  (local found (best))
+  (println found)
+  (local collected
+    (collect (map (iter (vec 1))
+               (fn (i) (larger (:make c) t)))))
+  (println (len collected))
+  (set! t (str "Dart"))
+  (set! (:make d) (str "Dart"))
+  (local taken d)
+  (println t (:make taken)))

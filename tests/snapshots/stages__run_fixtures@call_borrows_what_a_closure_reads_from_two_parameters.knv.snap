@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/call_borrows_what_a_closure_reads_from_two_parameters.knv
+---
+22
+3
+Goblin
+Lackey

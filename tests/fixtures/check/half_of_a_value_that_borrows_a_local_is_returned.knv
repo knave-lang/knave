@@ -12,12 +12,14 @@
   (local years (vec 1998 2003))
   (:left (->sides :left (ref name) :right (ref years))))
 
-(defn from-a-pair-in-place (name)
+(defn from-a-struct-in-a-pair (name)
   (local years (vec 1998 2003))
-  (first (pair (ref name) (ref years))))
+  (first (pair (:left (->sides :left (ref name)
+                               :right (fn () (len years))))
+               1)))
 
 (defn main ()
   (local name (str "Goblin Lackey"))
   (println (from-a-struct name))
   (println (from-a-struct-in-place name))
-  (println (from-a-pair-in-place name)))
+  (println (from-a-struct-in-a-pair name)))

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_built_in_place_is_returned_through_a_generic_call.knv
+---
+LeafBoltLeaf
+BoltBoltBolt
+BoltBolt
+1
+BoltBolt
+Goblin Lackey

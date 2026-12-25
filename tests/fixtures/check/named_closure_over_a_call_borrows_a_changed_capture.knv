@@ -1,0 +1,53 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn changed (c)
+  (local t (str "Bolt"))
+  (local best
+    (fn () (larger (:make c) t)))
+  (local found (best))
+  (set! t (str "Volt"))
+  (println found))
+
+(defn moved (c)
+  (local t (str "Bolt"))
+  (local best
+    (fn () (larger (:make c) t)))
+  (local found (best))
+  (local taken t)
+  (println found taken))
+
+(defn changed-field (c)
+  (local d (->car :make (str "Bolt") :year 2003))
+  (local best
+    (fn () (larger (:make c) (:make d))))
+  (local found (best))
+  (set! (:make d) (str "Volt"))
+  (println found))
+
+(defn moved-struct (c)
+  (local d (->car :make (str "Bolt") :year 2003))
+  (local best
+    (fn () (larger (:make c) (:make d))))
+  (local found (best))
+  (local taken d)
+  (println found (:year taken)))
+
+(defn collected (c)
+  (local t (str "Bolt"))
+  (local found
+    (collect (map (iter (vec 1))
+               (fn (i) (larger (:make c) t)))))
+  (set! t (str "Volt"))
+  (println (len found)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (changed c)
+  (moved c)
+  (changed-field c)
+  (moved-struct c)
+  (collected c))

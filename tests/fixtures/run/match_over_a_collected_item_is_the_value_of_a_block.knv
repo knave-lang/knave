@@ -1,0 +1,37 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn makes-of (c)
+  (collect (map (iter (vec 1 2))
+             (fn (i) (:make c)))))
+
+(defn in-an-option (c)
+  (len (let (n 1)
+         (match (some (unwrap (last (collect (map (iter (vec 1 2))
+                                               (fn (i) (:make c)))))))
+           ((some make) make)
+           (none (:make c))))))
+
+(defn as-the-option (c)
+  (len (let (n 1)
+         (match (last (collect (map (iter (vec 1 2))
+                                 (fn (i) (:make c)))))
+           ((some make) make)
+           (none (:make c))))))
+
+(defn in-a-branch (c k)
+  (len (if (> k 0)
+         (match (last (collect (map (iter (vec 1 2))
+                                 (fn (i) (:make c)))))
+           ((some make) make)
+           (none (:make c)))
+         (:make c))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local d (->car :make (str "Bolt") :year 2003))
+  (println (in-an-option c)
+           (as-the-option d)
+           (in-a-branch c 1))
+  (println (len (makes-of c))))

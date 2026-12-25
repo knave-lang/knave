@@ -1,0 +1,82 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (x) x)
+
+(type joined
+  (where (a b) (fn (a b) (pair a b))))
+
+(defn joined (a b) (pair a b))
+
+(defn first-half (c d)
+  (local years (vec 1))
+  (same (first (pair (:make c) (ref years)))))
+
+(defn second-half (c d)
+  (local years (vec 1))
+  (same (second (pair (ref years) (:make d)))))
+
+(defn text-half (c d)
+  (local years (vec 1))
+  (same (second (pair (ref years) (as-str (:make c))))))
+
+(defn half-in-a-local (c d)
+  (local years (vec 1))
+  (local half
+    (first (pair (:make d) (ref years))))
+  (same half))
+
+(defn joined-to-a-number (c d)
+  (local years (vec 1))
+  (first (joined (first (pair (:make d) (ref years)))
+                 1)))
+
+(defn joined-to-a-borrow (c d)
+  (local years (vec 1))
+  (first (joined (first (pair (:make d) (ref years)))
+                 (ref years))))
+
+(defn joined-to-a-vector (c d)
+  (local years (vec 1))
+  (first (joined (first (pair (:make d) (ref years)))
+                 (vec (ref years)))))
+
+(defn joined-in-a-local (c d)
+  (local years (vec 1))
+  (local both
+    (joined (first (pair (:make d) (ref years)))
+            (ref years)))
+  (first both))
+
+(defn after-an-unrelated-read (c d)
+  (local years (vec 1))
+  (println (len (first (pair (ref years) 1))))
+  (local both
+    (pair (:make d) (ref years)))
+  (same (first both)))
+
+(defn beside-a-closure (c d)
+  (local years (vec 1))
+  (second (pair (fn () (len years))
+                (same (:make d)))))
+
+(defn directly (name)
+  (local years (vec 1))
+  (first (pair (ref name) (ref years))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local d (->car :make (str "Bolt") :year 2003))
+  (println (first-half c d)
+           (second-half c d)
+           (text-half c d))
+  (println (half-in-a-local c d)
+           (joined-to-a-number c d)
+           (joined-to-a-borrow c d))
+  (println (joined-to-a-vector c d) (joined-in-a-local c d))
+  (println (after-an-unrelated-read c d)
+           (beside-a-closure c d))
+  (println (directly (str "Goblin Lackey"))))

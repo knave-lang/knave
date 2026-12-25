@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_result_half_that_borrows_a_local_is_returned.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/closure_result_half_that_borrows_a_local_is_returned.knv:9:18
+  |
+7 |   (local e (->car :make (str "Leaf") :year 1998))
+  |          - this local is dropped when the function returns
+8 |   (local halves
+9 |     (fn () (pair (:make e) (fn () (len n)))))
+  |                  ^^^^^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/closure_result_half_that_borrows_a_local_is_returned.knv:17:18
+   |
+13 |   (local t (str "Bolt"))
+   |          - this local is dropped when the function returns
+...
+17 |       (pair (ref t) (fn () (len (:make e))))))
+   |                  ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/closure_result_half_that_borrows_a_local_is_returned.knv:23:18
+   |
+21 |   (local e (->car :make (str "Leaf") :year 1998))
+   |          - this local is dropped when the function returns
+22 |   (local halves
+23 |     (fn () (pair (:make e) 1)))
+   |                  ^^^^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

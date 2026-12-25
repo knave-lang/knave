@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/named_closure_over_a_call_ends_before_its_capture.knv
+---
+7
+Volt
+4
+Volt
+1
+DartDart

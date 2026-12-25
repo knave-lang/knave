@@ -1,0 +1,40 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct (sides l r)
+  :left l
+  :right r)
+
+(defn in-a-branch (s k)
+  (println (let (m (vec 1))
+             (local v
+               (map (iter (vec 1))
+                 (fn (i)
+                   (pair (if (> k 0) (ref s) (ref s))
+                         (ref m)))))
+             (first (unwrap (last (collect v)))))))
+
+(defn in-a-block (s)
+  (println (let (m (vec 1))
+             (local v
+               (map (iter (vec 1))
+                 (fn (i)
+                   (pair (let (half (ref s)) half) (ref m)))))
+             (first (unwrap (last (collect v)))))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local d (->car :make (str "Bolt") :year 2003))
+  (in-a-branch (str "Plains") 1)
+  (in-a-block (str "Mountain"))
+  (println (let (m (vec 1))
+             (local n (vec 2))
+             (local v
+               (map (iter (vec 1))
+                 (fn (i)
+                   (pair (:left (->sides :left (:make c)
+                                         :right (fn () (len n))))
+                         (ref m)))))
+             (first (unwrap (last (collect v))))))
+  (println (:year d)))

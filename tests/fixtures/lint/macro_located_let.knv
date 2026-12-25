@@ -1,0 +1,10 @@
+(use code list located)
+
+(defmacro with-scratch (body)
+  (list (quote let)
+        (list (located body (quote scratch)) 0)
+        body))
+
+(defn area (width) (with-scratch width))
+
+(defn main () (println (area 2)))

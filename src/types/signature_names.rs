@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::component_types::ComponentTypes;
+use super::component::ComponentTypes;
 use super::generalization::MentionedGenerics;
 use super::generic_registry::GenericRegistry;
 use super::schemes::Schemes;
@@ -62,7 +62,7 @@ mod tests {
 
     use super::SignatureNames;
     use crate::core::{BindingId, ClosureKind};
-    use crate::types::component_types::ComponentTypes;
+    use crate::types::component::ComponentTypes;
     use crate::types::generic_registry::GenericRegistry;
     use crate::types::schemes::Schemes;
     use crate::types::ty::{GenericParam, Scheme, Type};

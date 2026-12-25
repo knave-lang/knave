@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_in_a_captured_pair_is_called.knv
+---
+2
+3

@@ -26,7 +26,7 @@ impl<'p> TextTypes<'p> {
     }
 
     pub fn inline_scheme(&self, text: &str) -> Option<&'p Scheme> {
-        self.program.template_borrows.inline_scheme(text)
+        self.program.template_borrows.inline().scheme(text)
     }
 
     pub fn map_key_of<'t>(&self, ty: &'t Type) -> Option<&'t Type> {

@@ -181,7 +181,10 @@ impl<'a> TiedSignatureBuilder<'a> {
         lifetime: Option<String>,
     ) -> String {
         local_closures
-            .borrowed_function_type(parameter, &self.helper_types, lifetime.as_deref())
+            .parameter_borrow(parameter.binding)
+            .and_then(|borrow| {
+                (self.helper_types).borrowed_function(borrow, &parameter.ty, lifetime.as_deref())
+            })
             .unwrap_or_else(|| {
                 let scope = LifetimeScope::default().with_elided(lifetime);
                 (self.helper_types).show_in(&parameter.ty, TypePosition::Value, &scope)

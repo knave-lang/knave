@@ -1,0 +1,47 @@
+(defn twice (step)
+  (println (step))
+  (println (step)))
+
+(defn from-then (fresh name)
+  (twice (if fresh
+           (fn () name)
+           (fn () (str "x")))))
+
+(defn from-else (fresh name)
+  (twice (if fresh
+           (fn () (str "x"))
+           (fn () name))))
+
+(defn from-arm (count name)
+  (twice (match count
+           (0 (fn () (str "x")))
+           (_ (fn () name)))))
+
+(defn held-then (fresh name)
+  (match (if fresh
+           (some (fn () name))
+           (some (fn () (str "x"))))
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn held-else (fresh name)
+  (match (if fresh
+           (some (fn () (str "x")))
+           (some (fn () name)))
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn held-arm (count name)
+  (match (match count
+           (0 (some (fn () (str "x"))))
+           (_ (some (fn () name))))
+    ((some label) (println (label)) (println (label)))
+    (none (println 0))))
+
+(defn main ()
+  (from-then true (str "a"))
+  (from-else true (str "b"))
+  (from-arm 1 (str "c"))
+  (held-then true (str "d"))
+  (held-else true (str "e"))
+  (held-arm 1 (str "f")))

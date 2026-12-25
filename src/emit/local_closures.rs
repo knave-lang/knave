@@ -1,7 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_borrow::FunctionBorrow;
-use super::types::RustTypes;
+use super::plan::EmitPlan;
+use super::unnamed_closures::UnnamedClosures;
 use crate::core::BindingId;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -13,20 +14,25 @@ pub struct LocalClosures<'a> {
     argument_borrows: FxHashMap<BindingId, Vec<Option<FunctionBorrow>>>,
     borrowed_parameters: FxHashMap<BindingId, FunctionBorrow>,
     mutably_borrowed_arguments: FxHashSet<BindingId>,
+    unnamed: UnnamedClosures<'a>,
 }
 
 impl<'a> LocalClosures<'a> {
-    pub fn new(program: &'a TypedProgram) -> Self {
+    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             program,
             argument_borrows: FxHashMap::default(),
             borrowed_parameters: FxHashMap::default(),
             mutably_borrowed_arguments: FxHashSet::default(),
+            unnamed: UnnamedClosures::new(program, plan),
         }
     }
 
-    pub fn of(program: &'a TypedProgram, value: &TypedExpr) -> Self {
-        let mut found = Self::new(program);
+    pub fn of(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, value: &'a TypedExpr) -> Self {
+        let mut found = Self {
+            unnamed: UnnamedClosures::new(program, plan).within(value),
+            ..Self::new(program, plan)
+        };
         if !program.ownership.borrowing_lambdas.is_empty() {
             found.find_closures(value);
         }
@@ -42,25 +48,16 @@ impl<'a> LocalClosures<'a> {
         }
     }
 
+    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
+        self.unnamed.annotated(binder, value)
+    }
+
     pub fn borrows_arguments_of(&self, closure: BindingId) -> bool {
         self.argument_borrows.contains_key(&closure)
     }
 
     pub fn parameter_borrow(&self, parameter: BindingId) -> Option<FunctionBorrow> {
         self.borrowed_parameters.get(&parameter).copied()
-    }
-
-    pub fn borrowed_function_type(
-        &self,
-        parameter: &TypedBinder,
-        types: &RustTypes,
-        outer_lifetime: Option<&str>,
-    ) -> Option<String> {
-        let borrow = self.parameter_borrow(parameter.binding)?;
-        let Type::Function(_, parameters, result) = &parameter.ty else {
-            return None;
-        };
-        Some(types.borrowed_function(borrow, parameters, result, outer_lifetime))
     }
 
     pub fn argument_borrow(

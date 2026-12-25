@@ -1,7 +1,6 @@
 use super::checker::TypeChecker;
 use super::declaration_collection::DeclarationCollection;
 use super::graph::DefinitionGraph;
-use super::runs::RoundFacts;
 use super::ty::Type;
 use super::{DroppedInlineSchemes, TypedSource};
 use crate::core::BindingId;
@@ -18,11 +17,7 @@ impl CollectedProgramFixture {
         let program = source.program();
         let mut checker = TypeChecker::new::<DroppedInlineSchemes>(program.bindings.clone());
         let graph = DefinitionGraph::of(program);
-        DeclarationCollection::new(&mut checker).collect(
-            &program.modules,
-            &graph,
-            &RoundFacts::default(),
-        );
+        DeclarationCollection::new(&mut checker).collect(&program.modules, &graph);
         Self { checker, source }
     }
 

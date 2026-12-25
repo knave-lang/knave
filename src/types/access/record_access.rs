@@ -4,9 +4,8 @@ use super::{DeclarationAccess, FactAccess, GenericAccess, ReportAccess, Substitu
 use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::RustTypeTable;
 use crate::types::callee_borrows::CalleeBorrows;
-use crate::types::declarations::TraitDeclarations;
+use crate::types::declarations::{Declarations, TraitDeclarations};
 use crate::types::definition_order::DefinitionOrder;
 use crate::types::forms::{
     MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes, TypeTextRecords,
@@ -22,7 +21,7 @@ use crate::types::typing_records::TypingRecords;
 pub(in crate::types) trait RecordAccess {
     fn records(&self) -> &TypingRecords;
     fn records_mut(&mut self) -> &mut TypingRecords;
-    fn templates_beside_rust_types(&mut self) -> (&mut TemplateBorrows, &RustTypeTable);
+    fn templates_beside_declarations(&mut self) -> (&mut TemplateBorrows, &Declarations);
     fn structural_uses_beside_order(&mut self) -> (&mut StructuralUses, &DefinitionOrder);
 }
 
@@ -46,9 +45,10 @@ impl<C: RecordAccess + FactAccess + GenericAccess + ReportAccess> TemplateScheme
         Ok(lowered.reported_into(&mut self.reports_mut().diagnostics))
     }
 
-    fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
-        let (templates, rust_types) = self.templates_beside_rust_types();
-        templates.register(TemplateName::Inline(text), scheme, rust_types);
+    fn register_inline(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme) {
+        let (borrows, declarations) = self.templates_beside_declarations();
+        let name = TemplateName::inline(template, scheme, declarations);
+        borrows.register(name, scheme, declarations.types().rust_types());
     }
 
     fn record_inline_template(&mut self, span: Span) {

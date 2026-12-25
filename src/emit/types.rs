@@ -479,17 +479,19 @@ impl<'a> RustTypes<'a> {
     pub fn borrowed_function(
         &self,
         borrow: FunctionBorrow,
-        parameters: &[Type],
-        result: &Type,
+        function: &Type,
         enclosing_lifetime: Option<&str>,
-    ) -> String {
+    ) -> Option<String> {
+        let Type::Function(_, parameters, result) = function else {
+            return None;
+        };
         let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        format!(
+        Some(format!(
             "{}{}",
             borrow.trait_object(&binder),
             self.function_shape(parameters, result, &inner_scope)
-        )
+        ))
     }
 
     pub(super) fn closure_parameter_scope(

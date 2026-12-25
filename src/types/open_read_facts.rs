@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::settled_read::SettledRead;
 use super::ty::{Type, TypeVar};
@@ -9,7 +9,6 @@ use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct OpenReadFacts {
-    requested: FxHashSet<Rc<str>>,
     settled: Rc<FxHashMap<Span, SettledRead>>,
     opened: Vec<OpenedRead>,
 }
@@ -26,14 +25,6 @@ impl OpenReadFacts {
             settled,
             ..Self::default()
         }
-    }
-
-    pub(super) fn request(&mut self, field: &Rc<str>) {
-        self.requested.insert(Rc::clone(field));
-    }
-
-    pub(super) fn take_requested(&mut self) -> FxHashSet<Rc<str>> {
-        std::mem::take(&mut self.requested)
     }
 
     pub(super) fn open(&mut self, opened: OpenedRead) {

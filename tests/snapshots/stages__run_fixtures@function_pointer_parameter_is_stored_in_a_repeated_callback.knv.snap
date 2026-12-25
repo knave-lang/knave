@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_pointer_parameter_is_stored_in_a_repeated_callback.knv
+---
+3

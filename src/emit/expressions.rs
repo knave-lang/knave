@@ -18,7 +18,6 @@ use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
-use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
@@ -177,7 +176,7 @@ impl<'a> ExpressionEmitter<'a> {
             problems: Vec::new(),
             mutable_locals: FxHashSet::default(),
             stored_functions: StoredFunctions::new(program),
-            local_closures: LocalClosures::new(program),
+            local_closures: LocalClosures::new(program, plan),
             reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
             enclosing_lifetime: None,
@@ -255,8 +254,8 @@ impl<'a> ExpressionEmitter<'a> {
         result_parameters: &ResultParameters,
     ) -> String {
         let enclosing = self.enclosing_lifetime.as_deref();
-        let borrowed =
-            (self.local_closures).borrowed_function_type(param, &self.types(), enclosing);
+        let borrowed = (self.local_closures.parameter_borrow(param.binding))
+            .and_then(|borrow| self.types().borrowed_function(borrow, &param.ty, enclosing));
         if let Some(ty) = borrowed {
             return format!("{}: {ty}", self.bind_untyped_parameter(param));
         }
@@ -1250,7 +1249,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
+        let binder = &self.local_closures.annotated(binder, value);
         let value = value.let_block_value().unwrap_or(value);
         let signatures = TiedSignatureBuilder::new(self.program, self.types, self.types());
         if !binder.annotated

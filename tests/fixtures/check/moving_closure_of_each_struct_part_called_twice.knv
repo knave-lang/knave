@@ -1,0 +1,28 @@
+(defstruct (shelf a b)
+  :left a
+  :right b)
+
+(defn made (name)
+  (match (new shelf
+           (left (fn () name))
+           (right 1))
+    ((shelf label _) (println (label)) (println (label)))))
+
+(defn based (name)
+  (match (assoc (new shelf
+                  (left (fn () name))
+                  (right 1))
+                :right 2)
+    ((shelf label _) (println (label)) (println (label)))))
+
+(defn updated (name)
+  (match (assoc (new shelf
+                  (left (fn () (str "x")))
+                  (right 1))
+                :left (fn () name))
+    ((shelf label _) (println (label)) (println (label)))))
+
+(defn main ()
+  (made (str "a"))
+  (based (str "b"))
+  (updated (str "c")))

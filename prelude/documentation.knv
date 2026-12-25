@@ -155,9 +155,12 @@
 (def linked-definitions
   (fn (linked) (nth linked 2)))
 
+(def linked-kind
+  (fn (linked) (nth linked 3)))
+
 (def linked-written?
   (fn (linked)
-    (value-eq (nth linked 3) (quote written))))
+    (value-eq (linked-kind linked) (quote written))))
 
 (def without-prelude
   (fn (paths)
@@ -1016,9 +1019,14 @@
     (if (empty? terms)
       terms
       (do
-        (local suggested (suggested-links page terms))
+        (local hidden (hidden-spellings page))
+        (local reachable (page-without page hidden))
+        (local suggested
+          (suggested-links (page-links reachable)
+                           (linking-exports page reachable hidden)
+                           terms))
         (local spellings
-          (linking-spellings page
+          (linking-spellings page reachable
                              (sorted-names (joined-lists
                                              (map-list suggested suggestion)))))
         (map-list suggested
@@ -1029,19 +1037,81 @@
                           (map-list (suggestion row)
                             (fn (term) (spelling-of spellings term)))))))))))
 
+(def hidden-spellings
+  (fn (page)
+    (local scoped
+      (sorted-names (joined-lists (map-list (page-links page)
+                                    (fn (linked)
+                                      (spellings-in-scope page linked))))))
+    (if (empty? scoped)
+      scoped
+      (map-list (items-where (fn (paired)
+                               (empty? (paired-home paired)))
+                             (paired-terms scoped (homes-of page scoped)))
+                paired-term))))
+
+(def spellings-in-scope
+  (fn (page linked)
+    (items-where in-scope?
+                 (map-list (linked-exports linked)
+                   (fn (export)
+                     (scoped-term page (qualified-spelling linked export)))))))
+
+(def page-without
+  (fn (page hidden)
+    (if (empty? hidden)
+      page
+      (list (page-path page)
+            (map-list (page-links page)
+              (fn (linked) (linked-without linked hidden)))
+            (page-types page)))))
+
+(def linked-without
+  (fn (linked hidden)
+    (local reachable?
+      (fn (term)
+        (empty? (first-named hidden
+                             (symbol-name (qualified-spelling linked term))))))
+    (list (linked-path linked)
+          (items-where reachable? (linked-exports linked))
+          (items-where reachable? (linked-definitions linked))
+          (linked-kind linked))))
+
+(def linking-exports
+  (fn (page reachable hidden)
+    (sorted-names (concat (exports-of (page-links reachable))
+                          (bare-exports page hidden)))))
+
+(def exports-of
+  (fn (links)
+    (joined-lists (map-list links linked-exports))))
+
+(def bare-exports
+  (fn (page hidden)
+    (if (empty? hidden)
+      hidden
+      (map-list (homed-terms page
+                             (sorted-names (hidden-exports page hidden)))
+                paired-term))))
+
+(def hidden-exports
+  (fn (page hidden)
+    (map-list (joined-lists (map-list (page-links page)
+                              (fn (linked)
+                                (module-qualified-exports linked hidden))))
+              (fn (qualified)
+                (scoped-term page (qualified-export qualified))))))
+
 (def suggested-links
-  (fn (page terms)
-    (local exported
-      (sorted-names (joined-lists (map-list (page-links page) linked-exports))))
+  (fn (links exported terms)
     (local exact (names-in-both terms exported))
     (local endings (exported-endings terms exported))
     (map-list terms
       (fn (term)
         (local found (first-named exact (symbol-name term)))
         (if (empty? found)
-          (close-suggestion
-            term
-            (close-spelling (page-links page) exported endings term))
+          (close-suggestion term
+                            (close-spelling links exported endings term))
           (list term
                 "a link to a term of another module takes the module path"
                 found))))))
@@ -1100,7 +1170,7 @@
              terms exported)))
 
 (def linking-spellings
-  (fn (page terms)
+  (fn (page reachable terms)
     (local scoped
       (map-list terms
         (fn (term) (scoped-term page term))))
@@ -1119,7 +1189,7 @@
     (spellings-of (list)
                   terms
                   (homes-of page scoped)
-                  (homes-of page terms))))
+                  (homes-of reachable terms))))
 
 (def spelling-of
   (fn (spellings term)

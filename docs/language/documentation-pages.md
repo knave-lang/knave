@@ -56,6 +56,8 @@ The help suggests only a spelling that links, from the first of these rules that
 2. If the text holds a `/`, the help suggests a close qualified link that keeps the module path or the name exactly as written.
 3. The help suggests any close name, bare if the bare name links from the page and qualified otherwise.
 
+No rule suggests a qualified link whose whole text names a term in the scope of the page that no listed module exports, because that text is no link. The rule then takes the next name or module path that links.
+
 If no rule finds a spelling, the help suggests none.
 
 A name that does not read back as one symbol, such as `[a(b]`, labels the whole docstring.

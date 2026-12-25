@@ -28,15 +28,15 @@ fn template_in_a_binding() {
     let shown = cut(
         {
             let result: &str = {
-                let template_argument_0 = {
+                let template_argument_0 = ({
                     owner = announced("ef");
                     &owner
-                }
+                })
                 .as_str();
-                let template_argument_1 = {
+                let template_argument_1 = ({
                     owner_2 = announced("g");
                     &owner_2
-                }
+                })
                 .as_str();
                 if template_argument_1.len() > template_argument_0.len() {
                     template_argument_1
@@ -58,15 +58,15 @@ fn template_in_a_statement() {
         "{}",
         crate::rt::length(
             announced({
-                let template_argument_0 = {
+                let template_argument_0 = ({
                     owner = announced("hi");
                     &owner
-                }
+                })
                 .as_str();
-                let template_argument_1 = {
+                let template_argument_1 = ({
                     owner_2 = announced("j");
                     &owner_2
-                }
+                })
                 .as_str();
                 if template_argument_1.len() > template_argument_0.len() {
                     template_argument_1
@@ -83,16 +83,16 @@ fn arguments_of_a_template() {
     let owner;
     let owner_2;
     println!("{}", {
-        let template_argument_0 = {
+        let template_argument_0 = ({
             owner = announced("k");
             &owner
-        }
+        })
         .as_str();
         let template_argument_1 = cut(
-            {
+            ({
                 owner_2 = announced("lm");
                 &owner_2
-            }
+            })
             .as_str(),
             2,
         );
@@ -324,4 +324,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/the_around_a_lending_call.knv"]; const ENCODED: &'static str = r"'$#7;#-/'##(<#-&'$#7;#.+'##(<#.&'$&$%#,$'&#)-#3@'##BF$#3G$)##(H$#3:'$%$%#3$'&#7:#60'##;D$#7B'##E$I$#7L$'##;J$#7A###;S$#79'##U$V$#84'##7W$#6/'##(X$#6&'$%$%#5$'&#4=#=;'##>B#=E$'##4C$#=:'$#47#<)'##8=#=:###8F$#=2'##H$I$#>-'##4J$#<('$#7<#?/'##(=#?&'$'$%#:$'(#47#C$)''#@I$#D$C$'##J$N$#D$M$'##@O$#D$B'&'N$4#D$B##'N$=#D$:'%#BK$#E$C$'##L$O$#E$M$'##BP$#E$B'&'N$4#E$B##'N$=#E$:')3C$1#D$2'$#06#C$-'$6,-#C$-'%$,(#F$-'#94)#C$('$#7<#G$/'##(=#G$&'$>$%#A$'+#09#K$:'%#@I$#K$U$'##J$N$#K$_$'##@O$#K$T$'&'N$4#K$T$##'N$=#K$L$'%#BK$#L$U$'##L$O$#L$_$'##BP$#L$T$'&'N$4#L$T$##'N$=#L$L$')3:1#K$D$'$400#K$9'%7,(#J$/'#9()#J$&'$=$%#I$$'*#8A#O$O$'##BE$#O$Y$'##8F$#O$N$'&'F$,#O$N$##'F$5#O$F$'$#F$I$#Q$='%#>G$#Q$J$'##H$L$#Q$T$'##>M$#Q$I$'&'00#Q$I$##'09#Q$A'%$0,#Q$[$'#*F$-#Q$<')67)#O$/'#6(*#O$&'$:$%#N$$'&#4=#V$<'##>B#V$F$'##4C$#V$;'$#8=#V$;###8F$#V$3'##3G$#U$('$#7;#W$7###7D$#W$/'##(E$#W$&'$'$%#S$$'(#,1#^$>'##4=#^$?'##>B#^$I$'##4C$#^$>###,C$#^$>'$#>A#^$2'##BG$#^$>###BP$#^$6'##R$S$#^$P$'##>T$#^$1'$#;@#_$3'##,A#_$*'$#,1#`$*'$(4)#[$('$#7<#a$/'##(=#a$&'$,$%#Y$$'(#(?#D%''##(A#D%&'$#(=#E%''##(?#E%&'$#(=#F%''##(?#F%&'$#(?#G%''##(A#G%&'$#(?#H%''##(A#H%&'$#(/#I%''##(1#I%&'$#(8#J%''##(:#J%&'$-$%#C%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/the_around_a_lending_call.knv"]; const ENCODED: &'static str = r"'$#7;#-/'##(<#-&'$#7;#.+'##(<#.&'$&$%#,$'&#)-#3@'##BF$#3G$)##(H$#3:'$%$%#3$'&#7:#60'##;D$#7B'##E$I$#7L$'##;J$#7A###;S$#79'##U$V$#84'##7W$#6/'##(X$#6&'$%$%#5$'&#4=#=;'##>B#=E$'##4C$#=:'$#47#<)'##8=#=:###8F$#=2'##H$I$#>-'##4J$#<('$#7<#?/'##(=#?&'$'$%#:$'(#47#C$)''#@I$#D$C$'##J$N$#D$M$'##@O$#D$B'%&N$6#D$B#$'N$=#D$:'%#BK$#E$C$'##L$O$#E$M$'##BP$#E$B'%&N$6#E$B#$'N$=#E$:')3C$1#D$2'$#06#C$-'$6,-#C$-'%$,(#F$-'#94)#C$('$#7<#G$/'##(=#G$&'$>$%#A$'+#09#K$:'%#@I$#K$U$'##J$N$#K$_$'##@O$#K$T$'%&N$6#K$T$#$'N$=#K$L$'%#BK$#L$U$'##L$O$#L$_$'##BP$#L$T$'%&N$6#L$T$#$'N$=#L$L$')3:1#K$D$'$400#K$9'%7,(#J$/'#9()#J$&'$=$%#I$$'*#8A#O$O$'##BE$#O$Y$'##8F$#O$N$'%&F$.#O$N$#$'F$5#O$F$'$#F$I$#Q$='%#>G$#Q$J$'##H$L$#Q$T$'##>M$#Q$I$'%&02#Q$I$#$'09#Q$A'%$0,#Q$[$'#*F$-#Q$<')67)#O$/'#6(*#O$&'$:$%#N$$'&#4=#V$<'##>B#V$F$'##4C$#V$;'$#8=#V$;###8F$#V$3'##3G$#U$('$#7;#W$7###7D$#W$/'##(E$#W$&'$'$%#S$$'(#,1#^$>'##4=#^$?'##>B#^$I$'##4C$#^$>###,C$#^$>'$#>A#^$2'##BG$#^$>###BP$#^$6'##R$S$#^$P$'##>T$#^$1'$#;@#_$3'##,A#_$*'$#,1#`$*'$(4)#[$('$#7<#a$/'##(=#a$&'$,$%#Y$$'(#(?#D%''##(A#D%&'$#(=#E%''##(?#E%&'$#(=#F%''##(?#F%&'$#(?#G%''##(A#G%&'$#(?#H%''##(A#H%&'$#(/#I%''##(1#I%&'$#(8#J%''##(:#J%&'$-$%#C%$"; }

@@ -2344,7 +2344,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn binary_operand(&self, code: Code, operator: RustOperator, side: Side) -> Code {
         let needs_parentheses = match code.precedence {
             Precedence::Atom | Precedence::Prefix => false,
-            Precedence::Block => true,
+            Precedence::Block | Precedence::Braced => true,
             Precedence::Operator => RustOperator::outermost(&code.text())
                 .is_none_or(|inner| inner.needs_parentheses(operator, side)),
         };

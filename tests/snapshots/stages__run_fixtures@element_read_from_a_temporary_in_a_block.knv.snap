@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/element_read_from_a_temporary_in_a_block.knv
+---
+bound
+a,b
+read
+a,b
+collected
+a
+branch
+a,b
+length
+4
+read
+a,b
+read
+a,b
+read
+a,b
+read
+a,b

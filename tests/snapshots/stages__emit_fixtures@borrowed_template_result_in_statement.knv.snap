@@ -12,15 +12,15 @@ fn printed_longer() {
     let owner;
     let owner_2;
     println!("{}", {
-        let template_argument_0 = {
+        let template_argument_0 = ({
             owner = announced("aa");
             &owner
-        }
+        })
         .as_str();
-        let template_argument_1 = {
+        let template_argument_1 = ({
             owner_2 = announced("b");
             &owner_2
-        }
+        })
         .as_str();
         if template_argument_1.len() > template_argument_0.len() {
             template_argument_1
@@ -35,15 +35,15 @@ fn length_of_longer() {
     let owner_2;
     let size: i64 = crate::rt::length(
         ({
-            let template_argument_0 = {
+            let template_argument_0 = ({
                 owner = announced("ccc");
                 &owner
-            }
+            })
             .as_str();
-            let template_argument_1 = {
+            let template_argument_1 = ({
                 owner_2 = announced("dd");
                 &owner_2
-            }
+            })
             .as_str();
             if template_argument_1.len() > template_argument_0.len() {
                 template_argument_1
@@ -65,10 +65,10 @@ fn longer_twice() {
     twice(|| {
         let owner;
         println!("{}", {
-            let template_argument_0 = {
+            let template_argument_0 = ({
                 owner = announced("g");
                 &owner
-            }
+            })
             .as_str();
             let template_argument_1 = "hh";
             if template_argument_1.len() > template_argument_0.len() {
@@ -84,10 +84,10 @@ fn longer_in_a_closure() {
     let shown = || {
         let owner;
         println!("{}", {
-            let template_argument_0 = {
+            let template_argument_0 = ({
                 owner = announced("i");
                 &owner
-            }
+            })
             .as_str();
             let template_argument_1 = "jj";
             if template_argument_1.len() > template_argument_0.len() {
@@ -105,10 +105,10 @@ fn longer_in_an_arm(flag: i64) {
         1 => {
             let owner;
             println!("{}", {
-                let template_argument_0 = {
+                let template_argument_0 = ({
                     owner = announced("k");
                     &owner
-                }
+                })
                 .as_str();
                 let template_argument_1 = "ll";
                 if template_argument_1.len() > template_argument_0.len() {
@@ -133,15 +133,15 @@ fn main() {
     let owner;
     let owner_2;
     println!("{}", {
-        let template_argument_0 = {
+        let template_argument_0 = ({
             owner = announced("e");
             &owner
-        }
+        })
         .as_str();
-        let template_argument_1 = {
+        let template_argument_1 = ({
             owner_2 = announced("ff");
             &owner_2
-        }
+        })
         .as_str();
         if template_argument_1.len() > template_argument_0.len() {
             template_argument_1
@@ -326,4 +326,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_statement.knv"]; const ENCODED: &'static str = r"'$#7;#-/'##(<#-&'$#(,#.+###(8#.&'$&$%#,$'*#8A#1@'##BF$#1J$'##8G$#1?'&'F$,#1?##'F$5#17'%#:C$#2@'##D$G$#2J$'##:H$#2?'&'F$,#2?##'F$5#27')37)#1/'#3(*#1&'$7$%#0$'+#<E$#6>'##F$K$#6H$'##<L$#6='&'J$0#6=##'J$9#65'%#>G$#7>'##H$L$#7H$'##>M$#7='&'J$0#7=##'J$9#75')3,.#6-'%68)#6('$#7;#8/'##(<#8&'$;$%#4$'&#(.#;''##(0#;&'$#(.#<''##(0#<&'$&$%#:$'&#(-#?'''#<E$#@I$'##F$I$#@S$'##<J$#@H$'&'J$0#@H$##'J$9#@@'$#J$N$#@Y$')/;-#@8'#/,.#@/'$2.)#?-'#2(*#?&'$4$%#>$'*#<E$#E$D$'##F$I$#E$N$'##<J$#E$C$'&'J$0#E$C$##'J$9#E$;'$#J$N$#E$T$')/;-#E$3'#/,.#E$*'$24)#D$('$#(-#F$''##(/#F$&'$5$%#B$'&#.2#I$-'(#@I$#J$E$'##J$M$#J$O$'##@N$#J$D$'&'N$4#J$D$##'N$=#J$<'$#N$R$#J$U$')/?1#J$4'#/02#J$+'%#1A#K$+'$5()#I$&'$7$%#H$$'(#(6#N$''##(8#N$&'$#(8#O$''##(:#O$&'$#(4#P$''##(6#P$&'$#(;#Q$''##(=#Q$&'$#(8#R$''##9:#R$8'##(;#R$&'(#8A#S$@'##BE$#S$J$'##8F$#S$?'&'F$,#S$?##'F$5#S$7'%#:C$#T$@'##D$H$#T$J$'##:I$#T$?'&'F$,#T$?##'F$5#T$7')37)#S$/'#3(*#S$&'$>$%#M$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_statement.knv"]; const ENCODED: &'static str = r"'$#7;#-/'##(<#-&'$#(,#.+###(8#.&'$&$%#,$'*#8A#1@'##BF$#1J$'##8G$#1?'%&F$.#1?#$'F$5#17'%#:C$#2@'##D$G$#2J$'##:H$#2?'%&F$.#2?#$'F$5#27')37)#1/'#3(*#1&'$7$%#0$'+#<E$#6>'##F$K$#6H$'##<L$#6='%&J$2#6=#$'J$9#65'%#>G$#7>'##H$L$#7H$'##>M$#7='%&J$2#7=#$'J$9#75')3,.#6-'%68)#6('$#7;#8/'##(<#8&'$;$%#4$'&#(.#;''##(0#;&'$#(.#<''##(0#<&'$&$%#:$'&#(-#?'''#<E$#@I$'##F$I$#@S$'##<J$#@H$'%&J$2#@H$#$'J$9#@@'$#J$N$#@Y$')/;-#@8'#/,.#@/'$2.)#?-'#2(*#?&'$4$%#>$'*#<E$#E$D$'##F$I$#E$N$'##<J$#E$C$'%&J$2#E$C$#$'J$9#E$;'$#J$N$#E$T$')/;-#E$3'#/,.#E$*'$24)#D$('$#(-#F$''##(/#F$&'$5$%#B$'&#.2#I$-'(#@I$#J$E$'##J$M$#J$O$'##@N$#J$D$'%&N$6#J$D$#$'N$=#J$<'$#N$R$#J$U$')/?1#J$4'#/02#J$+'%#1A#K$+'$5()#I$&'$7$%#H$$'(#(6#N$''##(8#N$&'$#(8#O$''##(:#O$&'$#(4#P$''##(6#P$&'$#(;#Q$''##(=#Q$&'$#(8#R$''##9:#R$8'##(;#R$&'(#8A#S$@'##BE$#S$J$'##8F$#S$?'%&F$.#S$?#$'F$5#S$7'%#:C$#T$@'##D$H$#T$J$'##:I$#T$?'%&F$.#T$?#$'F$5#T$7')37)#S$/'#3(*#S$&'$>$%#M$$"; }

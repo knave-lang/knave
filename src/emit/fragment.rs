@@ -31,6 +31,7 @@ pub enum Precedence {
     Prefix,
     Operator,
     Block,
+    Braced,
 }
 
 #[derive(Clone, Debug)]
@@ -38,6 +39,21 @@ pub struct Code {
     pub fragments: Vec<Fragment>,
     pub precedence: Precedence,
     pub bare_struct_literal: bool,
+}
+
+impl Precedence {
+    const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
+    const EXPRESSION_ENDS: [char; 5] = [',', ')', ']', '}', ';'];
+
+    pub fn stays_whole_before(self, following: &str) -> bool {
+        let next = following.trim_start().chars().next();
+        match self {
+            Self::Atom => true,
+            Self::Prefix => next.is_none_or(|next| !Self::POSTFIX_OPERATORS.contains(&next)),
+            Self::Braced => next.is_none_or(|next| Self::EXPRESSION_ENDS.contains(&next)),
+            Self::Operator | Self::Block => false,
+        }
+    }
 }
 
 impl Code {
@@ -138,5 +154,32 @@ impl Code {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Precedence;
+
+    #[test]
+    fn a_braced_block_stays_whole_only_where_its_expression_ends() {
+        for following in ["", " }", ";", ", 1", ")", "]"] {
+            assert!(
+                Precedence::Braced.stays_whole_before(following),
+                "{following}"
+            );
+        }
+        for following in ["[0]", ".len()", " + 1", "?"] {
+            assert!(
+                !Precedence::Braced.stays_whole_before(following),
+                "{following}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_prefix_stays_whole_unless_a_postfix_operator_follows() {
+        assert!(Precedence::Prefix.stays_whole_before(" + 1"));
+        assert!(!Precedence::Prefix.stays_whole_before(" .len()"));
     }
 }

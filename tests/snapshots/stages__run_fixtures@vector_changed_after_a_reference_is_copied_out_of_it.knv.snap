@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/vector_changed_after_a_reference_is_copied_out_of_it.knv
+---
+1
+a3

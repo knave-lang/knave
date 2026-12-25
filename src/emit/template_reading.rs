@@ -30,17 +30,27 @@ impl TemplateReading {
             {
                 Self::ReceiverAndComponents
             }
-            TemplateExpression::Unary(_, operand) if operand.placeholder().is_some() => {
-                Self::ResolvedOperand
+            TemplateExpression::Unary(_, operand) => {
+                Self::ResolvedOperand.of_placeholders([operand])
             }
-            TemplateExpression::Binary(_, left, right)
-                if left.placeholder().is_some() && right.placeholder().is_some() =>
-            {
-                Self::Operands
+            TemplateExpression::Binary(_, left, right) => {
+                Self::Operands.of_placeholders([left, right])
             }
             TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
             other if Self::is_built_from_placeholders(other) => Self::Components,
             _ => Self::Unknown,
+        }
+    }
+
+    fn of_placeholders<const COUNT: usize>(
+        self,
+        operands: [&TemplateExpression<'_>; COUNT],
+    ) -> Self {
+        let are_placeholders = (operands.iter()).all(|operand| operand.placeholder().is_some());
+        if are_placeholders {
+            self
+        } else {
+            Self::Unknown
         }
     }
 

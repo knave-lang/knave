@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_what_a_closure_lends.knv
+---
+own
+lit
+lit
+own
+x
+lit
+own
+lit
+1
+own
+own
+b
+own
+a
+2
+own

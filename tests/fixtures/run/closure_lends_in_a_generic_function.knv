@@ -1,0 +1,15 @@
+(type show-larger
+  (where ((a ord display))
+    (fn (a a) unit)))
+
+(defn show-larger (left right)
+  (local pair-of (vec left right))
+  (let (larger (fn ((items (ref (vec _))))
+                 (if (> (at items 0) (at items 1))
+                   (at items 0)
+                   (at items 1))))
+    (println (larger pair-of))))
+
+(defn main ()
+  (show-larger 2024 2019)
+  (show-larger "Ariya" "Leaf"))

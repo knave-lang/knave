@@ -1,0 +1,59 @@
+(def length-with
+  (rust "{0}(\"abc\").len() as i64"
+    (fn ((fn ((ref str)) (ref str))) i64)))
+
+(def call-with
+  (rust "({0})({1})"
+    (where (a b) (fn ((fn (a) b) a) b))))
+
+(defn count-both ((first (iterator (ref str)))
+                  (second (iterator (ref str))))
+  (+ (count first) (count second)))
+
+(defn total-length ((first (fn ((ref str)) (ref str)))
+                    (second (fn ((ref str)) (ref str))))
+  (+ (len (first "ab"))
+     (len (second " c "))))
+
+(defn print-count ((label (ref str))
+                   (parts (iterator (ref str))))
+  (println label (count parts)))
+
+(defn read-with ((reader (fn ((fn ((ref str)) (ref str))) int)))
+  (local line (str "a,b"))
+  (local plain (fn ((s (ref str))) s))
+  (println (reader plain))
+  (println (plain (as-str line))))
+
+(defn main ()
+  (local line (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (count-both (by-comma (as-str line))
+                       (split "a b c" " ")))
+  (local plain (fn ((s (ref str))) s))
+  (local trimmed
+    (fn ((s (ref str))) (trim s)))
+  (println (total-length plain trimmed))
+  (println (plain (as-str line)))
+  (local length-through
+    (fn ((shown (fn ((ref str)) (ref str))))
+      (len (shown "abc"))))
+  (println (length-through trimmed))
+  (println (trimmed (as-str line)))
+  (read-with (fn (shown) (len (shown "abcd"))))
+  (print-count "parts" (by-comma (as-str line)))
+  (local own (str "own"))
+  (local for-a-template
+    (fn ((s (ref str))) s))
+  (println (length-with for-a-template))
+  (println (for-a-template (as-str own)))
+  (local for-an-item
+    (fn ((s (ref str))) s))
+  (local apply-to
+    (fn (change text) (change text)))
+  (println (apply-to for-an-item "Leaf"))
+  (local parts-of
+    (fn ((s (ref str))) (split s ",")))
+  (println (count (call-with parts-of "a,b")))
+  (println (count (parts-of (as-str own)))))

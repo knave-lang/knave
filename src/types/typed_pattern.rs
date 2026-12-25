@@ -1,10 +1,23 @@
 use super::EnumTable;
 use super::ty::Type;
-use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
+use super::typed::{
+    TypedArm, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram,
+};
 use crate::core::{BindingArena, BindingKind, VariantInfo};
 use crate::source::Span;
 
 impl TypedPattern {
+    pub fn sole_sure_arm<'e>(
+        matched: &'e TypedMatch,
+        program: &TypedProgram,
+    ) -> Option<&'e TypedArm> {
+        let enums = program.declarations.types().enums();
+        match matched.arms.as_slice() {
+            [arm] if arm.pattern.is_sure(&program.bindings, enums) => Some(arm),
+            _ => None,
+        }
+    }
+
     pub fn is_sure(&self, bindings: &BindingArena, enums: &EnumTable) -> bool {
         match &self.kind {
             TypedPatternKind::Variant(binding, parts) => {

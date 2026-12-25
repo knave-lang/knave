@@ -81,15 +81,9 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn callee_template(&self, callee: &'p TypedExpr) -> Option<&'p RustTemplate> {
-        let value = self
-            .definitions
+        self.definitions
             .get_or_init(|| DefinitionTable::of(self.program))
-            .called_definition(callee)
-            .map_or(callee, |definition| &definition.value);
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
-            _ => None,
-        }
+            .called_template(callee)
     }
 
     fn tied_lent_positions(arguments: &[TypedArgument], ties: Option<&TemplateTies>) -> Vec<usize> {

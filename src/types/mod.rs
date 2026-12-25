@@ -403,10 +403,7 @@ pub use constant_answers::ConstantAnswers;
 pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
-pub use declarations::Declarations;
-pub use declarations::DeclaredTypes;
-pub use declarations::TraitDeclarations;
-pub use declarations::TypeDeclarations;
+pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
 pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
@@ -421,8 +418,9 @@ pub use fields::{
     WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
+pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
-pub use held_generics::{CheckedParameters, HeldGenerics, MentionedGenerics};
+pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;

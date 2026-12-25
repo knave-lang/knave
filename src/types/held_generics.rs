@@ -1,5 +1,3 @@
-mod mentioned_generics;
-
 use std::cell::{OnceCell, RefCell};
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -9,8 +7,6 @@ use super::held_types_walk::{CalleeHeldTypes, HeldTypesWalk, RecordedHeld};
 use super::ty::{GenericId, Type};
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::core::BindingId;
-
-pub use mentioned_generics::MentionedGenerics;
 
 pub type CheckedParameters<'p> = dyn Fn(BindingId) -> Option<Vec<Type>> + 'p;
 

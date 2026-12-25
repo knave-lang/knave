@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_temporary_in_an_operand_block.knv
+---
+lit|lit
+lit
+announcedb
+1
+first
+announcedc
+c!
+announcedd
+bound
+2
+1
+long
+announcedee
+1

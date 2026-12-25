@@ -1,0 +1,50 @@
+(defn announced (text)
+  (println "announced" text)
+  (str text "!"))
+
+(defn beside-a-local (s)
+  (let (own (str s "o"))
+    (collect (map (the (vec (ref str))
+                       (vec (as-str own) (as-str (str s "t"))))
+                  (fn (p) "lit")))))
+
+(defn pairs-beside-a-local (s)
+  (let (own (str s "o"))
+    (collect (map (the (vec (pair (ref str) (ref str)))
+                       (vec (pair (as-str own) (as-str (str s "t")))))
+                  (fn (p) "lit")))))
+
+(defn measured (s)
+  (println (len (the (vec (ref str))
+                     (vec (as-str (announced s)))))))
+
+(defn after-a-statement (s)
+  (println (at (do
+                 (println "first")
+                 (vec (as-str (announced s))))
+               0)))
+
+(defn from-a-block-local (s)
+  (println (len (let (text (announced s))
+                  (println "bound")
+                  (as-str text)))))
+
+(defn in-a-branch (s)
+  (println (len (if (> (len s) 1)
+                  (do
+                    (println "long")
+                    (vec (as-str (announced s))))
+                  (vec "short")))))
+
+(defn main ()
+  (println (join (the (vec (ref str))
+                      (beside-a-local "a"))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (pairs-beside-a-local "a"))
+                 "|"))
+  (measured "b")
+  (after-a-statement "c")
+  (from-a-block-local "d")
+  (in-a-branch "e")
+  (in-a-branch "ee"))

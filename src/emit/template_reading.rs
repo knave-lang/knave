@@ -134,6 +134,17 @@ mod tests {
     }
 
     #[test]
+    fn a_template_that_does_not_parse_reads_in_an_unknown_way() {
+        for template in ["{0", "{0} +"] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::Unknown,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
     fn a_unary_operator_reads_a_resolved_operand() {
         for template in ["-{0}", "!{0}", "(-{0})"] {
             assert_eq!(

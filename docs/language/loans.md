@@ -62,11 +62,11 @@ Such a call of a closure value also keeps the loans that the called closure hold
 
 When the function's own result type can hold a closure, the call's result keeps the loans of every argument whose parameter can hold a closure or is a type parameter.
 
-When a parameter is itself a closure or an iterator, the result also keeps the loans of every borrowed parameter.
+When a parameter is itself a closure or an iterator, the result also keeps the loans of every parameter that is a borrow or holds one.
 
-Otherwise the result keeps the loans of each borrowed parameter that the result borrows, so `(local size (sizer (ref items)))` lends `items` while `size` holds the closure.
+Otherwise the result keeps the loans of each such parameter that the result borrows from, so `(local size (sizer (ref items)))` lends `items` while `size` holds the closure. A parameter of type `(vec (ref string))` that the returned closure captures keeps the loans of its elements in the same way.
 
-A parameter that the emitted function takes by copy lends nothing.
+A parameter that the emitted function takes by copy lends nothing itself. A borrow that it copies keeps its own loans.
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 

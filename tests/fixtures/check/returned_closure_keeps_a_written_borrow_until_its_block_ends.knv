@@ -24,7 +24,36 @@
   (push! items 3)
   (println (count)))
 
+(type entries
+  (fn ((vec (ref string)) int)
+    (fn () int)))
+
+(defn entries (names extra)
+  (fn () (+ extra (len names))))
+
+(defn change-behind-borrows-in-a-vec ()
+  (local names (vec (str "ada")))
+  (local count
+    (entries (vec (at names 0)) 1))
+  (println (count))
+  (push! names (str "bo")))
+
+(type present
+  (where (a)
+    (fn ((option (ref a)) int) (fn () int))))
+
+(defn present (found extra)
+  (fn () (+ extra (if (some? found) 1 0))))
+
+(defn change-behind-a-borrow-in-an-option ()
+  (local names (vec (str "ada")))
+  (local count (present (first names) 1))
+  (println (count))
+  (push! names (str "bo")))
+
 (defn main ()
   (move-behind-a-passed-borrow)
   (change-behind-a-passed-local)
-  (change-behind-a-written-mut-borrow))
+  (change-behind-a-written-mut-borrow)
+  (change-behind-borrows-in-a-vec)
+  (change-behind-a-borrow-in-an-option))

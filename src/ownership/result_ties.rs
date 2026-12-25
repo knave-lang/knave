@@ -122,7 +122,6 @@ impl<'p> ResultTies<'p> {
         let by_copy = ParametersByCopy::new(self.program);
         let binders = definition.value.lambda_value().map(|lambda| &lambda.params);
         (0..parameters.len())
-            .filter(|position| parameters[*position].is_reference())
             .filter(|position| {
                 binders.is_none_or(|binders| {
                     let binder = &binders[*position];

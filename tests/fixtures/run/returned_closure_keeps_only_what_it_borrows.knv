@@ -55,11 +55,27 @@
   (local read (same (fn () (deref lent))))
   (println (deref lent) (read)))
 
+(type counted
+  (fn ((vec (ref string)) int)
+    (fn () int)))
+
+(defn counted (names extra)
+  (let (size (len names))
+    (fn () (+ extra size))))
+
+(defn change-behind-borrows-only-counted ()
+  (local names (vec (str "ada")))
+  (local count
+    (counted (vec (at names 0)) 1))
+  (push! names (str "bo"))
+  (println (count) (len names)))
+
 (defn main ()
   (change-behind-a-borrow-in-a-pair)
   (update-beside-a-borrowed-field)
   (read-beside-a-closure)
   (change-behind-a-copied-borrow)
+  (change-behind-borrows-only-counted)
   (local items (vec 1 2))
   (let (size (sizer (ref items)))
     (println (size))

@@ -109,7 +109,6 @@ mod function_frame;
 mod function_shape;
 mod function_uses;
 mod generalization;
-mod generalization_context;
 mod generalized_parameters;
 mod generic_registry;
 mod given_holders;

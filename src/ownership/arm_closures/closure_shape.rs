@@ -66,13 +66,35 @@ impl<'p> ClosureShape<'p> {
                 Self::Function(identity.joined(other))
             }
             (Self::Holder(owner, parts), Self::Holder(..)) => {
-                let pairs = parts.iter().zip(other.parts_of(*owner));
-                Self::holder(
-                    *owner,
-                    pairs.map(|(part, other)| part.joined(other)).collect(),
-                )
+                Self::merged(*owner, [parts, other.parts_of(*owner)], Self::joined)
             }
             _ => self.clone(),
         }
+    }
+
+    pub fn agreed_with(&self, other: &Self) -> Self {
+        match (self, other) {
+            (Self::Function(identity), Self::Function(other))
+                if !identity.conflicts_with(other) =>
+            {
+                Self::Function(identity.joined(other))
+            }
+            (Self::Holder(owner, parts), Self::Holder(..)) => {
+                Self::merged(*owner, [parts, other.parts_of(*owner)], Self::agreed_with)
+            }
+            _ => Self::Unknown,
+        }
+    }
+
+    fn merged(
+        owner: BindingId,
+        [parts, others]: [&[Self]; 2],
+        merge: fn(&Self, &Self) -> Self,
+    ) -> Self {
+        let pairs = parts.iter().zip(others);
+        Self::holder(
+            owner,
+            pairs.map(|(part, other)| merge(part, other)).collect(),
+        )
     }
 }

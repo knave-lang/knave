@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_out_of_a_rust_template.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_out_of_a_rust_template.knv:8:15
+   |
+ 8 |        (println ((if flag
+   |  ________________^
+ 9 | |/                 (first ((rust "({0}, 1)"
+10 | ||                           (where (a) (fn (a) (pair a int))))
+11 | ||                         f))
+   | ||___________________________- this closure captures `year`
+12 | |                  g)))
+   | |__________________-^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_out_of_a_rust_template.knv:13:15
+   |
+13 |        (println ((if flag
+   |  ________________^
+14 | |/                 (first ((rust "{0}"
+15 | ||                           (where (a)
+16 | ||                             (fn ((pair a int)) (pair a int))))
+17 | ||                         (pair f 1)))
+   | ||____________________________________- this closure captures `year`
+18 | |                  next)))))
+   | |__________________----^ one value cannot have the types of both functions
+   |                    |
+   |                    this is a plain function
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

@@ -15,5 +15,6 @@ mod problems;
 mod returned_closure;
 mod shape_bindings;
 mod shape_walk;
+mod template_call;
 
 pub use choices::ArmClosures;

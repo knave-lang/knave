@@ -287,7 +287,29 @@
   (let (short (str "short"))
     (use-change run-change! change (as-str short))))
 
+(type rule-passes?
+  (fn ((rule (ref str))) bool))
+
+(defn rule-passes? (tests)
+  (match tests
+    (always true)
+    ((when-true test) (test ""))))
+
+(type mode-passes? (fn (mode) bool))
+
+(defn mode-passes? (tests)
+  (match tests
+    (idle true)
+    ((tested test) (test "x"))))
+
 (defn main ()
+  (println (rule-passes? rule/always))
+  (println (rule-passes? (rule/when-true blank?)))
+  (println (mode-passes? mode/idle))
+  (println (mode-passes? (mode/tested blank?)))
+  (println (change-local! change/stop))
+  (let (chosen (the (choice (ref str)) choice/nothing))
+    (println (use-choice chosen-text (ref chosen))))
   (let (tests (->optional (some blank?)))
     (println (use-optional run-optional (ref tests))))
   (let (names (vec "a"))

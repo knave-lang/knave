@@ -15,7 +15,7 @@ impl<'p> BuiltParts<'p> {
         Self {
             program,
             definitions,
-            cases: EnumCases::new(program),
+            cases: EnumCases::new(program.declarations.types(), &program.bindings),
         }
     }
 

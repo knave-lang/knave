@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::read_variables::ReadVariables;
 use crate::core::{BindingId, TypeExpr};
 use crate::source::Span;
-use crate::types::component_types::ComponentTypes;
+use crate::types::component::ComponentTypes;
 use crate::types::ty::TypeVar;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 
@@ -49,7 +49,7 @@ mod tests {
     use super::GeneralizableVariables;
     use crate::core::{BindingId, TypeExpr, TypeExprKind};
     use crate::source::Span;
-    use crate::types::component_types::ComponentTypes;
+    use crate::types::component::ComponentTypes;
     use crate::types::generalization::generalization_fixture::GeneralizationFixture;
     use crate::types::generalization::read_variables_fixture::ReadVariablesFixture;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};

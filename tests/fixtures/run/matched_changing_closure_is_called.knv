@@ -1,0 +1,13 @@
+(defn main ()
+  (local v (vec 1))
+  (match (some (fn () (push! v 2) (len v)))
+    ((some f) (println (f)) (println (f)))
+    (none (println 0)))
+  (local held
+    (some (some (fn () (push! v 3) (len v)))))
+  (match held
+    ((some inner)
+     (match inner
+       ((some f) (println (f)))
+       (none (println 0))))
+    (none (println 0))))

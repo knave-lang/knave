@@ -1,20 +1,21 @@
 mod changed_copies;
+mod ownership_run;
 
 use std::marker::PhantomData;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use changed_copies::ChangedCopies;
+use ownership_run::OwnershipRun;
 
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors};
+use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors, RefusedOwnership};
 use crate::types::{
     CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
-    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
-    LearnedFacts, LiteralDefaults, MainResult, ParameterBorrows, Pinning, RunRules,
-    SingleInstantiations, Type, TypedProgram,
+    FormResult, FormResults, InferredCopies, InstantiationReport, LearnedFacts, LiteralDefaults,
+    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -235,41 +236,38 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed_and_owned(&self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
         let run = self.run(self.pinning.pins(), defaulting.clone());
         (self.learned.latest).or_from_nothing(|learned| {
-            let checked = run.check::<Gate::Schemes>(learned)?;
-            self.owned(checked, defaulting.clone())
+            let owned = |copied: &InferredCopies| {
+                self.owned(run.check::<Gate::Schemes>(learned)?, &defaulting, copied)
+            };
+            owned(&InferredCopies::default())
+                .or_else(|refused| match self.unlearned_copies(&refused) {
+                    Some(copied) => owned(copied),
+                    None => Err(refused),
+                })
+                .map_err(|refused| refused.diagnostics)
         })
+    }
+
+    fn unlearned_copies<'r>(&self, refused: &'r RefusedOwnership) -> Option<&'r InferredCopies> {
+        let copied = &refused.inferred_copies;
+        (self.inferred_copies.is_empty() && !copied.is_empty()).then_some(copied)
     }
 
     fn owned(
         &self,
         checked: CheckedRun,
-        defaulting: DefaultingRule,
-    ) -> Result<CheckedProgram, Diagnostics> {
-        let mut typed = checked.program;
-        let instantiations = InstantiationReport::of(self.program, &self.graph, &typed);
-        FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
-        typed.ownership.single_instantiations =
-            Self::single_instantiations(&instantiations, &typed);
-        let ownership = Self::check_ownership(&mut typed)?;
+        defaulting: &DefaultingRule,
+        copied: &InferredCopies,
+    ) -> Result<CheckedProgram, RefusedOwnership> {
+        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
+        let owned = ownership.assuming(copied, checked.program)?;
         Ok(CheckedProgram {
-            program: typed,
+            program: owned.program,
             learned: checked.learned,
-            ownership,
-            instantiations,
-            defaulting,
+            ownership: owned.ownership,
+            instantiations: owned.instantiations,
+            defaulting: defaulting.clone(),
         })
-    }
-
-    fn single_instantiations(
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-    ) -> SingleInstantiations {
-        let definitions = typed.modules.iter().flat_map(|module| &module.definitions);
-        let substitution = definitions
-            .filter_map(|definition| report.one_type(definition.binding))
-            .flatten()
-            .collect();
-        SingleInstantiations::new(substitution)
     }
 
     fn run(&self, pins: &FxHashMap<BindingId, Type>, defaulting: DefaultingRule) -> CheckRun<'_> {
@@ -281,20 +279,6 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             default_literal_parameters: defaulting.default_literal_parameters,
         };
         CheckRun::new(self.program, &self.graph, rules)
-    }
-
-    fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
-        match Gate::verdict(typed) {
-            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
-            Ok(verdict) => {
-                diagnostics.extend(verdict.postponed);
-                diagnostics.extend(verdict.part_moves.into_decided());
-            }
-            Err(ownership_errors) => diagnostics.extend(ownership_errors),
-        }
-        diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(diagnostics)
     }
 }
 

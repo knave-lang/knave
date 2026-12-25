@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_holder_of_a_closure_is_put_into_a_pair.knv
+---
+3
+45
+67
+89
+2
+3

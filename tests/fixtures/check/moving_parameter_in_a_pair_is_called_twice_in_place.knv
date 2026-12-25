@@ -1,0 +1,10 @@
+(defn call-it (action)
+  (let (held (pair (fn () (action)) 1))
+    (println ((first held)))
+    ((first held))))
+
+(defn eat (v) (let (w v) (len w)))
+
+(defn main ()
+  (local v (vec 1))
+  (println (call-it (fn () (eat v)))))

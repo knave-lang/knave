@@ -1,0 +1,33 @@
+(def take-key!
+  (rust "{0}.remove(&{1})"
+    (where (k v)
+      (fn ((mut (hash-map k v)) k) (option v)))))
+
+(defn doors () 3)
+
+(defn main ()
+  (local name (str "roadster"))
+  (local capturing
+    (assoc (hash-map 1 none)
+           1
+           (some (fn () (len name)))))
+  (match (take-key! capturing 1)
+    ((some (some measure)) (println (measure)))
+    (_ (println 0)))
+  (local plain
+    (assoc (hash-map 1 none)
+           1
+           (some (fn () 5))))
+  (match (take-key! plain 1)
+    ((some (some count)) (println (count)))
+    (_ (println 0)))
+  (local named (assoc (hash-map) 1 doors))
+  (match (take-key! named 1)
+    ((some count) (println (count)))
+    (none (println 0)))
+  (local nested
+    (pair (assoc-in (vec (vec none))
+                    (0 0)
+                    (some (fn () (len name))))
+          1))
+  (println (second nested)))

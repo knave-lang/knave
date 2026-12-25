@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_passed_to_a_trait_method_calls_a_parameter.knv
+---
+4

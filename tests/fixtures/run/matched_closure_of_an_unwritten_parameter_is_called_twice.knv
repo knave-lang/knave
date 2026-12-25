@@ -1,0 +1,6 @@
+(defn show-twice (n)
+  (match (some (fn () n))
+    ((some g) (println (g)) (println (g)))
+    (none (println 0))))
+
+(defn main () (show-twice 4))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_that_tests_a_text_of_a_destructor_type_is_called_twice.knv
+---
+6
+closed

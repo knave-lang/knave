@@ -1,0 +1,9 @@
+(defn ignore (action) 1)
+
+(defn main ()
+  (local size 3)
+  (let (measure (fn () size)
+        report (fn ()
+                 (let (skip (fn (action) (ignore action)))
+                   (skip measure))))
+    (println (report) (report))))

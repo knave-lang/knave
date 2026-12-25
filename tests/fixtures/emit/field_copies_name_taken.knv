@@ -1,0 +1,37 @@
+(defstruct user
+  :name str
+  :ok bool
+  :size int)
+
+(defstruct product
+  :name i32
+  :ok bool
+  :size u8)
+
+(defn show-name (x) (str (:name x)))
+
+(defn show-name-user (x)
+  (str "written " (:name x)))
+
+(defn make (x) (str "made " (:name x)))
+
+(defn valid? (x)
+  (and (:ok x)
+       (> (len (str (:name x))) 0)))
+
+(defn grow! (x)
+  (set! (:size x) (+ (:size x) 1)))
+
+(defn main ()
+  (local u (->user "ana" true 1))
+  (local p (->product 3 false 2))
+  (println (show-name u))
+  (println (show-name p))
+  (println (show-name-user u))
+  (println (make u))
+  (println (make p))
+  (println (valid? u))
+  (println (valid? p))
+  (grow! u)
+  (grow! p)
+  (println (:size u) (:size p)))

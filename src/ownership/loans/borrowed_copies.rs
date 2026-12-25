@@ -77,7 +77,8 @@ mod tests {
     #[test]
     fn a_reference_read_with_its_stored_type_is_no_borrowed_copy() {
         let source = LambdaSource::new(
-            "(struct boxed (value int))
+            "(use kernel new struct)
+            (struct boxed (value int))
             (struct (holder 'a) (owner (ref 'a boxed)))
             (defn main ()
               (local owner (new boxed (value 1)))

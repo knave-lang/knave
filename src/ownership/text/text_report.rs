@@ -68,7 +68,7 @@ impl<'r, 'p> TextReport<'r, 'p> {
             .iter()
             .map(|(span, cause)| {
                 let file = sources.file(span.source()).name();
-                let position = sources.start_position(*span);
+                let position = sources.locations().start_of(*span);
                 format!("  {file}:{position}{}\n", Self::cause_note(*cause))
             })
             .collect();

@@ -69,6 +69,7 @@ mod tests {
 
     impl MeasureFixture {
         const MEASURE: &str = "
+            (use kernel enum)
             (def first-slice
               (rust \"{0}.as_slice()\"
                 (where (a) (fn ((ref (vec a))) (ref (slice a))))))

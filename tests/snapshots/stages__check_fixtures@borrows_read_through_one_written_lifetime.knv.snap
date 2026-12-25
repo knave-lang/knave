@@ -4,57 +4,57 @@ expression: report
 input_file: tests/fixtures/check/borrows_read_through_one_written_lifetime.knv
 ---
 error[L0510]: cannot return a borrow of a local value
-  --> check/borrows_read_through_one_written_lifetime.knv:25:22
+  --> check/borrows_read_through_one_written_lifetime.knv:27:22
    |
-24 |   (let (v (vec (trim s)))
+26 |   (let (v (vec (trim s)))
    |         - this local is dropped when the function returns
-25 |     (deref (first-of v))))
+27 |     (deref (first-of v))))
    |                      ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/borrows_read_through_one_written_lifetime.knv:29:34
+  --> check/borrows_read_through_one_written_lifetime.knv:31:34
    |
-28 |   (let (t (trim s)
+30 |   (let (t (trim s)
    |         - this local is dropped when the function returns
-29 |         w (new window (text (ref t))))
+31 |         w (new window (text (ref t))))
    |                                  ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/borrows_read_through_one_written_lifetime.knv:36:33
+  --> check/borrows_read_through_one_written_lifetime.knv:38:33
    |
-33 |   (let (v (new view
+35 |   (let (v (new view
    |         - this local is dropped when the function returns
 ...
-36 |         f (new frame (view (ref v))))
+38 |         f (new frame (view (ref v))))
    |                                 ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/borrows_read_through_one_written_lifetime.knv:43:36
+  --> check/borrows_read_through_one_written_lifetime.knv:45:36
    |
-40 |   (let (views (vec (new view
+42 |   (let (views (vec (new view
    |         ----- this local is dropped when the function returns
 ...
-43 |         g (new gallery (views (ref views))))
+45 |         g (new gallery (views (ref views))))
    |                                    ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/borrows_read_through_one_written_lifetime.knv:48:37
+  --> check/borrows_read_through_one_written_lifetime.knv:50:37
    |
-47 |   (let (t (trim s)
+49 |   (let (t (trim s)
    |         - this local is dropped when the function returns
-48 |         r (new row (texts (vec (ref t)))))
+50 |         r (new row (texts (vec (ref t)))))
    |                                     ^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter

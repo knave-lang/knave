@@ -508,6 +508,7 @@ mod tests {
 
     use super::ShrinkSelection;
     use crate::core::BindingId;
+    use crate::ownership::copied_parameters::CopiedParameters;
     use crate::ownership::functions::FunctionTable;
     use crate::ownership::inferred_modes::InferredModes;
     use crate::ownership::modes::ModeInference;
@@ -533,12 +534,14 @@ mod tests {
               (println (oldest-year years) (next-year 2024)))";
 
         const BODILESS_TRAIT_METHOD: &str = "
+            (use kernel trait)
             (trait mileage
               (total (fn ((ref self) (ref (vec i64))) i64)))
             (defn report (o readings) (total o readings))
             (defn main ())";
 
         const TWO_VECTOR_SLOTS: &str = "
+            (use kernel trait)
             (defstruct odometer :offset i64)
             (trait mileage
               (copy-first! (fn ((ref self) (ref (vec i64)) (mut (vec i64))) unit)))
@@ -555,7 +558,7 @@ mod tests {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
             let copy = CopyRules::new(&program.declarations, &program.generics);
-            let inferred = ModeInference::new(&functions, copy).run();
+            let inferred = ModeInference::new(&functions, copy, &CopiedParameters::default()).run();
             Self {
                 program,
                 functions,

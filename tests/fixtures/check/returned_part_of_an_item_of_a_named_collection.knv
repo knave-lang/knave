@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (duo 'a 'b)
         (left (ref 'a str))
         (right (ref 'b str)))

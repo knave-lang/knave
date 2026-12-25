@@ -338,7 +338,7 @@ impl Bound {
     }
 
     pub fn inheriting(mut self, required: &Bound) -> Self {
-        self.origins.inherit(&required.origins);
+        self.origins.inherit(required.origins.as_slice());
         self
     }
 

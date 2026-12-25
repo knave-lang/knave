@@ -33,7 +33,7 @@ impl<'a> LocalClosures<'a> {
             unnamed: UnnamedClosures::new(program, plan).within(value),
             ..Self::new(program, plan)
         };
-        if !program.ownership.borrowing_lambdas.is_empty() {
+        if !program.ownership.lambdas.borrowing.is_empty() {
             found.find_closures(value);
         }
         found
@@ -107,7 +107,8 @@ impl<'a> LocalClosures<'a> {
         if let Some(borrowed) = self
             .program
             .ownership
-            .borrowing_lambdas
+            .lambdas
+            .borrowing
             .get(&binder.binding)
         {
             self.register_closure(binder.binding, lambda, borrowed);

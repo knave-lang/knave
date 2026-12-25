@@ -1,3 +1,5 @@
+(use kernel field)
+
 (defstruct counter
   :value i64)
 

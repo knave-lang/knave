@@ -56,6 +56,7 @@ mod tests {
 
     impl OwnerFixture {
         const DECLARATIONS: &str = "
+            (use kernel new struct)
             (defstruct labels :x (ref str) :y (ref str))
             (struct (apart 'a 'b) (x (ref 'a str)) (y (ref 'b str)))
             (struct (labeled t) (label (ref str)) (value t))";

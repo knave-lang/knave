@@ -68,6 +68,7 @@ mod tests {
     use crate::types::generalization::GeneralizationFixture;
     use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
+    use crate::types::type_text::TypeTextOperand;
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
         WrappedFunction,
@@ -173,13 +174,15 @@ mod tests {
         let mut records = FixedTypesFixture::records();
         let definition = fixture.wrapping_definition();
         let binding = definition.binding;
-        records
-            .type_texts
-            .keep_operands(binding, vec![definition.value]);
+        let operand = TypeTextOperand {
+            form: definition.span,
+            value: definition.value,
+        };
+        records.type_texts.keep_operands(binding, vec![operand]);
         fixture.fix_item();
         fixture.rewrite(&mut FxHashMap::default(), &mut records);
         let operand = &records.type_texts.operands_of(binding)[0];
-        assert_eq!(operand.ty, FixedTypesFixture::fixed_function());
+        assert_eq!(operand.value.ty, FixedTypesFixture::fixed_function());
     }
 
     #[test]

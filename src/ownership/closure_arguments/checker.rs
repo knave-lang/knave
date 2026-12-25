@@ -10,10 +10,10 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
-use crate::modules::ModuleSources;
 use crate::ownership::loans::{CertainHoldings, WalkRules};
 use crate::types::{
-    DefinitionTable, PassedCall, Pipelines, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
+    DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedProgram,
 };
 
 pub struct ClosureArguments<'p> {
@@ -57,7 +57,8 @@ impl<'p> ClosureArguments<'p> {
         );
         let results = ClosureResults::new(&rules, &ties, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
-        self.user_definitions()
+        ProgramDefinitions::new(self.program)
+            .judged_of_user()
             .flat_map(|definition| {
                 DefinitionCheck {
                     definition,
@@ -73,14 +74,6 @@ impl<'p> ClosureArguments<'p> {
                 .diagnostics()
             })
             .collect()
-    }
-
-    fn user_definitions(&self) -> impl Iterator<Item = &'p TypedDefinition> + '_ {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions)
     }
 }
 

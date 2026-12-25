@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_only_a_supertrait.knv
 ---
 error[L0473]: this call needs `named` for infinitely many types
-  --> check/impl_grows_its_type_through_only_a_supertrait.knv:20:20
+  --> check/impl_grows_its_type_through_only_a_supertrait.knv:22:20
    |
-20 |       (boxed-depth (box (->tag :value (vec (clone (:value t)))))))))
+22 |       (boxed-depth (box (->tag :value (vec (clone (:value t)))))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `named` is compiled once for each type it is used with: `(tag (vec int))`, then `(tag (vec (vec int)))`, and so on without end

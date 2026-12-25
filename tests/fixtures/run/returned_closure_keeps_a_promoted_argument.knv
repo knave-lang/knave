@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct span
         (start int)
         (end int)

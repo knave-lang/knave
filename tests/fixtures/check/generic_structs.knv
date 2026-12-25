@@ -1,3 +1,5 @@
+(use kernel field new)
+
 (defstruct (pair a b)
   :first a
   :second b)

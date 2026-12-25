@@ -180,7 +180,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 source: LambdaSource::new(
-                    "(struct view (text (ref str)))\n(defn main ()\n  (local v (new view (text \"a\")))\n  (println (:text v)))",
+                    "(use kernel new struct)\n(struct view (text (ref str)))\n(defn main ()\n  (local v (new view (text \"a\")))\n  (println (:text v)))",
                 ),
             }
         }

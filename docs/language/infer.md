@@ -20,6 +20,7 @@ The program never runs the expression, and the ownership pass and the emitter ne
   A variable that stays inside the expression is no error, because the operand never emits: `(infer (len (vec)))` is `"usize"`.
 
 - A call in the expression is a use under the pin rules, as it is outside `infer`, so `(infer (wrap "s"))` beside `(wrap 1)` keeps `wrap` generic. `(infer (port))` beside `(listen (port))` is `L0401`, as `(prn (port))` is there.
+- A call of a [function copied for each struct](structs.md#functions-copied-for-each-struct) gives the type that the copy for its struct returns, so with `bag` holding `:items (vec int)` and `sack` holding `:items (vec str)`, `(infer (items-of (->bag (vec 1))))` for `(defn items-of (b) (clone (:items b)))` is `"(vec int)"`.
 - A parameter of a generic function gives its type variable, so `(infer x)` in `wrap` is `"a"` on every call, also when `wrap` emits with one concrete type.
 - A function type is written `fn`, never `fn-mut` or `fn-once`.
 - A text that names a definition shows each parameter that ownership borrows as `(ref t)` or `(mut t)`, as the emitted Rust takes it ([RFC 0089](../../rfcs/0089-infer-shows-inferred-borrows.md)), so pasting the text as the definition's `type` signature leaves the program unchanged, with three exceptions.

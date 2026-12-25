@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_borrow_in_a_default.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_a_borrow_in_a_default.knv:17:7
+  --> check/impl_grows_its_type_through_a_borrow_in_a_default.knv:19:7
    |
-11 |       (shown (->tag (clone value) (- depth 1)))))
+13 |       (shown (->tag (clone value) (- depth 1)))))
    |       ----------------------------------------- this leads back to that call
 ...
-17 | /       (again (unwrap-or none (ref x))
-18 | |              (:depth t)))))
+19 | /       (again (unwrap-or none (ref x))
+20 | |              (:depth t)))))
    | |________________________^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

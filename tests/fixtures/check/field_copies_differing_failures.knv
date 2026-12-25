@@ -1,0 +1,19 @@
+(type shout (fn ((ref str)) string))
+
+(defn shout (s) (str s "!"))
+
+(defstruct cat
+  :name str)
+
+(defstruct dog
+  :name int)
+
+(defstruct bird
+  :name bool)
+
+(defn call (x) (shout (:name x)))
+
+(defn main ()
+  (println (call (->cat "a")))
+  (println (call (->dog 1)))
+  (println (call (->bird true))))

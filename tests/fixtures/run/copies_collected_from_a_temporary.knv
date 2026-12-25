@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct bag
         (items (vec (ref str)))
         (size int))

@@ -87,7 +87,8 @@ mod tests {
     #[test]
     fn a_field_read_through_a_mutable_reference_crosses_it() {
         let source = LambdaSource::new(
-            "(struct boxed (value int))
+            "(use kernel new struct)
+            (struct boxed (value int))
             (defn main ()
               (local owner (new boxed (value 1)))
               (local borrow (mut owner))
@@ -116,7 +117,8 @@ mod tests {
     #[test]
     fn a_field_that_stores_a_mutable_reference_crosses_nothing() {
         let source = LambdaSource::new(
-            "(struct boxed (value int))
+            "(use kernel new struct)
+            (struct boxed (value int))
             (struct (holder 'a) (owner (mut 'a boxed)))
             (defn main ()
               (local owner (new boxed (value 1)))

@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (labeled t)
         (label (ref str))
         (value t))

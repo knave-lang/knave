@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (window 'a 'b)
         (view (ref 'a (ref 'b str))))
 

@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct entry
         (id int)
         (text (ref str))

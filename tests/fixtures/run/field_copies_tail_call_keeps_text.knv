@@ -1,0 +1,25 @@
+(defstruct cat
+  :size int)
+
+(defstruct dog
+  :size u8)
+
+(defn label (x y text k)
+  (println (:size x))
+  (if (= k 0)
+    text
+    (label y x text (- k 1))))
+
+(defn label-a-cat ()
+  (local x (->cat 1))
+  (local y (->cat 2))
+  (label x y "cat" 1))
+
+(defn label-a-dog ()
+  (local x (->dog 3))
+  (local y (->dog 4))
+  (label x y "dog" 1))
+
+(defn main ()
+  (println (label-a-cat))
+  (println (label-a-dog)))

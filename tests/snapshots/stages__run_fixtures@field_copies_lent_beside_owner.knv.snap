@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_lent_beside_owner.knv
+---
+Alien3!?
+73!?

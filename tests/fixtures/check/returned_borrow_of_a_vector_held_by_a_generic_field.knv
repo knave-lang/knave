@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (holder t) (held t))
 
 (defn through-a-field ((text (ref str)))

@@ -1,5 +1,8 @@
+mod prelude_spelling;
+
 use std::rc::Rc;
 
+use self::prelude_spelling::PreludeSpelling;
 use super::problems::TemplateSpelling;
 use crate::core::{DefinitionForm, EnumDefiner, KernelForm};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
@@ -37,19 +40,17 @@ impl<'a> Shape<'a> {
         }
     }
 
-    pub fn definer(&self) -> Option<&Rc<str>> {
-        self.definer.as_ref().map(|definer| &definer.name)
-    }
-
     pub fn written_name(&self) -> &str {
-        self.definer().map_or(self.kernel.name(), |name| name)
+        self.definer
+            .as_ref()
+            .map_or(self.kernel.name(), |definer| &definer.name)
     }
 
     pub fn template_spelling(&self) -> TemplateSpelling {
         let rust_type = KernelForm::Definition(DefinitionForm::RustType);
         match &self.definer {
             None if self.kernel == rust_type => TemplateSpelling::KernelString,
-            Some(_) if self.kernel == rust_type && self.through_prelude() => {
+            Some(_) if self.kernel == rust_type && self.prelude_definer().is_some() => {
                 TemplateSpelling::RustClause
             }
             _ => TemplateSpelling::Elided,
@@ -63,51 +64,22 @@ impl<'a> Shape<'a> {
         })
     }
 
-    fn through_prelude(&self) -> bool {
+    pub fn example_head(&self) -> &str {
+        self.prelude_definer().unwrap_or(self.kernel.name())
+    }
+
+    fn prelude_definer(&self) -> Option<&str> {
         self.definer
             .as_ref()
-            .is_some_and(|definer| definer.through_prelude)
+            .filter(|definer| definer.through_prelude)
+            .map(|definer| definer.name.as_ref())
     }
 
     fn written_shape(&self) -> String {
-        match &self.definer {
-            Some(definer) if definer.through_prelude => self.prelude_spelling(&definer.name),
-            _ => self.kernel.shape().to_string(),
-        }
-    }
-
-    fn prelude_spelling(&self, definer: &str) -> String {
-        let kernel_head = format!("({}", self.kernel.name());
-        let body = self
-            .kernel
-            .shape()
-            .strip_prefix(&kernel_head)
-            .expect("a kernel shape starts with the kernel form's name");
-        if self.names_rust_thing() {
-            format!("({definer}{}", Self::with_rust_clause(body))
-        } else {
-            format!("({definer}{body}")
-        }
-    }
-
-    fn names_rust_thing(&self) -> bool {
-        matches!(
-            self.kernel,
-            KernelForm::Definition(DefinitionForm::RustType | DefinitionForm::RustTrait)
+        self.prelude_definer().map_or_else(
+            || self.kernel.shape().to_string(),
+            |definer| PreludeSpelling::new(definer, self.kernel).text(),
         )
-    }
-
-    fn with_rust_clause(body: &str) -> String {
-        let open = body
-            .find('"')
-            .expect("the shape of a Rust definition holds its string");
-        let close = open
-            + 1
-            + body[open + 1..]
-                .find('"')
-                .expect("the string of a shape is closed");
-        let string = &body[open..=close];
-        format!("{}(rust {string}){}", &body[..open], &body[close + 1..])
     }
 
     pub fn items(&self) -> &'a [Form] {

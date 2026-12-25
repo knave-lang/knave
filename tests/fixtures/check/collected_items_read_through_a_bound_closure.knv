@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct view (text (ref str)))
 
 (defn through-a-lambda (text)

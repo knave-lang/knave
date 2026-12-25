@@ -159,4 +159,5 @@ pub use loan_conflicts::LoanConflicts;
 pub use loan_depth::LoanDepth;
 pub use loan_facts::LoanFacts;
 pub use passed_value::PassedValue;
+pub use stored_parts::StoredParts;
 pub use walk_rules::WalkRules;

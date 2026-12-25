@@ -4,28 +4,28 @@ expression: report
 input_file: tests/fixtures/check/borrow_outlived_by_a_written_lifetime.knv
 ---
 error[L0518]: `own` changes while `title` still borrows it
-  --> check/borrow_outlived_by_a_written_lifetime.knv:20:12
+  --> check/borrow_outlived_by_a_written_lifetime.knv:22:12
    |
-14 |         kept (new view (text (as-str (at own 0))))
+16 |         kept (new view (text (as-str (at own 0))))
    |                                          --- `title` borrows `own` here
 ...
-20 |     (push! own (str "b"))
+22 |     (push! own (str "b"))
    |            ^^^ `own` changes here
-21 |     (println title (len own))))
+23 |     (println title (len own))))
    |              ----- `title` is used here, after the change
    |
    = help: finish using `title` before changing `own`, or copy what you need out of `own` first
    = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `own` changes while `title` still borrows it
-  --> check/borrow_outlived_by_a_written_lifetime.knv:30:12
+  --> check/borrow_outlived_by_a_written_lifetime.knv:32:12
    |
-25 |         kept (as-str (at own 0))
+27 |         kept (as-str (at own 0))
    |                          --- `title` borrows `own` here
 ...
-30 |     (push! own (str "b"))
+32 |     (push! own (str "b"))
    |            ^^^ `own` changes here
-31 |     (println title (len own))))
+33 |     (println title (len own))))
    |              ----- `title` is used here, after the change
    |
    = help: finish using `title` before changing `own`, or copy what you need out of `own` first

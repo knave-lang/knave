@@ -1,3 +1,5 @@
+(use kernel field struct)
+
 (struct inner (a i64) (b string))
 
 (defn f ((p (pair (mut (pair inner i64)) i64)))

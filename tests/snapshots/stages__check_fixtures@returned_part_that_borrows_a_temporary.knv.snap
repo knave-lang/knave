@@ -4,45 +4,45 @@ expression: report
 input_file: tests/fixtures/check/returned_part_that_borrows_a_temporary.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
- --> check/returned_part_that_borrows_a_temporary.knv:6:24
+ --> check/returned_part_that_borrows_a_temporary.knv:8:24
   |
-6 |   (first (pair (as-str (str s)) (trim s))))
+8 |   (first (pair (as-str (str s)) (trim s))))
   |                        ^^^^^^^ this temporary value is dropped when the function returns
   |
   = help: return an owned value, or borrow from a parameter or a top-level `def`
   = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
- --> check/returned_part_that_borrows_a_temporary.knv:9:34
-  |
-9 |   (second (pair (trim s) (as-str (str s)))))
-  |                                  ^^^^^^^ this temporary value is dropped when the function returns
-  |
-  = help: return an owned value, or borrow from a parameter or a top-level `def`
-  = note: run `knave doc L0510` for an explanation
+  --> check/returned_part_that_borrows_a_temporary.knv:11:34
+   |
+11 |   (second (pair (trim s) (as-str (str s)))))
+   |                                  ^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_part_that_borrows_a_temporary.knv:12:35
+  --> check/returned_part_that_borrows_a_temporary.knv:14:35
    |
-12 |   (let (texts (hash-map s (as-str (str s))))
+14 |   (let (texts (hash-map s (as-str (str s))))
    |                                   ^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_part_that_borrows_a_temporary.knv:16:44
+  --> check/returned_part_that_borrows_a_temporary.knv:18:44
    |
-16 |   (let (numbered (enumerate (split (as-str (str s)) ",")))
+18 |   (let (numbered (enumerate (split (as-str (str s)) ",")))
    |                                            ^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_part_that_borrows_a_temporary.knv:22:37
+  --> check/returned_part_that_borrows_a_temporary.knv:24:37
    |
-22 |                      (label (as-str (str s)))
+24 |                      (label (as-str (str s)))
    |                                     ^^^^^^^ this temporary value is dropped when the function returns
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`

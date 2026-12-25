@@ -5,7 +5,7 @@ use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
 use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::forms::{TypeUnification, UnknownResolution};
-use crate::types::generalization_context::GeneralizationContext;
+use crate::types::generalization::GeneralizationContext;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
@@ -37,8 +37,7 @@ where
             return;
         };
         let span = first.span;
-        let vars = self.component_vars(members);
-        self.context.variable_linking().link(&vars, span);
+        let vars = self.linked_vars(members, span);
         self.settle_entry_success(members, span);
         let pinnable = self.context.pinnable_variables().of(members);
         let rules = self.context.generalization_rules(pinnable);
@@ -48,6 +47,16 @@ where
             .generalization(span)
             .generalize(vars, start, &rules);
         ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
+    }
+
+    fn linked_vars(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) -> Vec<TypeVar> {
+        let vars = self.component_vars(members);
+        self.context.variable_linking().link(&vars, span);
+        if self.context.variable_linking().share_reads(&vars, span) {
+            ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
+            return self.linked_vars(members, span);
+        }
+        vars
     }
 
     fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {

@@ -127,7 +127,8 @@ mod tests {
     impl PartFixture {
         fn is_text_within(owner: &str) -> bool {
             let source = LambdaSource::new(&format!(
-                r#"(struct (boxed t) (value t))
+                r#"(use kernel new struct)
+                (struct (boxed t) (value t))
                 (defn main ()
                   (local text "a")
                   (local owner {owner})

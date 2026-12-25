@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (labels 'a 'b 'c)
         (first (ref 'a (ref 'a str)))
         (second (ref 'b (ref 'c str))))

@@ -4,25 +4,25 @@ expression: report
 input_file: tests/fixtures/check/declaration_errors.knv
 ---
 error[L0413]: `where` must wrap a whole signature
- --> check/declaration_errors.knv:2:18
+ --> check/declaration_errors.knv:4:18
   |
-2 |   (rust "x" (fn ((where (t) t)) i64)))
+4 |   (rust "x" (fn ((where (t) t)) i64)))
   |                  ^^^^^^^^^^^^^ not allowed inside another type
   |
   = note: run `knave doc L0413` for an explanation
 
 error[L0413]: `where` must wrap a whole signature
- --> check/declaration_errors.knv:4:23
+ --> check/declaration_errors.knv:6:23
   |
-4 | (struct holder (value (where (t) t)))
+6 | (struct holder (value (where (t) t)))
   |                       ^^^^^^^^^^^^^ not allowed inside another type
   |
   = note: run `knave doc L0413` for an explanation
 
 error[L0441]: `1` does not fit every type `t` can be
-  --> check/declaration_errors.knv:13:18
+  --> check/declaration_errors.knv:15:18
    |
-13 | (defn unit-of () 1)
+15 | (defn unit-of () 1)
    |                  ^ `t` can be `holder`, which cannot hold this value
    |
    = note: `t` can be any of: holder

@@ -39,17 +39,21 @@ The project file's `lints` section sets each lint's level, and the level holds i
 
 A lint with no written level takes its default level, and a lint with no default behaves as the "none written" row.
 
-`prelude/lint` states every default level, one `(lint-default <lint> <level>)` entry per lint, such as `(lint-default needless-type allow)`.
+`prelude/lint` states every default level, one `(lint-default <lint> <level> [<threshold>])` entry per lint, such as `(lint-default needless-type allow)`.
+
+The threshold is the lint's default limit, as in `(lint-default folder-modules allow 15)`, and a lint whose entry gives none takes no threshold in a project file either.
 
 `knave` reads those entries when it is built and saves them with the prelude, so every command that reads a project file knows each default without loading `prelude/lint`.
 
-A default that names an unknown lint or an unknown level, or a second default for one lint, stops `knave` from building.
+A default that names an unknown lint or an unknown level, that gives a malformed threshold, or a second default for one lint, stops `knave` from building.
 
 `prelude/lint` gives `L0809` `needless-type` the default `allow`, so it stays off until the `lints` section turns it on with `warn` or `deny`, because finding it costs about one more check of the program for each `type` declaration that it keeps.
 
 At `allow`, `knave lint` runs none of those checks.
 
 It gives `L0811` `needless-derive` the default `allow` as well, so a project that does not turn it on pays no check for its `derive` forms.
+
+It gives `L0817` `folder-modules` the default `allow` too, because how many modules one folder can hold is each project's choice ([RFC 0084](../../rfcs/0084-folder-modules-and-lint-defaults.md)).
 
 `L0217`, `L0249`, `L0251`, `L0256` and `L0259` have no level: they print, except in a library's task program, which prints no warning, and never change the exit code.
 
@@ -75,7 +79,7 @@ A symbol there refers to no binding, so a rule matches a head by its name.
 
 `knave lint` reads a source for the rules only if `source-rule-names` of `prelude/lint` names a rule.
 
-Each rule runs once per definition and once per module, under the macro step limit of one top-level form, `StepBudget::DEFAULT_LIMIT`.
+Each rule of `rule-names` runs once per definition and once per module, and each rule of `project-rule-names` once per project, over its folders, under the macro step limit of one top-level form, `StepBudget::DEFAULT_LIMIT`.
 
 A lint's `L08xx` code says that it is a lint, not which stage reports it, though a code's first digit names the stage of every other diagnostic.
 
@@ -92,6 +96,7 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | `L0810` | `test-outside-tests` | A `deftest` in a file of a project outside its `tests/` directory, labeled at the test's name. |
 | `L0811` | `needless-derive` | Off unless the `lints` section writes `(needless-derive warn)` or `deny`. |
 | `L0812` | `exported-for-tests` | An exported function or value of a project that at least one definition outside its module reads, when each such reader is test code, labeled at its name. |
+| `L0817` | `folder-modules` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. Off unless the `lints` section writes `(folder-modules warn)` or `deny`. |
 
 `L0801`: A parameter of a `fn` applied where it is written, as the head of a call, is such a binding, so both shapes of `loop` report here.
 
@@ -194,3 +199,13 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 `L0812`: Otherwise the help removes the definition and its tests.
 
 `L0812`: The rule runs only in a project, and while any program of the project fails it reports nothing.
+
+`L0817`: It counts the files that `knave lint` lints, so the project's top folder, `tests/`, `tasks/` and `examples/` count, and the project file, hidden folders, the build folder and nested projects do not.
+
+`L0817`: A file in a subfolder counts for that subfolder alone, and a folder that the walk reaches both directly and through a link counts once, at its direct path.
+
+`L0817`: The warning is located at the folder, as `--> src/`, so `knave lint <path>` prints it when the folder is the path or lies under it.
+
+`L0817`: It still runs while a program of the project fails, because the count reads no program, and reports nothing when a folder of the project cannot be walked.
+
+`L0817`: A file linted outside a project has no folders to count.

@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defenum light
   red
   green)

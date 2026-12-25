@@ -1,0 +1,17 @@
+(defstruct user
+  :name str)
+
+(defstruct badge
+  :name (fn () int))
+
+(defstruct medal
+  :name (fn () int))
+
+(defn show-name (x) (str (:name x)))
+
+(defn seven () 7)
+
+(defn main ()
+  (println (show-name (->user "ana")))
+  (println (show-name (->badge seven)))
+  (println (show-name (->medal seven))))

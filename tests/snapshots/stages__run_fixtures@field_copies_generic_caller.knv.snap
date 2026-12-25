@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_generic_caller.knv
+---
+ana ana
+3 3
+bo bo!
+4 4!

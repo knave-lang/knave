@@ -128,7 +128,9 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
             return None;
         };
         let program = self.rules.program;
-        (program.declarations.types().rust_types()).map_kind(*map)?;
+        (program.declarations.types().rust_types())
+            .maps()
+            .kind(*map)?;
         let place = base.field_place()?;
         let read = (self.written_place(update, base))
             .unwrap_or_else(|| WrittenRoot::named(MapField::BOUND_VALUE).with_fields(&place.path));

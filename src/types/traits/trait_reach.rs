@@ -19,7 +19,7 @@ pub struct TraitReach<'p> {
 impl<'p> TraitReach<'p> {
     pub fn of<'r>(
         modules: &'p [CoreModule],
-        maps: PreludeMaps,
+        maps: &PreludeMaps,
         definitions: impl Iterator<Item = &'r References>,
     ) -> ReachedTraits {
         let mut reach = Self::new(modules, maps);
@@ -37,7 +37,7 @@ impl<'p> TraitReach<'p> {
         ReachedTraits::new(reach.reached)
     }
 
-    fn new(modules: &'p [CoreModule], maps: PreludeMaps) -> Self {
+    fn new(modules: &'p [CoreModule], maps: &PreludeMaps) -> Self {
         let declarations: FxHashMap<BindingId, &RustTraitDeclaration> = modules
             .iter()
             .flat_map(|module| &module.items)
@@ -394,7 +394,7 @@ mod tests {
                 .iter()
                 .map(|call| References::of(call, &self.bindings))
                 .collect();
-            TraitReach::of(&modules, PreludeMaps::default(), references.iter())
+            TraitReach::of(&modules, &PreludeMaps::default(), references.iter())
         }
     }
 

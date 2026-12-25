@@ -28,6 +28,18 @@ Code of a `knave` fence that does not read stays as written on the page, and the
 
 The name between the brackets resolves in the scope of the page's module, and links to the module that defines it, or else the first listed module that exports it.
 
+A link to a term outside that scope writes the module path, `/` and the name in the brackets: `[geometry/area/size]`. The path is the full one that `use` writes, the module is one of either list, and the module must export the name.
+
+The scope of the page comes first: when the whole text names a term there, such as the enum case `[shape/circle]`, the link goes to that term, and a term there that no listed module exports is no link.
+
+When a path fits two modules, the longest module path wins: `[geometry/shape/circle]` is `circle` of `geometry/shape` when that module exports it, and `shape/circle` of `geometry` otherwise.
+
+A path through a module that re-exports the name leads to the name's home page, and the link's text is what the brackets hold.
+
+A qualified link is no import and no use of one, so `L0808` reports an import that only such a docstring named.
+
+A name that only another module exports, the prelude's modules included, is no link without its path.
+
 A link between two pages of `written-modules` is relative, such as `../geometry/area.md#area`.
 
 A link to a module of `prelude-modules` alone points at `https://knave-lang.org/docs/<module path>/`.
@@ -36,7 +48,11 @@ The fragment percent-encodes each character other than a letter, a digit, `-`, `
 
 A name that resolves to no listed module's term, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
 
-`knave doc --write` warns of each name that resolves to no listed module's term with `L0802`, labeled at the name in its docstring and with the closest term name as a suggestion.
+`knave doc --write` warns of each name that resolves to no listed module's term with `L0802`, labeled at the name in its docstring.
+
+The help suggests only a spelling that links: the qualified link when a listed module exports the written name, and otherwise a close name, bare if it is in the page's scope and qualified if it is not.
+
+For a qualified link, a close name keeps either the module path or the name as written.
 
 A name that does not read back as one symbol, such as `[a(b]`, labels the whole docstring.
 

@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedStructExpr,
 };
 
 pub struct ConstructorFields {
@@ -12,9 +12,8 @@ pub struct ConstructorFields {
 }
 
 impl ConstructorFields {
-    pub fn of(program: &TypedProgram) -> Self {
-        let by_constructor = program
-            .modules
+    pub fn of(modules: &[TypedModule]) -> Self {
+        let by_constructor = modules
             .iter()
             .flat_map(|module| &module.definitions)
             .filter_map(|definition| {

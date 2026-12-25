@@ -100,7 +100,7 @@ Otherwise, each argument gets one reference, or none where Rust borrows the argu
 
 ## Function values
 
-A named function passed where a function type is expected, or used as a value anywhere else, as in `(some recent?)`, is wrapped in a closure when its parameters need an adjustment.
+A named function passed where a function type is expected, or used as a value anywhere else, as in `(some recent?)`, is wrapped in a closure when its parameters need an adjustment. [Shared functions](shared-functions.md#what-the-rule-does-not-cover) names the stored functions that get no closure.
 
 The compiler decides the adjustments after ownership inference, so a parameter whose inferred mode adds a borrow also wraps the function value.
 

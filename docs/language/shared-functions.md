@@ -57,4 +57,16 @@ rustc also reports a second function in these shapes, with `(defstruct (shelf a)
 - a `recur` that passes a named function to a function parameter of a `defn`, as in `(defn spin (action turns) (if (= turns 0) (action) (recur seven (- turns 1))))`, because the parameter is an `impl Fn`
 - a function parameter that a `defn` adds to a `vec` parameter, as in `(defn add! (actions action) (push! actions action))`, when every call passes functions, because the parameter is an `impl Fn`
 
+A **lending function** is a named function that borrows a parameter and returns a borrow, such as `(defn label-of (badge) (:label badge))`.
+
+An enum payload, a branch or a block stores two kinds of function under their own signature, with no closure around them:
+
+- a lending function, because the closure would own the parameter that the result borrows
+- a function that changes a Copy parameter for its caller, because the closure would change a copy
+
+rustc reports two uses of a function that is stored under its own signature:
+
+- a call that passes the parameter by value, as in `((unwrap (some label-of)) badge)`
+- a place whose type the compiler writes, such as a loop binding or a parameter of a `defn`
+
 A `let`, an argument or a field refuses with `L0507` a named function whose signature names a lifetime, such as `(type left-of (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))`. A branch and an enum payload take such a function.

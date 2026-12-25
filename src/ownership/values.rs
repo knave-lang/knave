@@ -1,3 +1,4 @@
+mod lost_change;
 mod value_site;
 
 use std::rc::Rc;
@@ -6,40 +7,24 @@ use rustc_hash::FxHashMap;
 
 use super::constructor_fields::ConstructorFields;
 use super::copied_reads::{ChangedCopy, CopiedMutReads};
+use super::function_value::FunctionParts;
 use super::function_values::FunctionValues;
 use super::parameter_adjustments::{Adjustment, ParameterAdjustments};
-use super::problems::{ChangingFunctionValue, OwnershipProblems};
+use super::problems::OwnershipProblems;
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, SpelledApart,
-    StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    CopyRules, FunctionValueWrapper, PassedCallMut, SpelledApart, Type, TypeDisplay, TypedArgument,
+    TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedModule, TypedProgram, TypedStructExpr,
 };
 
+use lost_change::LostChange;
 use value_site::ValueSite;
 
-struct WrappedType<'a> {
-    parameters: &'a [Type],
-    expected_result: &'a Type,
-    actual_result: &'a Type,
-    actual: &'a Type,
-}
-
-struct LostChange<'t> {
-    function: BindingId,
-    actual: &'t Type,
-    expected_parameters: &'t [Type],
-    position: usize,
-    changed: ChangedCopy,
-    site: ValueSite,
-}
-
 pub struct FunctionValueModes<'a> {
+    program: &'a TypedProgram,
     bindings: &'a mut BindingArena,
-    generics: &'a FxHashMap<GenericId, GenericParam>,
-    structs: &'a StructTable,
     copied_reads: &'a CopiedMutReads,
     constructor_fields: ConstructorFields,
     function_values: FunctionValues<'a>,
@@ -49,35 +34,41 @@ pub struct FunctionValueModes<'a> {
 
 impl<'a> FunctionValueModes<'a> {
     pub fn apply(
-        program: &'a mut TypedProgram,
-        function_params: &'a FxHashMap<BindingId, Vec<Type>>,
-        copied_reads: &'a CopiedMutReads,
+        program: &mut TypedProgram,
+        function_params: &FxHashMap<BindingId, Vec<Type>>,
+        copied_reads: &CopiedMutReads,
     ) -> Vec<Diagnostic> {
-        let adjustments = ParameterAdjustments::new(
-            CopyRules::new(&program.declarations, &program.generics),
-            program.declarations.types(),
-        );
-        let constructor_fields = ConstructorFields::of(program);
-        let mut values = Self {
-            bindings: &mut program.bindings,
-            generics: &program.generics,
-            structs: program.declarations.types().structs(),
+        let mut modules = std::mem::take(&mut program.modules);
+        let mut bindings = std::mem::take(&mut program.bindings);
+        let constructor_fields = ConstructorFields::of(&modules);
+        let mut values = FunctionValueModes {
+            program,
+            bindings: &mut bindings,
             copied_reads,
             constructor_fields,
             function_values: FunctionValues::new(function_params, &program.template_borrows),
-            adjustments,
+            adjustments: ParameterAdjustments::new(
+                CopyRules::new(&program.declarations, &program.generics),
+                program.declarations.types(),
+            ),
             diagnostics: Vec::new(),
         };
-        let replaced = program.ownership.field_copies.checked().readers();
-        for definition in program
-            .modules
+        values.modules(&mut modules);
+        let diagnostics = values.diagnostics;
+        program.modules = modules;
+        program.bindings = bindings;
+        diagnostics
+    }
+
+    fn modules(&mut self, modules: &mut [TypedModule]) {
+        let replaced = self.program.ownership.field_copies.checked().readers();
+        for definition in modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
             .filter(|definition| !replaced.contains(&definition.binding))
         {
-            values.definition(definition);
+            self.definition(definition);
         }
-        values.diagnostics
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -89,11 +80,11 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
-        let ty = expr.ty.clone();
         if matches!(expr.kind, TypedExprKind::Leaf(_)) {
-            self.compare(expr, &ty, ValueSite::Stored);
+            self.stored(expr);
             return;
         }
+        let ty = expr.ty.clone();
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
             let expected = self.expected_params(callee);
             let sites = self.argument_sites(callee, arguments.len());
@@ -270,7 +261,10 @@ impl<'a> FunctionValueModes<'a> {
 
     fn field_types(&self, binding: BindingId, ty: &Type) -> Vec<(std::rc::Rc<str>, Type)> {
         let definition = self
-            .structs
+            .program
+            .declarations
+            .types()
+            .structs()
             .get(binding)
             .expect("the type checker checked every struct");
         let empty: &[Type] = &[];
@@ -285,14 +279,11 @@ impl<'a> FunctionValueModes<'a> {
         let Some(function) = self.function_values.recognize(value) else {
             return false;
         };
-        let (function, expected) = site.compared(function, expected);
-        let Type::Function(kind, parameters, expected_result) = &expected else {
+        let Some(expected) = &self.adjustments.with_lent_views(expected) else {
             return false;
         };
-        let expected_parameters = &self.adjustments.with_lent_views(parameters);
-        let expected = &Type::Function(*kind, expected_parameters.clone(), expected_result.clone());
+        let expected_parameters = expected.parameters().unwrap_or_default();
         let parts = function.parts();
-        let (binding, actual) = (parts.binding, &parts.ty());
         let adjustments = match self
             .adjustments
             .of_each(expected_parameters, &parts.parameters)
@@ -300,13 +291,12 @@ impl<'a> FunctionValueModes<'a> {
             Ok(adjustments) => adjustments,
             Err(parameter) => {
                 return function.reports_mismatch()
-                    && self.mismatch(value, binding, actual, expected, parameter);
+                    && self.mismatch(value, parts, expected, parameter);
             }
         };
-        if let Some((position, changed)) = self.lost_change(binding, &adjustments) {
+        if let Some((position, changed)) = self.lost_change(parts.binding, &adjustments) {
             let lost = LostChange {
-                function: binding,
-                actual,
+                function: parts,
                 expected_parameters,
                 position,
                 changed,
@@ -316,55 +306,78 @@ impl<'a> FunctionValueModes<'a> {
         }
         if !function.needs_wrapper(expected, &adjustments) {
             if matches!(value.kind, TypedExprKind::Fn(_)) {
-                self.unwrap(value, binding, actual);
+                *value = parts.value(value.span);
             }
             return false;
         }
-        self.wrap_value(
-            value,
-            binding,
-            WrappedType {
-                parameters: expected_parameters,
-                expected_result,
-                actual_result: &parts.result,
-                actual,
-            },
-            adjustments,
-        );
+        self.wrap_value(value, expected, parts, adjustments);
         true
+    }
+
+    fn stored(&mut self, value: &mut TypedExpr) {
+        let Some(function) = self.function_values.recognize(value) else {
+            return;
+        };
+        let function = function.without_written_lifetimes();
+        let wanted = value.ty.without_written_lifetimes();
+        let Some(expected) = &self.adjustments.with_lent_views(&wanted) else {
+            return;
+        };
+        let parts = function.parts();
+        let expected_parameters = expected.parameters().unwrap_or_default();
+        let Ok(adjustments) = (self.adjustments).of_each(expected_parameters, &parts.parameters)
+        else {
+            return;
+        };
+        if !function.needs_wrapper(expected, &adjustments) {
+            return;
+        }
+        if self.loses_by_a_wrapper(parts, &adjustments) {
+            *value = parts.value(value.span);
+        } else {
+            self.wrap_value(value, expected, parts, adjustments);
+        }
+    }
+
+    fn loses_by_a_wrapper(&self, parts: &FunctionParts, adjustments: &[Adjustment]) -> bool {
+        parts.may_lend_a_parameter(self.program)
+            || self.lost_change(parts.binding, adjustments).is_some()
     }
 
     fn wrap_value(
         &mut self,
         value: &mut TypedExpr,
-        binding: BindingId,
-        wrapped: WrappedType<'_>,
+        expected: &Type,
+        parts: &FunctionParts,
         adjustments: Vec<Adjustment>,
     ) {
-        let original = self.global(binding, wrapped.actual, value.span);
+        let Type::Function(_, parameters, result) = expected else {
+            unreachable!("a wrapped function has a function type")
+        };
+        let original = parts.value(value.span);
         let mut prepared =
-            FunctionValueWrapper::new(self.bindings).prepare(wrapped.parameters, original, binding);
+            FunctionValueWrapper::new(self.bindings).prepare(parameters, original, parts.binding);
         for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
             argument.borrow = adjustment.borrow();
         }
-        *value = prepared.finish(wrapped.expected_result, wrapped.actual_result);
+        *value = prepared.finish(result, &parts.result);
     }
 
     fn mismatch(
         &mut self,
         value: &mut TypedExpr,
-        binding: BindingId,
-        actual: &Type,
+        actual: &FunctionParts,
         expected: &Type,
         parameter: usize,
     ) -> bool {
-        let (expected, found) = SpelledApart::new(TypeDisplay::new(self.bindings, self.generics))
-            .pair(expected, actual);
+        let (expected, found) =
+            SpelledApart::new(TypeDisplay::new(self.bindings, &self.program.generics))
+                .pair(expected, &actual.ty());
         self.diagnostics
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
             ));
-        self.unwrap(value, binding, actual);
+        *value = actual.value(value.span);
         true
     }
 
@@ -385,66 +398,10 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) -> bool {
-        let by_value = Self::with_parameter_by_value(lost.actual, lost.position);
-        let display = TypeDisplay::new(self.bindings, self.generics);
-        let Type::Function(_, actual_parameters, _) = lost.actual else {
-            unreachable!("a function value has a function type")
-        };
-        let (expected, found) = SpelledApart::new(display).pair(
-            &lost.expected_parameters[lost.position],
-            &actual_parameters[lost.position],
-        );
-        let problem = ChangingFunctionValue {
-            function: self.bindings.get(lost.function).name(),
-            param: self.bindings.get(lost.changed.param).name(),
-            expected,
-            found,
-            by_value: TypePaster::paste(&display, &by_value),
-        };
-        let diagnostic = match lost.site {
-            ValueSite::Argument | ValueSite::Stored => {
-                OwnershipProblems::changing_function_argument(
-                    value.span,
-                    lost.changed.change,
-                    &problem,
-                )
-            }
-            ValueSite::Field(field) => OwnershipProblems::changing_function_field(
-                value.span,
-                lost.changed.change,
-                &problem,
-                &field,
-            ),
-            ValueSite::Local(local) => OwnershipProblems::changing_function_local(
-                value.span,
-                lost.changed.change,
-                &problem,
-                self.bindings.get(local).name(),
-            ),
-        };
-        self.diagnostics.push(diagnostic);
-        self.unwrap(value, lost.function, lost.actual);
+        let display = TypeDisplay::new(self.bindings, &self.program.generics);
+        self.diagnostics
+            .push(lost.diagnostic(value.span, self.bindings, display));
+        *value = lost.function.value(value.span);
         true
-    }
-
-    fn with_parameter_by_value(function: &Type, position: usize) -> Type {
-        let Type::Function(kind, parameters, result) = function else {
-            unreachable!("a function value has a function type")
-        };
-        let mut parameters = parameters.clone();
-        parameters[position] = parameters[position].referent().clone();
-        Type::Function(*kind, parameters, result.clone())
-    }
-
-    fn unwrap(&self, value: &mut TypedExpr, binding: BindingId, actual: &Type) {
-        *value = self.global(binding, actual, value.span);
-    }
-
-    fn global(&self, binding: BindingId, actual: &Type, span: crate::source::Span) -> TypedExpr {
-        TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-            ty: actual.clone(),
-            span,
-        }
     }
 }

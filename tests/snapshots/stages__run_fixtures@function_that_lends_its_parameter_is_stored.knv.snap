@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_lends_its_parameter_is_stored.knv
+---
+truetruetruetruetrue
+2
+1
+2
+3
+4
+gold

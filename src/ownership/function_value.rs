@@ -1,6 +1,7 @@
 use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
-use crate::types::{ClosureKind, Type};
+use crate::source::Span;
+use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct FunctionParts {
     pub(super) binding: BindingId,
@@ -25,6 +26,18 @@ impl FunctionParts {
             self.parameters.clone(),
             Box::new(self.result.clone()),
         )
+    }
+
+    pub(super) fn value(&self, span: Span) -> TypedExpr {
+        TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(self.binding)),
+            ty: self.ty(),
+            span,
+        }
+    }
+
+    pub(super) fn may_lend_a_parameter(&self, program: &TypedProgram) -> bool {
+        self.parameters.iter().any(Type::holds_reference) && program.type_holds_borrow(&self.result)
     }
 }
 

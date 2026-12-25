@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_changes_its_parameter_is_stored.knv
+---
+true2

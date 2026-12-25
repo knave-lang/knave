@@ -40,8 +40,12 @@ impl<'a> ParameterAdjustments<'a> {
         }
     }
 
-    pub(super) fn with_lent_views(&self, parameters: &[Type]) -> Vec<Type> {
-        self.views.lent(parameters)
+    pub(super) fn with_lent_views(&self, function: &Type) -> Option<Type> {
+        let Type::Function(kind, parameters, result) = function else {
+            return None;
+        };
+        let lent = self.views.lent(parameters);
+        Some(Type::Function(*kind, lent, result.clone()))
     }
 
     pub(super) fn of_each(

@@ -7,7 +7,7 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let x = "a".to_string();
-    let w: (&str, i64) = (x.as_str(), 1);
+    let w = (x.as_str(), "t".to_string());
     let owner;
     let r = {
         let (half, _) = (*{
@@ -179,4 +179,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/clone_of_a_borrow_of_a_borrow_clones_the_value.knv"]; const ENCODED: &'static str = r"'&#0?#%/'$#>?#&=###>H$#&5'##J$K$#&@###=L$#&/''#8:#(N$'%&>-#(N$'#&<.#(N$#$'<4#(B'$#,0#)*'$*0)#(('$#78#*/'##(9#*&'$2$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/clone_of_a_borrow_of_a_borrow_clones_the_value.knv"]; const ENCODED: &'static str = r"'&#0?#%/'$#12#&=###1;#&5'##=L$#&@###0M$#&/''#8:#(N$'%&>-#(N$'#&<.#(N$#$'<4#(B'$#,0#)*'$*0)#(('$#78#*/'##(9#*&'$2$%#$$"; }

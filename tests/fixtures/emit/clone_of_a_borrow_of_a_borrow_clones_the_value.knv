@@ -1,6 +1,6 @@
 (defn main ()
   (local x (str "a"))
-  (local w (pair (as-str x) 1))
+  (local w (pair (as-str x) (str "t")))
   (local r
     (let-match ((pair half _) (clone (ref (ref w))))
       half))

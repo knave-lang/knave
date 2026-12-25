@@ -56,6 +56,10 @@ A part whose type is a type parameter lends nothing to a part whose type writes 
 
 A call of a closure that a name holds has no such signature, and neither does a `rust` template written inside a call, such as the one that `vec` expands to. So each of these lends every argument.
 
+The function that `map-some` takes can return a borrow of what it is given, so the whole result of `map-some`, and every part of it, keeps the temporary.
+
+A loop that starts with one of these, and takes the same lock in its body, waits forever. To release the lock first, copy the text before the loop, as `(let (text (str (unwrap (map-some ...)))) ...)` does.
+
 A template whose result is an iterator lends the result only the arguments whose lifetimes its written type names there.
 
 A function whose result is an iterator or a closure lends every argument, because Rust lets such a result capture every lifetime.

@@ -31,3 +31,4 @@ pub const ASSERTING_PROGRAM: &str = "(use prelude/test assert deftest)\n\n\
 (defn positive (number)\n  (assert (> number 0) \"needs a positive number\")\n  number)\n\n\
 (deftest keeps-a-positive-number (assert (= (positive 2) 2)))\n\n\
 (defn main ()\n  (assert (= (positive 2) 2))\n  (println \"passed\"))\n";
+pub const PRELUDE_MODULE_BEFORE_PRELUDE: &str = "(use prelude/text println)\n(use prelude use def fn)\n\n(def main (fn () (println \"hello\")))\n";

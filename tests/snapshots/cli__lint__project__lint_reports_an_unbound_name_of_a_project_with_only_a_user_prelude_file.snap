@@ -1,5 +1,5 @@
 ---
-source: tests/cli/every_command/user_prelude_files.rs
+source: tests/cli/lint/project.rs
 expression: "sandbox.compiler(&[\"lint\"]).transcript()"
 ---
 exit code: Some(2)

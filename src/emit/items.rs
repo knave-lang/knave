@@ -1249,7 +1249,7 @@ impl<'a> ItemEmitter<'a> {
     fn unused_lifetime_avoiding(&self, lifetimes: &[BindingId], reserved: Option<&str>) -> String {
         let mut used: Vec<String> = lifetimes
             .iter()
-            .map(|binding| RustTypes::binding_lifetime(self.program, *binding))
+            .map(|binding| ItemLifetimes::new(self.program).name_of(*binding))
             .collect();
         used.extend(reserved.map(str::to_string));
         FreshLifetimes::unused_name(&used)
@@ -1321,12 +1321,7 @@ impl<'a> ItemEmitter<'a> {
         LifetimeScope::new(
             lifetimes
                 .iter()
-                .map(|binding| {
-                    (
-                        *binding,
-                        RustTypes::binding_lifetime(self.program, *binding),
-                    )
-                })
+                .map(|binding| (*binding, ItemLifetimes::new(self.program).name_of(*binding)))
                 .collect(),
         )
         .with_elided(elided.map(str::to_string))
@@ -1337,7 +1332,7 @@ impl<'a> ItemEmitter<'a> {
         lifetimes.extend(
             written
                 .iter()
-                .map(|binding| RustTypes::binding_lifetime(self.program, *binding)),
+                .map(|binding| ItemLifetimes::new(self.program).name_of(*binding)),
         );
         lifetimes
     }

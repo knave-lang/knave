@@ -8,6 +8,7 @@ use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
+use super::item_lifetimes::ItemLifetimes;
 use super::plan::EmitPlan;
 use super::runtime_supertraits::RuntimeSupertraits;
 use crate::core::{BindingId, ModuleId, Piece};
@@ -741,7 +742,7 @@ impl<'a> RustTypes<'a> {
             Lifetime::Written(binding) => Some(
                 scope
                     .name_of(binding)
-                    .unwrap_or_else(|| Self::binding_lifetime(self.program, binding)),
+                    .unwrap_or_else(|| ItemLifetimes::new(self.program).name_of(binding)),
             ),
         }
     }
@@ -753,10 +754,6 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> Option<String> {
         self.lifetime_name(reference.reference_lifetime()?, position, scope)
-    }
-
-    pub fn binding_lifetime(program: &TypedProgram, binding: BindingId) -> String {
-        NameMangler::lifetime(program.bindings.get(binding).name())
     }
 
     fn inner(position: TypePosition) -> TypePosition {

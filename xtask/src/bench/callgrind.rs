@@ -8,11 +8,12 @@ use knave_agree::ParallelMap;
 
 use super::collection_toggles::CollectionToggles;
 use super::compiler::BuiltCompiler;
+use super::entry_point_check::EntryPointCheck;
 use super::measured_run::MeasuredRun;
 use super::measurement::Measurement;
 use super::output_file::OutputFile;
-use super::profile::{EntryPointCheck, ProfileReader};
-use super::results::{Counters, ProgramResult};
+use super::profile::ProfileReader;
+use super::profiled_run::ProfiledRun;
 use super::run_outcome::RunOutcome;
 use crate::failure::TaskFailure;
 
@@ -49,60 +50,46 @@ impl Callgrind {
         }
     }
 
-    pub fn measure_all(&self, runs: &[MeasuredRun]) -> Result<Vec<ProgramResult>, TaskFailure> {
+    pub fn profile_all(&self, runs: &[MeasuredRun]) -> Result<Vec<ProfiledRun>, TaskFailure> {
         ParallelMap::on_every_core()
-            .outcomes_in_order(runs, |run| self.measure(run))
+            .outcomes_in_order(runs, |run| self.profile(run))
             .into_iter()
             .collect()
     }
 
-    fn measure(&self, run: &MeasuredRun) -> Result<ProgramResult, TaskFailure> {
+    fn profile(&self, run: &MeasuredRun) -> Result<ProfiledRun, TaskFailure> {
         let profile = run.profile_within(&self.profiles);
         Self::remove_stale(&profile)?;
         let output = self.run(run, &profile)?;
-        let measurement = match RunOutcome::of(&output) {
-            RunOutcome::Accepted => Some(self.read_profile(run, &profile, &output.stderr)?),
-            RunOutcome::Rejected => {
-                Self::require_profile(run, &profile, &output.stderr)?;
-                None
-            }
-            RunOutcome::Crashed => {
-                return Err(TaskFailure::run_crashed(run, output.status, &output.stderr));
-            }
-        };
-        Ok(ProgramResult {
-            program: run.result_name(),
+        let outcome = Self::completed_outcome(run, &output)?;
+        let entry_point_check = self.entry_point_check.of_run_that_ended(outcome);
+        let text = fs::read_to_string(&profile)
+            .map_err(|_| TaskFailure::profile_missing(run, &output.stderr))?;
+        let measurement = self.read_profile(run, entry_point_check, &text)?;
+        Ok(ProfiledRun {
+            outcome,
             measurement,
-            counters: Counters::new(),
         })
+    }
+
+    fn completed_outcome(run: &MeasuredRun, output: &Output) -> Result<RunOutcome, TaskFailure> {
+        match RunOutcome::of(output) {
+            RunOutcome::Crashed => {
+                Err(TaskFailure::run_crashed(run, output.status, &output.stderr))
+            }
+            completed => Ok(completed),
+        }
     }
 
     fn read_profile(
         &self,
         run: &MeasuredRun,
-        profile: &Path,
-        stderr: &[u8],
+        entry_point_check: EntryPointCheck,
+        text: &str,
     ) -> Result<Measurement, TaskFailure> {
-        let text =
-            fs::read_to_string(profile).map_err(|_| TaskFailure::profile_missing(run, stderr))?;
-        ProfileReader::new(
-            &self.compiler.crate_names,
-            self.entry_point_check,
-            run.command(),
-        )
-        .read(&text)
-        .map_err(|failure| failure.while_measuring(run))
-    }
-
-    fn require_profile(
-        run: &MeasuredRun,
-        profile: &Path,
-        stderr: &[u8],
-    ) -> Result<(), TaskFailure> {
-        match profile.exists() {
-            true => Ok(()),
-            false => Err(TaskFailure::profile_missing(run, stderr)),
-        }
+        ProfileReader::new(&self.compiler.crate_names, entry_point_check, run.command())
+            .read(text)
+            .map_err(|failure| failure.while_measuring(run))
     }
 
     fn run(&self, run: &MeasuredRun, profile: &Path) -> Result<Output, TaskFailure> {
@@ -146,6 +133,8 @@ impl Callgrind {
 mod tests {
     use std::collections::BTreeSet;
     use std::ffi::OsStr;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::ExitStatus;
 
     use super::*;
     use crate::bench::measured_command::MeasuredCommand;
@@ -177,6 +166,16 @@ mod tests {
             Self::callgrind().command(&run, Path::new(Self::PROFILE))
         }
 
+        fn completed_outcome(raw_wait_status: i32) -> Result<RunOutcome, TaskFailure> {
+            let run = MeasuredRun::new(MeasuredCommand::Emit, PathBuf::from(Self::PROGRAM));
+            let output = Output {
+                status: ExitStatus::from_raw(raw_wait_status),
+                stdout: Vec::new(),
+                stderr: Vec::new(),
+            };
+            Callgrind::completed_outcome(&run, &output)
+        }
+
         fn callgrind() -> Callgrind {
             let compiler = BuiltCompiler {
                 executable: PathBuf::from(Self::EXECUTABLE),
@@ -188,6 +187,16 @@ mod tests {
                 PathBuf::from(Self::PROFILES),
             )
         }
+    }
+
+    #[test]
+    fn only_a_crashed_run_is_a_failure() {
+        const EXITED_WITH_PANIC: i32 = 101 << 8;
+        assert_eq!(
+            CallgrindFixture::completed_outcome(0).ok(),
+            Some(RunOutcome::Accepted)
+        );
+        assert!(CallgrindFixture::completed_outcome(EXITED_WITH_PANIC).is_err());
     }
 
     #[test]

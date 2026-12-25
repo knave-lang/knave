@@ -58,12 +58,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn keep_outlived_borrows(&self, passed: &mut [PassedHoldings]) {
         for (position, passed) in passed.iter_mut().enumerate() {
-            passed.keep(
-                |held| match OutlivedBorrows::of_an_argument(&self.site, position) {
-                    Some(outlived) => outlived.kept_with(held),
-                    None => held,
-                },
-            );
+            passed
+                .keep(|held| OutlivedBorrows::of_an_argument(&self.site, position).kept_with(held));
         }
     }
 

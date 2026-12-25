@@ -22,12 +22,12 @@ impl<'t> OutlivedBorrows<'t> {
         Self { taken }
     }
 
-    pub fn of_an_argument(site: &'t CallSite<'_>, position: usize) -> Option<Self> {
-        let parameter = site.parameter(position)?;
+    pub fn of_an_argument(site: &'t CallSite<'_>, position: usize) -> Self {
         let argument = &site.arguments()[position].value.ty;
-        let adds_references =
-            argument.depth_of_references_and_muts() > parameter.depth_of_references_and_muts();
-        Some(Self::of(if adds_references { argument } else { parameter }))
+        let references = argument.depth_of_references_and_muts();
+        let parameter = (site.parameter(position))
+            .filter(|parameter| parameter.depth_of_references_and_muts() >= references);
+        Self::of(parameter.unwrap_or(argument))
     }
 
     pub fn kept_with(&self, held: Holdings) -> Holdings {

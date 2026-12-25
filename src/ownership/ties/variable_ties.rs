@@ -17,6 +17,9 @@ impl<'t> VariableTies<'t> {
         else {
             return None;
         };
+        if result.is_concrete() {
+            return None;
+        }
         let tied = Self { lending, result }.tied_positions(parameters, passed);
         (!tied.is_empty()).then(|| TemplateTies::holding(parameters, tied))
     }

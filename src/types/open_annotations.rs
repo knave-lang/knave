@@ -104,7 +104,7 @@ mod tests {
     use super::OpenAnnotations;
     use crate::types::bounds::BoundOrigins;
     use crate::types::fields::FieldBoundProblems;
-    use crate::types::macro_call_sites::MacroCallSites;
+    use crate::types::macros::MacroCallSites;
 
     #[test]
     fn a_held_read_counts_as_open() {

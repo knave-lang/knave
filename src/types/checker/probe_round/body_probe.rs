@@ -59,7 +59,7 @@ mod tests {
     use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::component::ComponentCheck;
     use crate::types::graph::{Definition, DefinitionGraph};
-    use crate::types::macro_call_sites::MacroCallSites;
+    use crate::types::macros::MacroCallSites;
     use crate::types::obligation_queue::{Obligation, ObligationSite};
     use crate::types::rust_definition::RustDefinition;
     use crate::types::ty::{Bound, Type};

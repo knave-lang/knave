@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_receives_a_part_behind_a_borrow.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `same`
+  --> check/closure_receives_a_part_behind_a_borrow.knv:13:18
+   |
+11 |   (local same (fn ((s (ref str))) s))
+   |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+12 |   (local both (pair "a" (as-str own)))
+   |          ---- this local is dropped when the function returns
+13 |   (println (same (first-of (ref both)))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `same` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

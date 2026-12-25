@@ -1,0 +1,34 @@
+(defn eat ((s string)) (println s))
+
+(defn returned-from-a-mut ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (as-str own)))
+  (local changing (mut both))
+  (same (second changing)))
+
+(defn changed-from-a-mut ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (as-str own)))
+  (local changing (mut both))
+  (local kept (same (second changing)))
+  (push! own "x")
+  (println kept own))
+
+(defn moved-from-a-mut ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (as-str own)))
+  (local changing (mut both))
+  (local kept (same (second changing)))
+  (eat own)
+  (println kept))
+
+(defn main ()
+  (println (returned-from-a-mut))
+  (changed-from-a-mut)
+  (moved-from-a-mut))

@@ -14,7 +14,7 @@ use crate::types::copy::InferredCopies;
 use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
 use crate::types::inherited_rules::InheritedRules;
-use crate::types::macro_origins::MacroOrigins;
+use crate::types::macros::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;

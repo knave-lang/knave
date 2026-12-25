@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_signature_generics.knv
+---
+2
+2019
+2021
+2
+true
+3

@@ -3,8 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::ownership::changed_locals::ChangedLocals;
 use crate::types::{
-    Borrow, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) type Lenders = FxHashSet<BindingId>;
@@ -48,10 +47,12 @@ impl<'a> ArgumentLenders<'a> {
     }
 
     fn of_argument(&self, argument: &TypedArgument) -> Option<Lenders> {
-        if self.program.type_holds_borrow(&argument.value.ty) {
+        if argument.lends_its_value() {
+            None
+        } else if self.program.type_holds_borrow(&argument.value.ty) {
             self.of_value(&argument.value)
         } else {
-            (argument.borrow == Borrow::None).then(Lenders::default)
+            Some(Lenders::default())
         }
     }
 

@@ -52,6 +52,10 @@ Each parameter whose borrow the body passes to it takes the same lifetime: `(whe
 
 Only a call whose borrowed arguments are parameters, literals, globals, `let` names of those that nothing changes, or an `if`, `match` or block of those names the lifetime. The parameter stays elided when any call of it passes another borrow, such as the result of a call.
 
+A parameter that the call borrows by itself counts as a borrow of a local, whatever its type holds, because the function owns that parameter.
+
+With `held` of type `holder`, `(defn measure-held (measure held) (measure held))` emits `fn measure_held<B>(measure: impl FnOnce(&Holder<'_>) -> B, held: Holder<'_>) -> B`. With `held` of type `(ref holder)`, the call passes on the borrow that `held` already is, and `measure` names the lifetime.
+
 It also stays elided when the body uses it other than by calling it, renaming it with `let` or passing it to a `defn` that names the lifetime.
 
 It also stays elided when a borrowed parameter passed to it cannot take the shared lifetime, which holds in each of these cases:

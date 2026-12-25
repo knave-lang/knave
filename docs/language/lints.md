@@ -166,6 +166,8 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 
 `L0809`: A declaration is left out without a trial if its function's own definition, with every other declaration kept, reports an error without it in the first check and asks that check for nothing more from the rest of the program.
 
+`L0809`: To find those declarations, each linted program with a declaration to try pays for one more check and one more round of checking, whatever the number of its declarations.
+
 `L0809`: A function that is mutually recursive with another function whose declaration the lint tries, that reads a value whose type is still open, or that calls a [function copied for each struct](structs.md#functions-copied-for-each-struct), always gets its trial.
 
 `L0809`: Only `knave lint` runs those checks: `knave check`, `knave build` and `knave run` run none.

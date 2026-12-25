@@ -30,7 +30,7 @@ The binder takes the first name that the enclosing item does not declare.
 
 A function type whose result holds a borrow and whose parameters hold none holds a borrow wherever it appears, so a parameter of that type that the body stores into the result shares the result's lifetime: `(type plant (fn ((fn () car)) factory))` emits `fn plant<'a>(make: fn() -> Car<'a>) -> Factory<'a>`.
 
-A function whose parameters hold no borrow gives each elided borrow of its result `'static`, because its result has no parameter to borrow from: with `(defstruct snippet :text (ref str))`, `(defn literal-snippet () (new snippet (text "hi")))` emits `fn literal_snippet() -> Snippet<'static>`.
+A function whose parameters hold no borrow gives each elided borrow of its result `'static`, because its result has no parameter to borrow from: with `(defstruct snippet :text (ref str))`, `(defn literal-snippet () (->snippet :text "hi"))` emits `fn literal_snippet() -> Snippet<'static>`.
 
 Such a function returns a function type whose result holds a borrow with `'static` in that result too: `(type leaf-maker (fn () (fn () car)))` emits `fn leaf_maker() -> impl Fn() -> Car<'static>`.
 

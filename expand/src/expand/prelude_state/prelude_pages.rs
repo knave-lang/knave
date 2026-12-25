@@ -29,6 +29,12 @@ impl PreludePages {
         Self::of_entry(Self::lookups(names))
     }
 
+    fn of_kernel_forms(names: &[&'static str]) -> Self {
+        let hidden = Self::names_without_a_prelude_value(names).join(" ");
+        let import = format!("(use {} {hidden})\n", ReservedModulePaths::KERNEL);
+        Self::of_entry(import + &Self::lookups(names))
+    }
+
     fn of_module_exports(module: &str, names: &[&str]) -> Self {
         let import = format!("(use {module} {})\n", names.join(" "));
         Self::of_entry(import + &Self::lookups(names))
@@ -50,16 +56,33 @@ impl PreludePages {
     }
 
     fn names_the_prelude_documents_by_type() -> Vec<(&'static str, &'static str)> {
-        let state = UserProgram::loaded_state();
-        let prelude = Self::module(&state, ReservedModulePaths::PRELUDE);
+        let shapes = Self::kernel_type_shapes();
+        let names: Vec<&str> = shapes.iter().map(|(name, _)| *name).collect();
+        let documented = Self::names_without_a_prelude_value(&names);
+        shapes
+            .into_iter()
+            .filter(|(name, _)| documented.contains(name))
+            .chain(KernelConstants::BOOLEANS.map(|(name, _)| (name, name)))
+            .collect()
+    }
+
+    fn kernel_type_shapes() -> Vec<(&'static str, &'static str)> {
         KernelType::all()
             .flat_map(|kernel_type| {
                 kernel_type
                     .names()
                     .map(move |name| (name, kernel_type.shape()))
             })
-            .filter(|(name, _)| prelude.exported(name, Namespace::Value).is_none())
-            .chain(KernelConstants::BOOLEANS.map(|(name, _)| (name, name)))
+            .collect()
+    }
+
+    fn names_without_a_prelude_value(names: &[&'static str]) -> Vec<&'static str> {
+        let state = UserProgram::loaded_state();
+        let prelude = Self::module(&state, ReservedModulePaths::PRELUDE);
+        names
+            .iter()
+            .copied()
+            .filter(|name| prelude.exported(name, Namespace::Value).is_none())
             .collect()
     }
 
@@ -165,7 +188,7 @@ impl PreludePages {
 #[test]
 fn each_kernel_form_page_shows_its_shape_as_header() {
     let names: Vec<&str> = KernelForm::all().map(KernelForm::name).collect();
-    let pages = PreludePages::of_saved_prelude(&names);
+    let pages = PreludePages::of_kernel_forms(&names);
     for (index, form) in KernelForm::all().enumerate() {
         let header = PreludePages::header_of_shape(form.shape());
         assert_eq!(

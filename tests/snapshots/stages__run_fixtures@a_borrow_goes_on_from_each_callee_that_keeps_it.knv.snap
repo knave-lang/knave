@@ -16,6 +16,7 @@ block
 a choice within a block7false
 closure
 a closure7false
+a trait method7false
 a read of an item7false
 a function without a bodysfalse
 7

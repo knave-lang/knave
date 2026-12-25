@@ -26,6 +26,19 @@
 
 (defn apply-it (value change) (change value))
 
+(def apply-through-a-borrow
+  (rust "({1})({0})"
+    (where (a b)
+      (fn (a (ref (fn (a) b))) b))))
+
+(defstruct lock
+  :guard guard)
+
+(type whole-lock
+  (fn ((ref lock)) (ref lock)))
+
+(defn whole-lock (l) l)
+
 (def lock-of
   (rust "{0}.0"
     (where (a b) (fn ((pair a b)) a))))
@@ -62,6 +75,34 @@
             (fn (p) (println "closure") (first p))))
     (println "a closure" (held x) (free? c))))
 
+(defn kept-by-an-if (c yes)
+  (let (x (apply-it (peek (->lock :guard (lock-it c)))
+                    (if yes whole-lock whole-lock)))
+    (println "an if"
+             (held (:guard x))
+             (free? c))))
+
+(defn kept-by-a-match (c n)
+  (let (x (apply-it (peek (->lock :guard (lock-it c)))
+                    (match n (1 whole-lock) (_ whole-lock))))
+    (println "a match"
+             (held (:guard x))
+             (free? c))))
+
+(defn kept-by-a-function (c)
+  (let (x (apply-it (peek (->lock :guard (lock-it c)))
+                    whole-lock))
+    (println "a function"
+             (held (:guard x))
+             (free? c))))
+
+(defn kept-by-a-borrowed-function (c)
+  (let (x (apply-through-a-borrow (peek (->lock :guard (lock-it c)))
+                                  (ref whole-lock)))
+    (println "a borrowed function"
+             (held (:guard x))
+             (free? c))))
+
 (defn kept-by-a-function-with-a-local-name (c)
   (let (call (fn ((g (ref guard)))
                (println (held g))
@@ -76,4 +117,8 @@
   (kept-by-a-called-closure (new-cell))
   (kept-by-a-loop (new-cell))
   (kept-by-a-closure (new-cell))
+  (kept-by-an-if (new-cell) true)
+  (kept-by-a-match (new-cell) 2)
+  (kept-by-a-function (new-cell))
+  (kept-by-a-borrowed-function (new-cell))
   (kept-by-a-function-with-a-local-name (new-cell)))

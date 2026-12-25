@@ -11,5 +11,9 @@ a called closure7false
 a loop7false
 closure
 a closure7false
+an if7false
+a match7false
+a function7false
+a borrowed function7false
 7
 a function with a local namesfalse

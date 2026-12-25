@@ -47,6 +47,15 @@
       (fn ((ref 'a guard) (ref 'b str))
         (ref 'a guard)))))
 
+(defstruct lock
+  :guard guard)
+
+(deftrait lent
+  (lent-lock
+    (fn ((ref self)) (ref lock))))
+
+(impl lent lock (lent-lock (lock) lock))
+
 (defn kept-by-a-function (c)
   (let (x (keep (peek (lock-it c)) "s"))
     (println "a function" (held x) (free? c))))
@@ -110,6 +119,12 @@
            (peek (lock-it c))))
     (println "a closure" (held x) (free? c))))
 
+(defn kept-by-a-trait-method (c)
+  (let (x (lent-lock (peek (->lock :guard (lock-it c)))))
+    (println "a trait method"
+             (held (:guard x))
+             (free? c))))
+
 (defn kept-by-a-read-of-an-item (c)
   (let (x (first (unwrap (get (vec (pair (peek (lock-it c)) "s"))
                               0))))
@@ -139,6 +154,7 @@
   (kept-by-a-called-closure (new-cell))
   (kept-by-a-choice-within-a-block (new-cell) true 2)
   (kept-by-a-closure (new-cell))
+  (kept-by-a-trait-method (new-cell))
   (kept-by-a-read-of-an-item (new-cell))
   (kept-by-a-function-without-a-body (new-cell))
   (kept-by-a-function-with-a-local-name (new-cell)))

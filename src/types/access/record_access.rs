@@ -34,12 +34,12 @@ impl<C: RecordAccess> TypeTextRecords for C {
 impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
     fn record_macro_field_read(&mut self, label: &FieldLabel, span: Span) {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
-            self.records_mut().macro_field_reads.insert(span, name);
+            self.records_mut().macros.record_field_reader(span, name);
         }
     }
 }
 
-impl<C: RecordAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
+impl<C: RecordAccess + FactAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
         Ok(lowered.reported_into(&mut self.reports_mut().diagnostics))
@@ -49,6 +49,14 @@ impl<C: RecordAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
         let (borrows, declarations) = self.templates_beside_declarations();
         let name = TemplateName::inline(template, scheme, declarations);
         borrows.register(name, scheme, declarations.types().rust_types());
+    }
+
+    fn record_inline_template(&mut self, span: Span) {
+        let origins = &self.collected().call_origins;
+        let is_of_the_prelude = origins.is_introduced_by_the_prelude(span);
+        if !is_of_the_prelude {
+            self.records_mut().macros.record_program_template(span);
+        }
     }
 }
 

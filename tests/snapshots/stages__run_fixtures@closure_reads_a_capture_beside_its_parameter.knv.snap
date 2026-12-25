@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_reads_a_capture_beside_its_parameter.knv
+---
+2019
+1999
+2019
+2019
+2021
+2019

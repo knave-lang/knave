@@ -23,8 +23,13 @@ impl HeldLocals {
             .flat_map(MentionedLocals::of)
             .map(|(local, _)| local);
         let locals = parameters.chain(mentioned).collect::<FxHashSet<_>>();
+        let lent = self.lent.filter(|place| locals.contains(place));
         let known = locals.into_iter().map(|local| (local, self.of(local)));
-        Self::default().with(known)
+        Self {
+            lent,
+            ..Self::default()
+        }
+        .with(known)
     }
 
     pub fn lending(place: BindingId) -> Self {

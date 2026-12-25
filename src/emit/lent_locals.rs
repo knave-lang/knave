@@ -5,6 +5,7 @@ use super::closure_search::ClosureSearch;
 use super::followed_call::FollowedCall;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
+use crate::ownership::CarriedType;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
     LentPlaces, PassedCall, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf,
@@ -87,7 +88,8 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
         let closures = ClosureSearch::new(self.rules);
         let known = closures.functions();
         for (position, argument) in call.arguments.iter().enumerate() {
-            if !FollowedCall::new(known, call).ends_a_borrow(position) {
+            let result = FollowedCall::new(known, call).result_of(position, CarriedType::Whole);
+            if !result.is_free() {
                 self.take(Loan::of_argument(argument));
             }
         }
@@ -181,6 +183,16 @@ mod tests {
               (local t (do (local page (make-page name)) (apply-it (ref page) (fn (p) (title-of p))))) t)
             (defn captured-by-a-closure (name)
               (local t (do (local page (make-page name)) (apply-it 1 (fn (n) (println n (:title page)) \"none\")))) t)
+            (defn returned-from-a-capture (name)
+              (local t (do (local page (make-page name)) (second (pair (ref page) (apply-it 1 (fn (n) (println n) (title-of (ref page)))))))) t)
+            (type stash! (where ('a) (fn ((mut (vec (ref 'a page))) (ref 'a page)) unit)))
+            (defn stash! (kept p) (push! kept p))
+            (defn stored (name)
+              (local t (do (local page (make-page name)) (local kept (vec)) (stash! (mut kept) page) (second (pair (ref page) (pop! kept))))) t)
+            (defn returned-by-a-called-closure (name)
+              (local t (do (local page (make-page name)) ((fn ((p (ref page))) (title-of p)) page))) t)
+            (defn beside-a-called-closure (name (spare page))
+              (local t (do (local page (make-page name)) (second (pair (ref page) ((fn ((p (ref page))) (title-of p)) spare))))) t)
             (defn part (name)
               (local t (do (local page (make-page name)) (second (pair (ref page) \"none\")))) t)
             (type tried (fn ((ref str)) (result int io-error)))
@@ -277,14 +289,31 @@ mod tests {
     #[test]
     fn a_local_that_only_a_closure_or_another_part_borrows_is_not_lent() {
         let fixture = LentFixture::new();
-        for function in ["read-by-a-closure", "captured-by-a-closure", "part"] {
+        for function in [
+            "read-by-a-closure",
+            "captured-by-a-closure",
+            "part",
+            "beside-a-called-closure",
+        ] {
             assert!(fixture.lent(function).is_empty(), "{function}");
         }
     }
 
     #[test]
-    fn a_closure_that_returns_its_borrow_lends_the_local() {
-        assert_eq!(LentFixture::new().lent("returned-by-a-closure"), ["page"]);
+    fn a_borrow_that_the_value_takes_from_another_place_lends_the_local() {
+        assert_eq!(LentFixture::new().lent("stored"), ["page"]);
+    }
+
+    #[test]
+    fn a_closure_that_returns_a_borrow_lends_the_local() {
+        let fixture = LentFixture::new();
+        for function in [
+            "returned-by-a-closure",
+            "returned-from-a-capture",
+            "returned-by-a-called-closure",
+        ] {
+            assert_eq!(fixture.lent(function), ["page"], "{function}");
+        }
     }
 
     #[test]

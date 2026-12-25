@@ -19,11 +19,6 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
         Self { flows, call }
     }
 
-    pub fn ends_a_borrow(self, position: usize) -> bool {
-        self.result_of(position, CarriedType::Whole).is_free()
-            && (self.stores_of(position, CarriedType::Whole)).are_empty()
-    }
-
     pub fn result_of(self, position: usize, carried: CarriedType) -> CarriedType {
         let Some(choices) = self.flows.choices(self.call.callee) else {
             return CarriedType::Whole;
@@ -159,6 +154,8 @@ mod tests {
                        (where (a) (fn (a) (cell a)))))
                      (def count-up! (rust \"count({{0}}, {{1}})\"
                        (where ('a) (fn ((mut int) (ref 'a file)) (ref 'a file)))))
+                     (type pass-on (where ('a) (fn ((fn-mut ((ref 'a file)) unit) (ref 'a file)) unit)))
+                     (defn pass-on (g h) (g h))
                      (defn put! (kept item) (push! kept item) item)
                      (defn compare (kept item) (println (len kept)) item)
                      (type build (fn ((ref file) (ref (cell (ref file)))) int))
@@ -257,6 +254,20 @@ mod tests {
         let reads = "(fn ((kept (mut (vec (ref file)))) (h (ref file))) (len kept))";
         let call = format!("((if (> n 0) {reads} {reads}) (mut v) f)");
         assert!(StoreFixture::targets(&call).is_empty());
+    }
+
+    #[test]
+    fn a_chosen_closure_stores_its_argument_through_a_captured_reference() {
+        let writes = "(fn ((h (ref file))) (fill kept-cell h) 1)";
+        let call = format!("((if (> n 0) {writes} {writes}) f)");
+        assert_eq!(StoreFixture::targets(&call), ["elsewhere"]);
+    }
+
+    #[test]
+    fn a_chosen_closure_stores_its_argument_through_a_function_that_it_takes() {
+        let writes = "(fn ((g (fn-mut ((ref file)) unit)) (h (ref file))) (pass-on g h) 1)";
+        let call = format!("((if (> n 0) {writes} {writes}) (fn (h) (push! v h)) f)");
+        assert!(StoreFixture::targets(&call).contains(&"v".to_string()));
     }
 
     #[test]

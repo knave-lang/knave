@@ -39,10 +39,6 @@ impl StoreTargets {
             .for_each(|target| kept.add(target));
         kept
     }
-
-    pub fn are_empty(&self) -> bool {
-        self.locals.is_empty() && self.references.is_empty() && !self.reach_elsewhere
-    }
 }
 
 impl<'e> Extend<StoreTarget<'e>> for StoreTargets {

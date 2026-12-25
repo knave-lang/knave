@@ -411,13 +411,9 @@ impl OwnershipChecker {
         let kept = KeptTemporaries::new(tables, &local_borrows).check();
         let deferred = DeferredTemporaries::new(program).check();
         (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
-        OwnershipFindings {
-            inferred_copies,
-            refusals: diagnostics,
-            postponed: postponed.into_iter().collect(),
-            part_moves,
-            warnings: ChangingFunctionNames::check(program),
-        }
+        OwnershipFindings::new(diagnostics, inferred_copies, part_moves)
+            .with_postponed(postponed.into_iter().collect())
+            .with_warnings(ChangingFunctionNames::check(program))
     }
 
     fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {

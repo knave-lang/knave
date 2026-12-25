@@ -5,14 +5,36 @@ use crate::diagnostic::Diagnostics;
 use crate::types::{InferredCopies, TypedProgram};
 
 pub(super) struct OwnershipFindings {
-    pub(super) inferred_copies: InferredCopies,
-    pub(super) refusals: Diagnostics,
-    pub(super) postponed: Diagnostics,
-    pub(super) part_moves: PartMoveReports,
-    pub(super) warnings: Diagnostics,
+    inferred_copies: InferredCopies,
+    refusals: Diagnostics,
+    postponed: Diagnostics,
+    part_moves: PartMoveReports,
+    warnings: Diagnostics,
 }
 
 impl OwnershipFindings {
+    pub(super) fn new(
+        refusals: Diagnostics,
+        inferred_copies: InferredCopies,
+        part_moves: PartMoveReports,
+    ) -> Self {
+        Self {
+            inferred_copies,
+            refusals,
+            postponed: Diagnostics::default(),
+            part_moves,
+            warnings: Diagnostics::default(),
+        }
+    }
+
+    pub(super) fn with_postponed(self, postponed: Diagnostics) -> Self {
+        Self { postponed, ..self }
+    }
+
+    pub(super) fn with_warnings(self, warnings: Diagnostics) -> Self {
+        Self { warnings, ..self }
+    }
+
     pub(super) fn enforced(
         mut self,
         program: &mut TypedProgram,

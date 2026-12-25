@@ -1,6 +1,6 @@
 use crate::core::{BindingId, BindingKind, ParsedTemplate, VariantInfo};
 use crate::ownership::block_calls::TraitMethodCallee;
-use crate::types::{ClauseChoice, TypedExpr, TypedProgram};
+use crate::types::{ClauseChoice, SyntheticTemplate, TypedExpr, TypedProgram};
 
 pub struct EmittedTemplates<'p> {
     program: &'p TypedProgram,
@@ -23,7 +23,9 @@ impl<'p> EmittedTemplates<'p> {
         if TraitMethodCallee::method(self.program, callee).is_some() {
             return None;
         }
-        (self.clauses).read_selected_template(callee, None, |template| Some(read(template)))
+        (self.clauses).read_selected_template(callee, None, |template| {
+            (!SyntheticTemplate::MAP_UPDATE.is_written_as(template.text())).then(|| read(template))
+        })
     }
 
     pub fn of_variant(&self, variant: BindingId) -> Option<&'p ParsedTemplate> {

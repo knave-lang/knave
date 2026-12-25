@@ -1,0 +1,77 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_that_update_a_map.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_update_a_map.knv:5:20
+   |
+ 5 |        (println (len ((if flag
+   |  _____________________^
+ 6 | |/                      (fn ()
+ 7 | ||                        (update (hash-map 1 2)
+ 8 | ||                                year
+ 9 | ||                                (fn (old) 3)
+10 | ||                                1))
+   | ||__________________________________- this closure captures `year`
+11 | |                       (fn () (hash-map 1 2))))))
+   | |_______________________----------------------^ one value cannot have the types of both functions
+   |                         |
+   |                         this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_that_update_a_map.knv:12:20
+   |
+12 |       (println (len ((match month
+   |  ____________________^
+13 | |                      (3 (fn () (update (hash-map 1 2) 1 (fn (old) 3) year)))
+   | |                         --------------------------------------------------- this closure captures `year`
+14 | |                      (_ (fn () (hash-map month 2)))))))
+   | |_________________________--------------------------_^ one value cannot have the types of both functions
+   |                           |
+   |                           this closure captures `month`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_update_a_map.knv:15:20
+   |
+15 |         (println (len ((if flag
+   |  ______________________^
+16 | | /                      (fn ()
+17 | | |                        (update (hash-map 1 2)
+18 | | |                                1
+19 | | |                                (fn (old) (+ old year))
+20 | | |                                1))
+   | | |__________________________________- this closure captures `year`
+21 | | /                      (fn ()
+22 | | |                        (update (hash-map 1 2) 1 (fn (old) 3) 1))))))
+   | |_|________________________________________________________________-^ one value cannot have the types of both functions
+   |   |________________________________________________________________|
+   |                                                                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_update_a_map.knv:24:22
+   |
+24 |                       ((if flag
+   |  ______________________^
+25 | |                        (fn () (update scores 1 (fn (old) 3) 1))
+   | |                        ---------------------------------------- this closure captures `scores`
+26 | |                        (fn () (hash-map 1 2)))))))))
+   | |________________________----------------------^ one value cannot have the types of both functions
+   |                          |
+   |                          this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

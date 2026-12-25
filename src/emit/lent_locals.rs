@@ -8,6 +8,7 @@ use crate::types::{
     TypedStructExpr,
 };
 
+#[derive(Default)]
 pub struct LentLocals {
     lent: FxHashSet<BindingId>,
 }

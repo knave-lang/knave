@@ -1,0 +1,201 @@
+use super::borrow_reach::{BorrowReach, ReachedPlaces};
+use super::borrow_step::BorrowStep;
+use super::inner_binding::InnerBinding;
+use super::kept_stores::KeptStores;
+use super::owner_rules::OwnerRules;
+use super::stored_borrow::StoredBorrow;
+use crate::ownership::CarriedType;
+use crate::types::TypedExpr;
+
+pub struct FollowedBorrow<'r, 'p> {
+    rules: &'r OwnerRules<'p>,
+    carried: Option<CarriedType>,
+    stores: KeptStores,
+    needs_owner: bool,
+}
+
+impl<'r, 'p> FollowedBorrow<'r, 'p> {
+    pub fn along(rules: &'r OwnerRules<'p>, path: &[&TypedExpr]) -> Self {
+        let mut borrow = Self {
+            rules,
+            carried: Some(CarriedType::Free),
+            stores: KeptStores::default(),
+            needs_owner: false,
+        };
+        for start in (0..path.len() - 1).rev() {
+            borrow.leave(path, start);
+            if borrow.has_ended() {
+                break;
+            }
+        }
+        borrow
+    }
+
+    fn leave(&mut self, path: &[&TypedExpr], start: usize) {
+        let step = &path[start..];
+        if let Some(carried) = &self.carried {
+            let stored = StoredBorrow::new(self.rules).kept_along(path, start, carried);
+            self.stores.absorb(stored);
+        }
+        match InnerBinding::of(self.rules, step[0], step[1]) {
+            Some(binding) => {
+                self.leave_the_body(binding.body(), |carried| binding.places_of(carried));
+            }
+            None => self.leave_the_form(step),
+        }
+    }
+
+    fn leave_the_form(&mut self, step: &[&TypedExpr]) {
+        let Some(carried) = self.carried.take() else {
+            return;
+        };
+        match BorrowStep::along(self.rules, step, carried) {
+            BorrowStep::InPlace(places) => self.reach(places),
+            BorrowStep::Escapes(places) => {
+                self.needs_owner = true;
+                self.reach(places);
+            }
+        }
+    }
+
+    pub fn leave_the_body(
+        &mut self,
+        body: &BorrowReach<'_, 'p>,
+        places_of: impl FnOnce(CarriedType) -> ReachedPlaces,
+    ) {
+        let places = self.carried.take().map(places_of).unwrap_or_default();
+        self.stores.drop_locals(|local| body.is_private(local));
+        self.reach(places);
+        self.needs_owner = self.carried.is_some() || !self.stores.are_empty();
+    }
+
+    fn reach(&mut self, places: ReachedPlaces) {
+        self.carried = Some(places.value).filter(|value| !value.is_free());
+        self.stores.absorb(places.stores);
+    }
+
+    pub fn has_ended(&self) -> bool {
+        self.is_in_place() && self.carried.is_none()
+    }
+
+    pub fn is_in_place(&self) -> bool {
+        !self.needs_owner && self.stores.are_empty()
+    }
+
+    pub fn into_carried(self) -> CarriedType {
+        self.carried.unwrap_or(CarriedType::Free)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FollowedBorrow;
+    use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::test_program::TestProgram;
+
+    struct FollowFixture;
+
+    #[derive(Debug, PartialEq, Eq)]
+    enum Place {
+        Ended,
+        InPlace,
+        NeedsOwner,
+    }
+
+    impl FollowFixture {
+        const TEMPORARY: &str = "(make-file)";
+        const DECLARATIONS: &str = "
+            (deftype file (rust \"std::fs::File\"))
+            (def make-file (rust \"std::fs::File::open(\\\"a\\\").unwrap()\" (fn () file)))
+            (type peek (fn ((ref file)) (ref file)))
+            (defn peek (f) f)
+            (type size (fn ((ref file)) int))
+            (defn size (f) 1)
+            (deftrait shown
+              (name-of (fn ((ref self) (ref file)) (ref str))))
+            (defstruct page :name string)
+            (impl shown page (name-of (p f) (println (size f)) (as-str (:name p))))
+            (def bound (rust \"{{ let kept = {0}; kept }}\" (where (t) (fn ((ref t)) (ref t)))))";
+
+        fn follow(value: &str) -> Place {
+            let program = TestProgram::with_inferred_modes(
+                format!(
+                    "{}
+                     (defn build (flag n page other)
+                       (local kept (vec))
+                       (local x {value})
+                       (push! kept (peek (ref other)))
+                       (println (size other) (len kept) (name-of (ref page) (ref other)))
+                       1)
+                     (defn main ()
+                       (println (build true 1 (->page :name (str \"p\")) (make-file))))",
+                    Self::DECLARATIONS
+                )
+                .leak(),
+            );
+            let bound = program.last_let_value("build");
+            let plan = program.plan();
+            let rules = OwnerRules::new(program.program(), &plan, program.definition("build"));
+            let borrow = FollowedBorrow::along(&rules, &program.path_to(bound, Self::TEMPORARY));
+            if borrow.has_ended() {
+                Place::Ended
+            } else if borrow.is_in_place() {
+                Place::InPlace
+            } else {
+                Place::NeedsOwner
+            }
+        }
+
+        fn assert_each(values: &[&str], expected: Place) {
+            for value in values {
+                assert_eq!(Self::follow(value), expected, "{value}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_borrow_that_stays_within_a_block_ends_there() {
+        FollowFixture::assert_each(
+            &[
+                "(do (local g (peek (make-file))) (size g))",
+                "(do (local g (if flag (peek (make-file)) (peek (ref other)))) (size g))",
+                "(do (local g (match n (1 (peek (make-file))) (_ (peek (ref other))))) (size g))",
+                "(do (local g (loop (h (peek (make-file)) i 0) (if (< i 2) (recur h (+ i 1)) h))) (size g))",
+                "(do (local g (do (local h (peek (make-file))) h)) (size g))",
+                "(do (local g (bound (peek (make-file)))) (size g))",
+                "(do (local v (vec)) (local g (peek (make-file))) (push! v g) (len v))",
+                "((fn (h) (size h)) (peek (make-file)))",
+                "(let-match ((pair h _) (pair (peek (make-file)) 1)) (size h))",
+            ],
+            Place::Ended,
+        );
+    }
+
+    #[test]
+    fn a_borrow_that_a_call_passes_on_is_in_place() {
+        FollowFixture::assert_each(
+            &["(peek (make-file))", "(pair (peek (make-file)) 1)"],
+            Place::InPlace,
+        );
+    }
+
+    #[test]
+    fn a_borrow_that_leaves_an_inner_form_needs_an_owner() {
+        FollowFixture::assert_each(
+            &[
+                "(if flag (peek (make-file)) (peek (ref other)))",
+                "(do (local g (peek (make-file))) g)",
+                "(do (local g (if flag (peek (make-file)) (peek (ref other)))) (some g))",
+                "(do (local g (peek (make-file))) (push! kept g) 1)",
+                "(let-match ((pair h _) (pair (peek (make-file)) 1)) h)",
+                "(bound (peek (make-file)))",
+            ],
+            Place::NeedsOwner,
+        );
+    }
+
+    #[test]
+    fn a_trait_method_passes_on_only_what_its_signature_lends() {
+        FollowFixture::assert_each(&["(name-of (ref page) (peek (make-file)))"], Place::Ended);
+    }
+}

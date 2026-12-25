@@ -1,50 +1,92 @@
 use super::borrow_flows::BorrowFlows;
 use super::carried_locals::CarriedLocals;
+use super::kept_stores::KeptStores;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::ownership::CarriedType;
-use crate::types::TypedBlock;
+use crate::types::{TypedBinder, TypedBlock, TypedExpr, TypedLambda};
 
 pub struct BorrowReach<'b, 'p> {
     rules: &'b OwnerRules<'p>,
+    form: &'b TypedExpr,
     block: &'b TypedBlock,
     flows: BorrowFlows<'b>,
 }
 
 pub struct ReachedPlaces {
     pub value: CarriedType,
-    pub is_stored_outside: bool,
+    pub stores: KeptStores,
+}
+
+impl Default for ReachedPlaces {
+    fn default() -> Self {
+        Self::of_value(CarriedType::Free)
+    }
 }
 
 impl ReachedPlaces {
-    pub fn stays_inside(&self) -> bool {
-        self.value.is_free() && !self.is_stored_outside
+    pub fn of_value(value: CarriedType) -> Self {
+        Self {
+            value,
+            stores: KeptStores::default(),
+        }
+    }
+
+    pub fn merged(mut self, other: Self) -> Self {
+        self.stores.absorb(other.stores);
+        Self {
+            value: self.value.merged(other.value),
+            stores: self.stores,
+        }
+    }
+
+    pub fn stay_inside(&self) -> bool {
+        self.value.is_free() && self.stores.are_empty()
     }
 }
 
 impl<'b, 'p> BorrowReach<'b, 'p> {
-    pub fn of(rules: &'b OwnerRules<'p>, block: &'b TypedBlock) -> Self {
+    pub fn of(rules: &'b OwnerRules<'p>, form: &'b TypedExpr, block: &'b TypedBlock) -> Self {
         Self {
             rules,
+            form,
             block,
             flows: BorrowFlows::within(block),
         }
     }
 
-    pub fn follow(&self, starts: Vec<(BindingId, CarriedType)>) -> ReachedPlaces {
-        let locals = CarriedLocals::from(self.rules, &self.flows, starts);
+    pub fn of_called(
+        rules: &'b OwnerRules<'p>,
+        form: &'b TypedExpr,
+        lambda: &'b TypedLambda,
+    ) -> Self {
+        Self {
+            rules,
+            form,
+            block: &lambda.body,
+            flows: BorrowFlows::within_called(lambda),
+        }
+    }
+
+    pub fn follow(&self, names: Vec<(&TypedBinder, CarriedType)>) -> ReachedPlaces {
+        let starts = names.into_iter().map(|(name, part)| (name.binding, part));
+        self.places_from(starts.collect())
+    }
+
+    fn places_from(&self, starts: Vec<(BindingId, CarriedType)>) -> ReachedPlaces {
+        let locals = CarriedLocals::from((self.rules, self.form), &self.flows, starts);
         let tail = self.block.tail();
         ReachedPlaces {
             value: tail.map_or(CarriedType::Free, |tail| locals.of(tail)),
-            is_stored_outside: locals.is_stored_outside(),
+            stores: locals.into_stores(),
         }
     }
 
     pub fn is_private(&self, local: BindingId) -> bool {
         self.flows.locals.contains(&local)
             && self
-                .follow(vec![(local, CarriedType::Whole)])
-                .stays_inside()
+                .places_from(vec![(local, CarriedType::Whole)])
+                .stay_inside()
     }
 }
 
@@ -108,7 +150,7 @@ mod tests {
             };
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, value);
-            !BorrowReach::of(&rules, block).is_private(binder.binding)
+            !BorrowReach::of(&rules, value, block).is_private(binder.binding)
         }
 
         fn assert_each(blocks: &[&str], expected: bool) {

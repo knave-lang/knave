@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use super::borrow_reach::BorrowReach;
-use super::bound_names::BoundNames;
+use super::bound_names::{BlockLocal, BoundNames};
 use super::emitted_value::EmittedValue;
 use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
@@ -10,7 +10,8 @@ use super::lifted_value::LiftedValue;
 use super::owner_rules::OwnerRules;
 use super::temporary_search::TemporarySearch;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
+use crate::ownership::CarriedType;
+use crate::types::{TypedBinder, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
 
 pub struct LentTemporaries<'r, 'p, 'n> {
     rules: &'r OwnerRules<'p>,
@@ -32,7 +33,7 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         if matches!(value.expression().kind, TypedExprKind::Leaf(_)) {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
-        let (mut temporaries, kept_value) = self.kept_block(value);
+        let (mut temporaries, kept_value) = self.kept_block(value, names);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
         let search = TemporarySearch::new(self.rules, names);
         let lifts = if value.outlives_its_statement() {
@@ -55,10 +56,11 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
     fn kept_block<T: EmittedValue>(
         &mut self,
         value: &T,
+        names: BoundNames<'r, 'p>,
     ) -> (Vec<LiftedTemporary>, Option<TypedExpr>) {
         let kept = value
             .outlives_its_statement()
-            .then(|| self.keep_block_owners(value.expression()))
+            .then(|| self.keep_block_owners(value.expression(), names))
             .flatten();
         let value = value.expression();
         match kept {
@@ -70,7 +72,11 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         }
     }
 
-    fn keep_block_owners(&mut self, value: &TypedExpr) -> Option<KeptBlock> {
+    fn keep_block_owners(
+        &mut self,
+        value: &TypedExpr,
+        names: BoundNames<'r, 'p>,
+    ) -> Option<KeptBlock> {
         let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind else {
             return None;
         };
@@ -80,12 +86,28 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         if is_emitted_alone || !self.rules.program().type_holds_borrow(&value.ty) {
             return None;
         }
-        let lent = LentLocals::of(self.rules, block);
-        let reach = BorrowReach::of(self.rules, block);
+        let lent = if names.keep_inside(CarriedType::Whole) {
+            LentLocals::default()
+        } else {
+            LentLocals::of(self.rules, block)
+        };
+        let reach = BorrowReach::of(self.rules, value, block);
         let lifted: Vec<_> = block
             .items
             .iter()
-            .map(|item| self.lift_local(item, &reach))
+            .map(|item| {
+                self.lift_local(item, |binder| {
+                    if lent.lends(binder.binding) {
+                        BoundNames::AlwaysUsed
+                    } else {
+                        BoundNames::InBlock(BlockLocal {
+                            binder,
+                            reach: &reach,
+                            block_names: &names,
+                        })
+                    }
+                })
+            })
             .collect();
         if lent.is_empty() && lifted.iter().flatten().all(LiftedValue::lifts_nothing) {
             return None;
@@ -97,15 +119,18 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         Some(kept)
     }
 
-    fn lift_local<'b>(
+    fn lift_local<'b, 'l>(
         &mut self,
         item: &'b TypedBodyItem,
-        reach: &BorrowReach<'_, 'p>,
-    ) -> Option<LiftedValue<'b, TypedExpr>> {
+        names_of: impl FnOnce(&'b TypedBinder) -> BoundNames<'l, 'p>,
+    ) -> Option<LiftedValue<'b, TypedExpr>>
+    where
+        'r: 'l,
+    {
         let TypedBodyItem::Let(binder, value) = item else {
             return None;
         };
-        let names = BoundNames::InBlock(binder, reach);
+        let names = names_of(binder);
         Some(LentTemporaries::new(self.rules, &mut *self.owner_names).lift(value, names))
     }
 }

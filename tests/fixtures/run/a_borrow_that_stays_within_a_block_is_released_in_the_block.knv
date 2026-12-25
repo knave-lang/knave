@@ -1,0 +1,234 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def bound-first
+  (rust "{{ let kept = {0}; kept }}"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (l) (as-str (:name l)))
+
+(defn main ()
+  (let (c (new-cell)
+        other (new-cell)
+        yes true
+        n 2)
+    (loop (a (do
+               (local g
+                 (if yes
+                   (peek (lock-it c))
+                   (peek (lock-it other))))
+               (println (held g))
+               "s"))
+      (println "if" a (free? c)))
+    (let-match ((pair a k) (pair (do
+                                   (local g
+                                     (if yes
+                                       (peek (lock-it c))
+                                       (peek (lock-it other))))
+                                   (println (held g))
+                                   "s")
+                                 1))
+      (println "if" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "if" a (free? c)))
+     (do
+       (local g
+         (if yes
+           (peek (lock-it c))
+           (peek (lock-it other))))
+       (println (held g))
+       "s"))
+    (loop (a (do
+               (local g
+                 (match n
+                   (2 (peek (lock-it c)))
+                   (_ (peek (lock-it other)))))
+               (println (held g))
+               "s"))
+      (println "match" a (free? c)))
+    (loop (a (do
+               (local g
+                 (loop (h (peek (lock-it c))
+                        i 0)
+                   (if (< i 2) (recur h (+ i 1)) h)))
+               (println (held g))
+               "s"))
+      (println "loop" a (free? c)))
+    (loop (a (do
+               (local g
+                 (do (local h (peek (lock-it c))) h))
+               (println (held g))
+               "s"))
+      (println "nested block" a (free? c)))
+    (let-match ((pair a k) (pair (do
+                                   (local g
+                                     (do (local h (peek (lock-it c))) h))
+                                   (println (held g))
+                                   "s")
+                                 1))
+      (println "nested block" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "nested block" a (free? c)))
+     (do
+       (local g
+         (do (local h (peek (lock-it c))) h))
+       (println (held g))
+       "s"))
+    (loop (a (do
+               (local g
+                 ((fn (h) h) (peek (lock-it c))))
+               (println (held g))
+               "s"))
+      (println "called closure" a (free? c)))
+    (loop (a (do
+               (local g
+                 (let-match ((pair h _) (pair (peek (lock-it c)) 1))
+                   h))
+               (println (held g))
+               "s"))
+      (println "pattern" a (free? c)))
+    (loop (a (do
+               (local g
+                 (bound-first (peek (lock-it c))))
+               (println (held g))
+               "s"))
+      (println "binding template" a (free? c)))
+    (loop (a (do
+               (local g
+                 (if yes
+                   (let (k (peek (lock-it c))) k)
+                   (peek (lock-it other))))
+               (println (held g))
+               "s"))
+      (println "let in a branch" a (free? c)))
+    (loop (a (do
+               (local g
+                 (do
+                   (local k
+                     (if yes
+                       (peek (lock-it c))
+                       (peek (lock-it other))))
+                   (local j k)
+                   j))
+               (println (held g))
+               "s"))
+      (println "branch in a block" a (free? c)))
+    (loop (a (let (g (if yes
+                       (peek (lock-it c))
+                       (peek (lock-it other))))
+               (println (held g))
+               "s"))
+      (println "let" a (free? c)))
+    (loop (a (match n
+               (2
+                (local g
+                  (if yes
+                    (peek (lock-it c))
+                    (peek (lock-it other))))
+                (println (held g))
+                "s")
+               (_ "t")))
+      (println "arm" a (free? c)))
+    (loop (a (do
+               (local p
+                 (if yes
+                   (pair (peek (lock-it c)) "n")
+                   (pair (peek (lock-it other)) "m")))
+               (second p)))
+      (println "pair" a (free? c)))
+    (loop (a (do
+               (local g
+                 (let-match ((pair h k) (pair (peek (lock-it c)) "s"))
+                   (println (held h))
+                   k))
+               g))
+      (println "inner names" a (free? c)))
+    (loop (a (do
+               (local v (vec))
+               (local k
+                 (do
+                   (local h (peek (lock-it c)))
+                   (push! v h)
+                   "s"))
+               (println (len v))
+               k))
+      (println "store within" a (free? c)))
+    (loop (a (do
+               (local v (vec))
+               (local k
+                 (do
+                   (local h (peek (lock-it c)))
+                   (push! v h)
+                   (println (len v))
+                   "s"))
+               k))
+      (println "store used within" a (free? c)))
+    (loop (a (do
+               (local g
+                 (do
+                   (local lock (lock-it c))
+                   (peek (ref lock))))
+               (println (held g))
+               "s"))
+      (println "local lock" a (free? c)))
+    (let (a (do
+              (local p
+                (pair (peek (lock-it c)) (str "x")))
+              (as-str (second p))))
+      (println "lent part" a))
+    (let (a (do
+              (local g
+                (if yes
+                  (peek (lock-it c))
+                  (peek (lock-it other))))
+              g))
+      (println "returned" (held a) (free? c)))
+    (let (v (vec))
+      (let (a (do
+                (local h
+                  (if yes
+                    (peek (lock-it c))
+                    (peek (lock-it other))))
+                (push! v h)
+                "s"))
+        (println "store outside" a (len v) (free? c))))
+    (loop (a (do
+               (local g
+                 (do
+                   (local h
+                     (peek (->loud :name (str "l"))))
+                   h))
+               (println (name-of g))
+               "s"))
+      (println "body" a))
+    (println "end")))

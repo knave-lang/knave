@@ -1,10 +1,9 @@
-use super::borrow_step::BorrowStep;
 use super::bound_names::BoundNames;
 use super::called_templates::CalledTemplates;
 use super::extended_owner::ExtendedOwner;
+use super::followed_borrow::FollowedBorrow;
 use super::owner_rules::OwnerRules;
-use super::stored_borrow::StoredBorrow;
-use crate::ownership::{CarriedType, PromotedConstants};
+use crate::ownership::PromotedConstants;
 use crate::types::{BorrowedIndex, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
@@ -87,19 +86,8 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn borrow_ends_along(self, path: &[&TypedExpr]) -> bool {
-        let stored = StoredBorrow::new(self.rules, self.names);
-        let mut carried = CarriedType::Free;
-        for start in (0..path.len() - 1).rev() {
-            if stored.outlasts_its_statement(path, start, &carried) {
-                return false;
-            }
-            match BorrowStep::along(self.rules, &path[start..], carried) {
-                BorrowStep::Carries(into_parent) => carried = into_parent,
-                BorrowStep::Ends => return true,
-                BorrowStep::Escapes => return false,
-            }
-        }
-        self.names.end_their_borrows(self.rules, carried)
+        let borrow = FollowedBorrow::along(self.rules, path);
+        self.names.end(self.rules, borrow)
     }
 }
 

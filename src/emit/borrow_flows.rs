@@ -24,6 +24,14 @@ impl<'e> BorrowFlows<'e> {
         search.block(block);
         search.found
     }
+
+    pub fn within_called(lambda: &'e TypedLambda) -> Self {
+        let mut search = FlowSearch::default();
+        let parameters = lambda.params.iter().map(|parameter| parameter.binding);
+        search.found.locals.extend(parameters);
+        search.body(lambda);
+        search.found
+    }
 }
 
 #[derive(Default)]

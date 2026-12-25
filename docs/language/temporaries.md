@@ -98,6 +98,8 @@ A temporary that Rust promotes to a constant, such as `(->point :x 1 :y 2)`, liv
 
 So does an item that a written `ref` reads by index, because the emitted `&cells[0]` already borrows from the vector: `(again (do (ref (at (:cells r) 0))) 1)` emits `again({ &r.cells[0] }, 1)`. A vector that is itself a temporary still gets an `owner`.
 
+A borrow that stays within a block keeps its `owner` in that block, also when an `if`, a `match`, a loop or another block gives it to the block's name. So the temporary ends with the block, before the rest of the statement runs.
+
 When an `if`, a `match`, a block or a closure called where it is written gives out a borrow of a temporary inside it, the `owner` is declared before the whole statement, so `(println (loop (p (as-str (str "zz"))) p))` declares `owner` before the `println!`.
 
 A borrow that Rust extends to the binding, such as `(let (text (ref (str name "-d"))) ...)`, a `ref` in a struct field or a case payload, or `(let (title (:title (make-page))) ...)`, stays in place.

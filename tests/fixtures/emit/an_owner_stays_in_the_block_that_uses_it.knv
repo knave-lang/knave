@@ -1,0 +1,43 @@
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn sizes (flag n name)
+  (let (size (do
+               (local letter
+                 (if flag
+                   (first-letter (as-str (str name "-if")))
+                   "z"))
+               (len letter)))
+    (println size))
+  (let (size (do
+               (local letter
+                 (match n
+                   (1 (first-letter (as-str (str name "-match"))))
+                   (_ "z")))
+               (len letter)))
+    (println size))
+  (let (size (do
+               (local letter
+                 (do
+                   (local whole (as-str (str name "-block")))
+                   (first-letter whole)))
+               (len letter)))
+    (println size))
+  (let (size (do
+               (local letter
+                 (loop (part (as-str (str name "-loop"))
+                        i 0)
+                   (if (< i 2) (recur part (+ i 1)) part)))
+               (len letter)))
+    (println size))
+  (let (letter (do
+                 (local letter
+                   (if flag
+                     (first-letter (as-str (str name "-out")))
+                     "z"))
+                 letter))
+    (println letter)))
+
+(defn main () (sizes true 1 "a"))

@@ -1,0 +1,51 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_stays_within_a_block_is_released_in_the_block.knv
+---
+7
+ifstrue
+7
+ifs1true
+7
+ifstrue
+7
+matchstrue
+7
+loopstrue
+7
+nested blockstrue
+7
+nested blocks1true
+7
+nested blockstrue
+7
+called closurestrue
+7
+patternstrue
+7
+binding templatestrue
+7
+let in a branchstrue
+7
+branch in a blockstrue
+7
+letstrue
+7
+armstrue
+pairntrue
+7
+inner namesstrue
+1
+store withinstrue
+1
+store used withinstrue
+7
+local lockstrue
+lent partx
+returned7false
+store outsides1false
+l
+dropl
+bodys
+end

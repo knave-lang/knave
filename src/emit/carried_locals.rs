@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::borrow_flows::{BorrowFlows, BoundValue};
 use super::call_stores::CallStores;
 use super::carried_step::CarriedStep;
+use super::kept_stores::KeptStores;
 use super::owner_rules::OwnerRules;
 use super::pattern_reach::PatternReach;
 use super::store_target::StoreTarget;
@@ -13,6 +14,7 @@ use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf}
 
 pub struct CarriedLocals<'b, 'p> {
     rules: &'b OwnerRules<'p>,
+    form: &'b TypedExpr,
     flows: &'b BorrowFlows<'b>,
     held: HeldCarriage,
 }
@@ -20,7 +22,7 @@ pub struct CarriedLocals<'b, 'p> {
 #[derive(Clone, Default, PartialEq, Eq)]
 struct HeldCarriage {
     by_local: FxHashMap<BindingId, CarriedType>,
-    is_stored_outside: bool,
+    stores: KeptStores,
 }
 
 impl HeldCarriage {
@@ -32,7 +34,7 @@ impl HeldCarriage {
 
 impl<'b, 'p> CarriedLocals<'b, 'p> {
     pub fn from(
-        rules: &'b OwnerRules<'p>,
+        (rules, form): (&'b OwnerRules<'p>, &'b TypedExpr),
         flows: &'b BorrowFlows<'b>,
         starts: Vec<(BindingId, CarriedType)>,
     ) -> Self {
@@ -40,7 +42,12 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
         for (local, carried) in starts {
             held.add(local, carried);
         }
-        let mut locals = Self { rules, flows, held };
+        let mut locals = Self {
+            rules,
+            form,
+            flows,
+            held,
+        };
         locals.settle();
         locals
     }
@@ -56,8 +63,8 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
         }
     }
 
-    pub fn is_stored_outside(&self) -> bool {
-        self.held.is_stored_outside
+    pub fn into_stores(self) -> KeptStores {
+        self.held.stores
     }
 
     pub fn of(&self, expr: &TypedExpr) -> CarriedType {
@@ -133,18 +140,19 @@ impl<'b, 'p> CarriedLocals<'b, 'p> {
                     (CallStores::new(self.rules)
                         .targets_of(call, position, carried)
                         .iter())
-                    .for_each(|target| self.store(*target, expr));
+                    .for_each(|target| self.store(*target));
                 }
             }
         }
     }
 
-    fn store(&mut self, target: StoreTarget<'_>, call: &TypedExpr) {
+    fn store(&mut self, target: StoreTarget<'_>) {
         match target {
             StoreTarget::Local(local, _) if self.flows.locals.contains(&local) => {
                 self.held.add(local, CarriedType::Whole);
             }
-            _ => self.held.is_stored_outside |= target.is_kept_after(self.rules, call),
+            _ if target.is_kept_after(self.rules, self.form) => self.held.stores.add(target),
+            _ => {}
         }
     }
 }

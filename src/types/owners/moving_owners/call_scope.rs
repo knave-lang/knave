@@ -84,10 +84,6 @@ impl<'p> ScopedValue<'p> {
             scope: Rc::clone(scope),
         }
     }
-
-    pub(super) fn ty(&self) -> Type {
-        self.scope.in_reader_types(&self.value.ty)
-    }
 }
 
 impl<'p> ScopedClosure<'p> {

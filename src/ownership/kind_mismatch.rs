@@ -59,6 +59,6 @@ impl KindMismatch {
         program: &TypedProgram,
         owners: &MovingOwners,
     ) -> bool {
-        HeldOwners::in_function(program, definition, owners).are_in_value(&self.passed)
+        HeldOwners::in_function(program, definition, owners).are_in_closure(&self.passed)
     }
 }

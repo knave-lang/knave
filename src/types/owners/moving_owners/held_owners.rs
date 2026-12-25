@@ -31,9 +31,8 @@ impl<'p> HeldOwners<'p> {
         self.are_in_local(binding, &self.scope)
     }
 
-    pub fn are_in_value(&self, value: &'p TypedExpr) -> bool {
-        let value = ScopedValue::whole(value, &self.scope);
-        self.are_in_type(&value.ty()) || self.are_captured_in(&value)
+    pub fn are_in_closure(&self, closure: &'p TypedExpr) -> bool {
+        self.are_captured_in(&ScopedValue::whole(closure, &self.scope))
     }
 
     fn are_in_local(&self, binding: BindingId, scope: &Rc<CallScope<'p>>) -> bool {

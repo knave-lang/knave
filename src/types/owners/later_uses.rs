@@ -1,6 +1,5 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
-use super::mentioned_locals::MentionedLocals;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
@@ -8,7 +7,7 @@ use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 #[derive(Default)]
 pub struct LaterUses {
     mentions: FxHashMap<BindingId, Vec<Span>>,
-    repeated: FxHashSet<BindingId>,
+    repeats: FxHashMap<BindingId, usize>,
 }
 
 impl LaterUses {
@@ -23,17 +22,21 @@ impl LaterUses {
 
     pub fn is_used_after(&self, local: BindingId, code: &TypedExpr) -> bool {
         let all = self.mentions.get(&local).map_or(&[][..], Vec::as_slice);
-        let within = Self::mentions_within(code, local);
+        let inner = Self::within(code);
+        let within = inner.mentions.get(&local).map_or(&[][..], Vec::as_slice);
         let earlier = &all[..all.len().saturating_sub(within.len())];
-        self.repeated.contains(&local) || earlier.iter().any(|span| within.contains(span))
+        self.repeats_of(local) > inner.repeats_of(local)
+            || earlier.iter().any(|span| within.contains(span))
     }
 
-    fn mentions_within(code: &TypedExpr, local: BindingId) -> Vec<Span> {
-        let locals = MentionedLocals::of(code).into_iter();
-        locals
-            .filter(|(binding, _)| *binding == local)
-            .map(|(_, mention)| mention.span)
-            .collect()
+    fn within(code: &TypedExpr) -> Self {
+        let mut search = MentionSearch::default();
+        search.expr(code);
+        search.found
+    }
+
+    fn repeats_of(&self, local: BindingId) -> usize {
+        self.repeats.get(&local).copied().unwrap_or_default()
     }
 }
 
@@ -89,18 +92,16 @@ impl MentionSearch {
 
     fn mention(&mut self, binding: BindingId, span: Span) {
         self.found.mentions.entry(binding).or_default().push(span);
-        let is_bound_outside =
-            (self.bound_in.get(&binding)).is_none_or(|bound| *bound < self.repeating_code);
-        if is_bound_outside {
-            self.found.repeated.insert(binding);
-        }
+        let bound_in = self.bound_in.get(&binding).copied().unwrap_or_default();
+        *self.found.repeats.entry(binding).or_default() += self.repeating_code - bound_in;
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{LaterUses, MentionedLocals};
-    use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgramFixture};
+    use super::LaterUses;
+    use crate::types::owners::MentionedLocals;
+    use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgramFixture};
 
     struct LaterFixture {
         typed: TypedProgramFixture,
@@ -116,8 +117,33 @@ mod tests {
             };
             let definition = fixture.typed.definition_value("main");
             let call = fixture.change(definition).expect("the body calls change!");
-            let (watched, _) = MentionedLocals::of(call)[0];
-            LaterUses::of(definition).is_used_after(watched, call)
+            Self::is_used_after(definition, call, call)
+        }
+
+        fn is_used_after_the_call(body: &str) -> bool {
+            let typed =
+                TypedProgramFixture::new(&format!("(defn main () (let (watched (vec 1)) {body}))"));
+            let definition = typed.definition_value("main");
+            let call = Self::call_with_a_closure(definition).expect("the body passes a closure");
+            Self::is_used_after(definition, call, call)
+        }
+
+        fn is_used_after(definition: &TypedExpr, change: &TypedExpr, code: &TypedExpr) -> bool {
+            let watched = (MentionedLocals::of(change).into_iter())
+                .find(|(_, mention)| matches!(mention.ty, Type::Named(..)))
+                .map(|(local, _)| local);
+            LaterUses::of(definition).is_used_after(watched.expect("a vector changes"), code)
+        }
+
+        fn call_with_a_closure(expr: &TypedExpr) -> Option<&TypedExpr> {
+            let passes = matches!(&expr.kind, TypedExprKind::Call(callee, arguments)
+                if matches!(callee.kind, TypedExprKind::Leaf(_))
+                    && (arguments.iter())
+                        .any(|argument| matches!(argument.value.kind, TypedExprKind::Fn(_))));
+            if passes {
+                return Some(expr);
+            }
+            (expr.children().into_iter()).find_map(Self::call_with_a_closure)
         }
 
         fn change<'e>(&self, expr: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -161,6 +187,14 @@ mod tests {
             ],
             true,
         );
+    }
+
+    #[test]
+    fn code_that_holds_every_repeat_of_a_mention_leaves_no_later_use() {
+        let change = "(map-some (some 1) (fn (n) (push! watched n)))";
+        assert!(!LaterFixture::is_used_after_the_call(change));
+        let repeated = format!("(loop (i 0) {change} (if (< i 1) (recur (+ i 1)) (do)))");
+        assert!(LaterFixture::is_used_after_the_call(&repeated));
     }
 
     #[test]

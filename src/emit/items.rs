@@ -1369,7 +1369,7 @@ impl<'a> ItemEmitter<'a> {
             .iter()
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
-        let locals = LocalNames::new(reserved.collect::<Vec<String>>());
+        let locals = LocalNames::new(reserved);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
             .within(value)
             .with_expected_types(ExpectedTypes::of(

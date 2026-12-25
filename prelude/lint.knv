@@ -17,7 +17,7 @@
                                  warn-wide-function)
 
 (use prelude/internal/source-walk fold-code-forms
-                                  word-among?)
+                                  spaced-words word-among?)
 
 (use prelude/internal/table-entries entry-form entry-parent
                                     entry-reads
@@ -937,7 +937,7 @@
         state))))
 
 (def decision-words
-  " if when unless cond match let-match let-try ")
+  (spaced-words if when unless cond match let-match let-try))
 
 (def nesting-depth-limit 3)
 

@@ -4,7 +4,18 @@
 (use code empty? first number-lt rest string
           string-contains? symbol-name symbol?)
 
-(export fold-code-forms word-among?)
+(export fold-code-forms spaced-words word-among?)
+
+(def spaced-words
+  (macro (form)
+    (spaced-text (rest form) " ")))
+
+(def spaced-text
+  (fn (words text)
+    (if (empty? words)
+      text
+      (recur (rest words)
+             (string text (symbol-name (first words)) " ")))))
 
 (def fold-code-forms
   (fn (entries state visit)
@@ -35,7 +46,7 @@
         (symbol-name (first form))
         ""))))
 
-(def unread-words " quote comment ")
+(def unread-words (spaced-words quote comment))
 
 (def word-among?
   (fn (words word)

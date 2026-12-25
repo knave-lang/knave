@@ -70,33 +70,41 @@ impl<'r> ReaderSpread<'r> {
     }
 
     fn link_callers(&mut self) {
-        let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
-        let mut linked = FxHashSet::default();
-        while let Some((function, owner)) = pending.pop() {
-            if linked.insert((function, owner)) {
-                let callers = Self::generic_callers(self.report.passed_types_of(function, owner));
-                let passed = SpreadStep::OwnerFromCaller(function, owner);
-                for caller in &callers {
-                    self.link_owner(
-                        passed,
-                        SpreadStep::OwnerFromCaller(caller.0, caller.1),
-                        *caller,
-                    );
-                }
-                pending.extend(callers);
-            }
-        }
+        self.link_each_caller(
+            InstantiationReport::passed_types_of,
+            |spread, passed, caller| {
+                let from = SpreadStep::OwnerFromCaller(passed.0, passed.1);
+                spread.link_owner(
+                    from,
+                    SpreadStep::OwnerFromCaller(caller.0, caller.1),
+                    caller,
+                );
+            },
+        );
     }
 
     fn link_receivers(&mut self) {
+        self.link_each_caller(
+            InstantiationReport::sited_uses_of,
+            |spread, passed, caller| {
+                let from = SpreadStep::ReadToReceiver(caller.1);
+                spread.link_owner(from, SpreadStep::ReadToReceiver(passed.1), passed);
+            },
+        );
+    }
+
+    fn link_each_caller(
+        &mut self,
+        uses_of: impl Fn(&InstantiationReport, BindingId, GenericId) -> Vec<SitedUse>,
+        link: impl Fn(&mut Self, OwnerKey, OwnerKey),
+    ) {
         let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
         let mut linked = FxHashSet::default();
-        while let Some((function, owner)) = pending.pop() {
-            if linked.insert((function, owner)) {
-                let callers = Self::generic_callers(self.report.sited_uses_of(function, owner));
-                for (_, generic) in &callers {
-                    let passed = SpreadStep::ReadToReceiver(*generic);
-                    self.link_owner(passed, SpreadStep::ReadToReceiver(owner), (function, owner));
+        while let Some(passed) = pending.pop() {
+            if linked.insert(passed) {
+                let callers = Self::generic_callers(uses_of(self.report, passed.0, passed.1));
+                for caller in &callers {
+                    link(self, passed, *caller);
                 }
                 pending.extend(callers);
             }

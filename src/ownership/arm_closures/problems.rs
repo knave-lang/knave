@@ -50,12 +50,8 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::BorrowedFunction => {
                 Some("a borrow of a function has another type than the function")
             }
-            ClosureIdentity::Literal(literal) => match literal.capture() {
-                LiteralCapture::Local(_) => {
-                    Some("a closure that captures a value has a type of its own")
-                }
-                LiteralCapture::Nothing | LiteralCapture::Unsettled => None,
-            },
+            ClosureIdentity::Literal(literal) => (literal.capture().local())
+                .map(|_| "a closure that captures a value has a type of its own"),
             ClosureIdentity::Parameter(_) => {
                 Some("each function parameter has a type of its own, which the caller chooses")
             }

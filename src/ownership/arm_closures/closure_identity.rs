@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
 use super::closure_literal::ClosureLiteral;
-use super::literal_capture::LiteralCapture;
 use super::returned_closure::ReturnedClosure;
 use crate::core::BindingId;
 
@@ -32,7 +31,7 @@ impl ClosureIdentity<'_> {
     pub fn becomes_a_pointer(&self) -> bool {
         match self {
             Self::PlainFunction | Self::NamedFunction(_) | Self::FunctionPointer => true,
-            Self::Literal(literal) => !matches!(literal.capture(), LiteralCapture::Local(_)),
+            Self::Literal(literal) => literal.capture().local().is_none(),
             Self::BorrowedFunction
             | Self::Parameter(_)
             | Self::ClosureParameter(_)

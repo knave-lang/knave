@@ -56,7 +56,7 @@ impl<'a> ShrinkingTypes<'a> {
             definition.lifetimes.is_empty()
                 && (definition.payload_types()).all(|payload| self.include(payload))
         } else {
-            types.rust_types().is_slice(binding)
+            true
         };
         self.visiting.remove(&binding);
         shrinks

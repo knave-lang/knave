@@ -54,7 +54,7 @@ impl ValueKind {
 #[cfg(test)]
 mod tests {
     use super::ValueKind;
-    use crate::ownership::functions::ParamMode;
+    use crate::types::ParamMode;
 
     #[test]
     fn a_change_outranks_a_read_of_a_copy_value() {

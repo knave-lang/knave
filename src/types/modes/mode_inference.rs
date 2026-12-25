@@ -140,8 +140,7 @@ impl<'a> ModeInference<'a> {
 mod tests {
     use super::ModeInference;
     use crate::core::BindingId;
-    use crate::ownership::copied_parameters::CopiedParameters;
-    use crate::ownership::functions::FunctionTable;
+    use crate::types::modes::{CopiedParameters, FunctionTable};
     use crate::types::{CopyRules, TypedProgram, TypedSource};
 
     struct SeedFixture {

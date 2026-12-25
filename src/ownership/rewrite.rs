@@ -2,15 +2,15 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
 use super::reference_param_at_value::ReferenceParamAtValue;
 use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
+use crate::types::modes::FunctionTable;
 use crate::types::{
-    Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    Borrow, CopyRules, Lifetime, ParamMode, Type, TypedArgument, TypedBodyItem, TypedControl,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {

@@ -1,8 +1,8 @@
 use rustc_hash::FxHashSet;
 
-use super::functions::FunctionTable;
 use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
+use crate::types::modes::FunctionTable;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct ShrinkableFunctions<'a> {

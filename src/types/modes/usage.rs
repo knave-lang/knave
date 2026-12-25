@@ -1,10 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::mode_demands::ModeDemands;
+use super::mode_walk::ModeWalk;
 use super::value_kinds::ValueKind;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
+use crate::types::{CopyRules, TailRecurrence, Type, TypedBlock};
 
 pub struct UsageCollector<'a> {
     functions: &'a FunctionTable,

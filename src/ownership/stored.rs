@@ -2,16 +2,15 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
 use super::body_lets::BodyLets;
-use super::callers::Callers;
 use super::declared_function_slots::DeclaredFunctionSlots;
 use super::function_slot::FunctionSlot;
 use super::held::{HeldClosures, RustTemplates};
 use super::named_callee::NamedCallee;
 use super::problems::OwnershipProblems;
 use super::subtree::Subtree;
-use super::worklist::Worklist;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
+use crate::types::modes::{Callers, Worklist};
 use crate::types::{
     FieldOrder, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedDefinition, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,

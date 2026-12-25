@@ -1,16 +1,16 @@
 use rustc_hash::FxHashMap;
 
-use super::argument_context::ArgumentContext;
 use super::mode_demands::ModeDemands;
-use super::passing::{ParamMode, PassedCall};
-use super::tail_recurrence::TailRecurrence;
-use super::ty::Type;
-use super::typed::{
+use crate::core::{BindingId, ReferenceKind};
+use crate::source::Span;
+use crate::types::argument_context::ArgumentContext;
+use crate::types::passing::{ParamMode, PassedCall};
+use crate::types::tail_recurrence::TailRecurrence;
+use crate::types::ty::Type;
+use crate::types::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedMatch, TypedStructExpr,
 };
-use crate::core::{BindingId, ReferenceKind};
-use crate::source::Span;
 
 pub struct ModeWalk<'d, D> {
     demands: &'d mut D,
@@ -193,8 +193,9 @@ mod tests {
     use super::ModeWalk;
     use crate::core::BindingId;
     use crate::source::Span;
+    use crate::types::modes::ModeDemands;
     use crate::types::{
-        ModeDemands, ParamMode, TailRecurrence, Type, TypedDefinition, TypedProgram, TypedSource,
+        ParamMode, TailRecurrence, Type, TypedDefinition, TypedProgram, TypedSource,
     };
 
     struct DemandsFixture {

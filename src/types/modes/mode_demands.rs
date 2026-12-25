@@ -1,7 +1,7 @@
-use super::passing::ParamMode;
-use super::ty::Type;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::passing::ParamMode;
+use crate::types::ty::Type;
 
 pub trait ModeDemands {
     fn callee_modes(&mut self, callee: BindingId) -> Vec<ParamMode>;

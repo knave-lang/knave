@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::elided_ties::ElidedTies;
 use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
@@ -6,6 +8,7 @@ use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::loan_slots::{FlowSource, PassedFunctions, SlotLinks};
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
@@ -42,6 +45,19 @@ impl CallTies for CertainTies<'_> {
             .then(|| self.ties.of(call))
             .flatten()
             .map(|ties| self.whole_ties(call, ties))
+    }
+
+    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        self.ties.links(callee, position)
+    }
+
+    fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.ties.links_through(callee, source, passed)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

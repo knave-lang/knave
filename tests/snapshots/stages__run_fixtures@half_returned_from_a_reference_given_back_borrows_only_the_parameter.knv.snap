@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_returned_from_a_reference_given_back_borrows_only_the_parameter.knv
+---
+a

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_into_a_dereferenced_vector_item_lends_the_vector.knv
+---
+error[L0518]: `v` changes while `r` still borrows it
+ --> check/borrow_into_a_dereferenced_vector_item_lends_the_vector.knv:5:10
+  |
+4 |     (ref (second (deref (at v 0)))))
+  |                             - `r` borrows `v` here
+5 |   (push! v (pair 2 "b"))
+  |          ^ `v` changes here
+6 |   (println r))
+  |            - `r` is used here, after the change
+  |
+  = help: finish using `r` before changing `v`, or copy what you need out of `v` first
+  = note: run `knave doc L0518` for an explanation

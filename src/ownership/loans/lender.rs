@@ -6,6 +6,7 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
 pub struct Lender<'l> {
@@ -28,6 +29,10 @@ impl<'l> Lender<'l> {
         let loan = self.loans.record(lending, self.point);
         self.access(access.lending(loan));
         Holdings::from(loan)
+    }
+
+    pub fn record(&mut self, (slot, lending): (Slot, Lending)) -> Holdings {
+        Holdings::from((slot, self.loans.record(lending, self.point)))
     }
 
     pub fn read(&mut self, place: LoanPlace, span: Span) {

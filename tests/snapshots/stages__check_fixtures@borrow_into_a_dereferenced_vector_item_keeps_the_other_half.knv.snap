@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_into_a_dereferenced_vector_item_keeps_the_other_half.knv
+---
+error[L0518]: `x` changes while `r` still borrows it
+ --> check/borrow_into_a_dereferenced_vector_item_keeps_the_other_half.knv:8:9
+  |
+4 |   (local w (pair (as-str x) (as-str y)))
+  |                          - `r` borrows `x` here
+...
+8 |   (set! x (str "c"))
+  |         ^ `x` changes here
+9 |   (println r x y))
+  |            - `r` is used here, after the change
+  |
+  = help: finish using `r` before changing `x`, or copy what you need out of `x` first
+  = note: run `knave doc L0518` for an explanation

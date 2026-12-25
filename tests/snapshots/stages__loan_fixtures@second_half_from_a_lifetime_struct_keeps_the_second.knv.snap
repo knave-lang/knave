@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/second_half_from_a_lifetime_struct_keeps_the_second.knv
+---
+main
+  9:26 borrow `x`: no live loan
+  9:44 borrow `y`: no live loan
+  10:12 borrow `d.right`: no live loan
+  11:9 change `y`: `y` lent at 9:44, held by `r`
+  12:14 borrow `x`: `y` lent at 9:44, held by `r`; `y` lent at 12:16, passed to the call
+  12:16 borrow `y`: `y` lent at 9:44, held by `r`; `x` lent at 12:14, passed to the call

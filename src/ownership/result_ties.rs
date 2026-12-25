@@ -1,33 +1,59 @@
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
+use super::loan_slots::{CalleeSignatures, FlowSource, PassedFunctions, SlotLinks, TemplateLinks};
 use super::signature_ties::SignatureTies;
-use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
-    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
-    definitions: DefinitionTable<'p>,
+    callees: CalleeSignatures<'p>,
     pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
+    links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
+    links_by_template: TemplateLinks,
 }
 
 impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
-        match self.called_function(call.callee) {
+        match self.callees.function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
                 .template_borrows
                 .read_template(call.callee, None, |_, ties| ties.cloned()),
         }
+    }
+
+    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+                self.function_links((*function, position), callee)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                let parameter = (Rc::clone(&template.template), position);
+                let find = || self.callees.links(callee, position);
+                (self.links_by_template).remembered(parameter, &callee.ty, find)
+            }
+            _ => Rc::new(self.callees.links(callee, position)),
+        }
+    }
+
+    fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.callees.links_through(callee, source, passed)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
@@ -39,16 +65,29 @@ impl<'p> ResultTies<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            definitions: DefinitionTable::of(program),
+            callees: CalleeSignatures::new(program),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
+            links_by_parameter: RefCell::default(),
+            links_by_template: TemplateLinks::default(),
         }
     }
 
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
-        let (definition, lambda) = self.called_function(callee)?;
+        let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
+    }
+
+    fn function_links(&self, parameter: (BindingId, usize), callee: &TypedExpr) -> Rc<SlotLinks> {
+        if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
+            return Rc::clone(known);
+        }
+        let links = Rc::new(self.callees.links(callee, parameter.1));
+        self.links_by_parameter
+            .borrow_mut()
+            .insert(parameter, Rc::clone(&links));
+        links
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
@@ -69,21 +108,13 @@ impl<'p> ResultTies<'p> {
     }
 
     fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {
-        let definition = self.definitions.called_definition(callee)?;
+        let definition = self.callees.definition(callee)?;
         let Type::Function(_, parameters, result) = &definition.value.ty else {
             return None;
         };
         self.pipelines
             .may_hold_a_closure(result)
             .then_some(parameters.as_slice())
-    }
-
-    fn called_function(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
@@ -98,34 +129,13 @@ impl<'p> ResultTies<'p> {
     }
 
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
-        if let Some(written) = Self::written_result(definition) {
-            let lent = self.signature_lent(lambda, written);
-            return Self::without_partial_ties(lambda, written, lent);
-        }
-        let Some(result) = lambda.body.tail().map(|tail| &tail.ty) else {
-            return TemplateTies::new(&[], &[]);
+        let Some(result) = CalleeSignatures::tying_result(definition, lambda) else {
+            return TemplateTies::default();
         };
         let mut lent = self.signature_lent(lambda, result);
-        lent.extend(self.sharing_positions(lambda, result));
-        Self::without_partial_ties(lambda, result, lent)
-    }
-
-    fn written_result(definition: &TypedDefinition) -> Option<&Type> {
-        let Type::Function(_, _, result) = &definition.value.ty else {
-            return None;
-        };
-        TypeLifetimes::of(result)
-            .names_written()
-            .then_some(result.as_ref())
-    }
-
-    fn without_partial_ties(
-        lambda: &TypedLambda,
-        result: &Type,
-        mut lent: Vec<usize>,
-    ) -> TemplateTies {
-        let tied = TiedParts::of_result(result);
-        lent.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
+        if CalleeSignatures::written_result(definition).is_none() {
+            lent.extend(self.sharing_positions(lambda, result));
+        }
         TemplateTies::new(&lent, &[])
     }
 

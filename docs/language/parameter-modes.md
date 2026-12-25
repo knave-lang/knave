@@ -104,7 +104,7 @@ Neither is a value held by a `let` or `loop` local that the argument changes, by
 
 A borrow of such a `let` local itself that owns its value is still an `L0520`, as `y` in `(let (y (str "a")) (set! y (str "b")) (as-str y))`, since the local is dropped at the end of its block whatever it holds.
 
-Likewise, an argument is not checked when the callee's signature ties the result to only part of the parameter's type, as a result of `(ref 'b str)` does for a parameter of type `(pair (ref 'a str) (ref 'b str))`.
+When the callee's signature ties the result to only part of the parameter's type, as a result of `(ref 'b str)` does for a parameter of type `(pair (ref 'a str) (ref 'b str))`, only that part of the argument is checked.
 
 A `loop` binder whose type owns its value, as `s` in `(loop (s (str "zz")) (as-str s))`, is left to `L0510`.
 

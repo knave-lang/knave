@@ -1,0 +1,12 @@
+(defstruct (duo 'a 'b)
+  :left (ref 'a str)
+  :right (ref 'b str))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local d (->duo :left (as-str x) :right "e"))
+  (local r
+    (:right (assoc d :right (as-str y))))
+  (set! x (str "c"))
+  (println r x y))

@@ -95,7 +95,6 @@ impl TemplateBorrows {
         self.declared.iter()
     }
 
-    #[cfg(test)]
     pub fn inline(&self) -> &InlineTemplates {
         &self.inline
     }
@@ -110,10 +109,6 @@ impl TemplateBorrows {
 
     pub fn receives(&self, callee: &TypedExpr, position: usize) -> bool {
         self.read_template(callee, false, |parsed, _| parsed.receives(position))
-    }
-
-    pub fn inline_scheme(&self, text: &str) -> Option<&Scheme> {
-        self.inline.scheme(text)
     }
 
     pub fn read_template<T>(

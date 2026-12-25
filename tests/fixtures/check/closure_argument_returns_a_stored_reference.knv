@@ -1,0 +1,18 @@
+(defstruct car
+  :make string)
+
+(defstruct lot
+  :car (ref car))
+
+(defn size-of ((car (ref car)))
+  (len (:make car)))
+
+(defn stored-reference ()
+  (let (car (->car (str "Leaf"))
+        lot (->lot (ref car))
+        size (fn ((found (fn () (ref car))))
+               (size-of (found))))
+    (size (fn () (:car lot)))))
+
+(defn main ()
+  (println (stored-reference)))

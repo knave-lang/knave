@@ -44,11 +44,48 @@ This rule does not apply to a function that another call makes generic over its 
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 
+A borrow of a capture that the closure returns is not ended when it reaches the result: `(collect (map v (fn (e) (pair e (as-str z)))))` keeps lending `z`.
+
 `check` decides loans in the functions of the program's own modules, not the prelude's.
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
 
-A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
+A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends that part of the argument, whether the argument is written in the call, held by a local or passed through another function ([RFC 0101](../../rfcs/0101-a-partial-tie-lends-its-part.md)).
+
+A pattern or a field read that takes one part of a value takes only the loans of that part.
+
+## Loans beneath a reference
+
+A borrow into an argument also keeps every loan that the borrowed value holds, because Rust lets no reference outlive what its referent holds: `(ref (second (at ps 0)))` keeps lending both halves of the pair, and `(second (at ps 0))`, which copies a `(ref str)` out, lends only the second.
+
+The same holds for each of these borrows:
+
+- a borrow that a value keeps in a field declared as a reference
+- a borrow held by a local whose type the emitted Rust writes, as it does for a type that holds an `int`
+- a borrow held by a binder of a `loop` or by a parameter of a function called where it is written
+- a borrow inside a value that a call takes or returns: with `(local g (vec (ref p)))`, a pattern on `(at g 0)` keeps lending both halves of `p`, and `(second (at g 0))` lends only the second
+
+A template that only arranges its arguments, as the one of `pair` does, is not such a call. `try` is one, because Rust's `?` calls a function.
+
+A borrow into a dereferenced value borrows through the reference, so it keeps what the reference lends: `(ref (second (deref (at v 0))))` keeps lending `v` and both halves of the item, and `(second (deref (at v 0)))` lends only the second.
+
+A call that takes one reference and is passed a reference to a reference reads through the outer one, so with `(local q (ref p))`, `(clone (ref q))` lends the two halves of `p` apart, as `(clone q)` does.
+
+A place that takes a reference and is given a reference to a reference also reads through the outer one. With `(local k (:inner (->boxed :inner (ref p))))`, `(local (q (ref (pair (ref str) (ref str)))) k)` holds the loans of `p` one reference higher than `k` does.
+
+## Parts through a passed function
+
+A closure or a named function passed to a call shows where each part of its argument goes, so the parts stay apart through the call when the callee's type ties its result to what the function returns: in `(collect (map ps (fn (p) (pair (second p) (first p)))))`, each item lends the two halves of `p` swapped.
+
+What the closure returns lends whole when it is itself a closure, an iterator or a trait object, when the closure changes a value that it returns, or when the closure is held by a local.
+
+A call in the closure's body can take a borrow that its result does not show, as a call of a closure held by a local does. Each part of the closure's result that the call's result reaches then lends every part of the closure's arguments, even when another branch gives that part a borrow that the types show.
+
+## Values that lend whole
+
+A closure, an iterator or a trait object that the value keeps lends whole, because its type does not show which part holds a loan.
+
+So does a value that sits more than 12 steps deep in a type, where each type argument and each reference is one step, or that sits past the first 15 type arguments or lifetimes of one type.
 
 ## rustc
 

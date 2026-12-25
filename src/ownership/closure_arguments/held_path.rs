@@ -1,4 +1,5 @@
-use crate::ownership::loans::{HeldValue, LoanDepth};
+use crate::ownership::loan_slots::Slot;
+use crate::ownership::loans::HeldValue;
 
 #[derive(Clone, Default)]
 pub struct HeldPath(Vec<HeldValue>);
@@ -10,11 +11,11 @@ impl HeldPath {
         Self(values)
     }
 
-    pub fn reaches(&self, layer: LoanDepth) -> bool {
+    pub fn reaches(&self, slot: Slot) -> bool {
         self.0
             .iter()
             .rev()
-            .try_fold(layer, |layer, value| value.placement().placed(layer))
+            .try_fold(slot, |slot, value| value.placed(slot))
             .is_some()
     }
 }

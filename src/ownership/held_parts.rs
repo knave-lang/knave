@@ -1,0 +1,119 @@
+use super::bound_locals::TakenPart;
+use super::loan_slots::{
+    AddedReference, FieldReads, PartMoves, PatternLinks, SlotMove, WantedSlots,
+};
+use crate::core::{BindingId, FieldLabel};
+use crate::types::{
+    FieldOrder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+};
+
+pub struct HeldParts<'p> {
+    fields: FieldReads<'p>,
+}
+
+type WantedPart<'e> = (&'e TypedExpr, WantedSlots);
+
+impl<'p> HeldParts<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            fields: FieldReads::new(program),
+        }
+    }
+
+    pub fn of<'e>(&self, holder: &'e TypedExpr, wanted: &WantedSlots) -> Vec<WantedPart<'e>> {
+        match &holder.kind {
+            TypedExprKind::Variant(variant, payloads, order) => {
+                self.of_payloads((*variant, order), payloads, wanted)
+            }
+            TypedExprKind::Struct(TypedStructExpr::New(built, fields)) => {
+                self.of_fields(*built, fields, wanted)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Update(built, base, fields)) => {
+                let mut parts = self.of_fields(*built, fields, wanted);
+                parts.push((base, wanted.clone()));
+                parts
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                vec![(owner, self.of_the_owner((owner, label), holder, wanted))]
+            }
+            TypedExprKind::Deref(reference) => vec![(reference, wanted.behind_references(1))],
+            TypedExprKind::Try { value, .. } => {
+                vec![(
+                    value,
+                    wanted.reaching(PartMoves::out_of_the_first_argument().built()),
+                )]
+            }
+            _ => Self::of_the_children(holder),
+        }
+    }
+
+    pub fn of_the_match(
+        &self,
+        taken: TakenPart,
+        binder: &TypedExpr,
+        wanted: &WantedSlots,
+    ) -> WantedSlots {
+        let TypedExprKind::Leaf(TypedLeaf::Local(binder)) = binder.kind else {
+            return WantedSlots::all();
+        };
+        let patterns = PatternLinks::new(self.fields.parts());
+        wanted.reaching(&patterns.to_binder(taken, binder))
+    }
+
+    fn of_payloads<'e>(
+        &self,
+        (variant, order): (BindingId, &FieldOrder),
+        payloads: &'e [TypedExpr],
+        wanted: &WantedSlots,
+    ) -> Vec<WantedPart<'e>> {
+        payloads
+            .iter()
+            .enumerate()
+            .map(|(written, payload)| {
+                let field = order.field_of(written);
+                let moves = self.fields.parts().variant_moves(variant, field);
+                (payload, wanted.reaching(moves.built()))
+            })
+            .collect()
+    }
+
+    fn of_the_owner(
+        &self,
+        (owner, label): (&TypedExpr, &FieldLabel),
+        read: &TypedExpr,
+        wanted: &WantedSlots,
+    ) -> WantedSlots {
+        let stored = match self.fields.added_reference(read) {
+            AddedReference::None => wanted.clone(),
+            AddedReference::ToTheField => wanted.of_the_referent(),
+            AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
+        };
+        let moves = self.fields.field_moves(&owner.ty, label);
+        stored
+            .reaching(moves.read())
+            .behind_references(self.fields.stored_references(owner).len())
+    }
+
+    fn of_the_children(holder: &TypedExpr) -> Vec<WantedPart<'_>> {
+        holder
+            .children()
+            .into_iter()
+            .map(|child| (child, WantedSlots::all()))
+            .collect()
+    }
+
+    fn of_fields<'e>(
+        &self,
+        structure: BindingId,
+        fields: &'e [(FieldLabel, TypedExpr)],
+        wanted: &WantedSlots,
+    ) -> Vec<WantedPart<'e>> {
+        fields
+            .iter()
+            .map(|(label, value)| {
+                let moves = self.fields.parts().field_moves(structure, &label.name);
+                (value, wanted.reaching(moves.built()))
+            })
+            .collect()
+    }
+}

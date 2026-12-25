@@ -440,7 +440,7 @@ pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use parameterized::Parameterized;
 pub use passing::{
-    ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
+    ExtraLayers, ParamMode, ParameterCopy, ParameterModes, ParameterRole, PassedCall, PassedCallMut,
 };
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;

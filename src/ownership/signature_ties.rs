@@ -21,8 +21,4 @@ impl SignatureTies {
                 .collect(),
         )
     }
-
-    pub fn are_named(&self) -> bool {
-        matches!(self, Self::Named(_))
-    }
 }

@@ -1,11 +1,19 @@
 use super::kept_captures::KeptCaptures;
-use super::layer_placement::LayerPlacement;
 use crate::core::BindingId;
+use crate::ownership::loan_slots::{Slot, SlotMove};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HeldRole {
     Value,
     CallResult,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct HeldValue {
+    binding: BindingId,
+    role: HeldRole,
+    placement: SlotMove,
+    kept_captures: KeptCaptures,
 }
 
 impl HeldRole {
@@ -13,18 +21,16 @@ impl HeldRole {
         HeldValue {
             binding,
             role: self,
-            placement: LayerPlacement::UNMOVED,
+            placement: SlotMove::STAY,
             kept_captures: KeptCaptures::All,
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct HeldValue {
-    binding: BindingId,
-    role: HeldRole,
-    placement: LayerPlacement,
-    kept_captures: KeptCaptures,
+impl From<HeldValue> for SlotMove {
+    fn from(value: HeldValue) -> Self {
+        value.placement
+    }
 }
 
 impl HeldValue {
@@ -44,10 +50,6 @@ impl HeldValue {
         self.kept_captures
     }
 
-    pub fn placement(&self) -> LayerPlacement {
-        self.placement
-    }
-
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
         Self {
             kept_captures: self.kept_captures.narrowed(kept),
@@ -55,7 +57,32 @@ impl HeldValue {
         }
     }
 
-    pub fn moved_to(self, placement: LayerPlacement) -> Self {
-        Self { placement, ..self }
+    pub fn moved(self, link: SlotMove) -> Option<Self> {
+        Some(Self {
+            placement: self.placement.then(link)?,
+            ..self
+        })
+    }
+
+    pub fn placed(&self, slot: Slot) -> Option<Slot> {
+        self.placement.carry(slot)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HeldValue;
+    use crate::core::BindingId;
+    use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
+
+    #[test]
+    fn a_moved_value_places_each_slot_where_its_moves_carry_it() {
+        let value = HeldValue::of(BindingId::from_index(1));
+        let within = Slot::exact(SlotPath::REFERENT);
+        let held = value.moved(SlotMove::INTO_A_REFERENCE);
+        let read = value.moved(SlotMove::TO_THE_REFERENT);
+        assert_eq!(held.and_then(|held| held.placed(Slot::TOP)), Some(within));
+        assert_eq!(read.and_then(|read| read.placed(within)), Some(Slot::TOP));
+        assert_eq!(read.and_then(|read| read.placed(Slot::TOP)), None);
     }
 }

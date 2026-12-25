@@ -1,0 +1,94 @@
+use super::slot::Slot;
+use super::slot_links::SlotLinks;
+use super::slot_move::SlotMove;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WantedSlots {
+    slots: Vec<Slot>,
+}
+
+impl WantedSlots {
+    pub fn all() -> Self {
+        Self {
+            slots: vec![Slot::ANYWHERE],
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.slots.is_empty()
+    }
+
+    pub fn take_the_reference(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| Slot::TOP.within(*slot).is_some())
+    }
+
+    pub fn reaching(&self, links: &SlotLinks) -> Self {
+        let sources = links.reversed();
+        Self {
+            slots: self
+                .slots
+                .iter()
+                .flat_map(|slot| sources.carry(*slot))
+                .collect(),
+        }
+    }
+
+    pub fn behind_references(&self, references: usize) -> Self {
+        let read = SlotLinks::from(SlotMove::TO_THE_REFERENT);
+        (0..references).fold(self.clone(), |wanted, _| wanted.reaching(&read))
+    }
+
+    pub fn of_the_referent(&self) -> Self {
+        if self.take_the_reference() {
+            return Self::all();
+        }
+        self.reaching(&SlotLinks::from_iter([SlotMove::INTO_A_REFERENCE]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WantedSlots;
+    use crate::ownership::loan_slots::{SlotLinks, SlotMove, SlotPath, SlotStep};
+
+    struct WantedFixture;
+
+    impl WantedFixture {
+        fn second_half() -> SlotPath {
+            SlotPath::TOP.step(SlotStep::Argument(1)).path()
+        }
+
+        fn half_of_a_borrowed_pair() -> WantedSlots {
+            let half = SlotPath::REFERENT.join(Self::second_half()).path();
+            WantedSlots::all().reaching(&SlotLinks::from_iter([SlotMove::subtree(
+                half,
+                SlotPath::TOP,
+            )]))
+        }
+    }
+
+    #[test]
+    fn a_wanted_half_behind_a_reference_leaves_the_reference() {
+        let wanted = WantedFixture::half_of_a_borrowed_pair();
+        assert!(!wanted.take_the_reference());
+        let from_second = SlotLinks::from_iter([SlotMove::subtree(
+            SlotPath::TOP,
+            WantedFixture::second_half(),
+        )]);
+        let from_other = SlotLinks::from_iter([SlotMove::subtree(
+            SlotPath::TOP,
+            SlotPath::TOP.step(SlotStep::Argument(0)).path(),
+        )]);
+        let pair = wanted.of_the_referent();
+        assert_eq!(pair.reaching(&from_second), WantedSlots::all());
+        assert!(pair.reaching(&from_other).is_empty());
+    }
+
+    #[test]
+    fn a_kept_reference_keeps_all_that_its_referent_holds() {
+        assert!(WantedSlots::all().take_the_reference());
+        assert_eq!(WantedSlots::all().of_the_referent(), WantedSlots::all());
+    }
+}

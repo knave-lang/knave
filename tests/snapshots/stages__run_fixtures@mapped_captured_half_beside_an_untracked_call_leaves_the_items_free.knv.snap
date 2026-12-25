@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mapped_captured_half_beside_an_untracked_call_leaves_the_items_free.knv
+---
+zcbz

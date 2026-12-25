@@ -8,14 +8,16 @@ use crate::types::RustTypeTable;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::declarations::TraitDeclarations;
 use crate::types::definition_order::DefinitionOrder;
+use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
-    MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes, TypeTextRecords,
+    ExpectedBorrows, MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes,
+    TypeTextRecords,
 };
 use crate::types::passing::{SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup};
 use crate::types::structural_use_records::StructuralUseRecords;
 use crate::types::structural_uses::{ImplBoundUse, StructuralUse, StructuralUses};
 use crate::types::templates::{TemplateBorrows, TemplateName};
-use crate::types::ty::Scheme;
+use crate::types::ty::{Scheme, Type};
 use crate::types::typed::TypedExpr;
 use crate::types::typing_records::TypingRecords;
 
@@ -35,8 +37,17 @@ impl<C: RecordAccess> TypeTextRecords for C {
 impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
     fn record_macro_field_read(&mut self, label: &FieldLabel, span: Span) {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
-            self.records_mut().macro_field_reads.insert(span, name);
+            (self.records_mut().reads).record_macro_field_read(span, name);
         }
+    }
+}
+
+impl<C: RecordAccess + FactAccess + SubstitutionAccess> ExpectedBorrows for C {
+    fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        let fitted =
+            ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected);
+        (self.records_mut().reads).record_coerced_local(fitted.coerced_local());
+        fitted.into_value()
     }
 }
 

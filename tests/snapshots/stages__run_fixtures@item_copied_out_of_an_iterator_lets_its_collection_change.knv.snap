@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/item_copied_out_of_an_iterator_lets_its_collection_change.knv
+---
+aa2

@@ -1,4 +1,5 @@
 mod access;
+mod argument_arrangement;
 mod argument_passing;
 mod argument_positions;
 mod arithmetic_operation;
@@ -17,6 +18,7 @@ mod conversion;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod early_drops;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -75,6 +77,7 @@ mod unnamed_part_path;
 mod written_types;
 
 pub use access::Access;
+pub use argument_arrangement::ArgumentArrangement;
 pub use argument_positions::ArgumentPositions;
 pub use arithmetic_operation::ArithmeticOperation;
 pub use arithmetic_operator::ArithmeticOperator;
@@ -97,6 +100,7 @@ pub use conversion::Conversion;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
+pub use early_drops::EarlyDrops;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
     Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,

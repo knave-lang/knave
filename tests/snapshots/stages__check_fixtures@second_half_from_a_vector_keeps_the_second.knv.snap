@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/second_half_from_a_vector_keeps_the_second.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/second_half_from_a_vector_keeps_the_second.knv:16:9
+   |
+14 |     (vec (pair (as-str x) (as-str y))))
+   |                                   - `r` borrows `y` here
+15 |   (local r (second-behind (at ps 0)))
+16 |   (set! y (str "c"))
+   |         ^ `y` changes here
+17 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

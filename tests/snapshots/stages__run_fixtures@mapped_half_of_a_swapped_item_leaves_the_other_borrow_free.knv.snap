@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mapped_half_of_a_swapped_item_leaves_the_other_borrow_free.knv
+---
+aac

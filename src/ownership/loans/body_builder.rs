@@ -46,8 +46,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
         BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned)
-            .with_closures(closures)
+            .returning(returned, closures)
     }
 }
 

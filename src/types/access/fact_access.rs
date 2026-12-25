@@ -10,12 +10,11 @@ use crate::types::bounds::BoundOrigins;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::copy_requirement::CopyRequirement;
-use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
     BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, CollectionAssumptions,
-    CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows, FieldMoves,
-    LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
-    PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
+    CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, FieldMoves, LiteralParameterDefaults,
+    MacroOriginLookups, Obligations, PastedTypes, PlaceReads, PlainTypeDisplays,
+    ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
 };
 use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
@@ -162,12 +161,6 @@ impl<C: FactAccess + SubstitutionAccess> FieldMoves for C {
             ty: self.place_types().moved(&base, &copy_rules),
             ..base
         }
-    }
-}
-
-impl<C: FactAccess + SubstitutionAccess> ExpectedBorrows for C {
-    fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected)
     }
 }
 

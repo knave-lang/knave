@@ -1,9 +1,10 @@
 use super::loan_rules::LoanRules;
-use crate::core::FieldLabel;
+use crate::core::{BindingId, FieldLabel};
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StructUpdate<'w> {
     update: &'w TypedExpr,
+    structure: BindingId,
     base: &'w TypedExpr,
     fields: &'w [(FieldLabel, TypedExpr)],
 }
@@ -11,8 +12,9 @@ pub struct StructUpdate<'w> {
 impl<'w> StructUpdate<'w> {
     pub fn of(update: &'w TypedExpr) -> Option<Self> {
         match &update.kind {
-            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => Some(Self {
+            TypedExprKind::Struct(TypedStructExpr::Update(structure, base, fields)) => Some(Self {
                 update,
+                structure: *structure,
                 base,
                 fields,
             }),
@@ -24,8 +26,12 @@ impl<'w> StructUpdate<'w> {
         self.base
     }
 
-    pub fn written(&self) -> impl Iterator<Item = &'w TypedExpr> + use<'w> {
-        self.fields.iter().map(|(_, value)| value)
+    pub fn structure(&self) -> BindingId {
+        self.structure
+    }
+
+    pub fn fields(&self) -> &'w [(FieldLabel, TypedExpr)] {
+        self.fields
     }
 
     pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
@@ -34,14 +40,13 @@ impl<'w> StructUpdate<'w> {
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));
         if self.replaces_a_borrow(rules) {
-            kept.any(|field| (rules.kept_borrows()).part_keeps_every_borrow(field, &self.update.ty))
+            kept.any(|field| (rules.kept_reads()).part_keeps_every_borrow(field, &self.update.ty))
         } else {
             kept.next().is_some()
         }
     }
 
     fn replaces_a_borrow(&self, rules: &LoanRules<'_>) -> bool {
-        self.written()
-            .any(|value| rules.borrow_holding_types().include(&value.ty))
+        (self.fields.iter()).any(|(_, value)| rules.borrow_holding_types().include(&value.ty))
     }
 }

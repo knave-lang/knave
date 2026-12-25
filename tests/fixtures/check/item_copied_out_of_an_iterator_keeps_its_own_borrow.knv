@@ -1,0 +1,7 @@
+(defn main ()
+  (local x (str "a"))
+  (local names (vec (as-str x)))
+  (local found
+    (deref (unwrap (find (iter names) (fn (n) true)))))
+  (set! x (str "z"))
+  (println found x))

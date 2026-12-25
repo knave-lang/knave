@@ -1,4 +1,7 @@
+use std::borrow::Cow;
+
 use super::holdings::Holdings;
+use crate::ownership::loan_slots::SlotMove;
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -17,11 +20,19 @@ impl PassedHoldings {
         Self { lent, ..self }
     }
 
-    pub fn beneath(&self) -> Holdings {
-        self.held.referent()
+    pub fn beneath(self) -> Holdings {
+        self.held.moved(&SlotMove::BENEATH_THE_TOP.into())
     }
 
-    pub fn all(&self) -> Holdings {
-        self.held.clone().merged(self.lent.clone())
+    pub fn all(self) -> Holdings {
+        self.held.merged(self.lent)
+    }
+
+    pub fn received(&self) -> Cow<'_, Holdings> {
+        if self.lent.is_empty() {
+            Cow::Borrowed(&self.held)
+        } else {
+            Cow::Owned(self.held.clone().merged(self.lent.clone()))
+        }
     }
 }

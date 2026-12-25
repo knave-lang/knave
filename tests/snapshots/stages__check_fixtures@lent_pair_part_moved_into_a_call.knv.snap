@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lent_pair_part_moved_into_a_call.knv
+---
+error[L0519]: `p.1` moves while `r` still borrows it
+ --> check/lent_pair_part_moved_into_a_call.knv:7:18
+  |
+6 |   (local r (at (second p) 0))
+  |                ---------- `r` borrows `p.1` here
+7 |   (local k (keep (second p)))
+  |                  ^^^^^^^^^^ `p.1` moves here
+8 |   (println r (len k)))
+  |            - `r` is used here, after the move
+  |
+  = help: finish using `r` before moving `p.1`, or copy what you need out of `p.1` first
+  = note: run `knave doc L0519` for an explanation

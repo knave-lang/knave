@@ -10,9 +10,13 @@ pub enum InlineScheme {
 }
 
 impl InlineScheme {
+    pub fn is_same_type(scheme: &Scheme, other: &Scheme) -> bool {
+        SchemeShape::of(scheme).matches(other)
+    }
+
     pub fn widened(self, other: &Scheme) -> Self {
         match self {
-            Self::One(scheme) if SchemeShape::of(&scheme).matches(other) => Self::One(scheme),
+            Self::One(scheme) if Self::is_same_type(&scheme, other) => Self::One(scheme),
             _ => Self::Several,
         }
     }

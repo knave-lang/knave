@@ -1,0 +1,9 @@
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local s (str "s"))
+  (let (g (greeter ((rust "{{ {0}.1 }}"
+                      (where (a b) (fn ((pair a b)) b)))
+                    (pair (as-str (str "zz")) (as-str s)))))
+    (g)))

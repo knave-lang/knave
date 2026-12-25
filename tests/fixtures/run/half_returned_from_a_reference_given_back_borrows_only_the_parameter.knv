@@ -1,0 +1,9 @@
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local w (pair (as-str y) s))
+  (let-match ((pair _ half) ((fn (q) q) (ref w)))
+    half))
+
+(defn main () (println (pick "a")))

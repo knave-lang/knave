@@ -1,0 +1,6 @@
+(defn main ()
+  (local v (vec (pair 1 "a")))
+  (local r
+    (ref (second (deref (at v 0)))))
+  (push! v (pair 2 "b"))
+  (println r))

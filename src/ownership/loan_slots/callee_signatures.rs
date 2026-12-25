@@ -1,0 +1,142 @@
+use super::compiler_signature::CompilerSignature;
+use super::function_links::{FlowSource, PassedFunctions};
+use super::signature_links::{ElidedLifetimes, Signature, SignatureLinks};
+use super::slot_links::SlotLinks;
+use super::type_slots::TypeSlots;
+use crate::types::{
+    DefinitionTable, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
+};
+
+pub struct CalleeSignatures<'p> {
+    program: &'p TypedProgram,
+    definitions: DefinitionTable<'p>,
+    slots: TypeSlots<'p>,
+}
+
+impl<'p> CalleeSignatures<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            definitions: DefinitionTable::of(program),
+            slots: TypeSlots::new(program),
+        }
+    }
+
+    pub fn links(&self, callee: &TypedExpr, position: usize) -> SlotLinks {
+        if let Some(known) = self.compiler_signature(callee) {
+            return self.resolved(&known.signature()).parameter_links(position);
+        }
+        self.merged_links(callee, |signature| signature.parameter_links(position))
+    }
+
+    pub fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.merged_links(callee, |signature| {
+            signature.through(passed).links_from(source)
+        })
+    }
+
+    fn merged_links(
+        &self,
+        callee: &TypedExpr,
+        read: impl Fn(SignatureLinks<'_, 'p>) -> SlotLinks,
+    ) -> SlotLinks {
+        self.signatures(callee)
+            .iter()
+            .map(|signature| read(self.resolved(signature)))
+            .reduce(SlotLinks::merged)
+            .unwrap_or_else(SlotLinks::everywhere)
+    }
+
+    pub fn definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
+        self.definitions.called_definition(callee)
+    }
+
+    pub fn function(&self, callee: &TypedExpr) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
+        let definition = self.definition(callee)?;
+        Some((definition, definition.value.lambda_value()?))
+    }
+
+    fn resolved<'s>(&self, signature: &Signature<'s>) -> SignatureLinks<'s, 'p> {
+        SignatureLinks::new(signature, self.slots)
+    }
+
+    fn compiler_signature(&self, callee: &TypedExpr) -> Option<CompilerSignature> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                CompilerSignature::of(&template.template, &callee.ty)
+            }
+            _ => None,
+        }
+    }
+
+    fn signatures<'s>(&self, callee: &'s TypedExpr) -> Vec<Signature<'s>>
+    where
+        'p: 's,
+    {
+        if let Some((definition, lambda)) = self.function(callee) {
+            return Self::function_signature(definition, lambda)
+                .into_iter()
+                .collect();
+        }
+        let declared = self.declared_types(callee);
+        if declared.is_empty() {
+            return Signature::of_template(&callee.ty).into_iter().collect();
+        }
+        declared
+            .into_iter()
+            .filter_map(Signature::of_template)
+            .collect()
+    }
+
+    fn function_signature<'d>(
+        definition: &'d TypedDefinition,
+        lambda: &'d TypedLambda,
+    ) -> Option<Signature<'d>> {
+        Some(Signature {
+            parameters: lambda
+                .params
+                .iter()
+                .map(|parameter| &parameter.ty)
+                .collect(),
+            result: Self::tying_result(definition, lambda)?,
+            elided: ElidedLifetimes::AreOne,
+        })
+    }
+
+    fn declared_types(&self, callee: &TypedExpr) -> Vec<&'p Type> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                let templates = self.program.template_borrows.inline();
+                let signatures = templates.signatures(template).iter();
+                signatures.map(|scheme| &scheme.body).collect()
+            }
+            _ => self
+                .definition(callee)
+                .map(|definition| &definition.scheme.body)
+                .into_iter()
+                .collect(),
+        }
+    }
+
+    pub fn tying_result<'d>(
+        definition: &'d TypedDefinition,
+        lambda: &'d TypedLambda,
+    ) -> Option<&'d Type> {
+        Self::written_result(definition).or_else(|| lambda.body.tail().map(|tail| &tail.ty))
+    }
+
+    pub fn written_result(definition: &TypedDefinition) -> Option<&Type> {
+        let Type::Function(_, _, result) = &definition.value.ty else {
+            return None;
+        };
+        TypeLifetimes::of(result)
+            .names_written()
+            .then_some(result.as_ref())
+    }
+}

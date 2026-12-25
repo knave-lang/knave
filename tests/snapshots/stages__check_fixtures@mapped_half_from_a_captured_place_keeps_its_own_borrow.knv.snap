@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mapped_half_from_a_captured_place_keeps_its_own_borrow.knv
+---
+error[L0518]: `z` changes while `r` still borrows it
+  --> check/mapped_half_from_a_captured_place_keeps_its_own_borrow.knv:19:9
+   |
+17 |                (fn (p) (pair (first p) (as-str z))))))
+   |                                                - `r` borrows `z` here
+18 |   (local r (second-of (at qs 0)))
+19 |   (set! z (str "c"))
+   |         ^ `z` changes here
+20 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `z`, or copy what you need out of `z` first
+   = note: run `knave doc L0518` for an explanation

@@ -97,7 +97,7 @@ impl<'w> EnclosingBodies<'w> {
             .filter(|(position, _)| *position != closure)
             .all(|(_, passed)| self.borrows.all_fit_in(&parameter.ty, &passed.value.ty));
         if takes_every_borrow {
-            let facts = BodyWalk::new(self.rules).walk_beside(call, closure);
+            let facts = BodyWalk::new(self.rules).walk_beside(call, closure, &parameter.ty);
             BindingSource::Origins(facts.origins().of_result())
         } else {
             BindingSource::Unknown

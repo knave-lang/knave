@@ -1,0 +1,26 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(type show-second
+  (fn () (result i64 string)))
+
+(defn show-second ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local r
+    (second (try (the (result (pair (ref str) (ref str))
+                              string)
+                      (ok (pair (as-str x) (as-str y)))))))
+  (set! y (str "c"))
+  (println r x y)
+  (ok 1))
+
+(defn main ()
+  (println (match (show-second)
+             ((ok shown) shown)
+             ((err _) 0))))

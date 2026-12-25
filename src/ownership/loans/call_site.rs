@@ -1,9 +1,13 @@
+use std::rc::Rc;
+
 use super::held_value::HeldRole;
-use super::holdings::{Holdings, OutermostLayer};
+use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
+use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLambda,
@@ -15,13 +19,14 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept: KeptByResult,
+    rules: &'c LoanRules<'c>,
 }
 
 impl<'c> CallSite<'c> {
     pub fn new(
         callee: &'c TypedExpr,
         arguments: &'c [TypedArgument],
-        rules: &LoanRules<'_>,
+        rules: &'c LoanRules<'c>,
     ) -> Self {
         let result_keeps_closures = Self::result_of(callee)
             .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
@@ -31,6 +36,7 @@ impl<'c> CallSite<'c> {
             ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
             kept: rules.ties().kept_by_the_result_of(callee),
+            rules,
         }
     }
 
@@ -57,36 +63,59 @@ impl<'c> CallSite<'c> {
     }
 
     pub fn parameter(&self, position: usize) -> Option<&'c Type> {
-        match &self.callee.ty {
-            Type::Function(_, parameters, _) => parameters.get(position),
-            _ => None,
+        PassedCall {
+            callee: self.callee,
+            arguments: self.arguments,
         }
+        .parameter(position)
     }
 
-    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+    pub fn result_holdings(
+        &self,
+        (called, passed): (Holdings, Vec<PassedHoldings>),
+        flows: Option<&PassedFlows<'_>>,
+    ) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
-        let held =
-            passed
-                .into_iter()
-                .enumerate()
-                .fold(traced, |held, (position, passed)| {
-                    match self.tie_at(position) {
-                        Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::LentOutermost) => {
-                            held.merged(Holdings::from(OutermostLayer(&passed.all())))
-                        }
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
-                        Some(PositionTie::Held) => held.merged(passed.all()),
-                        None => held,
-                    }
-                });
+        let held = passed
+            .into_iter()
+            .enumerate()
+            .filter_map(|(position, passed)| {
+                let held = self.held_by_result(position, passed)?;
+                Some(held.moved(&self.links(position, flows)))
+            })
+            .fold(traced, Holdings::merged);
         if self.result_keeps_closures {
-            held.merged(called.narrowed(KeptCaptures::ResultCaptures))
+            let captured = called.narrowed(KeptCaptures::ResultCaptures);
+            held.merged(captured.moved(&SlotLinks::everywhere()))
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }
+    }
+
+    fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
+        let held = match self.tie_at(position)? {
+            PositionTie::HeldBeneath => passed.beneath(),
+            PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),
+            PositionTie::Lent | PositionTie::Held => passed.all(),
+        };
+        (!held.is_empty()).then_some(held)
+    }
+
+    fn links(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> Rc<SlotLinks> {
+        match flows {
+            Some(flows) => Rc::new(flows.links(position)),
+            None => self.rules.ties().links(self.callee, position),
+        }
+    }
+
+    pub fn tied_call(&self) -> Option<PassedCall<'c>> {
+        self.ties.as_ref()?;
+        Some(PassedCall {
+            callee: self.callee,
+            arguments: self.arguments,
+        })
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {
@@ -109,9 +138,9 @@ mod tests {
     struct SiteFixture;
 
     impl SiteFixture {
-        fn with_site<T>(
-            call: &TypedExpr,
-            rules: &LoanRules<'_>,
+        fn with_site<'c, T>(
+            call: &'c TypedExpr,
+            rules: &'c LoanRules<'c>,
             read: impl FnOnce(CallSite<'_>) -> T,
         ) -> T {
             match &call.kind {

@@ -1,0 +1,13 @@
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local r
+    ((rust "match {0} {{ (left, right) => ({1}(left), right) }}"
+       (where ('b a c)
+         (fn ((pair a c) (fn (a) (ref 'b str)))
+           (pair (ref 'b str) c))))
+     (pair (as-str y) (as-str x))
+     (fn (i) i)))
+  (local q (first r))
+  (set! y (str "c"))
+  (println q x y))

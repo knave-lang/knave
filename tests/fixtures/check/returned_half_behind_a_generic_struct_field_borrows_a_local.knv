@@ -1,0 +1,13 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (local g (->boxed :inner (ref p)))
+  (let-match ((pair _ b) (:inner g))
+    (deref b)))
+
+(defn main () (println (pick "a")))

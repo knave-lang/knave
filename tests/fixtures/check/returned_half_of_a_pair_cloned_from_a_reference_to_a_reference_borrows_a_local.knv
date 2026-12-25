@@ -1,0 +1,8 @@
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local w (pair s (as-str y)))
+  (second (clone (ref (ref w)))))
+
+(defn main () (println (pick "a")))

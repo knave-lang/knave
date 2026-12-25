@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_ignores_a_temporary_half_behind_a_generic_struct_field.knv
+---
+hi a

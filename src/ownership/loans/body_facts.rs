@@ -12,6 +12,7 @@ use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
@@ -43,12 +44,12 @@ impl<'w> BodyFacts<'w> {
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
-    }
-
-    pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
-        Self { closures, ..self }
+    pub fn returning(self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
+        Self {
+            returned,
+            closures,
+            ..self
+        }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -60,11 +61,18 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
+    pub fn result_flows(&self) -> ResultFlows<'_> {
+        ResultFlows::new((&self.loans, &self.regions), &self.returned, &self.graph)
+    }
+
     pub fn origins(&self) -> ValueOrigins<'_> {
         ValueOrigins::new(&self.loans, &self.regions, &self.returned)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
+        if self.loans.is_empty() {
+            return Vec::new();
+        }
         self.accesses()
             .iter()
             .flat_map(|access| access.conflicts(&self.graph))

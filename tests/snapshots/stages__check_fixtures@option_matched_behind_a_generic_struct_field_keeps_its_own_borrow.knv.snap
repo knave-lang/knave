@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/option_matched_behind_a_generic_struct_field_keeps_its_own_borrow.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/option_matched_behind_a_generic_struct_field_keeps_its_own_borrow.knv:14:9
+   |
+ 8 |     (some (pair (as-str x) (as-str y))))
+   |                                    - `r` borrows `y` here
+...
+14 |   (set! y (str "c"))
+   |         ^ `y` changes here
+15 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

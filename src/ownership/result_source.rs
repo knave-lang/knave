@@ -1,8 +1,18 @@
-use crate::types::{PositionTie, Type, TypedExpr, TypedProgram};
+use super::loan_slots::WantedSlots;
+use crate::types::{
+    Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedProgram,
+};
 
 pub struct ResultSource<'e> {
     tie: PositionTie,
     argument: &'e TypedExpr,
+    wanted: WantedSlots,
+}
+
+pub struct KeptArgument<'e, 't> {
+    pub argument: &'e TypedArgument,
+    pub parameter: Option<&'t Type>,
+    pub wanted: WantedSlots,
 }
 
 impl<'e> ResultSource<'e> {
@@ -12,16 +22,33 @@ impl<'e> ResultSource<'e> {
         } else {
             PositionTie::Held
         };
-        Self { tie, argument }
+        Self {
+            tie,
+            argument,
+            wanted: WantedSlots::all(),
+        }
     }
 
-    pub fn kept_by_call(tie: PositionTie, argument: &'e TypedExpr, program: &TypedProgram) -> Self {
-        let lends_itself = !program.type_holds_borrow(argument.ty.referent());
+    pub fn kept_by_call(
+        tie: PositionTie,
+        kept: KeptArgument<'e, '_>,
+        program: &TypedProgram,
+    ) -> Self {
+        let value = &kept.argument.value;
+        let lends_itself = !program.type_holds_borrow(value.ty.referent());
         let tie = match tie {
             PositionTie::Lent if !lends_itself => PositionTie::Held,
             tie => tie,
         };
-        Self { tie, argument }
+        Self {
+            wanted: kept.wanted_under(tie),
+            tie,
+            argument: value,
+        }
+    }
+
+    pub fn wanted(&self) -> &WantedSlots {
+        &self.wanted
     }
 
     pub fn tie(&self) -> PositionTie {
@@ -30,5 +57,19 @@ impl<'e> ResultSource<'e> {
 
     pub fn argument(&self) -> &'e TypedExpr {
         self.argument
+    }
+}
+
+impl KeptArgument<'_, '_> {
+    fn wanted_under(&self, tie: PositionTie) -> WantedSlots {
+        match self.argument.borrow {
+            Borrow::Shared | Borrow::Mutable if tie != PositionTie::Lent => {
+                self.wanted.of_the_referent()
+            }
+            _ => {
+                let layers = ExtraLayers::of(self.argument, self.parameter).count();
+                self.wanted.behind_references(layers)
+            }
+        }
     }
 }

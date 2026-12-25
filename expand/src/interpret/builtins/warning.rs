@@ -5,6 +5,7 @@ use crate::interpret::arguments::Arguments;
 use crate::interpret::warning_problems::WarningProblems;
 use crate::interpret::{Value, Warnings};
 use crate::reader::{Form, FormKind};
+use crate::source::Span;
 
 pub struct WarnCall<'a> {
     arguments: &'a Arguments<'a>,
@@ -34,11 +35,17 @@ impl<'a> WarnCall<'a> {
         let help = self.help()?;
         let description = self.description()?;
         let rule = self.rule(&description)?;
-        if warnings.is_folder(culprit) {
-            self.expect_no_text_part()?;
-        }
+        self.expect_parts_of(culprit, warnings)?;
         let failure = description.diagnostic(message, culprit, help);
         Ok(failure.into_lint_warning(rule))
+    }
+
+    fn expect_parts_of(&self, culprit: Span, warnings: &dyn Warnings) -> Result<(), Diagnostic> {
+        if warnings.is_folder(culprit) {
+            self.expect_no_text_part()
+        } else {
+            Ok(())
+        }
     }
 
     fn expect_no_text_part(&self) -> Result<(), Diagnostic> {

@@ -114,8 +114,8 @@ impl Settling {
 impl Head {
     pub(super) fn of_component(self) -> Self {
         match self {
-            Self::Opened => Self::Opened,
-            Self::Part | Self::Whole | Self::Read => Self::Part,
+            Self::Opened | Self::Read => Self::Opened,
+            Self::Part | Self::Whole => Self::Part,
         }
     }
 }

@@ -1,0 +1,48 @@
+(deftrait fresh (made (fn () self)))
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(defstruct (duo a)
+  :one a)
+
+(impl fresh (cell float)
+  (made ()
+    (new cell (held 2.5) (weight 1))))
+
+(impl fresh (option float)
+  (made () (some 3.5)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(type take (fn ((cell float)) float))
+
+(defn take (c) (:held c))
+
+(defn read-the-built-value ()
+  (println (unwrap-or (build) 1.5)))
+
+(defn read-a-value-taken-out-of-an-option ()
+  (let (c (build)
+        d (unwrap-or (some c) c))
+    (println (:held d) (take c))))
+
+(defn read-a-field-of-a-new-struct ()
+  (let (c (build)
+        d (:one (new duo (one c))))
+    (println (:held d) (take c))))
+
+(defn pass-a-value-taken-out-of-an-option ()
+  (let (c (build)
+        d (unwrap-or (some c) c))
+    (println (take d))))
+
+(defn main ()
+  (read-the-built-value)
+  (read-a-value-taken-out-of-an-option)
+  (read-a-field-of-a-new-struct)
+  (pass-a-value-taken-out-of-an-option))

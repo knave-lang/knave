@@ -3,9 +3,9 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::candidate_answer::CandidateAnswer;
+use super::lowered_rows::LoweredRows;
 use super::rust_trait::RustTrait;
 use super::trait_inclusions::TraitInclusions;
-use super::trait_rows_reach::LoweredRows;
 use crate::core::BindingId;
 use crate::types::obligations::Implementor;
 use crate::types::obligations::IndexedImplementors;

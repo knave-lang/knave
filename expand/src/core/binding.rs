@@ -37,32 +37,6 @@ impl BindingId {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum Namespace {
-    Value,
-    Type,
-}
-
-impl Namespace {
-    pub const IMPORTED: [Self; 2] = [Self::Value, Self::Type];
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Declaration {
-    Value,
-    Macro,
-    Type,
-}
-
-impl Declaration {
-    pub fn namespace(self) -> Namespace {
-        match self {
-            Self::Value | Self::Macro => Namespace::Value,
-            Self::Type => Namespace::Type,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BindingKind {
     KernelForm(KernelForm),
@@ -169,7 +143,7 @@ impl BindingArena {
         self.saved = Rc::new(saved);
     }
 
-    pub fn ids(&self) -> impl Iterator<Item = BindingId> {
+    pub fn ids(&self) -> impl DoubleEndedIterator<Item = BindingId> {
         (0..self.count()).map(BindingId::at)
     }
 
@@ -226,6 +200,15 @@ impl BindingArena {
 
     fn count(&self) -> usize {
         self.saved.count() + self.infos.len()
+    }
+}
+
+impl Extend<BindingInfo> for BindingArena {
+    fn extend<Infos: IntoIterator<Item = BindingInfo>>(&mut self, infos: Infos) {
+        let added = infos.into_iter();
+        let (known_count, _) = added.size_hint();
+        self.infos.reserve_exact(known_count);
+        self.infos.extend(added);
     }
 }
 
@@ -383,6 +366,18 @@ mod tests {
             fixture.defined_in(DefinitionsFixture::shapes()),
             ["area", "square"]
         );
+    }
+
+    #[test]
+    fn a_copied_arena_grows_by_only_the_bindings_that_extend_it() {
+        let mut fixture = DefinitionsFixture::new();
+        for name in ["area", "square", "width", "height", "depth"] {
+            fixture.add(name, BindingKind::Local);
+        }
+        let mut copied = fixture.bindings.clone();
+        copied.extend([BindingInfo::new("red".into(), BindingKind::Local, None)]);
+        assert_eq!(copied.infos.len(), 6);
+        assert_eq!(copied.infos.capacity(), 6);
     }
 
     #[test]

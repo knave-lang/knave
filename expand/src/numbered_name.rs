@@ -1,15 +1,12 @@
 pub struct NumberedName;
 
 impl NumberedName {
-    const NUMBER_MARK: char = '_';
-
     pub fn of(name: &str, number: usize) -> String {
-        format!("{name}{}{number}", Self::NUMBER_MARK)
+        format!("{name}_{number}")
     }
 
     pub fn may_replace(name: &str, text: &str) -> bool {
-        let number =
-            (text.strip_prefix(name)).and_then(|rest| rest.strip_prefix(Self::NUMBER_MARK));
+        let number = (text.strip_prefix(name)).and_then(|rest| rest.strip_prefix('_'));
         text == name || number.is_some_and(|number| number.parse::<usize>().is_ok())
     }
 }

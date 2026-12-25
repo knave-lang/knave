@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_that_tests_copied_literals_is_called_twice.knv
+---
+2

@@ -25,7 +25,7 @@ impl<C: TemplateSchemes + SchemeInstantiation> ExpressionForm<C> for InlineRust<
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let scheme = context.lower_template(self.template)?;
-        context.register_inline(&self.template.template, &scheme);
+        context.register_inline(self.template, &scheme);
         Ok(TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(self.template.clone())),
             ty: context.instantiate(&scheme),
@@ -81,8 +81,8 @@ mod tests {
             Ok(Scheme::monomorphic(Type::Primitive(PrimitiveType::I64)))
         }
 
-        fn register_inline(&mut self, text: &Rc<str>, _scheme: &Scheme) {
-            self.registered.push(text.clone());
+        fn register_inline(&mut self, template: &Rc<RustTemplate>, _scheme: &Scheme) {
+            self.registered.push(template.template.clone());
         }
     }
 

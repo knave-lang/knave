@@ -49,7 +49,8 @@ impl<'h> MovedUseHelp<'h> {
 
     fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
         let place = moved_use.place();
-        if matches!(place.root_type, Type::Function(..)) {
+        let moved_closure = matches!(place.root_type, Type::Function(..));
+        if moved_closure || moved_use.site().moves_closure_part() {
             return Some(OwnershipProblems::closure_move_help(moved.clone()));
         }
         let Some(Type::Generic(generic)) = place.pair_part_type() else {

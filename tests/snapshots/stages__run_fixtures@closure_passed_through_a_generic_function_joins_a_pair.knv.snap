@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_passed_through_a_generic_function_joins_a_pair.knv
+---
+20214
+567

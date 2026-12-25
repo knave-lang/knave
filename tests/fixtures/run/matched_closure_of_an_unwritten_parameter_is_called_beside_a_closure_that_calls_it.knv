@@ -1,0 +1,6 @@
+(defn beside (n)
+  (match (some (fn () n))
+    ((some g) (let (again (fn () (g))) (g)))
+    (none 0)))
+
+(defn main () (println (beside 4)))

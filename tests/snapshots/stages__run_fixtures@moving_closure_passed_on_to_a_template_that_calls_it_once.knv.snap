@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_passed_on_to_a_template_that_calls_it_once.knv
+---
+cedar
+cedar
+birch
+birch

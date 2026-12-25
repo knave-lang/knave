@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_local_closures_that_call_a_parameter_are_ignored.knv
+---
+5

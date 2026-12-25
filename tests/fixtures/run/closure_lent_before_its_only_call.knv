@@ -1,0 +1,12 @@
+(type look
+  (where (a) (fn ((ref a)) int)))
+
+(defn look (value) 1)
+
+(defn both (q)
+  (println (look (ref q)))
+  (q))
+
+(defn main ()
+  (local s (str "s"))
+  (println (both (fn () s))))

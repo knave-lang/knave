@@ -1,0 +1,14 @@
+(use code first list symbol)
+
+(defmacro with-it (value body)
+  (list (quote let)
+        (list (symbol (first body) "it") value)
+        body))
+
+(defn doubled (n) (with-it n (* it 2)))
+
+(defn area (width height)
+  (with-it 0 (* width height)))
+
+(defn main ()
+  (println (area 2 3) (doubled 4)))

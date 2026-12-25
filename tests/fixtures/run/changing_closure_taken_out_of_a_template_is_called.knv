@@ -1,0 +1,12 @@
+(defn twice (step)
+  (println (step))
+  (println (step)))
+
+(defn main ()
+  (local v (vec 1))
+  (local kept
+    (some (fn () (push! v 2) (len v))))
+  (local step (unwrap kept))
+  (println (step))
+  (println (step))
+  (twice (unwrap (some (fn () (push! v 2) (len v))))))

@@ -29,7 +29,11 @@ impl CopyDecisions {
     }
 
     pub(super) fn need_no_other_run(&self) -> bool {
-        self.changed_structs.is_empty() && self.copied_again.is_empty()
+        self.changed_structs.is_empty() && self.copy_nothing_again()
+    }
+
+    pub(super) fn copy_nothing_again(&self) -> bool {
+        self.copied_again.is_empty()
     }
 
     pub(super) fn rules(&self) -> RunRules {

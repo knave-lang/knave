@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::Expander;
 use super::builtin_export::BuiltinExport;
 use super::context::DefinitionContext;
 use super::imported_members::{ImportedMembers, MemberTables};
@@ -13,6 +12,7 @@ use super::problems::{ExpandProblems, MissingExportRemedy};
 use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
+use super::{Expander, UninstalledPrelude};
 use crate::core::{
     BindingId, BuiltinModule, DefinitionForm, ImportedBindings, KernelForm, ModuleId, ModulePath,
     Namespace, Provenance, UnnamedPartPath, WrittenName, WrittenUse,
@@ -50,12 +50,6 @@ impl Expander<'_> {
     ) -> Result<ModuleId, Diagnostic> {
         if let Some(id) = self.modules.find(path) {
             return self.loaded(id, path, span);
-        }
-        if let Some(prelude) = self
-            .saved_prelude
-            .take_if(|_| path.as_str() == ReservedModulePaths::PRELUDE)
-        {
-            return Ok(prelude.install(self));
         }
         if ReservedModulePaths::is_reserved(path) {
             return Err(ExpandProblems::reserved_module(path, span));
@@ -113,6 +107,7 @@ impl Expander<'_> {
         sources: &[SourceId],
     ) -> ModuleId {
         let id = self.register_source_module(path.clone());
+        UninstalledPrelude::install_into(self);
         let forms = self.read_sources(sources);
         let first = *sources.first().expect("a source module has a source");
         self.import_base(id, &path, Span::new(first, 0..0));
@@ -462,10 +457,22 @@ impl Expander<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::ModulePath;
+    use crate::core::{CorePrinter, ModulePath};
     use crate::expand::Expander;
     use crate::expand::expanded_module::ExpandedModule;
     use crate::source::SourceMap;
+
+    #[test]
+    fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
+        let (path, text) = ("prelude", "(def answer 42)");
+        let [built, loaded] = [
+            ExpandedModule::of_entry(path, text),
+            ExpandedModule::of_entry_on_saved_prelude(path, text),
+        ]
+        .map(|program| CorePrinter::new(&program.bindings).module(program.entry_module()));
+        assert_eq!(built, "(def answer 42)\n");
+        assert_eq!(loaded, built);
+    }
 
     #[test]
     fn a_module_records_the_source_it_was_loaded_from() {

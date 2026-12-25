@@ -5,7 +5,6 @@ use rustc_hash::FxHashSet;
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
 use super::closure_passes::ClosurePasses;
-use super::closure_results::ClosureResults;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
 use super::matched_place::MatchedPlace;
@@ -57,12 +56,12 @@ pub struct MoveChecker<'a> {
 }
 
 impl<'a> MoveChecker<'a> {
-    pub fn new(
+    pub(super) fn new(
         stored_definitions: &'a StoredDefinitions,
-        results: ClosureResults<'a>,
+        owned: OwnedBindings<'a>,
         undivided: &'a UndividedValues<'a>,
     ) -> Self {
-        let program = results.program();
+        let program = owned.results().program();
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
@@ -74,10 +73,7 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds: BoundClosureKinds::new(
-                OwnedBindings::new(results),
-                ClosurePasses::new(program),
-            ),
+            closure_kinds: BoundClosureKinds::new(owned, ClosurePasses::new(program)),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -85,11 +81,6 @@ impl<'a> MoveChecker<'a> {
             inferred_copies: InferredCopies::default(),
             diagnostics: Vec::new(),
         }
-    }
-
-    pub fn owning_functions(mut self, owned: impl Iterator<Item = BindingId>) -> Self {
-        owned.for_each(|binding| self.closure_kinds.record_owned_parameter(binding));
-        self
     }
 
     pub fn check(mut self, enclosing: BindingId, lambda: &TypedLambda) -> MoveReport {
@@ -214,7 +205,7 @@ impl<'a> MoveChecker<'a> {
             StructUpdateOrder::FieldsBeforePlace(place) => {
                 self.field_values(fields);
                 let bases = UpdateBases::new(self.undivided.types().structs(), &self.copy);
-                let unlisted = bases.unlisted_fields(update, fields);
+                let unlisted = bases.unlisted_fields(&update.ty, fields);
                 let moved = bases.moved_fields(&unlisted);
                 self.unlisted_read(&place, Self::root_span(base), &unlisted);
                 self.move_fields(&place, MovingRead::of(base), moved);
@@ -308,6 +299,7 @@ impl<'a> MoveChecker<'a> {
                 let mut arm_moves = Vec::new();
                 for arm in &matched.arms {
                     self.moved.clone_from(&before);
+                    self.closure_kinds.record_taken(&arm.pattern);
                     self.block(&arm.body, usage);
                     arm_moves.push(self.moved.clone());
                 }
@@ -382,8 +374,7 @@ impl<'a> MoveChecker<'a> {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) | TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(callee);
                 self.expr(callee, usage);
@@ -396,13 +387,10 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn callee_usage(&self, callee: &TypedExpr) -> ReadUsage {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding))
-                if self.closure_kinds.is_once(*binding) =>
-            {
-                ReadUsage::Move
-            }
-            _ => ReadUsage::Borrow,
+        if self.closure_kinds.is_moved_by_call(callee) {
+            ReadUsage::Move
+        } else {
+            ReadUsage::Borrow
         }
     }
 

@@ -1,3 +1,6 @@
+mod baseline_role;
+#[cfg(test)]
+mod bench_command_fixture;
 mod benchmark_profile;
 mod call_graph;
 mod callgrind;
@@ -30,6 +33,7 @@ mod missing_subject;
 mod output_file;
 mod profile;
 mod report_length;
+mod result_paths;
 mod results;
 mod run_outcome;
 mod stage_excess;
@@ -58,6 +62,7 @@ use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
 use report_length::ReportLength;
+use result_paths::ResultPaths;
 use results::{Counters, ProgramResult, ResultSet};
 
 #[derive(Subcommand)]
@@ -70,6 +75,15 @@ pub enum BenchTask {
     Compare {
         #[command(flatten)]
         results: ComparedResults,
+        #[arg(long, value_enum, default_value_t = ReportLength::Full)]
+        length: ReportLength,
+    },
+    #[command(
+        about = "Print a Markdown table of the change since the accepted baseline, which no gate reads"
+    )]
+    CompareAccepted {
+        #[command(flatten)]
+        results: ResultPaths,
         #[arg(long, value_enum, default_value_t = ReportLength::Full)]
         length: ReportLength,
     },
@@ -114,22 +128,26 @@ pub struct MeasureOptions {
 
 impl BenchTask {
     pub fn run(self, root: &Path) -> ExitCode {
-        let report = match self {
+        match self.report(root) {
+            Ok(report) => {
+                print!("{report}");
+                ExitCode::SUCCESS
+            }
+            Err(failure) => failure.report(),
+        }
+    }
+
+    fn report(self, root: &Path) -> Result<String, TaskFailure> {
+        match self {
             Self::Measure(options) => FrontEndBenchmark::new(root, options).measure(),
             Self::Compare { results, length } => results.compare(length),
+            Self::CompareAccepted { results, length } => results.compare_with_accepted(length),
             Self::CheckCounters(results) => results.check_counters(),
             Self::CheckInstructions(results) => results.check_instructions(),
             Self::Method => MeasurementMethod::new(Git::new(root))
                 .key()
                 .map(|key| format!("{key}\n")),
             Self::Recall(options) => options.recall(root),
-        };
-        match report {
-            Ok(report) => {
-                print!("{report}");
-                ExitCode::SUCCESS
-            }
-            Err(failure) => failure.report(),
         }
     }
 }

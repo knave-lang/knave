@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_of_a_parameter_of_one_copy_type_is_called_twice.knv
+---
+4
+4

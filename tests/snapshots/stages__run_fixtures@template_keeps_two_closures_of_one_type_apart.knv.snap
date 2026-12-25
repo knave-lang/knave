@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_keeps_two_closures_of_one_type_apart.knv
+---
+3
+7
+2

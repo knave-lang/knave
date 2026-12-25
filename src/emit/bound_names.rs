@@ -42,12 +42,18 @@ impl<'p> BoundNames<'_, 'p> {
             Self::AlwaysUsed => borrow.has_ended(),
             Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {
-                borrow.has_ended() || borrow.is_in_place() && Self::ends_its_borrow(rules, binder)
+                Self::end_in_the_name(rules, binder, &borrow)
             }
-            Self::Pattern(pattern) => {
-                borrow.is_in_place() && Self::end_in_the_pattern(rules, pattern, borrow)
-            }
+            Self::Pattern(pattern) => Self::end_in_the_pattern(rules, pattern, borrow),
         }
+    }
+
+    fn end_in_the_name(
+        rules: &OwnerRules<'p>,
+        binder: &TypedBinder,
+        borrow: &FollowedBorrow<'_, 'p>,
+    ) -> bool {
+        borrow.has_ended() || borrow.is_in_place() && Self::ends_its_borrow(rules, binder)
     }
 
     fn end_in_the_pattern(
@@ -55,10 +61,11 @@ impl<'p> BoundNames<'_, 'p> {
         pattern: &TypedPattern,
         borrow: FollowedBorrow<'_, 'p>,
     ) -> bool {
-        PatternReach::new(rules.program())
-            .binders(pattern, borrow.into_carried())
-            .into_iter()
-            .all(|(binder, _)| Self::ends_its_borrow(rules, binder))
+        borrow.is_in_place()
+            && PatternReach::new(rules.program())
+                .binders(pattern, borrow.into_carried())
+                .into_iter()
+                .all(|(binder, _)| Self::ends_its_borrow(rules, binder))
     }
 
     pub fn keep_inside(self, value: CarriedType) -> bool {

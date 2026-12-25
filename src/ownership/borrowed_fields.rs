@@ -15,9 +15,7 @@ impl<'a> BorrowedFields<'a> {
 
     pub(super) fn include(&self, place: &TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.lends_its_read(place, owner, label) || self.is_shared(owner)
-            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.is_shared(owner),
             _ => false,
         }
     }

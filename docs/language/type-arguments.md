@@ -15,6 +15,8 @@
   - a match scrutinee
   - an argument of a `rust` template whose text does not show where the type goes
 
+- If a unary operator reads a `let` local before a later use settles the local, the call in the `let` writes the type argument. `(let (n (port)) (println (- n)) (take n))` emits `let n = port::<f64>();`.
+- If neither the place nor the stored value of a `set!` or a `push!` has a settled type, the write settles neither.
 - A borrow that Rust coerces, as from `(vec float)` to `(ref (slice float))`, needs the type before the coercion, so `(total (keep (build)))` emits `total(&keep(build::<Vec<f64>>()))`.
 - A `rust` template settles a type only where its text shows the type. With `blank` a template `Default::default()` of type `(fn () float)`, `(+ 1.5 (same (port) (blank)))` emits `1.5 + same(port::<f64>(), Default::default())`.
 - When the compiler cannot show that Rust settles the type, it writes the type argument.

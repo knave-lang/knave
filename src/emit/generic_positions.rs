@@ -1,7 +1,7 @@
 use super::signature_slot::SignatureSlot;
 use super::type_anchor::{Certainty, TypeAnchor};
 use super::type_context::TypeContext;
-use crate::core::{BindingId, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
 
 type Generics = Vec<usize>;
@@ -14,6 +14,9 @@ pub(super) struct GenericPositions {
 }
 
 impl GenericPositions {
+    const PLACE: usize = 0;
+    const STORED_TYPE: usize = 0;
+
     pub(super) fn of_function(generics: &[GenericParam], function: &Type) -> Option<Self> {
         let Type::Function(_, parameters, result) = function else {
             return None;
@@ -69,7 +72,15 @@ impl GenericPositions {
         }
     }
 
-    pub(super) fn of_template(type_expr: &TypeExpr) -> Option<Self> {
+    pub(super) fn of_template(template: &RustTemplate, function: &Type) -> Option<Self> {
+        if template.has_written_type() {
+            Self::of_written_type(&template.type_expr)
+        } else {
+            (function.parameters()).map(|parameters| Self::of_store(parameters.len()))
+        }
+    }
+
+    fn of_written_type(type_expr: &TypeExpr) -> Option<Self> {
         let TypeExprKind::Where(binders, body) = type_expr.kind() else {
             return None;
         };
@@ -104,6 +115,20 @@ impl GenericPositions {
                 &links,
             )
         })
+    }
+
+    fn of_store(count: usize) -> Self {
+        let item = count.saturating_sub(1);
+        let holds_the_stored_type = |position| position == Self::PLACE || position == item;
+        let parameters = (0..count)
+            .map(|position| {
+                (holds_the_stored_type(position)
+                    .then_some(Self::STORED_TYPE)
+                    .into_iter())
+                .collect()
+            })
+            .collect();
+        Self::of_parts(parameters, Vec::new())
     }
 
     fn indexes<T>(generics: &[T], mentions: impl Fn(&T) -> bool) -> Generics {

@@ -5,6 +5,7 @@ pub(super) enum TemplateReading {
     Components,
     ReceiverAndComponents,
     Operands,
+    ResolvedOperand,
     Unknown,
 }
 
@@ -29,7 +30,14 @@ impl TemplateReading {
             {
                 Self::ReceiverAndComponents
             }
-            TemplateExpression::Unary(..) | TemplateExpression::Binary(..) => Self::Operands,
+            TemplateExpression::Unary(_, operand) if operand.placeholder().is_some() => {
+                Self::ResolvedOperand
+            }
+            TemplateExpression::Binary(_, left, right)
+                if left.placeholder().is_some() && right.placeholder().is_some() =>
+            {
+                Self::Operands
+            }
             TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
             other if Self::is_built_from_placeholders(other) => Self::Components,
             _ => Self::Unknown,
@@ -106,15 +114,21 @@ mod tests {
 
     #[test]
     fn an_operator_or_a_format_macro_reads_operands() {
-        for template in [
-            "{0} + {1}",
-            "-{0}",
-            "{&0} == {&1}",
-            "println!(\"{{}}\", {0})",
-        ] {
+        for template in ["{0} + {1}", "{&0} == {&1}", "println!(\"{{}}\", {0})"] {
             assert_eq!(
                 TemplateReading::of(template),
                 TemplateReading::Operands,
+                "{template}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_unary_operator_reads_a_resolved_operand() {
+        for template in ["-{0}", "!{0}", "(-{0})"] {
+            assert_eq!(
+                TemplateReading::of(template),
+                TemplateReading::ResolvedOperand,
                 "{template}"
             );
         }
@@ -130,6 +144,9 @@ mod tests {
             "Box::new({0}.len())",
             "Some::new({0})",
             "*{0} += {1}",
+            "-{0}.abs()",
+            "-{0} + {1}",
+            "{0} + {1}.abs()",
             "*{0} = {1}.len()",
             "assert!({0})",
             "std::println!({0})",

@@ -189,10 +189,12 @@ impl<'a> FixityJudge<'a> {
         let arguments = self.template_arguments(call.arguments, waiting);
         match TemplateReading::of(&template.template) {
             TemplateReading::Unknown => Fixity::Unfixed,
-            TemplateReading::Operands => match self.passed(call.callee, arguments) {
-                Fixity::OpenCall => Fixity::Evident,
-                fixity => fixity,
-            },
+            TemplateReading::Operands | TemplateReading::ResolvedOperand => {
+                match self.passed(call.callee, arguments) {
+                    Fixity::OpenCall => Fixity::Evident,
+                    fixity => fixity,
+                }
+            }
             TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
                 self.passed(call.callee, arguments)
             }

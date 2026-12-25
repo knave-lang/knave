@@ -65,7 +65,9 @@ impl<'a> ArgumentDemands<'a> {
             TemplateReading::of(&template.template)
         });
         let mut demands = match reading {
-            TemplateReading::Unknown => return vec![Demand::READ; count],
+            TemplateReading::Unknown | TemplateReading::ResolvedOperand => {
+                return vec![Demand::READ; count];
+            }
             TemplateReading::Operands => return vec![Demand::OPEN; count],
             TemplateReading::Components | TemplateReading::ReceiverAndComponents => {
                 let fixities = self.judge.template_arguments(call.arguments, self.waiting);

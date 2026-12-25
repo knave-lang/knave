@@ -62,7 +62,7 @@ impl<'a> GenericCallees<'a> {
                 read(self.positions_of(*binding).as_deref())
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                read(GenericPositions::of_template(&template.type_expr).as_ref())
+                read(GenericPositions::of_template(template, &callee.ty).as_ref())
             }
             _ => read(None),
         }

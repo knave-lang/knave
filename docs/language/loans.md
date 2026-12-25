@@ -89,12 +89,13 @@ In a struct or an enum that writes lifetimes, a reference without one and a type
 `check` decides loans in the functions of the program's own modules, not the prelude's.
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
+A trait method's result lends the arguments that the trait's emitted signature ties to it.
 
 A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
 
 ## rustc
 
-Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result, a closure's capture or a borrow that outlives its local, comes from rustc, mapped back to the source and the user's names.
+Any lifetime or aliasing error that slips past these checks, such as one through a closure's capture or a borrow that outlives its local, comes from rustc, mapped back to the source and the user's names.
 
 ## Borrows of temporaries
 

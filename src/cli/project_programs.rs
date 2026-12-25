@@ -46,10 +46,8 @@ impl<'t> ProjectPrograms<'t> {
     }
 
     pub fn with_file(mut self, file: ProgramFile) -> Self {
-        self.hold_new_sources();
-        if !self.held.holds(file.path()) {
-            self.load_entry(file);
-        }
+        let path = file.path().to_path_buf();
+        self.load_unheld(&path, || file);
         self
     }
 
@@ -141,7 +139,9 @@ impl<'t> ProjectPrograms<'t> {
     fn load_unreached(&mut self, project: &LocatedProject, walked: &mut WalkedFiles) {
         match Self::source_paths(project) {
             Ok(paths) => {
-                self.load_unheld(project, &paths);
+                for path in &paths {
+                    self.load_unheld(path, || project.placement().file_within(path.clone()));
+                }
                 walked.add_sources(paths);
             }
             Err(status) => {
@@ -160,12 +160,10 @@ impl<'t> ProjectPrograms<'t> {
             .collect())
     }
 
-    fn load_unheld(&mut self, project: &LocatedProject, paths: &[PathBuf]) {
-        for path in paths {
-            self.hold_new_sources();
-            if !self.held.holds(path) {
-                self.load_entry(project.placement().file_within(path.clone()));
-            }
+    fn load_unheld(&mut self, path: &Path, file: impl FnOnce() -> ProgramFile) {
+        self.hold_new_sources();
+        if !self.held.holds(path) {
+            self.load_entry(file());
         }
     }
 

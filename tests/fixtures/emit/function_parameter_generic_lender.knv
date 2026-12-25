@@ -243,7 +243,55 @@
 (defn run-mode (tests)
   (match tests (idle 12) ((tested _) 13)))
 
+(defstruct (optional a)
+  :test (option (fn (a) bool)))
+
+(type use-optional
+  (where (b)
+    (fn ((fn ((ref (optional (ref str)))) b)
+         (ref (optional (ref str))))
+      b)))
+
+(defn use-optional (action tests) (action tests))
+
+(type run-optional
+  (fn ((ref (optional (ref str)))) bool))
+
+(defn run-optional (tests)
+  (some? (:test tests)))
+
+(defenum change
+  (append (mut (vec (ref str))))
+  stop)
+
+(type use-change
+  (where (b)
+    (fn ((fn (change (ref str)) b)
+         change
+         (ref str))
+      b)))
+
+(defn use-change (action change text) (action change text))
+
+(type run-change!
+  (fn (change (ref str)) int))
+
+(defn run-change! (change text)
+  (match change
+    ((append names) (push! names "x") (len text))
+    (stop 0)))
+
+(type change-local! (fn (change) int))
+
+(defn change-local! (change)
+  (let (short (str "short"))
+    (use-change run-change! change (as-str short))))
+
 (defn main ()
+  (let (tests (->optional (some blank?)))
+    (println (use-optional run-optional (ref tests))))
+  (let (names (vec "a"))
+    (println (change-local! (change/append (mut names)))))
   (let (tests (->strict blank?))
     (println (use-strict run-strict (ref tests))))
   (let (tests (some (->strict blank?)))

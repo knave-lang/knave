@@ -3,6 +3,8 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/function_parameter_generic_lender.knv
 ---
+true
+5
 11
 true
 13

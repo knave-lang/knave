@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_argument_in_a_generic_function_argument.knv
+---
+2019
+2020

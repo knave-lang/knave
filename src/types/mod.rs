@@ -414,6 +414,7 @@ pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
+pub use impls::{FunctionSelection, ImplPosition, ImplSelection};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;

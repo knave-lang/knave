@@ -3,8 +3,10 @@ use super::body_held_types::BodyHeldTypes;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::generic_registry::GenericRegistry;
+use super::impls::ImplSelector;
 use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;
+use super::schemes::Schemes;
 use super::templates::TemplateBorrows;
 use super::ty::Bound;
 use super::unifier::Unifier;
@@ -28,6 +30,13 @@ impl<'c> FinalizerSources<'c> {
             bindings,
             body_held_types,
         }
+    }
+
+    pub(super) fn impl_selector<'a>(&self, schemes: &'a Schemes) -> ImplSelector<'a>
+    where
+        'c: 'a,
+    {
+        ImplSelector::new(self.declarations, schemes)
     }
 
     pub(super) fn display<'a>(&self, generics: &'a GenericRegistry) -> TypeDisplay<'a>

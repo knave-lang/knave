@@ -47,7 +47,7 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
 
     fn named_definition(operand: &TypedExpr) -> Option<BindingId> {
         match operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(binding),
             _ => None,
         }
     }

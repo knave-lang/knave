@@ -174,6 +174,15 @@ fn text_fixtures() {
 }
 
 #[test]
+fn selected_impl_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    assert_report_snapshots!(
+        "fixtures/selected-impl/*.knv",
+        ProgramReport::selected_impls
+    );
+}
+
+#[test]
 fn emit_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let glob = FixtureGlob::from_environment();

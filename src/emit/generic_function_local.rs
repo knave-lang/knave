@@ -21,7 +21,7 @@ impl<'a> GenericFunctionLocal<'a> {
 
     fn needs_function_type(&self, value: &TypedExpr) -> bool {
         match (&value.kind, value.ty.parameters()) {
-            (TypedExprKind::Leaf(TypedLeaf::Global(function)), Some(parameters))
+            (TypedExprKind::Leaf(TypedLeaf::Global(function, _)), Some(parameters))
                 if !parameters.iter().any(Type::holds_function) =>
             {
                 self.plan.definition(*function).is_some_and(|definition| {

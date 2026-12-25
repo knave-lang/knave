@@ -1,0 +1,14 @@
+(deftrait reason
+  (code (fn ((ref self)) int)))
+
+(impl reason parse-int-error (code (_) 7))
+
+(type code-of
+  (fn ((parse-error int)) int))
+
+(defn code-of (problem) (code problem))
+
+(defn main ()
+  (match (the (result int parse-int-error) (parse "pear"))
+    ((ok n) (println n))
+    ((err problem) (println (code-of problem)))))

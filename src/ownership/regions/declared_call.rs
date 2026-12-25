@@ -19,7 +19,7 @@ impl<'d> DeclaredCall<'d> {
         call: PassedCall<'d>,
     ) -> Self {
         let definition = match call.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => definitions.definition(function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => definitions.definition(function),
             _ => None,
         };
         Self {

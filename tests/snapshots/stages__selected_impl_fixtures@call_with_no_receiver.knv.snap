@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_with_no_receiver.knv
+---
+10:27 blank-of: impl blank int
+11:28 blank-of: impl blank string

@@ -10,10 +10,10 @@ use super::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, SpelledApart,
-    StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    CopyRules, FunctionSelection, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut,
+    SpelledApart, StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 struct WrappedType<'a> {
@@ -228,7 +228,7 @@ impl<'a> FunctionValueModes<'a> {
 
     fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
         let fields = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.constructor_fields.get(&function)
             }
             _ => None,
@@ -267,7 +267,7 @@ impl<'a> FunctionValueModes<'a> {
             return None;
         };
         let used = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.function_values.used_params(*binding, parameters)
             }
             _ => None,
@@ -347,7 +347,7 @@ impl<'a> FunctionValueModes<'a> {
         wrapped: WrappedType<'_>,
         adjustments: Vec<Adjustment>,
     ) {
-        let original = self.global(binding, wrapped.actual, value.span);
+        let original = Self::unwrapped(value, binding, wrapped.actual);
         let mut prepared =
             FunctionValueWrapper::new(self.bindings).prepare(wrapped.parameters, original, binding);
         for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
@@ -441,14 +441,14 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn unwrap(&self, value: &mut TypedExpr, binding: BindingId, actual: &Type) {
-        *value = self.global(binding, actual, value.span);
+        *value = Self::unwrapped(value, binding, actual);
     }
 
-    fn global(&self, binding: BindingId, actual: &Type, span: crate::source::Span) -> TypedExpr {
+    fn unwrapped(value: &TypedExpr, binding: BindingId, actual: &Type) -> TypedExpr {
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding, FunctionSelection::of(value))),
             ty: actual.clone(),
-            span,
+            span: value.span,
         }
     }
 }

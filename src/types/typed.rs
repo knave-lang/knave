@@ -15,7 +15,7 @@ use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
-use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
+use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
@@ -38,7 +38,7 @@ impl TypedExpr {
 
     pub fn function_value(&self) -> Option<(BindingId, &Type)> {
         match &self.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some((*binding, &self.ty)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some((*binding, &self.ty)),
             TypedExprKind::Fn(lambda) => lambda
                 .wraps
                 .as_ref()
@@ -100,7 +100,7 @@ pub enum TypedExprKind {
 pub enum TypedLeaf {
     Literal(Literal),
     Local(BindingId),
-    Global(BindingId),
+    Global(BindingId, Option<ImplSelection>),
     Rust(Rc<RustTemplate>),
 }
 

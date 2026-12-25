@@ -252,6 +252,7 @@ impl TypeChecker {
             unifier: &mut self.unifier,
             generics: &mut self.generics,
             records: &mut self.records,
+            schemes: &self.schemes.schemes,
             reports: &mut self.reports,
             open_annotations: &mut self.deferred.open_annotations,
         };

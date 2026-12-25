@@ -10,12 +10,11 @@ use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{GenericId, Type, TypeVar};
 use super::type_paster::TypePaster;
-use super::type_slot::TypeSlot;
-use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::type_variables::TypeVariables;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::LiteralKind;
+use super::{type_slot::TypeSlot, type_slots::TypeSlots};
 use crate::core::{BindingId, Literal, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Number;
@@ -176,6 +175,7 @@ impl<'c> Finalizer<'c> {
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);
+            (self.sources.impl_selector(self.state.schemes)).record(expr);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {

@@ -23,7 +23,7 @@ impl<'c, 't> Callee<'c, 't> {
 
     pub fn of(&self, callee: &'t TypedExpr) -> Option<Box<dyn CallTarget<'t> + 't>> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.global(*binding, callee),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.global(*binding, callee),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 let scheme = self.program.types().inline_scheme(&template.template);
                 Some(self.inline(scheme, callee))
@@ -35,7 +35,7 @@ impl<'c, 't> Callee<'c, 't> {
     pub fn closure_use(&self, callee: &TypedExpr) -> ClosureUse {
         let template = match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(..)) => true,
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self
                 .program
                 .definition(*binding)
                 .is_some_and(|definition| !matches!(definition.value.kind, TypedExprKind::Fn(_))),

@@ -129,7 +129,7 @@ impl<'t> UseCollection<'t> {
 
     fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId) {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let site = UseSite {
                     enclosing,
                     actual: callee.ty.clone(),

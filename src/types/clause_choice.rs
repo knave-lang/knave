@@ -51,7 +51,7 @@ impl<'p> ClauseChoice<'p> {
     }
 
     fn callee_clause(&self, callee: &TypedExpr) -> Option<&'p Rc<str>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return None;
         };
         if !self.program.template_clauses.lists(*binding) {

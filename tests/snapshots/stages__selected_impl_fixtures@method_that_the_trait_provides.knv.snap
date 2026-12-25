@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/method_that_the_trait_provides.knv
+---
+5:27 write-form: provided by the trait
+12:6 write-form: impl show secret

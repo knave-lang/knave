@@ -1,13 +1,17 @@
+mod selected_impl_report;
+
 use std::path::Path;
 
 use knave::check::ProgramChecker;
 use knave::ownership::{
-    LoanFacts, OwnershipGate, TextDecisions, TextReportOwnership, WaivedOwnership,
+    EnforcedOwnership, LoanFacts, OwnershipGate, TextDecisions, TextReportOwnership,
+    WaivedOwnership,
 };
 use knave::source::SourceMap;
 use knave::types::TypedProgram;
 
 use super::Fixture;
+use selected_impl_report::SelectedImplReport;
 
 pub struct ProgramReport;
 
@@ -21,6 +25,12 @@ impl ProgramReport {
     pub fn text_decisions(path: &Path) -> String {
         Self::of_checked::<TextReportOwnership>(path, |program, sources| {
             TextDecisions::of(program).report(sources)
+        })
+    }
+
+    pub fn selected_impls(path: &Path) -> String {
+        Self::of_checked::<EnforcedOwnership>(path, |program, sources| {
+            SelectedImplReport::new(program, sources).text()
         })
     }
 

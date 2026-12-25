@@ -21,7 +21,7 @@ impl<'p> UserRust<'p> {
     fn declares_the_trait_of(&self, function: &TypedExpr) -> bool {
         let methods = self.program.declarations.traits().methods();
         match function.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 (methods.trait_defining(binding)).is_some_and(|declared| self.names_trait(declared))
             }
             _ => false,
@@ -35,7 +35,7 @@ impl<'p> UserRust<'p> {
 
     pub(super) fn defines_template(&self, function: &TypedExpr) -> bool {
         match function.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.program.template_borrows.is_template(function)
                     && self.writes(binding)
                     && !self.declares_method(binding)

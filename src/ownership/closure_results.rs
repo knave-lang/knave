@@ -44,7 +44,7 @@ impl<'a> ClosureResults<'a> {
     }
 
     pub fn kept_by(&self, callee: &TypedExpr) -> Option<KeptClosures<'a>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return None;
         };
         let definition = self.definitions.definition(function)?;

@@ -385,7 +385,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Local(binding) => {
                 Code::atom(self.locals.get(*binding).unwrap_or("_").to_string())
             }
-            TypedLeaf::Global(binding) => self.global(*binding, &expr.ty, expr.span),
+            TypedLeaf::Global(binding, _) => self.global(*binding, &expr.ty, expr.span),
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
                 self.report_inline_clauses(expr.span)
             }
@@ -1564,7 +1564,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
             }
             _ => TypeArguments::default(),
@@ -2003,7 +2003,7 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Code {
         match (&value.kind, role) {
             (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+                TypedExprKind::Leaf(TypedLeaf::Global(binding, _)),
                 ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
             ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),

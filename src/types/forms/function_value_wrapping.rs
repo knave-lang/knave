@@ -41,7 +41,7 @@ where
         parameter: &Type,
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &value.kind else {
             return Ok(value);
         };
         let binding = *binding;
@@ -203,7 +203,7 @@ mod tests {
 
         fn global(ty: Type) -> TypedExpr {
             TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION)),
+                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION, None)),
                 ty,
                 span: FormFixtures::span(),
             }

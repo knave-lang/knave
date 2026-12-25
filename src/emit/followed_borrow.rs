@@ -66,7 +66,7 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
         let places = self.carried.take().map(places_of).unwrap_or_default();
         self.stores.drop_locals(|local| body.is_private(local));
         self.reach(places);
-        self.needs_owner = self.carried.is_some() || !self.stores.are_empty();
+        self.needs_owner = self.carried.is_some();
     }
 
     fn reach(&mut self, places: ReachedPlaces) {
@@ -98,8 +98,8 @@ mod tests {
     #[derive(Debug, PartialEq, Eq)]
     enum Place {
         Ended,
-        InPlace,
-        NeedsOwner,
+        Kept,
+        Lifted,
     }
 
     impl FollowFixture {
@@ -123,6 +123,7 @@ mod tests {
                     "{}
                      (defn build (flag n page other)
                        (local kept (vec))
+                       (local store (fn ((h (ref file))) (push! kept h) 1))
                        (local x {value})
                        (push! kept (peek (ref other)))
                        (println (size other) (len kept) (name-of (ref page) (ref other)))
@@ -140,9 +141,9 @@ mod tests {
             if borrow.has_ended() {
                 Place::Ended
             } else if borrow.is_in_place() {
-                Place::InPlace
+                Place::Kept
             } else {
-                Place::NeedsOwner
+                Place::Lifted
             }
         }
 
@@ -175,7 +176,7 @@ mod tests {
     fn a_borrow_that_a_call_passes_on_is_in_place() {
         FollowFixture::assert_each(
             &["(peek (make-file))", "(pair (peek (make-file)) 1)"],
-            Place::InPlace,
+            Place::Kept,
         );
     }
 
@@ -189,8 +190,9 @@ mod tests {
                 "(do (local g (peek (make-file))) (push! kept g) 1)",
                 "(let-match ((pair h _) (pair (peek (make-file)) 1)) h)",
                 "(bound (peek (make-file)))",
+                "(store (peek (make-file)))",
             ],
-            Place::NeedsOwner,
+            Place::Lifted,
         );
     }
 

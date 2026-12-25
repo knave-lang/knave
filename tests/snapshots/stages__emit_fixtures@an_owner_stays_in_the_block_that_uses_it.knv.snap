@@ -93,10 +93,77 @@ fn sizes(flag: bool, n: i64, name: &str) {
     println!("{}", letter)
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    title: String,
+}
+
+fn title_of(page: &Page) -> &str {
+    page.title.as_str()
+}
+
+fn nested(name: &str) {
+    {
+        let text = {
+            let page;
+            let outer = {
+                page = Page {
+                    title: format!("{}-deep", name),
+                };
+                title_of(&page)
+            };
+            println!("{}", crate::rt::length(outer.len()));
+            "after deep"
+        };
+        println!("{}", text)
+    }
+    {
+        let text = {
+            let mut kept = Vec::new();
+            let owner;
+            let inner = {
+                owner = Page {
+                    title: format!("{}-store", name),
+                };
+                let title = title_of(&owner);
+                kept.push(title);
+                "z"
+            };
+            println!("{}{}", crate::rt::length(kept.len()), inner);
+            "after store"
+        };
+        println!("{}", text)
+    }
+    let text = {
+        let owner;
+        let (_, part) = (
+            {
+                let kept = {
+                    owner = Page {
+                        title: format!("{}-match", name),
+                    };
+                    &owner
+                };
+                kept
+            },
+            "after match",
+        );
+        part
+    };
+    println!("{}", text)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    sizes(true, 1, "a")
+    sizes(true, 1, "a");
+    nested("b")
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        println!("drop{}", self.title)
+    }
 }
 
 mod rt {
@@ -274,4 +341,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/an_owner_stays_in_the_block_that_uses_it.knv"]; const ENCODED: &'static str = r"'$#)-#'D$)##(3#'>'$%$%#'$')#@D$#,9'$#4@#-8'%#U$Y$#-R$'##D$Z$#-M$'&'88#-M$#$(84#-E$'#)45#-7'%#47#.7'$-=1#,5'$#BH$#/8'##0O$#/3'$1<-#*1'$#;?#01'##,@#0('$4()#*&''#C$D$#3<'$#9E$#4;'%#X$\$#4U$'##D$]$#4P$'&'88#4P$#$(84#4H$'#)95#4:'$#9<#5:'$,=1#35'$#BH$#68'##0O$#63'$0<-#11'$#;?#71'##,@#7('$3()#1&'(#49#;L$'##P$T$#;Q$'##<U$#;L$###4U$#;L$'$#@E$#;L$###@N$#;D$'$#4@#<8'##AF$#<E$'##4G$#<7'$'=1#:5'$#BH$#=8'##0O$#=3'$+<-#81'$#;?#>1'##,@#>('$.()#8&')#S$W$#AN$'##@X$#AI$'&'E$4#AI$##'E$=#AA'$#E$F$#B>'%#;<#C$>'##?@#C$@###;@#C$;'$#AB#C$T$(##<B#C$O$'&#BF$#C$X$'&2=1#A5'$#BH$#D$8'##0O$#D$3'$6<-#?1'$#;?#E$1'##,@#E$('$9()#?&'%#8<#H$;'$#,8#I$:'%#N$R$#I$T$'##<S$#I$O$'&'00#I$O$#$(0,#I$G$'#),-#I$9'%#,/#J$9'$-5)#H$7'$#7=#L$1'##(>#L$('$W%$%#)$'(#(-#N$3'##.2#N$9'##45#N$>'##7:#N$@'##(;#N$2'$'$%#N$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/an_owner_stays_in_the_block_that_uses_it.knv"]; const ENCODED: &'static str = r"'$#)-#'D$)##(3#'>'$%$%#'$')#@D$#,9'$#4@#-8'%#U$Y$#-R$'##D$Z$#-M$'&'88#-M$#$(84#-E$'#)45#-7'%#47#.7'$-=1#,5'$#BH$#/8'##0O$#/3'$1<-#*1'$#;?#01'##,@#0('$4()#*&''#C$D$#3<'$#9E$#4;'%#X$\$#4U$'##D$]$#4P$'&'88#4P$#$(84#4H$'#)95#4:'$#9<#5:'$,=1#35'$#BH$#68'##0O$#63'$0<-#11'$#;?#71'##,@#7('$3()#1&'(#49#;L$'##P$T$#;Q$'##<U$#;L$###4U$#;L$'$#@E$#;L$###@N$#;D$'$#4@#<8'##AF$#<E$'##4G$#<7'$'=1#:5'$#BH$#=8'##0O$#=3'$+<-#81'$#;?#>1'##,@#>('$.()#8&')#S$W$#AN$'##@X$#AI$'&'E$4#AI$##'E$=#AA'$#E$F$#B>'%#;<#C$>'##?@#C$@###;@#C$;'$#AB#C$T$(##<B#C$O$'&#BF$#C$X$'&2=1#A5'$#BH$#D$8'##0O$#D$3'$6<-#?1'$#;?#E$1'##,@#E$('$9()#?&'%#8<#H$;'$#,8#I$:'%#N$R$#I$T$'##<S$#I$O$'&'00#I$O$#$(0,#I$G$'#),-#I$9'%#,/#J$9'$-5)#H$7'$#7=#L$1'##(>#L$('$W%$%#)$'&#$/#N$/'$#/5#O$-''#(2#Y$.###(;#Y$&'$%$%#X$$'*#48#E%B'$#R$V$#E%[$'##?W$#E%V$'$%;5#E%G$##%45#E%G$'$#4<#F%<'##=B#F%E$'##4C$#F%;'$(<1#D%9'$#Q$V$#H%A'##?]$#H%<'##0^$#H%3'$#0<#I%3'$-7-#`$1'$#;?#J%1'##,@#J%('$0()#`$&'&#?I$#L%?'&#49#P%C$'$#S$W$#P%W$'##?X$#P%R$'$%<5#P%C$##%45#P%C$'$#@H$#P%:'##J$O$#P%C$'##I$O$#P%C$'##@P$#P%9'$#48#Q%>'##>C$#Q%C$###4D$#Q%7'$#47#R%7'$*<1#N%5'$#S$W$#S%A'##A^$#S%<'##`$E%#S%G$'##0F%#S%3'$#0=#T%3'$07-#K%1'$#;?#U%1'##,@#U%('$3()#K%&'*#W$[$#V%P%'##C$\$#V%K%'$%@9#V%\$'%(?5#V%\$'%+01#V%Q$'%$0,#X%Q$'#.<-#V%K$'$#,0#Y%3'$23)#V%1'$#7;#Z%1'##(<#Z%('$T$$%#_$$'(#(-#]%''##.2#]%-'##45#]%2'##7:#]%4'##(;#]%&'$#(.#^%''##/2#^%.'##(3#^%&'$($%#\%$''#?I$#S$8'##,J$#S$('$%()#R$&"; }

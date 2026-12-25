@@ -40,4 +40,52 @@
                  letter))
     (println letter)))
 
-(defn main () (sizes true 1 "a"))
+(defstruct page
+  :title string)
+
+(impl destructor page
+  (drop (self)
+    (println "drop" (:title self))))
+
+(type title-of
+  (fn ((ref page)) (ref str)))
+
+(defn title-of (page)
+  (as-str (:title page)))
+
+(def kept-page
+  (rust "{{ let kept = {0}; kept }}"
+    (fn ((ref page)) (ref page))))
+
+(defn nested (name)
+  (let (text (do
+               (local outer
+                 (do
+                   (local middle
+                     (do
+                       (local page (->page :title (str name "-deep")))
+                       (title-of (ref page))))
+                   middle))
+               (println (len outer))
+               "after deep"))
+    (println text))
+  (let (text (do
+               (local kept (vec))
+               (local inner
+                 (do
+                   (local title
+                     (title-of (->page :title (str name "-store"))))
+                   (push! kept title)
+                   "z"))
+               (println (len kept) inner)
+               "after store"))
+    (println text))
+  (let (text (let-match ((pair _ part) (pair (kept-page (->page :title (str name
+                                                                            "-match")))
+                                             "after match"))
+               part))
+    (println text)))
+
+(defn main ()
+  (sizes true 1 "a")
+  (nested "b"))

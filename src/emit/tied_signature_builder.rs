@@ -66,8 +66,8 @@ impl<'a> TiedSignatureBuilder<'a> {
     }
 
     fn leaves_out_a_borrow(&self, closure: &SignedClosure) -> bool {
-        let tied = self.tied(closure.tied.lambda);
-        (closure.tied.lambda.params.iter()).any(|parameter| {
+        let tied = self.tied(closure.tied.lambda());
+        (closure.tied.lambda().params.iter()).any(|parameter| {
             !tied.contains(&parameter.binding)
                 && self.lifetime_positions_of(parameter, closure.borrowed_functions) > 0
         })
@@ -75,12 +75,12 @@ impl<'a> TiedSignatureBuilder<'a> {
 
     fn elision_cannot_tie(&self, closure: &SignedClosure) -> bool {
         self.program
-            .function_type_returns_borrow(closure.tied.result)
+            .function_type_returns_borrow(closure.tied.result())
             && self.lifetime_positions(closure) > 1
     }
 
     fn lifetime_positions(&self, closure: &SignedClosure) -> usize {
-        (closure.tied.lambda.params.iter())
+        (closure.tied.lambda().params.iter())
             .map(|parameter| self.lifetime_positions_of(parameter, closure.borrowed_functions))
             .sum()
     }
@@ -99,11 +99,11 @@ impl<'a> TiedSignatureBuilder<'a> {
     fn signature(&self, closure: &SignedClosure) -> TiedSignature {
         let scope = LifetimeScope::default().with_elided(closure.tied_lifetime.clone());
         TiedSignature::new(SignatureParts {
-            kind: closure.tied.kind,
+            kind: closure.tied.kind(),
             parameters: self.parameter_types(closure),
             result: self.result_type(closure.tied, &scope),
             lifetimes: closure.fresh.issued(),
-            generics: self.generics(closure.tied.value),
+            generics: self.generics(closure.tied.value()),
             precise_capture: self.precise_capture(closure),
         })
     }
@@ -114,14 +114,14 @@ impl<'a> TiedSignatureBuilder<'a> {
         } else {
             TypePosition::Value
         };
-        self.helper_types.show_in(tied.result, position, scope)
+        self.helper_types.show_in(tied.result(), position, scope)
     }
 
     fn precise_capture(&self, closure: &SignedClosure) -> String {
         if !self.leaves_out_a_borrow(closure) {
             return String::new();
         }
-        let generics = NestedGenerics::of(self.program, &closure.tied.value.ty);
+        let generics = NestedGenerics::of(self.program, &closure.tied.value().ty);
         let captured: Vec<String> = (closure.tied_lifetime.iter().cloned())
             .chain((generics.iter()).map(|generic| self.helper_types.name_of(generic)))
             .collect();
@@ -129,8 +129,8 @@ impl<'a> TiedSignatureBuilder<'a> {
     }
 
     fn parameter_types(&self, closure: &SignedClosure) -> Vec<String> {
-        let tied = self.tied(closure.tied.lambda);
-        (closure.tied.lambda.params.iter())
+        let tied = self.tied(closure.tied.lambda());
+        (closure.tied.lambda().params.iter())
             .map(|parameter| {
                 let lifetime = if tied.contains(&parameter.binding) {
                     closure.tied_lifetime.clone()

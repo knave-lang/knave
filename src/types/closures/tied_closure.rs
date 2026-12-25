@@ -10,10 +10,10 @@ enum TiedForm {
 }
 
 pub struct TiedClosure<'e> {
-    pub value: &'e TypedExpr,
-    pub lambda: &'e TypedLambda,
-    pub kind: ClosureKind,
-    pub result: &'e Type,
+    value: &'e TypedExpr,
+    lambda: &'e TypedLambda,
+    kind: ClosureKind,
+    result: &'e Type,
     form: TiedForm,
 }
 
@@ -35,6 +35,22 @@ impl<'e> TiedClosure<'e> {
             result,
             form: TiedForm::giving(result, program),
         })
+    }
+
+    pub fn value(&self) -> &'e TypedExpr {
+        self.value
+    }
+
+    pub fn lambda(&self) -> &'e TypedLambda {
+        self.lambda
+    }
+
+    pub fn kind(&self) -> ClosureKind {
+        self.kind
+    }
+
+    pub fn result(&self) -> &'e Type {
+        self.result
     }
 
     pub fn is_a_nested_function(&self) -> bool {

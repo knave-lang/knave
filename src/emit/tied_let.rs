@@ -26,7 +26,7 @@ impl<'l> TiedLet<'l> {
 
     pub(super) fn code(&self, writer: &mut impl TiedLetWriter) -> Code {
         if self.closure.is_a_nested_function() {
-            self.function(writer).spanned(self.closure.value.span)
+            self.function(writer).spanned(self.closure.value().span)
         } else {
             self.closure_through_helper(writer)
         }
@@ -37,7 +37,7 @@ impl<'l> TiedLet<'l> {
             name,
             parameters,
             body,
-        } = writer.nested_function(self.binder, self.closure.lambda);
+        } = writer.nested_function(self.binder, self.closure.lambda());
         let header = self.signature.function_header(&name, &parameters);
         let mut function = vec![Fragment::Text(header)];
         function.extend(Fragment::braced(body));
@@ -47,10 +47,10 @@ impl<'l> TiedLet<'l> {
     fn closure_through_helper(&self, writer: &mut impl TiedLetWriter) -> Code {
         let helper = writer.helper_name(self.binder);
         let item = Fragment::Text(self.signature.helper(&helper));
-        let closure = writer.untyped_closure(self.closure.lambda);
+        let closure = writer.untyped_closure(self.closure.lambda());
         let call = vec![
             Code::atom(self.signature.call_head(&helper)),
-            closure.spanned(self.closure.value.span),
+            closure.spanned(self.closure.value().span),
             Code::atom(")"),
         ];
         let value = PrecededCode::new(

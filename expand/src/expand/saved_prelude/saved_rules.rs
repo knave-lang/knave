@@ -113,7 +113,7 @@ mod tests {
             let Some(RuleGlobal::Definition(definition)) = rules.global(entry) else {
                 panic!("an entry of the lint rules is a definition");
             };
-            let location = sources.location(definition.span());
+            let location = sources.locations().named(definition.span());
             assert!(location.starts_with("prelude/lint.knv:"), "{location}");
         }
     }

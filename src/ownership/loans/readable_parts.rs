@@ -27,10 +27,8 @@ impl<'t, 'p> ReadableParts<'t, 'p> {
     }
 
     fn count(&self, ty: &Type) -> usize {
-        if !self.holding.include(ty) {
-            return usize::from(!self.copy.is_copy(ty));
-        }
         match ty {
+            _ if !self.holding.include(ty) => usize::from(self.is_readable(ty)),
             Type::Ref(_, inner) | Type::Mut(_, inner) => self.count(inner).max(1),
             Type::Named(name, arguments) if !self.pipelines.is_pipeline(ty) => {
                 let in_arguments: usize =
@@ -39,6 +37,10 @@ impl<'t, 'p> ReadableParts<'t, 'p> {
             }
             _ => 1,
         }
+    }
+
+    fn is_readable(&self, ty: &Type) -> bool {
+        self.holding.include(ty) || !self.copy.is_copy(ty)
     }
 
     fn declared_parts(&self, name: BindingId) -> usize {
@@ -57,7 +59,7 @@ impl<'t, 'p> ReadableParts<'t, 'p> {
         let enums = self.program.declarations.types().enums();
         enums.get(name).map_or(0, |found| {
             (found.payload_types())
-                .filter(|payload| !matches!(payload, Type::Generic(_)))
+                .filter(|payload| !matches!(payload, Type::Generic(_)) && self.is_readable(payload))
                 .count()
         })
     }

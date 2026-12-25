@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/number_read_through_a_mut_borrow_held_in_a_generic_struct_leaves_its_source_free.knv
+---
+1Ariya

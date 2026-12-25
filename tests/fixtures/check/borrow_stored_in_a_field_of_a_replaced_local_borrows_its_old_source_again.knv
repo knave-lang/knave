@@ -1,0 +1,12 @@
+(defstruct cell
+  :text (option str))
+
+(defn main ()
+  (local one (str "a"))
+  (local kept
+    (->cell (some (as-str one))))
+  (println (some? (:text kept)))
+  (set! kept (->cell none))
+  (set! (:text kept) (some (as-str one)))
+  (set! one (str "c"))
+  (println (some? (:text kept))))

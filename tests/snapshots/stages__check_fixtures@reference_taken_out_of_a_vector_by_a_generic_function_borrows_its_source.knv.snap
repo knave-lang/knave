@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/reference_taken_out_of_a_vector_by_a_generic_function_borrows_its_source.knv
+---
+error[L0518]: `inner` changes while `kept` still borrows it
+  --> check/reference_taken_out_of_a_vector_by_a_generic_function_borrows_its_source.knv:13:10
+   |
+11 |   (local views (vec (ref inner)))
+   |                          ----- `kept` borrows `inner` here
+12 |   (local kept (take-last! views 2))
+13 |   (push! inner 3)
+   |          ^^^^^ `inner` changes here
+14 |   (println (len (unwrap kept))))
+   |                         ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `inner`, or copy what you need out of `inner` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_assigned_whole_in_a_loop_leaves_its_old_source_free.knv
+---
+1
+aa
+by
+byc1

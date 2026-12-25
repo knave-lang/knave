@@ -24,6 +24,10 @@ impl<'p> SharedLayers<'p> {
         self.nested_borrows(ty) > 0
     }
 
+    pub fn exist_behind(&self, referent: &Type) -> bool {
+        self.nested_behind(referent) > 0
+    }
+
     fn nested_borrows(&self, ty: &Type) -> usize {
         usize::from(self.declared.is_held_as_view(ty)) + self.nested_behind(ty)
     }

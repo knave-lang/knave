@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_assigned_whole_through_a_written_mut_leaves_its_old_source_free.knv
+---
+a
+zc

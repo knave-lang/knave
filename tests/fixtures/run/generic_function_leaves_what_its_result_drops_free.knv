@@ -1,0 +1,53 @@
+(type left
+  (where (a b c) (fn ((pair a b) c) a)))
+
+(defn left (both other) (first both))
+
+(type take-last!
+  (where (a b)
+    (fn ((mut (vec a)) b) (option a))))
+
+(defn take-last! (values other) (pop! values))
+
+(defn gather (items other) (collect items))
+
+(defstruct (labeled item)
+  :label (ref (vec int))
+  :held item)
+
+(type held-by
+  (where (a b) (fn ((labeled a) b) a)))
+
+(defn held-by (value other)
+  (match value ((labeled :held held) held)))
+
+(defn main ()
+  (local base (vec 7))
+  (local other 1)
+  (println (left (pair 1 2) 3))
+  (local kept
+    (left (pair (fn () (len base)) (fn () other))
+          2))
+  (set! other 5)
+  (println (kept) other)
+  (local numbers (vec 1))
+  (println (unwrap (take-last! numbers 2)))
+  (local words (vec "leaf"))
+  (local last-word (take-last! words 2))
+  (push! words "bolt")
+  (println (unwrap last-word) (len words))
+  (println (len (gather (iter (vec 1)) 2)))
+  (local limits (vec 0))
+  (local many
+    (gather (filter (iter base)
+              (fn (n) (> n (len limits))))
+            "a"))
+  (push! limits 5)
+  (println (len many) (len limits))
+  (local labels (vec 1))
+  (println (held-by (->labeled :label (ref labels) :held 1) 2))
+  (local held
+    (held-by (->labeled :label (ref labels) :held (ref base))
+             2))
+  (push! labels 2)
+  (println (len held) (len labels)))

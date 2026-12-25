@@ -1,0 +1,28 @@
+(defstruct (tagged item)
+  :tags (ref (vec int))
+  :held item)
+
+(type both
+  (where (a b) (fn (a b) (pair a b))))
+
+(defn both (a b) (pair a b))
+
+(type first-of
+  (where (a b) (fn (a b) a)))
+
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first (both 1 2))
+           (first-of 1 2))
+  (local years (vec 1))
+  (local ages (vec 2 3))
+  (local kept
+    (first (both (ref years) (ref ages))))
+  (push! ages 4)
+  (println (len kept) (len ages))
+  (local held
+    (:held (first-of (->tagged :tags (ref ages) :held (ref years))
+                     1)))
+  (push! ages 5)
+  (println (len held) (len ages)))

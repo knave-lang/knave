@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_function_leaves_an_iterator_source_its_items_do_not_borrow_free.knv
+---
+1
+23

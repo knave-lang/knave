@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/option_assigned_whole_on_one_path_borrows_its_old_source.knv
+---
+error[L0518]: `one` changes while `kept` still borrows it
+ --> check/option_assigned_whole_on_one_path_borrows_its_old_source.knv:5:9
+  |
+3 |   (local kept (some (as-str one)))
+  |                             --- `kept` borrows `one` here
+4 |   (when (> 2 1) (set! kept (some "z")))
+5 |   (set! one (str "c"))
+  |         ^^^ `one` changes here
+6 |   (println (unwrap kept)))
+  |                    ---- `kept` is used here, after the change
+  |
+  = help: finish using `kept` before changing `one`, or copy what you need out of `one` first
+  = note: run `knave doc L0518` for an explanation

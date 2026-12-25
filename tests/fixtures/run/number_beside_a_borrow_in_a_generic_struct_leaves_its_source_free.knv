@@ -1,0 +1,12 @@
+(defstruct (entry a b)
+  :count a
+  :value b)
+
+(defn main ()
+  (local title (str "Leaf"))
+  (local count
+    (:count (->entry 1 (as-str title))))
+  (local kept (->entry 2 (as-str title)))
+  (local kept-count (:count kept))
+  (set! title (str "Ariya"))
+  (println count kept-count title))

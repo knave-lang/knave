@@ -30,6 +30,20 @@ While it lives, its place cannot change or move, and cannot be borrowed as `mut`
 
 A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
 
+A `set!` of a whole local ends the loans that its old value held, unless the new value borrows the same place, so after `(set! kept (as-str two))` the text that `kept` borrowed before can change.
+
+A path that skips the `set!` keeps those loans, as rustc has it.
+
+After such a `set!`, a write that puts a borrow of the same place into a value lends the place again from that write on. Such a write is a `push!`, a store into a field, a store through a `mut` borrow, a closure's store or a `set!` of any local.
+
+So after `(set! kept (vec))` and `(push! kept (as-str one))`, `one` cannot change while `kept` is still used.
+
+A call that takes a value as `mut` beside such a borrow counts as such a write, whether its body stores the borrow or not.
+
+A loan that such a write makes on any other place is left to rustc.
+
+A `set!` reads the old value when its type has a destructor, so a change of the place before the `set!` is `L0518`.
+
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.
@@ -40,7 +54,18 @@ When the function's own result type can hold a closure, the call's result keeps 
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 
-This rule does not apply to a function that another call makes generic over its result, so with a call `(first-of 1 2)` in the program, the result of `first-of` keeps no loan of `g`.
+This rule does not apply to a function that another call makes generic over its result.
+
+The result of a call keeps the loans of an argument when the result's type names every type parameter through which the argument holds a loan, so with a call `(first-of 1 2)` in the program, the result of `(first-of f g)` keeps the loans of `f` and no loan of `g`.
+
+The argument may be a closure, an iterator, a reference or a value that holds one, such as an `option`, and the function may take the value out of a `mut` parameter, as `(pop! values)` does.
+
+The result keeps no such loan in two cases, and rustc checks the argument:
+
+- The parameter's own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
+- The result has another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a text and a `string`, or a struct of two fields. `check` does not tell which part a use reads. A `copy` value that borrows nothing, such as a number, is no such part.
+
+A `pair` of a borrow and a number, or an enum case with such payloads, keeps the loan as a whole, so with `(local kept (both-of (as-str base) 7))`, a `match` whose arm changes `base` and then reads only the number, as in `((pair _ n) (do (set! base (str "b")) (println n)))`, is `L0518`. Read the number out first, as in `(local n (second kept))`, and then change `base`.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 
@@ -48,7 +73,7 @@ A call whose result cannot hold a closure ends them, so `(collect (filter ...))`
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
 
-A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
+A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))` or one closure of a `pair` of two, lends nothing for now, and rustc checks that argument.
 
 ## rustc
 

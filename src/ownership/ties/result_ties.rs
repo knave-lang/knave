@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::ops::BitOr;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -6,7 +7,9 @@ use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
+use super::variable_ties::VariableTies;
 use crate::core::BindingId;
+use crate::ownership::loans::{BorrowHoldingTypes, ReadableParts};
 use crate::types::{
     DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
     TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
@@ -16,6 +19,7 @@ pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     pipelines: Pipelines<'p>,
+    borrow_holding: BorrowHoldingTypes<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
 }
 
@@ -31,7 +35,11 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::Arguments(self.opaque_result_captures(callee))
+        let ties = [
+            self.opaque_result_captures(callee),
+            self.returned_variable_ties(callee),
+        ];
+        KeptByResult::Arguments(ties.into_iter().flatten().reduce(BitOr::bitor))
     }
 }
 
@@ -41,6 +49,7 @@ impl<'p> ResultTies<'p> {
             program,
             definitions: DefinitionTable::of(program),
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            borrow_holding: BorrowHoldingTypes::new(program),
             ties_by_function: RefCell::default(),
         }
     }
@@ -51,21 +60,29 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
-    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
-            return Vec::new();
-        };
+    fn returned_variable_ties(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let (definition, _) = self.called_function(callee)?;
+        VariableTies::of(&self.borrow_holding, &definition.value.ty, &callee.ty)
+            .filter(|_| !self.result_has_several_readable_parts(callee))
+    }
+
+    fn result_has_several_readable_parts(&self, callee: &TypedExpr) -> bool {
+        let parts = ReadableParts::new(self.program, &self.borrow_holding);
+        matches!(&callee.ty, Type::Function(_, _, result) if parts.are_several_in(result))
+    }
+
+    fn opaque_result_captures(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let parameters = self.parameters_beside_an_opaque_result(callee)?;
         let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
-        parameters
-            .iter()
-            .enumerate()
+        let captured: Vec<usize> = (parameters.iter().enumerate())
             .filter(|(_, parameter)| {
                 self.pipelines.may_hold_a_closure(parameter)
                     || matches!(parameter, Type::Generic(_))
                     || (captures_every_lifetime && parameter.is_reference())
             })
             .map(|(position, _)| position)
-            .collect()
+            .collect();
+        Some(TemplateTies::new(&[], &captured))
     }
 
     fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {

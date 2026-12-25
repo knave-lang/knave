@@ -2,6 +2,7 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
+use super::value_write::ValueWrite;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
@@ -55,7 +56,11 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+            builder.define(ValueWrite {
+                point,
+                binding: parameter.binding,
+                held: passed.all(),
+            });
         }
         point
     }

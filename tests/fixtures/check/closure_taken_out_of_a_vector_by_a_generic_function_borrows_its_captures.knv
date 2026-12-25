@@ -1,0 +1,17 @@
+(type take-last!
+  (where (a b)
+    (fn ((mut (vec a)) b) (option a))))
+
+(defn take-last! (values other) (pop! values))
+
+(defn main ()
+  (local numbers (vec 1))
+  (println (unwrap (take-last! numbers 2)))
+  (local base 1)
+  (local readers (vec (fn () base)))
+  (local kept
+    (take-last! readers (fn () 2)))
+  (set! base 5)
+  (match kept
+    ((some read) (println (read)))
+    (none (println "none"))))

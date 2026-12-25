@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_assigned_in_one_field_borrows_the_source_of_the_other.knv
+---
+error[L0518]: `one` changes while `kept` still borrows it
+  --> check/local_assigned_in_one_field_borrows_the_source_of_the_other.knv:9:9
+   |
+ 7 |   (local kept (->entry :count 1 :label (as-str one)))
+   |                                                --- `kept` borrows `one` here
+ 8 |   (set! (:count kept) 2)
+ 9 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+10 |   (println (:count kept) (:label kept)))
+   |                    ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

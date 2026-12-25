@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_assigned_whole_in_a_when_leaves_its_old_source_free_there.knv
+---
+1
+aa
+zy
+c

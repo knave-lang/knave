@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_read_beneath_a_replaced_borrow_leaves_the_vector_free.knv
+---
+a12

@@ -1,9 +1,11 @@
+use std::ops::BitOr;
+
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::ties::KeptByResult;
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLambda,
@@ -12,7 +14,7 @@ use crate::types::{
 pub struct CallSite<'c> {
     callee: &'c TypedExpr,
     arguments: &'c [TypedArgument],
-    ties: Option<TemplateTies>,
+    ties: TemplateTies,
     result_keeps_closures: bool,
     kept: KeptByResult,
 }
@@ -25,12 +27,17 @@ impl<'c> CallSite<'c> {
     ) -> Self {
         let result_keeps_closures = Self::result_of(callee)
             .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
+        let kept = rules.ties().kept_by_the_result_of(callee);
+        let ties = rules.ties().of(PassedCall { callee, arguments });
         Self {
             callee,
             arguments,
-            ties: rules.ties().of(PassedCall { callee, arguments }),
+            ties: (ties.into_iter())
+                .chain(kept.argument_ties().cloned())
+                .reduce(BitOr::bitor)
+                .unwrap_or_default(),
             result_keeps_closures,
-            kept: rules.ties().kept_by_the_result_of(callee),
+            kept,
         }
     }
 
@@ -72,7 +79,7 @@ impl<'c> CallSite<'c> {
                 .into_iter()
                 .enumerate()
                 .fold(traced, |held, (position, passed)| {
-                    match self.tie_at(position) {
+                    match self.ties.tie_at(position) {
                         Some(PositionTie::Lent) => held.merged(passed.all()),
                         Some(PositionTie::LentOutermost) => {
                             held.merged(Holdings::from(OutermostLayer(&passed.all())))
@@ -88,13 +95,6 @@ impl<'c> CallSite<'c> {
             held.narrowed(KeptCaptures::Nothing)
         }
     }
-
-    fn tie_at(&self, position: usize) -> Option<PositionTie> {
-        if self.kept.includes_argument(position) {
-            return Some(PositionTie::Held);
-        }
-        self.ties.as_ref()?.tie_at(position)
-    }
 }
 
 #[cfg(test)]
@@ -103,7 +103,7 @@ mod tests {
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::result_ties::ResultTies;
+    use crate::ownership::ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;

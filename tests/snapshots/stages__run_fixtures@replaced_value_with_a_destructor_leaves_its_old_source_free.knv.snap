@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/replaced_value_with_a_destructor_leaves_its_old_source_free.knv
+---
+a
+drop a
+zc
+drop z

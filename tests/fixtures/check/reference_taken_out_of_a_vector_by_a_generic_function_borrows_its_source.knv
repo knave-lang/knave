@@ -1,0 +1,14 @@
+(type take-last!
+  (where (a b)
+    (fn ((mut (vec a)) b) (option a))))
+
+(defn take-last! (values other) (pop! values))
+
+(defn main ()
+  (local numbers (vec 1))
+  (println (unwrap (take-last! numbers 2)))
+  (local inner (vec 1))
+  (local views (vec (ref inner)))
+  (local kept (take-last! views 2))
+  (push! inner 3)
+  (println (len (unwrap kept))))

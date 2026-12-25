@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/number_beside_a_borrow_in_a_generic_struct_leaves_its_source_free.knv
+---
+12Ariya

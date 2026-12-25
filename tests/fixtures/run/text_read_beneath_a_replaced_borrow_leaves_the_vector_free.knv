@@ -1,0 +1,12 @@
+(defn main ()
+  (local word (str "a"))
+  (local words (vec (as-str word)))
+  (local others (vec "z"))
+  (local kept (some (ref words)))
+  (local text
+    (deref (at (unwrap kept) 0)))
+  (set! kept (some (ref others)))
+  (push! words "b")
+  (println text
+           (len (unwrap kept))
+           (len words)))

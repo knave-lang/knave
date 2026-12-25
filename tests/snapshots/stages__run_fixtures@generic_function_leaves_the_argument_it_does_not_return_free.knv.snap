@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_function_leaves_the_argument_it_does_not_return_free.knv
+---
+1211
+13
+14
+15
+16

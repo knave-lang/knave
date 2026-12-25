@@ -1,0 +1,15 @@
+(defenum (tagged a)
+  (tag a int)
+  untagged)
+
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local base (str "a"))
+  (local kept
+    (first-of (tagged/tag (as-str base) 7) 1))
+  (set! base (str "b"))
+  (match kept
+    ((tagged/tag text _) (println text))
+    (tagged/untagged (println "none"))))

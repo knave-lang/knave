@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_assigned_to_another_local_beside_a_replaced_one_borrows_its_source.knv
+---
+error[L0518]: `one` changes while `other` still borrows it
+  --> check/borrow_assigned_to_another_local_beside_a_replaced_one_borrows_its_source.knv:9:9
+   |
+ 8 |   (set! other (some (as-str one)))
+   |                             --- `other` borrows `one` here
+ 9 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+10 |   (println (unwrap kept) (unwrap other)))
+   |                                  ----- `other` is used here, after the change
+   |
+   = help: finish using `other` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

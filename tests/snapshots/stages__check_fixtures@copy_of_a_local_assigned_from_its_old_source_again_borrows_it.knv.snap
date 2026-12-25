@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/copy_of_a_local_assigned_from_its_old_source_again_borrows_it.knv
+---
+error[L0518]: `one` changes while `copied` still borrows it
+ --> check/copy_of_a_local_assigned_from_its_old_source_again_borrows_it.knv:8:9
+  |
+7 |   (set! kept (some (as-str one)))
+  |                            --- `copied` borrows `one` here
+8 |   (set! one (str "c"))
+  |         ^^^ `one` changes here
+9 |   (println (unwrap copied) one))
+  |                    ------ `copied` is used here, after the change
+  |
+  = help: finish using `copied` before changing `one`, or copy what you need out of `one` first
+  = note: run `knave doc L0518` for an explanation

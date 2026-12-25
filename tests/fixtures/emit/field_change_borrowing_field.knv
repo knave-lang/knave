@@ -1,0 +1,22 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct cat
+  :owner user
+  :n int)
+
+(defstruct dog
+  :owner user
+  :n int)
+
+(defn older! (x)
+  (set! (:age (:owner x)) 9))
+
+(defn main ()
+  (let (c (->cat (->user "a" 1) 1)
+        d (->dog (->user "b" 2) 1))
+    (older! c)
+    (older! d)
+    (println (:age (:owner c)))
+    (println (:age (:owner d)))))

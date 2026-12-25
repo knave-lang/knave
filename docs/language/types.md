@@ -19,6 +19,7 @@ Type syntax mirrors value syntax:
 | `(pair int string)` | `(i64, String)` |
 | `(where ((n number)) (fn (n) n))` | `fn<N: Number>(N) -> N` |
 | `(where ((a (has :age int))) (fn ((ref a)) int))` | `fn<A: field_traits::HasAge>(&A) -> i64` |
+| the same bound, when the body changes `:age` | `field_traits::HasAgeMut` in place of `field_traits::HasAge` |
 | `_` | inferred |
 
 `int` and `float` are the default number types ([RFC 0074](../../rfcs/0074-int-and-float.md)). `i64` and `f64` are other names of the same two types, for code where the width is the point. A large collection of small numbers can use `u8`, `u16` or `i32`, and a large collection of floats can use `f32`, to save memory.

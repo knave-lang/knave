@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_two_fields_in_a_call.knv
+---
+3
+4

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_closure_reads_owner.knv
+---
+(vec 9 4 1)
+(vec 9 4 1)

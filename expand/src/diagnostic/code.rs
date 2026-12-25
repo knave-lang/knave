@@ -9,8 +9,7 @@ macro_rules! diagnostic_codes {
             $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
 
             pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-                const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];
-                NAMED.iter().map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
+                [$((stringify!($constant), Self::$constant)),*].into_iter()
             }
         }
     };
@@ -232,6 +231,7 @@ diagnostic_codes! {
     COVERED_CLAUSE = "L0464",
     REQUIREMENT_CYCLE = "L0465",
     NEGATIVE_INDEX = "L0466",
+    CHANGED_BORROWED_FIELD = "L0467",
     SECOND_MISMATCH_HELP = "L0468",
     UNNAMED_RESULT_BORROW = "L0469",
     SECOND_TEXT_VIEW = "L0470",

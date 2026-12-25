@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_loans_in_calls.knv
+---
+tom 
+rex 
+8
+rex!
+(vec 1 5)
+(vec 2 5)

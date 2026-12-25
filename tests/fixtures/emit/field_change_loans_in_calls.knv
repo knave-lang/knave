@@ -1,0 +1,59 @@
+(deftrait logged
+  (note! (fn ((mut self) int) unit)))
+
+(defstruct journal
+  :lines (vec int))
+
+(impl logged journal
+  (note! (self line)
+    (push! (:lines self) line)))
+
+(defstruct cat
+  :age int
+  :name string
+  :journal journal)
+
+(defstruct dog
+  :age int
+  :name string
+  :journal journal)
+
+(defn noted! (x)
+  (note! (:journal x) (:age x)))
+
+(defn noted-literal! (x)
+  (note! (:journal x) 5))
+
+(defn applied! (x)
+  ((fn (name)
+     (set! (:age x) 7)
+     (println name))
+   (:name x)))
+
+(defn counted! (x)
+  ((fn (n) (set! (:age x) (+ n 1)))
+   (:age x)))
+
+(defn replaced! (x)
+  (set! (:name x)
+        (str (trim (as-str (:name x))) "!")))
+
+(defn main ()
+  (local c
+    (->cat 1 (str "tom ") (->journal (vec))))
+  (local d
+    (->dog 2 (str "rex ") (->journal (vec))))
+  (noted! c)
+  (noted! d)
+  (noted-literal! c)
+  (noted-literal! d)
+  (applied! c)
+  (applied! d)
+  (counted! c)
+  (counted! d)
+  (replaced! c)
+  (replaced! d)
+  (println (:age c))
+  (println (:name d))
+  (prn (:lines (:journal c)))
+  (prn (:lines (:journal d))))

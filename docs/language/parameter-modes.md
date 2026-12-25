@@ -156,7 +156,7 @@ A `deref` of a borrow whose referent type is open requires `copy` the same way.
 
 A caller that passes a type without `copy` gets `L0404` at its argument, with a label at the use that copies it again or at the `deref` and a help that suggests `(clone ...)`.
 
-A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`.
+A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`. A written `has` bound is the exception, as [structs](structs.md#field-keywords) says.
 
 ## Written types
 

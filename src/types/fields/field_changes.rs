@@ -1,5 +1,6 @@
 use super::field_reader::FieldReader;
-use crate::core::ReferenceKind;
+use crate::core::{BindingId, ReferenceKind};
+use crate::types::changed_root::ChangedRoot;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
@@ -14,38 +15,55 @@ impl<'r> FieldChanges<'r> {
         Self { reader }
     }
 
-    pub(in crate::types) fn within(&self, expr: &TypedExpr) -> bool {
-        self.changes_here(expr) || expr.children().into_iter().any(|child| self.within(child))
+    pub(in crate::types) fn changed_roots(&self, expr: &TypedExpr) -> Vec<BindingId> {
+        let changed = self.places(expr).into_iter();
+        changed.filter_map(TypedExpr::place_root).collect()
     }
 
-    fn changes_here(&self, expr: &TypedExpr) -> bool {
+    pub(in crate::types) fn places<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        let within = expr.children().into_iter();
+        (self.places_changed_by(expr).into_iter())
+            .filter(|place| self.reads_owner(place))
+            .chain(within.flat_map(|child| self.places(child)))
+            .collect()
+    }
+
+    pub(in crate::types) fn change_a_shared_owner(&self, expr: &TypedExpr) -> bool {
+        let is_shared = |place: &TypedExpr| {
+            (place.field_place()).is_some_and(|place| matches!(place.root_type, Type::Ref(..)))
+        };
+        self.places(expr).into_iter().any(is_shared)
+    }
+
+    fn places_changed_by<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
         match &expr.kind {
-            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => self.reads_owner(place),
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.passes_changed_field(callee, arguments)
-            }
-            _ => false,
+            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => vec![place],
+            _ => (PassedCall::of(expr).into_iter())
+                .flat_map(Self::changed_arguments)
+                .map(|(_, place)| place)
+                .collect(),
         }
     }
 
-    fn passes_changed_field(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {
-        let parameters = match &callee.ty {
-            Type::Function(_, parameters, _) => parameters.as_slice(),
-            _ => &[],
+    pub(super) fn changed_arguments(call: PassedCall<'_>) -> Vec<(usize, &TypedExpr)> {
+        let PassedCall { callee, arguments } = call;
+        let parameters = callee.ty.parameters().unwrap_or_default();
+        let changes = |position: usize, argument: &TypedArgument| {
+            argument.borrow == Borrow::Mutable
+                || matches!(parameters.get(position), Some(Type::Mut(..)))
         };
-        let mut passed = arguments.iter().enumerate();
-        passed.any(|(position, argument)| {
-            let changing = argument.borrow == Borrow::Mutable
-                || matches!(parameters.get(position), Some(Type::Mut(..)));
-            changing && self.reads_owner(&argument.value)
-        })
+        let place = |value| ChangedRoot::written_loan(value).unwrap_or(value);
+        (arguments.iter().enumerate())
+            .filter(|(position, argument)| changes(*position, argument))
+            .map(|(position, argument)| (position, place(&argument.value)))
+            .collect()
     }
 
-    fn reads_owner(&self, place: &TypedExpr) -> bool {
+    pub(in crate::types) fn reads_owner(&self, place: &TypedExpr) -> bool {
         match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(value, _)) => {
-                Unborrowed::of(&value.ty) == &Type::Generic(self.reader.owner)
-                    || self.reads_owner(value)
+            TypedExprKind::Struct(TypedStructExpr::Field(value, label)) => {
+                let is_owner = Unborrowed::of(&value.ty) == &Type::Generic(self.reader.owner);
+                is_owner && label.name == self.reader.field || self.reads_owner(value)
             }
             _ => false,
         }

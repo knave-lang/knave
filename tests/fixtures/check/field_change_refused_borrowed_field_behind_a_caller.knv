@@ -1,0 +1,18 @@
+(defstruct user
+  :name str)
+
+(defstruct pet
+  :name string)
+
+(defn rename! (x)
+  (set! (:name x) (str "bob")))
+
+(defn greet! (greeting x)
+  (println greeting)
+  (rename! x))
+
+(defn main ()
+  (local c (->user "a"))
+  (local d (->pet (str "b")))
+  (greet! "hi" (mut d))
+  (greet! "hi" (mut c)))

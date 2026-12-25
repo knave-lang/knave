@@ -1,0 +1,18 @@
+(defstruct cat
+  :age int
+  :age-mut int)
+
+(defstruct dog
+  :age int
+  :age-mut int)
+
+(defn older! (x)
+  (set! (:age x)
+        (+ (:age x) (:age-mut x))))
+
+(defn main ()
+  (let (c (->cat 1 2)
+        d (->dog 2 3))
+    (older! c)
+    (older! d)
+    (println (:age c))))

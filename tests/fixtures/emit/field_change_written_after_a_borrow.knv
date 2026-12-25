@@ -1,0 +1,136 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec string))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec string))
+
+(type arm-beside!
+  (where ((a (has :age int)
+             (has :mood (option string))))
+    (fn ((mut a)) unit)))
+
+(defn arm-beside! (x)
+  (match (:mood x)
+    ((some m) (println m))
+    (none (set! (:age x) 9))))
+
+(type arm-after!
+  (where ((a (has :age int)
+             (has :mood (option string))))
+    (fn ((mut a)) unit)))
+
+(defn arm-after! (x)
+  (match (:mood x)
+    ((some m) (println m) (set! (:age x) (len m)))
+    (none (do))))
+
+(type compared!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn compared! (x)
+  (let (n (:name x))
+    (when (= n "tom")
+      (set! (:age x) (+ (:age x) 1)))))
+
+(type measured!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn measured! (x)
+  (let (n (as-str (:name x)))
+    (set! (:age x) (+ (:age x) (len n)))))
+
+(type one-branch!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn one-branch! (x)
+  (let (n (:name x))
+    (if (> (:age x) 100)
+      (println n)
+      (set! (:age x) 1))))
+
+(type changed-first!
+  (where ((a (has :age int) (has :bonus int)))
+    (fn ((mut a)) unit)))
+
+(defn changed-first! (x)
+  (set! (:age x)
+        (do
+          (set! (:bonus x) 7)
+          (+ (:bonus x) 1))))
+
+(type counted!
+  (where ((a (has :age int) (has :bonus int)))
+    (fn ((mut a)) unit)))
+
+(defn counted! (x)
+  (for-each (range 0 (:age x))
+    (fn (n) (set! (:bonus x) n))))
+
+(type kept!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn kept! (x)
+  (local names (vec "z"))
+  (push! names (as-str (:name x)))
+  (println (len names))
+  (set! (:age x) 5))
+
+(type looped!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn looped! (x)
+  (loop (n 0
+         previous "")
+    (println previous)
+    (set! (:age x) n)
+    (if (< n 2)
+      (recur (+ n 1) (as-str (:name x)))
+      (do))))
+
+(defn main ()
+  (local c
+    (->cat 1 2
+           (str "tom")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (local d
+    (->dog 3 4
+           (str "rex")
+           none
+           (vec 5 6)
+           (vec)))
+  (arm-beside! (mut c))
+  (arm-beside! (mut d))
+  (println (:age d))
+  (arm-after! (mut c))
+  (println (:age c))
+  (compared! (mut c))
+  (println (:age c))
+  (measured! (mut c))
+  (println (:age c))
+  (one-branch! (mut c))
+  (println (:age c))
+  (changed-first! (mut c))
+  (println (:age c) (:bonus c))
+  (counted! (mut c))
+  (println (:bonus c))
+  (kept! (mut c))
+  (println (:age c))
+  (looped! (mut c))
+  (println (:age c)))

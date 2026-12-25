@@ -8,10 +8,11 @@ use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders};
-use super::fields::{FieldReader, FieldReaders};
+use super::fields::{BorrowedFieldChanges, ChangingReaders, FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
+use super::reader_shape::ReaderShape;
 use super::runs::RoundFacts;
 use super::settled_read::SettledRead;
 use super::settlement::RoundFailure;
@@ -87,7 +88,12 @@ impl<'p> OpenReadSettlement<'p> {
     fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
         let readers = FieldReaders::of(typed);
         let open = self.open_readers(typed);
-        if open.is_empty() && self.facts.copies().copies().is_empty() {
+        if let Some(refused) = self.refused_changes(typed, &readers) {
+            return OpenReadOutcome::Unsettled(refused);
+        }
+        let may_copy = !self.facts.copies().copies().is_empty()
+            || (readers.iter()).any(|reader| Self::must_copy(typed, reader));
+        if open.is_empty() && !may_copy {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
@@ -114,6 +120,30 @@ impl<'p> OpenReadSettlement<'p> {
             OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
             grown => grown,
         }
+    }
+
+    fn refused_changes(
+        &self,
+        typed: &TypedProgram,
+        readers: &[FieldReader],
+    ) -> Option<SettlementVerdicts> {
+        if !ChangingReaders::any_among(typed, readers) {
+            return None;
+        }
+        let report = InstantiationReport::of(self.program, self.graph, typed);
+        let changing = ChangingReaders::of(&report, typed, readers);
+        let changes = BorrowedFieldChanges::new(typed, &changing);
+        let mut verdicts = SettlementVerdicts::default();
+        for reader in readers {
+            for refusal in changes.refused(reader) {
+                verdicts.refuse(reader.inferred_at.spans(), refusal);
+            }
+        }
+        verdicts.failure_kind().is_some().then_some(verdicts)
+    }
+
+    fn must_copy(typed: &TypedProgram, reader: &FieldReader) -> bool {
+        reader.inferred_at.is_inferred() && ReaderShape::new(typed).change_refusal(reader).is_some()
     }
 
     fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {

@@ -1,0 +1,131 @@
+use super::changed_owner::ChangedOwner;
+use super::field_changes::FieldChanges;
+use super::held_loans::HeldLoans;
+use super::lent_loans::LentLoans;
+use super::loan_types::LoanTypes;
+use crate::core::{BindingId, ReferenceKind};
+use crate::types::passing::PassedCall;
+use crate::types::typed::{
+    TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedMatch,
+};
+
+pub(super) struct LoanSpread<'p> {
+    types: LoanTypes<'p>,
+    owner: &'p ChangedOwner<'p>,
+    held: HeldLoans,
+    has_grown: bool,
+}
+
+impl<'p> LoanSpread<'p> {
+    pub(super) fn new(types: LoanTypes<'p>, owner: &'p ChangedOwner<'p>) -> Self {
+        Self {
+            types,
+            owner,
+            held: HeldLoans::default(),
+            has_grown: false,
+        }
+    }
+
+    pub(super) fn through(mut self, value: &TypedExpr) -> HeldLoans {
+        loop {
+            self.has_grown = false;
+            self.spread(value, &[]);
+            if !self.has_grown {
+                return self.held;
+            }
+        }
+    }
+
+    fn spread(&mut self, expr: &TypedExpr, repeated: &[TypedBinder]) {
+        match &expr.kind {
+            TypedExprKind::Control(TypedControl::Block(block)) => self.spread_lets(block),
+            TypedExprKind::Fn(lambda) => return self.spread_in_body(lambda),
+            TypedExprKind::Control(TypedControl::Match(matched)) => self.spread_match(matched),
+            TypedExprKind::Recur(arguments) => self.spread_arguments(arguments, repeated),
+            _ => {
+                if let Some(call) = PassedCall::of(expr) {
+                    self.spread_call(call);
+                }
+            }
+        }
+        for child in expr.children() {
+            self.spread(child, repeated);
+        }
+    }
+
+    fn spread_in_body(&mut self, lambda: &TypedLambda) {
+        self.spread_lets(&lambda.body);
+        for part in lambda.body.expressions() {
+            self.spread(part, &lambda.params);
+        }
+    }
+
+    fn spread_lets(&mut self, block: &TypedBlock) {
+        for item in &block.items {
+            if let TypedBodyItem::Let(binder, value) = item {
+                let lent = self.lent().lent_by(value);
+                self.hold(binder.binding, lent);
+            }
+        }
+    }
+
+    fn spread_match(&mut self, matched: &TypedMatch) {
+        let lent = self.lent().lent_by_place(&matched.value);
+        for binder in matched.arms.iter().flat_map(|arm| arm.pattern.binders()) {
+            if !self.types.is_copied_out(&binder.ty) {
+                self.hold(binder.binding, lent);
+            }
+        }
+    }
+
+    fn spread_call(&mut self, call: PassedCall) {
+        if let TypedExprKind::Fn(lambda) = &call.callee.kind {
+            self.spread_arguments(call.arguments, &lambda.params);
+        }
+        let lent = self.lent().lent_by_arguments(call.arguments);
+        for (_, place) in FieldChanges::changed_arguments(call) {
+            if self.types.may_hold(&place.ty)
+                && let Some(root) = place.place_root()
+            {
+                self.hold(root, lent);
+            }
+        }
+        for argument in call.arguments {
+            if let TypedExprKind::Fn(lambda) = &argument.value.kind {
+                for binder in &lambda.params {
+                    self.hold_if_able(binder, lent);
+                }
+            }
+        }
+    }
+
+    fn spread_arguments(&mut self, arguments: &[TypedArgument], parameters: &[TypedBinder]) {
+        for (argument, parameter) in arguments.iter().zip(parameters) {
+            let lent = self.lent().lent_by_argument(argument);
+            self.hold_if_able(parameter, lent);
+        }
+    }
+
+    fn hold_if_able(&mut self, binder: &TypedBinder, lent: Option<ReferenceKind>) {
+        if self.types.may_hold(&binder.ty) {
+            self.hold(binder.binding, lent);
+        }
+    }
+
+    fn hold(&mut self, holder: BindingId, lent: Option<ReferenceKind>) {
+        let known = self.held.kind(holder);
+        if let Some(lent) = lent
+            && !self.owner.is(holder)
+            && known != Some(lent)
+            && known != Some(ReferenceKind::Mutable)
+        {
+            self.held.add(holder, lent);
+            self.has_grown = true;
+        }
+    }
+
+    fn lent(&self) -> LentLoans<'_> {
+        LentLoans::new(&self.held, self.types, self.owner)
+    }
+}

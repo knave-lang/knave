@@ -1,0 +1,27 @@
+(defstruct cat
+  :name string
+  :age int)
+
+(defstruct dog
+  :name string
+  :age int)
+
+(defn older! (x)
+  (let (n (:name x))
+    (set! (:age x) (+ (:age x) 1))
+    (println n)))
+
+(defn shown! (x)
+  (let (n (:name x))
+    (println n)
+    (set! (:age x) (+ (:age x) 1))))
+
+(defn main ()
+  (let (c (->cat (str "a") 1)
+        d (->dog (str "b") 2))
+    (older! c)
+    (older! d)
+    (shown! c)
+    (shown! d)
+    (println (:age c))
+    (println (:age d))))

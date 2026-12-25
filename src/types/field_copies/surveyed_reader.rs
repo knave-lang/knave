@@ -68,7 +68,7 @@ impl<'r> SurveyedReader<'r> {
         }
     }
 
-    fn may_choose(&self) -> bool {
+    pub(super) fn may_choose(&self) -> bool {
         !self.pinned && !self.is_written()
     }
 

@@ -1,4 +1,4 @@
-use super::fields::{FieldGetterName, FieldTrait, FieldTraits};
+use super::fields::{ChangingFieldTrait, FieldGetterName, FieldTrait, FieldTraits};
 use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::Keyword;
 
@@ -82,9 +82,23 @@ impl RefusalWording {
         let field = &format!("{}{bare}", Keyword::MARKER);
         let remedy = self.remedy;
         match refusal {
-            UseRefusal::ChangesField => (
-                format!("this function changes `{field}` through a `has` bound"),
+            UseRefusal::LendsWhileChanging => (
+                format!(
+                    "this function changes `{field}` through a `has` bound while it holds a borrow of the same value"
+                ),
+                format!("end the borrow before the change, or {remedy}"),
+            ),
+            UseRefusal::ChangesBorrowingField => (
+                format!(
+                    "this function changes `{field}` through a `has` bound, and the type of `{field}` holds a borrow"
+                ),
                 format!("{remedy} to change its fields"),
+            ),
+            UseRefusal::ChangesSharedOwner => (
+                format!(
+                    "this function changes `{field}` through a `has` bound on a value that it takes by `ref`"
+                ),
+                "take the value as `(mut a)`".to_string(),
             ),
             UseRefusal::MovesOwner => (
                 format!(
@@ -108,6 +122,14 @@ impl RefusalWording {
                     FieldTrait::rust_name(bare),
                     FieldGetterName::of(bare),
                     FieldTraits::MODULE
+                ),
+                format!("rename what the program names that way, or {remedy}"),
+            ),
+            UseRefusal::ChangingNameTaken => (
+                format!(
+                    "the Rust trait `{}` or its method `{}`, which change `{field}`, would take a name the program already uses",
+                    ChangingFieldTrait::path_beside(&FieldTrait::rust_name(bare)),
+                    ChangingFieldTrait::getter_of(bare)
                 ),
                 format!("rename what the program names that way, or {remedy}"),
             ),

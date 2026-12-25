@@ -2,6 +2,7 @@ use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
+use crate::emit::changed_place::ChangedPlace;
 use crate::emit::fragment::{Code, Precedence};
 use crate::emit::type_arguments::TypeArguments;
 use crate::emit::type_context::TypeContext;
@@ -72,6 +73,7 @@ impl AssignmentTemplate<'_> {
 
 impl ExpressionEmitter<'_> {
     const COMMUTING_OPERATORS: [&'static str; 2] = ["+", "*"];
+    const ONLY_PLACE: &'static str = "{0}";
     const READ_PLACE: &'static str = "{!current}";
     const COMPUTED_VALUE: &'static str = "{!value}";
 
@@ -101,11 +103,20 @@ impl ExpressionEmitter<'_> {
             span,
         };
         let written = assignment.emit_part(self, target, places);
-        let operands = self.operands_beside(&written.text(), operator, [left, right])?;
+        let read = ChangedPlace::read_by(places);
+        let read_text = match &read {
+            Some(read) => (assignment.emit_part(self, target.trim_start_matches('*'), read)).text(),
+            None => written.text(),
+        };
+        let operands = self.operands_beside(&read_text, operator, [left, right])?;
         let operation = value.value.span;
         if Self::leaves_places_alone(&operands.value.value) {
-            let compound = format!("{{0}} {operator}= {{1}}");
-            let sides = [operands.place.clone(), operands.value.clone()];
+            let (target, places) = match read {
+                Some(_) => (target, places),
+                None => (Self::ONLY_PLACE, std::slice::from_ref(operands.place)),
+            };
+            let compound = format!("{target} {operator}= {{{}}}", places.len());
+            let sides = [places, std::slice::from_ref(operands.value)].concat();
             let compound = assignment.emit_part(self, &compound, &sides);
             return Some(compound.spanned(operation));
         }

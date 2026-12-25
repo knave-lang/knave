@@ -1,5 +1,7 @@
 use crate::core::{BindingId, ModuleId};
-use crate::types::{FieldGetterName, FieldTraits, TypedDefinition, TypedProgram};
+use crate::types::{
+    ChangingFieldTrait, FieldGetterName, FieldTraits, GenericId, TypedDefinition, TypedProgram,
+};
 
 pub(super) struct FieldTraitPath<'a> {
     program: &'a TypedProgram,
@@ -33,14 +35,32 @@ impl<'a> FieldTraitPath<'a> {
         Some(format!("{root}{}::{name}", FieldTraits::MODULE))
     }
 
+    pub(super) fn bound(
+        &self,
+        field_trait: BindingId,
+        owner: GenericId,
+        from: ModuleId,
+    ) -> Option<String> {
+        let path = self.of(field_trait, from)?;
+        let changes = self.field_traits().changes(owner, field_trait);
+        Some(if changes {
+            ChangingFieldTrait::path_beside(&path)
+        } else {
+            path
+        })
+    }
+
+    pub(super) fn changing_getter(&self, field: &str, from: ModuleId) -> Option<String> {
+        let path = self.of(self.field_traits().bindings().trait_of(field)?, from)?;
+        Some(format!(
+            "{}::{}",
+            ChangingFieldTrait::path_beside(&path),
+            ChangingFieldTrait::getter_of(field)
+        ))
+    }
+
     pub(super) fn getter(&self, field: &str, from: ModuleId) -> Option<String> {
-        let field_traits = self
-            .program
-            .declarations
-            .traits()
-            .rust_paths()
-            .field_traits();
-        let path = self.of(field_traits.bindings().trait_of(field)?, from)?;
+        let path = self.of(self.field_traits().bindings().trait_of(field)?, from)?;
         Some(format!("{path}::{}", FieldGetterName::of(field)))
     }
 
@@ -56,13 +76,12 @@ impl<'a> FieldTraitPath<'a> {
     }
 
     fn names_field_trait(&self, definition: &TypedDefinition) -> bool {
-        let field_traits = self
-            .program
-            .declarations
-            .traits()
-            .rust_paths()
-            .field_traits();
+        let field_traits = self.field_traits();
         let mut bounds = (definition.scheme.params.iter()).flat_map(|param| &param.bounds);
         bounds.any(|bound| field_traits.bindings().is_field_bound(bound))
+    }
+
+    fn field_traits(&self) -> &'a FieldTraits {
+        (self.program.declarations.traits().rust_paths()).field_traits()
     }
 }

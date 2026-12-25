@@ -1,0 +1,20 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(type grow!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grow! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn main ()
+  (let (c (->cat 1)
+        d (->dog 3))
+    (grow! c)
+    (grow! d)
+    (println (:age c))
+    (println (:age d))))

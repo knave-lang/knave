@@ -48,7 +48,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
 | [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
-| [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
+| [structs](language/structs.md) | `defstruct`, constructors, field reads, the traits that a struct gets, and `has` bounds: a written `has` bound is widened to changing when the body changes the field, as an exception to a written signature being exact |
 | [printing](language/printing.md) | printed forms, `show`, `display` and `println` |
 | [rust-types](language/rust-types.md) | `deftype`, and `deftrait` with a `rust` clause |
 | [traits](language/traits.md) | `deftrait`, `impl`, methods, destructors and trait objects |

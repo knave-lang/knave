@@ -1,9 +1,9 @@
 use super::copy::CopyRules;
 use super::escaping_borrow::EscapingBorrow;
-use super::fields::{FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan};
+use super::fields::{FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan, OverlappingLoans};
 use super::owner_uses::OwnerUses;
 use super::ty::Type;
-use super::typed::{TypedDefinition, TypedProgram};
+use super::typed::{TypedDefinition, TypedExpr, TypedProgram};
 use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 
 pub(super) struct ReaderShape<'p> {
@@ -27,16 +27,18 @@ impl<'p> ReaderShape<'p> {
         let names = FieldTraitNames::new(self.program);
         if matches!(plan.read, Type::Function(..)) {
             Some(WrittenRefusal::Read(ReadRefusal::Function))
-        } else if self.changes_a_field(reader) {
-            Some(WrittenRefusal::Use(UseRefusal::ChangesField))
         } else if !self.passes_owner(reader, plan) {
             Some(WrittenRefusal::Use(UseRefusal::MovesOwner))
+        } else if let Some(refusal) = self.change_refusal(reader) {
+            Some(WrittenRefusal::Use(refusal))
         } else if self.escapes(reader, plan) {
             Some(WrittenRefusal::Use(UseRefusal::leaving(plan.kind)))
         } else if !names.are_free(reader)
             || (self.copies_owner(plan) && names.copy_takes_getter(reader))
         {
             Some(WrittenRefusal::Use(UseRefusal::NameTaken))
+        } else if plan.changes.is_by(reader.owner) && !names.are_free_for_a_change(reader) {
+            Some(WrittenRefusal::Use(UseRefusal::ChangingNameTaken))
         } else {
             None
         }
@@ -66,9 +68,22 @@ impl<'p> ReaderShape<'p> {
         definition.is_some_and(|definition| OwnerUses::new(reader).take_owner_by_value(definition))
     }
 
-    pub(super) fn changes_a_field(&self, reader: &FieldReader) -> bool {
-        let definition = self.definition(reader);
-        definition.is_some_and(|definition| FieldChanges::new(reader).within(&definition.value))
+    pub(super) fn change_refusal(&self, reader: &FieldReader) -> Option<UseRefusal> {
+        let value = &self.definition(reader)?.value;
+        if FieldChanges::new(reader).change_a_shared_owner(value) {
+            Some(UseRefusal::ChangesSharedOwner)
+        } else if OverlappingLoans::new(self.program, reader).within(value) {
+            Some(UseRefusal::LendsWhileChanging)
+        } else if self.changes_a_borrowing_field(reader, value) {
+            Some(UseRefusal::ChangesBorrowingField)
+        } else {
+            None
+        }
+    }
+
+    fn changes_a_borrowing_field(&self, reader: &FieldReader, value: &TypedExpr) -> bool {
+        self.program.type_holds_borrow(reader.read.referent())
+            && !FieldChanges::new(reader).places(value).is_empty()
     }
 
     fn definition(&self, reader: &FieldReader) -> Option<&'p TypedDefinition> {

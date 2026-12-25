@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_popped_field.knv
+---
+(some 1)
+(some 1)

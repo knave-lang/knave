@@ -1,0 +1,17 @@
+(defstruct cat
+  :tag string)
+
+(defstruct dog
+  :tag str)
+
+(type t!
+  (where ((a (has :tag string)))
+    (fn ((mut a)) unit)))
+
+(defn t! (x) (push! (:tag x) "x"))
+
+(defn main ()
+  (local c (->cat (str "a")))
+  (t! (mut c))
+  (local b (->dog "a"))
+  (t! (mut b)))

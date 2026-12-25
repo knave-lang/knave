@@ -5,7 +5,9 @@ use knave_expand::mangle::NameMangler;
 use super::argument_role::ArgumentRole;
 use super::assoc_block::AssocBlock;
 use super::body_names::BodyNames;
+use super::bound_reads::BoundReads;
 use super::called_templates::CalledTemplates;
+use super::changed_place::{ChangedCode, ChangedPlace};
 use super::coerced_parameters::CoercedParameters;
 use super::converted_argument::ConvertedArgument;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -15,6 +17,7 @@ use super::emitted_value::EmittedValue;
 use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
+use super::field_trait_path::FieldTraitPath;
 use super::fragment::{Code, Fragment, Precedence};
 use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
@@ -428,6 +431,11 @@ impl<'a> ExpressionEmitter<'a> {
     fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
         if self.places().passes_as_is(kind, value) {
             return self.expr_in(value, TypeContext::Known);
+        }
+        if kind == ReferenceKind::Mutable
+            && let Some(changed) = ChangedPlace::of(value)
+        {
+            return self.changed_code(&changed).reference();
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
         let prefix = match kind {
@@ -1365,7 +1373,12 @@ impl<'a> ExpressionEmitter<'a> {
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => self.trait_method_call(method, arguments),
-            CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
+            CallForm::Template(template) => {
+                match ChangedPlace::last_read_beside(&template.template, arguments) {
+                    Some(last) => self.call_after_reads(call, last, span),
+                    None => self.rust_call(callee, &template, arguments, span),
+                }
+            }
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
             CallForm::Plain => self.plain_call(call),
         }
@@ -1378,6 +1391,24 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|(position, argument)| self.call_argument(callee, position, argument))
             .collect();
         self.call_code(callee, arguments)
+    }
+
+    fn call_after_reads(&mut self, call: PassedCall, last_read: usize, span: Span) -> Code {
+        self.locals.enter();
+        let mut reads = BoundReads::beside_a_change(call);
+        for position in 0..=last_read {
+            let Some(read) = reads.read_at(position) else {
+                continue;
+            };
+            let temporary = self.locals.temporary(&format!("call_argument_{position}"));
+            let read = self.preceded(&read, |emitter, read| {
+                emitter.argument(read, TypeContext::Known, ArgumentRole::Ordinary)
+            });
+            reads.bind(position, &temporary, read);
+        }
+        let call = self.call(reads.call(), span);
+        self.locals.leave();
+        reads.before(call)
     }
 
     fn rust_call(
@@ -1882,6 +1913,12 @@ impl<'a> ExpressionEmitter<'a> {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code {
+        if let Some(changed) = ChangedPlace::of_argument(argument) {
+            return self
+                .changed_code(&changed)
+                .in_role(role)
+                .spanned(argument.value.span);
+        }
         if let Some(value) = self.adjusted_argument(argument, context, role) {
             return value;
         }
@@ -2370,6 +2407,11 @@ impl<'a> ExpressionEmitter<'a> {
             vec![value, Code::atom(format!(".{}", label.rust_name()))],
             Precedence::Atom,
         )
+    }
+
+    fn changed_code(&mut self, changed: &ChangedPlace) -> ChangedCode {
+        let root = self.expr_in(changed.root(), TypeContext::Known);
+        changed.code(root, &FieldTraitPath::new(self.program), self.module)
     }
 
     fn field_owner(&mut self, owner: &TypedExpr) -> Code {

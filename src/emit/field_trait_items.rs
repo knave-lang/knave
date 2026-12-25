@@ -1,3 +1,5 @@
+use super::changing_trait_items::ChangingTraitItems;
+use super::emitted_field_trait::{FieldTrait, ImplementingType};
 use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fragment::Fragment;
@@ -6,19 +8,14 @@ use super::module_tree::ModuleTree;
 use super::plan::EmitPlan;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use crate::core::{BindingId, ModuleId};
-use crate::types::{FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProgram};
+use crate::types::{
+    ChangingFieldTrait, FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProgram,
+};
 
 pub struct FieldTraitItems<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
-}
-
-struct FieldTrait<'p> {
-    name: String,
-    path: String,
-    getter: String,
-    plan: &'p FieldTraitPlan,
 }
 
 impl<'a> FieldTraitItems<'a> {
@@ -64,6 +61,12 @@ impl<'a> FieldTraitItems<'a> {
             implementations.extend(
                 local.map(|implementor| self.implementation(&types, field_trait, implementor)),
             );
+            let changed = (field_trait.plan.changes.implementors().iter())
+                .filter(|implementor| self.emitted_module(implementor) == Some(module));
+            let changing = ChangingTraitItems::new(&types, field_trait);
+            implementations.extend(changed.map(|implementor| {
+                changing.implementation(&self.implementing_type(&types, implementor))
+            }));
         }
         implementations
     }
@@ -83,7 +86,8 @@ impl<'a> FieldTraitItems<'a> {
             let declaration = self.declaration(&types, field_trait);
             let references = (Self::REFERENCES.iter())
                 .map(|reference| Self::reference_impl(&types, field_trait, reference));
-            std::iter::once(declaration).chain(references)
+            (std::iter::once(declaration).chain(references))
+                .chain(ChangingTraitItems::new(&types, field_trait).declarations())
         });
         inner.extend(ModuleTree::separated(declarations.collect()));
         let visibility = FieldTraitPath::new(self.program).visibility();
@@ -112,6 +116,7 @@ impl<'a> FieldTraitItems<'a> {
             name,
             path: FieldTraitPath::new(self.program).of(binding, module)?,
             getter: FieldGetterName::of(field),
+            changing_getter: ChangingFieldTrait::getter_of(field),
             plan,
         })
     }
@@ -157,17 +162,11 @@ impl<'a> FieldTraitItems<'a> {
         field_trait: &FieldTrait,
         implementor: &Type,
     ) -> Vec<Fragment> {
-        let lifetime = ItemLifetimes::new(self.program).of_implementor(implementor);
-        let scope = LifetimeScope::default().with_elided(lifetime.clone());
-        let implementor_name = types.show_in(implementor, TypePosition::Signature, &scope);
+        let ImplementingType { name, generics } = self.implementing_type(types, implementor);
         let read = Self::trait_read(types, field_trait.plan);
-        let impl_generics = lifetime.map(|name| format!("<{name}>")).unwrap_or_default();
         let borrow = field_trait.plan.kind.getter_prefix();
         vec![
-            Fragment::Text(format!(
-                "impl{impl_generics} {} for {implementor_name} {{",
-                field_trait.path
-            )),
+            Fragment::Text(format!("impl{generics} {} for {name} {{", field_trait.path)),
             Fragment::Indented(vec![
                 Fragment::Text(format!("fn {}(&self) -> {read} {{", field_trait.getter)),
                 Fragment::Indented(vec![Fragment::Text(format!(
@@ -180,6 +179,15 @@ impl<'a> FieldTraitItems<'a> {
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]
+    }
+
+    fn implementing_type(&self, types: &RustTypes, implementor: &Type) -> ImplementingType {
+        let lifetime = ItemLifetimes::new(self.program).of_implementor(implementor);
+        let scope = LifetimeScope::default().with_elided(lifetime.clone());
+        ImplementingType {
+            name: types.show_in(implementor, TypePosition::Signature, &scope),
+            generics: lifetime.map(|name| format!("<{name}>")).unwrap_or_default(),
+        }
     }
 
     fn trait_read(types: &RustTypes, plan: &FieldTraitPlan) -> String {

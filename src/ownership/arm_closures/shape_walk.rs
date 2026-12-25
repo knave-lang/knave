@@ -190,6 +190,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         callee: &'p TypedExpr,
         arguments: &'p [TypedArgument],
     ) -> ClosureShape<'p> {
+        self.captures.record_call(callee, arguments);
         let passed = self.passed(arguments);
         if let TypedExprKind::Fn(entered) = &callee.kind {
             for (parameter, shape) in entered.params.iter().zip(passed) {

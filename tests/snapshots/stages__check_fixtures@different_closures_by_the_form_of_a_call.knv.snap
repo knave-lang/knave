@@ -1,0 +1,230 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_by_the_form_of_a_call.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:40:4
+   |
+40 |   ((if flag (fn () (value x)) (fn () 6))))
+   |    ^^^^^^^^^-----------------^---------^
+   |    |        |                 |
+   |    |        |                 this closure captures nothing
+   |    |        this closure captures `x`
+   |    one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:47:15
+   |
+47 |        (println ((if flag
+   |  ________________^
+48 | |/                 (fn ()
+49 | ||                   (the usize
+50 | ||                        (count (split (as-str line) ","))))
+   | ||__________________________________________________________- this closure captures `line`
+51 | |                  (fn () (the usize 6)))))
+   | |__________________---------------------^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:53:15
+   |
+53 |       (println ((if flag
+   |  _______________^
+54 | |                 (fn () (same year))
+   | |                 ------------------- this closure captures nothing
+55 | |                 (fn () (+ 1 year)))))
+   | |_________________------------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:56:15
+   |
+56 |       (println ((if flag
+   |  _______________^
+57 | |                 (fn () (larger year 1))
+   | |                 ----------------------- this closure captures `year`
+58 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:59:15
+   |
+59 |       (println ((if flag
+   |  _______________^
+60 | |                 (fn () (rebound year))
+   | |                 ---------------------- this closure captures `year`
+61 | |                 (fn () (+ 1 year)))))
+   | |_________________------------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:62:15
+   |
+62 |       (println ((if flag
+   |  _______________^
+63 | |                 (fn () ((fn (x) 5) year))
+   | |                 ------------------------- this closure captures `year`
+64 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:65:15
+   |
+65 |        (println ((if flag
+   |  ________________^
+66 | |/                 (fn ()
+67 | ||                   (loop (n year)
+68 | ||                     (if (> n 1) (recur (- n 1)) n)))
+   | ||____________________________________________________- this closure captures `year`
+69 | |                  (fn () 6))))
+   | |__________________---------^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:70:15
+   |
+70 |        (println ((if flag
+   |  ________________^
+71 | |/                 (fn ()
+72 | ||                   (local total 1)
+73 | ||                   (set! total year)
+74 | ||                   total)
+   | ||________________________- this closure captures `year`
+75 | |                  (fn () 6))))
+   | |__________________---------^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:76:15
+   |
+76 |       (println ((if flag
+   |  _______________^
+77 | |                 (fn () (:x (->point year 1)))
+   | |                 ----------------------------- this closure captures `year`
+78 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:79:15
+   |
+79 |       (println ((if flag
+   |  _______________^
+80 | |                 (fn () (:y (assoc spot :x 1)))
+   | |                 ------------------------------ this closure captures `spot`
+81 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:82:15
+   |
+82 |        (println ((if flag
+   |  ________________^
+83 | |/                 (fn ()
+84 | ||                   (local items (vec 1))
+85 | ||                   (add-to! (+ (len items) year)
+86 | ||                            (mut items)))
+   | ||________________________________________- this closure captures `year`
+87 | |                  (fn () 6))))
+   | |__________________---------^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:89:26
+   |
+89 |                         ((if flag (fn () (+ k 1)) (fn () 6))))
+   |                          ^^^^^^^^^---------------^---------^
+   |                          |        |               |
+   |                          |        |               this closure captures nothing
+   |                          |        this closure captures `k`
+   |                          one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:92:26
+   |
+92 |                         ((if flag (fn () (larger k 1)) (fn () 6))))
+   |                          ^^^^^^^^^--------------------^---------^
+   |                          |        |                    |
+   |                          |        |                    this closure captures nothing
+   |                          |        this closure captures `k`
+   |                          one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_by_the_form_of_a_call.knv:95:25
+   |
+95 |                        ((if flag (fn () (rebound k)) (fn () 6))))))))
+   |                         ^^^^^^^^^-------------------^---------^
+   |                         |        |                   |
+   |                         |        |                   this closure captures nothing
+   |                         |        this closure captures `k`
+   |                         one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

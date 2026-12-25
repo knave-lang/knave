@@ -1,4 +1,5 @@
 use knave_expand::mangle::NameMangler;
+use knave_expand::numbered_name::NumberedName;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
@@ -40,7 +41,7 @@ impl LocalNames {
         let mut candidate = base.clone();
         let mut suffix = Self::FIRST_SUFFIX;
         while self.used.contains(&candidate) {
-            candidate = format!("{base}_{suffix}");
+            candidate = NumberedName::of(&base, suffix);
             suffix += 1;
         }
         self.used.insert(candidate.clone());
@@ -79,7 +80,7 @@ impl LocalNames {
         let mut candidate = base.to_string();
         let mut suffix = Self::FIRST_SUFFIX;
         while self.used.contains(&candidate) {
-            candidate = format!("{base}_{suffix}");
+            candidate = NumberedName::of(base, suffix);
             suffix += 1;
         }
         self.used.insert(candidate.clone());

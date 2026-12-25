@@ -1,6 +1,5 @@
-use knave_expand::mangle::NameMangler;
-
-use crate::core::{BindingArena, ParsedTemplate, PlaceholderOrder, TemplateCode};
+use super::emitted_names::EmittedNames;
+use crate::core::{ParsedTemplate, PlaceholderOrder, TemplateCode};
 use crate::types::{SoughtLocals, TypedExpr};
 
 #[derive(Clone, Copy)]
@@ -10,19 +9,19 @@ pub enum Emission {
 }
 
 pub struct FilledTemplate<'t, 'e> {
-    bindings: &'t BindingArena,
+    names: &'t EmittedNames<'t>,
     template: &'t ParsedTemplate,
     arguments: &'t [&'e TypedExpr],
 }
 
 impl<'t, 'e> FilledTemplate<'t, 'e> {
     pub fn new(
-        bindings: &'t BindingArena,
+        names: &'t EmittedNames<'t>,
         template: &'t ParsedTemplate,
         arguments: &'t [&'e TypedExpr],
     ) -> Self {
         Self {
-            bindings,
+            names,
             template,
             arguments,
         }
@@ -53,7 +52,6 @@ impl<'t, 'e> FilledTemplate<'t, 'e> {
     }
 
     fn may_rebind_a_local_of(&self, argument: &TypedExpr, code: &TemplateCode) -> bool {
-        SoughtLocals::new(|local| code.names(&NameMangler::local(self.bindings.get(local).name())))
-            .appear_in(argument)
+        SoughtLocals::new(|local| self.names.may_be_rebound_by(code, local)).appear_in(argument)
     }
 }

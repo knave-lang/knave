@@ -8,6 +8,7 @@ mod closure_literal;
 mod closure_shape;
 mod declared_shapes;
 mod emitted_captures;
+mod emitted_names;
 mod emitted_templates;
 mod enclosing_function;
 mod filled_template;

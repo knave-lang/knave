@@ -1,15 +1,19 @@
 use rustc_hash::FxHashSet;
 
+use super::emitted_names::EmittedNames;
 use super::emitted_templates::EmittedTemplates;
 use super::filled_template::{Emission, FilledTemplate};
 use super::literal_capture::LiteralCapture;
 use crate::core::{BindingId, ParsedTemplate};
 use crate::ownership::subtree::Subtree;
-use crate::types::{PassedCall, TiedClosure, TypedBinder, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{
+    PassedCall, TiedClosure, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedProgram,
+};
 
 pub struct EmittedCaptures<'p> {
     program: &'p TypedProgram,
     templates: EmittedTemplates<'p>,
+    names: EmittedNames<'p>,
     nested_functions: FxHashSet<BindingId>,
 }
 
@@ -18,6 +22,7 @@ impl<'p> EmittedCaptures<'p> {
         Self {
             program,
             templates: EmittedTemplates::new(program),
+            names: EmittedNames::new(&program.bindings),
             nested_functions: FxHashSet::default(),
         }
     }
@@ -27,6 +32,17 @@ impl<'p> EmittedCaptures<'p> {
             .is_some_and(|closure| closure.is_a_nested_function())
         {
             self.nested_functions.insert(binder.binding);
+        }
+    }
+
+    pub fn record_call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
+        if self.templates.read_of_call(callee, |_| ()).is_none() {
+            return;
+        }
+        for argument in arguments {
+            if let TypedExprKind::Fn(closure) = &argument.value.kind {
+                self.names.record_template_closure(closure);
+            }
         }
     }
 
@@ -95,6 +111,6 @@ impl<'p> EmittedCaptures<'p> {
         arguments: &[&'e TypedExpr],
         emission: Emission,
     ) -> Vec<&'e TypedExpr> {
-        FilledTemplate::new(&self.program.bindings, template, arguments).emitted_arguments(emission)
+        FilledTemplate::new(&self.names, template, arguments).emitted_arguments(emission)
     }
 }

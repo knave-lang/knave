@@ -11,6 +11,9 @@ impl<'t> TemplateCode<'t> {
     const ATTRIBUTE_MARK: Lexeme<'static> = Lexeme::Symbol('#');
     const MEMBER_MARK: Lexeme<'static> = Lexeme::Symbol('.');
     const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
+    const BAR: Lexeme<'static> = Lexeme::Symbol('|');
+    const BINDING_WORDS: [&'static str; 7] =
+        ["const", "fn", "for", "let", "match", "static", "use"];
     const MACRO_OPENERS: [Lexeme<'static>; 3] = [
         Lexeme::Symbol('('),
         Lexeme::Symbol('['),
@@ -40,10 +43,19 @@ impl<'t> TemplateCode<'t> {
             && !self.calls_another_macro()
     }
 
-    pub fn names(&self, variable: &str) -> bool {
-        let word = Lexeme::Word(variable);
-        self.lexemes.first() == Some(&word)
-            || (self.lexemes.windows(2)).any(|pair| pair[1] == word && pair[0] != Self::MEMBER_MARK)
+    pub fn names(&self, is_sought: impl Fn(&str) -> bool) -> bool {
+        let sought = |lexeme: &Lexeme| matches!(lexeme, Lexeme::Word(word) if is_sought(word));
+        self.lexemes.first().is_some_and(sought)
+            || (self.lexemes.windows(2))
+                .any(|pair| sought(&pair[1]) && pair[0] != Self::MEMBER_MARK)
+    }
+
+    pub fn binds_a_name(&self) -> bool {
+        self.names(|word| Self::BINDING_WORDS.contains(&word)) || self.has_a_lone_bar()
+    }
+
+    fn has_a_lone_bar(&self) -> bool {
+        (self.lexemes.chunk_by(PartialEq::eq)).any(|run| *run == [Self::BAR])
     }
 
     pub(super) fn contains(&self, lexeme: Lexeme) -> bool {
@@ -73,7 +85,11 @@ mod tests {
         }
 
         fn names_year(text: &str) -> bool {
-            TemplateCode::of(&Self::parsed(text)).names("year")
+            TemplateCode::of(&Self::parsed(text)).names(|word| word == "year")
+        }
+
+        fn binds_a_name(text: &str) -> bool {
+            TemplateCode::of(&Self::parsed(text)).binds_a_name()
         }
 
         fn parsed(text: &str) -> ParsedTemplate {
@@ -107,6 +123,26 @@ mod tests {
             "{{ #[cfg(any())] let _ = {0}; 5 }}",
         ] {
             assert!(!CodeFixture::evaluates_its_argument(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn binds_a_name_in_a_statement_a_pattern_or_a_closure() {
+        for text in [
+            "{{ let item = 5; {0} }}",
+            "match {0} {{ item => item }}",
+            "{{ for item in 0..5 {{}} {0} }}",
+            "{0}.map(|item| item)",
+        ] {
+            assert!(CodeFixture::binds_a_name(text), "{text}");
+        }
+        for text in [
+            "{0} || {1}",
+            "(|| {0})()",
+            "{0}.max(item)",
+            "{0}.match_indices(item)",
+        ] {
+            assert!(!CodeFixture::binds_a_name(text), "{text}");
         }
     }
 

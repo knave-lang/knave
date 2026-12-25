@@ -1,0 +1,30 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn beside-a-closure (c)
+  (local n (vec 1))
+  (local e (->car :make (str "Leaf") :year 1998))
+  (local halves
+    (fn () (pair (:make e) (fn () (len n)))))
+  (first (halves)))
+
+(defn beside-a-closure-over-a-field (c)
+  (local t (str "Bolt"))
+  (local e (->car :make (str "Leaf") :year 1998))
+  (local halves
+    (fn ()
+      (pair (ref t) (fn () (len (:make e))))))
+  (first (halves)))
+
+(defn beside-a-number (c)
+  (local e (->car :make (str "Leaf") :year 1998))
+  (local halves
+    (fn () (pair (:make e) 1)))
+  (first (halves)))
+
+(defn main ()
+  (local c (->car :make (str "Volt") :year 2003))
+  (println (beside-a-closure c))
+  (println (beside-a-closure-over-a-field c))
+  (println (beside-a-number c)))

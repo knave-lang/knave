@@ -7,10 +7,10 @@ use super::lent_text_origin::LentTextOrigin;
 use super::named_callee::NamedCallee;
 use super::needs_ownership_problems::{MacroFieldRead, NeedsOwnershipProblems};
 use super::owning_parameter::OwningParameter;
-use super::place_read::PlaceRead;
+use super::place_reads::PlaceReads;
 use super::place_text::PlaceText;
 use super::written_functions::WrittenFunctions;
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
@@ -178,7 +178,7 @@ impl<'a> OwnershipNeeds<'a> {
     fn lent_text(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> LentText<'a> {
         let PassedValue { position, value } = passed;
         let origin = if site.takes_value_the_user_wrote(value) {
-            LentTextOrigin::User(self.place_read(value))
+            LentTextOrigin::User(PlaceReads::new(&self.program.bindings).of(value))
         } else {
             LentTextOrigin::Macro
         };
@@ -190,19 +190,7 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn is_text(ty: &Type) -> bool {
-        matches!(
-            ty,
-            Type::Primitive(PrimitiveType::String | PrimitiveType::Str)
-        )
-    }
-
-    fn place_read(&self, value: &TypedExpr) -> Option<PlaceRead<'a>> {
-        let place = value.field_place()?;
-        let bindings = &self.program.bindings;
-        Some(PlaceRead {
-            written: place.written(bindings),
-            field_owner: (place.reads_field()).then(|| bindings.get(place.root).name()),
-        })
+        matches!(ty, Type::Primitive(primitive) if primitive.is_text())
     }
 
     fn owner(&self, site: PassingSite<'_>, position: usize) -> Option<OwningParameter<'a>> {

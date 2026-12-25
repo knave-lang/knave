@@ -4,7 +4,7 @@ use super::bounds::ImplBoundSeeds;
 use super::impl_position::ImplPosition;
 use super::structural_uses::ImplBoundUse;
 use super::ty::{Bound, GenericParam};
-use super::typed_trait_impl::TypedTraitImpl;
+use super::typed_traits::TypedTraitImpl;
 use super::unifier::Unifier;
 use crate::core::BindingId;
 

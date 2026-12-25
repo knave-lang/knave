@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/recur_passes_a_mut_parameter_twice.knv
+---
+error[L0518]: `other` changes while `other` still borrows it
+ --> check/recur_passes_a_mut_parameter_twice.knv:6:12
+  |
+3 |   (println (len other))
+  |                 ----- `other` is used here, after the change
+...
+6 |     (recur other other (- count 1))))
+  |            ^^^^^ ----- `other` borrows `other` here
+  |            |
+  |            `other` changes here
+  |
+  = help: finish using `other` before changing `other`, or copy what you need out of `other` first
+  = note: run `knave doc L0518` for an explanation

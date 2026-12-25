@@ -286,8 +286,8 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
                 self.fields(*binding, fields, expr)
             }
             TypedStructExpr::Field(owner, label) => {
-                self.value(owner);
-                ConstructionFlows::new(&mut self.context, expr).field_read(&owner.ty, label)
+                let read = (&owner.ty, self.value(owner));
+                ConstructionFlows::new(&mut self.context, expr).field_read(read, label)
             }
         }
     }

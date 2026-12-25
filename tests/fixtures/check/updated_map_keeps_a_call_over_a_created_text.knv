@@ -1,0 +1,13 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local makes
+    (assoc (hash-map 1 (ref (:make c)))
+           2
+           (larger (:make c) (str "Zed"))))
+  (println (len makes)))

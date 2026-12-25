@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_field_and_created_text_stay_in_the_function.knv
+---
+Leaf
+Leaf
+Mini
+Leaf
+Leaf
+4

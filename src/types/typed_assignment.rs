@@ -1,6 +1,16 @@
-use super::typed::{AssignmentPath, TypedArgument, TypedAssignment, TypedExpr};
+use super::ty::Type;
+use super::typed::{
+    AssignmentPath, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLeaf,
+};
 
 impl TypedAssignment {
+    pub fn replaced_local(&self) -> Option<&TypedExpr> {
+        let target = &self.arguments.first()?.value;
+        let is_a_whole_local = matches!(self.path, AssignmentPath::Whole)
+            && matches!(target.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)));
+        (is_a_whole_local && !matches!(target.ty, Type::Mut(..))).then_some(target)
+    }
+
     const PLACE_POSITION: usize = 0;
 
     pub fn new(path: AssignmentPath, template: TypedExpr, arguments: Vec<TypedArgument>) -> Self {

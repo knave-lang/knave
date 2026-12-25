@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/stored_closure_copies_a_local_reference.knv
+---
+error[L0520]: `lengths` keeps a borrow of a local value
+ --> check/stored_closure_copies_a_local_reference.knv:9:30
+  |
+7 |   (let (text (ref make))
+  |         ---- this owns the value
+8 |     (push! lengths
+9 |       (fn () (len (first-one text text)))))
+  |                              ^^^^ this value is dropped while `lengths` still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so `lengths` owns its values
+  = note: run `knave doc L0520` for an explanation

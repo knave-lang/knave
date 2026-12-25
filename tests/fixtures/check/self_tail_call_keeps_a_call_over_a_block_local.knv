@@ -1,0 +1,17 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn repeat (c n best)
+  (if (> n 0)
+    (let (text (str "Q"))
+      (repeat c
+              (- n 1)
+              (larger (:make c) text)))
+    (println best)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (repeat c 2 (:make c)))

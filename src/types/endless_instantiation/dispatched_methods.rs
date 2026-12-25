@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::Implementations;
 use crate::core::BindingId;
 use crate::types::typed::TypedProgram;
-use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::typed_traits::TypedTraitImpl;
 
 pub(super) struct DispatchedMethods<'p> {
     program: &'p TypedProgram,

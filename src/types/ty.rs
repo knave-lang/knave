@@ -1,9 +1,13 @@
+mod lifetime;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
 use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
+
+pub use lifetime::Lifetime;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);
@@ -24,18 +28,6 @@ pub struct GenericId(u32);
 impl GenericId {
     pub fn new(index: usize) -> Self {
         Self(u32::try_from(index).expect("fewer than 2^32 generic parameters"))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Lifetime {
-    Elided,
-    Written(BindingId),
-}
-
-impl Lifetime {
-    pub fn written(binding: BindingId) -> Self {
-        Self::Written(binding)
     }
 }
 
@@ -527,5 +519,22 @@ mod tests {
             fixture.substitute(&Type::Primitive(PrimitiveType::Bool)),
             Type::Primitive(PrimitiveType::Bool)
         );
+    }
+
+    #[test]
+    fn a_borrow_with_a_written_lifetime_equals_no_other_borrow() {
+        let fixture = Substitution::new();
+        let written = Type::Ref(
+            Lifetime::written(fixture.binding),
+            Box::new(fixture.replacement.clone()),
+        );
+        assert_ne!(written, Type::shared(fixture.replacement));
+    }
+
+    #[test]
+    fn only_a_written_lifetime_is_not_elided() {
+        assert!(Lifetime::Elided.is_elided());
+        assert!(Lifetime::LentByCall.is_elided());
+        assert!(!Lifetime::written(Substitution::new().binding).is_elided());
     }
 }

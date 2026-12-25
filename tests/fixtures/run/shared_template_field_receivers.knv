@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(def later
+  (rust "{0}.to_owned().max({1}.to_owned())"
+    (where ((a ord)) (fn (a a) a))))
+
+(defn later-make (c d)
+  (->car :make (later (:make c) (:make d))
+         :year 2021))
+
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (println (:make (later-make d c))))

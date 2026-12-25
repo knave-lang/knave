@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_call_over_fields_lends_closures.knv
+---
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/generic_call_over_fields_lends_closures.knv:10:21
+   |
+10 |          (second-of (:item (->slot :item (fn () (len years))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/generic_call_over_fields_lends_closures.knv:11:21
+   |
+11 |                     (:item (->slot :item (fn () (len years))))))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/generic_call_over_fields_lends_closures.knv:18:16
+   |
+18 |     (second-of (:item kept) (:item kept)))
+   |                ^^^^^^^^^^^^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/generic_call_over_fields_lends_closures.knv:18:29
+   |
+18 |     (second-of (:item kept) (:item kept)))
+   |                             ^^^^^^^^^^^^ only a borrow is available here
+   |
+   = help: pass a copy with `(clone ...)`
+   = note: run `knave doc L0503` for an explanation

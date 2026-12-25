@@ -1,0 +1,328 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_over_a_generic_call_has_no_type_to_write.knv
+---
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:12:30
+   |
+12 |                 (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:12:40
+   |
+12 |                 (len (larger (:make c) (:make c)))))
+   |                                        ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:20:25
+   |
+20 |            (len (larger (:make c) (:make c))))))
+   |                         ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:20:35
+   |
+20 |            (len (larger (:make c) (:make c))))))
+   |                                   ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:27:22
+   |
+27 |         (len (larger (:make c) (:make c))))))
+   |                      ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:27:32
+   |
+27 |         (len (larger (:make c) (:make c))))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:34:22
+   |
+34 |         (len (larger (:make c) (:make c))))
+   |                      ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:34:32
+   |
+34 |         (len (larger (:make c) (:make c))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:36:22
+   |
+36 |         (len (larger (:make c) (:make c))))))
+   |                      ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:36:32
+   |
+36 |         (len (larger (:make c) (:make c))))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:41:37
+   |
+41 |                        (len (larger (:make c) (:make c))))
+   |                                     ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:41:47
+   |
+41 |                        (len (larger (:make c) (:make c))))
+   |                                               ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:48:20
+   |
+48 |       (len (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:48:30
+   |
+48 |       (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:54:43
+   |
+54 | ...                   (len (larger (:make c) (:make c))))))))
+   |                                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:54:53
+   |
+54 | ...                   (len (larger (:make c) (:make c))))))))
+   |                                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:59:43
+   |
+59 | ...                   (len (choose (:make c) (:make c))))))))
+   |                                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:59:53
+   |
+59 | ...                   (len (choose (:make c) (:make c))))))))
+   |                                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:64:20
+   |
+64 |       (len (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:64:30
+   |
+64 |       (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:69:13
+   |
+69 |     (larger (:make c) (:make c)))
+   |             ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:69:23
+   |
+69 |     (larger (:make c) (:make c)))
+   |                       ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:76:31
+   |
+76 |                  (len (larger (:make c) (:make c)))))
+   |                               ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:76:41
+   |
+76 |                  (len (larger (:make c) (:make c)))))
+   |                                         ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:85:20
+   |
+85 |       (len (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:85:30
+   |
+85 |       (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:88:20
+   |
+88 |       (len (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:88:30
+   |
+88 |       (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:97:26
+   |
+97 |             (len (larger (:make c) (:make c))))))
+   |                          ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/closure_over_a_generic_call_has_no_type_to_write.knv:97:36
+   |
+97 |             (len (larger (:make c) (:make c))))))
+   |                                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:107:35
+    |
+107 |                      (len (larger (:make c) (:make c))))))
+    |                                   ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:107:45
+    |
+107 |                      (len (larger (:make c) (:make c))))))
+    |                                             ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:114:20
+    |
+114 |       (len (larger (:make c) (:make c)))))
+    |                    ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:114:30
+    |
+114 |       (len (larger (:make c) (:make c)))))
+    |                              ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:125:24
+    |
+125 |           (len (larger (:make c) (:make c)))))
+    |                        ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+   --> check/closure_over_a_generic_call_has_no_type_to_write.knv:125:34
+    |
+125 |           (len (larger (:make c) (:make c)))))
+    |                                  ^^^^^^^^^ this needs owned text
+    |
+    = help: make owned text with `(str (:make c))`
+    = note: run `knave doc L0503` for an explanation

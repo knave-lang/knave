@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(def later
+  (rust "std::cmp::max(Clone::clone({0}), Clone::clone({1}))"
+    (where ((a clone ord)) (fn (a a) a))))
+
+(defn later-make (c d)
+  (->car :make (later (:make c) (:make d))
+         :year 2021))
+
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (println (:make (later-make d c))))

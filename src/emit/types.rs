@@ -229,7 +229,7 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &LifetimeScope,
     ) -> String {
-        if scope.elides_outer_reference && lifetime == Lifetime::Elided {
+        if scope.elides_outer_reference && lifetime.is_elided() {
             return String::new();
         }
         self.lifetime(lifetime, position, scope)
@@ -733,10 +733,10 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> Option<String> {
         match lifetime {
-            Lifetime::Elided if position == TypePosition::StaticResult => {
+            Lifetime::Elided | Lifetime::LentByCall if position == TypePosition::StaticResult => {
                 Some(Self::STATIC_LIFETIME.to_string())
             }
-            Lifetime::Elided => scope.elided().map(str::to_string),
+            Lifetime::Elided | Lifetime::LentByCall => scope.elided().map(str::to_string),
             Lifetime::Written(binding) if scope.is_elided(binding) => None,
             Lifetime::Written(binding) => Some(
                 scope

@@ -21,6 +21,7 @@ pub(super) struct BodyFlows<'r> {
     calls: CallFlows,
     parameters: FxHashSet<BindingId>,
     aliases: FxHashMap<BindingId, FxHashSet<BindingId>>,
+    closure_results: FxHashMap<BindingId, FxHashSet<BindingId>>,
     earliest_reached: Option<usize>,
 }
 
@@ -80,6 +81,7 @@ impl<'r> BodyFlows<'r> {
             calls: CallFlows::EveryArgument,
             parameters: lambda.params.iter().map(|param| param.binding).collect(),
             aliases: FxHashMap::default(),
+            closure_results: FxHashMap::default(),
             earliest_reached: order,
         }
     }
@@ -109,6 +111,8 @@ impl<'r> BodyFlows<'r> {
             if let TypedBodyItem::Let(binder, value) = item {
                 let flows = self.bound(value);
                 self.aliases.insert(binder.binding, flows);
+                let made = self.made_by(value);
+                self.closure_results.insert(binder.binding, made);
             }
         }
         match block.items.last() {
@@ -159,8 +163,22 @@ impl<'r> BodyFlows<'r> {
         let mut flows = self.callee(callee, arguments);
         if self.calls == CallFlows::EveryArgument {
             flows.extend(self.children(call));
+            flows.extend(self.made_by(callee));
+            for argument in arguments {
+                flows.extend(self.made_by(&argument.value));
+            }
         }
         flows
+    }
+
+    fn made_by(&mut self, function: &TypedExpr) -> FxHashSet<BindingId> {
+        match &function.kind {
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                (self.closure_results.get(binding).cloned()).unwrap_or_default()
+            }
+            _ => FxHashSet::default(),
+        }
     }
 
     fn callee(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) -> FxHashSet<BindingId> {
@@ -197,15 +215,11 @@ impl<'r> BodyFlows<'r> {
     fn control(&mut self, control: &TypedControl) -> FxHashSet<BindingId> {
         match control {
             TypedControl::Block(block) => self.block(block),
-            TypedControl::If(_, then, otherwise) => self.branches(then, otherwise),
+            TypedControl::If(_, then, otherwise) => ([then, otherwise].into_iter())
+                .flat_map(|branch| self.value(branch))
+                .collect(),
             TypedControl::Match(matched) => self.matched(matched),
         }
-    }
-
-    fn branches(&mut self, then: &TypedExpr, otherwise: &TypedExpr) -> FxHashSet<BindingId> {
-        let mut flows = self.value(then);
-        flows.extend(self.value(otherwise));
-        flows
     }
 
     fn matched(&mut self, matched: &TypedMatch) -> FxHashSet<BindingId> {

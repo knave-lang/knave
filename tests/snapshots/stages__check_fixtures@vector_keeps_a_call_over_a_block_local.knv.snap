@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_keeps_a_call_over_a_block_local.knv
+---
+error[L0520]: `makes` keeps a borrow of a local value
+  --> check/vector_keeps_a_call_over_a_block_local.knv:11:36
+   |
+10 |   (let (other (str "Zed"))
+   |         ----- this owns the value
+11 |     (push! makes (larger (:make c) other)))
+   |                                    ^^^^^ this value is dropped while `makes` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `makes` owns its values
+   = note: run `knave doc L0520` for an explanation

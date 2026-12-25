@@ -2,7 +2,7 @@ use crate::core::BindingId;
 use crate::types::scheme_bindings::SchemeBindings;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedDefinition, TypedProgram};
-use crate::types::typed_trait_method::TypedTraitMethod;
+use crate::types::typed_traits::TypedTraitMethod;
 
 pub(super) struct DeclaredMethod<'p> {
     trait_binding: BindingId,

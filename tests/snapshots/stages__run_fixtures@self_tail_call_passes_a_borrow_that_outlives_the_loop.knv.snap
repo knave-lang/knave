@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/self_tail_call_passes_a_borrow_that_outlives_the_loop.knv
+---
+Leaf
+Leaf
+Leaf
+Q
+Ariya
+t21

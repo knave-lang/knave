@@ -1,4 +1,4 @@
-use super::loan::Loan;
+use super::lending::Lending;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_names::LoanNames;
@@ -8,13 +8,13 @@ use super::point_id::PointId;
 
 #[derive(Clone)]
 pub struct LiveLoan<'b> {
-    loan: &'b Loan,
+    lending: &'b Lending,
     holder: LoanHolder,
 }
 
 impl<'b> LiveLoan<'b> {
-    pub fn new(loan: &'b Loan, holder: LoanHolder) -> Self {
-        Self { loan, holder }
+    pub fn new(lending: &'b Lending, holder: LoanHolder) -> Self {
+        Self { lending, holder }
     }
 
     pub fn conflict_with(
@@ -23,7 +23,7 @@ impl<'b> LiveLoan<'b> {
         at: PointId,
         graph: &PointGraph,
     ) -> Option<LoanConflict<'b>> {
-        let conflict = LoanConflict::found(access, self.loan.lending(), self.holder)?;
+        let conflict = LoanConflict::found(access, self.lending, self.holder)?;
         let later_use = self
             .holder
             .value()
@@ -32,13 +32,13 @@ impl<'b> LiveLoan<'b> {
     }
 
     pub fn source_order(&self) -> (usize, usize) {
-        self.loan.source_order()
+        self.lending.source_order()
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {
         format!(
             "{}, {}",
-            self.loan.written(names),
+            self.lending.written(names),
             self.holder.written(names)
         )
     }

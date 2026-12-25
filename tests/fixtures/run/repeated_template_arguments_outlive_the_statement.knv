@@ -1,0 +1,12 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('a)
+      (fn ((ref 'a string) (ref 'a string))
+        (ref 'a string)))))
+
+(defn main ()
+  (local own (str "Oak"))
+  (local names (vec))
+  (push! names
+         (longer (ref own) (ref (str "Birch"))))
+  (println (at names 0)))

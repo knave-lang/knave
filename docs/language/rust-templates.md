@@ -138,6 +138,8 @@ Placeholders: A written `ref` passed to it, where its type is not already a borr
 
 Placeholders: Such a `ref` of a field borrows the field itself, not the borrow that reading the field gives, so `(= (ref (:model leaf)) (ref model))` emits `leaf.model == model`.
 
+Placeholders: A template that writes its own `&` before the placeholder, as `{0}.contains(&{&1})`, borrows an argument whose type variable is a borrow whole, so `(contains? names (:name card))` over `names : (vec (ref string))` emits `names.contains(&&card.name)`.
+
 Placeholders: A borrow of a value that is not Copy, passed at such a position where the other arguments pass the value itself, is dereferenced, because Rust's borrow of the operand moves nothing: `(= (ref model) r)` with `r : (ref string)` emits `model == *r`.
 
 Placeholders: In an operator template, operands of the same type that the emitted Rust holds at different reference depths are dereferenced to the shallowest of them.

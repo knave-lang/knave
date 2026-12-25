@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_over_a_collected_item_is_the_value_of_a_block.knv
+---
+444
+2

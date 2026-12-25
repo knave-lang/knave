@@ -1,0 +1,12 @@
+(defn ignore (value)
+  (let (moved value) (do)))
+
+(defn drop-text (current previous count)
+  (ignore previous)
+  (if (= count 0)
+    (do)
+    (drop-text previous (ref current) (- count 1))))
+
+(defn main ()
+  (local makes (vec (str "Leaf")))
+  (drop-text (at makes 0) (at makes 0) 2))

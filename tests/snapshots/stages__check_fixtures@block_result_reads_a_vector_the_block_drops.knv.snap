@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/block_result_reads_a_vector_the_block_drops.knv
+---
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/block_result_reads_a_vector_the_block_drops.knv:11:18
+   |
+10 |   (println (let (makes (vec (larger (:make c) own)))
+   |                  ----- this owns the value
+11 |              (at makes 0))))
+   |                  ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation

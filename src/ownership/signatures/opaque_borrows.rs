@@ -23,7 +23,7 @@ impl<'a> OpaqueBorrows<'a> {
 
     pub fn holds_elided_borrow(&self, ty: &Type) -> bool {
         match ty {
-            Type::Ref(Lifetime::Elided, _) | Type::Mut(Lifetime::Elided, _) => true,
+            Type::Ref(lifetime, _) | Type::Mut(lifetime, _) if lifetime.is_elided() => true,
             Type::Named(binding, _) if self.program.has_lifetime_parameter(*binding) => true,
             Type::Function(..) => false,
             _ => Self::parts(ty)

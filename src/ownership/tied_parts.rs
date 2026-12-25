@@ -21,8 +21,31 @@ impl TiedParts {
     }
 
     pub fn ties_only_part_of(&self, parameter: &Type) -> bool {
-        let sources = Self::sources(parameter);
+        self.include_only_part_of(&Self::sources(parameter))
+    }
+
+    fn include_only_part_of(&self, sources: &FxHashSet<TypeSource>) -> bool {
         sources.len() > 1 && !sources.is_subset(&self.result)
+    }
+
+    pub fn generics_shared_with(&self, parameter: &Type) -> Vec<GenericId> {
+        if !self.include_a_generic() {
+            return Vec::new();
+        }
+        let sources = Self::sources(parameter);
+        if self.include_only_part_of(&sources) {
+            return Vec::new();
+        }
+        (sources.intersection(&self.result))
+            .filter_map(|source| match source {
+                TypeSource::Generic(generic) => Some(*generic),
+                TypeSource::Lifetime(_) => None,
+            })
+            .collect()
+    }
+
+    fn include_a_generic(&self) -> bool {
+        (self.result.iter()).any(|source| matches!(source, TypeSource::Generic(_)))
     }
 
     fn sources(ty: &Type) -> FxHashSet<TypeSource> {
@@ -32,7 +55,7 @@ impl TiedParts {
                 .into_iter()
                 .filter_map(|lifetime| match lifetime {
                     Lifetime::Written(binding) => Some(TypeSource::Lifetime(binding)),
-                    Lifetime::Elided => None,
+                    Lifetime::Elided | Lifetime::LentByCall => None,
                 });
         let mut sources: FxHashSet<TypeSource> = lifetimes.collect();
         Self::collect_generics(ty, &mut sources);

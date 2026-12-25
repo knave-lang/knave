@@ -1,0 +1,55 @@
+(defstruct badge
+  :label string)
+
+(defstruct view
+  :text (ref string)
+  :name string
+  :log (vec i64)
+  :badge badge)
+
+(defn view-of (text)
+  (->view :text text
+          :name (str "Ariya")
+          :log (vec 1 2)
+          :badge (->badge :label (str "gold"))))
+
+(defn consume ((text (own str)))
+  (println text))
+
+(defn reads-text ()
+  (local own (str "x"))
+  (local v (view-of (ref own)))
+  (local read (fn () (len (:name v))))
+  (consume own)
+  (println (read)))
+
+(defn reads-vector ()
+  (local own (str "x"))
+  (local v (view-of (ref own)))
+  (local read (fn () (len (:log v))))
+  (consume own)
+  (println (read)))
+
+(defn reads-nested-field ()
+  (local own (str "x"))
+  (local v (view-of (ref own)))
+  (local read
+    (fn () (len (:label (:badge v)))))
+  (consume own)
+  (println (read)))
+
+(defn changes-vector ()
+  (local own (str "x"))
+  (local v (view-of (ref own)))
+  (local change
+    (fn ()
+      (push! (:log v) 3)
+      (len (:log v))))
+  (consume own)
+  (println (change)))
+
+(defn main ()
+  (reads-text)
+  (reads-vector)
+  (reads-nested-field)
+  (changes-vector))

@@ -6,6 +6,7 @@ mod bound_closure_kinds;
 mod bound_field_moves;
 mod bound_locals;
 mod bound_part;
+mod built_temporary;
 mod call_result_sources;
 mod call_ties;
 mod callback;
@@ -31,6 +32,7 @@ mod closure_takers;
 mod closure_use_search;
 mod closure_uses;
 mod constant_values;
+mod copied_parameters;
 mod copied_reads;
 mod copy_bound_generics;
 mod deferred_closure_locals;
@@ -79,6 +81,7 @@ mod lambda_parameters;
 mod lambda_source;
 mod later_change_reads;
 mod lent_borrows;
+mod lent_calls;
 mod lent_temporary;
 mod lent_text;
 mod lent_text_origin;
@@ -111,12 +114,14 @@ mod needs_ownership_problems;
 mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
+mod outlived_value_problems;
 mod owned_bindings;
 mod owned_closures;
 mod owned_functions;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;
+mod ownership_findings;
 mod owning_parameter;
 mod owning_parameter_problems;
 mod owning_parameters;
@@ -133,6 +138,7 @@ mod pending_diagnostic;
 mod place_arguments;
 mod place_origins;
 mod place_read;
+mod place_reads;
 mod place_text;
 mod possible_copies;
 mod postponed_errors;
@@ -228,10 +234,12 @@ use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_sources::KindSources;
 use kinds::{ClosureKinds, KindReport};
+use lent_calls::StrandedLends;
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::MoveReconciliation;
 use names::ChangingFunctionNames;
+use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -269,39 +277,6 @@ pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 
 pub struct OwnershipChecker;
-
-struct OwnershipFindings {
-    inferred_copies: InferredCopies,
-    refusals: Diagnostics,
-    postponed: Diagnostics,
-    part_moves: PartMoveReports,
-    warnings: Diagnostics,
-}
-
-impl OwnershipFindings {
-    fn enforced(
-        mut self,
-        program: &mut TypedProgram,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
-        if self.refusals.has_errors() {
-            self.refusals.extend(self.postponed);
-            self.refusals.extend(self.part_moves.into_decided());
-            self.refusals.extend(self.warnings);
-            return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
-        }
-        program.warnings.extend(self.warnings);
-        Ok(OwnershipVerdict {
-            inferred_copies: self.inferred_copies,
-            postponed: self.postponed,
-            part_moves: self.part_moves,
-        })
-    }
-
-    fn waived(self, program: &mut TypedProgram) -> InferredCopies {
-        program.warnings.extend(self.warnings);
-        self.inferred_copies
-    }
-}
 
 impl OwnershipChecker {
     pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
@@ -413,12 +388,12 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
         Self::record_regions(program);
-        LoanConflicts::of(program)
-            .check(&LabeledSpans::of(&diagnostics))
+        let mut loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
+        std::mem::take(&mut loans.conflicts)
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let closure_arguments = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -429,10 +404,20 @@ impl OwnershipChecker {
         let kept = KeptTemporaries::new(tables, &local_borrows).check();
         let deferred = DeferredTemporaries::new(program).check();
         (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
+        let field_passers = std::mem::take(&mut loans.field_passers);
+        let mut postponed: Diagnostics = (loans
+            .unreported_dropped_values(&LabeledSpans::of(&diagnostics)))
+        .into_iter()
+        .collect();
+        StrandedLends::new(program, field_passers)
+            .check(&LabeledSpans::of_both(&diagnostics, &postponed))
+            .into_iter()
+            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        postponed.extend(closure_arguments.into_iter().collect());
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
-            postponed: postponed.into_iter().collect(),
+            postponed,
             part_moves,
             warnings: ChangingFunctionNames::check(program),
         }

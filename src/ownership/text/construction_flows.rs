@@ -4,8 +4,9 @@ use super::text_read::TextRead;
 use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::type_path::TypePath;
+use super::value_parts::ValueParts;
 use super::walk_context::WalkContext;
-use crate::core::{BindingId, FieldLabel};
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
 use crate::types::{Type, TypedExpr};
 
 pub struct ConstructionFlows<'c, 'w, 'p> {
@@ -26,7 +27,11 @@ impl<'c, 'w, 'p> ConstructionFlows<'c, 'w, 'p> {
         TextValue::default()
     }
 
-    pub fn field_read(self, structure_type: &Type, label: &FieldLabel) -> TextValue {
+    pub fn field_read(self, owner: (&Type, TextValue), label: &FieldLabel) -> TextValue {
+        let (structure_type, value) = owner;
+        if let FieldSpelling::Pair(position) = label.spelling {
+            return ValueParts::of(&value).part(position.index(), self.expr.span);
+        }
         match self
             .context
             .scope()

@@ -1,0 +1,14 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn repeat (c n best)
+  (if (> n 0)
+    (repeat c
+            (- n 1)
+            (max (:make c) (str "Q")))
+    (println best)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (repeat c 2 (:make c)))

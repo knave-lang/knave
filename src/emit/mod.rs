@@ -1,5 +1,6 @@
 mod argument_place;
 mod argument_role;
+mod argument_roles;
 mod argument_start;
 mod assigned_in_place;
 mod associated_item;
@@ -52,7 +53,6 @@ mod item_lifetimes;
 mod item_visibilities;
 mod items;
 mod lender_lifetimes;
-mod lent_locals;
 mod lent_temporaries;
 mod let_annotation;
 mod let_binder;

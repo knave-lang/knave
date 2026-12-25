@@ -45,13 +45,27 @@ impl<'a> PlaceTypes<'a> {
         })
     }
 
+    pub(super) fn reads_a_field(value: &TypedExpr) -> bool {
+        Self::field_owner(value).is_some()
+    }
+
     pub(super) fn reference_depth_as_written(&self, value: &TypedExpr) -> usize {
-        let place = self.read(value);
-        let written = self.unifier.resolve(&place);
-        if self.declarations.is_held_as_view(&written) {
+        self.depth_holding_views(&self.read(value))
+    }
+
+    pub(super) fn reference_depth_as_passed(&self, value: &TypedExpr) -> usize {
+        match self.reference_depth_as_written(value) {
+            0 if Self::reads_a_field(value) => self.depth_holding_views(&value.ty),
+            depth => depth,
+        }
+    }
+
+    fn depth_holding_views(&self, ty: &Type) -> usize {
+        let resolved = self.unifier.resolve(ty);
+        if self.declarations.is_held_as_view(&resolved) {
             return Self::VIEWED_VALUE_DEPTH;
         }
-        written.reference_depth()
+        resolved.reference_depth()
     }
 
     fn field_owner(value: &TypedExpr) -> Option<(&TypedExpr, &FieldLabel)> {
@@ -247,6 +261,16 @@ mod tests {
         let fixture = PlaceTypesFixture::new();
         let field = fixture.field_of(PlaceTypesFixture::integer(), "value");
         assert_eq!(fixture.read(&field), PlaceTypesFixture::boolean());
+    }
+
+    #[test]
+    fn a_borrowed_field_read_is_a_value_as_written_and_a_borrow_as_passed() {
+        let fixture = PlaceTypesFixture::new();
+        let mut field = fixture.field_of(fixture.parameter("measure"), "value");
+        field.ty = Type::shared(PlaceTypesFixture::integer());
+        let places = fixture.place_types();
+        assert_eq!(places.reference_depth_as_written(&field), 0);
+        assert_eq!(places.reference_depth_as_passed(&field), 1);
     }
 
     #[test]

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_vector_keeps_a_call_over_a_binder_of_one_parameter.knv
+---
+Leaf
+Bolt
+2022
+Bolt
+Kite

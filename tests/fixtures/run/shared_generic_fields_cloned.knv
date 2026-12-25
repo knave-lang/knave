@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn copy-of-first (wanted a b)
+  (if wanted (clone a) (clone b)))
+
+(defn renamed (c d)
+  (->car :make (copy-of-first true (:make c) (:make d))
+         :year 2021))
+
+(defn main ()
+  (local d (->car :make (str "Leaf") :year 2020))
+  (local c (->car :make (str "Bolt") :year 2020))
+  (println (copy-of-first false 1 2))
+  (println (:make (renamed d c))))

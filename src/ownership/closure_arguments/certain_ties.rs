@@ -4,12 +4,12 @@ use super::let_values::LetValues;
 use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
-use crate::ownership::call_ties::CallTies;
+use crate::ownership::call_ties::{CallTies, CalledSignature};
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
-    PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    PassedCall, PositionTie, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct CertainTies<'p> {
@@ -44,6 +44,10 @@ impl CallTies for CertainTies<'_> {
             .map(|ties| self.whole_ties(call, ties))
     }
 
+    fn signature_of(&self, callee: &TypedExpr) -> Option<CalledSignature<'_>> {
+        self.ties.signature_of(callee)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }
@@ -67,7 +71,8 @@ impl CertainTies<'_> {
     fn whole_ties(&self, call: PassedCall<'_>, ties: TemplateTies) -> TemplateTies {
         match self.ties.signature(call.callee) {
             Some((signature, declared)) => {
-                self.ties_by_lifetime(&signature, declared, ties)
+                let lent = ties.keeping(|_, tie| tie == PositionTie::Lent);
+                self.ties_by_lifetime(&signature, declared, lent)
                     | VariableTies::of(self.program, declared, &call.callee.ty)
             }
             None => self.of_templates.whole(call, ties),

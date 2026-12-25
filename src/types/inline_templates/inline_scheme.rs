@@ -115,10 +115,7 @@ impl<'s> SchemeShape<'s> {
     }
 
     fn same_lifetime(mine: &Lifetime, theirs: &Lifetime) -> bool {
-        matches!(
-            (mine, theirs),
-            (Lifetime::Elided, Lifetime::Elided) | (Lifetime::Written(_), Lifetime::Written(_))
-        )
+        mine.is_elided() == theirs.is_elided()
     }
 }
 

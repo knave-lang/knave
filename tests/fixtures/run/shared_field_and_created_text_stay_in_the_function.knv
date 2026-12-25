@@ -1,0 +1,28 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn longer-of (c other)
+  (local best (larger (:make c) other))
+  (len best))
+
+(defn first-of (a b) (if (= a b) a a))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (larger (:make c) (str "Bolt")))
+  (local best
+    (larger (:make c) (str (:year c))))
+  (println best)
+  (local copies (vec))
+  (push! copies
+         (clone (larger (:make c) (str "Mini"))))
+  (println (at copies 0))
+  (println (loop (turns 2)
+             (if (> turns 0)
+               (recur (- turns 1))
+               (clone (larger (:make c) (str "Bolt"))))))
+  (println (first-of (:make c) (str "Bolt")))
+  (println (longer-of c (str "Bolt"))))

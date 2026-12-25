@@ -1,4 +1,5 @@
 mod changed_copies;
+mod defaulting_rule;
 mod ownership_run;
 
 use std::marker::PhantomData;
@@ -6,6 +7,7 @@ use std::marker::PhantomData;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use changed_copies::ChangedCopies;
+use defaulting_rule::DefaultingRule;
 use ownership_run::OwnershipRun;
 
 use crate::core::BindingId;
@@ -56,12 +58,6 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     learned: RunMemory,
     inferred_expressions: usize,
     gate: PhantomData<Gate>,
-}
-
-#[derive(Clone, Default)]
-struct DefaultingRule {
-    literal_defaults: LiteralDefaults,
-    default_literal_parameters: bool,
 }
 
 #[derive(Default)]

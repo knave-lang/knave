@@ -13,6 +13,10 @@ impl SingleInstantiations {
         Self { types, undecided }
     }
 
+    pub fn settled(&self, ty: &Type) -> Type {
+        ty.substitute(&self.types)
+    }
+
     pub fn type_of(&self, generic: GenericId) -> Option<&Type> {
         self.types.get(&generic)
     }

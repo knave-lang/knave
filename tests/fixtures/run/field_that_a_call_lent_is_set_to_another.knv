@@ -1,0 +1,92 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defstruct (box a)
+  :t a)
+
+(defn set-to-the-greatest (c d)
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (set! (:t b) (max (:make d) (:make d)))
+  (println (:t b)))
+
+(defn set-to-the-least (c d)
+  (local b
+    (->box :t (min (:make c) (:make d))))
+  (set! (:t b) (min (:make c) (:make c)))
+  (println (:t b)))
+
+(defn set-to-the-larger (c d)
+  (local b
+    (->box :t (larger (:make c) (:make d))))
+  (set! (:t b)
+        (larger (:make d) (:make d)))
+  (println (:t b)))
+
+(defn set-in-a-loop (c d)
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (loop (i 0)
+    (when (< i 2)
+      (set! (:t b) (max (:make d) (:make d)))
+      (recur (+ i 1))))
+  (println (:t b)))
+
+(defn set-from-itself (c d)
+  (local b
+    (->box :t (max (:make d) (:make d))))
+  (set! (:t b) (max (:t b) (:make c)))
+  (println (:t b)))
+
+(defn set-in-a-closure (c d)
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (local change
+    (fn ()
+      (set! (:t b) (max (:make d) (:make d)))))
+  (change)
+  (println (:t b)))
+
+(defn set-in-an-inner-box (c d)
+  (local b
+    (->box :t (->box :t (max (:make c) (:make d)))))
+  (set! (:t (:t b))
+        (max (:make d) (:make d)))
+  (println (:t (:t b))))
+
+(defn set-to-a-local (c d)
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (local greatest
+    (max (:make d) (:make d)))
+  (set! (:t b) greatest)
+  (println (:t b)))
+
+(defn set-to-a-branch (c d)
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (set! (:t b)
+        (if (> 1 0)
+          (max (:make d) (:make d))
+          (max (:make c) (:make c))))
+  (println (:t b)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (local b
+    (->box :t (max (:make c) (:make d))))
+  (set! (:t b) (max (:make d) (:make d)))
+  (println (:t b))
+  (set-to-the-greatest c d)
+  (set-to-the-least c d)
+  (set-to-the-larger c d)
+  (set-in-a-loop c d)
+  (set-from-itself c d)
+  (set-in-a-closure c d)
+  (set-in-an-inner-box c d)
+  (set-to-a-local c d)
+  (set-to-a-branch c d))

@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_call_reads_a_nested_field_of_a_block_local.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/kept_call_reads_a_nested_field_of_a_block_local.knv:16:20
+   |
+14 |   (let (car (built "Leaf"))
+   |         --- this owns the value
+15 |     (push! kept
+16 |            (larger (:make (:badge car))
+   |                    ^^^^^^^^^^^^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/kept_call_reads_a_nested_field_of_a_block_local.knv:17:20
+   |
+14 |   (let (car (built "Leaf"))
+   |         --- this owns the value
+...
+17 |                    (:make (:badge car)))))
+   |                    ^^^^^^^^^^^^^^^^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation

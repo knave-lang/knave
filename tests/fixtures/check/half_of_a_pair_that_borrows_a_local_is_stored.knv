@@ -1,0 +1,46 @@
+(defn store-second (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years)))
+    (push! kept (second entry)))
+  (println (len kept)))
+
+(defn store-from-a-match (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years)))
+    (match entry
+      ((pair label printed) (println label) (push! kept printed))))
+  (println (len kept)))
+
+(defn store-each-second (names)
+  (local kept (vec))
+  (let (years (vec 1998 2003))
+    (extend! kept
+             (map (zip (iter names) (iter years))
+               (fn (entry) (second entry)))))
+  (println (len kept)))
+
+(defn store-the-whole (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years)))
+    (push! kept entry))
+  (println (len kept)))
+
+(defn change-the-stored-owner (name)
+  (local years (vec 1998 2003))
+  (local kept (vec))
+  (push! kept
+         (second (pair (ref name) (ref years))))
+  (push! years 2014)
+  (println (len kept)))
+
+(defn main ()
+  (local name (str "Goblin Lackey"))
+  (local names (vec (str "Goblin Lackey")))
+  (store-second name)
+  (store-from-a-match name)
+  (store-each-second names)
+  (store-the-whole name)
+  (change-the-stored-owner name))

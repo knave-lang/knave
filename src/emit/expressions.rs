@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::argument_roles::ArgumentRoles;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -52,7 +53,7 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings,
+    LentPlaces, ParameterRole, PassedCall, RecordedClosures, SchemeBindings, SureArms,
     SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
     TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
     TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion,
@@ -375,7 +376,7 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = self.sole_sure_arm(&matched.arms)?;
+                let arm = SureArms::from(self.program).sole_of(matched)?;
                 Some(self.sure_arm_contents(&matched.value, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
@@ -530,7 +531,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = SureArms::from(self.program).sole_of(matched) {
             return self.sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -564,38 +565,31 @@ impl<'a> ExpressionEmitter<'a> {
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
     }
 
-    fn sole_sure_arm<'e>(&self, arms: &'e [TypedArm]) -> Option<&'e TypedArm> {
-        match arms {
-            [arm]
-                if arm
-                    .pattern
-                    .is_sure(&self.program.bindings, self.types.enums()) =>
-            {
-                Some(arm)
-            }
-            _ => None,
-        }
-    }
-
     fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
         let statements = self.sure_arm_contents(value, arm);
         Code::block(Fragment::braced(statements))
     }
 
     fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
-        self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
-        let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
-        statements.extend(code.fragments);
-        statements.push(Fragment::Text(" = ".to_string()));
-        statements.extend(value.fragments);
-        statements.push(Fragment::Text(";".to_string()));
+        let (binding, prologue) = self.enter_sure_arm(value, arm);
+        let mut statements = vec![Fragment::Newline];
+        statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn enter_sure_arm(
+        &mut self,
+        value: &TypedExpr,
+        arm: &TypedArm,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let place = PatternPlace::of(&value.ty);
+        let value = self.preceded(value, |emitter, value| emitter.expr(value));
+        self.locals.enter();
+        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
+        (value.bind(&code.text()), prologue)
     }
 
     fn arm_head(
@@ -667,7 +661,7 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = self.sole_sure_arm(&matched.arms)?;
+        let arm = SureArms::from(self.program).sole_of(matched)?;
         let contents = self.sure_arm_contents(&matched.value, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
@@ -1699,11 +1693,7 @@ impl<'a> ExpressionEmitter<'a> {
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
-        let roles: Vec<ArgumentRole> = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
-            .collect();
+        let roles = ArgumentRoles::new(&parsed, &types).of(arguments);
         let places: Vec<bool> = roles
             .iter()
             .map(|role| *role == ArgumentRole::MutPlace)
@@ -1986,24 +1976,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             TypeContext::Known
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

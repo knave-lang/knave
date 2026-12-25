@@ -1,0 +1,93 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(type count-given
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn count-given (kept) (len kept))
+
+(defn call-twice (read)
+  (+ (read) (read)))
+
+(defn single (c)
+  (collect (map (vec 1 2)
+             (fn (_) (larger (:make c) (:make c))))))
+
+(defn sum-of (left right)
+  (fn () (+ (left) (right))))
+
+(defn read-with (read) (read))
+
+(defn through-a-local (c d)
+  (local other (ref c))
+  (larger (:make other) (:make d)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local choose larger)
+  (println (call-twice (fn ()
+                         (len (larger (:make c) (:make c))))))
+  (println (count-given (vec (fn ()
+                               (len (larger (:make c) (:make c)))))))
+  (println (len (choose (:make c) (:make c))))
+  (println (len (single c)))
+  (local reads
+    (pair (fn ()
+            (len (larger (:make c) (:make c))))
+          (fn () (len (max (:make c) (:make c))))))
+  (println ((first reads))
+           ((second reads)))
+  (local named
+    (pair "a"
+      (fn ()
+        (len (larger (:make c) (:make c))))))
+  (println (first named))
+  (local last-read none)
+  (when (> (:year c) 0)
+    (set! last-read
+          (some (fn ()
+                  (len (larger (:make c) (:make c)))))))
+  (println (some? last-read))
+  (println ((sum-of (fn ()
+                      (len (larger (:make c) (:make c))))
+                    (fn ()
+                      (len (larger (:make c) (:make c)))))))
+  (local own-parameter
+    (pair 1
+      (fn ((other (ref car)))
+        (len (larger (:make other) (:make other))))))
+  (println ((second own-parameter) c))
+  (local more
+    (vec (fn ()
+           (len (larger (:make c) (:make c))))))
+  (local kept (vec))
+  (extend! kept more)
+  (println (len kept))
+  (local makes (vec))
+  (extend! makes
+           (map (vec 1 2)
+             (fn (_) (larger (:make c) (:make c)))))
+  (push! makes
+         (larger (:make c) (:make c)))
+  (println (len makes))
+  (local beside
+    (pair 1
+          (read-with (fn () (larger (:make c) (:make c))))))
+  (println (first beside) (second beside))
+  (loop (left 1
+         best (larger (:make c) (:make c)))
+    (if (> left 0)
+      (recur (- left 1)
+             (larger (:make c) (:make c)))
+      (println best)))
+  (local numbers (vec 1 2))
+  (local lengths
+    (map (iter numbers)
+      (fn (number)
+        (+ number
+           (len (larger (:make c) (:make c)))))))
+  (println (sum lengths))
+  (println (through-a-local c c)))

@@ -5,7 +5,7 @@ use super::destructors::Destructors;
 use super::display::TypeDisplay;
 use super::problems::{DestructorProblems, DestructorSite, TraitNeededByBody};
 use super::ty::{GenericParam, Type};
-use super::typed_trait_impl::TypedTraitImpl;
+use super::typed_traits::TypedTraitImpl;
 use crate::core::{BindingArena, BindingId, CopyTrait, StructDerives};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;

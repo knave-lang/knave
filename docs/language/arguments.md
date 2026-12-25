@@ -92,6 +92,10 @@ A value whose type is still an open literal type, such as `2020` or a local boun
 
 A Copy value of 16 bytes or less is copied out of every borrow.
 
+A read of a field that is not Copy counts as one reference: with `(defn larger (a b) (if (> a b) a b))` and another call that passes numbers, `(larger (:make c) (:make d))` emits `larger(&c.make, &d.make)`, and its result is a `(ref string)`.
+
+The read counts as the field's own type where the callee is a `rust` template that needs `clone`, borrows one of the arguments by itself or calls a method on one, and where the callee is a `defn` whose parameter has no written type and needs `clone`, so a `defn` that only clones such parameters returns an owned value.
+
 Arguments with the same number of references pass as they are.
 
 Otherwise, each argument gets one reference, or none where Rust borrows the argument by itself: `(= (:name p) name)` emits `p.name == name`.

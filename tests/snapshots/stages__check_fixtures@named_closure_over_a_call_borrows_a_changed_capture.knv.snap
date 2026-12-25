@@ -1,0 +1,73 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/named_closure_over_a_call_borrows_a_changed_capture.knv
+---
+error[L0518]: `t` changes while `found` still borrows it
+  --> check/named_closure_over_a_call_borrows_a_changed_capture.knv:12:9
+   |
+10 |     (fn () (larger (:make c) t)))
+   |                              - `found` borrows `t` here
+11 |   (local found (best))
+12 |   (set! t (str "Volt"))
+   |         ^ `t` changes here
+13 |   (println found))
+   |            ----- `found` is used here, after the change
+   |
+   = help: finish using `found` before changing `t`, or copy what you need out of `t` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `t` moves while `found` still borrows it
+  --> check/named_closure_over_a_call_borrows_a_changed_capture.knv:20:16
+   |
+18 |     (fn () (larger (:make c) t)))
+   |                              - `found` borrows `t` here
+19 |   (local found (best))
+20 |   (local taken t)
+   |                ^ `t` moves here
+21 |   (println found taken))
+   |            ----- `found` is used here, after the move
+   |
+   = help: finish using `found` before moving `t`, or copy what you need out of `t` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `d.make` changes while `found` still borrows it
+  --> check/named_closure_over_a_call_borrows_a_changed_capture.knv:28:9
+   |
+26 |     (fn () (larger (:make c) (:make d))))
+   |                              --------- `found` borrows `d.make` here
+27 |   (local found (best))
+28 |   (set! (:make d) (str "Volt"))
+   |         ^^^^^^^^^ `d.make` changes here
+29 |   (println found))
+   |            ----- `found` is used here, after the change
+   |
+   = help: finish using `found` before changing `d.make`, or copy what you need out of `d.make` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `d` moves while `found` still borrows it
+  --> check/named_closure_over_a_call_borrows_a_changed_capture.knv:36:16
+   |
+34 |     (fn () (larger (:make c) (:make d))))
+   |                              --------- `found` borrows `d.make` here
+35 |   (local found (best))
+36 |   (local taken d)
+   |                ^ `d` moves here
+37 |   (println found (:year taken)))
+   |            ----- `found` is used here, after the move
+   |
+   = help: finish using `found` before moving `d`, or copy what you need out of `d.make` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `t` changes while `found` still borrows it
+  --> check/named_closure_over_a_call_borrows_a_changed_capture.knv:44:9
+   |
+43 |                (fn (i) (larger (:make c) t)))))
+   |                                          - `found` borrows `t` here
+44 |   (set! t (str "Volt"))
+   |         ^ `t` changes here
+45 |   (println (len found)))
+   |                 ----- `found` is used here, after the change
+   |
+   = help: finish using `found` before changing `t`, or copy what you need out of `t` first
+   = note: run `knave doc L0518` for an explanation

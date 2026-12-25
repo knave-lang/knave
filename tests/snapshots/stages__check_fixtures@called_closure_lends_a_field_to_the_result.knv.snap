@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/called_closure_lends_a_field_to_the_result.knv
+---
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_to_the_result.knv:14:29
+   |
+14 |       (->slot :item (larger (:name shown) (:name shown)))))
+   |                             ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_to_the_result.knv:14:43
+   |
+14 |       (->slot :item (larger (:name shown) (:name shown)))))
+   |                                           ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_to_the_result.knv:21:15
+   |
+21 |       (larger (:name shown) (:name shown))))
+   |               ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:name shown)` is a reference to `shown`'s text, but this use needs owned text
+  --> check/called_closure_lends_a_field_to_the_result.knv:21:29
+   |
+21 |       (larger (:name shown) (:name shown))))
+   |                             ^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:name shown))`
+   = note: run `knave doc L0503` for an explanation

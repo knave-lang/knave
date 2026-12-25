@@ -1,0 +1,55 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn pushed (c d)
+  (local found (vec))
+  (push! found
+         (larger (:make c) (:make d)))
+  found)
+
+(defn pushed-from-references ((c (ref car)) (d (ref car)))
+  (local found (vec))
+  (push! found
+         (larger (:make c) (:make d)))
+  found)
+
+(defn extended (c d)
+  (local found (vec))
+  (extend! found
+           (vec (larger (:make c) (:make d))))
+  found)
+
+(defn pushed-each-turn (c d)
+  (local found (vec))
+  (loop (turns 2)
+    (when (> turns 0)
+      (push! found
+             (larger (:make c) (:make d)))
+      (recur (- turns 1))))
+  found)
+
+(defn pushed-after-a-make (c d)
+  (local found (vec (:make c)))
+  (push! found
+         (larger (:make c) (:make d)))
+  found)
+
+(defn pushed-through-a-local ((c (ref car)) (d (ref car)))
+  (local same c)
+  (local found (vec))
+  (push! found
+         (larger (:make same) (:make d)))
+  found)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (println (len (pushed c d)))
+  (println (len (pushed-from-references (ref c) (ref d))))
+  (println (len (extended c d)))
+  (println (len (pushed-each-turn c d)))
+  (println (len (pushed-after-a-make c d)))
+  (println (len (pushed-through-a-local (ref c) (ref d)))))

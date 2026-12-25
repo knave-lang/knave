@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/parameter_keeps_a_call_over_a_created_text.knv
+---
+error[L0520]: `makes` keeps a borrow of a temporary
+ --> check/parameter_keeps_a_call_over_a_created_text.knv:9:28
+  |
+9 |          (larger (:make c) (str "Bolt"))))
+  |           ------           ^^^^^^^^^^^^ this temporary is dropped while `makes` still borrows it
+  |           |
+  |           the result of this call borrows the temporary
+  |
+  = help: copy the result of the call with `(clone ...)`, so it owns its value
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `makes` keeps a borrow of a local value
+  --> check/parameter_keeps_a_call_over_a_created_text.knv:13:34
+   |
+12 |   (local own (str "Bolt"))
+   |          --- this owns the value
+13 |   (push! makes (larger (:make c) own)))
+   |                                  ^^^ this value is dropped while `makes` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `makes` owns its values
+   = note: run `knave doc L0520` for an explanation

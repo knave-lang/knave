@@ -1,0 +1,5 @@
+(defn main ()
+  (local make (str "Leaf"))
+  (local kept (ref make))
+  (match make (text (println (len text))))
+  (println kept))

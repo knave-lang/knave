@@ -329,6 +329,7 @@ impl PassingFixture {
                 position,
                 resolved: resolved.clone(),
                 depth: *depth,
+                lent_by_call: false,
             });
         GroupDepths::new(arguments.collect())
     }

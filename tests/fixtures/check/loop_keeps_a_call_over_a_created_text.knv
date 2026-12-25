@@ -1,0 +1,26 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn print-best (c)
+  (loop (turns 1
+         best (:make c))
+    (if (> turns 0)
+      (recur (- turns 1)
+             (larger (:make c) (str "Bolt")))
+      (println best))))
+
+(defn print-result (c)
+  (local best
+    (loop (turns 1)
+      (if (> turns 0)
+        (recur (- turns 1))
+        (larger (:make c) (str "Bolt")))))
+  (println best))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (print-best c)
+  (print-result c))

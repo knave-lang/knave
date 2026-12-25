@@ -1,0 +1,16 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(type renewed!
+  (fn ((mut car)) (ref string)))
+
+(defn renewed! (changed)
+  (set! (:year changed) 2024)
+  (ref (:make changed)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (let (changed (mut c))
+             (renewed! changed)))
+  (println (:year c)))

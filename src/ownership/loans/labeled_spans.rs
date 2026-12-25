@@ -8,6 +8,10 @@ impl LabeledSpans {
         Self::of_reports(diagnostics.into_iter())
     }
 
+    pub fn of_both(first: &Diagnostics, second: &Diagnostics) -> Self {
+        Self::of_reports(first.into_iter().chain(second))
+    }
+
     pub fn of_code(diagnostics: &Diagnostics, code: &DiagnosticCode) -> Self {
         Self::of_reports(
             diagnostics
@@ -28,6 +32,10 @@ impl LabeledSpans {
 
     pub fn labels(&self, span: Span) -> bool {
         self.0.contains(&span)
+    }
+
+    pub fn are_within(&self, span: Span) -> bool {
+        self.0.iter().any(|label| span.contains(*label))
     }
 
     pub fn cover_any(&self, spans: &[Span]) -> bool {

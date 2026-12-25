@@ -1,0 +1,17 @@
+(defn main ()
+  (local names (vec (str "a")))
+  (local kept (vec))
+  (let (other (str "b"))
+    (extend! kept
+             (map (iter names)
+               (fn (name)
+                 (if (< name (ref other))
+                   name
+                   (ref other))))))
+  (println (len kept))
+  (local lazy (vec))
+  (let (limit 1)
+    (push! lazy
+           (filter (iter (vec 1 2))
+             (fn (number) (> (deref number) limit)))))
+  (println (len lazy)))

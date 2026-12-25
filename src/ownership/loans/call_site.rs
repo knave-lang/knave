@@ -1,6 +1,9 @@
+use super::argument_move::ArgumentMove;
+use super::callee_holdings::CalleeHoldings;
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
+use super::lent_temporary_value::{LentTemporaryValue, TemporaryBorrower};
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
@@ -41,6 +44,26 @@ impl<'c> CallSite<'c> {
         }
     }
 
+    pub fn lent_to_the_result(
+        &self,
+        temporary: &TypedExpr,
+        rules: &LoanRules<'_>,
+    ) -> Option<LentTemporaryValue> {
+        let holding = rules.borrow_holding_types();
+        let result = Self::result_of(self.callee)?;
+        let call = self.callee.span;
+        Some(LentTemporaryValue {
+            built: temporary.span,
+            borrower: if holding.include(temporary.ty.referent()) {
+                TemporaryBorrower::Item(call)
+            } else if result.is_reference() {
+                TemporaryBorrower::Reference(call)
+            } else {
+                TemporaryBorrower::Holder(call)
+            },
+        })
+    }
+
     pub fn repeated_lambda(&self) -> Option<&'c TypedLambda> {
         match &self.callee.kind {
             TypedExprKind::Fn(lambda) => Some(lambda),
@@ -63,29 +86,49 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
+    pub fn result_holdings(
+        &self,
+        called: CalleeHoldings,
+        passed: Vec<PassedHoldings>,
+        moves: impl Fn(usize) -> ArgumentMove,
+    ) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
-        let held =
-            passed
-                .into_iter()
-                .enumerate()
-                .fold(traced, |held, (position, passed)| {
-                    match self.tie_at(position) {
-                        Some(PositionTie::Lent) => held.merged(passed.all()),
-                        Some(PositionTie::LentOutermost) => {
-                            held.merged(Holdings::from(OutermostLayer(&passed.all())))
-                        }
-                        Some(PositionTie::HeldBeneath) => held.merged(passed.beneath()),
-                        Some(PositionTie::Held) => held.merged(passed.all()),
-                        None => held,
+        let held = passed
+            .into_iter()
+            .enumerate()
+            .fold(traced, |held, (position, passed)| {
+                let Some(tie) = self.tie_at(position) else {
+                    return held;
+                };
+                let passed = passed.moved(|| moves(position));
+                match tie {
+                    PositionTie::Lent => held.merged(Holdings::from(passed)),
+                    PositionTie::LentOutermost => {
+                        held.merged(Holdings::from(OutermostLayer(&Holdings::from(passed))))
                     }
-                });
-        if self.result_keeps_closures {
-            held.merged(called.narrowed(KeptCaptures::ResultCaptures))
+                    PositionTie::HeldBeneath => held.merged(passed.beneath()),
+                    PositionTie::Held => held.merged(Holdings::from(passed)),
+                }
+            });
+        let held = if self.result_keeps_closures {
+            held
         } else {
             held.narrowed(KeptCaptures::Nothing)
+        };
+        held.merged(self.kept_from_the_callee(called))
+    }
+
+    fn kept_from_the_callee(&self, called: CalleeHoldings) -> Holdings {
+        match called {
+            CalleeHoldings::Traced(held) | CalleeHoldings::Untraced(held)
+                if self.result_keeps_closures =>
+            {
+                held.narrowed(KeptCaptures::ResultCaptures)
+            }
+            CalleeHoldings::Traced(held) => held.narrowed(KeptCaptures::Nothing),
+            CalleeHoldings::Untraced(_) => Holdings::default(),
         }
     }
 

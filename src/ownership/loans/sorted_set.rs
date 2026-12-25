@@ -3,9 +3,13 @@ pub struct SortedSet<T> {
     items: Vec<T>,
 }
 
+impl<T> SortedSet<T> {
+    pub const EMPTY: Self = Self { items: Vec::new() };
+}
+
 impl<T> Default for SortedSet<T> {
     fn default() -> Self {
-        Self { items: Vec::new() }
+        Self::EMPTY
     }
 }
 
@@ -14,10 +18,6 @@ impl<T: Ord + Copy> SortedSet<T> {
         if let Err(position) = self.items.binary_search(&item) {
             self.items.insert(position, item);
         }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
     }
 
     pub fn contains(&self, item: &T) -> bool {
@@ -55,7 +55,5 @@ mod tests {
         assert_eq!(set.iter().collect::<Vec<_>>(), [1, 2, 3]);
         assert!(set.contains(&2));
         assert!(!set.contains(&4));
-        assert!(!set.is_empty());
-        assert!(SortedSet::<u8>::default().is_empty());
     }
 }

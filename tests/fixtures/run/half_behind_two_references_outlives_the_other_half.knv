@@ -1,0 +1,8 @@
+(defn main ()
+  (local name (str "Goblin Lackey"))
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years))
+        lent (ref entry))
+    (push! kept (first (ref lent))))
+  (println (at kept 0)))

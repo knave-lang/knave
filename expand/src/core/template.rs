@@ -263,15 +263,12 @@ impl ParsedTemplate {
     }
 
     pub fn borrows(&self, argument: usize) -> bool {
-        let uses = self.accesses(argument);
-        !uses.is_empty() && uses.iter().all(|access| *access == Access::Borrowed)
+        let mut uses = self.accesses(argument).peekable();
+        uses.peek().is_some() && uses.all(|access| access == Access::Borrowed)
     }
 
-    fn accesses(&self, argument: usize) -> Vec<Access> {
-        self.pieces
-            .iter()
-            .filter_map(|piece| piece.access_for(argument))
-            .collect()
+    fn accesses(&self, argument: usize) -> impl Iterator<Item = Access> {
+        (self.pieces.iter()).filter_map(move |piece| piece.access_for(argument))
     }
 
     pub fn receives(&self, argument: usize) -> bool {

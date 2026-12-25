@@ -1,3 +1,5 @@
+mod body_item;
+
 use std::rc::Rc;
 
 use super::Type;
@@ -132,6 +134,13 @@ impl TypedExpr {
 }
 
 impl TypedExprKind {
+    pub fn global(&self) -> Option<BindingId> {
+        match self {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
+            _ => None,
+        }
+    }
+
     pub fn is_dereference(&self) -> bool {
         matches!(self, TypedExprKind::Deref(_))
     }
@@ -404,41 +413,6 @@ impl TypedBlock {
 
     fn binders_mut(&mut self) -> impl Iterator<Item = &mut TypedBinder> {
         self.items.iter_mut().filter_map(TypedBodyItem::binder_mut)
-    }
-}
-
-impl TypedBodyItem {
-    pub fn as_let(&self) -> Option<(&TypedBinder, &TypedExpr)> {
-        match self {
-            TypedBodyItem::Let(binder, value) => Some((binder, value)),
-            TypedBodyItem::Expr(_) => None,
-        }
-    }
-
-    pub fn expr(&self) -> &TypedExpr {
-        match self {
-            TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
-        }
-    }
-
-    pub fn expr_mut(&mut self) -> &mut TypedExpr {
-        match self {
-            TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => value,
-        }
-    }
-
-    fn binder(&self) -> Option<&TypedBinder> {
-        match self {
-            TypedBodyItem::Let(binder, _) => Some(binder),
-            TypedBodyItem::Expr(_) => None,
-        }
-    }
-
-    fn binder_mut(&mut self) -> Option<&mut TypedBinder> {
-        match self {
-            TypedBodyItem::Let(binder, _) => Some(binder),
-            TypedBodyItem::Expr(_) => None,
-        }
     }
 }
 

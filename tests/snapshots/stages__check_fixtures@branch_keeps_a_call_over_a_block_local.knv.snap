@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/branch_keeps_a_call_over_a_block_local.knv
+---
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/branch_keeps_a_call_over_a_block_local.knv:11:35
+   |
+10 |               (let (other (str "Zed"))
+   |                     ----- this owns the value
+11 |                 (larger (:make c) other)))
+   |                                   ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the branch's result keeps a borrow of a temporary
+  --> check/branch_keeps_a_call_over_a_block_local.knv:16:32
+   |
+16 |              (larger (:make c) (str n))
+   |               ------           ^^^^^^^ this temporary is dropped while the branch's result still borrows it
+   |               |
+   |               the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/branch_keeps_a_call_over_a_block_local.knv:21:27
+   |
+20 |       (let (other (str n))
+   |             ----- this owns the value
+21 |         (larger (:make c) other))
+   |                           ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation

@@ -1,0 +1,61 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/holder_of_a_closure_outlives_a_block_local.knv
+---
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/holder_of_a_closure_outlives_a_block_local.knv:14:42
+   |
+13 |     (let (other (str "Zed"))
+   |           ----- this owns the value
+14 |       (vec (fn () (len (larger (:make c) other))))))
+   |                                          ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/holder_of_a_closure_outlives_a_block_local.knv:21:39
+   |
+19 |     (let (other (str "Zed"))
+   |           ----- this owns the value
+20 |       (hash-map "a"
+21 |         (fn () (len (larger (:make c) other))))))
+   |                                       ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/holder_of_a_closure_outlives_a_block_local.knv:27:43
+   |
+26 |     (let (other (str "Zed"))
+   |           ----- this owns the value
+27 |       (some (fn () (len (larger (:make c) other))))))
+   |                                           ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/holder_of_a_closure_outlives_a_block_local.knv:34:39
+   |
+32 |     (let (other (str "Zed"))
+   |           ----- this owns the value
+33 |       (pair "a"
+34 |         (fn () (len (larger (:make c) other))))))
+   |                                       ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/holder_of_a_closure_outlives_a_block_local.knv:40:48
+   |
+39 |     (let (other (str "Zed"))
+   |           ----- this owns the value
+40 |       (->box :in (fn () (len (larger (:make c) other)))
+   |                                                ^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation

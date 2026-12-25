@@ -1,0 +1,172 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/owned_half_read_through_a_borrow_keeps_the_other_half.knv
+---
+error[L0518]: `counts` changes while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:19:10
+   |
+17 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+18 |   (local name (first (at pairs 0)))
+19 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+20 |   (println name))
+   |            ---- `name` is used here, after the change
+   |
+   = help: finish using `name` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:27:16
+   |
+25 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+26 |   (local name (first (at pairs 0)))
+27 |   (local taken counts)
+   |                ^^^^^^ `counts` moves here
+28 |   (println name (len taken)))
+   |            ---- `name` is used here, after the move
+   |
+   = help: finish using `name` before moving `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `counts` changes while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:36:10
+   |
+33 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+...
+36 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+37 |   (println name))
+   |            ---- `name` is used here, after the change
+   |
+   = help: finish using `name` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:45:16
+   |
+42 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+...
+45 |   (local taken counts)
+   |                ^^^^^^ `counts` moves here
+46 |   (println name (len taken)))
+   |            ---- `name` is used here, after the move
+   |
+   = help: finish using `name` before moving `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `counts` changes while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:55:10
+   |
+51 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+...
+55 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+56 |   (println name))
+   |            ---- `name` is used here, after the change
+   |
+   = help: finish using `name` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:65:16
+   |
+61 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `name` borrows `counts` here
+...
+65 |   (local taken counts)
+   |                ^^^^^^ `counts` moves here
+66 |   (println name (len taken)))
+   |            ---- `name` is used here, after the move
+   |
+   = help: finish using `name` before moving `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `counts` changes while `names` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:75:10
+   |
+71 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `names` borrows `counts` here
+...
+75 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+76 |   (println (len names)))
+   |                 ----- `names` is used here, after the change
+   |
+   = help: finish using `names` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `names` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:85:16
+   |
+81 |     (vec (pair (str "a") (ref counts))))
+   |                               ------ `names` borrows `counts` here
+...
+85 |   (local taken counts)
+   |                ^^^^^^ `counts` moves here
+86 |   (println (len names) (len taken)))
+   |                 ----- `names` is used here, after the move
+   |
+   = help: finish using `names` before moving `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `counts` changes while `name` still borrows it
+  --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:93:10
+   |
+91 |     (vec (->sides :left (str "a") :right (ref counts))))
+   |                                               ------ `name` borrows `counts` here
+92 |   (local name (:left (at both 0)))
+93 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+94 |   (println name))
+   |            ---- `name` is used here, after the change
+   |
+   = help: finish using `name` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `name` still borrows it
+   --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:101:16
+    |
+ 99 |     (vec (->sides :left (str "a") :right (ref counts))))
+    |                                               ------ `name` borrows `counts` here
+100 |   (local name (:left (at both 0)))
+101 |   (local taken counts)
+    |                ^^^^^^ `counts` moves here
+102 |   (println name (len taken)))
+    |            ---- `name` is used here, after the move
+    |
+    = help: finish using `name` before moving `counts`, or copy what you need out of `counts` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `counts` changes while `name` still borrows it
+   --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:109:10
+    |
+107 |     (pair (str "a") (ref counts)))
+    |                          ------ `name` borrows `counts` here
+108 |   (local name (first (view (ref both))))
+109 |   (push! counts 3)
+    |          ^^^^^^ `counts` changes here
+110 |   (println name))
+    |            ---- `name` is used here, after the change
+    |
+    = help: finish using `name` before changing `counts`, or copy what you need out of `counts` first
+    = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `counts` moves while `name` still borrows it
+   --> check/owned_half_read_through_a_borrow_keeps_the_other_half.knv:117:16
+    |
+115 |     (pair (str "a") (ref counts)))
+    |                          ------ `name` borrows `counts` here
+116 |   (local name (first (view (ref both))))
+117 |   (local taken counts)
+    |                ^^^^^^ `counts` moves here
+118 |   (println name (len taken)))
+    |            ---- `name` is used here, after the move
+    |
+    = help: finish using `name` before moving `counts`, or copy what you need out of `counts` first
+    = note: run `knave doc L0519` for an explanation

@@ -1,0 +1,51 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn build (year)
+  (->car :make (str "Bolt" year) :year year))
+
+(defn pick-if (c)
+  (larger (:make c)
+          (if (> (:year c) 0)
+            (str "Bolt")
+            (str "Mini"))))
+
+(defn pick-match (c)
+  (larger (:make c)
+          (match (:year c)
+            (0 (str "Bolt"))
+            (_ (str "Mini")))))
+
+(defn pick-do (c)
+  (larger (:make c)
+          (do (println "built") (str "Bolt"))))
+
+(defn pick-moved (c)
+  (local own (str "Bolt"))
+  (larger (:make c)
+          (do (println "moved") own)))
+
+(defn pick-field (c)
+  (larger (:make c) (:make (build 1))))
+
+(defn pick-reference (c)
+  (larger (:make c) (ref (str "Bolt"))))
+
+(defn pick-branch-field (c)
+  (larger (:make c)
+          (if (> (:year c) 0)
+            (:make (build 1))
+            (:make c))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (pick-if c)
+           (pick-match c)
+           (pick-do c))
+  (println (pick-moved c)
+           (pick-field c)
+           (pick-branch-field c)
+           (pick-reference c)))

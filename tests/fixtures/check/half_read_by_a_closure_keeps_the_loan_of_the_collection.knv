@@ -1,0 +1,90 @@
+(def map-borrowed
+  (rust "{0}.map(|item| {1}(&item))"
+    (where (a b)
+      (fn ((iterator a) (fn ((ref a)) b))
+        (iterator b)))))
+
+(defn change-under-an-unread-map (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local names
+    (map (iter pairs)
+      (fn (both) (first both))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (count names)))
+
+(defn change-under-an-item-chosen-by-a-half (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local chosen
+    (max-by-key (iter pairs)
+      (fn (both) (first both))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (some? chosen)))
+
+(defn change-under-items-read-through-a-borrow (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local kept
+    (collect (map-borrowed (iter pairs)
+               (fn (item) (deref item)))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (len kept)))
+
+(def map-beside
+  (rust "{0}.map(|item| (item, {1}(item)))"
+    (where (a b)
+      (fn ((iterator a) (fn (a) b))
+        (iterator (pair a b))))))
+
+(defn change-under-an-item-beside-its-half (name)
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref counts))))
+  (local kept
+    (collect (map-beside (iter pairs)
+               (fn (both) (first both)))))
+  (push! pairs
+         (pair (ref name) (ref counts)))
+  (println (len kept)))
+
+(defn change-under-closures-made-for-each-item (name)
+  (local counts (vec 1 2))
+  (local made
+    (collect (map (iter (vec 1))
+               (fn (turn)
+                 (pair (ref name) (fn () (len counts)))))))
+  (push! counts 3)
+  (println (len made)))
+
+(defn change-under-a-half-of-another-collection (name)
+  (local years (vec 1 2))
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref years))))
+  (local nested
+    (vec (pair (pair (ref name) (ref years))
+               (ref counts))))
+  (local kept
+    (collect (map (iter pairs)
+               (fn (both)
+                 (if (> (len name) 1)
+                   both
+                   (ref (first (at nested 0))))))))
+  (push! counts 3)
+  (println (len kept)))
+
+(defn main ()
+  (local name (str "a"))
+  (change-under-an-unread-map name)
+  (change-under-an-item-chosen-by-a-half name)
+  (change-under-items-read-through-a-borrow name)
+  (change-under-an-item-beside-its-half name)
+  (change-under-closures-made-for-each-item name)
+  (change-under-a-half-of-another-collection name))

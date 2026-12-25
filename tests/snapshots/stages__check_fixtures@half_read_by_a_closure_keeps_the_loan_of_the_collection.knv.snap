@@ -1,0 +1,91 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv
+---
+error[L0518]: `pairs` changes while `names` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:14:10
+   |
+12 |     (map (iter pairs)
+   |                ----- `names` borrows `pairs` here
+13 |       (fn (both) (first both))))
+14 |   (push! pairs
+   |          ^^^^^ `pairs` changes here
+15 |          (pair (ref name) (ref counts)))
+16 |   (println (count names)))
+   |                   ----- `names` is used here, after the change
+   |
+   = help: finish using `names` before changing `pairs`, or copy what you need out of `pairs` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `pairs` changes while `chosen` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:25:10
+   |
+23 |     (max-by-key (iter pairs)
+   |                       ----- `chosen` borrows `pairs` here
+24 |       (fn (both) (first both))))
+25 |   (push! pairs
+   |          ^^^^^ `pairs` changes here
+26 |          (pair (ref name) (ref counts)))
+27 |   (println (some? chosen)))
+   |                   ------ `chosen` is used here, after the change
+   |
+   = help: finish using `chosen` before changing `pairs`, or copy what you need out of `pairs` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `pairs` changes while `kept` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:36:10
+   |
+34 |     (collect (map-borrowed (iter pairs)
+   |                                  ----- `kept` borrows `pairs` here
+35 |                (fn (item) (deref item)))))
+36 |   (push! pairs
+   |          ^^^^^ `pairs` changes here
+37 |          (pair (ref name) (ref counts)))
+38 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `pairs`, or copy what you need out of `pairs` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `pairs` changes while `kept` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:53:10
+   |
+51 |     (collect (map-beside (iter pairs)
+   |                                ----- `kept` borrows `pairs` here
+52 |                (fn (both) (first both)))))
+53 |   (push! pairs
+   |          ^^^^^ `pairs` changes here
+54 |          (pair (ref name) (ref counts)))
+55 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `pairs`, or copy what you need out of `pairs` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `counts` changes while `made` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:63:10
+   |
+62 |                  (pair (ref name) (fn () (len counts)))))))
+   |                                               ------ `made` borrows `counts` here
+63 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+64 |   (println (len made)))
+   |                 ---- `made` is used here, after the change
+   |
+   = help: finish using `made` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `counts` changes while `kept` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:80:10
+   |
+73 |                (ref counts))))
+   |                     ------ `kept` borrows `counts` here
+...
+80 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+81 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation

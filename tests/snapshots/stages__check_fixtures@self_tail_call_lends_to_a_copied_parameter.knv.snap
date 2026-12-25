@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/self_tail_call_lends_to_a_copied_parameter.knv
+---
+error[L0506]: `b` is taken as a copy, so this borrow cannot pass
+ --> check/self_tail_call_lends_to_a_copied_parameter.knv:5:12
+  |
+5 |     (go! 9 (ref a) (- n 1))))
+  |            ^^^^^^^ this passes a borrow
+  |
+  = note: the callee's body decides whether the parameter takes a borrow
+  = help: pass the value without `ref`, or write the parameter's type
+  = note: run `knave doc L0506` for an explanation
+
+error[L0506]: `b` is taken as a copy, so this borrow cannot pass
+ --> check/self_tail_call_lends_to_a_copied_parameter.knv:7:22
+  |
+7 | (defn main () (go! 1 (ref 2) 2))
+  |                      ^^^^^^^ this passes a borrow
+  |
+  = note: the callee's body decides whether the parameter takes a borrow
+  = help: pass the value without `ref`, or write the parameter's type
+  = note: run `knave doc L0506` for an explanation

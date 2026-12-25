@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/contains_a_borrowed_field_of_a_vector_of_them.knv
+---
+true
+false
+false

@@ -1,0 +1,51 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn pushed (c)
+  (local kept (vec))
+  (let (other (str "Zed"))
+    (push! kept
+      (fn () (len (larger (:make c) other)))))
+  (println (len kept)))
+
+(defn extended (c)
+  (local kept (vec))
+  (let (other (str "Zed"))
+    (extend! kept
+             (vec (fn () (len (larger (:make c) other))))))
+  (println (len kept)))
+
+(defn replaced (c)
+  (local kept none)
+  (let (other (str "Zed"))
+    (set! kept
+          (some (fn () (len (larger (:make c) other))))))
+  (println (some? kept)))
+
+(defn associated (c)
+  (local kept (hash-map))
+  (let (other (str "Zed"))
+    (set! kept
+          (assoc kept "a"
+            (fn () (len (larger (:make c) other))))))
+  (println (len kept)))
+
+(defn recurring (c)
+  (loop (left 1
+         kept none)
+    (if (> left 0)
+      (let (other (str "Zed"))
+        (recur (- left 1)
+               (some (fn () (len (larger (:make c) other))))))
+      (println (some? kept)))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (pushed c)
+  (extended c)
+  (replaced c)
+  (associated c)
+  (recurring c))

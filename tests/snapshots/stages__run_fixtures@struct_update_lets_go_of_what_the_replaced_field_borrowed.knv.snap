@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_update_lets_go_of_what_the_replaced_field_borrowed.knv
+---
+Island
+Island
+Island
+Island
+Island
+1
+Island
+Island
+2019

@@ -11,9 +11,9 @@ use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
-use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed_conversion::TypedConversion;
-use super::typed_trait_method::TypedTraitMethod;
+use super::typed_traits::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
@@ -408,8 +408,7 @@ impl TypedProgram {
     fn borrow_lifetimes_with(&self, ty: &Type, visiting: &mut FxHashSet<BindingId>) -> usize {
         match ty {
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
-                usize::from(*lifetime == Lifetime::Elided)
-                    + self.borrow_lifetimes_with(inner, visiting)
+                usize::from(lifetime.is_elided()) + self.borrow_lifetimes_with(inner, visiting)
             }
             Type::Named(binding, arguments) => {
                 usize::from(self.has_lifetime_parameter_with(*binding, visiting))

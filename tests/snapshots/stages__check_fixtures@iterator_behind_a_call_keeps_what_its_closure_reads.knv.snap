@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/iterator_behind_a_call_keeps_what_its_closure_reads.knv
+---
+error[L0518]: `limits` changes while `kept` still borrows it
+  --> check/iterator_behind_a_call_keeps_what_its_closure_reads.knv:10:10
+   |
+ 9 |       (fn (number) (> (len limits) 0))))
+   |                            ------ `kept` borrows `limits` here
+10 |   (push! limits 2)
+   |          ^^^^^^ `limits` changes here
+11 |   (println (count kept)))
+   |                   ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `limits`, or copy what you need out of `limits` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `limits` changes while `both` still borrows it
+  --> check/iterator_behind_a_call_keeps_what_its_closure_reads.knv:19:10
+   |
+17 |             (fn (number) (len limits)))
+   |                               ------ `both` borrows `limits` here
+18 |           1))
+19 |   (push! limits 2)
+   |          ^^^^^^ `limits` changes here
+20 |   (println (second both)
+   |                    ---- `both` is used here, after the change
+   |
+   = help: finish using `both` before changing `limits`, or copy what you need out of `limits` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `limits` changes while `sizes` still borrows it
+  --> check/iterator_behind_a_call_keeps_what_its_closure_reads.knv:28:10
+   |
+27 |             (fn (number) (len limits)))))
+   |                               ------ `sizes` borrows `limits` here
+28 |   (push! limits 2)
+   |          ^^^^^^ `limits` changes here
+29 |   (println (count sizes)))
+   |                   ----- `sizes` is used here, after the change
+   |
+   = help: finish using `sizes` before changing `limits`, or copy what you need out of `limits` first
+   = note: run `knave doc L0518` for an explanation

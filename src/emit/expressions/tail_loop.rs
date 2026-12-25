@@ -1,18 +1,18 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
 use crate::types::{
-    TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    NextValue, SureArms, TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
 };
 
 pub struct TailLoop {
     function: Option<BindingId>,
     params: Vec<BindingId>,
-    borrowed_mutably: FxHashSet<BindingId>,
+    param_types: FxHashMap<BindingId, Type>,
     reassigned: FxHashSet<BindingId>,
 }
 
@@ -31,16 +31,13 @@ impl TailLoop {
         if calls.arguments().is_empty() {
             return None;
         }
-        let borrowed_mutably = lambda
-            .params
-            .iter()
-            .filter(|param| matches!(param.ty, Type::Mut(..)))
-            .map(|param| param.binding)
+        let param_types = (lambda.params.iter())
+            .map(|param| (param.binding, param.ty.clone()))
             .collect();
         let mut tail_loop = Self {
             function,
             params,
-            borrowed_mutably,
+            param_types,
             reassigned: FxHashSet::default(),
         };
         tail_loop.reassigned = tail_loop.reassigned_params(calls.arguments());
@@ -63,7 +60,8 @@ impl TailLoop {
     }
 
     fn writes_through(&self, param: BindingId, argument: &TypedArgument) -> bool {
-        self.borrowed_mutably.contains(&param) && !argument.value.ty.is_reference()
+        (self.param_types.get(&param))
+            .is_some_and(|ty| NextValue::new(argument, ty).is_written_through())
     }
 
     pub fn reassigns(&self, param: BindingId) -> bool {
@@ -240,7 +238,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = SureArms::from(self.program).sole_of(matched) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -269,17 +267,9 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
-        self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, place);
-        let mut fragments = vec![Fragment::Text("let ".to_string())];
-        fragments.extend(pattern.code.fragments);
-        fragments.push(Fragment::Text(" = ".to_string()));
-        fragments.extend(value.fragments);
-        fragments.push(Fragment::Text(";".to_string()));
+        let (mut fragments, prologue) = self.enter_sure_arm(value, arm);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &pattern.prologue));
+        fragments.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         fragments
     }

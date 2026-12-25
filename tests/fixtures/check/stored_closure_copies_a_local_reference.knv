@@ -1,0 +1,10 @@
+(defn first-one (a _b) a)
+
+(defn main ()
+  (local make (str "Leaf"))
+  (local lengths (vec))
+  (println (first-one 1 2))
+  (let (text (ref make))
+    (push! lengths
+      (fn () (len (first-one text text)))))
+  (println (len lengths)))

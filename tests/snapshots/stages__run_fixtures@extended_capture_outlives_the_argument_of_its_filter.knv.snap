@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/extended_capture_outlives_the_argument_of_its_filter.knv
+---
+1

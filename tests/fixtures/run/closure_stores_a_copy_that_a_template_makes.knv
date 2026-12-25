@@ -1,0 +1,14 @@
+(def same
+  (rust "{0}.clone()"
+    (where ((a clone)) (fn (a) a))))
+
+(defstruct car
+  :make string
+  :year i64)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local out (vec))
+  (let (make (ref (:make c)))
+    (push! out (fn () (same make))))
+  (println (len out)))

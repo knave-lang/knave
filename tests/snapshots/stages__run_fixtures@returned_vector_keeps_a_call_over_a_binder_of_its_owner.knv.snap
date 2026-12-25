@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_vector_keeps_a_call_over_a_binder_of_its_owner.knv
+---
+Zoe
+Bolt
+Zoe
+Bolt
+Zoe
+Leaf

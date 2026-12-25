@@ -1,0 +1,36 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn collected (c d)
+  (collect (map (vec 1 2)
+             (fn (_) (larger (:make c) (:make d))))))
+
+(defn collected-through-a-local (c d)
+  (local other (ref c))
+  (collect (map (vec 1 2)
+             (fn (_)
+               (larger (:make other) (:make d))))))
+
+(defn collected-from-a-named-closure (s t)
+  (local paired (fn (i) (pair (ref s) 1)))
+  (println (len t))
+  (first (unwrap (last (collect (map (iter (vec 1)) paired))))))
+
+(defn matched (c d s)
+  (local n (vec 1))
+  (match (pair (let (v (map (iter (vec 1))
+                         (fn (i) (pair (ref s) (ref n)))))
+                 (first (unwrap (last (collect v)))))
+               (ref n))
+    ((pair a b) a)))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 1998))
+  (local d (->car :make (str "Bolt") :year 2003))
+  (println (len (collected c d))
+           (len (collected-through-a-local c d)))
+  (println (collected-from-a-named-closure (str "Goblin") (str "Elf")))
+  (println (matched c d (str "Lackey"))))

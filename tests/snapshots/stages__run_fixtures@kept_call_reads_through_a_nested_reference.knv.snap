@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_call_reads_through_a_nested_reference.knv
+---
+3Leaf

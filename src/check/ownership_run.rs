@@ -7,7 +7,7 @@ use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
 use crate::types::{
     DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InstantiationReport,
-    SingleInstantiations, TypedProgram, UndecidedGenerics,
+    SingleInstantiations, TypedProgram, UndecidedGenerics, WrittenSignatures,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
@@ -41,6 +41,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(&typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
+        typed.ownership.written_signatures = WrittenSignatures::of(self.program);
         let ownership = Self::verdict(&mut typed)?;
         Ok(OwnedProgram {
             program: typed,

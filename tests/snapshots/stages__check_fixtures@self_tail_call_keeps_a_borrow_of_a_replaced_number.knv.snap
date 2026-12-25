@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/self_tail_call_keeps_a_borrow_of_a_replaced_number.knv
+---
+error[L0520]: `b` keeps a borrow of a local value
+ --> check/self_tail_call_keeps_a_borrow_of_a_replaced_number.knv:5:27
+  |
+3 | (defn go! (a b n)
+  |            - this owns the value
+4 |   (println b)
+5 |   (if (= n 0) (do) (go! 9 a (- n 1))))
+  |                           ^ this value is dropped while `b` still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so `b` owns its values
+  = note: run `knave doc L0520` for an explanation

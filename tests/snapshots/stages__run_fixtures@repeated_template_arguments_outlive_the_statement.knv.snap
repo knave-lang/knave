@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/repeated_template_arguments_outlive_the_statement.knv
+---
+Birch

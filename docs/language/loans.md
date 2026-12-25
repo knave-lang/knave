@@ -24,6 +24,20 @@ A borrow is a loan of a place: a local and the fields it reads.
 
 A borrow of an element lends the whole collection, and two different fields of one value do not overlap.
 
+A type with two or more arguments, such as a pair, keeps the loans of its parts apart, as Rust does, so `(first p)` over `(pair (ref a) (ref b))` lends only `a`.
+
+A function whose emitted signature gives every borrow one shared lifetime joins the parts, so its result holds the loans of each part.
+
+A function whose signature keeps a type variable for each part, such as `(fn (a b) (pair a b))`, or writes a lifetime for each keeps the parts apart.
+
+A call of a closure that `check` can see puts the loan of each capture only on the part of the result that borrows it, so `(first (make))` lends `a` and not `b` where `make` is `(fn () (pair (ref a) (fn () (len b))))`.
+
+A borrow that a call or a `try` gives cannot outlive what the borrowed value holds, so a borrow of an owned part read through it keeps the loans of the other parts.
+
+Where `ps` is `(vec (pair (str "x") (ref b)))`, `(first (at ps 0))` lends `b` too.
+
+Where `p` is a local pair with the same parts, `(first (ref p))` does not.
+
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.

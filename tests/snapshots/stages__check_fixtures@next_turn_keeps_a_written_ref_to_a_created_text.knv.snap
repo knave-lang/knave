@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/next_turn_keeps_a_written_ref_to_a_created_text.knv
+---
+error[L0520]: `best` keeps a borrow of a temporary
+ --> check/next_turn_keeps_a_written_ref_to_a_created_text.knv:3:32
+  |
+3 |     (passes-a-ref (- n 1) (ref (str "Q")))
+  |                                ^^^^^^^^^ this temporary is dropped while `best` still borrows it
+  |
+  = help: pass each new value without `ref`, so the parameter owns its value
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `best` keeps a borrow of a temporary
+ --> check/next_turn_keeps_a_written_ref_to_a_created_text.knv:9:50
+  |
+9 | ...                   (if (> n 1) (ref (str "Q")) best))
+  |                                        ^^^^^^^^^ this temporary is dropped while `best` still borrows it
+  |
+  = help: pass each new value without `ref`, so the parameter owns its value
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `best` keeps a borrow of a temporary
+  --> check/next_turn_keeps_a_written_ref_to_a_created_text.knv:16:27
+   |
+16 |       (recur (- n 1) (ref (str "Q")))
+   |                           ^^^^^^^^^ this temporary is dropped while `best` still borrows it
+   |
+   = help: pass each new value without `ref`, so the parameter owns its value
+   = note: run `knave doc L0520` for an explanation

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_moves_a_part_that_borrows_nothing.knv
+---
+x
+4
+y
+5
+z
+7

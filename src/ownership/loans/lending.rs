@@ -18,7 +18,7 @@ impl Lending {
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.span)
+        LentPlace::new(&self.place, self.kind, self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {

@@ -11,7 +11,7 @@ use super::structural_use_records::StructuralUseRecords;
 use super::structural_uses::{ImplBoundUse, StructuralUse};
 use super::traits::{DerivableTraits, StructuralTrait};
 use super::ty::{Bound, Type};
-use super::typed_trait_impl::TypedTraitImpl;
+use super::typed_traits::TypedTraitImpl;
 use crate::core::{BindingId, CoreModule, ItemKind, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;

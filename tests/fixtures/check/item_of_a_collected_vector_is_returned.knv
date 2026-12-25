@@ -1,0 +1,44 @@
+(defstruct card
+  :name string)
+
+(defn first-of-a-map (name)
+  (local years (vec 1998 2003))
+  (at (collect (map (iter years)
+                 (fn (year) (ref name))))
+      0))
+
+(defn first-bound-by-a-local (name)
+  (local years (vec 1998 2003))
+  (local found
+    (at (collect (map (iter years)
+                   (fn (year) (ref name))))
+        0))
+  found)
+
+(defn first-of-a-named-vector (name)
+  (local years (vec 1998 2003))
+  (local names
+    (collect (map (iter years)
+               (fn (year) (ref name)))))
+  (at names 0))
+
+(defn last-of-a-map (name)
+  (local years (vec 1998 2003))
+  (unwrap (last (collect (map (iter years)
+                           (fn (year) (ref name)))))))
+
+(defn first-field-of-a-filter (card)
+  (local years (vec 1998 2003))
+  (at (collect (filter (map (iter years)
+                         (fn (year) (:name card)))
+                       (fn (name) (> (len name) 0))))
+      0))
+
+(defn main ()
+  (local card (->card :name (str "Goblin Lackey")))
+  (local name (str "Mogg Fanatic"))
+  (println (first-of-a-map name)
+           (first-bound-by-a-local name)
+           (first-of-a-named-vector name))
+  (println (last-of-a-map name)
+           (first-field-of-a-filter card)))

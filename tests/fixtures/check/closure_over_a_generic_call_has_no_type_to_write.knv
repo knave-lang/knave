@@ -1,0 +1,145 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn count-all (kept) (len kept))
+
+(defn repeated (c)
+  (loop (left 1
+         read (fn ()
+                (len (larger (:make c) (:make c)))))
+    (if (> left 0)
+      (recur (- left 1) read)
+      (println (read)))))
+
+(defn annotated (c)
+  (local (kept (vec (fn () i64)))
+    (vec (fn ()
+           (len (larger (:make c) (:make c))))))
+  (println (len kept)))
+
+(defn beside-a-number (c)
+  (local kept
+    (pair 1
+      (fn ()
+        (len (larger (:make c) (:make c))))))
+  (println (first kept)))
+
+(defn branches (c w)
+  (local read
+    (if w
+      (fn ()
+        (len (larger (:make c) (:make c))))
+      (fn ()
+        (len (larger (:make c) (:make c))))))
+  (println (read)))
+
+(defn two-in-a-vector (c)
+  (println (len (vec (fn ()
+                       (len (larger (:make c) (:make c))))
+                     (fn () 1)))))
+
+(defn two-pushed (c)
+  (local kept (vec))
+  (push! kept
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (push! kept (fn () 1))
+  (println (len kept)))
+
+(defn passed (c)
+  (println (count-all (vec (fn ()
+                             (len (larger (:make c) (:make c))))))))
+
+(defn through-an-alias (c)
+  (local choose larger)
+  (println (count-all (vec (fn ()
+                             (len (choose (:make c) (:make c))))))))
+
+(defn annotated-alone (c)
+  (local (read (fn () i64))
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (println (read)))
+
+(defn captured-local (c)
+  (local best
+    (larger (:make c) (:make c)))
+  (local read (fn () (len best)))
+  (local kept (pair 1 read))
+  (println (first kept)))
+
+(defn matched (c)
+  (match (some (fn ()
+                 (len (larger (:make c) (:make c)))))
+    ((some read)
+     (local kept (pair 1 read))
+     (println (first kept)))
+    (none (println 0))))
+
+(defn two-references (c)
+  (local left
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (local right
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (println (len (vec (ref left) (ref right)))))
+
+(defn inside-a-closure (c)
+  (local run
+    (fn ()
+      (local kept
+        (pair 1
+          (fn ()
+            (len (larger (:make c) (:make c))))))
+      (first kept)))
+  (println (run)))
+
+(defn given-by-recur (c)
+  (loop (left 1
+         kept none)
+    (if (> left 0)
+      (recur (- left 1)
+             (some (fn ()
+                     (len (larger (:make c) (:make c))))))
+      (println (some? kept)))))
+
+(defn replaced-item (c)
+  (local kept (vec (fn () 1)))
+  (set! (at kept 0)
+    (fn ()
+      (len (larger (:make c) (:make c)))))
+  (println (len kept)))
+
+(defn stored-before-a-later-local (c)
+  (local first-kept (vec))
+  (loop (left 1)
+    (when (> left 0)
+      (local copies (pair 1 (ref first-kept)))
+      (println (first copies))
+      (push! first-kept
+        (fn ()
+          (len (larger (:make c) (:make c)))))
+      (recur (- left 1)))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (repeated c)
+  (annotated c)
+  (beside-a-number c)
+  (branches c true)
+  (two-in-a-vector c)
+  (two-pushed c)
+  (passed c)
+  (through-an-alias c)
+  (annotated-alone c)
+  (captured-local c)
+  (matched c)
+  (two-references c)
+  (inside-a-closure c)
+  (given-by-recur c)
+  (replaced-item c)
+  (stored-before-a-later-local c))

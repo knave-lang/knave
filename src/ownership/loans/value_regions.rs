@@ -2,19 +2,18 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
-use super::capture_sets::CaptureSets;
+use super::held_loan::HeldLoan;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
-use super::loan_depth::LoanDepth;
 use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
+use super::value_placement::ValuePlacement;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
-    captures: CaptureSets,
 }
 
 impl ValueRegions {
@@ -24,7 +23,6 @@ impl ValueRegions {
             .entry(binding)
             .or_default()
             .extend(held.values());
-        self.captures.extend(held.captures());
     }
 
     pub fn resolved(mut self) -> Self {
@@ -32,10 +30,10 @@ impl ValueRegions {
         self
     }
 
-    pub fn held(&self) -> impl Iterator<Item = (BindingId, LoanId)> + '_ {
+    pub fn held(&self) -> impl Iterator<Item = (BindingId, HeldLoan)> + '_ {
         self.loans
             .iter()
-            .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
+            .flat_map(|(binding, layers)| layers.loans().map(move |held| (*binding, held)))
     }
 
     pub fn sources(&self, binding: BindingId) -> impl Iterator<Item = HeldValue> + '_ {
@@ -43,36 +41,57 @@ impl ValueRegions {
     }
 
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
-        self.layered(held).map(|(_, loan)| loan).collect()
+        self.layered(held).map(|held| held.loan).collect()
     }
 
-    pub fn layered<'h>(
-        &'h self,
-        held: &'h Holdings,
-    ) -> impl Iterator<Item = (LoanDepth, LoanId)> + 'h {
+    pub fn reached_from(&self, held: &Holdings) -> BTreeSet<(BindingId, ValuePlacement)> {
+        let mut reached = BTreeSet::new();
+        let mut pending: Vec<HeldValue> = held.values().collect();
+        while let Some(value) = pending.pop() {
+            if reached.insert((value.binding(), value.placement())) {
+                pending.extend(self.sources(value.binding()).filter_map(|source| {
+                    let part = value.placement().part.after(source.placement().part)?;
+                    let layers = (value.placement().layers).after(source.placement().layers)?;
+                    let kept = value.kept_captures();
+                    (kept.include_what_computes() || !part.only_computes())
+                        .then(|| (source.narrowed(kept)).moved_to(ValuePlacement { layers, part }))
+                }));
+            }
+        }
+        reached
+    }
+
+    pub fn layered<'h>(&'h self, held: &'h Holdings) -> impl Iterator<Item = HeldLoan> + 'h {
         held.loans()
             .chain(held.values().flat_map(|value| self.placed(value)))
     }
 
-    fn layers_of(&self, binding: BindingId) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
+    fn layers_of(&self, binding: BindingId) -> impl Iterator<Item = HeldLoan> + '_ {
         self.loans
             .get(&binding)
             .into_iter()
             .flat_map(LoanLayers::loans)
     }
 
-    fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
+    fn placed(&self, value: HeldValue) -> impl Iterator<Item = HeldLoan> + '_ {
+        let kept = value.kept_captures();
         Some(value.binding())
-            .filter(|_| value.role() == HeldRole::Value)
+            .filter(|_| value.role() != HeldRole::CallResult)
             .into_iter()
             .flat_map(|binding| self.layers_of(binding))
-            .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
-            .filter_map(move |(depth, loan)| Some((value.placement().placed(depth)?, loan)))
+            .filter_map(move |held| {
+                Some(HeldLoan {
+                    depth: value.placement().layers.placed(held.depth)?,
+                    part: value.placement().part.placed(held.part)?,
+                    ..held
+                })
+            })
+            .filter(move |held| held.is_kept(kept))
     }
 
     fn grow(&mut self) -> bool {
         let regions: &Self = self;
-        let additions: Vec<(BindingId, LoanDepth, LoanId)> = regions
+        let additions: Vec<(BindingId, HeldLoan)> = regions
             .sources
             .iter()
             .flat_map(|(binding, sources)| {
@@ -82,8 +101,8 @@ impl ValueRegions {
             })
             .collect();
         let grew = !additions.is_empty();
-        for (binding, depth, loan) in additions {
-            self.loans.entry(binding).or_default().insert(depth, loan);
+        for (binding, held) in additions {
+            self.loans.entry(binding).or_default().insert(held);
         }
         grew
     }
@@ -92,16 +111,16 @@ impl ValueRegions {
         &self,
         binding: BindingId,
         source: HeldValue,
-    ) -> impl Iterator<Item = (BindingId, LoanDepth, LoanId)> + '_ {
+    ) -> impl Iterator<Item = (BindingId, HeldLoan)> + '_ {
         self.placed(source)
-            .filter(move |(depth, loan)| !self.holds(binding, *depth, *loan))
-            .map(move |(depth, loan)| (binding, depth, loan))
+            .filter(move |held| !self.holds(binding, *held))
+            .map(move |held| (binding, held))
     }
 
-    fn holds(&self, binding: BindingId, depth: LoanDepth, loan: LoanId) -> bool {
+    fn holds(&self, binding: BindingId, held: HeldLoan) -> bool {
         self.loans
             .get(&binding)
-            .is_some_and(|layers| layers.holds(depth, loan))
+            .is_some_and(|layers| layers.holds(held))
     }
 }
 
@@ -116,6 +135,8 @@ mod tests {
     use crate::ownership::loans::kept_captures::KeptCaptures;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::part_moves::PartMoves;
+    use crate::ownership::loans::part_placement::PartPlacement;
 
     struct RegionFixture;
 
@@ -128,7 +149,7 @@ mod tests {
             let loans: BTreeSet<LoanId> = regions
                 .held()
                 .filter(|(value, _)| *value == Self::value(index))
-                .map(|(_, loan)| loan)
+                .map(|(_, held)| held.loan)
                 .collect();
             loans.into_iter().collect()
         }
@@ -227,5 +248,20 @@ mod tests {
             loans_through(kept.narrowed(KeptCaptures::Nothing)),
             [LoanId::new(2)]
         );
+    }
+
+    #[test]
+    fn a_loan_that_arrives_through_a_computing_value_is_no_part_of_an_item() {
+        let mut regions = ValueRegions::default();
+        let (captured, iterator) = (RegionFixture::value(1), RegionFixture::value(2));
+        regions.flow_into(captured, &Holdings::from(LoanId::new(0)));
+        let computing = PartMoves::from(vec![PartPlacement::COMPUTING]);
+        let captured = Holdings::from(HeldValue::of(captured)).moved(&computing);
+        regions.flow_into(iterator, &captured);
+        let resolved = regions.resolved();
+        let held = Holdings::from(HeldValue::of(iterator));
+        assert_eq!(resolved.of_holdings(&held).len(), 1);
+        let item = held.narrowed(KeptCaptures::Items);
+        assert!(resolved.of_holdings(&item).is_empty());
     }
 }

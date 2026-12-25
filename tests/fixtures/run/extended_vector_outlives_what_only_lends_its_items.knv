@@ -1,0 +1,47 @@
+(defn names-the-copied-borrow (make)
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (lent (ref make))
+    (extend! kept
+             (map (iter years)
+               (fn (year)
+                 (let (named lent) (pair year named))))))
+  (len kept))
+
+(defn names-the-closure (makes)
+  (local kept (vec))
+  (loop (place 0)
+    (when (< place (len makes))
+      (let (lent (ref makes))
+        (let (pick (fn (at-place)
+                     (at lent (deref at-place))))
+          (let (places (vec place))
+            (extend! kept (map (iter places) pick)))))
+      (recur (+ place 1))))
+  kept)
+
+(defn drops-a-source-of-the-same-type (makes)
+  (local kept (vec))
+  (let (codes (vec (str "x")))
+    (extend! kept
+             (map (iter codes)
+               (fn (code) (at makes (len code))))))
+  kept)
+
+(defn copies-a-number-into-each-closure ()
+  (local years (vec 2020 2021))
+  (local kept (vec))
+  (let (offset 1)
+    (extend! kept
+             (map (iter years)
+               (fn (year)
+                 (fn () (+ (deref year) offset))))))
+  (len kept))
+
+(defn main ()
+  (local makes
+    (vec (str "Leaf") (str "Bolt")))
+  (println (names-the-copied-borrow (str "Leaf")))
+  (println (at (names-the-closure makes) 1))
+  (println (at (drops-a-source-of-the-same-type makes) 0))
+  (println (copies-a-number-into-each-closure)))

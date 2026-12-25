@@ -1,0 +1,24 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn pick-make (c)
+  (larger (:make c) (str "Bolt")))
+
+(defn pick-local (c)
+  (local best
+    (larger (:make c) (str (:year c))))
+  best)
+
+(defn pick-branch (c)
+  (if (> (:year c) 0)
+    (larger (str "Bolt") (:make c))
+    (larger (:make c) (:make c))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (pick-make c)
+           (pick-local c)
+           (pick-branch c)))

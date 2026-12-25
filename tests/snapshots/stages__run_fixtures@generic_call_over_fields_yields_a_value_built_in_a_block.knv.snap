@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_call_over_fields_yields_a_value_built_in_a_block.knv
+---
+Mogg Fanatic

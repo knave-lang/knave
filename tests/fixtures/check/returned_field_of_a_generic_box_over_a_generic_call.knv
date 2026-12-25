@@ -1,0 +1,15 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defstruct (box a)
+  :in a)
+
+(defn boxed (c)
+  (:in (->box :in (larger (:make c) (:make c)))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (boxed c)))

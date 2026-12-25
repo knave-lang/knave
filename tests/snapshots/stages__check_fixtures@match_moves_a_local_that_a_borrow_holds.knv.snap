@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_moves_a_local_that_a_borrow_holds.knv
+---
+error[L0519]: `make` moves while `kept` still borrows it
+ --> check/match_moves_a_local_that_a_borrow_holds.knv:4:10
+  |
+3 |   (local kept (ref make))
+  |                    ---- `kept` borrows `make` here
+4 |   (match make (text (println (len text))))
+  |          ^^^^ `make` moves here
+5 |   (println kept))
+  |            ---- `kept` is used here, after the move
+  |
+  = help: finish using `kept` before moving `make`, or copy what you need out of `make` first
+  = note: run `knave doc L0519` for an explanation

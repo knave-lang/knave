@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/extended_vector_outlives_what_only_lends_its_items.knv
+---
+2
+Bolt
+Bolt
+2

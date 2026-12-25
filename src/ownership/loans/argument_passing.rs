@@ -3,13 +3,13 @@ use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
-use super::loan_place::LoanPlace;
+use super::loan_place::{LoanPlace, RootTie};
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
+use crate::types::{Borrow, ChangedRoot, NextValue, Type, TypedArgument};
 
 pub trait Passing {
     fn takes_the_place(&self) -> bool;
@@ -57,8 +57,28 @@ impl dyn Passing {
         }
     }
 
+    pub fn into_next_turn(
+        argument: &TypedArgument,
+        parameter: &Type,
+        rules: &LoanRules<'_>,
+    ) -> &'static dyn Passing {
+        if NextValue::new(argument, parameter).is_written_through() {
+            <dyn Passing>::owned(argument, rules)
+        } else {
+            <dyn Passing>::of(argument, Some(parameter), rules)
+        }
+    }
+
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
+        if argument.borrow == Borrow::None {
+            <dyn Passing>::owned(argument, rules)
+        } else {
+            &Holds
+        }
+    }
+
+    fn owned(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
+        if rules.moves(&argument.value.ty) {
             &Moves
         } else {
             &Holds
@@ -115,7 +135,17 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
+        let place = self.stored.parts().place_of(&self.argument.value)?;
+        Some(if self.reborrows() {
+            place.tied(RootTie::Outlives)
+        } else {
+            place
+        })
+    }
+
+    fn reborrows(&self) -> bool {
+        self.argument.value.ty.is_reference()
+            && matches!(self.argument.borrow, Borrow::Reborrow | Borrow::Passthrough)
     }
 
     fn span(&self) -> Span {
@@ -152,7 +182,9 @@ impl Passing for Lends {
             .place()
             .map(|place| lender.lend(Lending::new(place, self.kind, argument.span())))
             .unwrap_or_default();
-        argument.borrowed().lending(lent)
+        let mut passed = argument.borrowed();
+        passed.lend(lent);
+        passed
     }
 }
 

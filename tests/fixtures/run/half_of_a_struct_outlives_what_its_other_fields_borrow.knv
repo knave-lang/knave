@@ -1,0 +1,109 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn store-through-each-field (name)
+  (local kept
+    (let (years (vec 1998 2003)
+          lists (->sides :left (vec) :right (vec)))
+      (push! (:left lists) (ref name))
+      (push! (:right lists) (ref years))
+      (:left lists)))
+  (println (at kept 0)))
+
+(defn store-through-a-nested-field (name)
+  (local kept
+    (let (years (vec 1998 2003)
+          lists (->sides :left (->sides :left (vec) :right (vec))
+                         :right (vec)))
+      (push! (:left (:left lists)) (ref name))
+      (push! (:right (:left lists))
+             (ref years))
+      (push! (:right lists) 1)
+      (:left (:left lists))))
+  (println (at kept 0)))
+
+(defn store-beside-a-nested-field (name)
+  (local kept
+    (let (years (vec 1998 2003)
+          lists (->sides :left (->sides :left (vec) :right (vec))
+                         :right (vec)))
+      (push! (:left (:left lists)) 1)
+      (push! (:right (:left lists))
+             (ref years))
+      (push! (:right lists) (ref name))
+      (:right lists)))
+  (println (at kept 0)))
+
+(defn store-through-a-written-borrow (name)
+  (local kept
+    (let (years (vec 1998 2003)
+          lists (->sides :left (vec) :right (vec)))
+      (push! (mut (:left lists)) (ref name))
+      (push! (mut (:right lists)) (ref years))
+      (:left lists)))
+  (println (at kept 0)))
+
+(defn match-a-struct (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (->sides :left (ref name) :right (ref years)))
+    (match entry
+      ((sides label printed)
+       (println (len printed))
+       (push! kept label))))
+  (println (at kept 0)))
+
+(defn read-through-two-borrows (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (pair (ref name) (ref years))
+        borrowed (ref entry))
+    (push! kept
+           (clone (first (ref borrowed)))))
+  (println (at kept 0)))
+
+(defn take-a-success (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entry (try (the (result (pair (ref string) (ref (vec i64)))
+                                string)
+                        (ok (pair (ref name) (ref years))))))
+    (push! kept (first entry)))
+  (println (at kept 0))
+  (the (result i64 string)
+       (ok (len kept))))
+
+(defn update-a-map (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entries (assoc (hash-map 0
+                                 (pair (ref name) (ref years)))
+                       1
+                       (pair (ref name) (ref years))))
+    (push! kept
+           (first (unwrap (get entries 1)))))
+  (println (at kept 0)))
+
+(defn update-a-vector (name)
+  (local kept (vec))
+  (let (years (vec 1998 2003)
+        entries (assoc (vec (pair (ref name) (ref years)))
+                       0
+                       (pair (ref name) (ref years))))
+    (push! kept (first (at entries 0))))
+  (println (at kept 0)))
+
+(defn main ()
+  (local name (str "Goblin " "Lackey"))
+  (store-through-each-field (ref name))
+  (store-through-a-nested-field (ref name))
+  (store-beside-a-nested-field (ref name))
+  (store-through-a-written-borrow (ref name))
+  (match-a-struct (ref name))
+  (read-through-two-borrows (ref name))
+  (update-a-map (ref name))
+  (update-a-vector (ref name))
+  (match (take-a-success (ref name))
+    ((ok count) (println count))
+    ((err problem) (println problem))))

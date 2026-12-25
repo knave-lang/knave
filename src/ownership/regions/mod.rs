@@ -16,3 +16,4 @@ mod store_sites;
 mod stored_arguments;
 
 pub use region_record::RegionRecord;
+pub use stored_arguments::{KeepingTypes, Store, StoredArguments};

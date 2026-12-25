@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_call_reads_a_field_of_a_captured_local.knv
+---
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/returned_call_reads_a_field_of_a_captured_local.knv:11:15
+   |
+11 |       (larger (:make (at cars 0)) (:make d))))
+   |               ^^^^^^^^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make (at cars 0)))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make d)` is a reference to `d`'s text, but this use needs owned text
+  --> check/returned_call_reads_a_field_of_a_captured_local.knv:11:35
+   |
+11 |       (larger (:make (at cars 0)) (:make d))))
+   |                                   ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make d))`
+   = note: run `knave doc L0503` for an explanation

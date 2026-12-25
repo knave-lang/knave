@@ -1,0 +1,95 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/stored_closure_half_keeps_what_the_closure_reads.knv
+---
+error[L0520]: `kept` keeps a borrow of a local value
+ --> check/stored_closure_half_keeps_what_the_closure_reads.knv:6:38
+  |
+3 |   (let (years (vec 1998 2003))
+  |         ----- this owns the value
+...
+6 |         (pair (ref card) (fn () (len years)))))
+  |                                      ^^^^^ this value is dropped while `kept` still borrows it
+  |
+  = help: store a copy with `(clone ...)`, so `kept` owns its values
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:15:38
+   |
+12 |   (let (years (vec 1998 2003))
+   |         ----- this owns the value
+...
+15 |         (pair (ref card) (fn () (len years)))))
+   |                                      ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `kept` keeps a borrow of a local value
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:25:44
+   |
+22 |   (let (years (vec 1998 2003))
+   |         ----- this owns the value
+...
+25 |         (some (pair (ref card) (fn () (len years))))))
+   |                                            ^^^^^ this value is dropped while `kept` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `kept` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0518]: `years` changes while `kept` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:39:10
+   |
+38 |                        (paired-with (ref years)))))
+   |                                          ----- `kept` borrows `years` here
+39 |   (push! years 2004)
+   |          ^^^^^ `years` changes here
+40 |   (println (first kept)
+   |                   ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `both` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:49:10
+   |
+47 |       (pair (ref card) (fn () (len years)))))
+   |                                    ----- `both` borrows `years` here
+48 |   (local both (make))
+49 |   (push! years 2014)
+   |          ^^^^^ `years` changes here
+50 |   (println ((second both))))
+   |                     ---- `both` is used here, after the change
+   |
+   = help: finish using `both` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `both` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:59:10
+   |
+56 |       (pair (ref card) (fn () (len years)))))
+   |                                    ----- `both` borrows `years` here
+...
+59 |   (push! years 2014)
+   |          ^^^^^ `years` changes here
+60 |   (println ((second both))))
+   |                     ---- `both` is used here, after the change
+   |
+   = help: finish using `both` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `kept` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:69:10
+   |
+66 |       (pair (ref card) (fn () (len years)))))
+   |                                    ----- `kept` borrows `years` here
+...
+69 |   (push! years 2014)
+   |          ^^^^^ `years` changes here
+70 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_result_keeps_a_call_over_a_created_text.knv
+---
+error[L0520]: `best` keeps a borrow of a temporary
+ --> check/match_result_keeps_a_call_over_a_created_text.knv:8:42
+  |
+8 |   (println (len (match (larger (:make c) (str "Zed"))
+  |                         ------           ^^^^^^^^^^^ this temporary is dropped while `best` still borrows it
+  |                         |
+  |                         the result of this call borrows the temporary
+  |
+  = help: copy the result of the call with `(clone ...)`, so it owns its value
+  = note: run `knave doc L0520` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/match_result_keeps_a_call_over_a_created_text.knv:12:36
+   |
+12 |   (match (pair 1 (larger (:make c) (str "Zed")))
+   |                   ------           ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |                   |
+   |                   the result of this call borrows the temporary
+   |
+   = help: copy the result of the call with `(clone ...)`, so it owns its value
+   = note: run `knave doc L0510` for an explanation

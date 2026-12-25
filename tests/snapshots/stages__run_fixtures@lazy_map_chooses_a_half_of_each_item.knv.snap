@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lazy_map_chooses_a_half_of_each_item.knv
+---
+Plains
+Mountain
+Leaf
+2003

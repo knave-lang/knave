@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/larger_of_two_references_in_a_generic_struct_bound.knv
+---
+Leaf

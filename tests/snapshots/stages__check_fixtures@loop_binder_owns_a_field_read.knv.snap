@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_binder_owns_a_field_read.knv
+---
+error[L0503]: this value is a reference to text, but this use needs owned text
+ --> check/loop_binder_owns_a_field_read.knv:9:15
+  |
+9 |          best (:make (at cars 0)))
+  |               ^^^^^^^^^^^^^^^^^^^ this needs owned text
+  |
+  = help: make owned text with `(str (:make (at cars 0)))`
+  = note: run `knave doc L0503` for an explanation

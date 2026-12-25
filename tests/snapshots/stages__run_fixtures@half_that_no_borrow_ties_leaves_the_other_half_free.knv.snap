@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_that_no_borrow_ties_leaves_the_other_half_free.knv
+---
+owned3
+copied3
+collected
+mapped

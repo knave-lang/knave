@@ -1,0 +1,112 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/named_closure_over_a_call_outlives_its_capture.knv
+---
+error[L0520]: `from-a-branch` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:12:32
+   |
+10 |   (let (n (vec 1))
+   |         - this owns the value
+11 |     (local halves
+12 |       (fn () (pair (fn () (len n)) 1)))
+   |                                ^ this value is dropped while `from-a-branch` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `from-a-branch` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `from-an-option` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:16:46
+   |
+10 |   (let (n (vec 1))
+   |         - this owns the value
+...
+16 |       (unwrap (some (fn () (pair (fn () (len n)) 1)))))
+   |                                              ^ this value is dropped while `from-an-option` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `from-an-option` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `stored` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:25:32
+   |
+23 |   (let (t (str "Bolt"))
+   |         - this owns the value
+24 |     (local best
+25 |       (fn () (larger (:make c) t)))
+   |                                ^ this value is dropped while `stored` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `stored` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `with-an-argument` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:30:33
+   |
+28 |   (let (t (str "Bolt"))
+   |         - this owns the value
+29 |     (local best
+30 |       (fn (i) (larger (:make c) t)))
+   |                                 ^ this value is dropped while `with-an-argument` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `with-an-argument` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `halves` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:37:23
+   |
+34 |   (let (d (->car :make (str "Bolt") :year 2003))
+   |         - this owns the value
+...
+37 |         (pair (larger (:make d) (:make c))
+   |                       ^^^^^^^^^ this value is dropped while `halves` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `halves` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `extended` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:45:54
+   |
+41 |   (let (t (str "Bolt"))
+   |         - this owns the value
+...
+45 |                  (let (best (fn () (larger (:make c) t)))
+   |                                                      ^ this value is dropped while `extended` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `extended` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `each` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:52:34
+   |
+50 |       (local t (str "Bolt"))
+   |              - this owns the value
+51 |       (local best
+52 |         (fn () (larger (:make c) t)))
+   |                                  ^ this value is dropped while `each` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `each` owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the block's result keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:61:41
+   |
+59 |   (println (let (d (->car :make (str "Bolt") :year 2003))
+   |                  - this owns the value
+60 |              (local best
+61 |                (fn () (larger (:make c) (:make d))))
+   |                                         ^^^^^^^^^ this value is dropped while the block's result still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so the block's result owns its values
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: `longest` keeps a borrow of a local value
+  --> check/named_closure_over_a_call_outlives_its_capture.knv:69:45
+   |
+67 |                (let (d (->car :make (str "Bolt") :year 2003))
+   |                      - this owns the value
+68 |                  (local best
+69 |                    (fn () (larger (:make c) (:make d))))
+   |                                             ^^^^^^^^^ this value is dropped while `longest` still borrows it
+   |
+   = help: store a copy with `(clone ...)`, so `longest` owns its values
+   = note: run `knave doc L0520` for an explanation

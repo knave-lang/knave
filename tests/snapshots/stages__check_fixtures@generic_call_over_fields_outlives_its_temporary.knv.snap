@@ -1,0 +1,76 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_call_over_fields_outlives_its_temporary.knv
+---
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:14:34
+   |
+14 |                  (fn (_) (larger (:make c) other))))))
+   |                                  ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:20:34
+   |
+20 |          (:in (->box :in (larger (:make c) (:make c)))))
+   |                                  ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:20:44
+   |
+20 |          (:in (->box :in (larger (:make c) (:make c)))))
+   |                                            ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:26:30
+   |
+26 |         (:in (->box :in (max (:make c) (str "Zed")))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:33:32
+   |
+33 |                   (len (larger (:make c) (:make c))))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:33:42
+   |
+33 |                   (len (larger (:make c) (:make c))))))
+   |                                          ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:39:20
+   |
+39 |       (len (larger (:make c) (:make c)))))
+   |                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/generic_call_over_fields_outlives_its_temporary.knv:39:30
+   |
+39 |       (len (larger (:make c) (:make c)))))
+   |                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation

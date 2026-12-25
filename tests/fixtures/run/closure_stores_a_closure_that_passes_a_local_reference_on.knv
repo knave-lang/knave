@@ -1,0 +1,22 @@
+(defn first-one (a _b) a)
+
+(defn over-a-let (make)
+  (local lengths (vec))
+  (let (text (ref make))
+    (push! lengths
+      (fn () (len (first-one text text)))))
+  (println (len lengths)))
+
+(defn over-a-match-binder (make)
+  (local lengths (vec))
+  (match (some (ref make))
+    ((some text)
+     (push! lengths
+       (fn () (len (first-one text text)))))
+    (none (do)))
+  (println (len lengths)))
+
+(defn main ()
+  (local make (str "Leaf"))
+  (over-a-let make)
+  (over-a-match-binder make))

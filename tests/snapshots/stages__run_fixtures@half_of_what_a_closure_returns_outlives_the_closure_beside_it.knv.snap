@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_of_what_a_closure_returns_outlives_the_closure_beside_it.knv
+---
+2
+5
+4
+4
+1
+Goblin Lackey
+Goblin Lackey
+Goblin Lackey3

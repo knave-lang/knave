@@ -1,0 +1,90 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn borrow-out-of-a-try ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w (pair (as-str x) (as-str y)))
+  (local r
+    (let-match ((pair _ b) (try (some (ref w))))
+      b))
+  (set! x (str "c"))
+  (println r x y)
+  (some 1))
+
+(defn borrow-out-of-a-field-of-a-try ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w (pair (as-str x) (as-str y)))
+  (local r
+    (let-match ((pair _ b) (:inner (try (some (->boxed :inner (ref w))))))
+      b))
+  (set! x (str "c"))
+  (println r x y)
+  (some 1))
+
+(defn borrow-out-of-a-dereference ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local v
+    (vec (pair (as-str x) (as-str y))))
+  (local r
+    (ref (second (deref (at v 0)))))
+  (set! x (str "c"))
+  (println r x y))
+
+(defn borrow-out-of-a-field-of-a-dereference ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local v
+    (vec (->boxed :inner (pair (as-str x) (as-str y)))))
+  (local r
+    (ref (second (:inner (deref (at v 0))))))
+  (set! x (str "c"))
+  (println r x y))
+
+(defn borrow-out-of-a-cloned-reference ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w (pair (as-str x) (as-str y)))
+  (local r
+    (let-match ((pair _ b) (clone (ref (ref w))))
+      b))
+  (set! x (str "c"))
+  (println r x y))
+
+(defn read-half-of-a-cloned-reference ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w (pair (as-str x) (as-str y)))
+  (local q (ref w))
+  (local c (clone (ref q)))
+  (local r (second c))
+  (set! y (str "c"))
+  (println r x y))
+
+(defn borrow-a-dereference-whole ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local v
+    (vec (pair (as-str x) (as-str y))))
+  (local r (ref (deref (at v 0))))
+  (set! x (str "c"))
+  (println (second r) x y))
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local w (pair s (as-str y)))
+  (second (clone (ref (ref w)))))
+
+(defn main ()
+  (borrow-out-of-a-try)
+  (borrow-out-of-a-field-of-a-try)
+  (borrow-out-of-a-dereference)
+  (borrow-out-of-a-field-of-a-dereference)
+  (borrow-out-of-a-cloned-reference)
+  (read-half-of-a-cloned-reference)
+  (borrow-a-dereference-whole)
+  (println (pick "s")))

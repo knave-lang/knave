@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/prelude_max_field_borrows_returned.knv
+---
+Leaf

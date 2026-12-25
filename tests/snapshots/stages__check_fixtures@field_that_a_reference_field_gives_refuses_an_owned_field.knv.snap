@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_that_a_reference_field_gives_refuses_an_owned_field.knv
+---
+error[L0401]: mismatched types
+  --> check/field_that_a_reference_field_gives_refuses_an_owned_field.knv:18:9
+   |
+18 |   (set! (:in kept) (:make d))
+   |         ^^^^^^^^^^ expected `(mut _)`, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

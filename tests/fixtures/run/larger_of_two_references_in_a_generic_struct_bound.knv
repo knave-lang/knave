@@ -1,0 +1,19 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defstruct (box a)
+  :in a)
+
+(defn larger-make (c d)
+  (local left (->box :in (ref (:make c))))
+  (local right
+    (->box :in (ref (:make d))))
+  (local found
+    (max (:in left) (:in right)))
+  found)
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (local d (->car :make (str "Bolt") :year 2021))
+  (println (larger-make c d)))

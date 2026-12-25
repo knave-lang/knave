@@ -1,11 +1,10 @@
 use crate::core::PrimitiveType;
 use crate::reader::{Number, NumberValue};
-use crate::types::Type;
+use crate::types::{RustAnnotations, Type};
 
 pub(super) struct RustFallback;
 
 impl RustFallback {
-    pub(super) const INTEGER: PrimitiveType = PrimitiveType::I32;
     const FLOAT: PrimitiveType = PrimitiveType::F64;
 
     pub(super) fn gives(number: &Number, ty: &Type) -> bool {
@@ -18,7 +17,7 @@ impl RustFallback {
         if float_digits {
             Self::FLOAT
         } else {
-            Self::INTEGER
+            RustAnnotations::FALLBACK_INTEGER
         }
     }
 }

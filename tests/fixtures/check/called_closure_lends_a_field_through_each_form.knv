@@ -1,0 +1,33 @@
+(defstruct card
+  :name string
+  :year i64)
+
+(defn larger (left right)
+  (if (> left right) left right))
+
+(defn through-a-local ((kept (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (larger (:name shown) (:name shown))))
+  (local chosen (choose kept))
+  chosen)
+
+(defn through-a-branch ((kept (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (larger (:name shown) (:name shown))))
+  (if (> (:year kept) 2000)
+    (choose kept)
+    (:name kept)))
+
+(defn through-a-closure ((kept (ref card)))
+  (local choose
+    (fn ((shown (ref card)))
+      (larger (:name shown) (:name shown))))
+  (fn () (choose kept)))
+
+(defn main ()
+  (local kept (->card :name (str "Goblin Lackey") :year 1998))
+  (println (through-a-local (ref kept)))
+  (println (through-a-branch (ref kept)))
+  (println ((through-a-closure (ref kept)))))

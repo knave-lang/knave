@@ -1,0 +1,28 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn print-best (c found)
+  (println (match found
+             ((some n)
+              (let (other (str "Zed"))
+                (larger (:make c) other)))
+             (none (:make c)))))
+
+(defn print-other (c n)
+  (println (if (> n 3)
+             (larger (:make c) (str n))
+             (:make c)))
+  (local best
+    (if (> n 3)
+      (let (other (str n))
+        (larger (:make c) other))
+      (:make c)))
+  (println best))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (print-best c (some 1))
+  (print-other c 4))

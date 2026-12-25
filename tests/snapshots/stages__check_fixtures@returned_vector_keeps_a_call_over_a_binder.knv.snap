@@ -1,0 +1,130 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_vector_keeps_a_call_over_a_binder.knv
+---
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:10:36
+   |
+10 |     ((some c) (push! found (larger (:make c) (:make c))))
+   |                                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:10:46
+   |
+10 |     ((some c) (push! found (larger (:make c) (:make c))))
+   |                                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:20:33
+   |
+20 |                 (fn (_) (larger (:make c) (:make c))))))
+   |                                 ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:20:43
+   |
+20 |                 (fn (_) (larger (:make c) (:make c))))))
+   |                                           ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:27:36
+   |
+27 |     ((some c) (push! found (larger (:make c) (:make c))))
+   |                                    ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:27:46
+   |
+27 |     ((some c) (push! found (larger (:make c) (:make c))))
+   |                                              ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:36:22
+   |
+36 |              (larger (:make c) (:make c)))))
+   |                      ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make c)` is a reference to `c`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:36:32
+   |
+36 |              (larger (:make c) (:make c)))))
+   |                                ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make c))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:44:18
+   |
+44 |          (larger (:make same) (:make same)))
+   |                  ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:44:31
+   |
+44 |          (larger (:make same) (:make same)))
+   |                               ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:53:24
+   |
+53 |                (larger (:make same) (:make same)))))
+   |                        ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:53:37
+   |
+53 |                (larger (:make same) (:make same)))))
+   |                                     ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:60:21
+   |
+60 |             (larger (:make same) (:make same))))
+   |                     ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: `(:make same)` is a reference to `same`'s text, but this use needs owned text
+  --> check/returned_vector_keeps_a_call_over_a_binder.knv:60:34
+   |
+60 |             (larger (:make same) (:make same))))
+   |                                  ^^^^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str (:make same))`
+   = note: run `knave doc L0503` for an explanation

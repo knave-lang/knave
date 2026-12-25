@@ -1,0 +1,7 @@
+(defn go! (a b n)
+  (println b)
+  (if (= n 0)
+    (do)
+    (go! 9 (ref a) (- n 1))))
+
+(defn main () (go! 1 (ref 2) 2))

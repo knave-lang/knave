@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/block_returns_a_reborrow_of_its_mut_local.knv
+---
+Leaf
+2024

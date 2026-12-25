@@ -5,7 +5,7 @@ use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::type_paster::TypePaster;
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use super::typed::TypedExpr;
 use super::unifier::Unifier;
 use super::written_parameters::WrittenParameters;
 use crate::core::{BindingArena, BindingId};
@@ -79,20 +79,13 @@ impl<'a> BorrowedItemsHelp<'a> {
 
     fn signature_help(&self, site: &ArgumentSite<'_>, found: &Type) -> Option<String> {
         let callee = site.callee?;
-        let function = Self::called_function(callee)?;
+        let function = callee.kind.global()?;
         if self.written_parameters.written_at(function, site.position) {
             return None;
         }
         let signature = self.borrowing_signature(callee, function, site.position, found)?;
         let name = self.bindings.get(function).name();
         Some(TypeProblems::borrowed_items_help(name, &signature))
-    }
-
-    fn called_function(callee: &TypedExpr) -> Option<BindingId> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
-            _ => None,
-        }
     }
 
     fn borrowing_signature(

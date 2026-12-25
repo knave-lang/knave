@@ -5,7 +5,7 @@ use super::pipelines::Pipelines;
 use super::position_tie::PositionTie;
 use super::template_author::TemplateAuthor;
 use super::tied_positions::TiedPositions;
-use super::ty::{GenericId, Lifetime, Scheme, Type};
+use super::ty::{GenericId, Scheme, Type};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TemplateTies {
@@ -182,8 +182,9 @@ impl<'p> IteratorTies<'p> {
             .iter()
             .enumerate()
             .filter(|(_, parameter)| match parameter {
-                Type::Ref(Lifetime::Elided, _) | Type::Generic(_) => !sourced,
-                Type::Mut(Lifetime::Elided, referent) => {
+                Type::Generic(_) => !sourced,
+                Type::Ref(lifetime, _) if lifetime.is_elided() => !sourced,
+                Type::Mut(lifetime, referent) if lifetime.is_elided() => {
                     !sourced || pipelines.holds_an_iterator(referent)
                 }
                 _ => false,

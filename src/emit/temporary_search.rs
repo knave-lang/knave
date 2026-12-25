@@ -59,7 +59,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if !self.found.holds(expr) {
+        if !self.statements.have_nothing_to_own(expr) && !self.found.holds(expr) {
             self.blocks_within(expr);
         }
     }
@@ -76,7 +76,9 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             self.visit(expr, TemporaryScope::Binding);
         } else {
             let loans = self.statements.loans(expr, &layout);
-            self.escaping(|search| loans.into_iter().for_each(|loan| search.take(loan)));
+            if !loans.is_empty() {
+                self.escaping(|search| loans.into_iter().for_each(|loan| search.take(loan)));
+            }
         }
         match PassedCall::of(expr) {
             Some(PassedCall { callee, arguments }) => {

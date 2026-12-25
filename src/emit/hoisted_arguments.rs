@@ -11,13 +11,9 @@ pub struct HoistedArguments<'e> {
 impl<'e> HoistedArguments<'e> {
     pub fn of(rules: &OwnerRules<'_>, call: PassedCall<'e>) -> Self {
         let conflicts = ConflictingArguments::of(call.callee, call.arguments);
-        let last = Self::passes_its_arguments_in_order(rules, call.callee)
-            .then(|| {
-                conflicts
-                    .last()
-                    .max(Self::last_mentioning_mutable(rules, call))
-            })
-            .flatten();
+        let last = (conflicts.last())
+            .max(Self::last_mentioning_mutable(rules, call))
+            .filter(|_| Self::passes_its_arguments_in_order(rules, call.callee));
         Self { conflicts, last }
     }
 

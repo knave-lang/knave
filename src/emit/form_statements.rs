@@ -16,6 +16,13 @@ impl<'r, 'p> FormStatements<'r, 'p> {
         Self { rules }
     }
 
+    pub fn have_nothing_to_own(self, form: &TypedExpr) -> bool {
+        PassedCall::of(form).is_some_and(|call| {
+            Self::is_leaf(call.callee)
+                && (call.arguments.iter()).all(|argument| Self::is_leaf(&argument.value))
+        })
+    }
+
     pub fn end_temporaries(self, form: &TypedExpr) -> bool {
         match &form.kind {
             TypedExprKind::Control(_) => !self.are_left_out(form),
@@ -41,6 +48,10 @@ impl<'r, 'p> FormStatements<'r, 'p> {
             None if UpdateBlock::is_written_for(form) => Self::operand_loans(form),
             _ => Vec::new(),
         }
+    }
+
+    fn is_leaf(operand: &TypedExpr) -> bool {
+        matches!(operand.kind, TypedExprKind::Leaf(_))
     }
 
     fn are_left_out(self, form: &TypedExpr) -> bool {

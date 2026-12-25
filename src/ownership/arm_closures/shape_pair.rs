@@ -74,3 +74,54 @@ impl<'s, 'p> ShapePair<'s, 'p> {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ShapePair;
+    use crate::core::BindingId;
+    use crate::ownership::arm_closures::closure_identity::ClosureIdentity;
+    use crate::ownership::arm_closures::closure_shape::ClosureShape;
+
+    struct Shapes;
+
+    impl Shapes {
+        fn parameter(index: u32) -> ClosureShape<'static> {
+            ClosureShape::Function(ClosureIdentity::Parameter(BindingId::from_index(index)))
+        }
+
+        fn holder(parts: Vec<ClosureShape<'static>>) -> ClosureShape<'static> {
+            ClosureShape::holder(BindingId::from_index(0), parts)
+        }
+
+        fn known_parts(shape: &ClosureShape<'static>) -> Vec<bool> {
+            (shape.parts_of(BindingId::from_index(0)).iter())
+                .map(ClosureShape::is_known)
+                .collect()
+        }
+    }
+
+    #[test]
+    fn two_holders_agree_on_the_parts_that_hold_one_function() {
+        let holder = Shapes::holder(vec![Shapes::parameter(1), Shapes::parameter(2)]);
+        let other = Shapes::holder(vec![Shapes::parameter(1), Shapes::parameter(3)]);
+        let agreed = ShapePair::new(&holder, &other).agreed();
+        assert_eq!(Shapes::known_parts(&agreed), [true, false]);
+    }
+
+    #[test]
+    fn an_unknown_part_agrees_with_no_function() {
+        let holder = Shapes::holder(vec![Shapes::parameter(1), ClosureShape::Unknown]);
+        let other = Shapes::holder(vec![Shapes::parameter(1), Shapes::parameter(2)]);
+        let agreed = ShapePair::new(&holder, &other).agreed();
+        assert_eq!(Shapes::known_parts(&agreed), [true, false]);
+    }
+
+    #[test]
+    fn a_holder_takes_only_the_parts_that_it_misses() {
+        let holder = Shapes::holder(vec![Shapes::parameter(1), ClosureShape::Unknown]);
+        let other = Shapes::holder(vec![Shapes::parameter(3), Shapes::parameter(2)]);
+        let filled = ShapePair::new(&holder, &other).filled();
+        assert!(filled.is_some_and(|filled| Shapes::known_parts(&filled) == [true, true]));
+        assert!(ShapePair::new(&holder, &holder).filled().is_none());
+    }
+}

@@ -1,0 +1,216 @@
+(defstruct rename
+  :with (fn ((ref str)) (ref str)))
+
+(defstruct leaf
+  :name str
+  :model string)
+
+(def civic "Civic")
+
+(deftrait garage
+  (each-name
+    (fn ((ref self) (fn ((ref str)) (ref str)))
+      unit)))
+
+(defstruct lot
+  :size i64)
+
+(impl garage lot
+  (each-name (self change)
+    (println (change "Leaf"))))
+
+(defn show-changed (change)
+  (println (change "Leaf")))
+
+(defn show-own (change)
+  (local own (str "own"))
+  (println (change (as-str own))))
+
+(defn choose-name ((text (ref str)) (other (ref str)))
+  (local shared (fn ((s (ref str))) s))
+  (if (empty? text)
+    (shared other)
+    (shared text)))
+
+(defn choose-size ((first (ref lot)) (other (ref lot)))
+  (local of-a-shared-field
+    (fn ((n (ref i64))) n))
+  (if (= (:size first) 0)
+    (of-a-shared-field (ref (:size other)))
+    (of-a-shared-field (ref (:size first)))))
+
+(defn print-name ((text (ref str)))
+  (local elided (fn ((s (ref str))) s))
+  (println (elided text)))
+
+(defn keep-name ()
+  (local returned (fn ((s (ref str))) s))
+  (println (returned "Elantra"))
+  returned)
+
+(defn stored-uses ()
+  (local in-a-field
+    (fn ((s (ref str))) s))
+  (local kept (->rename in-a-field))
+  (println ((:with kept) "Leaf")))
+
+(defstruct tree
+  :leaf leaf
+  :tag (option (ref str)))
+
+(defn first-model ((lent (ref leaf)))
+  (local of-a-parameter-field
+    (fn ((s (ref str))) s))
+  (println (of-a-parameter-field (:model lent)))
+  (println (of-a-parameter-field (:name lent))))
+
+(defn nested-uses ()
+  (local owned
+    (->tree (->leaf "Leaf" (str "S"))
+            (some "tag")))
+  (local of-a-nested-name
+    (fn ((s (ref str))) s))
+  (local of-a-nested-model
+    (fn ((s (ref str))) s))
+  (local of-a-lent-leaf
+    (fn ((l (ref leaf))) (:name l)))
+  (println (of-a-nested-name (:name (:leaf owned))))
+  (println (of-a-nested-model (:model (:leaf owned))))
+  (println (of-a-lent-leaf (:leaf owned))))
+
+(defn field-uses ()
+  (local owned (->leaf "Leaf" (str "S")))
+  (local of-a-lent-field
+    (fn ((s (ref str))) s))
+  (local of-an-owned-field
+    (fn ((s (ref str))) s))
+  (println (of-a-lent-field (:name owned)))
+  (println (of-an-owned-field (:model owned))))
+
+(defn callback-uses ()
+  (local of-a-function
+    (fn ((s (ref str))) s))
+  (local of-a-local-of-a-function
+    (fn ((s (ref str))) s))
+  (local of-a-method
+    (fn ((s (ref str))) s))
+  (show-changed of-a-function)
+  (show-own of-a-local-of-a-function)
+  (each-name (->lot 1) of-a-method))
+
+(defn item-uses ()
+  (local names (vec "Ariya" "Civic"))
+  (local lines
+    (vec (str "a,b") (str "c")))
+  (push! names "Leaf")
+  (push! lines (str "d,e"))
+  (local of-literal-items
+    (fn ((s (ref str))) s))
+  (local of-owned-items
+    (fn ((s (ref str))) s))
+  (local mapped-literals
+    (fn ((s (ref str))) s))
+  (local mapped-items
+    (fn ((s (ref (ref str)))) s))
+  (local parts-of-a-literal
+    (fn ((s (ref str))) (split s ",")))
+  (local parts-of-an-item
+    (fn ((s (ref str))) (split s ",")))
+  (local parts-of-a-kept-closure
+    (fn ((s (ref str))) (split s ",")))
+  (for-each names
+    (fn (name)
+      (local item (deref name))
+      (println (of-literal-items item))))
+  (for-each lines
+    (fn (line)
+      (println (of-owned-items line))
+      (println (count (parts-of-an-item line)))))
+  (println (count (map (copied names) mapped-literals)))
+  (println (count (map names mapped-items)))
+  (println (count (parts-of-a-literal "a,b")))
+  (match (some parts-of-a-kept-closure)
+    ((some kept) (println (count (kept (at lines 0)))))
+    (none (println 0))))
+
+(defn closure-uses ((text (ref str)))
+  (local passed-to-a-closure
+    (fn ((s (ref str))) s))
+  (local on-a-parameter
+    (fn (change) (change text)))
+  (local on-a-literal
+    (fn (change) (change "Leaf")))
+  (local parts-of-a-stored-parameter
+    (fn ((s (ref str)) (other (ref str)))
+      (local kept (vec s))
+      (push! kept other)
+      (split (at kept 1) ",")))
+  (local parts-in-a-vec
+    (fn ((s (ref str))) (split s ",")))
+  (println (on-a-parameter passed-to-a-closure))
+  (println (on-a-literal passed-to-a-closure))
+  (println (count (parts-of-a-stored-parameter "a" "b,c")))
+  (println (len (vec (parts-in-a-vec text)))))
+
+(defn flow-uses ()
+  (local line (str "a,b"))
+  (local of-a-temporary
+    (fn ((s (ref str))) s))
+  (local of-a-constant
+    (fn ((s (ref str))) s))
+  (local of-a-stored-borrow
+    (fn ((s (ref str))) s))
+  (local of-stored-literals
+    (fn ((s (ref str))) s))
+  (local of-a-branch
+    (fn ((s (ref str))) s))
+  (local of-literal-branches
+    (fn ((s (ref str))) s))
+  (local of-a-loop (fn ((s (ref str))) s))
+  (local of-a-literal-loop
+    (fn ((s (ref str))) s))
+  (local of-a-match
+    (fn ((s (ref str))) s))
+  (local first-of-two
+    (fn ((s (ref str))) s))
+  (local second-of-two
+    (fn ((s (ref str))) s))
+  (println (of-a-temporary (as-str (str "Leaf"))))
+  (println (of-a-constant civic))
+  (local names (vec "Leaf"))
+  (local literals (vec "Leaf"))
+  (push! names (as-str line))
+  (push! literals "Ariya")
+  (println (of-a-stored-borrow (at names 0)))
+  (println (of-stored-literals (at literals 0)))
+  (println (of-a-branch (if (empty? line) "none" (as-str line))))
+  (println (of-literal-branches (if (empty? line) "none" "some")))
+  (println (loop (text "Leaf"
+                  n 0)
+             (if (< n 1)
+               (recur (as-str line) (+ n 1))
+               (of-a-loop text))))
+  (println (loop (text "Leaf"
+                  n 0)
+             (if (< n 1)
+               (recur "Ariya" (+ n 1))
+               (of-a-literal-loop text))))
+  (match (some (as-str line))
+    ((some text) (println (of-a-match text)))
+    (none (println "none")))
+  (println (second-of-two (first-of-two (as-str line)))))
+
+(defn main ()
+  (println (choose-name "a" "b"))
+  (println (choose-size (ref (->lot 1))
+                        (ref (->lot 2))))
+  (print-name "a")
+  (println ((keep-name) "Leaf"))
+  (stored-uses)
+  (field-uses)
+  (nested-uses)
+  (first-model (ref (->leaf "Leaf" (str "S"))))
+  (callback-uses)
+  (item-uses)
+  (closure-uses "Civic")
+  (flow-uses))

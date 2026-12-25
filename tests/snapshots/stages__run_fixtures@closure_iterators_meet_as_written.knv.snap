@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_iterators_meet_as_written.knv
+---
+2
+2
+3
+a,b,c
+2
+2
+3
+3
+4

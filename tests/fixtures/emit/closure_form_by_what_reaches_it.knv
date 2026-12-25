@@ -1,0 +1,190 @@
+(def push-note!
+  (rust "{{ let _ = {1}; {0}.push(\"note\") }}"
+    (where (a) (fn ((mut (vec a)) a) unit))))
+
+(type first-twice
+  (where ((a copy) b)
+    (fn ((pair a b)) (pair a a))))
+
+(defn first-twice (both)
+  (pair (first both) (first both)))
+
+(type tagged-by-type
+  (where (a) (fn (a) (pair a (ref str)))))
+
+(defn tagged-by-type (text) (pair text "tag"))
+
+(type keep-left
+  (where (a b) (fn ((pair a b)) a)))
+
+(defn keep-left (both) (first both))
+
+(type either-of
+  (where ('a)
+    (fn ((option (ref 'a str)) (ref 'a str))
+      (ref 'a str))))
+
+(defn either-of (chosen otherwise)
+  (unwrap-or chosen otherwise))
+
+(type call-it
+  (where (a) (fn ((fn () a)) a)))
+
+(defn call-it (make) (make))
+
+(defn print-and-push! ((texts (mut (vec (ref str))))
+                       (text (ref str)))
+  (println text)
+  (push! texts "pushed"))
+
+(defn short-in-every-part ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (first-twice (pair (as-str own) (as-str own))))))
+
+(defn stored-by-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (push-note! (mut texts) (as-str own))
+  (println (same (at texts 1))))
+
+(defn beside-a-literal-of-the-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (second (tagged-by-type (as-str own))))))
+
+(defn beside-a-number ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (keep-left (pair (pair "a" (as-str own)) 1)))))
+
+(defn inside-an-option ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (either-of (some (as-str own)) "b"))))
+
+(defn from-a-callback ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (call-it (fn () (pair "a" (as-str own)))))))
+
+(defn taken-from-a-vec ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local pairs
+    (vec (pair "a" (as-str own))))
+  (println (left (unwrap (pop! pairs)))))
+
+(defn matched-behind-a-borrow ()
+  (local own (str "n"))
+  (local left-of
+    (fn ((parts (ref (pair (ref str) (ref str)))))
+      (first (deref parts))))
+  (local found
+    (some (pair "a" (as-str own))))
+  (match (ref found)
+    ((some parts) (println (left-of parts)))
+    (none (println "none"))))
+
+(defn beside-a-printed-text ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (print-and-push! (mut texts) (as-str own))
+  (println (same (at texts 1))))
+
+(defn held-beside-a-number ((size int))
+  (local same
+    (fn ((s (ref str)) (_size int)) s))
+  (match (some same)
+    ((some kept) (println (kept "a" size)))
+    (none (println "none"))))
+
+(defn given-by-any-caller ()
+  (fn ((text (ref str)))
+    (local same (fn ((s (ref str))) s))
+    (println (same text))))
+
+(defn read-by-a-number ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (sorted-map 1 (as-str own)))
+  (println (same (deref (unwrap (get texts 1))))))
+
+(defn paired-in-a-map ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local pairs
+    (sorted-map 1 (pair "a" (as-str own))))
+  (println (left (deref (unwrap (get pairs 1))))))
+
+(defn behind-the-borrow-of-a-map ()
+  (local same
+    (fn ((s (ref (ref str)))) (deref s)))
+  (local texts (sorted-map "a" "b"))
+  (println (same (unwrap (get texts "a")))))
+
+(defn written-by-a-key ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local pairs (vec (pair "a" "b")))
+  (push! pairs (pair "a" (as-str own)))
+  (println (left (deref (at pairs 0)))))
+
+(type through
+  (where ('a)
+    (fn ((ref 'a str)
+         (fn ((ref 'a str)) (ref 'a str)))
+      (ref 'a str))))
+
+(defn through (text change) (change text))
+
+(defn given-beside-its-borrow ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (through (as-str own) same)))
+
+(defenum shape (named string))
+
+(defstruct holder
+  :kind shape)
+
+(defn matched-in-a-field-of-a-borrow ()
+  (local own
+    (->holder (shape/named (str "n"))))
+  (local lent (ref own))
+  (local same (fn ((s (ref string))) s))
+  (match (:kind lent)
+    ((named text) (println (same text)))))
+
+(defn main ()
+  (given-beside-its-borrow)
+  (short-in-every-part)
+  (stored-by-a-template)
+  (beside-a-literal-of-the-function)
+  (beside-a-number)
+  (inside-an-option)
+  (from-a-callback)
+  (taken-from-a-vec)
+  (matched-behind-a-borrow)
+  (beside-a-printed-text)
+  (held-beside-a-number 1)
+  ((given-by-any-caller) "a")
+  (read-by-a-number)
+  (paired-in-a-map)
+  (behind-the-borrow-of-a-map)
+  (written-by-a-key)
+  (matched-in-a-field-of-a-borrow))

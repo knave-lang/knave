@@ -1,7 +1,7 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-use super::Scope;
+use super::numbered_scope::Scope;
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ScopeChain {

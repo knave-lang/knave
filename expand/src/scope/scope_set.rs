@@ -4,22 +4,8 @@ use std::iter::Copied;
 use std::ops::Range;
 use std::{slice, vec};
 
+use super::numbered_scope::Scope;
 use super::scope_chain::{ChainPrefix, SharedScopes};
-
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
-)]
-pub struct Scope(u32);
-
-impl Scope {
-    pub(super) fn numbered(position: usize) -> Self {
-        Self(u32::try_from(position).expect("a program makes fewer than 2^32 scopes"))
-    }
-
-    pub(super) fn position(self) -> usize {
-        usize::try_from(self.0).expect("a scope number fits in usize")
-    }
-}
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ScopeSet {
@@ -281,7 +267,7 @@ impl Default for SortedScopes {
     fn default() -> Self {
         Self::Inline {
             length: 0,
-            scopes: [Scope(0); Self::INLINE_CAPACITY],
+            scopes: [Scope::FIRST; Self::INLINE_CAPACITY],
         }
     }
 }

@@ -58,6 +58,7 @@ It also stays elided when a borrowed parameter passed to it cannot take the shar
 
 - That parameter's borrow can reach the function's result.
 - That parameter's type holds a mutable reference, a written lifetime or a Rust type that holds a borrow.
+- That parameter's type gives a type that holds a borrow to a type parameter that a struct or an enum uses in a function type, a mutable reference or a Rust type: `(ref (checker (ref str)))` with `(defstruct (checker a) :test (fn (a) bool))`.
 - The function returns a closure or an iterator.
 - The program uses the function as a value, because Rust then accepts the function only at one lifetime.
 

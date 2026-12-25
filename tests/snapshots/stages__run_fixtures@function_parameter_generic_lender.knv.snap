@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_generic_lender.knv
+---
+11
+true
+13
+2
+2
+3
+6
+8
+2
+guarded
+true
+labeled
+false
+tree
+0
+one
+true

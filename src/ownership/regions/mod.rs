@@ -4,6 +4,7 @@ mod callee_parameters;
 mod callee_visit;
 #[cfg(test)]
 mod checked_program;
+mod covariant_parameters;
 mod definition_stores;
 mod function_lending;
 mod function_uses;

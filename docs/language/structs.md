@@ -119,7 +119,7 @@ A generic function that passes its parameter to a copied function is copied too,
 
 A call and a function value take the copy for the struct they pass, so `(map (iter cats) show-age)` calls `show_age_cat`.
 
-`infer` and `knave types` print the one inferred type, as `(where ((a (has :name b)) (b display)) (fn ((ref a)) str))`.
+`(infer show-name)` and `knave types` print the function's one inferred type, as `(where ((a (has :name b)) (b display)) (fn ((ref a)) str))`.
 
 A function that reads one field of a parameter more than once, itself or through the functions that it calls, gets one bound for the field.
 

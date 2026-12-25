@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_infer_shows_copy.knv
+---
+(vec int)
+(vec str)
+(vec int)(vec (vec str))
+(option str)
+(where ((a (has :items b)) (b clone)) (fn ((ref a)) b))
+b
+(vec 1)
+b
+(vec "a")

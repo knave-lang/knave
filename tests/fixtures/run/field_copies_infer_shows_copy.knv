@@ -1,0 +1,21 @@
+(defstruct bag
+  :items (vec int))
+
+(defstruct sack
+  :items (vec str))
+
+(defn items-of (b) (clone (:items b)))
+
+(defn same-items (b)
+  (println (infer (items-of b)))
+  (items-of b))
+
+(defn main ()
+  (println (infer (items-of (->bag (vec 1)))))
+  (println (infer (items-of (->sack (vec "a")))))
+  (println (infer (items-of (->bag (vec 1))))
+           (infer (vec (items-of (->sack (vec "b"))))))
+  (println (infer (some (infer (items-of (->bag (vec 1)))))))
+  (println (infer items-of))
+  (prn (same-items (->bag (vec 1))))
+  (prn (same-items (->sack (vec "a")))))

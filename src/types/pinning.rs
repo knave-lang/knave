@@ -89,7 +89,9 @@ impl<'t> UseCollection<'t> {
     fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
         for definition in ProgramDefinitions::new(self.typed).iter() {
             let operands = self.typed.type_texts.operands_of(definition.binding);
-            for checked in std::iter::once(&definition.value).chain(operands) {
+            for checked in std::iter::once(&definition.value)
+                .chain(operands.iter().map(|operand| &operand.value))
+            {
                 self.expr(checked, definition.binding);
             }
         }

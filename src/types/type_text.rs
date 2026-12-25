@@ -6,24 +6,31 @@ use super::field_copies::PlacedCopies;
 use super::inferred_text::InferredText;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedModule};
 use crate::core::{BindingId, Literal};
+use crate::source::Span;
+
+#[derive(Clone, Debug)]
+pub struct TypeTextOperand {
+    pub form: Span,
+    pub value: TypedExpr,
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct TypeTexts {
     by_definition: FxHashMap<BindingId, Vec<InferredText>>,
-    operands: FxHashMap<BindingId, Vec<TypedExpr>>,
+    operands: FxHashMap<BindingId, Vec<TypeTextOperand>>,
 }
 
 impl TypeTexts {
-    pub fn keep_operands(&mut self, definition: BindingId, operands: Vec<TypedExpr>) {
+    pub fn keep_operands(&mut self, definition: BindingId, operands: Vec<TypeTextOperand>) {
         self.operands.insert(definition, operands);
     }
 
-    pub fn operands_of(&self, definition: BindingId) -> &[TypedExpr] {
+    pub fn operands_of(&self, definition: BindingId) -> &[TypeTextOperand] {
         self.operands.get(&definition).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn operands_mut(&mut self) -> impl Iterator<Item = &mut TypedExpr> {
-        self.operands.values_mut().flatten()
+        (self.operands.values_mut().flatten()).map(|operand| &mut operand.value)
     }
 
     pub fn is_empty(&self) -> bool {

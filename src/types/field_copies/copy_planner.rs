@@ -4,13 +4,14 @@ use super::copy_key::CopyKey;
 use super::copy_pins::{CopyPins, SitePins, SitedType};
 use super::copy_plan::CopyPlan;
 use super::copy_site::CopySite;
-use super::copy_sites::CopySites;
+use super::copy_sites::{CopySites, UsedFunction};
 use super::copying_reader::CopyingReader;
 use super::planned_copies::PlannedCopies;
 use super::planned_copy::PlannedCopy;
 use super::site_copies::SiteCopies;
 use super::site_readings::SiteReadings;
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::pinning::InstantiationReport;
 use crate::types::pipelines::Pipelines;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -98,13 +99,14 @@ impl<'p> CopyPlanner<'p> {
         let mut readings = SiteReadings::default();
         let copies = self.program.ownership.field_copies.copied();
         let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
-        for used in CopySites::of(&caller.definition.value) {
+        for (type_text, used) in self.uses_in(caller.definition) {
             let function = copies.reader_of(used.function);
             if !self.readers.contains_key(&function) {
                 continue;
             }
             let site = CopySite {
                 caller: caller.copy.cloned(),
+                type_text,
                 reader: function,
                 span: used.span,
             };
@@ -123,6 +125,21 @@ impl<'p> CopyPlanner<'p> {
             followed.record(site, taken.filter(|_| !pins.waits));
         }
         self.sites.complete(followed);
+    }
+
+    fn uses_in(
+        &self,
+        definition: &'p TypedDefinition,
+    ) -> impl Iterator<Item = (Option<Span>, UsedFunction<'p>)> + use<'p> {
+        let operands = self.program.type_texts.operands_of(definition.binding);
+        let emitted = std::iter::once((None, &definition.value));
+        let shown = operands
+            .iter()
+            .map(|operand| (Some(operand.form), &operand.value));
+        (emitted.chain(shown)).flat_map(|(type_text, value)| {
+            let uses = CopySites::of(value).into_iter();
+            uses.map(move |used| (type_text, used))
+        })
     }
 
     fn taken_at(&self, site: &CopySite, reading: usize) -> Option<CopyKey> {

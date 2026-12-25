@@ -12,6 +12,7 @@ use crate::source::Span;
 pub(in crate::types) struct CopiedCalls {
     plan: Rc<CopyPlan>,
     entered: Option<CopyKey>,
+    type_text: Option<Span>,
     readings: SiteReadings,
 }
 
@@ -43,6 +44,7 @@ impl CopiedCalls {
         }
         let site = CopySite {
             caller: self.entered.clone(),
+            type_text: self.type_text,
             reader: function,
             span,
         };
@@ -51,8 +53,8 @@ impl CopiedCalls {
         (taken.and_then(|key| copied.binding_of(key))).unwrap_or(function)
     }
 
-    pub(in crate::types) fn replace_plan(&mut self, plan: Rc<CopyPlan>) -> Rc<CopyPlan> {
-        std::mem::replace(&mut self.plan, plan)
+    pub(in crate::types) fn enter_type_text(&mut self, form: Option<Span>) -> Option<Span> {
+        std::mem::replace(&mut self.type_text, form)
     }
 
     pub(super) fn plan(&self) -> Rc<CopyPlan> {

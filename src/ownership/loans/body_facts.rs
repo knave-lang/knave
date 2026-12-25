@@ -14,6 +14,8 @@ use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
+use super::seen_functions::SeenFunctions;
+use super::store_flows::{StoreFlow, StoreFlows};
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 
@@ -30,7 +32,7 @@ pub struct BodyFacts<'w> {
     loans: LoanTable<'w>,
     regions: ValueRegions<'w>,
     returned: Holdings,
-    closures: Vec<Closure<'w>>,
+    seen: SeenFunctions<'w>,
 }
 
 impl<'w> BodyFacts<'w> {
@@ -40,20 +42,20 @@ impl<'w> BodyFacts<'w> {
             loans,
             regions: regions.resolved(),
             returned: Holdings::default(),
-            closures: Vec::new(),
+            seen: SeenFunctions::default(),
         }
     }
 
-    pub fn returning(self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
+    pub fn returning(self, returned: Holdings, seen: SeenFunctions<'w>) -> Self {
         Self {
             returned,
-            closures,
+            seen,
             ..self
         }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
-        &self.closures
+        &self.seen.closures
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
@@ -63,6 +65,10 @@ impl<'w> BodyFacts<'w> {
 
     pub fn origins(&self) -> ValueOrigins<'_> {
         ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+    }
+
+    pub fn stores(&self) -> Vec<StoreFlow> {
+        StoreFlows::new(&self.loans, &self.regions).after(&self.seen.calls)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {

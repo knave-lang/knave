@@ -1,0 +1,9 @@
+(defn tidy (x) (trim x))
+
+(defn item ((s (ref str)))
+  (local items (vec s))
+  (push! items "z")
+  (set! (at items 1) (trim s))
+  (tidy (at items 0)))
+
+(defn main () (println (item " ab ")))

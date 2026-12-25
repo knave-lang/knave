@@ -4,6 +4,7 @@ use super::body_facts::BodyFacts;
 use super::labeled_spans::LabeledSpans;
 use super::layer_marks::LayerMarks;
 use super::recorded_loan::RecordedLoan;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::ownership::dropped_temporaries::DroppedTemporaries;
 use crate::ownership::dropped_value::DroppedValue;
@@ -34,6 +35,13 @@ impl<'b> EscapingLoans<'b> {
             owned,
             temporaries,
         }
+    }
+
+    pub fn lent_by(mut self, places: &FxHashSet<BindingId>) -> Self {
+        self.escaped.retain(|(_, loan)| {
+            (loan.of_place()).is_some_and(|loan| places.contains(&loan.lending().lent().root()))
+        });
+        self
     }
 
     pub fn of_places(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {

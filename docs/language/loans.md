@@ -68,6 +68,12 @@ A block, a branch, a call or a read of a local or a part whose value has more re
 
 The same holds for a value that a name or a pair holds in between, as in `(local v (at (vec s) 0))` followed by `v`, or `(first (pair (at (vec s) 0) 1))`.
 
+A copied reference leaves behind the loan of the vector alone, and every loan that the vector's items hold stays.
+
+A call that takes a `mut` borrow of a place, or a closure that changes it, may store each loan of its other arguments there, so after `(push! v (as-str own))`, `(tidy (at v 0))` still borrows from `v` and cannot be returned.
+
+A change that stores only borrows that outlive the function, as in `(push! v "z")`, leaves `(tidy (at v 0))` free to be returned.
+
 A struct that a call copies out of a borrow passes what the struct stores, so with `(defn text-of (m) (:text m))`, `(collect (map items text-of))` keeps the loans that the items of `items` store.
 
 A callback that assigns, changes a value in place, passes a closure on or calls a closure that the check cannot see keeps every loan of a local that its items come from.

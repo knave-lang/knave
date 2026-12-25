@@ -1,4 +1,5 @@
 use super::argument_rules::ArgumentRules;
+use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::called_holdings::CalledHoldings;
 use super::expression_walk::ExpressionWalk;
@@ -16,6 +17,15 @@ pub trait HoldingRules {
         borrowed: BorrowedValue<'w>,
         at: PointId,
     ) -> Walked;
+
+    fn dereferenced(
+        &self,
+        reference: &TypedExpr,
+        copies: &BorrowedCopies<'_>,
+        held: Holdings,
+    ) -> Holdings {
+        copies.dereferenced(reference, held)
+    }
 
     fn field_read<'w>(
         &self,

@@ -1,0 +1,27 @@
+(defn tidy (x) (trim x))
+
+(defn captured ((s (ref str)))
+  (local own (str s "q"))
+  (local items (vec s))
+  (for-each (vec 1 2)
+    (fn (_) (push! items (as-str own))))
+  (tidy (at items 0)))
+
+(defn received ((s (ref str)))
+  (local own (str s "q"))
+  (local items (vec s))
+  (for-each (split (as-str own) ",")
+    (fn (piece) (push! items piece)))
+  (tidy (at items 0)))
+
+(defn built-inside ((s (ref str)))
+  (local items (vec s))
+  (for-each (vec 1 2)
+    (fn (_)
+      (push! items (as-str (str s "q")))))
+  (tidy (at items 0)))
+
+(defn main ()
+  (println (captured "ab")
+           (received "ab")
+           (built-inside "ab")))

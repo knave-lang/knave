@@ -1,4 +1,5 @@
 use super::argument_rules::ArgumentRules;
+use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::called_holdings::CalledHoldings;
 use super::crossed_layers::CrossedLayers;
@@ -19,7 +20,7 @@ use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_borrows::KeptBorrows;
+use crate::ownership::kept_borrows::{CopiedReferences, KeptBorrows};
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::{PassedCall, PositionTie, TypedBinder, TypedExpr, TypedPattern, TypedProgram};
 
@@ -89,6 +90,18 @@ impl HoldingRules for CertainHoldings<'_> {
         match borrowed.lending() {
             Some(lending) => walk.lend_after(read, lending),
             None => read,
+        }
+    }
+
+    fn dereferenced(
+        &self,
+        reference: &TypedExpr,
+        copies: &BorrowedCopies<'_>,
+        held: Holdings,
+    ) -> Holdings {
+        match self.kept.copied_references() {
+            CopiedReferences::KeepTheirLoans => held.referent(),
+            CopiedReferences::LoseTheirLoans => copies.dereferenced(reference, held),
         }
     }
 
@@ -191,6 +204,10 @@ impl HoldingRules for CertainHoldings<'_> {
 }
 
 impl ArgumentRules for CertainHoldings<'_> {
+    fn copied_references(&self) -> CopiedReferences {
+        self.kept.copied_references()
+    }
+
     fn lent(&self, value: &TypedExpr, held: Holdings, _changes: &mut LayerChanges<'_>) -> Holdings {
         self.stored_references().held_by_a_borrow_of(value, held)
     }

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_reference_of_a_vector_changed_with_borrows_that_last_is_returned.knv
+---
+ab

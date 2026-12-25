@@ -1,0 +1,24 @@
+(defn tidy (x) (trim x))
+
+(defn element ((s (ref str)))
+  (local own (str s "q"))
+  (local items (vec s))
+  (set! (at items 0) (as-str own))
+  (tidy (at items 0)))
+
+(defn entry ((s (ref str)))
+  (local own (str s "q"))
+  (local entries (hash-map 1 s))
+  (set! (at entries 2) (as-str own))
+  (tidy (unwrap (get entries 1))))
+
+(defn replaced ((s (ref str)))
+  (local own (str s "q"))
+  (local items
+    (assoc (vec s) 0 (as-str own)))
+  (tidy (at items 0)))
+
+(defn main ()
+  (println (element "ab")
+           (entry "ab")
+           (replaced "ab")))

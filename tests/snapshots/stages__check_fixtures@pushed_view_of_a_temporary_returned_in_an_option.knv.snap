@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/pushed_view_of_a_temporary_returned_in_an_option.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/pushed_view_of_a_temporary_returned_in_an_option.knv:6:19
+  |
+4 |   (local items (vec s))
+  |          ----- this local is dropped when the function returns
+5 |   (push! items (as-str (str s "q")))
+6 |   (some (tidy (at items 0))))
+  |                   ^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation

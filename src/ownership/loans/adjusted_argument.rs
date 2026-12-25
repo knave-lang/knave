@@ -1,6 +1,7 @@
 use super::argument_passing::Passing;
 use super::loan_rules::LoanRules;
 use super::passed_value::PassedValue;
+use crate::ownership::kept_borrows::CopiedReferences;
 use crate::types::{Type, TypedArgument};
 
 #[derive(Clone, Copy)]
@@ -9,18 +10,30 @@ pub struct AdjustedArgument<'w> {
     pub passing: &'static dyn Passing,
 }
 
-impl<'w> AdjustedArgument<'w> {
-    pub fn new(
+#[derive(Clone, Copy)]
+pub struct ArgumentAdjuster<'r, 'p> {
+    pub rules: &'r LoanRules<'p>,
+    pub copied: CopiedReferences,
+}
+
+impl ArgumentAdjuster<'_, '_> {
+    pub fn adjusted<'w>(
+        &self,
         argument: &'w TypedArgument,
         parameter: Option<&Type>,
-        rules: &LoanRules<'_>,
-    ) -> Self {
-        let passed = PassedValue::of(argument, parameter);
-        let passing = if passed.drops_a_reference() {
-            <dyn Passing>::without_references(passed, rules)
+    ) -> AdjustedArgument<'w> {
+        let passed = PassedValue::of(argument, self.coerced_to(parameter));
+        let loses_a_loan =
+            self.copied == CopiedReferences::LoseTheirLoans && passed.drops_a_reference();
+        let passing = if loses_a_loan {
+            <dyn Passing>::without_references(passed, self.rules)
         } else {
-            <dyn Passing>::of(argument, parameter, rules)
+            <dyn Passing>::of(argument, parameter, self.rules)
         };
-        Self { passed, passing }
+        AdjustedArgument { passed, passing }
+    }
+
+    fn coerced_to<'t>(&self, parameter: Option<&'t Type>) -> Option<&'t Type> {
+        parameter.filter(|_| self.copied == CopiedReferences::LoseTheirLoans)
     }
 }

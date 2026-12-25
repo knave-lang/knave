@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/view_stored_by_a_closure_returned_as_an_item.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/view_stored_by_a_closure_returned_as_an_item.knv:8:13
+  |
+5 |   (local items (vec s))
+  |          ----- this local is dropped when the function returns
+...
+8 |   (tidy (at items 0)))
+  |             ^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/view_stored_by_a_closure_returned_as_an_item.knv:15:13
+   |
+12 |   (local items (vec s))
+   |          ----- this local is dropped when the function returns
+...
+15 |   (tidy (at items 0)))
+   |             ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/view_stored_by_a_closure_returned_as_an_item.knv:22:13
+   |
+18 |   (local items (vec s))
+   |          ----- this local is dropped when the function returns
+...
+22 |   (tidy (at items 0)))
+   |             ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

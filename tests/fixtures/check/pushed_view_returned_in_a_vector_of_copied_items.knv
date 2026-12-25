@@ -1,0 +1,8 @@
+(defn items ((s (ref str)))
+  (local found (vec s))
+  (push! found (as-str (str s "q")))
+  (the (vec (ref str))
+       (collect (copied found))))
+
+(defn main ()
+  (println (len (items "ab"))))

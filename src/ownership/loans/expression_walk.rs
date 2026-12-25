@@ -1,5 +1,6 @@
 use super::argument_rules::ArgumentRules;
 use super::body_builder::BodyBuilder;
+use super::call_holdings::CallHoldings;
 use super::called_holdings::CalledHoldings;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
@@ -22,6 +23,8 @@ pub trait ExpressionWalk<'w> {
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
     fn item_reads(&self, callback: &'w TypedExpr) -> ItemReads;
+
+    fn note_call(&mut self, call: CallHoldings);
 
     fn called(&mut self, call: CalledHoldings<'_, 'w>) -> Holdings;
 
@@ -51,5 +54,17 @@ pub trait ExpressionWalk<'w> {
             .lender(point)
             .read(reading.place, reading.span);
         Walked::holding(point, read.held)
+    }
+
+    fn joined(&mut self, branches: Vec<Walked>) -> Walked {
+        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
+            .into_iter()
+            .map(|branch| (branch.end, branch.held))
+            .unzip();
+        let joined = self.builder().join(&ends);
+        Walked::holding(
+            joined,
+            held.into_iter().fold(Holdings::default(), Holdings::merged),
+        )
     }
 }

@@ -25,3 +25,12 @@ impl Extend<DroppedValue> for EscapedTemporaries {
         self.0.extend(dropped);
     }
 }
+
+impl IntoIterator for EscapedTemporaries {
+    type Item = DroppedValue;
+    type IntoIter = std::vec::IntoIter<DroppedValue>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}

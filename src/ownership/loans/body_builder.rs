@@ -1,5 +1,4 @@
 use super::body_facts::BodyFacts;
-use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
@@ -11,6 +10,7 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
 use super::probed_value::ProbedValue;
+use super::seen_functions::SeenFunctions;
 use super::value_regions::ValueRegions;
 use crate::types::TypedBinder;
 
@@ -53,9 +53,8 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned, closures)
+    pub fn into_facts(self, returned: Holdings, seen: SeenFunctions<'w>) -> BodyFacts<'w> {
+        BodyFacts::new(self.graph.finished(), self.loans, self.regions).returning(returned, seen)
     }
 }
 

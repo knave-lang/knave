@@ -1,0 +1,18 @@
+(type got (fn ((ref str)) (ref str)))
+
+(defn got (s)
+  (local own (str s "q"))
+  (local items (vec s))
+  (push! items (as-str own))
+  (unwrap (get items 0)))
+
+(type held (fn ((ref str)) (ref str)))
+
+(defn held (s)
+  (local own (str s "q"))
+  (local items (vec s))
+  (push! items (as-str own))
+  (unwrap (some (at items 0))))
+
+(defn main ()
+  (println (got "ab") (held "ab")))

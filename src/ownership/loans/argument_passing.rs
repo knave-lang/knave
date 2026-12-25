@@ -68,6 +68,7 @@ impl dyn Passing {
             Borrow::Shared => &Lends::SHARED,
             Borrow::Mutable => &Lends::MUTABLE,
             Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
+            Borrow::Deref(_) => &Copies,
             Borrow::Collapse(_) => &Collapses,
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
             _ => <dyn Passing>::unadjusted(argument, rules),
@@ -235,8 +236,9 @@ impl Passing for Collapses {
 mod tests {
     use super::PassedArgument;
     use crate::core::BindingId;
+    use crate::ownership::kept_borrows::CopiedReferences;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loans::adjusted_argument::AdjustedArgument;
+    use crate::ownership::loans::adjusted_argument::ArgumentAdjuster;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
@@ -280,6 +282,13 @@ mod tests {
             }
         }
 
+        fn adjuster<'r, 'p>(rules: &'r LoanRules<'p>) -> ArgumentAdjuster<'r, 'p> {
+            ArgumentAdjuster {
+                rules,
+                copied: CopiedReferences::LoseTheirLoans,
+            }
+        }
+
         fn argument(&self, local: &str, borrow: Borrow) -> TypedArgument {
             let binder = self.source.binder(local);
             TypedArgument {
@@ -298,7 +307,7 @@ mod tests {
                 borrow,
             };
             let rules = LoanRules::of(self.source.program());
-            let adjusted = AdjustedArgument::new(&argument, None, &rules);
+            let adjusted = Self::adjuster(&rules).adjusted(&argument, None);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
@@ -313,7 +322,7 @@ mod tests {
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
             let rules = LoanRules::of(self.source.program());
-            let adjusted = AdjustedArgument::new(&argument, parameter, &rules);
+            let adjusted = Self::adjuster(&rules).adjusted(&argument, parameter);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let passed = {

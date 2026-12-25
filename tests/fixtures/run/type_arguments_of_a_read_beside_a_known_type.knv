@@ -46,6 +46,14 @@
   :left a
   :right a)
 
+(defenum (span a) (between a a))
+
+(type width (fn ((span float)) float))
+
+(defn width (s)
+  (match s
+    ((span/between start end) (+ start end))))
+
 (type run-between
   (where (a) (fn (a (fn () a) a) a)))
 
@@ -202,6 +210,18 @@
   (let (n (port))
     (println (len (hash-map 1 (take n) 2 (- n))))))
 
+(defn beside-updated-map ()
+  (let (n (port))
+    (println (len (assoc (hash-map 1 (- n)) 2 (take n)))))
+  (let (n (port))
+    (println (len (assoc (hash-map 1 (take n)) 2 (- n))))))
+
+(defn beside-variant ()
+  (let (n (port))
+    (println (width (span/between (- n) (take n)))))
+  (let (n (port))
+    (println (width (span/between (take n) (- n))))))
+
 (defn beside-option-and-its-default ()
   (let (n (port))
     (println (unwrap-or (some (- n)) (take n))))
@@ -275,6 +295,8 @@
   (beside-vector)
   (beside-updated-vector)
   (beside-map)
+  (beside-updated-map)
+  (beside-variant)
   (beside-option-and-its-default)
   (beside-recursion)
   (beside-index-and-a-stored-element)

@@ -7,17 +7,27 @@ pub struct Subtree;
 
 impl Subtree {
     pub fn of(root: &TypedExpr) -> Vec<&TypedExpr> {
+        Self::reached(root, TypedExpr::children)
+    }
+
+    pub fn reached<'e>(
+        root: &'e TypedExpr,
+        children: impl Fn(&'e TypedExpr) -> Vec<&'e TypedExpr>,
+    ) -> Vec<&'e TypedExpr> {
         let mut expressions = vec![root];
         let mut next = 0;
         while let Some(expr) = expressions.get(next).copied() {
-            expressions.extend(expr.children());
+            expressions.extend(children(expr));
             next += 1;
         }
         expressions
     }
 
     pub fn first_capture(closure: &TypedExpr) -> Option<BindingId> {
-        let expressions = Self::of(closure);
+        Self::first_outer_local(&Self::of(closure))
+    }
+
+    pub fn first_outer_local(expressions: &[&TypedExpr]) -> Option<BindingId> {
         let bound: FxHashSet<BindingId> = expressions
             .iter()
             .flat_map(|expr| expr.binders())

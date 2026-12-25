@@ -1,4 +1,3 @@
-use std::ptr;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -50,7 +49,7 @@ impl ClosureComparison {
                 false
             }
             (NamedFunction(function), NamedFunction(other)) => function != other,
-            (Literal(literal), Literal(other)) => !ptr::eq(*literal, *other),
+            (Literal(literal), Literal(other)) => !literal.is_same_closure(other),
             (Parameter(parameter), Parameter(other)) => parameter != other,
             (Returned(returned), Returned(other)) => self.tells_apart(returned, other),
             _ => true,

@@ -1,8 +1,8 @@
 use super::arm_conflict::ArmConflict;
 use super::closure_identity::ClosureIdentity;
+use super::literal_capture::LiteralCapture;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-use crate::ownership::subtree::Subtree;
 use crate::types::{TypedControl, TypedExprKind};
 
 pub struct ArmClosureProblems<'p> {
@@ -50,8 +50,12 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::BorrowedFunction => {
                 Some("a borrow of a function has another type than the function")
             }
-            ClosureIdentity::Literal(literal) => Subtree::first_capture(literal)
-                .map(|_| "a closure that captures a value has a type of its own"),
+            ClosureIdentity::Literal(literal) => match literal.capture() {
+                LiteralCapture::Local(_) => {
+                    Some("a closure that captures a value has a type of its own")
+                }
+                LiteralCapture::Nothing | LiteralCapture::Unsettled => None,
+            },
             ClosureIdentity::Parameter(_) => {
                 Some("each function parameter has a type of its own, which the caller chooses")
             }
@@ -72,10 +76,7 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::BorrowedFunction => {
                 "this function is borrowed from a parameter".to_owned()
             }
-            ClosureIdentity::Literal(literal) => Subtree::first_capture(literal).map_or_else(
-                || "this closure captures nothing".to_owned(),
-                |captured| format!("this closure captures `{}`", self.name(captured)),
-            ),
+            ClosureIdentity::Literal(literal) => self.literal(literal.capture()),
             ClosureIdentity::Parameter(parameter) => {
                 format!("the caller chooses the type of `{}`", self.name(*parameter))
             }
@@ -88,6 +89,16 @@ impl<'p> ArmClosureProblems<'p> {
                     "`{}` returns this closure with a type of its own",
                     self.name(returned.function())
                 )
+            }
+        }
+    }
+
+    fn literal(&self, capture: LiteralCapture) -> String {
+        match capture {
+            LiteralCapture::Nothing => "this closure captures nothing".to_owned(),
+            LiteralCapture::Local(local) => format!("this closure captures `{}`", self.name(local)),
+            LiteralCapture::Unsettled => {
+                "this closure has another type than the other function".to_owned()
             }
         }
     }

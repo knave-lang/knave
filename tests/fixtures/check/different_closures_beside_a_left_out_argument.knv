@@ -1,0 +1,37 @@
+(def seven
+  (rust "7" (where (a) (fn (a) int))))
+
+(def later
+  (rust "{1}"
+    (where (a) (fn (a int) int))))
+
+(def doubled
+  (rust "{0} + {0}"
+    (where (a) (fn (int a) int))))
+
+(def largest
+  (rust "std::cmp::max({0}, {1})"
+    (where ((a ord) b) (fn (a a b) a))
+    (i64 "std::cmp::max({1}, {0})")))
+
+(defn main ()
+  (let (year 2019
+        month 3
+        flag (> year 2000))
+    (println ((if flag
+                (fn () (+ (seven year) year))
+                (fn () 6))))
+    (println ((match month
+                (3 (fn () (later year month)))
+                (_ (fn () (seven year))))))
+    (println ((if flag
+                (fn ()
+                  (+ ((rust "5" (fn (int) int)) year)
+                     month))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (largest (+ 1 2) 4 year))
+                (fn () month))))
+    (println ((if flag
+                (fn () (doubled (+ 1 2) year))
+                (fn () month))))))

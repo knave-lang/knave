@@ -2,8 +2,10 @@ use super::arm_conflict::ArmConflict;
 use super::arm_shapes::ArmShapes;
 use super::called_shapes::CalledShapes;
 use super::closure_identity::ClosureIdentity;
+use super::closure_literal::ClosureLiteral;
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
+use super::emitted_captures::EmittedCaptures;
 use super::holder_shapes::HolderShapes;
 use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
@@ -22,6 +24,7 @@ pub struct ShapeWalk<'p, 'd> {
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
     locals: LocalShapes<'p>,
+    captures: EmittedCaptures<'p>,
     entered: Vec<&'p [TypedBinder]>,
     lambda_results: LambdaResults<'p>,
     conflicts: Vec<ArmConflict<'p>>,
@@ -39,6 +42,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             called,
             holders: HolderShapes::new(program),
             locals: LocalShapes::default(),
+            captures: EmittedCaptures::new(program),
             entered: Vec::new(),
             lambda_results: LambdaResults::default(),
             conflicts: Vec::new(),
@@ -175,7 +179,8 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         }
         let result = self.enter(lambda);
         self.lambda_results.record(lambda, result);
-        ClosureShape::Function(ClosureIdentity::Literal(expr))
+        let literal = ClosureLiteral::new(expr, self.captures.of(expr));
+        ClosureShape::Function(ClosureIdentity::Literal(literal))
     }
 
     fn call(
@@ -197,7 +202,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         }
         match called {
             ClosureShape::Function(ClosureIdentity::Literal(literal)) => {
-                self.lambda_results.of(literal)
+                self.lambda_results.of(literal.closure())
             }
             called => self.called.result_of(callee, &called, &passed),
         }

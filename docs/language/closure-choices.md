@@ -18,6 +18,8 @@ A closure that captures a value has a type of its own, even beside a closure wit
 
 A named function, or a closure that captures nothing, can become a `fn` pointer with the parameter types and the result type of its emitted Rust.
 
+A closure captures no value for an argument that a `rust` template leaves out of the emitted Rust, so with `(def seven (rust "7" (where (a) (fn (a) int))))`, the closure `(fn () (seven year))` captures nothing.
+
 A function-typed parameter of a named function has a type of its own, unless the body stores it in a field or a payload whose type holds a function type, which makes it a `fn` pointer.
 
 A function-typed parameter of a closure is a borrowed trait object where [closure parameters](closure-parameters.md) says so, and a `fn` pointer elsewhere.
@@ -155,6 +157,7 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - a call of a function inside its own body that is not the last thing that the body does, when the compiler emits a parameter of the function as a reference, as in `(defn acc (n x) (let (r (if (= n 0) (fn () n) (acc (- n 1) x))) (println (len x)) r))`, which is `E0792`
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`
+- a closure whose only outer value goes to an argument that a `rust` template leaves out while it writes another argument twice or out of order, as in `(if flag (fn () (doubled (+ 1 2) year)) (fn () 6))` with `(def doubled (rust "{0} + {0}" (where (a) (fn (int a) int))))`
 - two iterators whose closures differ
 - a function that comes out of a `vec`, or out of a call of an inline `rust` template, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and in `(if flag (first ((rust "({0}, 1)" (where (a) (fn (a) (pair a int)))) f)) g)` with `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value

@@ -23,7 +23,7 @@ impl<'p> ArmConflict<'p> {
 
     pub fn is_reported_in(&self, reported: &LabeledSpans) -> bool {
         (self.functions.iter()).any(|function| match function.identity {
-            ClosureIdentity::Literal(literal) => reported.labels(literal.span),
+            ClosureIdentity::Literal(literal) => reported.labels(literal.span()),
             _ => false,
         })
     }
@@ -37,7 +37,9 @@ pub struct ArmFunction<'p> {
 impl<'p> ArmFunction<'p> {
     pub fn new(arm: &TypedExpr, identity: ClosureIdentity<'p>) -> Self {
         let span = match identity {
-            ClosureIdentity::Literal(literal) if arm.span.contains(literal.span) => literal.span,
+            ClosureIdentity::Literal(literal) if arm.span.contains(literal.span()) => {
+                literal.span()
+            }
             _ => Self::only_result(arm).span,
         };
         Self { span, identity }

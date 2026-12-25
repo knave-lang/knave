@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defn drop-it (c) 1)
 
 (trait keeper

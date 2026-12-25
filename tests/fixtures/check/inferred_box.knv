@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (defenum (tree a)
   (node (tree a) a (tree a))
   leaf)

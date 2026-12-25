@@ -1,0 +1,106 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_lends_to_a_closure_it_cannot_trace.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `other`
+ --> check/closure_lends_to_a_closure_it_cannot_trace.knv:9:41
+  |
+6 |   (local own (str "own"))
+  |          --- this local is dropped when the function returns
+7 |   (local same (fn ((s (ref str))) s))
+8 |   (local other (fn ((s (ref str))) s))
+  |                     ------------- `other` ties this parameter to its result, so it needs a borrow that outlives the function
+9 |   (println (same (first (both-of (other (as-str own)) "b")))))
+  |                                         ^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: define `other` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `another`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:16:43
+   |
+12 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+...
+15 |   (local another (fn ((s (ref str))) s))
+   |                       ------------- `another` ties this parameter to its result, so it needs a borrow that outlives the function
+16 |   (println (same (first (both-of (another (other (as-str own)))
+   |                                           ^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `another` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `other`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:16:50
+   |
+12 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+13 |   (local same (fn ((s (ref str))) s))
+14 |   (local other (fn ((s (ref str))) s))
+   |                     ------------- `other` ties this parameter to its result, so it needs a borrow that outlives the function
+15 |   (local another (fn ((s (ref str))) s))
+16 |   (println (same (first (both-of (another (other (as-str own)))
+   |                                                  ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `other` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `other`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:25:27
+   |
+20 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+21 |   (local same (fn ((s (ref str))) s))
+22 |   (local other (fn ((s (ref str))) s))
+   |                     ------------- `other` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+25 |       (recur (pair (other (as-str own))
+   |                           ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `other` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `either`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:36:20
+   |
+30 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+...
+33 |     (fn ((s (ref str)))
+   |          ------------- `either` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+36 |   (println (either (other (as-str own)))))
+   |                    ^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `either` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `other`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:36:27
+   |
+30 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+...
+35 |   (local other (fn ((s (ref str))) s))
+   |                     ------------- `other` ties this parameter to its result, so it needs a borrow that outlives the function
+36 |   (println (either (other (as-str own)))))
+   |                           ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `other` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `other`
+  --> check/closure_lends_to_a_closure_it_cannot_trace.knv:44:41
+   |
+39 |   (local own (str "own"))
+   |          --- this local is dropped when the function returns
+40 |   (local same (fn ((s (ref str))) s))
+41 |   (local other (fn ((s (ref str))) s))
+   |                     ------------- `other` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+44 |   (println (same (first (both-of (other (as-str own)) "b")))))
+   |                                         ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `other` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

@@ -18,21 +18,20 @@ use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
 use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
-use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
-use super::mutable_locals::MutableLocals;
 use super::outer_references::OuterReferences;
+use super::parameter_lifetimes::ParameterLifetimes;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
-use super::reused_locals::ReusedLocals;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
+use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
@@ -534,7 +533,8 @@ impl<'a> ItemEmitter<'a> {
                 let types = RustTypes::new(self.program, self.plan, self.types, module);
                 let scope = LifetimeScope::default().with_elided(lifetime.clone());
                 let type_name = types.show_in(&implementor, TypePosition::Signature, &scope);
-                let declared = types.generics(&params, &implementor, &FxHashSet::default());
+                let declared = WrittenGenerics::new(self.program, self.types, &types)
+                    .of_implementor(&params, &implementor);
                 let lifetimes: Vec<String> = lifetime.iter().cloned().collect();
                 (type_name, Self::with_lifetimes(&lifetimes, declared))
             };
@@ -890,6 +890,11 @@ impl<'a> ItemEmitter<'a> {
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
+        let parameter_lifetimes = ParameterLifetimes::new(
+            result_capture.as_ref(),
+            &sharing,
+            regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
+        );
         let params: Vec<String> = lambda
             .params
             .iter()
@@ -909,13 +914,7 @@ impl<'a> ItemEmitter<'a> {
                     &higher_ranked,
                     &param.binding,
                 );
-                let lender_lifetime = (result_capture.as_ref())
-                    .filter(|_| !sharing.contains(&param.binding))
-                    .and_then(|capture| capture.lender_lifetime(param.binding, &lender_lifetimes));
-                let scope = match lender_lifetime {
-                    Some(lifetime) => scope.with_elided(Some(lifetime)),
-                    None => scope,
-                };
+                let scope = parameter_lifetimes.naming(param.binding, scope, &lender_lifetimes);
                 emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
             })
             .collect();
@@ -928,17 +927,14 @@ impl<'a> ItemEmitter<'a> {
             _ => String::new(),
         };
         let literal_generics = LiteralGenerics::of(&definition.value);
+        let declarations = WrittenGenerics::new(self.program, self.types, &types);
         let mut lifetimes = self.declared_lifetimes(inferred.as_deref(), &written);
         lifetimes.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(
             &lifetimes,
-            types.generics(
-                &definition.scheme.params,
-                &definition.scheme.body,
-                &literal_generics,
-            ),
+            declarations.of_scheme(&definition.scheme, &literal_generics),
         );
-        let where_clause = types.where_clause(&definition.scheme.params);
+        let where_clause = declarations.where_clause(&definition.scheme.params);
         let capture = (result_capture.as_ref())
             .map_or(Ok(String::new()), |capture| {
                 capture.clause(&lifetimes, &definition.scheme.params)
@@ -1364,19 +1360,9 @@ impl<'a> ItemEmitter<'a> {
             .iter()
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
-        let mut mutable = MutableLocals::of(value);
-        let mutable_functions = &self.program.ownership.mutable_function_bindings;
-        mutable.extend(mutable_functions.iter().copied());
-        let local_closures = LocalClosures::of(self.program, self.plan, value);
-        mutable.extend(local_closures.mutably_borrowed_arguments());
-        let reused_locals = ReusedLocals::of(self.program, value);
-        let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));
-        mutable.extend(changed);
-        let locals = LocalNames::new(reserved.collect::<Vec<String>>());
+        let locals = LocalNames::new(reserved);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
-            .with_mutable_locals(mutable.into_set())
-            .with_local_closures(local_closures)
-            .with_reused_locals(reused_locals)
+            .within(value)
             .with_expected_types(ExpectedTypes::of(
                 self.program,
                 &self.generic_callees,

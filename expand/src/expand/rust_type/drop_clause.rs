@@ -63,30 +63,30 @@ mod tests {
 
     struct DropClauseFixture {
         module: &'static str,
-        source: &'static str,
+        source: String,
     }
 
     impl DropClauseFixture {
         const PRELUDE_MODULE: &str = "prelude/fixture";
         const PROGRAM_MODULE: &str = "fixture";
 
-        fn in_the_prelude(source: &'static str) -> Self {
+        fn in_the_prelude(source: &str) -> Self {
             Self {
                 module: Self::PRELUDE_MODULE,
-                source,
+                source: source.to_string(),
             }
         }
 
-        fn in_a_program(source: &'static str) -> Self {
+        fn in_a_program(kernel_form: &str, source: &str) -> Self {
             Self {
                 module: Self::PROGRAM_MODULE,
-                source,
+                source: format!("(use kernel {kernel_form})\n{source}"),
             }
         }
 
         fn printed(&self) -> Result<String, Vec<DiagnosticCode>> {
             let mut sources = SourceMap::default();
-            let entry = sources.add(self.module, self.source);
+            let entry = sources.add(self.module, self.source.as_str());
             let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
             let program = Expander::new(&mut sources, module_sources)
                 .expand(ModulePath::new(self.module), entry)
@@ -119,8 +119,10 @@ mod tests {
 
     #[test]
     fn a_program_cannot_state_a_drop() {
-        let fixture =
-            DropClauseFixture::in_a_program("(rust-type file \"std::fs::File\" (drop none))");
+        let fixture = DropClauseFixture::in_a_program(
+            "rust-type",
+            "(rust-type file \"std::fs::File\" (drop none))",
+        );
         assert_eq!(
             fixture.printed(),
             Err(vec![DiagnosticCode::DROP_CLAUSE_OUTSIDE_PRELUDE])
@@ -130,14 +132,14 @@ mod tests {
     #[test]
     fn a_program_enum_without_the_clause_prints_none() {
         let source = "(enum shape (rust \"Shape\") round)";
-        let fixture = DropClauseFixture::in_a_program(source);
+        let fixture = DropClauseFixture::in_a_program("enum", source);
         assert_eq!(fixture.printed(), Ok(format!("{source}\n")));
     }
 
     #[test]
     fn a_type_head_that_reads_like_the_clause_stays_the_head() {
         let source = "(rust-type (drop none) \"Vec<{0}>\")";
-        let fixture = DropClauseFixture::in_a_program(source);
+        let fixture = DropClauseFixture::in_a_program("rust-type", source);
         assert_eq!(fixture.printed(), Ok(format!("{source}\n")));
     }
 }

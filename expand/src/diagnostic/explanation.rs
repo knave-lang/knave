@@ -294,6 +294,7 @@ written_explanations! {
     "L0735",
     "L0736",
     "L0737",
+    "L0738",
     "L0803",
     "L0804",
     "L0805",
@@ -345,8 +346,7 @@ impl Explanation {
     pub fn text(&self) -> Option<&'static str> {
         Self::WRITTEN
             .iter()
-            .find(|(code, _)| *code == self.code.as_str())
-            .map(|(_, text)| *text)
+            .find_map(|(code, text)| (*code == self.code.as_str()).then_some(*text))
     }
 }
 

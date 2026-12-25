@@ -1,3 +1,5 @@
+mod compared_names;
+
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -12,12 +14,11 @@ use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
     NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
 };
-use crate::modules::{
-    ModuleOrigin, ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths,
-};
+use crate::modules::{ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths};
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::scope::{LargestCandidates, Phase, Resolution, ScopeSet, VisibleNames};
-use crate::source::Span;
+use crate::scope::{Phase, Resolution, ScopeSet};
+use crate::source::{SourceKind, Span};
+use compared_names::ComparedNames;
 
 impl Host for Expander<'_> {
     fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
@@ -84,10 +85,7 @@ impl ModuleQueries for Expander<'_> {
     fn project_modules(&self) -> Vec<Symbol> {
         self.modules
             .records()
-            .filter(|record| {
-                let library = self.text_modules.owner_of(record.path());
-                ModuleOrigin::new(record.path(), library.as_deref()).is_project()
-            })
+            .filter(|record| self.text_modules.is_of_the_project(record.path()))
             .map(ModuleRecord::symbol)
             .collect()
     }
@@ -252,11 +250,15 @@ impl SourceQueries for Expander<'_> {
     fn form_location(&self, form: &Form) -> String {
         let span = form.span();
         let file = self.sources.file(span.source());
-        let position = self.sources.start_position(span);
+        let position = self.sources.locations().start_of(span);
         format!(
             "{}:{position}",
             self.module_sources.relative_name(file.name())
         )
+    }
+
+    fn is_folder(&self, form: &Form) -> bool {
+        self.sources.file(form.span().source()).kind() == SourceKind::Folder
     }
 
     fn project_folders(&self, form: &Form) -> Vec<ProjectFolder> {
@@ -350,37 +352,6 @@ impl Expander<'_> {
     }
 }
 
-struct ComparedNames<'t> {
-    lookups: [[LargestCandidates<'t>; 2]; 2],
-}
-
-impl<'t> ComparedNames<'t> {
-    fn of(names: VisibleNames<'t>, left: &Symbol, right: &Symbol) -> Self {
-        let lookups = [Namespace::Value, Namespace::Type].map(|namespace| {
-            [left, right].map(|symbol| names.largest_candidates(symbol, namespace, Phase::Runtime))
-        });
-        Self { lookups }
-    }
-
-    fn mark_pair_bound_together(&self) -> bool {
-        let Some(pair) = self.lookups.iter().find(|[left, right]| {
-            let left_binding = left.bound();
-            left_binding.is_some() && left_binding == right.bound()
-        }) else {
-            return false;
-        };
-        pair.iter().for_each(LargestCandidates::mark_bound_winner);
-        true
-    }
-
-    fn mark_bound_sides_of_equal_names(&self) -> bool {
-        let sides = self.lookups.iter().flatten();
-        let unbound_everywhere = sides.clone().all(LargestCandidates::is_unbound);
-        sides.for_each(LargestCandidates::mark_bound_winner);
-        unbound_everywhere
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -458,6 +429,7 @@ mod tests {
                 defined: call_site,
                 call_site,
                 through_prelude: false,
+                only_through_prelude: false,
                 in_project: true,
             };
             expander
@@ -495,6 +467,18 @@ mod tests {
         let call_site = fixture.span();
         let written = Span::new(call_site.source(), 1..4);
         assert_eq!(fixture.introducing_macro_at(call_site, written), None);
+    }
+
+    #[test]
+    fn only_a_form_of_a_folder_source_is_in_a_folder() {
+        let mut fixture = HostFixture::new();
+        let folder = fixture.sources.add_folder("src/");
+        let in_folder = fixture.hidden(Span::new(folder, 0..0));
+        let written = fixture.span();
+        let in_file = fixture.hidden(written);
+        let expander = fixture.expander();
+        assert!(expander.is_folder(&in_folder));
+        assert!(!expander.is_folder(&in_file));
     }
 
     #[test]

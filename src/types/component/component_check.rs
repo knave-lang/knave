@@ -285,7 +285,7 @@ mod tests {
     };
     use crate::types::checker::TypeChecker;
     use crate::types::graph::Definition;
-    use crate::types::macro_call_sites::MacroCallSites;
+    use crate::types::macros::MacroCallSites;
     use crate::types::ty::Type;
     use crate::types::{DroppedInlineSchemes, TypedDefinition};
 

@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct snippet (text (ref str)))
 
 (struct (label 'a) (text (ref 'a str)))

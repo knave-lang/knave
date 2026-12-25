@@ -14,7 +14,10 @@ fn make_car(make: &str, year: i64) -> Car<'_> {
 }
 
 fn pick<'a>(a: &'a str, b: &'a str) -> Car<'a> {
-    let first = |s: &'a str| s;
+    fn first_signature<F: for<'a> Fn(&'a str) -> &'a str>(closure: F) -> F {
+        closure
+    }
+    let first = first_signature(|s| s);
     make_car(
         if crate::rt::length(a.len()) > crate::rt::length(b.len()) {
             first(a)
@@ -206,4 +209,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_borrowed_parameter_shared_lifetime.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.1#&,''#.2#%&'##48#&&'##(:#$$'$%$%#$$'&#AB#)G$'##4B#)3'$#(0#*&'$#AB#*9'##/I$#*4'##^$_$#*A'##L$F%#*<###/F%#*1'$#05#*F$'##67#*L$'##08#*E$'%#01#*O$'$',-#*-'%$,(#+-'#*()#*&'$-$%#($'(#7;#.7'##<D$#.<'##F$L$#.E$'##7M$#.6###7R$#./'##(S$#.&'$'$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_borrowed_parameter_shared_lifetime.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#.1#&,''#.2#%&'##48#&&'##(:#$$'$%$%#$$')#H$I$#)G$'##D$I$#)3'$#(0#*&'$#AB#*9'##/I$#*4'##^$_$#*A'##L$F%#*<###/F%#*1'$#05#*F$'##67#*L$'##08#*E$'%#01#*O$'$',-#*-'%$,(#+-'#*()#*&'$0$%#($'(#7;#.7'##<D$#.<'##F$L$#.E$'##7M$#.6###7R$#./'##(S$#.&'$'$%#-$"; }

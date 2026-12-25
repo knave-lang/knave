@@ -1,67 +1,67 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/compile_time_errors.knv
 ---
 error[L0303]: `first` expects a list as argument 1, found an integer
-  --> expand/compile_time_errors.knv:4:17
+  --> expand/compile_time_errors.knv:5:17
    |
- 4 |   (macro (form) (first 1)))
+ 5 |   (macro (form) (first 1)))
    |                 ^^^^^^^^^ an integer given here
 ...
-21 | (first-of-number)
+22 | (first-of-number)
    | ----------------- in this macro call
    |
    = note: run `knave doc L0303` for an explanation
 
 error[L0314]: `nth` was given an index outside the list
-  --> expand/compile_time_errors.knv:7:17
+  --> expand/compile_time_errors.knv:8:17
    |
- 7 |   (macro (form) (nth form 5)))
+ 8 |   (macro (form) (nth form 5)))
    |                 ^^^^^^^^^^^^ index out of range
 ...
-23 | (past-the-end)
+24 | (past-the-end)
    | -------------- in this macro call
    |
    = note: run `knave doc L0314` for an explanation
 
 error[L0313]: the test of `if` must be a boolean, found an integer
-  --> expand/compile_time_errors.knv:10:21
+  --> expand/compile_time_errors.knv:11:21
    |
-10 |   (macro (form) (if 1 form form)))
+11 |   (macro (form) (if 1 form form)))
    |                     ^ this test
 ...
-25 | (number-test)
+26 | (number-test)
    | ------------- in this macro call
    |
    = note: run `knave doc L0313` for an explanation
 
 error[L0312]: a string cannot be called
-  --> expand/compile_time_errors.knv:13:17
+  --> expand/compile_time_errors.knv:14:17
    |
-13 |   (macro (form) ("text" form)))
+14 |   (macro (form) ("text" form)))
    |                 ^^^^^^^^^^^^^ called here
 ...
-27 | (call-a-string)
+28 | (call-a-string)
    | --------------- in this macro call
    |
    = note: run `knave doc L0312` for an explanation
 
 error[L0316]: structs only exist at runtime
-  --> expand/compile_time_errors.knv:16:17
+  --> expand/compile_time_errors.knv:17:17
    |
-16 |   (macro (form) (field form name)))
+17 |   (macro (form) (field form name)))
    |                 ^^^^^^^^^^^^^^^^^ used at compile time here
    |
    = note: run `knave doc L0316` for an explanation
 
 error[L0311]: `first` takes 1 argument but 2 were given
-  --> expand/compile_time_errors.knv:19:17
+  --> expand/compile_time_errors.knv:20:17
    |
-19 |   (macro (form) (first form form)))
+20 |   (macro (form) (first form form)))
    |                 ^^^^^^^^^^^^^^^^^ 2 arguments given
 ...
-31 | (too-many-arguments)
+32 | (too-many-arguments)
    | -------------------- in this macro call
    |
    = note: run `knave doc L0311` for an explanation

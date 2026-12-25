@@ -1,2 +1,4 @@
+(use kernel struct)
+
 (struct pair
         (where (a b) (first a) (second b)))

@@ -12,6 +12,8 @@ Each exported name that the module defines gets a section: an anchor `<a id="nam
 
 A name the module only re-exports, from a module in either list, goes to a closing `## Re-exported names` list that links each name to its home page instead.
 
+A kernel form that the prelude does not re-export, such as `struct`, has no section on the page of `prelude`. `knave doc <name>` prints its page (see [Docstrings](docstrings.md)).
+
 The header block and a paragraph of docstring examples get a `knave` fence.
 
 A fenced block that the docstring writes stays as written, except that an opening fence with no language gets `knave`.

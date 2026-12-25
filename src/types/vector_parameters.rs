@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn an_unwritten_parameter_of_another_named_type_has_no_vector_mode() {
         let fixture = ParametersFixture::new(
-            "(defstruct log :size int)\n(defn probe (log) (= (the (ref log) log) (new log (:size 1))))",
+            "(use kernel new)\n(defstruct log :size int)\n(defn probe (log) (= (the (ref log) log) (new log (:size 1))))",
         );
         assert!(!fixture.infers_a_mode("probe"));
     }

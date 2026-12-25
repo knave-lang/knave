@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn bump! (count)
   (set-at! count (+ count 1)))
 

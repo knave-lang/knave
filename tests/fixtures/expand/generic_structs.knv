@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (struct (pair a b) (first a) (second b))
 
 (defstruct (crate item)

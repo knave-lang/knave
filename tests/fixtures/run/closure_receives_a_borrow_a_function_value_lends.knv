@@ -1,0 +1,84 @@
+(type choose
+  (fn ((ref str) (ref str)) (ref str)))
+
+(defn choose (a b) (if (= a "q") a b))
+
+(type chosen
+  (fn ((ref str) (ref str)) (ref str)))
+
+(def chosen choose)
+
+(type chooser
+  (fn ()
+    (fn ((ref str) (ref str)) (ref str))))
+
+(defn chooser ()
+  (fn (a b) (if (= a "q") a b)))
+
+(type caller
+  (fn ()
+    (fn ((fn ((ref str)) (ref str))
+         (ref str)
+         (ref str))
+      (ref str))))
+
+(defn caller () (fn (f a b) (f b)))
+
+(defstruct snippet
+  :text (ref str))
+
+(defstruct tools
+  :pick (fn ((ref str) (ref str)) (ref str))
+  :read (fn (snippet (ref str)) (ref str)))
+
+(defn receives-from-a-global ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (chosen "ada" (as-str own)))))
+
+(defn receives-from-a-made-function ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((chooser) "ada" (as-str own)))))
+
+(defn receives-from-a-function-that-calls ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((caller) (fn (z) z) "ada" (as-str own)))))
+
+(defn receives-from-a-field ()
+  (local own (str "own"))
+  (local tools
+    (->tools choose
+      (fn (s other)
+        (if (= other "q") other (:text s)))))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((:pick tools) "ada" (as-str own)))))
+
+(defn receives-from-a-struct ()
+  (local own (str "own"))
+  (local tools
+    (->tools choose
+      (fn (s other)
+        (if (= other "q") other (:text s)))))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((:read tools)
+                  (->snippet (as-str own))
+                  "ada"))))
+
+(defn last-one ()
+  (fn ((_dropped (ref str)) (kept (ref str)))
+    kept))
+
+(defn receives-the-other-argument-of-a-returned-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((last-one) (as-str own) "b"))))
+
+(defn main ()
+  (receives-from-a-global)
+  (receives-from-a-made-function)
+  (receives-from-a-function-that-calls)
+  (receives-from-a-field)
+  (receives-from-a-struct)
+  (receives-the-other-argument-of-a-returned-function))

@@ -356,6 +356,7 @@ mod tests {
 
     impl BuiltModule {
         const TRAIT_AND_IMPL: &str = "
+            (use kernel trait)
             (trait named
               (name (fn ((ref self)) i64) (self) 1)
               (rank (fn ((ref self)) i64)))

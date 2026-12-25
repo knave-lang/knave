@@ -49,6 +49,7 @@ mod passing_relaxation;
 mod path_part;
 mod piece;
 mod piece_literals;
+mod placeholder_order;
 mod primitive;
 mod primitive_names;
 mod print_format;
@@ -56,7 +57,9 @@ mod printer;
 mod promoted_calls;
 mod qualified_name;
 mod references;
+mod rust_clause;
 mod rust_drop;
+mod rust_template;
 mod saved_bindings;
 mod saved_value;
 mod structural;
@@ -68,6 +71,7 @@ mod template_lexer;
 mod template_operation;
 mod template_parser;
 mod template_paths;
+mod template_temporaries;
 mod template_tokens;
 mod text_origin;
 mod text_view;
@@ -100,8 +104,7 @@ pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,
-    StructExpr,
+    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -140,6 +143,7 @@ pub use passing_allowance::PassingAllowance;
 pub use passing_difference::{PassingAspect, PassingDifference};
 pub use piece::Piece;
 pub use piece_literals::PieceLiterals;
+pub use placeholder_order::PlaceholderOrder;
 pub use primitive::PrimitiveType;
 pub use primitive_names::PrimitiveNames;
 pub use print_format::PrintFormat;
@@ -147,7 +151,9 @@ pub use printer::CorePrinter;
 pub use promoted_calls::{PromotedCalls, PromotedValue};
 pub use qualified_name::QualifiedName;
 pub use references::References;
+pub use rust_clause::RustClause;
 pub use rust_drop::RustDrop;
+pub use rust_template::RustTemplate;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
 pub use structural::{

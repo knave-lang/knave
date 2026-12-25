@@ -79,7 +79,8 @@ mod tests {
 
         fn reports_a_tag_of(value: &str) -> bool {
             Self::reports(&format!(
-                "(trait growing (depth (fn ((ref self)) int)))
+                "(use kernel trait)
+                 (trait growing (depth (fn ((ref self)) int)))
                  (defstruct (tag a) :value a)
                  (defn copy-of (value) (clone value))
                  (impl growing (tag a) (depth (t) (depth (->tag {value}))))
@@ -89,7 +90,8 @@ mod tests {
 
         fn reports_a_depth_of(depth: &str) -> bool {
             Self::reports(&format!(
-                "(trait growing (depth (fn ((ref self)) int)))
+                "(use kernel trait)
+                 (trait growing (depth (fn ((ref self)) int)))
                  (defstruct (tag a) :value a)
                  (defn depth-boxed ((item (box growing))) (depth item))
                  (defn depth-of (item) (depth item))
@@ -108,7 +110,8 @@ mod tests {
             let nested =
                 (0..Self::NESTED_WRAPS).fold("1".to_string(), |held, _| format!("(->wrap {held})"));
             format!(
-                "(trait growing (depth (fn ((ref self)) int)))
+                "(use kernel trait)
+                 (trait growing (depth (fn ((ref self)) int)))
                  (defstruct start :size int)
                  (defstruct (wrap a) :inner a)
                  (defstruct (tag a) :value a)
@@ -162,7 +165,8 @@ mod tests {
     #[test]
     fn growth_in_a_constant_that_main_reads_is_reported() {
         assert!(CheckFixture::reports(
-            "(trait growing (depth (fn ((ref self)) int)))
+            "(use kernel trait)
+             (trait growing (depth (fn ((ref self)) int)))
              (defstruct (tag a) :value a)
              (impl growing (tag a) (depth (t) (depth (->tag (vec (clone (:value t)))))))
              (def start (depth (->tag 1)))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_changes_a_parameter_beside_its_result.knv
+---
+20192

@@ -86,7 +86,7 @@ Rust limits where a destructor may stand and what may leave a value that has one
 
 (impl shape circle
   (area (c)
-    (* 3.0 (field c radius) (field c radius)))
+    (* 3.0 (:radius c) (:radius c)))
 
   (scale! (c factor) (do)))
 ```
@@ -113,7 +113,7 @@ A method with a body after its type has a default.
 
 An impl may leave that method out, and the body emits inside the Rust trait item; an impl that writes the method overrides the default.
 
-A trait head that is a list holds the trait's name and then its supertraits: `(trait (shape (display) (clone)) ...)` emits `trait Shape: std::fmt::Display + Clone`.
+A trait head that is a list holds the trait's name and then its supertraits: `(deftrait (shape (display) (clone)) ...)` emits `trait Shape: std::fmt::Display + Clone`.
 
 Every implementor must implement each supertrait, and the compiler reports a missing one at the impl.
 

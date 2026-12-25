@@ -30,6 +30,12 @@ impl<'l> Lender<'l> {
         Holdings::from(loan)
     }
 
+    pub fn capture(&mut self, lending: Lending) -> Holdings {
+        let captured = lending.lent();
+        (self.graph).using(self.point, captured.root(), captured.span());
+        self.lend(lending)
+    }
+
     pub fn read(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Borrowing, span));
     }

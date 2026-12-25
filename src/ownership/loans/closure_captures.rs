@@ -32,7 +32,7 @@ impl<'w> ClosureCaptures<'w> {
     fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {
         lendings
             .into_iter()
-            .map(|lending| builder.lender(point).lend(lending))
+            .map(|lending| builder.lender(point).capture(lending))
             .fold(Holdings::default(), Holdings::merged)
     }
 

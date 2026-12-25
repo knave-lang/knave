@@ -24,6 +24,7 @@
   - A `set!` or a `push!` settles its place after Rust types the stored value, so `(set! n (same (- n) 2.5))` writes the type argument of `n`.
 
 - A read marks only the calls whose type the read value takes. A call in an argument of a function whose declared result fixes the type is not marked, so `(let (n (port)) (println (- (take n))))` emits `let n = port();`.
+- A value that becomes a trait object neither reads nor settles a call, because Rust defers the check of the trait. With `(type weigh (fn ((box shape)) int))`, a call stored in `n` writes no type argument for `(weigh (box n))` if a later use settles `n`.
 - If a `let` holds a value of an open type, such as `(vec)`, `none` or `2.5`, a call stored in the local shares the local's type. A read of the local then reads the call. `(let (n (port) xs (vec)) (push! xs n) (println (- (at xs 0))) (take n))` emits `let n = port::<f64>();`.
 - A number literal whose text shows no type, such as `2.5` for a `float`, does not settle a call. The same holds for a local, a field or another value that holds only such literals, because Rust gives such a literal an open type.
 

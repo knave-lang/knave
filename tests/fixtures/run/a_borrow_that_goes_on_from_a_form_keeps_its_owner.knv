@@ -379,6 +379,31 @@
                          (peek (lock-it c))))))
   (println (free? c)))
 
+(defn goes-on-from-a-map-update (c d yes)
+  (let (x (unwrap (get (update (hash-map "k" (peek (lock-it d)))
+                               "z"
+                               (fn (g) g)
+                               (peek (lock-it c)))
+                       "z")))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (unwrap (get (update
+                                              (hash-map "k" (peek (lock-it d)))
+                                              "z"
+                                              (fn (g) g)
+                                              (peek (lock-it c)))
+                                            "z"))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (unwrap (get (update (hash-map "k" (peek (lock-it d)))
+                        "z"
+                        (fn (g) g)
+                        (peek (lock-it c)))
+                "z")))
+  (println (free? c)))
+
 (defn goes-on-from-an-updated-field (c d yes)
   (let (x (:lock (assoc (->view :lock (peek (lock-it d)) :text "a")
                         :lock (peek (lock-it c)))))
@@ -412,4 +437,5 @@
     (goes-on-from-a-called-closure (ref c) (ref d) yes)
     (goes-on-from-an-update (ref c) (ref d) yes)
     (goes-on-from-a-vector-update (ref c) (ref d) yes)
+    (goes-on-from-a-map-update (ref c) (ref d) yes)
     (goes-on-from-an-updated-field (ref c) (ref d) yes)))

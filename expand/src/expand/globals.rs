@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use super::Expander;
 use super::budget_arena::BudgetId;
@@ -70,11 +70,14 @@ impl GlobalTable {
     }
 
     pub fn macro_helpers(&self) -> FxHashSet<BindingId> {
-        self.compile_time_checks
+        let checks = &self.compile_time_checks;
+        let passed = checks
             .iter()
             .filter(|(_, check)| **check == CompileTimeCheck::Passed)
-            .map(|(binding, _)| *binding)
-            .collect()
+            .map(|(binding, _)| *binding);
+        let mut helpers = FxHashSet::with_capacity_and_hasher(checks.len(), FxBuildHasher);
+        helpers.extend(passed);
+        helpers
     }
 
     pub fn record_failed_definition(&mut self, binding: BindingId, declaration: Declaration) {

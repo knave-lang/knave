@@ -237,9 +237,7 @@ impl Program {
                 BindingKind::Global(module) if prelude.contains(&module))
         };
         self.compile_time_roots
-            .ran()
-            .filter(|binding| self.bindings.is_saved(*binding) || is_prelude_global(*binding))
-            .collect()
+            .ran_where(|binding| self.bindings.is_saved(binding) || is_prelude_global(binding))
     }
 
     pub fn check_also(&mut self, binding: BindingId) {

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_copy_held_by_a_match_binder.knv
+---
+29
+10
+20

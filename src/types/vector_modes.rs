@@ -240,6 +240,17 @@ mod tests {
     }
 
     #[test]
+    fn a_parameter_beside_a_changed_vector_is_borrowed_when_a_part_is_kept() {
+        let fixture = ModesFixture::record(
+            "(defstruct garage :cars (vec int))
+             (defn probe (years garage)
+               (push! years 1)
+               (let (kept (:cars garage)) (println (len kept))))",
+        );
+        assert_eq!(fixture.modes_of("probe"), [ParamMode::Mut, ParamMode::Ref]);
+    }
+
+    #[test]
     fn a_vector_passed_to_a_function_of_any_type_takes_its_mode() {
         let mode = ModesFixture::first_mode(
             "(defn show (years) (println (len years)))

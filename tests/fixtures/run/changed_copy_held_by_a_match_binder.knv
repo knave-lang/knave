@@ -1,0 +1,15 @@
+(defn reading-after! (count)
+  (set! count (+ count 1))
+  (match count (kept (fn () kept))))
+
+(defn swap-for! (count next)
+  (match (do (set! count (+ count 1)) count)
+    (kept (set! count next) (println kept))))
+
+(defn main ()
+  (local count 1)
+  (local reading (reading-after! count))
+  (set! count 9)
+  (println (reading) count)
+  (swap-for! count 20)
+  (println count))

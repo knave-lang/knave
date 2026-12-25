@@ -9,7 +9,7 @@ use super::short_borrow_search::ShortBorrowSearch;
 use super::tie_search::TieSearch;
 use crate::core::BindingId;
 use crate::ownership::regions::LendingClosures;
-use crate::types::{TypedExpr, TypedLambda, TypedProgram};
+use crate::types::{TypedDefinition, TypedLambda, TypedProgram};
 
 pub(super) struct BlockTemporaries<'s, 'e> {
     program: &'e TypedProgram,
@@ -32,10 +32,10 @@ impl<'s, 'e> BlockTemporaries<'s, 'e> {
 
     pub(super) fn parameters_of_their_closures(
         &self,
-        value: &'e TypedExpr,
+        definition: &'e TypedDefinition,
         uses: &[LendingClosureUse<'e>],
     ) -> FxHashSet<BindingId> {
-        let blocks = EndingBlocks::in_value(self.program, self.borrows.calls, value);
+        let blocks = EndingBlocks::in_definition(self.program, self.borrows.calls, definition);
         let lending_one_out = (self.borrows.aliases.closures())
             .map(|closure| closure.lambda)
             .filter(|closure| {

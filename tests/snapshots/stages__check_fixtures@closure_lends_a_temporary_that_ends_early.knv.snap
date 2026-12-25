@@ -1043,3 +1043,106 @@ error[L0512]: cannot pass a borrow of a temporary value to `same`
     |
     = help: define `same` with `defn`, where its result can borrow from its argument
     = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:508:40
+    |
+506 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+507 |   (if (> n 0)
+508 |     (given-to-the-next-self-call (same (as-str (str "tt")))
+    |                                        ^^^^^^^^----------^
+    |                                        |       |
+    |                                        |       this temporary value is dropped at the end of the statement
+    |                                        this borrows a temporary value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:515:46
+    |
+513 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+514 |   (if (> (len s) 2)
+515 |     (given-alone-to-the-next-self-call (same (as-str (str "tt"))))
+    |                                              ^^^^^^^^----------^
+    |                                              |       |
+    |                                              |       this temporary value is dropped at the end of the statement
+    |                                              this borrows a temporary value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:522:53
+    |
+519 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+522 |     (_ (given-to-the-next-self-call-by-an-arm (same (as-str (str "tt")))
+    |                                                     ^^^^^^^^----------^
+    |                                                     |       |
+    |                                                     |       this temporary value is dropped at the end of the statement
+    |                                                     this borrows a temporary value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:528:59
+    |
+526 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+527 |   (if (> n 0)
+528 |     (given-to-the-next-self-call-in-a-struct (->car (same (as-str (str "tt")))
+    |                                                           ^^^^^^^^----------^
+    |                                                           |       |
+    |                                                           |       this temporary value is dropped at the end of the statement
+    |                                                           this borrows a temporary value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:537:57
+    |
+534 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+535 |   (local own (str "tt"))
+    |          --- this local is dropped when the function returns
+536 |   (if (> n 0)
+537 |     (borrowed-from-a-local-for-the-next-self-call (same (as-str own))
+    |                                                         ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:547:61
+    |
+541 | (defn borrowed-from-a-parameter-for-the-next-self-call ((own (own str))
+    |                                                         --------------- this parameter owns its value, which is dropped when the function returns
+...
+544 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+547 |                                                       (same (as-str own))
+    |                                                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `same`
+   --> check/closure_lends_a_temporary_that_ends_early.knv:553:21
+    |
+552 |   (local same (fn ((s (ref str))) s))
+    |                    ------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+553 |   (local kept (same (as-str (str "tt"))))
+    |                     ^^^^^^^^----------^
+    |                     |       |
+    |                     |       this temporary value is dropped at the end of the statement
+    |                     this borrows a temporary value
+    |
+    = help: define `same` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation

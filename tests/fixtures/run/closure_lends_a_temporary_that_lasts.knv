@@ -212,6 +212,27 @@
   (local same (fn ((s (ref str))) s))
   (println (same (pass (same (as-str (str "tt"))) 1))))
 
+(defn called-outside-tail-position ((s (ref str)) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (+ 0
+       (called-outside-tail-position (same (as-str (str "tt")))
+                                     (- n 1)))
+    (len s)))
+
+(defn measured-for-the-next-self-call ((size int) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (measured-for-the-next-self-call (len (same (as-str (str "tt"))))
+                                     (- n 1))
+    size))
+
+(defn passed-on-to-the-next-self-call ((s (ref str)) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (passed-on-to-the-next-self-call (same s) (- n 1))
+    (len (same (as-str (str s "tt"))))))
+
 (defn main ()
   (called-once)
   (called-again-with-a-local)
@@ -238,4 +259,7 @@
   (kept-from-a-block-that-binds-a-borrow)
   (read-by-a-push)
   (pushed-from-a-local)
-  (passed-through-a-parameter (fn (s _) s)))
+  (passed-through-a-parameter (fn (s _) s))
+  (println (called-outside-tail-position "abc" 2))
+  (println (measured-for-the-next-self-call 1 2))
+  (println (passed-on-to-the-next-self-call "abc" 2)))

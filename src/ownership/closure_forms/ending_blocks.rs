@@ -3,9 +3,10 @@ use super::call_borrows::CallBorrows;
 use super::ending_block::EndingBlock;
 use super::lasting_places::LastingPlaces;
 use super::value_position::ValuePosition;
+use crate::core::BindingId;
 use crate::types::{
-    PassedCall, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedProgram,
+    PassedCall, TailCalls, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLambda, TypedProgram,
 };
 
 pub(super) struct EndingBlocks<'e> {
@@ -15,17 +16,20 @@ pub(super) struct EndingBlocks<'e> {
 }
 
 impl<'e> EndingBlocks<'e> {
-    pub(super) fn in_value(
+    pub(super) fn in_definition(
         program: &'e TypedProgram,
         calls: &'e CallBorrows<'e>,
-        value: &'e TypedExpr,
+        definition: &'e TypedDefinition,
     ) -> Vec<EndingBlock<'e>> {
         let mut blocks = Self {
             calls,
-            places: LastingPlaces::in_value(program, calls, value),
+            places: LastingPlaces::in_value(program, calls, &definition.value),
             found: Vec::new(),
         };
-        blocks.value(value, ValuePosition::Operand);
+        match &definition.value.kind {
+            TypedExprKind::Fn(function) => blocks.function(Some(definition.binding), function),
+            _ => blocks.value(&definition.value, ValuePosition::Operand),
+        }
         blocks.found
     }
 
@@ -40,7 +44,7 @@ impl<'e> EndingBlocks<'e> {
         self.found
             .extend(ending.into_iter().map(EndingBlock::Value));
         match &value.kind {
-            TypedExprKind::Fn(function) => self.function(function),
+            TypedExprKind::Fn(closure) => self.function(None, closure),
             TypedExprKind::Control(control) => self.control(control, position),
             _ => match PassedCall::of(value) {
                 Some(call) => self.call(call, position),
@@ -49,28 +53,29 @@ impl<'e> EndingBlocks<'e> {
         }
     }
 
-    fn function(&mut self, function: &'e TypedLambda) {
+    fn function(&mut self, name: Option<BindingId>, function: &'e TypedLambda) {
+        self.next_turns(name, function);
         self.found
             .extend(function.body.tail().map(EndingBlock::Value));
         self.block(&function.body, ValuePosition::Operand);
+    }
+
+    fn next_turns(&mut self, name: Option<BindingId>, function: &'e TypedLambda) {
+        let turns = TailCalls::of(name, function);
+        let next_values = turns.arguments().iter().copied().flatten();
+        self.found
+            .extend(next_values.map(|next| EndingBlock::Turn(function, &next.value)));
     }
 
     fn block(&mut self, block: &'e TypedBlock, position: ValuePosition) {
         let last = block.items.len().saturating_sub(1);
         for (index, item) in block.items.iter().enumerate() {
             match item {
-                TypedBodyItem::Let(_, value) => self.local(value),
+                TypedBodyItem::Let(_, value) => self.kept_value(value),
                 TypedBodyItem::Expr(value) if index == last => self.value(value, position),
                 TypedBodyItem::Expr(value) => self.value(value, ValuePosition::Operand),
             }
         }
-    }
-
-    fn local(&mut self, value: &'e TypedExpr) {
-        if self.places.end_before_the_next_statement(value) {
-            self.found.push(EndingBlock::Value(value));
-        }
-        self.kept_value(value);
     }
 
     fn control(&mut self, control: &'e TypedControl, position: ValuePosition) {
@@ -125,11 +130,11 @@ impl<'e> EndingBlocks<'e> {
     }
 
     fn kept_value(&mut self, value: &'e TypedExpr) {
-        let position = if self.places.end_before_the_next_statement(value) {
-            ValuePosition::Operand
+        if self.places.end_before_the_next_statement(value) {
+            self.found.push(EndingBlock::Value(value));
+            self.value(value, ValuePosition::Operand);
         } else {
-            ValuePosition::Kept
-        };
-        self.value(value, position);
+            self.value(value, ValuePosition::Kept);
+        }
     }
 }

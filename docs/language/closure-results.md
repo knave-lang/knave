@@ -131,7 +131,7 @@ A closure that takes a borrow of a temporary gets one of these forms only where 
 
 A temporary lives until the end of the Rust statement that builds it, or as long as the `local` that keeps a borrow of it. The result of the closure can pass through these places on its way to its last use there:
 
-- an argument of a function, a closure or a trait method, when the call needs no block of its own
+- an argument of a function, a closure or a trait method, when the call needs no block of its own and is no tail call of the function to itself
 - an argument of a template of one expression, as those of `len`, `println` and `vec` are
 - a field of a new struct, a payload of a variant, or a field that is read
 - the value that a `match` with a refutable pattern takes apart, so `(match (some (f (as-str (str "tt")))) ((some s) s) (none ""))` runs
@@ -142,6 +142,7 @@ At every other place the closure gets neither form, and the call gets `L0512`. T
 
 - the value of a `match` whose only arm always matches, because it emits a `let` whose temporaries end at its `;`, as in `(match (f (as-str (str "tt"))) (z (len z)))`
 - an argument or the result of a called closure literal, and a first value or a next value of a `loop`
+- an argument of a tail call of the function to itself, because it emits an assignment to the parameter in a Rust `loop`, as in `(go (f (as-str (str "tt"))) (- n 1))` at the end of `go`
 - an argument of a template that places it in a block or a closure, calls a macro other than the standard formatting macros and `vec!`, or writes its arguments twice or out of order, as `hash-map`, `sorted-map` and a template of the program can
 - a value that `assoc` or `set!` stores, and an argument of a call that changes a value that can hold a borrow, as `(push! names (f (as-str (str "tt"))))` does
 - the value of a `do`, a `let`, a branch or an arm that no `local` keeps, as in `(println (do (f (as-str (str "tt")))))`
@@ -157,6 +158,8 @@ A closure gets neither form too when its argument is a borrow that such a place 
 An owned value that a pattern binds ends with its arm, and a `local` of a block ends with the block, even when another `local` keeps the result. So `(local kept (match (some (str "tt")) ((some s) (f (as-str s))) (none "")))` gets `L0512`.
 
 A borrow of a `local` outside the block outlives it, so `(f (f (as-str own)))` runs.
+
+Each turn of a tail call ends every `local` and every owned parameter of the function, so `(go (f (as-str own)) (- n 1))` gets `L0512` too.
 
 ## The calls that `L0512` refuses
 

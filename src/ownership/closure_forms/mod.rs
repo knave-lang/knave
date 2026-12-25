@@ -113,7 +113,7 @@ impl ClosureFormChoice<'_> {
             ClosureUses::new(&aliases, &self.calls, &borrows.values).in_definition(definition);
         uses.extend(self.mixing_lifetimes(&aliases));
         let lending_out_temporaries = BlockTemporaries::new(self.program, &borrows, self.lending)
-            .parameters_of_their_closures(&definition.value, &uses);
+            .parameters_of_their_closures(definition, &uses);
         let (tied, refused) = ClosureNeeds::new(&borrows, self.lending, uses)
             .refusing(lending_out_temporaries)
             .settled();

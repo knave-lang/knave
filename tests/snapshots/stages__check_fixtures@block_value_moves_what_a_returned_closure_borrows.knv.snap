@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/block_value_moves_what_a_returned_closure_borrows.knv
+---
+error[L0519]: `name` moves while `size` still borrows it
+ --> check/block_value_moves_what_a_returned_closure_borrows.knv:6:3
+  |
+4 |   (local size (same (fn () (len name))))
+  |                                 ---- `size` borrows `name` here
+5 |   (println (size))
+6 |   name)
+  |   ^^^^ `name` moves here
+  |
+  = note: `size` holds a closure that a function returned, so it borrows `name` until its block ends
+  = help: bind `size` in a block that ends before moving `name`
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `name` moves while `size` still borrows it
+  --> check/block_value_moves_what_a_returned_closure_borrows.knv:11:23
+   |
+ 9 |   (local size (same (fn () (len name))))
+   |                                 ---- `size` borrows `name` here
+10 |   (println (size))
+11 |   (if short (str "b") name))
+   |                       ^^^^ `name` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `name` until its block ends
+   = help: bind `size` in a block that ends before moving `name`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `first-name` moves while `size` still borrows it
+  --> check/block_value_moves_what_a_returned_closure_borrows.knv:19:14
+   |
+17 |   (println (let (size (same (fn () (len first-name))))
+   |                                         ---------- `size` borrows `first-name` here
+18 |              (println (size))
+19 |              first-name))
+   |              ^^^^^^^^^^ `first-name` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `first-name` until its block ends
+   = help: bind `size` in a block that ends before moving `first-name`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `last-name` moves while `size` still borrows it
+  --> check/block_value_moves_what_a_returned_closure_borrows.knv:25:14
+   |
+23 |                (same (fn () (len last-name))))
+   |                                  --------- `size` borrows `last-name` here
+24 |              (println (size))
+25 |              last-name)))
+   |              ^^^^^^^^^ `last-name` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `last-name` until its block ends
+   = help: bind `size` in a block that ends before moving `last-name`
+   = note: run `knave doc L0519` for an explanation

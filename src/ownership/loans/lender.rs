@@ -1,4 +1,4 @@
-use super::access::{Copying, Move};
+use super::access::{Access, Copying, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -7,7 +7,6 @@ use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::scoped_regions::ScopedRegions;
-use crate::core::BindingId;
 use crate::source::Span;
 
 pub struct Lender<'l> {
@@ -43,15 +42,23 @@ impl<'l> Lender<'l> {
     }
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
-        if self.graph.values().closures().are_copied_from(place.root()) {
-            return self.access(PlaceAccess::new(place, &Copying, span));
+        if place.is_whole() && !self.is_copied(&place) {
+            self.graph.values().release(self.point, place.root());
         }
-        self.release(place.root());
-        self.access(PlaceAccess::new(place, &Move, span));
+        self.move_part_out(place, span);
     }
 
-    pub fn release(&mut self, value: BindingId) {
-        self.graph.values().release(self.point, value);
+    pub fn move_part_out(&mut self, place: LoanPlace, span: Span) {
+        let moving: &'static dyn Access = if self.is_copied(&place) {
+            &Copying
+        } else {
+            &Move
+        };
+        self.access(PlaceAccess::new(place, moving, span));
+    }
+
+    fn is_copied(&mut self, place: &LoanPlace) -> bool {
+        self.graph.values().closures().are_copied_from(place.root())
     }
 
     pub fn access(&mut self, access: PlaceAccess) {

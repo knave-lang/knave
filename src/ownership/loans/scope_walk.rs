@@ -5,7 +5,9 @@ use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::BindingId;
-use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch};
+use crate::types::{
+    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch, TypedPatternKind,
+};
 
 pub struct ScopeWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -26,7 +28,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     }
 
     pub fn arms(mut self, matched: &'w TypedMatch, at: PointId) -> Vec<Walked> {
-        let value = self.walk.expr(&matched.value, at);
+        let value = self.walk.read(&matched.value, at);
         (matched.arms.iter())
             .map(|arm| self.arm(arm, &matched.value, &value))
             .collect()
@@ -37,7 +39,10 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let binders = arm.pattern.binders();
         if let Some(place) = self.moved_by(&binders, scrutinee) {
             let mut lender = self.walk.builder().lender(bound);
-            lender.move_out(place, scrutinee.span);
+            match arm.pattern.kind {
+                TypedPatternKind::Bind(_) => lender.move_out(place, scrutinee.span),
+                _ => lender.move_part_out(place, scrutinee.span),
+            }
         }
         for binder in &binders {
             let stored = self.walk.rules().stored_references();
@@ -67,10 +72,9 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     fn items(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
         (block.items.iter()).fold(Walked::at(at), |walked, item| match item {
             TypedBodyItem::Let(binder, value) => {
-                let read = self.walk.expr(value, walked.end);
-                let bound = self.walk.moved_after(read, value);
-                let end = bound.end;
-                self.bind(binder, value, bound);
+                let taken = self.walk.expr(value, walked.end);
+                let end = self.walk.builder().join(&[taken.end]);
+                self.bind(binder, value, Walked::holding(end, taken.held));
                 Walked::at(end)
             }
             TypedBodyItem::Expr(value) => self.walk.expr(value, walked.end),

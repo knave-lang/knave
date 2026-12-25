@@ -1,0 +1,15 @@
+(defn same (f) f)
+
+(defn main ()
+  (local a 1)
+  (local held (some (same (fn () a))))
+  (match held
+    ((some g) (println (g)))
+    (none (println 0)))
+  (println a)
+  (local b 2)
+  (local moved (some (same (fn () b))))
+  (match moved
+    (whole (println (len (vec whole)))))
+  (set! b 4)
+  (println b))

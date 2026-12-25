@@ -1,9 +1,10 @@
 ---
 source: tests/stages.rs
-assertion_line: 102
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/field_borrow_beside_a_changed_field.knv
 ---
+make-car
+  2:3 move `make`: no live loan
 main
   7:12 borrow `c.make`: no live loan
   8:9 change `c.year`: `c.make` lent at 7:12, held by `m`

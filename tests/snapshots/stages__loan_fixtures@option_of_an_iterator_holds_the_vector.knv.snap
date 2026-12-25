@@ -1,9 +1,10 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/option_of_an_iterator_holds_the_vector.knv
 ---
 main
   4:37 borrow `v`: no live loan
+  4:11 move `result`: no live loan
   5:9 change `v`: `v` lent at 4:37, held by `it`
   6:24 borrow `it`: `v` lent at 4:37, held by `it`

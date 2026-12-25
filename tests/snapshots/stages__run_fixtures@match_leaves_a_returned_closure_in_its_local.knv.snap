@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/match_leaves_a_returned_closure_in_its_local.knv
+---
+1
+1
+1
+4

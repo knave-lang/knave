@@ -48,7 +48,11 @@ A `local` that holds a closure that a program function returned, alone or inside
 
 So after `(local show (same (fn () a)))`, a `(set! a 5)` in the same block is `L0518` even after the last call of `show`, while `(let (show (same (fn () a))) (show))` frees `a` when the `let` ends.
 
-The loans end sooner when the `local` moves to a call, another `local` or the block's result, and when a call of an `FnOnce` closure moves the `local` itself.
+The loans end sooner when the whole `local` moves to a call, another `local`, a `match` arm whose pattern is one name or the block's result, and when a call of an `FnOnce` closure moves the `local` itself.
+
+A `match` arm that takes only a part of the `local`, such as `(some g)`, leaves the loans in place until the block ends, as rustc does.
+
+The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure that borrows `name`, is `L0519`.
 
 A tail call or `recur` changes each parameter that it gives a new value, unless the parameter is a borrow.
 

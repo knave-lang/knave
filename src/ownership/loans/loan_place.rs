@@ -38,6 +38,10 @@ impl LoanPlace {
         self.root
     }
 
+    pub fn is_whole(&self) -> bool {
+        self.fields.is_empty()
+    }
+
     pub fn overlaps(&self, other: &Self) -> bool {
         self.root == other.root
             && self

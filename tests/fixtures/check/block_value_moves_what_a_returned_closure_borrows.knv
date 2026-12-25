@@ -1,0 +1,25 @@
+(defn same (f) f)
+
+(defn from-a-function (name)
+  (local size (same (fn () (len name))))
+  (println (size))
+  name)
+
+(defn from-a-branch (name short)
+  (local size (same (fn () (len name))))
+  (println (size))
+  (if short (str "b") name))
+
+(defn main ()
+  (println (from-a-function (str "ada")))
+  (println (from-a-branch (str "ada") true))
+  (local first-name (str "ada"))
+  (println (let (size (same (fn () (len first-name))))
+             (println (size))
+             first-name))
+  (local last-name (str "byron"))
+  (println (do
+             (local size
+               (same (fn () (len last-name))))
+             (println (size))
+             last-name)))

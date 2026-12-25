@@ -40,23 +40,19 @@ impl RuleTarget {
 
     pub fn shared_run<'r>(&self, rules: &'r RuleNames) -> Option<SharedRun<'r>> {
         match &self.tables {
-            TargetTables::Definition(table) => Some(SharedRun {
-                entry: RuleEntry::CheckDefinition,
-                group: self.group(rules.of_definitions(), table),
-            }),
-            TargetTables::Module { source, .. } => Some(SharedRun {
-                entry: RuleEntry::CheckSource,
-                group: self.group(rules.of_sources(), source.as_ref()?),
-            }),
+            TargetTables::Definition(table) => {
+                let group = self.group(rules.of_definitions(), table);
+                Some(SharedRun::over_definition(group))
+            }
+            TargetTables::Module { source, .. } => {
+                let group = self.group(rules.of_sources(), source.as_ref()?);
+                Some(SharedRun::over_source(group))
+            }
         }
     }
 
     fn group<'r>(&self, rules: &'r [Form], table: &Value) -> RuleGroup<'r> {
-        RuleGroup {
-            rules,
-            table: table.clone(),
-            span: self.span,
-        }
+        RuleGroup::new(rules, table.clone(), self.span)
     }
 }
 

@@ -6,12 +6,16 @@ use crate::reader::Form;
 use crate::source::Span;
 
 pub struct RuleGroup<'r> {
-    pub rules: &'r [Form],
-    pub table: Value,
-    pub span: Span,
+    rules: &'r [Form],
+    table: Value,
+    span: Span,
 }
 
-impl RuleGroup<'_> {
+impl<'r> RuleGroup<'r> {
+    pub fn new(rules: &'r [Form], table: Value, span: Span) -> Self {
+        Self { rules, table, span }
+    }
+
     pub fn run_together(&self, entry: RuleEntry) -> RuleCall {
         RuleCall {
             entry,

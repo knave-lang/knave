@@ -4,11 +4,25 @@ use super::rule_run::RuleRun;
 use crate::expand::RuleEntry;
 
 pub struct SharedRun<'r> {
-    pub entry: RuleEntry,
-    pub group: RuleGroup<'r>,
+    entry: RuleEntry,
+    group: RuleGroup<'r>,
 }
 
-impl SharedRun<'_> {
+impl<'r> SharedRun<'r> {
+    pub fn over_definition(group: RuleGroup<'r>) -> Self {
+        Self {
+            entry: RuleEntry::CheckDefinition,
+            group,
+        }
+    }
+
+    pub fn over_source(group: RuleGroup<'r>) -> Self {
+        Self {
+            entry: RuleEntry::CheckSource,
+            group,
+        }
+    }
+
     pub fn call(&self) -> RuleCall {
         self.group.run_together(self.entry)
     }

@@ -1,0 +1,13 @@
+(defstruct cat
+  :v int)
+
+(defstruct user
+  :v str)
+
+(defn pair (x) (vec (:v x) 1))
+
+(defn count-pair (x) (len (pair x)))
+
+(defn main ()
+  (println (count-pair (->cat 1)))
+  (println (count-pair (->user "old"))))

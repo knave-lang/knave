@@ -37,7 +37,8 @@ impl<'r> ProbeRound<'r> {
         candidates: &FxHashSet<BindingId>,
     ) -> Vec<BindingId> {
         let mut absorption = checker.collect_program(self.program, self.graph, self.facts);
-        let mut probes = BodyProbes::new(candidates, self.graph.dependencies());
+        let copying = self.facts.copies().copying();
+        let mut probes = BodyProbes::new(candidates, self.graph.dependencies(), copying);
         DefinitionChecks::new(&mut checker, self.graph, &mut probes)
             .check(self.program.entry.function, &mut absorption);
         probes.into_failing()
@@ -162,6 +163,22 @@ mod tests {
             "(type both (fn ((ref str)) (result bool failure)))
 (defn both (text) (do (try (number text)) (ok (try (flag text)))))
 (defn main () (println (+ 1 true)))",
+        );
+        assert!(fixture.failing_alone(&["both"]).is_empty());
+    }
+
+    #[test]
+    fn a_caller_of_a_copied_reader_gets_no_probe() {
+        let fixture = ProbeFixture::new(
+            "(defstruct cat :age int)
+(defstruct drone :age bool)
+(defn age-of (x) (:age x))
+(type both (fn ((ref str)) (result bool failure)))
+(defn both (text)
+  (do (try (number text)) (age-of (->cat 1)) (ok (try (flag text)))))
+(defn main ()
+  (println (age-of (->drone true)))
+  (println (unwrap-ok (both \"1\"))))",
         );
         assert!(fixture.failing_alone(&["both"]).is_empty());
     }

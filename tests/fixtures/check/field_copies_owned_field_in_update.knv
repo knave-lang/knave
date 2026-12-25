@@ -1,0 +1,27 @@
+(defstruct film
+  :size int
+  :note string
+  :tag str)
+
+(defstruct book
+  :size u8
+  :note string
+  :tag str)
+
+(defstruct card
+  :text str
+  :count int)
+
+(defn counted-card (x)
+  (println (:size x))
+  (update (->card (as-str (:note x)) 1)
+          :count inc))
+
+(defn film-card ()
+  (local f (->film 1 (str "ana") "k"))
+  (counted-card f))
+
+(defn main ()
+  (local b (->book 7 (str "bo") "j"))
+  (println (:text (film-card)))
+  (println (:text (counted-card b))))

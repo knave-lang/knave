@@ -19,11 +19,12 @@ impl<'p> BodyProbes<'p> {
     pub(super) fn new(
         candidates: &'p FxHashSet<BindingId>,
         dependencies: &'p DependencyGraph,
+        copying: &FxHashSet<BindingId>,
     ) -> Self {
         Self {
             candidates,
             dependencies,
-            open: FxHashSet::default(),
+            open: copying.clone(),
             failing: Vec::new(),
         }
     }

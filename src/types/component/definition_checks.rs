@@ -5,6 +5,7 @@ use crate::core::BindingId;
 use crate::types::TypedDefinition;
 use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
 use crate::types::definition_order::DefinitionOrder;
+use crate::types::field_copies::{CopyCheck, CopyCheckContext};
 use crate::types::graph::{Definition, DefinitionGraph};
 use crate::types::impl_absorption::ImplAbsorption;
 use crate::types::rust_scheme_context::RustSchemeContext;
@@ -19,6 +20,7 @@ impl<'c, C, Probes> DefinitionChecks<'c, C, Probes>
 where
     C: ComponentContext
         + CollectionReports
+        + CopyCheckContext
         + DeclarationLowerings
         + DefinitionContext
         + RustSchemeContext,
@@ -87,6 +89,7 @@ where
     ) -> Vec<(BindingId, TypedDefinition)> {
         let reported_before = self.context.reported_count();
         let typed = ComponentCheck::new(self.context, members).check();
+        CopyCheck::new(self.context).start(members);
         let reported_errors = self.context.reported_count() - reported_before;
         let outcomes = &mut self.context.schemes_mut().outcomes;
         outcomes.finish_group(self.graph.dependencies(), bindings, reported_errors);

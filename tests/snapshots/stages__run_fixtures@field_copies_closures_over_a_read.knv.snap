@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_closures_over_a_read.knv
+---
+ab
+ab
+2
+5
+5
+2
+abab
+abab
+2
+55
+55
+2

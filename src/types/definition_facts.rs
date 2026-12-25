@@ -11,7 +11,7 @@ impl<'a> DefinitionFacts<'a> {
         Self { collected }
     }
 
-    pub(super) fn record(&mut self, definitions: &[Definition]) {
+    pub(super) fn record<'d>(&mut self, definitions: impl IntoIterator<Item = &'d Definition<'d>>) {
         for definition in definitions {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);

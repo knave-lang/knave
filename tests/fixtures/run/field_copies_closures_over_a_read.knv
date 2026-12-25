@@ -1,0 +1,28 @@
+(defstruct film
+  :size int
+  :tag str)
+
+(defstruct book
+  :size u8
+  :tag int)
+
+(type twice (fn ((fn () int)) int))
+
+(defn twice (f) (+ (f) (f)))
+
+(defn passed (x)
+  (local n (:tag x))
+  (twice (fn () (local m n) (println m) 1)))
+
+(defn called (x)
+  (local t (:tag x))
+  (local g (fn (y) (println y t) 1))
+  (+ (g t) (g t)))
+
+(defn main ()
+  (let (f (->film 1 "ab")
+        b (->book 2 5))
+    (println (passed f))
+    (println (passed b))
+    (println (called f))
+    (println (called b))))

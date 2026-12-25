@@ -1,0 +1,15 @@
+(use field_copies_modules/zoo zoo-user)
+
+(defstruct user
+  :name str)
+
+(defstruct user-2
+  :name bool)
+
+(defn hello (x)
+  (str "hello " (:name x)))
+
+(defn main ()
+  (println (hello (->user "ana")))
+  (println (hello (zoo-user 7)))
+  (println (hello (->user-2 true))))

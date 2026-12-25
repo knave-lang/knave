@@ -1,11 +1,13 @@
 use std::ops::ControlFlow;
+use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
-use super::round_failure::RoundFailure;
+use super::field_copies::CopyPlan;
 use super::runs::CheckWork;
 use super::settled_read::SettledRead;
+use super::settlement::RoundFailure;
 use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
@@ -34,4 +36,5 @@ pub(super) enum RoundGrowth {
     ImplBounds(ImplBoundSeeds),
     VectorBases(FxHashSet<Span>),
     SettledReads(FxHashMap<Span, SettledRead>),
+    Copies(Rc<CopyPlan>),
 }

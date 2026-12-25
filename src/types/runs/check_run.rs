@@ -11,10 +11,9 @@ use crate::expand::Program;
 use crate::types::checker::TypeChecker;
 use crate::types::checker::probe_round::ProbeRound;
 use crate::types::copy::InferredCopies;
+use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
-use crate::types::literal_defaults::LiteralDefaults;
-use crate::types::literal_parameters::LiteralParameters;
-use crate::types::literal_state::LiteralState;
+use crate::types::inherited_rules::InheritedRules;
 use crate::types::macro_origins::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
@@ -28,8 +27,7 @@ pub struct RunRules {
     pub changed_structs: FxHashSet<BindingId>,
     pub inferred_copies: InferredCopies,
     pub pins: FxHashMap<BindingId, Type>,
-    pub literal_defaults: LiteralDefaults,
-    pub default_literal_parameters: bool,
+    pub inherited: InheritedRules,
 }
 
 pub struct CheckRun<'r> {
@@ -75,12 +73,11 @@ impl<'r> CheckRun<'r> {
         &self,
         learned: &LearnedFacts,
     ) -> Result<(TypedProgram, RoundFacts), Diagnostics> {
-        let mut facts = RoundFacts::starting_from(learned.clone());
+        let mut facts = RoundFacts::starting_from(learned.clone(), self.rules.inherited.copies());
         loop {
             let round =
                 (self.checker::<Inline>(&facts)).check_program(self.program, self.graph, &facts);
-            let reads = facts.learned().settled_reads();
-            let settled = OpenReadSettlement::new(self.program, self.graph, reads).after(round);
+            let settled = OpenReadSettlement::new(self.program, self.graph, &facts).after(round);
             match settled.next() {
                 ControlFlow::Break(checked) => {
                     return checked.map(|program| (program, facts));
@@ -96,24 +93,13 @@ impl<'r> CheckRun<'r> {
         checker.records.checking = facts.checking().with_another_round();
         checker.records.changed_structs = self.rules.changed_structs.clone();
         checker.schemes = SchemeEnvironment::new(self.rules.pins.clone());
-        checker.collected.literals = self.literals();
+        checker.collected.literals =
+            (self.rules.inherited).literal_state(&self.rules.inferred_copies);
         checker.deferred.vector_bases = learned.vector_bases().clone();
         checker.deferred.open_annotations =
             OpenAnnotations::new(Rc::clone(learned.settled_reads()));
+        checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
         checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
         checker
-    }
-
-    fn literals(&self) -> LiteralState {
-        let parameters = if self.rules.default_literal_parameters {
-            LiteralParameters::Default
-        } else {
-            LiteralParameters::KeepOpen
-        };
-        LiteralState::new(
-            self.rules.literal_defaults.clone(),
-            self.rules.inferred_copies.clone(),
-            parameters,
-        )
     }
 }

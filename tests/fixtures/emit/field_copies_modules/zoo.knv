@@ -1,0 +1,6 @@
+(defstruct user
+  :name i32)
+
+(defn zoo-user (n) (->user n))
+
+(export zoo-user)

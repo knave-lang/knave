@@ -8,7 +8,7 @@
   (where ((a (has :tag string)))
     (fn ((mut a)) unit)))
 
-(defn tag! (x) (push! (:tag x) "x"))
+(defn tag! (x) (push! (:tag x) "new"))
 
 (defn main ()
   (let (c (->cat (str "a"))

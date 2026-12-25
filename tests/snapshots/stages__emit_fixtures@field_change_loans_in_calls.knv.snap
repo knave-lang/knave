@@ -101,6 +101,7 @@ impl Logged for Journal {
 
 mod field_traits {
     pub trait HasAge {
+        #[allow(dead_code)]
         fn age(&self) -> i64;
     }
 
@@ -127,6 +128,7 @@ mod field_traits {
     }
 
     pub trait HasJournal {
+        #[allow(dead_code)]
         fn journal(&self) -> &crate::Journal;
     }
 
@@ -153,6 +155,7 @@ mod field_traits {
     }
 
     pub trait HasName {
+        #[allow(dead_code)]
         fn name(&self) -> &String;
     }
 

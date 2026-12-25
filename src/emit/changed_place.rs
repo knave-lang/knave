@@ -22,10 +22,14 @@ impl<'e> ChangedPlace<'e> {
     }
 
     pub(super) fn of(place: &'e TypedExpr) -> Option<Self> {
-        place.place_root()?;
-        let changed = Self::reached(place);
-        let calls_getter = |step: &Step| matches!(step, Step::Getter(_));
-        changed.steps.iter().any(calls_getter).then_some(changed)
+        (Self::calls_a_getter(place) && place.place_root().is_some()).then(|| Self::reached(place))
+    }
+
+    fn calls_a_getter(place: &TypedExpr) -> bool {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &place.kind else {
+            return false;
+        };
+        LentPlaces::reads_through_getter(&owner.ty) || Self::calls_a_getter(owner)
     }
 
     fn reached(place: &'e TypedExpr) -> Self {
@@ -61,6 +65,9 @@ impl<'e> ChangedPlace<'e> {
         let changed: Vec<BindingId> = (arguments.iter())
             .filter_map(|argument| ChangedPlace::of_argument(argument)?.root.place_root())
             .collect();
+        if changed.is_empty() {
+            return None;
+        }
         let read_after_the_loan = Self::without_assigned_value(template, arguments);
         read_after_the_loan.iter().rposition(|argument| {
             let reads = |root: &BindingId| argument.value.mentions_local(*root);

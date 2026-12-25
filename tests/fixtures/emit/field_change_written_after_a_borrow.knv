@@ -32,7 +32,7 @@
 (defn arm-after! (x)
   (match (:mood x)
     ((some m) (println m) (set! (:age x) (len m)))
-    (none (do))))
+    (none (println "none"))))
 
 (type compared!
   (where ((a (has :age int) (has :name string)))

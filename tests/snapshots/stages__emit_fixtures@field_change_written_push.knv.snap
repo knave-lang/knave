@@ -22,7 +22,7 @@ fn make_dog(tag_2: String) -> Dog {
 }
 
 fn tag<A: field_traits::HasTagMut>(x: &mut A) {
-    field_traits::HasTagMut::tag_mut(x).push_str("x")
+    field_traits::HasTagMut::tag_mut(x).push_str("new")
 }
 
 fn main() {
@@ -38,6 +38,7 @@ fn main() {
 
 mod field_traits {
     pub trait HasTag {
+        #[allow(dead_code)]
         fn tag(&self) -> &String;
     }
 
@@ -247,4 +248,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_written_push.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-3#%+''#38#%&'##(:#$$'$%$%#$$'&#$.#'/'$#-3#(+''#38#(&'##(:#'$'$%$%#'$'&#(K$#.:'##U$X$#.C$###(Y$#.3'$%$%#.$'(#4<#1.'##=L$#15'##4M$#1.'$#4<#2.'##=L$#25'##4M$#2.'$#(+#3)'##12#3.'##,2#3.'##(3#3('$#(+#4)'##12#4.'##,2#4.'##(3#4('$#7<#51'##(=#5('$#7<#61'##(=#6('$,$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_written_push.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-3#%+''#38#%&'##(:#$$'$%$%#$$'&#$.#'/'$#-3#(+''#38#(&'##(:#'$'$%$%#'$'&#(K$#.:'##U$Z$#.C$###([$#.3'$%$%#.$'(#4<#1.'##=L$#15'##4M$#1.'$#4<#2.'##=L$#25'##4M$#2.'$#(+#3)'##12#3.'##,2#3.'##(3#3('$#(+#4)'##12#4.'##,2#4.'##(3#4('$#7<#51'##(=#5('$#7<#61'##(=#6('$,$%#0$"; }

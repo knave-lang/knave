@@ -75,20 +75,22 @@ impl<'p> ReaderShape<'p> {
 
     pub(super) fn change_refusal(&self, reader: &FieldReader) -> Option<ChangeRefusal> {
         let value = &self.definition(reader)?.value;
-        if FieldChanges::new(reader).change_a_shared_owner(value) {
+        let changed = FieldChanges::new(reader).places(value);
+        if changed.is_empty() {
+            None
+        } else if changed.into_iter().any(Self::is_part_of_a_shared_owner) {
             Some(ChangeRefusal::SharedOwner)
         } else if OverlappingLoans::new(self.program, reader).within(value) {
             Some(ChangeRefusal::LendsWhileChanging)
-        } else if self.changes_a_borrowing_field(reader, value) {
+        } else if self.program.type_holds_borrow(reader.read.referent()) {
             Some(ChangeRefusal::BorrowingField)
         } else {
             None
         }
     }
 
-    fn changes_a_borrowing_field(&self, reader: &FieldReader, value: &TypedExpr) -> bool {
-        self.program.type_holds_borrow(reader.read.referent())
-            && !FieldChanges::new(reader).places(value).is_empty()
+    fn is_part_of_a_shared_owner(place: &TypedExpr) -> bool {
+        (place.field_place()).is_some_and(|place| matches!(place.root_type, Type::Ref(..)))
     }
 
     fn definition(&self, reader: &FieldReader) -> Option<&'p TypedDefinition> {

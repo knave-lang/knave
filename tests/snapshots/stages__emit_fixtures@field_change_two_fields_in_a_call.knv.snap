@@ -67,6 +67,7 @@ fn main() {
 
 mod field_traits {
     pub trait HasA {
+        #[allow(dead_code)]
         fn a(&self) -> &Vec<i64>;
     }
 

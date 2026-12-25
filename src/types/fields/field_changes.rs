@@ -21,21 +21,20 @@ impl<'r> FieldChanges<'r> {
     }
 
     pub(in crate::types) fn places<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
-        let within = expr.children().into_iter();
-        (self.places_changed_by(expr).into_iter())
-            .filter(|place| self.reads_owner(place))
-            .chain(within.flat_map(|child| self.places(child)))
-            .collect()
+        let mut places = Vec::new();
+        self.add_places(expr, &mut places);
+        places
     }
 
-    pub(in crate::types) fn change_a_shared_owner(&self, expr: &TypedExpr) -> bool {
-        let is_shared = |place: &TypedExpr| {
-            (place.field_place()).is_some_and(|place| matches!(place.root_type, Type::Ref(..)))
-        };
-        self.places(expr).into_iter().any(is_shared)
+    fn add_places<'e>(&self, expr: &'e TypedExpr, places: &mut Vec<&'e TypedExpr>) {
+        let changed = Self::places_changed_by(expr).into_iter();
+        places.extend(changed.filter(|place| self.reads_owner(place)));
+        for child in expr.children() {
+            self.add_places(child, places);
+        }
     }
 
-    fn places_changed_by<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+    fn places_changed_by(expr: &TypedExpr) -> Vec<&TypedExpr> {
         match &expr.kind {
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => vec![place],
             _ => (PassedCall::of(expr).into_iter())

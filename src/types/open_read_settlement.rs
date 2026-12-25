@@ -88,11 +88,12 @@ impl<'p> OpenReadSettlement<'p> {
     fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
         let readers = FieldReaders::of(typed);
         let open = self.open_readers(typed);
-        if let Some(refused) = self.refused_changes(typed, &readers) {
+        let changes_a_field = ChangingReaders::any_among(typed, &readers);
+        if changes_a_field && let Some(refused) = self.refused_changes(typed, &readers) {
             return OpenReadOutcome::Unsettled(refused);
         }
         let may_copy = !self.facts.copies().copies().is_empty()
-            || (readers.iter()).any(|reader| Self::must_copy(typed, reader));
+            || changes_a_field && (readers.iter()).any(|reader| Self::must_copy(typed, reader));
         if open.is_empty() && !may_copy {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
@@ -127,9 +128,6 @@ impl<'p> OpenReadSettlement<'p> {
         typed: &TypedProgram,
         readers: &[FieldReader],
     ) -> Option<SettlementVerdicts> {
-        if !ChangingReaders::any_among(typed, readers) {
-            return None;
-        }
         let report = InstantiationReport::of(self.program, self.graph, typed);
         let changing = ChangingReaders::of(&report, typed, readers);
         let changes = BorrowedFieldChanges::new(typed, &changing);

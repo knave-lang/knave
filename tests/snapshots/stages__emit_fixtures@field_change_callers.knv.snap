@@ -60,6 +60,7 @@ fn main() {
 
 mod field_traits {
     pub trait HasPet {
+        #[allow(dead_code)]
         fn pet(&self) -> &crate::Pet;
     }
 

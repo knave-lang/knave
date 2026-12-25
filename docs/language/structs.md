@@ -91,6 +91,8 @@ The widened bound is a second trait, `trait HasAgeMut: HasAge { fn age_mut(&mut 
 
 The compiler emits the second trait only when a function that uses the field trait changes the field, and only the structs that reach such a function implement it.
 
+The reading getter of such a field carries `#[allow(dead_code)]`, because a function that only changes the field never calls it.
+
 `knave types` and `infer` print the bound as `(has :age int)`, whether or not the function changes the field.
 
 An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`.

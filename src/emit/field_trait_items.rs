@@ -19,6 +19,7 @@ pub struct FieldTraitItems<'a> {
 }
 
 impl<'a> FieldTraitItems<'a> {
+    const ALLOW_UNREAD: &'static str = "#[allow(dead_code)]";
     const REFERENCES: [&'static str; 2] = ["&", "&mut "];
 
     pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, types: EmittedTypes<'a>) -> Self {
@@ -123,12 +124,17 @@ impl<'a> FieldTraitItems<'a> {
 
     fn declaration(&self, types: &RustTypes, field_trait: &FieldTrait) -> Vec<Fragment> {
         let read = Self::trait_read(types, field_trait.plan);
+        let getter = Fragment::Text(format!("fn {}(&self) -> {read};", field_trait.getter));
+        let may_be_unread = !field_trait.plan.changes.implementors().is_empty();
+        let items = if may_be_unread {
+            let allowed = Fragment::Text(Self::ALLOW_UNREAD.to_string());
+            vec![allowed, Fragment::Newline, getter]
+        } else {
+            vec![getter]
+        };
         vec![
             Fragment::Text(format!("pub trait {} {{", field_trait.name)),
-            Fragment::Indented(vec![Fragment::Text(format!(
-                "fn {}(&self) -> {read};",
-                field_trait.getter
-            ))]),
+            Fragment::Indented(items),
             Fragment::Newline,
             Fragment::Text("}".to_string()),
         ]

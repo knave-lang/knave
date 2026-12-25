@@ -65,6 +65,7 @@ mod field_traits {
     }
 
     pub trait HasItems {
+        #[allow(dead_code)]
         fn items(&self) -> &Vec<i64>;
     }
 

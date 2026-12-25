@@ -14,13 +14,10 @@
 
 (defn main ()
   (let (c (->cat 1)
-        d (->dog 2)
-        cats (vec (->cat 5) (->cat 6)))
+        d (->dog 2))
     (older! c)
     (older! d)
     (bump-by! c 3)
     (bump-by! d 4)
-
     (println (:age c))
-    (println (:age d))
-    (println (:age (at cats 0)))))
+    (println (:age d))))

@@ -2,6 +2,7 @@ mod argument_place;
 mod argument_role;
 mod argument_start;
 mod assigned_in_place;
+mod body_lifetimes;
 mod bound_before;
 mod bound_literal;
 mod bound_value;

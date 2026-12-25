@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashSet;
 
 use super::argument_role::ArgumentRole;
+use super::body_lifetimes::BodyLifetimes;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::conflicting_arguments::ConflictingArguments;
@@ -147,7 +148,7 @@ pub struct ExpressionEmitter<'a> {
     local_closures: LocalClosures<'a>,
     reused_locals: ReusedLocals,
     expected_types: ExpectedTypes<'a>,
-    enclosing_lifetime: Option<String>,
+    lifetimes: BodyLifetimes,
     result_parameters: FxHashSet<BindingId>,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
@@ -196,7 +197,7 @@ impl<'a> ExpressionEmitter<'a> {
             local_closures: LocalClosures::new(program),
             reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
-            enclosing_lifetime: None,
+            lifetimes: BodyLifetimes::default(),
             result_parameters: FxHashSet::default(),
             tail_loop: None,
             loop_exit: LoopExit::Return,
@@ -232,13 +233,14 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_enclosing_lifetime(mut self, lifetime: Option<String>) -> Self {
-        self.enclosing_lifetime = lifetime;
+    pub fn with_lifetimes(mut self, lifetimes: BodyLifetimes) -> Self {
+        self.lifetimes = lifetimes;
         self
     }
 
     pub fn types(&self) -> RustTypes<'a> {
         RustTypes::new(self.program, self.plan, self.types, self.module)
+            .within(self.lifetimes.in_scope())
     }
 
     pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
@@ -272,12 +274,9 @@ impl<'a> ExpressionEmitter<'a> {
         ) else {
             return self.bind_value_closure_parameter(param);
         };
-        let ty = self.types().borrowed_function(
-            borrow,
-            parameters,
-            result,
-            self.enclosing_lifetime.as_deref(),
-        );
+        let ty =
+            self.types()
+                .borrowed_function(borrow, parameters, result, self.lifetimes.shared());
         let mutable = self.is_reassigned(param);
         format!(
             "{}{}: {ty}",
@@ -294,8 +293,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn bind_result_parameter(&mut self, param: &TypedBinder) -> String {
-        let (position, scope) =
-            RustTypes::closure_parameter_scope(self.enclosing_lifetime.as_deref());
+        let (position, scope) = RustTypes::closure_parameter_scope(self.lifetimes.shared());
         self.bind_parameter_in(param, position, &scope)
     }
 

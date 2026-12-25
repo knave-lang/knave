@@ -16,11 +16,13 @@ impl FreshLifetimes {
     }
 
     pub fn issue(&self) -> String {
-        let mut used = self.reserved.clone();
-        used.extend(self.issued.borrow().iter().cloned());
-        let name = Self::unused_name(&used);
+        let name = Self::unused_name(&self.taken());
         self.issued.borrow_mut().push(name.clone());
         name
+    }
+
+    pub fn taken(&self) -> Vec<String> {
+        [self.reserved.as_slice(), &self.issued.borrow()].concat()
     }
 
     pub fn issued(&self) -> Vec<String> {

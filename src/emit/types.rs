@@ -26,7 +26,7 @@ pub struct LifetimeScope {
     elided_written: FxHashSet<BindingId>,
     opaque_lifetimes: Option<Rc<FreshLifetimes>>,
     names_function_lifetime: bool,
-    reserved: Option<String>,
+    reserved: Vec<String>,
     elides_outer_reference: bool,
 }
 
@@ -38,7 +38,7 @@ impl LifetimeScope {
             elided_written: FxHashSet::default(),
             opaque_lifetimes: None,
             names_function_lifetime: false,
-            reserved: None,
+            reserved: Vec::new(),
             elides_outer_reference: false,
         }
     }
@@ -77,8 +77,8 @@ impl LifetimeScope {
         self
     }
 
-    pub fn reserving(mut self, declared: Option<&str>) -> Self {
-        self.reserved = declared.map(str::to_string);
+    pub fn reserving(mut self, declared: impl IntoIterator<Item = String>) -> Self {
+        self.reserved.extend(declared);
         self
     }
 
@@ -134,6 +134,7 @@ pub struct RustTypes<'a> {
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
     module: ModuleId,
+    in_scope: Option<Rc<FreshLifetimes>>,
 }
 
 impl<'a> RustTypes<'a> {
@@ -157,7 +158,13 @@ impl<'a> RustTypes<'a> {
             plan,
             types,
             module,
+            in_scope: None,
         }
+    }
+
+    pub fn within(mut self, in_scope: Option<Rc<FreshLifetimes>>) -> Self {
+        self.in_scope = in_scope;
+        self
     }
 
     pub fn show(&self, shown: &Type, position: TypePosition) -> String {
@@ -640,7 +647,7 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &LifetimeScope,
     ) -> (LifetimeScope, String) {
-        let (inner_scope, binder) = Self::function_scope(
+        let (inner_scope, binder) = self.function_scope(
             self.inherited_lifetime(parameters, result, position, scope),
             scope,
             self.program
@@ -695,21 +702,27 @@ impl<'a> RustTypes<'a> {
     }
 
     fn function_scope(
+        &self,
         inherited: Option<String>,
         scope: &LifetimeScope,
         needs_binder: bool,
     ) -> (LifetimeScope, Option<String>) {
         let binder = if inherited.is_none() && needs_binder {
-            Some(Self::fresh_binder(scope))
+            Some(self.fresh_binder(scope))
         } else {
             None
         };
         let shared = inherited.or_else(|| binder.clone());
-        (LifetimeScope::default().with_elided(shared), binder)
+        let inner = LifetimeScope::default()
+            .with_elided(shared)
+            .reserving(scope.taken_names());
+        (inner, binder)
     }
 
-    fn fresh_binder(scope: &LifetimeScope) -> String {
-        FreshLifetimes::unused_name(&scope.taken_names())
+    fn fresh_binder(&self, scope: &LifetimeScope) -> String {
+        let mut taken = scope.taken_names();
+        taken.extend(self.in_scope.iter().flat_map(|in_scope| in_scope.taken()));
+        FreshLifetimes::unused_name(&taken)
     }
 
     fn lifetime(

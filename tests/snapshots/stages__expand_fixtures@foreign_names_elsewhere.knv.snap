@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/foreign_names_elsewhere.knv
+---
+error[L0301]: `foreign-names` names a definition of another module
+ --> expand/foreign_names_elsewhere.knv:3:16
+  |
+3 | (foreign-names len :python (sizeof))
+  |                ^^^ not defined in this module
+  |
+  = help: write it in the module that defines the term
+  = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `foreign-names` names a definition of another module
+ --> expand/foreign_names_elsewhere.knv:5:16
+  |
+5 | (foreign-names (type vec) :python (list))
+  |                ^^^^^^^^^^ not defined in this module
+  |
+  = help: write it in the module that defines the term
+  = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `foreign-names` names a definition of another module
+ --> expand/foreign_names_elsewhere.knv:7:16
+  |
+7 | (foreign-names if :python (elif))
+  |                ^^ not defined in this module
+  |
+  = help: write it in the module that defines the term
+  = note: run `knave doc L0301` for an explanation
+
+error[L0201]: cannot find `totl` in this scope
+ --> expand/foreign_names_elsewhere.knv:9:16
+  |
+9 | (foreign-names totl :python (fsum))
+  |                ^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation

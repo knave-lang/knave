@@ -1,0 +1,60 @@
+(use prelude/foreign foreign-names)
+
+(defn total (prices) (reduce prices 0 +))
+
+(foreign-names total)
+
+(foreign-names total "add up prices")
+
+(foreign-names 3 "add up prices" :python (fsum))
+
+(foreign-names (type) :python (fsum))
+
+(foreign-names (types total) :python (fsum))
+
+(foreign-names (type 3) :python (fsum))
+
+(foreign-names total :help)
+
+(foreign-names total :help 3 :python (fsum))
+
+(foreign-names total
+  "add up prices"
+  :help "write `total`"
+  :python (fsum))
+
+(foreign-names total :given)
+
+(foreign-names total :given 3 :python (fsum))
+
+(foreign-names total :given optoin :python (fsum))
+
+(foreign-names total :python (fsum) :given option)
+
+(foreign-names total python (fsum))
+
+(foreign-names total :pythn (fsum))
+
+(foreign-names total :haskell (fsum))
+
+(foreign-names total :python)
+
+(foreign-names total :python fsum)
+
+(foreign-names total :python ())
+
+(foreign-names total :python (3))
+
+(foreign-names total "" :python (fsum))
+
+(foreign-names total :help "" :python (fsum))
+
+(foreign-names total :python (math_fsum))
+
+(foreign-names total :rust (Iterator::sum))
+
+(foreign-names total :given total :python (fsum))
+
+(foreign-names (type total) :python (fsum))
+
+(foreign-names (type totl) :python (fsum))

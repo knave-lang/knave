@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_of_one_identifier.knv
+---
+error[L0201]: cannot find `is_huge` in this scope
+  --> check/foreign_names_of_one_identifier.knv:14:13
+   |
+14 |   (println (is_huge 1))
+   |             ^^^^^^^ not found in this scope
+   |
+help: to test a width, knave uses `wide?`, which Rust calls `is_huge`
+   |
+14 -   (println (is_huge 1))
+14 +   (println (wide? 1))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `huge?` in this scope
+  --> check/foreign_names_of_one_identifier.knv:15:13
+   |
+15 |   (println (huge? 1)))
+   |             ^^^^^ not found in this scope
+   |
+   = help: knave has no `huge?`, which Clojure uses: compare the width with 9
+   = note: run `knave doc L0201` for an explanation

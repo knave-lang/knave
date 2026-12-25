@@ -1,0 +1,40 @@
+(use prelude/foreign foreign-names)
+
+(defstruct cell
+  :row int)
+
+(defn total (prices) (reduce prices 0 +))
+
+(defn sum-all (prices) (reduce prices 0 +))
+
+(foreign-names total
+  "add up prices"
+  :python (fsum)
+  :clojure (fsum))
+
+(foreign-names total "add up prices" :scheme (fsum))
+
+(foreign-names sum-all :racket (fsum))
+
+(foreign-names total "add up prices" :common-lisp (add add))
+
+(foreign-names sum-all :python (fsum))
+
+(foreign-names total :help "write `total`" :rust (fsum))
+
+(foreign-names total
+  "add up prices"
+  :given option
+  :rust (fsum))
+
+(foreign-names (type cell) :rust (grid))
+
+(foreign-names (type cell) "hold a row" :python (grid))
+
+(foreign-names total "add up prices" :python (grid))
+
+(foreign-names cell "hold a row" :clojure (matrix))
+
+(foreign-names (type cell)
+  :help "write `cell`"
+  :python (matrix))

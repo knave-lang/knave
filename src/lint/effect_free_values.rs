@@ -44,33 +44,35 @@ impl<'p> EffectFreeValues<'p> {
     }
 
     fn only_computes(&self, value: &Expr) -> bool {
-        DeepRecursion::guard(|| match value.kind() {
-            ExprKind::Leaf(leaf) => !matches!(leaf, Leaf::Rust(_)),
-            ExprKind::Infer(_) => true,
-            ExprKind::Fn(_) => !self.program_has_destructor,
-            ExprKind::Call(callee, arguments) => {
-                self.is_effect_free_call(callee) && self.all_only_compute(arguments)
-            }
-            ExprKind::MapAt(MapOperation::Update, ..) => false,
-            ExprKind::Borrow(..) | ExprKind::Deref(_) | ExprKind::MapAt(..) => {
-                self.all_only_compute(value.children())
-            }
-            ExprKind::Struct(_)
-            | ExprKind::Variant(..)
-            | ExprKind::LabeledVariant(..)
-            | ExprKind::Assoc(_) => {
-                !self.program_has_destructor && self.all_only_compute(value.children())
-            }
-            ExprKind::Recur(_)
-            | ExprKind::Try(_)
-            | ExprKind::Control(_)
-            | ExprKind::PushAt(_)
-            | ExprKind::SetAt(_) => false,
+        DeepRecursion::guard(|| {
+            self.is_effect_free_step(value)
+                && Self::evaluated_parts(value)
+                    .into_iter()
+                    .all(|part| self.only_computes(part))
         })
     }
 
-    fn all_only_compute<'e>(&self, values: impl IntoIterator<Item = &'e Expr>) -> bool {
-        values.into_iter().all(|value| self.only_computes(value))
+    fn is_effect_free_step(&self, value: &Expr) -> bool {
+        match value.kind() {
+            ExprKind::Leaf(leaf) => !matches!(leaf, Leaf::Rust(_)),
+            ExprKind::Call(callee, _) => self.is_effect_free_call(callee),
+            ExprKind::MapAt(operation, ..) => !matches!(operation, MapOperation::Update),
+            ExprKind::Infer(_) | ExprKind::Borrow(..) | ExprKind::Deref(_) => true,
+            ExprKind::Fn(_)
+            | ExprKind::Struct(_)
+            | ExprKind::Variant(..)
+            | ExprKind::LabeledVariant(..)
+            | ExprKind::Assoc(_) => !self.program_has_destructor,
+            _ => false,
+        }
+    }
+
+    fn evaluated_parts(value: &Expr) -> Vec<&Expr> {
+        match value.kind() {
+            ExprKind::Fn(_) | ExprKind::Infer(_) => Vec::new(),
+            ExprKind::Call(_, arguments) => arguments.iter().collect(),
+            _ => value.children(),
+        }
     }
 
     fn is_effect_free_call(&self, callee: &Expr) -> bool {

@@ -32,7 +32,7 @@ impl<'a> LetAnnotation<'a> {
         (binder.annotated && !self.is_opaque(&binder.ty)) || self.is_needed(&binder.ty)
     }
 
-    fn is_opaque(&self, bound: &Type) -> bool {
+    pub(super) fn is_opaque(&self, bound: &Type) -> bool {
         matches!(bound, Type::Named(binding, _) if self.rust_types().is_opaque(*binding))
     }
 

@@ -27,6 +27,14 @@ impl<'a> DeclaredParts<'a> {
         Type::Named(self.owner, parameters.collect())
     }
 
+    pub fn of_holder(&self, holder: &Type) -> Vec<Type> {
+        let arguments: Vec<Type> = holder.referent().parts().into_iter().cloned().collect();
+        let bound = self.arguments(&arguments);
+        (self.types.iter())
+            .map(|part| part.substitute(&bound))
+            .collect()
+    }
+
     pub fn arguments<T: Clone>(&self, used: &[T]) -> FxHashMap<GenericId, T> {
         (self.parameters.iter().map(|param| param.id))
             .zip(used.iter().cloned())

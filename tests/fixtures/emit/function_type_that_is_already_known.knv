@@ -1,0 +1,67 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (seven) 3) seven eight))
+
+(defn run-it ((action (fn () int)))
+  (action))
+
+(defn leaves-a-loop ()
+  (let (action (loop (held seven
+                      turns 0)
+                 (if (> turns 1)
+                   held
+                   (recur held (+ turns 1)))))
+    (println (action))
+    (set! action eight)
+    (println (action)))
+  (println (len (vec (some (loop (held seven
+                                  turns 0)
+                             (if (> turns 1)
+                               held
+                               (recur held (+ turns 1)))))
+                     (some eight)
+                     none))))
+
+(defn holds-one-function-from-a-loop ()
+  (let (runner (loop (turns 0)
+                 (if (> turns 1)
+                   run-it
+                   (recur (+ turns 1)))))
+    (println (runner seven))))
+
+(defn follows-a-pointer-in-a-closure ()
+  (println ((unwrap (unwrap-or-else (some (some chosen))
+                      (fn () (println "none") (some seven)))))))
+
+(defn replaces-a-vec-that-begins-with-a-pointer ()
+  (let (actions (vec chosen)
+        others (vec))
+    (println (len actions))
+    (set! actions others)
+    (push! actions seven)
+    (println (len actions))))
+
+(defn pairs-in-a-vec-of-a-written-count ()
+  (let (table (vec)
+        count (the u8 1))
+    (push! table (pair (fn () 7) count))
+    (push! table (pair eight count))
+    (println (len table))))
+
+(defn total (row)
+  (sum (map (iter row)
+         (fn (x) (* 2 (deref x))))))
+
+(defn main ()
+  (leaves-a-loop)
+  (holds-one-function-from-a-loop)
+  (follows-a-pointer-in-a-closure)
+  (replaces-a-vec-that-begins-with-a-pointer)
+  (pairs-in-a-vec-of-a-written-count)
+  (local grid (vec (vec 1 2) (vec 3 4)))
+  (println (sum (map (iter grid) total)))
+  (local ratio (the f32 0.5))
+  (println ratio))

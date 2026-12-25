@@ -1,0 +1,54 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn size ((text (ref str)))
+  (len text))
+
+(defn wide (text) (size text))
+
+(defn broad (text) (+ 1 (size text)))
+
+(defn add-seven ((action (fn () int)))
+  (+ 7 (action)))
+
+(defn add-eight ((action (fn () int)))
+  (+ 8 (action)))
+
+(defn beside-a-branch (first?)
+  (println (len (vec nine (if first? seven eight))))
+  (println (len (vec nine seven)))
+  (println (len (vec nine (fn () 3))))
+  (println (len (vec (if first? nine nine) seven)))
+  (println (len (vec (some (if first? nine nine))
+                     (some seven)
+                     none))))
+
+(defn beside-a-branch-in-a-let (first?)
+  (let (actions (vec nine (if first? seven eight)))
+    (println (len actions))))
+
+(defn at-the-closure ()
+  (println (len (vec (some (unwrap (some (fn () 4))))
+                     (some seven)
+                     none))))
+
+(defn at-the-called-local ()
+  (let (action add-seven)
+    (println (action seven))
+    (println (len (vec (some action) (some add-eight) none)))))
+
+(defn of-text-functions ()
+  (let (sizes (vec wide))
+    (push! sizes broad)
+    (println (len sizes)
+             (some? (some wide)))))
+
+(defn main ()
+  (beside-a-branch true)
+  (beside-a-branch-in-a-let true)
+  (at-the-closure)
+  (at-the-called-local)
+  (of-text-functions))

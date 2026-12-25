@@ -1,0 +1,134 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defenum (crate a)
+  (packed a int)
+  bare)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn ten () 10)
+
+(defn keep-first (kept ignored)
+  (if (some? ignored) kept ignored))
+
+(defn spin (held turns)
+  (if (= turns 0)
+    held
+    (recur (some ten) (- turns 1))))
+
+(defn listed ()
+  (vec (some nine) (some ten)))
+
+(defn from-an-empty-option ()
+  (let (slot none)
+    (set! slot (some nine))
+    (set! slot (some ten))
+    (println ((unwrap slot)))))
+
+(defn from-an-empty-vec ()
+  (let (actions (vec))
+    (push! actions nine)
+    (push! actions ten)
+    (println ((unwrap (pop! actions))))))
+
+(defn from-a-nested-vec ()
+  (let (groups (vec (vec nine)))
+    (push! groups (vec ten))
+    (println (len groups))))
+
+(defn through-an-alias ()
+  (let (action nine
+        other action)
+    (set! other ten)
+    (println (action) (other))))
+
+(defn through-a-branch ()
+  (println ((unwrap (if (= 1 1) (some nine) (some ten)))))
+  (println ((unwrap (match (some 1)
+                      ((some 2) (some nine))
+                      (_ (some ten)))))))
+
+(defn through-a-pattern ()
+  (match (pair (some nine) 2)
+    ((pair held _)
+     (let (slot held)
+       (set! slot (some ten))
+       (println ((unwrap slot)))))))
+
+(defn through-a-local-closure ()
+  (let (make (fn () (some nine))
+        slot (make))
+    (set! slot (some ten))
+    (println ((unwrap slot)))))
+
+(defn through-a-call ()
+  (println ((unwrap (keep-first (some nine) (some ten)))))
+  (println (some? (spin (some eight) 2)))
+  (println (len (listed))))
+
+(defn through-a-loop ()
+  (println (some? (loop (held (some nine)
+                         turns 0)
+                    (if (= turns 2)
+                      held
+                      (recur (some ten) (+ turns 1)))))))
+
+(defn in-an-updated-struct ()
+  (println (:size (->shelf 1 3)))
+  (let (held (->shelf nine 0)
+        changed (assoc held :item ten))
+    (match changed
+      ((shelf :item item :size size) (println (item) size)))))
+
+(defn hold (item) (some item))
+
+(defn hold-called (item other)
+  (println (other))
+  (some item))
+
+(defn from-a-function-of-functions ()
+  (let (held (hold nine)
+        kept (hold-called nine eight))
+    (set! held (hold ten))
+    (set! kept (hold-called ten seven))
+    (println ((unwrap held))
+             ((unwrap kept)))))
+
+(defn in-an-enum ()
+  (let (held (crate/packed nine 1))
+    (set! held (crate/packed ten 2))
+    (match held
+      ((crate/packed item size) (println (item) size))
+      (crate/bare (println 0)))))
+
+(defn in-a-map ()
+  (println (len (hash-map 1 (some nine) 2 (some ten)))))
+
+(defn beside-two-closures ()
+  (println (len (vec (some (fn () 1))
+                     (some (fn () 2))
+                     none)))
+  (println (len (vec (->shelf (fn () 1) 0)
+                     (->shelf ten 1)))))
+
+(defn main ()
+  (from-an-empty-option)
+  (from-an-empty-vec)
+  (from-a-nested-vec)
+  (through-an-alias)
+  (through-a-branch)
+  (through-a-pattern)
+  (through-a-local-closure)
+  (through-a-call)
+  (through-a-loop)
+  (in-an-updated-struct)
+  (from-a-function-of-functions)
+  (in-an-enum)
+  (in-a-map)
+  (beside-two-closures))

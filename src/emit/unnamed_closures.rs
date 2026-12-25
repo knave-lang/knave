@@ -75,7 +75,7 @@ impl<'a> UnnamedClosures<'a> {
         if LetAnnotation::new(self.program).is_emitted(&binder) {
             HeldClosures::all(&binder.ty, ClosureHold::Settled)
         } else {
-            self.holds.of(value)
+            self.holds.of(value.let_block_value().unwrap_or(value))
         }
     }
 

@@ -1,0 +1,106 @@
+(defstruct rack
+  :pick (fn () int))
+
+(def limit 3)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(def chosen
+  (if (> (seven) limit) seven eight))
+
+(defn call-beside (action item)
+  (println (action))
+  (some item))
+
+(defn make-rack (pick) (->rack pick))
+
+(defn total ((actions (vec (fn () int))))
+  (len actions))
+
+(defn starts-with-a-pointer ()
+  (let (actions (vec chosen))
+    (push! actions seven)
+    (println (len actions)))
+  (let (held (pair nine (the u8 2))
+        action (first held))
+    (println (action))
+    (set! action seven)
+    (println (action))))
+
+(defn receives-one-pointer ()
+  (let (actions (vec))
+    (push! actions chosen)
+    (println (len actions)))
+  (let (held (pair (vec) (the u8 2))
+        actions (first held))
+    (push! actions seven)
+    (push! actions eight)
+    (println (len actions)))
+  (let (action nine)
+    (println (action))
+    (set! action
+          (loop (turns 0)
+            (if (> turns 1)
+              nine
+              (recur (+ turns 1)))))
+    (println (action))))
+
+(defn holds-one-function ()
+  (let (makers (vec make-rack))
+    (push! makers make-rack)
+    (println (len makers)
+             ((:pick (make-rack seven)))))
+  (let (actions (vec nine))
+    (println (total actions)))
+  (let (slots (vec (some nine) (some nine)))
+    (push! slots none)
+    (println (len slots)))
+  (let (actions (vec nine seven))
+    (push! actions eight)
+    (println (len actions))))
+
+(defn passes-one-function-to-each-call ()
+  (println (unwrap (call-beside seven 1)))
+  (let (slot (call-beside nine eight))
+    (println ((unwrap slot)))
+    (set! slot (call-beside seven eight))
+    (println ((unwrap slot)))))
+
+(defn follows-an-earlier-argument ((held (option (fn () int))))
+  (let (action (unwrap-or held seven))
+    (println (action)))
+  (let (slot (some eight)
+        action (unwrap-or slot nine))
+    (println (action))))
+
+(defn run-it ((action (fn () int)))
+  (action))
+
+(defn follows-a-pointer ()
+  (println ((reduce (range 0 2) chosen
+              (fn (held turn) seven)))
+           ((unwrap-or-else (some chosen)
+              (fn () (println "none") seven))))
+  (let (actions (vec))
+    (push! actions chosen)
+    (push! actions seven)
+    (println (len actions))))
+
+(defn goes-to-a-local-closure ()
+  (local go (fn (runner) (runner seven)))
+  (println (go run-it))
+  (let (bound run-it)
+    (println (go bound))))
+
+(defn main ()
+  (passes-one-function-to-each-call)
+  (starts-with-a-pointer)
+  (receives-one-pointer)
+  (holds-one-function)
+  (follows-an-earlier-argument none)
+  (follows-a-pointer)
+  (goes-to-a-local-closure))

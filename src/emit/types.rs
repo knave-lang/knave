@@ -692,7 +692,9 @@ impl<'a> RustTypes<'a> {
         match position {
             TypePosition::Signature => scope.elided().map(str::to_string),
             TypePosition::StaticResult => needs_outer.then(|| Self::STATIC_LIFETIME.to_string()),
-            TypePosition::Value => scope.elided().filter(|_| needs_outer).map(str::to_string),
+            TypePosition::Value => {
+                needs_outer.then(|| scope.elided().unwrap_or(Self::STATIC_LIFETIME).to_string())
+            }
         }
     }
 

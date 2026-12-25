@@ -1,15 +1,17 @@
 use super::generic_callees::GenericCallees;
 use super::open_literals::OpenLiterals;
+use super::shared_functions::SharedFunctions;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
+    shared_functions: SharedFunctions<'a>,
 }
 
 impl<'a> ExpectedTypes<'a> {
@@ -24,6 +26,7 @@ impl<'a> ExpectedTypes<'a> {
         Self {
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
+            shared_functions: SharedFunctions::of(program, callees.plan(), item),
         }
     }
 
@@ -33,6 +36,18 @@ impl<'a> ExpectedTypes<'a> {
         } else {
             context
         }
+    }
+
+    pub(super) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
+        self.shared_functions.annotated(binder)
+    }
+
+    pub(super) fn pass(&mut self, call: &PassedCall) {
+        self.shared_functions.pass(call);
+    }
+
+    pub(super) fn needs_type(&self, value: &TypedExpr) -> bool {
+        self.shared_functions.needs_type(value)
     }
 
     pub(super) fn array_template(

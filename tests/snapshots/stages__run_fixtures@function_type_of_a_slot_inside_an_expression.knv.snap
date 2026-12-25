@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_type_of_a_slot_inside_an_expression.knv
+---
+383
+1
+7
+9
+1
+1
+1
+1
+7
+7
+1
+3
+3
+2
+1
+true
+2
+7
+3
+true
+2
+2

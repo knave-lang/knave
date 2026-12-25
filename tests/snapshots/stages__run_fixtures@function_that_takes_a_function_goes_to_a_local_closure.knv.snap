@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_takes_a_function_goes_to_a_local_closure.knv
+---
+8
+4
+7
+seven
+77
+seven twice

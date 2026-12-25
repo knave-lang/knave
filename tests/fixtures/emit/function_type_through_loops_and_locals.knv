@@ -1,0 +1,72 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn add-one (x) (+ x 1))
+
+(defn run-it ((action (fn () int)))
+  (action))
+
+(defn run-twice ((action (fn () int)))
+  (+ (action) (action)))
+
+(defn typed-by-the-let-of-a-loop ()
+  (let (slot (loop (turns 0)
+               (if (> turns 1)
+                 (if (> turns 5)
+                   (some seven)
+                   (some eight))
+                 (recur (+ turns 1)))))
+    (println ((unwrap slot)))))
+
+(defn takes-a-function-out-of-a-loop ()
+  (let (runner (loop (held run-it
+                      turns 0)
+                 (if (> turns 1)
+                   held
+                   (recur held (+ turns 1)))))
+    (println (runner seven))
+    (set! runner run-twice)
+    (println (runner eight))))
+
+(defn takes-a-function-beside-a-closure ()
+  (println (some? (some (if (> (nine) 7)
+                          run-it
+                          (fn ((action (fn () int)))
+                            (+ 1 (action))))))))
+
+(defn beside-an-accumulator ()
+  (println ((reduce (range 0 2) nine
+              (fn (held turn)
+                (unwrap (if (> turn 0) (some seven) (some held))))))))
+
+(defn beside-a-written-type ()
+  (let (written (the (fn () int) seven)
+        action written)
+    (println (action))
+    (set! action eight)
+    (println (action))))
+
+(defn out-of-a-try (found?)
+  (let (held (if found? (some seven) none)
+        action (try held))
+    (println (action))
+    (set! action eight)
+    (some (action))))
+
+(defmacro at-one-place ()
+  (template (do
+              (println (len (vec (some seven) (some eight) none)))
+              (println (some? (some add-one))))))
+
+(defn main ()
+  (typed-by-the-let-of-a-loop)
+  (takes-a-function-out-of-a-loop)
+  (takes-a-function-beside-a-closure)
+  (beside-an-accumulator)
+  (beside-a-written-type)
+  (println (unwrap (out-of-a-try true)))
+  (println (add-one 1))
+  (at-one-place))

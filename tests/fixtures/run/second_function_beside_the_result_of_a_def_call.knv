@@ -1,0 +1,23 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def choose unwrap-or)
+
+(def label ok-or)
+
+(defn pushed ()
+  (let (actions (vec eight))
+    (push! actions
+           (choose (some (fn () 4)) seven))
+    (println (len actions)
+             ((unwrap (pop! actions))))))
+
+(defn set ()
+  (let (held (label (some (fn () 4)) "none"))
+    (set! held (ok-or (some seven) "none"))
+    (println ((unwrap-ok held)))))
+
+(defn main ()
+  (pushed)
+  (set))

@@ -391,6 +391,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        let code = self.untyped(expr, context);
+        if self.expected_types.needs_type(expr) {
+            TypeCast::of(code, &self.types().show(&expr.ty, TypePosition::Value))
+        } else {
+            code
+        }
+    }
+
+    fn untyped(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
@@ -1271,7 +1280,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &self.local_closures.annotated(binder, value);
+        let binder = self.local_closures.annotated(binder, value);
+        let binder = &self.expected_types.annotated(binder);
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
@@ -1434,7 +1444,9 @@ impl<'a> ExpressionEmitter<'a> {
         Code::atom("unreachable!()")
     }
 
-    fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
+    fn call(&mut self, call: PassedCall, span: Span) -> Code {
+        self.expected_types.pass(&call);
+        let PassedCall { callee, arguments } = call;
         if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
             return self.inline_call(lambda, arguments);
         }
@@ -1545,7 +1557,7 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(callee);
+        let callee = (self.untyped(callee, TypeContext::Known)).spanned(callee.span);
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {

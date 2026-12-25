@@ -1,0 +1,71 @@
+(defn size ((text (ref str)))
+  (len text))
+
+(defn size-beside ((numbers (vec int)) (text (ref str)))
+  (+ (len numbers) (len text)))
+
+(defn count-of ((items (ref (slice int))))
+  (len items))
+
+(defn wide (text) (size text))
+
+(defn broad (text) (+ 1 (size text)))
+
+(defn beside (numbers text) (size-beside numbers text))
+
+(defn total (items) (count-of items))
+
+(defn in-an-option ()
+  (let (slot (some wide))
+    (match slot
+      ((some _) (println "held"))
+      (none (println "empty")))
+    (set! slot (some broad))
+    (println (some? slot))))
+
+(defn in-a-vec ()
+  (let (sizes (vec wide))
+    (push! sizes broad)
+    (println (len sizes)))
+  (println (len (vec (some wide) (some broad) none))))
+
+(defn in-a-branch (first?)
+  (let (chosen (if first? wide broad))
+    (println (some? (some chosen))))
+  (println (some? (if first? (some wide) (some broad)))))
+
+(defn length (text)
+  (len (the (ref str) text)))
+
+(defn double-length (text)
+  (* 2 (len (the (ref str) text))))
+
+(defn called-out-of-a-place ()
+  (let (lengths (vec length)
+        slot (some length))
+    (push! lengths double-length)
+    (set! slot (some double-length))
+    (println ((unwrap (pop! lengths)) "abc")
+             ((unwrap (pop! lengths)) "abc")
+             ((unwrap slot) "abcd"))))
+
+(defn beside-an-owned-parameter ()
+  (let (slot (some beside))
+    (println (some? slot))))
+
+(defn of-a-slice ()
+  (let (totals (vec total))
+    (push! totals total)
+    (println (len totals))))
+
+(defn main ()
+  (in-an-option)
+  (in-a-vec)
+  (in-a-branch true)
+  (called-out-of-a-place)
+  (beside-an-owned-parameter)
+  (of-a-slice)
+  (println (wide "abc")
+           (broad "ab")
+           (beside (vec 1) "ab")
+           (total (vec 1 2))))

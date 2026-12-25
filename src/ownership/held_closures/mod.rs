@@ -12,7 +12,6 @@ mod held_closure_kinds;
 mod held_type_arguments;
 mod held_types;
 mod holder_parts;
-mod inline_signature;
 mod kind_map;
 mod kind_maps;
 mod known_kinds;

@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_lends_a_borrow_it_cannot_tie.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `note`
+ --> check/closure_lends_a_borrow_it_cannot_tie.knv:9:18
+  |
+2 |   (local name (str "Leaf,Ariya"))
+  |          ---- this local is dropped when the function returns
+...
+5 |     (fn ((s (ref str))) (push! seen s) s))
+  |          ------------- `note` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+9 |   (println (note (as-str name)))
+  |                  ^^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: define `note` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `parts`
+  --> check/closure_lends_a_borrow_it_cannot_tie.knv:10:17
+   |
+ 2 |   (local name (str "Leaf,Ariya"))
+   |          ---- this local is dropped when the function returns
+...
+ 7 |     (fn ((s (ref str)))
+   |          ------------- `parts` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+10 |   (match (parts (as-str name))
+   |                 ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `parts` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

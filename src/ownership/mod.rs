@@ -1,8 +1,11 @@
 mod aliased_changes;
 mod aliases;
 mod assigned_place;
+mod block_calls;
+mod body_lets;
 mod borrowing_lambdas;
 mod bound_closure_kinds;
+mod bound_closures;
 mod bound_field_moves;
 mod bound_locals;
 mod bound_part;
@@ -23,6 +26,7 @@ mod changed_places;
 mod changes;
 mod checks;
 mod closure_arguments;
+mod closure_forms;
 mod closure_marks;
 mod closure_passes;
 mod closure_results;
@@ -36,6 +40,7 @@ mod constructor_fields;
 mod copied_parameters;
 mod copied_reads;
 mod copy_bound_generics;
+mod declared_function_slots;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definition_moves;
@@ -52,9 +57,9 @@ mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
 mod final_run;
-mod findings;
 mod found_move;
 mod function_parameters;
+mod function_slot;
 mod function_value;
 mod function_values;
 mod functions;
@@ -82,6 +87,7 @@ mod lambda_parameters;
 #[cfg(test)]
 mod lambda_source;
 mod later_change_reads;
+mod lent_borrow_problems;
 mod lent_borrows;
 mod lent_parameters;
 mod lent_temporary;
@@ -111,6 +117,7 @@ mod moving_read;
 mod mutable_reference_passing;
 mod mutation;
 mod named_callee;
+mod named_closure;
 mod names;
 mod needs_ownership_problems;
 mod one_lifetime_structs;
@@ -123,6 +130,7 @@ mod owned_next_values;
 mod owned_parameters;
 mod owned_values;
 mod ownership_cause;
+mod ownership_findings;
 mod owning_parameter;
 mod owning_parameter_problems;
 mod owning_parameters;
@@ -223,6 +231,7 @@ use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
+use closure_forms::ClosureFormChoice;
 use closure_marks::ClosureMarks;
 use closure_results::ClosureResults;
 use copied_parameters::CopiedParameters;
@@ -231,7 +240,6 @@ use deferred_temporaries::DeferredTemporaries;
 use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
-use findings::OwnershipFindings;
 use functions::{FunctionTable, ParamMode};
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
@@ -241,6 +249,7 @@ use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::MoveReconciliation;
 use names::ChangingFunctionNames;
+use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use problems::OwnershipProblems;
@@ -257,6 +266,9 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 
+pub use block_calls::{
+    BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
+};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
@@ -268,7 +280,7 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 pub use refused_ownership::RefusedOwnership;
-use regions::RegionRecord;
+use regions::RegionAnalysis;
 pub use signatures::{
     MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
     TraitMethodElisions,
@@ -293,9 +305,13 @@ impl OwnershipChecker {
     pub fn record_regions(program: &mut TypedProgram) {
         let definitions = DefinitionTable::of(program);
         let reaches = ReachSearch::of_main_and_user_definitions(program, &definitions);
-        let regions = RegionRecord::of(program, &definitions, &reaches.from_user_definitions);
+        let analysis = RegionAnalysis::new(program, &definitions, &reaches.from_user_definitions);
+        let regions = analysis.regions();
+        let lending = analysis.lending_closures();
         program.ownership.reach = reaches.main;
         program.ownership.regions = regions;
+        let forms = ClosureFormChoice::of(program, &lending);
+        program.ownership.regions.record_closure_forms(forms);
     }
 
     fn findings(program: &mut TypedProgram) -> OwnershipFindings {
@@ -357,6 +373,7 @@ impl OwnershipChecker {
         program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
         program.ownership.stored_lenders = StoredLending::of(program);
+        Self::record_regions(program);
         let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
@@ -364,7 +381,7 @@ impl OwnershipChecker {
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let definition_moves = DefinitionMoves::new(results, undivided);
         let mut inferred_copies = definition_moves.copies_of_replaced_readers();
-        let returned_borrows = ReturnedBorrows::new(program);
+        let returned_borrows = ReturnedBorrows::new(program, &definitions);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let reconciliation = MoveReconciliation::new(
             MoveCauses::new(program, &owners),
@@ -386,10 +403,8 @@ impl OwnershipChecker {
                 .check(definition.binding, &definition.value);
             diagnostics.extend(needs.into_iter().collect());
         }
-        Self::record_regions(program);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         diagnostics.extend(loans.conflicts.into_iter().collect());
-        let definitions = DefinitionTable::of(program);
         let postponed = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
@@ -403,14 +418,11 @@ impl OwnershipChecker {
         (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
         let labeled = LabeledSpans::of(&diagnostics);
         let final_run_refusals = loans.escaped_temporaries.unlabeled(&labeled);
-        OwnershipFindings {
-            inferred_copies,
-            refusals: diagnostics.distinct(),
-            final_run_refusals,
-            postponed: postponed.into_iter().collect::<Diagnostics>().distinct(),
-            warnings: ChangingFunctionNames::check(program).distinct(),
-            part_moves,
-        }
+        let postponed = postponed.into_iter().collect::<Diagnostics>();
+        OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
+            .with_final_run_refusals(final_run_refusals)
+            .with_postponed(postponed.distinct())
+            .with_warnings(ChangingFunctionNames::check(program).distinct())
     }
 
     fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {

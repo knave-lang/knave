@@ -65,8 +65,15 @@ impl<'p> TyingFunctions<'p> {
         Some(ClosureTie {
             function: closure,
             parameter: parameter.span,
-            lifetime: self.tied_lifetime(&parameter.ty)?,
+            lifetime: self.lifetime_in_closure(closure, &parameter.ty)?,
         })
+    }
+
+    fn lifetime_in_closure(&self, closure: BindingId, function: &Type) -> Option<TiedLifetime> {
+        let forms = self.program.ownership.regions.closure_forms();
+        let takes_any_lifetime = forms.lent_positions.contains_key(&closure);
+        self.tied_lifetime(function)
+            .filter(|lifetime| !(takes_any_lifetime && *lifetime == TiedLifetime::Enclosing))
     }
 
     fn definition_tie(&self, callee: &TypedExpr, position: usize) -> Option<ClosureTie> {

@@ -1,9 +1,22 @@
 use super::dropped_value::DroppedValue;
 use crate::diagnostic::Label;
+use crate::source::Span;
 
 pub struct DroppedValueProblems;
 
 impl DroppedValueProblems {
+    pub fn borrow(
+        borrowed: Span,
+        dropped: &DroppedValue,
+        dropped_label: Label,
+    ) -> (Label, Option<Label>) {
+        if dropped.span() == borrowed {
+            return (dropped_label, None);
+        }
+        let primary = Label::new(borrowed, format!("this borrows {}", Self::noun(dropped)));
+        (primary, Some(dropped_label))
+    }
+
     pub fn noun(dropped: &DroppedValue) -> &'static str {
         match dropped {
             DroppedValue::Temporary(_) | DroppedValue::InlinedTemplate(_) => "a temporary value",
@@ -32,18 +45,6 @@ impl DroppedValueProblems {
                     "this parameter owns its value, which is dropped when the function returns",
                 )
             }
-        }
-    }
-
-    pub fn lent_label(dropped: &DroppedValue) -> Label {
-        match dropped {
-            DroppedValue::Temporary(built) | DroppedValue::InlinedTemplate(built) => Label::new(
-                *built,
-                "this temporary value is dropped at the end of the statement",
-            ),
-            DroppedValue::Local(_)
-            | DroppedValue::FunctionParameter(_)
-            | DroppedValue::ClosureParameter(_) => Self::label(dropped),
         }
     }
 }

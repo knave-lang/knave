@@ -32,7 +32,11 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
-        match self.called_function(callee) {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind {
+            return self.closure_ties(closure);
+        }
+        let called = self.definitions.called_definition(callee);
+        match called.and_then(TypedDefinition::with_lambda) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
@@ -42,15 +46,26 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
-        let (definition, lambda) = self.called_function(callee)?;
+        let (definition, lambda) = self
+            .definitions
+            .called_definition(callee)
+            .and_then(TypedDefinition::with_lambda)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
     }
 
     pub fn only_guesses_the_ties_of(&self, callee: &TypedExpr) -> bool {
-        self.called_function(callee)
+        self.definitions
+            .called_definition(callee)
+            .and_then(TypedDefinition::with_lambda)
             .and_then(|(_, lambda)| self.lent_to_the_tail(lambda))
             .is_some_and(|lent| lent.are_guessed())
+    }
+
+    fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
+        let forms = self.regions().closure_forms();
+        let lent = forms.lent_positions.get(&closure)?;
+        Some(TemplateTies::new(lent, &[]))
     }
 
     pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
@@ -78,14 +93,6 @@ impl<'p> ResultTies<'p> {
         self.pipelines
             .may_hold_a_closure(result)
             .then_some(parameters.as_slice())
-    }
-
-    fn called_function(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
     }
 
     pub fn declared_type(&self, callee: &TypedExpr) -> Option<Cow<'p, Type>> {

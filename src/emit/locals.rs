@@ -13,8 +13,13 @@ impl LocalNames {
     const FIRST_SUFFIX: usize = 2;
 
     pub fn new(reserved: impl IntoIterator<Item = String>) -> Self {
+        let names = reserved.into_iter();
+        let (fewest, most) = names.size_hint();
+        let mut used = FxHashSet::default();
+        used.reserve(most.unwrap_or(fewest));
+        used.extend(names);
         Self {
-            used: reserved.into_iter().collect(),
+            used,
             assigned: FxHashMap::default(),
             scopes: Vec::new(),
         }

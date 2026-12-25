@@ -14,9 +14,7 @@ use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
     NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
 };
-use crate::modules::{
-    ModuleOrigin, ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths,
-};
+use crate::modules::{ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths};
 use crate::reader::{Form, LiteralForms, Symbol};
 use crate::scope::{Phase, Resolution, ScopeSet};
 use crate::source::{SourceKind, Span};
@@ -87,10 +85,7 @@ impl ModuleQueries for Expander<'_> {
     fn project_modules(&self) -> Vec<Symbol> {
         self.modules
             .records()
-            .filter(|record| {
-                let library = self.text_modules.owner_of(record.path());
-                ModuleOrigin::new(record.path(), library.as_deref()).is_project()
-            })
+            .filter(|record| self.text_modules.is_of_the_project(record.path()))
             .map(ModuleRecord::symbol)
             .collect()
     }
@@ -434,6 +429,7 @@ mod tests {
                 defined: call_site,
                 call_site,
                 through_prelude: false,
+                only_through_prelude: false,
                 in_project: true,
             };
             expander

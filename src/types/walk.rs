@@ -3,8 +3,8 @@ use std::rc::Rc;
 use super::Type;
 use super::let_bindings::LetBindings;
 use super::let_block::LetBlock;
-use super::parameterized::Parameterized;
 use super::passing::PassedCall;
+use super::sought_locals::SoughtLocals;
 use super::typed::{
     LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedMatch, TypedStructExpr,
@@ -37,6 +37,10 @@ impl TypedExpr {
             TypedExprKind::Fn(_) => false,
             _ => self.children().into_iter().any(Self::repeats),
         }
+    }
+
+    pub fn mentions_local(&self, binding: BindingId) -> bool {
+        SoughtLocals::new(|local| local == binding).appear_in(self)
     }
 
     pub fn children(&self) -> Vec<&TypedExpr> {
@@ -423,12 +427,6 @@ impl TypedBodyItem {
             TypedBodyItem::Let(binder, _) => Some(binder),
             TypedBodyItem::Expr(_) => None,
         }
-    }
-}
-
-impl Parameterized for TypedLambda {
-    fn parameter_bindings(&self) -> impl Iterator<Item = BindingId> + Clone + '_ {
-        self.params.iter().map(|param| param.binding)
     }
 }
 

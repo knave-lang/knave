@@ -1,0 +1,83 @@
+(deftrait stepping
+  (rust "std::iter::Iterator")
+  (method skip (fn (self usize) self))
+  (where (a) (iterator a)))
+
+(defstruct both-of
+  :a (ref str)
+  :b (ref str))
+
+(def call-with-first
+  (rust "{1}({0}.0)"
+    (where ((a copy) b c)
+      (fn ((pair a b) (fn (a) c)) c))))
+
+(type tagged
+  (where ('a 'b)
+    (fn ((ref 'a str))
+      (pair (ref 'a str) (ref 'b str)))))
+
+(defn tagged (text) (pair text "tag"))
+
+(defn beside-an-updated-field ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:b (assoc (->both-of (as-str own) (as-str own))
+                            :b "b")))))
+
+(defn given-to-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (call-with-first (pair (as-str own) (as-str own))
+                            same)))
+
+(defn stored-in-part ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (local push-first
+    (fn ((into (mut (vec (ref str))))
+         (both (pair (ref str) (ref str))))
+      (push! into (first both))))
+  (push-first (mut texts)
+              (pair "a" (as-str own)))
+  (println (same (at texts 1))))
+
+(defn beside-a-lifetime-of-the-result ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (second (tagged (as-str own))))))
+
+(defn from-a-template-in-place ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left ((rust "{{ let both = {0}; (both.0, both.0) }}"
+                    (where ((a copy) b)
+                      (fn ((pair a b)) (pair a a))))
+                  (pair (as-str own) (as-str own))))))
+
+(defn beside-a-new-key ()
+  (local own (str "n"))
+  (local same
+    (fn ((counts (sorted-map (ref str) int)))
+      counts))
+  (println (len (same (assoc (sorted-map "a" 1) (as-str own) 2)))))
+
+(defn passed-by-a-rust-trait ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts
+    (the (vec (ref str))
+         (collect (skip (split (as-str own) ",") 0))))
+  (println (same (at texts 0))))
+
+(defn main ()
+  (beside-an-updated-field)
+  (given-to-a-template)
+  (stored-in-part)
+  (beside-a-lifetime-of-the-result)
+  (from-a-template-in-place)
+  (beside-a-new-key)
+  (passed-by-a-rust-trait))

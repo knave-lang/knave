@@ -225,7 +225,7 @@ impl<'a> OwnershipNeeds<'a> {
         if matches!(site, PassingSite::Recur { .. }) || site.span() == value.span {
             return None;
         }
-        let macro_name = self.program.macro_field_reads.get(&value.span)?;
+        let macro_name = self.program.macros.field_reader(value.span)?;
         Some(MacroFieldRead {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_iterator_beside_a_loop.knv
+---
+2
+23
+3
+34
+4
+15
+5
+26
+a6
+b6
+27

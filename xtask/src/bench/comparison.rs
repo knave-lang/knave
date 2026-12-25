@@ -561,13 +561,13 @@ mod tests {
     }
 
     #[test]
-    fn defines_a_rise_in_the_full_report() {
+    fn states_what_the_check_fails_on_in_the_full_report() {
         let results = ResultSet::new(vec![]);
         let report = ComparisonFixture::report(&results, &results);
         assert!(report.contains(
             "The check compares each stage with the base branch's counts, not with the \
-             accepted baseline, and fails on a rise unless an `Instructions-Accepted:` trailer \
-             names its program."
+             accepted baseline, and fails on a rise, a missing stage or an unmeasured program \
+             unless an `Instructions-Accepted:` trailer names the program."
         ));
     }
 

@@ -1007,20 +1007,32 @@
 (def check-module
   (fn (rule module)
     (if (value-eq rule (quote unreachable-definition))
-      (unreachable-definition (first module))
+      (each-entry (first module)
+        (fn (entry) (unreachable-definition entry)))
       (if (value-eq rule (quote unused-import))
         (unused-import (nth module 1) (nth module 2))
         (if (value-eq rule (quote exported-for-tests))
-          (exported-for-tests (nth module 3))
+          (each-entry (nth module 3)
+            (fn (name) (exported-for-tests name)))
           (check-bodies rule module))))))
 
 (def check-bodies
   (fn (rule module)
     (if (value-eq rule (quote unused-value))
-      (unused-value (nth module 5))
+      (each-entry (nth module 5)
+        (fn (value) (unused-value value)))
       (if (value-eq rule (quote loop-without-recur))
-        (loop-without-recur (nth module 6))
+        (each-entry (nth module 6)
+          (fn (call) (loop-without-recur call)))
         (check-module-size rule (nth module 4))))))
+
+(def each-entry
+  (fn (entries report)
+    (if (empty? entries)
+      (do)
+      (do
+        (report (first entries))
+        (recur (rest entries) report)))))
 
 (def check-module-size
   (fn (rule line-count)
@@ -1163,14 +1175,6 @@
     (map-list (noted notes (quote tests)) note-function)))
 
 (def exported-for-tests
-  (fn (entries)
-    (if (empty? entries)
-      (do)
-      (do
-        (warn-exported-for-tests (first entries))
-        (recur (rest entries))))))
-
-(def warn-exported-for-tests
   (fn (entry)
     (if (holds-marker? (rest entry) (quote used-in-module))
       (warn-needless-export (first entry))
@@ -1192,45 +1196,21 @@
       (quote (:code exported-for-tests :label "used only by tests")))))
 
 (def unused-value
-  (fn (values)
-    (if (empty? values)
-      (do)
-      (do
-        (warn-unused-value (first values))
-        (recur (rest values))))))
-
-(def warn-unused-value
   (fn (value)
     (warn "this value is never used"
       value "remove it, or use it in the form that needs it"
       (quote (:code unused-value :label "computed here and dropped")))))
 
 (def loop-without-recur
-  (fn (calls)
-    (if (empty? calls)
-      (do)
-      (do
-        (if (marker? (first calls) (quote loop))
-          (warn-loop-without-recur (first calls))
-          (do))
-        (recur (rest calls))))))
-
-(def warn-loop-without-recur
   (fn (call)
-    (warn "this `loop` never calls `recur`"
-      call
-      "call `recur` to run the body again, or write `let` in place of `loop`"
-      (quote (:code loop-without-recur :label "runs its body once")))))
+    (if (marker? call (quote loop))
+      (warn "this `loop` never calls `recur`"
+        call
+        "call `recur` to run the body again, or write `let` in place of `loop`"
+        (quote (:code loop-without-recur :label "runs its body once")))
+      (do))))
 
 (def unreachable-definition
-  (fn (entries)
-    (if (empty? entries)
-      (do)
-      (do
-        (warn-if-unreachable (first entries))
-        (recur (rest entries))))))
-
-(def warn-if-unreachable
   (fn (entry)
     (if (empty? (nth entry 1))
       (warn-unused-definition (first entry))

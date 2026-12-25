@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 
 use super::diagnostic_output::StandardErrorMessages;
@@ -20,6 +21,7 @@ pub struct EntryTree {
     project: Option<LocatedProject>,
     skipped: SkippedDirectory,
     kind: TreeKind,
+    modules: OnceCell<Result<TreeModules, ExitStatus>>,
 }
 
 impl EntryTree {
@@ -35,6 +37,7 @@ impl EntryTree {
             project,
             skipped,
             kind,
+            modules: OnceCell::new(),
         }
     }
 
@@ -87,20 +90,14 @@ impl EntryTree {
         }
     }
 
-    pub fn module_paths(&self) -> Result<TreeModules, ExitStatus> {
-        let (files, walk) = self.walk()?;
-        Ok(TreeModules {
-            modules: files.into_iter().map(TreeFile::into_module).collect(),
-            hidden_folders: walk.hidden_folders(),
-            project_files: walk.project_files(),
-        })
+    pub fn modules(&self) -> Result<&TreeModules, ExitStatus> {
+        self.modules
+            .get_or_init(|| self.walk())
+            .as_ref()
+            .map_err(|status| *status)
     }
 
-    fn module_files(&self) -> Result<Vec<TreeFile>, ExitStatus> {
-        self.walk().map(|(files, _)| files)
-    }
-
-    fn walk(&self) -> Result<(Vec<TreeFile>, TreeWalk<'_>), ExitStatus> {
+    fn walk(&self) -> Result<TreeModules, ExitStatus> {
         let walk = TreeWalk::new(&self.path, &self.skipped)
             .walk()
             .map_err(|error| {
@@ -114,7 +111,11 @@ impl EntryTree {
         files.sort();
         match files.iter().find(|file| file.is_unnamable()) {
             Some(file) => Err(file.report_unnamable()),
-            None => Ok((files, walk)),
+            None => Ok(TreeModules {
+                files,
+                hidden_folders: walk.hidden_folders(),
+                project_files: walk.project_files(),
+            }),
         }
     }
 
@@ -123,8 +124,8 @@ impl EntryTree {
     }
 
     fn load_directory(&self, terminal: &mut Terminal) -> Result<ModuleOfSources, ExitStatus> {
-        let files = self.module_files()?;
-        self.taken_module_paths().refuse(&files, terminal)?;
+        let files = &self.modules()?.files;
+        self.taken_module_paths().refuse(files, terminal)?;
         let uses: Vec<String> = files
             .iter()
             .map(|file| format!("(use {})", file.module_path()))

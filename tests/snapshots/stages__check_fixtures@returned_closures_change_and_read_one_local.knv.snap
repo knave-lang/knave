@@ -11,6 +11,6 @@ error[L0501]: use of moved value `log`
 4 |         size (fn () (len log)))
   |                          ^^^ value used here after it moved
   |
-  = note: the closure that uses `log` first leaves the function with its result, so it takes `log` when it is made
+  = note: the closure that uses `log` first leaves the block or function that makes it, so it takes `log` when it is made
   = help: use `log` in only one closure
   = note: run `knave doc L0501` for an explanation

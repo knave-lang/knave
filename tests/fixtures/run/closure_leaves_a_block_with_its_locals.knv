@@ -1,0 +1,35 @@
+(defstruct (box-of a b)
+  :item a
+  :size b)
+
+(defn ignore (f) 1)
+
+(defn call1 (f) (f))
+
+(defn from-an-arm (a)
+  (let (g (match (pair 1 a)
+            ((pair x y) (fn () y))))
+    (println (g))
+    (ignore g)))
+
+(defn from-a-struct (a)
+  (match (->box-of (fn () a) a)
+    ((box-of g _) (g))))
+
+(defn main ()
+  (println (from-an-arm 3))
+  (println (from-a-struct 3))
+  (println (call1 (let (v 2) (fn () v))))
+  (let (outer 5
+        sum (let (v 2) (fn () (+ outer v)))
+        size (let (text (str "Leaf"))
+               (fn () (len text)))
+        grown (let (numbers (vec 2))
+                (fn () (push! numbers 3) (len numbers)))
+        nested (let (text (str "ab")
+                     inner (fn () (len text)))
+                 (fn () (+ (inner) outer))))
+    (println (sum) (sum) outer)
+    (println (size) (size))
+    (println (grown) (grown))
+    (println (nested))))

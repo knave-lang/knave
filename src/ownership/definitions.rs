@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
 
 #[derive(Default)]
 pub struct LocalDefinitions {
@@ -27,8 +27,17 @@ impl LocalDefinitions {
     }
 
     fn collect(&mut self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
-        let mut bindings = lambda.binders().map(|binder| binder.binding).collect();
-        for expr in lambda.body.expressions() {
+        let mut bindings = self.of_block(&lambda.body);
+        bindings.extend(lambda.params.iter().map(|param| param.binding));
+        bindings
+    }
+
+    pub fn of_block(&mut self, block: &TypedBlock) -> FxHashSet<BindingId> {
+        let mut bindings = (block.items.iter())
+            .filter_map(TypedBodyItem::binder)
+            .map(|binder| binder.binding)
+            .collect();
+        for expr in block.expressions() {
             self.expr(expr, &mut bindings);
         }
         bindings

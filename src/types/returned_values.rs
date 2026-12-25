@@ -18,24 +18,27 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn closures<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
-        if !self.may_return_a_closure(lambda) {
+        self.closures_leaving(&lambda.body)
+    }
+
+    pub fn closures_leaving<'e>(&self, block: &'e TypedBlock) -> Vec<&'e TypedExpr> {
+        if !self.may_leave_a_closure(block) {
             return Vec::new();
         }
-        let mut values = self.function_values(lambda);
+        let mut values = self.function_values(block);
         values.retain(|value| matches!(value.kind, TypedExprKind::Fn(_)));
         values
     }
 
-    fn may_return_a_closure(&self, lambda: &TypedLambda) -> bool {
-        lambda
-            .body
+    fn may_leave_a_closure(&self, block: &TypedBlock) -> bool {
+        block
             .tail()
             .is_some_and(|tail| self.may_hold_closure(&tail.ty))
     }
 
-    fn function_values<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
+    fn function_values<'e>(&self, block: &'e TypedBlock) -> Vec<&'e TypedExpr> {
         let mut values = Vec::new();
-        Self::visit_block(&lambda.body, Lets::default(), &mut |value, lets| {
+        Self::visit_block(block, Lets::default(), &mut |value, lets| {
             self.collect_function_values(value, lets, &mut values);
         });
         values

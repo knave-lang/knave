@@ -15,7 +15,7 @@ impl CapturedUseProblems {
 
     pub fn capture_note(diagnostic: Diagnostic, used: &str, taken: &str) -> Diagnostic {
         diagnostic.with_note(format!(
-            "the closure that uses `{used}` first leaves the function with its result, so it takes `{taken}` when it is made"
+            "the closure that uses `{used}` first leaves the block or function that makes it, so it takes `{taken}` when it is made"
         ))
     }
 

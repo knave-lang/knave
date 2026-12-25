@@ -11,6 +11,6 @@ error[L0501]: use of moved value `start`
 5 |          (fn (name) (+ (len name) (len start))))))
   |                                        ^^^^^ value used here after it moved
   |
-  = note: the closure that uses `start` first leaves the function with its result, so it takes `start` when it is made
+  = note: the closure that uses `start` first leaves the block or function that makes it, so it takes `start` when it is made
   = help: bind `(clone start)` to a local before the closure, and read that local in the closure
   = note: run `knave doc L0501` for an explanation

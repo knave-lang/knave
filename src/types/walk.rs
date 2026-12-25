@@ -427,7 +427,7 @@ impl TypedBodyItem {
         }
     }
 
-    fn binder(&self) -> Option<&TypedBinder> {
+    pub fn binder(&self) -> Option<&TypedBinder> {
         match self {
             TypedBodyItem::Let(binder, _) => Some(binder),
             TypedBodyItem::Expr(_) => None,

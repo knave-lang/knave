@@ -1,3 +1,5 @@
+mod inner_block;
+
 use rustc_hash::FxHashMap;
 
 use super::definitions::LocalDefinitions;
@@ -5,7 +7,8 @@ use super::lambda_address::LambdaAddress;
 use super::outer_captures::OuterCaptures;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
-use crate::types::{ClosureFacts, CopyRules, TypedProgram};
+use crate::types::{ClosureFacts, CopyRules, ReturnedValues, TypedProgram};
+use inner_block::InnerBlock;
 
 pub struct ReturnedLambdas {
     copied: FxHashMap<LambdaAddress, Vec<BindingId>>,
@@ -22,6 +25,13 @@ impl ReturnedLambdas {
             let owned = definitions.of(closures.returning.lambda());
             lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy));
         }
+        let values = ReturnedValues::new(program);
+        for control in returned.nesting().controls_around_closures() {
+            for inner in InnerBlock::each_with_leaving_closures(control, &values) {
+                let owned = inner.owned(&mut definitions);
+                lambdas.record_leaving(&inner, &OuterCaptures::new(&owned, &copy));
+            }
+        }
         lambdas
     }
 
@@ -33,6 +43,15 @@ impl ReturnedLambdas {
         if let Some(copied) = self.copied.get(&lambda) {
             facts.is_move = true;
             facts.captures_mut().copied.clone_from(copied);
+        }
+    }
+
+    fn record_leaving(&mut self, inner: &InnerBlock<'_>, outer: &OuterCaptures<'_>) {
+        for closure in inner.closures_over_its_locals() {
+            if outer.may_be_copied_by(closure) {
+                (self.copied.entry(LambdaAddress::of(closure)))
+                    .or_insert_with(|| outer.copied_by(closure));
+            }
         }
     }
 

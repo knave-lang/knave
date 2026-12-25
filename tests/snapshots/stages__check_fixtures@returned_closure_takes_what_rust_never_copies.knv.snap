@@ -11,7 +11,7 @@ error[L0501]: use of moved value `v`
 17 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -23,7 +23,7 @@ error[L0501]: use of moved value `v`
 22 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -35,7 +35,7 @@ error[L0501]: use of moved value `v`
 27 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -47,7 +47,7 @@ error[L0501]: use of moved value `v`
 33 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -59,7 +59,7 @@ error[L0501]: use of moved value `v`
 38 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -71,6 +71,6 @@ error[L0501]: use of moved value `v`
 44 |     (println (bytes v))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `v` first leaves the function with its result, so it takes `v` when it is made
+   = note: the closure that uses `v` first leaves the block or function that makes it, so it takes `v` when it is made
    = help: bind `(clone v)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

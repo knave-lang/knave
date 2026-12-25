@@ -11,6 +11,6 @@ error[L0501]: use of moved value `(first p)`
 4 |     (println (len (first p)))
   |                          ^ value used here after it moved
   |
-  = note: the closure that uses `(first p)` first leaves the function with its result, so it takes `(first p)` when it is made
+  = note: the closure that uses `(first p)` first leaves the block or function that makes it, so it takes `(first p)` when it is made
   = help: bind `(clone (first p))` to a local before the closure, and read that local in the closure
   = note: run `knave doc L0501` for an explanation

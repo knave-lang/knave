@@ -11,7 +11,7 @@ error[L0501]: use of moved value `(:make c)`
 12 |     (set! (:make c) (str (:make c)))
    |                                 ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `(:make c)` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `(:make c)` when it is made
    = help: use `(:make c)` in only one closure
    = note: run `knave doc L0501` for an explanation
 
@@ -24,7 +24,7 @@ error[L0501]: use of moved value `(:make (:car item))`
 20 |     (println (:make (:car item)))
    |                           ^^^^ value used here after it moved
    |
-   = note: the closure that uses `(:make (:car item))` first leaves the function with its result, so it takes `(:make (:car item))` when it is made
+   = note: the closure that uses `(:make (:car item))` first leaves the block or function that makes it, so it takes `(:make (:car item))` when it is made
    = help: use `(:make (:car item))` in only one closure
    = note: run `knave doc L0501` for an explanation
 
@@ -36,7 +36,7 @@ error[L0501]: use of moved value `(:car item)`
 28 |     (set! (:make (:car item)) (str "Leaf"))
    |                        ^^^^ value used here after it moved
    |
-   = note: the closure that uses `(:car item)` first leaves the function with its result, so it takes `(:car item)` when it is made
+   = note: the closure that uses `(:car item)` first leaves the block or function that makes it, so it takes `(:car item)` when it is made
    = help: use `(:car item)` in only one closure
    = note: run `knave doc L0501` for an explanation
 
@@ -49,6 +49,6 @@ error[L0501]: use of moved value `(:make c)`
 37 |     (println (:make c))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `(:make c)` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `(:make c)` when it is made
    = help: use `(:make c)` in only one closure
    = note: run `knave doc L0501` for an explanation

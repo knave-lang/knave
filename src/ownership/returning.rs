@@ -19,7 +19,9 @@ impl<'p> Returning<'p> {
         match self {
             // TODO rm-081d: report a function's read of a local that its returned closure changes.
             Self::Function(_) => false,
-            Self::Closure(lambda) => LaterChangeReads::of(lambda).reads_a_change_of(closure, made),
+            Self::Closure(lambda) => {
+                LaterChangeReads::within(&lambda.body).reads_a_change_of(closure, made)
+            }
         }
     }
 }

@@ -21,7 +21,7 @@ error[L0501]: use of moved value `c`
 15 |     (println (:year c))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

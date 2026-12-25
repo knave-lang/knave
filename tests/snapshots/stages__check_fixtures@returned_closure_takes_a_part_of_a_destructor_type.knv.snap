@@ -11,7 +11,7 @@ error[L0501]: use of moved value `c`
 45 |     (println (:year c))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -25,7 +25,7 @@ error[L0501]: use of moved value `c`
 54 |     (println (:year c))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `c` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -39,7 +39,7 @@ error[L0501]: use of moved value `s`
 63 |     (println (:tag s))
    |                    ^ value used here after it moved
    |
-   = note: the closure that uses `s` first leaves the function with its result, so it takes `s` when it is made
+   = note: the closure that uses `s` first leaves the block or function that makes it, so it takes `s` when it is made
    = note: `sign` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone s)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -52,7 +52,7 @@ error[L0501]: use of moved value `c`
 69 |     (set! (:make c) (str "Zoe"))
    |                  ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: use `c` in only one closure
    = note: run `knave doc L0501` for an explanation
@@ -65,7 +65,7 @@ error[L0501]: use of moved value `c`
 75 |       (fn () (:year c)))))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -78,7 +78,7 @@ error[L0501]: use of moved value `c`
 80 |         year (fn () (:year c)))
    |                            ^ value used here after it moved
    |
-   = note: the closure that uses `(:make c)` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `(:make c)` first leaves the block or function that makes it, so it takes `c` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:make c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -91,7 +91,7 @@ error[L0501]: use of moved value `(:car g)`
 87 |     (println (:year (:car g)))
    |                           ^ value used here after it moved
    |
-   = note: the closure that uses `(:make (:car g))` first leaves the function with its result, so it takes `(:car g)` when it is made
+   = note: the closure that uses `(:make (:car g))` first leaves the block or function that makes it, so it takes `(:car g)` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:make (:car g)))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -104,7 +104,7 @@ error[L0501]: use of moved value `s`
 94 |     (println (:number s))
    |                       ^ value used here after it moved
    |
-   = note: the closure that uses `(:name (:shop s))` first leaves the function with its result, so it takes `s` when it is made
+   = note: the closure that uses `(:name (:shop s))` first leaves the block or function that makes it, so it takes `s` when it is made
    = note: `street` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone (:name (:shop s)))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -118,7 +118,7 @@ error[L0501]: use of moved value `(:car g)`
 103 |     (println (:year (:car g)))
     |                           ^ value used here after it moved
     |
-    = note: the closure that uses `g` first leaves the function with its result, so it takes `(:car g)` when it is made
+    = note: the closure that uses `g` first leaves the block or function that makes it, so it takes `(:car g)` when it is made
     = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
     = help: bind `(clone g)` to a local before the closure, and read that local in the closure
     = note: run `knave doc L0501` for an explanation
@@ -132,7 +132,7 @@ error[L0501]: use of moved value `p`
 112 |     (println (match p ((space (car :year y)) y)))
     |                     ^ value used here after it moved
     |
-    = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+    = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `p` when it is made
     = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
     = help: bind `(clone p)` to a local before the closure, and read that local in the closure
     = note: run `knave doc L0501` for an explanation
@@ -145,7 +145,7 @@ error[L0501]: use of moved value `(first p)`
 118 |     (println (:year (first p)))
     |                            ^ value used here after it moved
     |
-    = note: the closure that uses `(:make (first p))` first leaves the function with its result, so it takes `(first p)` when it is made
+    = note: the closure that uses `(:make (first p))` first leaves the block or function that makes it, so it takes `(first p)` when it is made
     = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
     = help: bind `(clone (:make (first p)))` to a local before the closure, and read that local in the closure
     = note: run `knave doc L0501` for an explanation
@@ -159,7 +159,7 @@ error[L0501]: use of moved value `s`
 127 |     (println (:number s))
     |                       ^ value used here after it moved
     |
-    = note: the closure that uses `(:shop s)` first leaves the function with its result, so it takes `s` when it is made
+    = note: the closure that uses `(:shop s)` first leaves the block or function that makes it, so it takes `s` when it is made
     = note: `street` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
     = help: bind `(clone (:shop s))` to a local before the closure, and read that local in the closure
     = note: run `knave doc L0501` for an explanation

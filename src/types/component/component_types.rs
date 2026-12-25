@@ -1,40 +1,40 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::Type;
 use crate::core::BindingId;
+use crate::types::ty::Type;
 
 #[derive(Default)]
-pub(super) struct ComponentTypes {
+pub(in crate::types) struct ComponentTypes {
     members: FxHashMap<BindingId, Type>,
     monomorphic: Vec<Type>,
 }
 
 impl ComponentTypes {
-    pub(super) fn expect(&mut self, member: BindingId, ty: Type) {
+    pub(in crate::types) fn expect(&mut self, member: BindingId, ty: Type) {
         self.members.insert(member, ty);
     }
 
-    pub(super) fn expected(&self, member: BindingId) -> &Type {
+    pub(in crate::types) fn expected(&self, member: BindingId) -> &Type {
         &self.members[&member]
     }
 
-    pub(super) fn expected_if_member(&self, binding: BindingId) -> Option<&Type> {
+    pub(in crate::types) fn expected_if_member(&self, binding: BindingId) -> Option<&Type> {
         self.members.get(&binding)
     }
 
-    pub(super) fn bodies(&self) -> impl Iterator<Item = &Type> {
+    pub(in crate::types) fn bodies(&self) -> impl Iterator<Item = &Type> {
         self.members.values()
     }
 
-    pub(super) fn clear(&mut self) {
+    pub(in crate::types) fn clear(&mut self) {
         self.members.clear();
     }
 
-    pub(super) fn hold_monomorphic(&mut self, ty: Type) {
+    pub(in crate::types) fn hold_monomorphic(&mut self, ty: Type) {
         self.monomorphic.push(ty);
     }
 
-    pub(super) fn monomorphic(&self) -> &[Type] {
+    pub(in crate::types) fn monomorphic(&self) -> &[Type] {
         &self.monomorphic
     }
 }

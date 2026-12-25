@@ -8,6 +8,10 @@ impl LabeledSpans {
         Self::of_reports(diagnostics.into_iter())
     }
 
+    pub fn of_both(first: &Diagnostics, second: &Diagnostics) -> Self {
+        Self::of_reports(first.into_iter().chain(second))
+    }
+
     pub fn of_code(diagnostics: &Diagnostics, code: &DiagnosticCode) -> Self {
         Self::of_reports(
             diagnostics

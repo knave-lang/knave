@@ -394,7 +394,7 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let closure_arguments = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -411,18 +411,19 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let field_passers = std::mem::take(&mut loans.field_passers);
-        loans
-            .unreported_dropped_values(&LabeledSpans::of(&diagnostics))
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let mut postponed: Diagnostics = (loans
+            .unreported_dropped_values(&LabeledSpans::of(&diagnostics)))
+        .into_iter()
+        .collect();
         StrandedLends::new(program, field_passers)
-            .check(&LabeledSpans::of(&diagnostics))
+            .check(&LabeledSpans::of_both(&diagnostics, &postponed))
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        postponed.extend(closure_arguments.into_iter().collect());
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
-            postponed: postponed.into_iter().collect(),
+            postponed,
             part_moves,
             warnings: ChangingFunctionNames::check(program),
         }

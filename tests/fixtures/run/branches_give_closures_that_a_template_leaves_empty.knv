@@ -9,6 +9,10 @@
   (rust "{1}"
     (where (a) (fn (a int) int))))
 
+(def doubled
+  (rust "{0} + {0}"
+    (where (a) (fn (int a) int))))
+
 (defn six () 6)
 
 (defn sized (flag n)
@@ -31,6 +35,10 @@
                 (2019 (fn () ((rust "5" (fn (int) int)) year)))
                 (_ (fn () 6)))))
     (println ((sized flag 3)))
+    (println ((if flag
+                (fn ()
+                  (let (three 3) (doubled three year)))
+                (fn () 6))))
     (println ((if flag
                 (fn () (later (+ year 1) (seven year)))
                 (fn () (seven (later 1 year))))))))

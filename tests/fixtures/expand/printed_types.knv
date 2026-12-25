@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (deftrait shape
   (rust "Shape")
   i64 f64)

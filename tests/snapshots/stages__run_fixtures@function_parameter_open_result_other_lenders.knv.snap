@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result_other_lenders.knv
+---
+2
+2
+2
+true
+4
+5
+3
+5
+5
+2
+4
+label

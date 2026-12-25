@@ -17,7 +17,7 @@ impl<'p> BorrowLayers<'p> {
     }
 
     pub(super) fn are_hidden_in(&self, ty: &Type) -> bool {
-        OpaqueTypes::new(self.program.declarations.types().rust_types()).appear_in(ty)
+        OpaqueTypes::new(self.program.declarations.types().rust_types()).occur_in(ty)
     }
 
     pub(super) fn hold_one_borrow(&self, ty: &Type, depth: BorrowDepth) -> bool {

@@ -66,6 +66,6 @@ impl<'a> JoiningCall<'a> {
     }
 
     fn is_distinct(&self, ty: &Type) -> bool {
-        ty.holds_function() || self.opaque_types.appear_in(ty)
+        ty.holds_function() || self.opaque_types.occur_in(ty)
     }
 }

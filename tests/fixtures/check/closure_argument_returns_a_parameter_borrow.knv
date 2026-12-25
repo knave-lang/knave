@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct car
   :make str
   :year int)

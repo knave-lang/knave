@@ -2,30 +2,28 @@
 pub enum RuleEntry {
     Check,
     CheckModule,
+    CheckProject,
     Kept,
     Names,
+    ProjectRules,
     SourceRules,
     Tests,
 }
 
 impl RuleEntry {
-    pub(super) const ALL: [Self; 6] = [
-        Self::Check,
-        Self::CheckModule,
-        Self::Kept,
-        Self::Names,
-        Self::SourceRules,
-        Self::Tests,
+    pub(super) const NAMED: [(Self, &'static str); 8] = [
+        (Self::Check, "check-rule"),
+        (Self::CheckModule, "check-module"),
+        (Self::CheckProject, "check-project"),
+        (Self::Kept, "kept-definition?"),
+        (Self::Names, "rule-names"),
+        (Self::ProjectRules, "project-rule-names"),
+        (Self::SourceRules, "source-rule-names"),
+        (Self::Tests, "test-functions"),
     ];
 
     pub fn name(self) -> &'static str {
-        match self {
-            Self::Check => "check-rule",
-            Self::CheckModule => "check-module",
-            Self::Kept => "kept-definition?",
-            Self::Names => "rule-names",
-            Self::SourceRules => "source-rule-names",
-            Self::Tests => "test-functions",
-        }
+        let (_, name) = Self::NAMED[self as usize];
+        name
     }
 }

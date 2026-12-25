@@ -64,6 +64,7 @@ mod tests {
     use crate::types::{ClosureKind, Type};
 
     const SOURCE: &str = "
+        (use kernel enum struct)
         (struct point)
         (enum level (rust \"Level\") low high)
         (enum mood calm angry)

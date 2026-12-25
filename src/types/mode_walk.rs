@@ -408,7 +408,8 @@ mod tests {
     #[test]
     fn a_value_stored_in_a_new_struct_is_moved() {
         let mode = DemandsFixture::first_mode(
-            "(defstruct log :years (vec int))
+            "(use kernel new)
+             (defstruct log :years (vec int))
              (defn probe ((years (vec int))) (new log (:years years)))",
         );
         assert_eq!(mode, ParamMode::Own);

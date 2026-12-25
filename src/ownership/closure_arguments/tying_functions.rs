@@ -2,8 +2,8 @@ use super::closure_tie::{ClosureTie, TiedLifetime};
 use super::let_values::LetValues;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, OpaqueTypes, ParameterRole, Type, TypeLifetimes, TypedBinder, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, MentionedGenerics, OpaqueTypes, ParameterRole, Type, TypeLifetimes,
+    TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -97,15 +97,11 @@ impl<'p> TyingFunctions<'p> {
     fn names_no_lifetime(&self, function: &Type) -> bool {
         matches!(function, Type::Function(_, parameters, result)
         if !self.program.function_type_returns_borrow(result)
-            && !Self::mentions_a_generic(result)
+            && !MentionedGenerics::of(result).exist()
             && !parameters.iter().any(|parameter| {
-                Self::mentions_a_generic(parameter)
+                MentionedGenerics::of(parameter).exist()
                     || TypeLifetimes::of(parameter).names_written()
             }))
-    }
-
-    fn mentions_a_generic(ty: &Type) -> bool {
-        matches!(ty, Type::Generic(_)) || ty.parts().into_iter().any(Self::mentions_a_generic)
     }
 
     fn is_called_with_a_local(&self, lambda: &TypedLambda, parameter: &TypedBinder) -> bool {
@@ -131,7 +127,7 @@ impl<'p> TyingFunctions<'p> {
     }
 
     fn leaves_its_result_to_rust(&self, function: &Type) -> bool {
-        let opaque_types = OpaqueTypes::new(self.program.declarations.types().rust_types());
-        matches!(function, Type::Function(_, _, result) if opaque_types.appear_in(result))
+        let opaque = OpaqueTypes::new(self.program.declarations.types().rust_types());
+        matches!(function, Type::Function(_, _, result) if opaque.occur_in(result))
     }
 }

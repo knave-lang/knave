@@ -12,6 +12,10 @@ impl MentionedGenerics {
         mentioned
     }
 
+    pub fn exist(&self) -> bool {
+        !self.ids.is_empty()
+    }
+
     pub(in crate::types) fn collect(&mut self, value: &Type) {
         match value {
             Type::Generic(id) if !self.ids.contains(id) => self.ids.push(*id),
@@ -86,6 +90,17 @@ mod tests {
         );
         let ids = MentionedGenerics::of(&function).into_ids();
         assert_eq!(ids, vec![GenericId::new(1), GenericId::new(0)]);
+    }
+
+    #[test]
+    fn a_generic_under_a_reference_is_mentioned() {
+        let borrowed = Type::shared(Generics::generic(0));
+        assert!(MentionedGenerics::of(&borrowed).exist());
+    }
+
+    #[test]
+    fn a_concrete_type_mentions_no_generic() {
+        assert!(!MentionedGenerics::of(&Type::str_ref()).exist());
     }
 
     #[test]

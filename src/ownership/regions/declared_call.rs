@@ -66,7 +66,7 @@ impl<'d> DeclaredCall<'d> {
     fn may_need_more_than_an_iterator(&self, parameter: &Type) -> bool {
         self.definition.is_none()
             && !self.takes_any_iterator
-            && self.opaque_types.appear_in(parameter)
+            && self.opaque_types.occur_in(parameter)
     }
 
     fn meets_its_type(&self, parameter: &Type, position: usize) -> bool {

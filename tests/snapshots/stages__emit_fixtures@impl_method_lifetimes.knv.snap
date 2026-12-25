@@ -190,4 +190,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/impl_method_lifetimes.knv"]; const ENCODED: &'static str = r"'$#$5#&,'$#28#&9'*#2B#6A'$%0)#6/'$#78#76###7@#7/'##(A#7&'$*$%#5$',#,6#17'$%()#1&'%#,9#38'$%()#3&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/impl_method_lifetimes.knv"]; const ENCODED: &'static str = r"'$#$5#(,'$#28#(9'*#2B#8A'$%0)#8/'$#78#96###7@#9/'##(A#9&'$*$%#7$',#,6#37'$%()#3&'%#,9#58'$%()#5&"; }

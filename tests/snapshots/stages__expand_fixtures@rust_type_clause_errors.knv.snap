@@ -4,36 +4,36 @@ expression: report
 input_file: tests/fixtures/expand/rust_type_clause_errors.knv
 ---
 error[L0223]: a `rust-type` with clauses takes one type parameter
- --> expand/rust_type_clause_errors.knv:1:12
+ --> expand/rust_type_clause_errors.knv:3:12
   |
-1 | (rust-type (pair a b)
+3 | (rust-type (pair a b)
   |            ^^^^^^^^^^ this type has 2 type parameters
   |
   = help: give the type one parameter, as in `(rust-type (pair item) ...)`
   = note: run `knave doc L0223` for an explanation
 
 error[L0222]: a `rust-type` template cannot name `{a}`
- --> expand/rust_type_clause_errors.knv:5:22
+ --> expand/rust_type_clause_errors.knv:7:22
   |
-5 | (rust-type (named a) "{a}")
+7 | (rust-type (named a) "{a}")
   |                      ^^^^^ `rust-type` templates name their parameters by number
   |
   = help: write the placeholder as `{0}`
   = note: run `knave doc L0222` for an explanation
 
 error[L0210]: malformed `rust-type`
- --> expand/rust_type_clause_errors.knv:7:1
+ --> expand/rust_type_clause_errors.knv:9:1
   |
-7 | (rust-type (broken a) "{0}" (i64))
+9 | (rust-type (broken a) "{0}" (i64))
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `rust-type`
   |
   = help: write it as `(rust-type (name parameter ...) "template" (type "template") ...)`
   = note: run `knave doc L0210` for an explanation
 
 error[L0225]: `{1}` names no type parameter
-  --> expand/rust_type_clause_errors.knv:11:7
+  --> expand/rust_type_clause_errors.knv:13:7
    |
-11 |   (u8 "[{1}; 2]"))
+13 |   (u8 "[{1}; 2]"))
    |       ^^^^^^^^^^ this type has 1 type parameter
    |
    = help: write the placeholder as `{0}`

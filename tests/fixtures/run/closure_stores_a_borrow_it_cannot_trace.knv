@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (deftype (cell a) (rust "std::cell::Cell<{0}>"))
 
 (def cell-of

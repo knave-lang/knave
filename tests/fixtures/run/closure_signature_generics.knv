@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftrait bag
   (type item)
   (items

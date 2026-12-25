@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/sorted_map_key_not_ord.knv
 ---
 error[L0404]: `not-a-key` does not implement `ord`
- --> check/sorted_map_key_not_ord.knv:6:17
+ --> check/sorted_map_key_not_ord.knv:8:17
   |
-6 |     (sorted-map (new not-a-key (name (str "x")))
+8 |     (sorted-map (new not-a-key (name (str "x")))
   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this needs `ord`
   |
   = note: `ord` is never inferred for a struct, so the struct needs a written `derive`

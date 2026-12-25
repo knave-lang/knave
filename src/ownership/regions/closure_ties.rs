@@ -67,7 +67,7 @@ impl<'a> ClosureTies<'a> {
             && !parameters
                 .iter()
                 .chain(self.named_parts(result))
-                .any(|part| self.opaque_types().appear_in(part))
+                .any(|part| self.opaque_types().occur_in(part))
     }
 
     fn named_parts<'t>(&self, result: &'t Type) -> Vec<&'t Type> {

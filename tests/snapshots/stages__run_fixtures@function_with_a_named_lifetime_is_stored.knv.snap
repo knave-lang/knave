@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_with_a_named_lifetime_is_stored.knv
+---
+one
+5
+left
+one

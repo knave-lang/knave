@@ -1,0 +1,38 @@
+(type left-of
+  (where ('a 'b)
+    (fn ((ref 'a str) (ref 'b str))
+      (ref 'a str))))
+
+(defn left-of (left _right) left)
+
+(type announced-left-of
+  (where ('a 'b)
+    (fn ((ref 'a str) (ref 'b str))
+      (ref 'a str))))
+
+(defn announced-left-of (left _right)
+  (println "left")
+  left)
+
+(type shared-size
+  (where ('a 'b)
+    (fn ((ref 'a str) (ref 'b (vec int)))
+      int)))
+
+(defn shared-size (name counts)
+  (+ (len name) (len counts)))
+
+(defn size (name counts)
+  (* (len name) (len counts)))
+
+(defn chosen-by-a-branch ((is-quiet bool))
+  (println ((if is-quiet left-of announced-left-of) "one" "three"))
+  (println ((if is-quiet shared-size size) "one" (vec 1 2))))
+
+(defn held-by-an-option ((is-quiet bool))
+  (println ((unwrap (if is-quiet (some left-of) (some announced-left-of)))
+            "one" "three")))
+
+(defn main ()
+  (chosen-by-a-branch true)
+  (held-by-an-option false))

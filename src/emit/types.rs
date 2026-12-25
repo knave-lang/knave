@@ -488,8 +488,7 @@ impl<'a> RustTypes<'a> {
         let parameters = &HeldViewBorrow::new(self.program.declarations.types()).lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
         let shape = self.function_shape(parameters, result, &inner_scope);
-        let head = FunctionBorrow::new(borrow).trait_object(&binder);
-        Some(format!("{head}{shape}"))
+        Some(FunctionBorrow::new(borrow).trait_object(&binder) + &shape)
     }
 
     pub(super) fn closure_parameter_scope(

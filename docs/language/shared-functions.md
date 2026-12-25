@@ -56,3 +56,5 @@ rustc also reports a second function in these shapes, with `(defstruct (shelf a)
 - a second function beside the result of a `defn` that returns a function or a holder of one, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`
 - a `recur` that passes a named function to a function parameter of a `defn`, as in `(defn spin (action turns) (if (= turns 0) (action) (recur seven (- turns 1))))`, because the parameter is an `impl Fn`
 - a function parameter that a `defn` adds to a `vec` parameter, as in `(defn add! (actions action) (push! actions action))`, when every call passes functions, because the parameter is an `impl Fn`
+
+A `let`, an argument or a field refuses with `L0507` a named function whose signature names a lifetime, such as `(type left-of (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))`. A branch and an enum payload take such a function.

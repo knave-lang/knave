@@ -91,7 +91,7 @@ impl<'a> FunctionValueModes<'a> {
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
         let ty = expr.ty.clone();
         if matches!(expr.kind, TypedExprKind::Leaf(_)) {
-            self.compare(expr, &ty, ValueSite::Argument);
+            self.compare(expr, &ty, ValueSite::Stored);
             return;
         }
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
@@ -282,10 +282,11 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn compare(&mut self, value: &mut TypedExpr, expected: &Type, site: ValueSite) -> bool {
-        let Type::Function(kind, parameters, expected_result) = expected else {
+        let Some(function) = self.function_values.recognize(value) else {
             return false;
         };
-        let Some(function) = self.function_values.recognize(value) else {
+        let (function, expected) = site.compared(function, expected);
+        let Type::Function(kind, parameters, expected_result) = &expected else {
             return false;
         };
         let expected_parameters = &self.adjustments.with_lent_views(parameters);
@@ -401,11 +402,13 @@ impl<'a> FunctionValueModes<'a> {
             by_value: TypePaster::paste(&display, &by_value),
         };
         let diagnostic = match lost.site {
-            ValueSite::Argument => OwnershipProblems::changing_function_argument(
-                value.span,
-                lost.changed.change,
-                &problem,
-            ),
+            ValueSite::Argument | ValueSite::Stored => {
+                OwnershipProblems::changing_function_argument(
+                    value.span,
+                    lost.changed.change,
+                    &problem,
+                )
+            }
             ValueSite::Field(field) => OwnershipProblems::changing_function_field(
                 value.span,
                 lost.changed.change,

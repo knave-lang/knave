@@ -9,6 +9,16 @@ pub(super) struct FunctionParts {
 }
 
 impl FunctionParts {
+    fn without_written_lifetimes(self) -> Self {
+        Self {
+            binding: self.binding,
+            parameters: (self.parameters.iter())
+                .map(Type::without_written_lifetimes)
+                .collect(),
+            result: self.result.without_written_lifetimes(),
+        }
+    }
+
     pub(super) fn ty(&self) -> Type {
         Type::Function(
             ClosureKind::Fn,
@@ -27,6 +37,13 @@ impl FunctionValue {
     pub(super) fn parts(&self) -> &FunctionParts {
         match self {
             Self::Named(parts) | Self::Template(parts) => parts,
+        }
+    }
+
+    pub(super) fn without_written_lifetimes(self) -> Self {
+        match self {
+            Self::Named(parts) => Self::Named(parts.without_written_lifetimes()),
+            Self::Template(_) => self,
         }
     }
 

@@ -30,7 +30,7 @@ impl GrowthPolicy {
         risen_subjects: "these counters",
         tolerance: GrowthTolerance::of_subject(1),
         trailer: "Counters-Accepted:",
-        option: "--counters-accepted",
+        option: "counters-accepted",
         missing_rule: MissingRule::Fails,
     };
 
@@ -39,7 +39,7 @@ impl GrowthPolicy {
         risen_subjects: "these stages' instruction counts",
         tolerance: GrowthTolerance::of_subject_with_smallest_share(1, 1),
         trailer: "Instructions-Accepted:",
-        option: "--instructions-accepted",
+        option: "instructions-accepted",
         missing_rule: MissingRule::AcceptedByTrailer,
     };
 
@@ -51,9 +51,20 @@ impl GrowthPolicy {
         self.trailer
     }
 
+    pub const fn option(&self) -> &'static str {
+        self.option
+    }
+
+    pub fn option_help(&self) -> String {
+        format!(
+            "A program that the pull request's `{}` trailers name, so that its rises pass",
+            self.trailer
+        )
+    }
+
     pub fn command_about(&self) -> String {
         format!(
-            "Fail when a {} rose more than {}, unless `{}` names its program, as `{}` trailers do",
+            "Fail when a {} rose more than {}, unless `--{}` names its program, as `{}` trailers do",
             self.every_subject, self.tolerance, self.option, self.trailer
         )
     }

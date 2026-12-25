@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use clap::Args;
 
 use super::comparison::Comparison;
+use super::growth_policy::GrowthPolicy;
 use super::growth_policy::counter_gate::CounterGate;
 use super::growth_policy::instruction_gate::InstructionGate;
 use super::report_length::ReportLength;
@@ -14,15 +15,15 @@ pub struct ComparedResults {
     baseline: PathBuf,
     candidate: PathBuf,
     #[arg(
-        long,
+        long = GrowthPolicy::COUNTERS.option(),
         action = clap::ArgAction::Append,
-        help = "A program whose counter rise a `Counters-Accepted:` trailer of the pull request accepts"
+        help = GrowthPolicy::COUNTERS.option_help()
     )]
     counters_accepted: Vec<String>,
     #[arg(
-        long,
+        long = GrowthPolicy::INSTRUCTIONS.option(),
         action = clap::ArgAction::Append,
-        help = "A program whose instruction rise an `Instructions-Accepted:` trailer of the pull request accepts"
+        help = GrowthPolicy::INSTRUCTIONS.option_help()
     )]
     instructions_accepted: Vec<String>,
 }
@@ -77,6 +78,17 @@ mod tests {
             }
         }
 
+        fn help_of(option: &str) -> String {
+            BenchTask::augment_subcommands(Command::new(Self::COMMAND))
+                .find_subcommand("compare")
+                .unwrap()
+                .get_arguments()
+                .find(|argument| argument.get_long() == Some(option))
+                .and_then(|argument| argument.get_help())
+                .unwrap()
+                .to_string()
+        }
+
         fn parse(arguments: &[&str]) -> BenchTask {
             let command = BenchTask::augment_subcommands(Command::new(Self::COMMAND));
             let matches = command
@@ -92,6 +104,23 @@ mod tests {
             let compared = ArgumentsFixture::compared(&[task, "a", "b"]);
             assert!(compared.counters_accepted.is_empty(), "{task}");
             assert!(compared.instructions_accepted.is_empty(), "{task}");
+        }
+    }
+
+    #[test]
+    fn the_help_of_each_option_names_its_own_trailer() {
+        for (option, trailer) in [
+            ("counters-accepted", "`Counters-Accepted:`"),
+            ("instructions-accepted", "`Instructions-Accepted:`"),
+        ] {
+            let help = ArgumentsFixture::help_of(option);
+            assert_eq!(
+                help,
+                format!(
+                    "A program that the pull request's {trailer} trailers name, so that its \
+                     rises pass"
+                )
+            );
         }
     }
 

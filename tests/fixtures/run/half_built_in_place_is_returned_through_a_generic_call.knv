@@ -1,3 +1,7 @@
+(defstruct (sides a b)
+  :left a
+  :right b)
+
 (defstruct car
   :make string
   :year i64)
@@ -63,13 +67,44 @@
   (second (pair (fn () (len years))
                 (same (:make d)))))
 
+(defn half-of-an-owned-half (c)
+  (local years (vec 1))
+  (local both
+    (pair (pair (:make c) 1) (ref years)))
+  (first (first both)))
+
+(defn half-of-an-owned-half-of-borrows (names)
+  (local years (vec 1))
+  (local both
+    (->sides :left (pair (at names 0) 1)
+             :right (ref years)))
+  (first (:left both)))
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn field-beside-a-borrow-of-a-borrow (c d)
+  (local years (vec 1))
+  (local lent (ref years))
+  (local both
+    (->sides :left (:make c) :right (ref lent)))
+  (larger (:left both) (:make d)))
+
+(defn item-of-borrows (names)
+  (local years (vec 1))
+  (first (pair (at names 0) (ref years))))
+
 (defn directly (name)
   (local years (vec 1))
   (first (pair (ref name) (ref years))))
 
 (defn main ()
+  (local name (str "Elf"))
+  (println (item-of-borrows (vec (ref name))))
+  (println (half-of-an-owned-half-of-borrows (vec (ref name))))
+  (println (half-of-an-owned-half (->car :make (str "Sol") :year 1)))
   (local c (->car :make (str "Leaf") :year 1998))
   (local d (->car :make (str "Bolt") :year 2003))
+  (println (field-beside-a-borrow-of-a-borrow c d))
   (println (first-half c d)
            (second-half c d)
            (text-half c d))

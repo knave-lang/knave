@@ -2,6 +2,32 @@
   :left l
   :right r)
 
+(defstruct (labeled a)
+  :label a
+  :size i64)
+
+(struct (dated 'a 'b)
+        (old (ref 'a str))
+        (new (ref 'b str))
+        (year int))
+
+(defn beside-a-number ()
+  (local t (str "Island"))
+  (println (let (u (str "Forest"))
+             (local v (->labeled :label (ref u) :size 1))
+             (:label (assoc v :label (ref t))))))
+
+(defn of-one-of-two-lifetimes ()
+  (local name (str "Forest"))
+  (local year-of
+    (fn (make) (:year (make))))
+  (println (year-of (fn ()
+                      (assoc (new dated
+                               (old (as-str name))
+                               (new "Swamp")
+                               (year 2019))
+                             :old "Island")))))
+
 (defn main ()
   (local t (str "Island"))
   (local n (str "Swamp"))
@@ -37,4 +63,6 @@
   (println (let (u (str "Forest"))
              (local v
                (->sides :left (ref u) :right (vec 1)))
-             (:left (assoc v :left (ref t))))))
+             (:left (assoc v :left (ref t)))))
+  (beside-a-number)
+  (of-one-of-two-lifetimes))

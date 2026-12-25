@@ -4,6 +4,19 @@
 
 (defn larger (a b) (if (> a b) a b))
 
+(defn chosen-or-unwrapped (chosen)
+  (local from-a-branch (vec))
+  (local from-an-option (vec))
+  (let (n (vec 1))
+    (local halves
+      (fn () (pair (fn () (len n)) 1)))
+    (local either (if chosen halves halves))
+    (push! from-a-branch (first (either)))
+    (local unwrapped
+      (unwrap (some (fn () (pair (fn () (len n)) 1)))))
+    (push! from-an-option (first (unwrapped))))
+  (println (len from-a-branch) (len from-an-option)))
+
 (defn main ()
   (local c (->car :make (str "Leaf") :year 1998))
   (local stored (vec))
@@ -54,4 +67,5 @@
                (let (d (->car :make (str "Bolt") :year 2003))
                  (local best
                    (fn () (larger (:make c) (:make d))))
-                 (recur (best) (+ i 1)))))))
+                 (recur (best) (+ i 1))))))
+  (chosen-or-unwrapped true))

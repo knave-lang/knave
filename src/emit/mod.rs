@@ -91,6 +91,7 @@ mod panic_locations;
 mod panic_range;
 mod panic_span_encoding;
 mod panic_span_table;
+mod parameter_lifetimes;
 mod pattern_parts;
 mod pattern_place;
 mod plan;

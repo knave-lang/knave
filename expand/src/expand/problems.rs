@@ -850,7 +850,7 @@ impl ExpandProblems {
             format!("`{name}` cannot have a `derive` here"),
             Label::new(span, "not a struct of this module"),
         )
-        .with_help("a `derive` must sit in the module whose `struct` it describes")
+        .with_help("a `derive` must sit in the module that defines its type")
     }
 
     pub fn derive_trait(name: &str, span: Span) -> Diagnostic {

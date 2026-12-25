@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/returned_closure_keeps_a_field_of_a_temporary_through_a_function.knv
 ---
 error[L0520]: the result of `greeter` keeps a borrow of a temporary
-  --> check/returned_closure_keeps_a_field_of_a_temporary_through_a_function.knv:12:29
+  --> check/returned_closure_keeps_a_field_of_a_temporary_through_a_function.knv:14:29
    |
- 1 | (defn greeter (name)
+ 3 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-12 |   (let (g (greeter (name-of (mk-user))))
+14 |   (let (g (greeter (name-of (mk-user))))
    |                             ^^^^^^^^^ this temporary is dropped at the end of the statement
    |
    = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result

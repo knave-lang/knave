@@ -1,11 +1,13 @@
 use super::exit_status::ExitStatus;
 use super::project_program::ProjectProgram;
 use super::project_roles::ProjectRoles;
+use super::walked_files::WalkedFiles;
 
 #[derive(Default)]
 pub struct LoadedPrograms {
     results: Vec<Result<ProjectProgram, ExitStatus>>,
     roles: Option<ProjectRoles>,
+    walked: Option<WalkedFiles>,
 }
 
 impl LoadedPrograms {
@@ -23,6 +25,14 @@ impl LoadedPrograms {
 
     pub fn take_roles(&mut self) -> Option<ProjectRoles> {
         self.roles.take()
+    }
+
+    pub fn keep_walked_files(&mut self, walked: WalkedFiles) {
+        self.walked = Some(walked);
+    }
+
+    pub fn take_walked_files(&mut self) -> Option<WalkedFiles> {
+        self.walked.take()
     }
 
     pub fn passing<Passed>(

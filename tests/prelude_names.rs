@@ -37,10 +37,6 @@ impl NamingException {
             "push-at!",
             "a kernel form: no value type shows its `mut` target",
         ),
-        Self::of(
-            "set-at!",
-            "a kernel form: no value type shows its `mut` place",
-        ),
     ];
 
     const fn of(name: &'static str, reason: &'static str) -> Self {

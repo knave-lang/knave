@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct point
   :x i64
   :y i64)

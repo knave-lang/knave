@@ -3,13 +3,15 @@ use std::cell::RefCell;
 use std::ops::Range;
 
 use annotate_snippets::renderer::{DEFAULT_LINE_NUM_STYLE, Style};
-use annotate_snippets::{AnnotationKind, Group, Level, Patch, Renderer, Snippet};
+use annotate_snippets::{
+    AnnotationKind, Element, Group, Level, Origin, Padding, Patch, Renderer, Snippet,
+};
 use rustc_hash::FxHashMap;
 
 use super::quoted_form::QuotedForm;
 use super::source_window::{LineIndex, SourceWindow};
 use super::{Diagnostic, Diagnostics, Explanation, Help, Label, Severity, Suggestion};
-use crate::source::{SourceId, SourceMap, Span};
+use crate::source::{SourceId, SourceKind, SourceMap, Span};
 
 pub struct DiagnosticRenderer<'a> {
     sources: &'a SourceMap,
@@ -85,10 +87,10 @@ impl<'a> DiagnosticRenderer<'a> {
             Some(code) => title.id(code.as_str()),
             None => title,
         };
-        let snippets = self
+        let places = self
             .label_sources(diagnostic)
             .into_iter()
-            .map(|source| self.labeled_snippet(diagnostic, source));
+            .flat_map(|source| self.labeled_place(diagnostic, source));
         let notes = diagnostic
             .notes()
             .iter()
@@ -96,10 +98,7 @@ impl<'a> DiagnosticRenderer<'a> {
         let plain_helps = helps
             .iter()
             .map(|help| Level::HELP.message(self.help_message(help)));
-        title
-            .elements(snippets)
-            .elements(notes)
-            .elements(plain_helps)
+        title.elements(places).elements(notes).elements(plain_helps)
     }
 
     fn help_message<'d>(&self, help: &'d Help) -> Cow<'d, str> {
@@ -126,6 +125,19 @@ impl<'a> DiagnosticRenderer<'a> {
             }
         }
         sources
+    }
+
+    fn labeled_place<'d>(
+        &'d self,
+        diagnostic: &'d Diagnostic,
+        source: SourceId,
+    ) -> Vec<Element<'d>> {
+        let file = self.sources.file(source);
+        if file.kind() == SourceKind::Folder {
+            vec![Origin::path(file.name()).into(), Padding.into()]
+        } else {
+            vec![self.labeled_snippet(diagnostic, source).into()]
+        }
     }
 
     fn labeled_snippet<'d>(
@@ -261,6 +273,65 @@ mod tests {
         let plain = DiagnosticRenderer::plain(&sources).render_all(&diagnostics);
         assert!(styled.contains(ESCAPE));
         assert!(!plain.contains(ESCAPE));
+    }
+
+    struct FolderFixture {
+        sources: SourceMap,
+        diagnostic: Diagnostic,
+    }
+
+    impl FolderFixture {
+        fn new() -> Self {
+            let mut sources = SourceMap::default();
+            let folder = sources.add_folder("src/");
+            let diagnostic = Diagnostic::warning(
+                DiagnosticCode::UNUSED_BINDING,
+                "a title",
+                Label::new(Span::new(folder, 0..0), ""),
+            )
+            .with_note("a note")
+            .with_help("a help");
+            Self {
+                sources,
+                diagnostic,
+            }
+        }
+    }
+
+    #[test]
+    fn a_folder_renders_as_its_path_alone() {
+        let fixture = FolderFixture::new();
+        let rendered = DiagnosticRenderer::plain(&fixture.sources).render(&fixture.diagnostic);
+        assert_eq!(
+            rendered,
+            [
+                "warning[L0801]: a title",
+                "--> src/",
+                " |",
+                " = note: a note",
+                " = help: a help",
+                " = note: run `knave doc L0801` for an explanation",
+            ]
+            .join("\n")
+        );
+    }
+
+    #[test]
+    fn a_styled_folder_renders_with_the_styles_of_a_file() {
+        let fixture = FolderFixture::new();
+        let rendered = DiagnosticRenderer::styled(&fixture.sources).render(&fixture.diagnostic);
+        let location = format!("{ESCAPE}[1m{ESCAPE}[94m--> {ESCAPE}[0msrc/");
+        assert!(rendered.contains(&location), "{}", rendered.escape_debug());
+    }
+
+    #[test]
+    fn a_folder_in_the_source_map_changes_no_diagnostic_of_a_file() {
+        let mut fixture = PointerFixture::new();
+        let diagnostic =
+            Diagnostic::error(DiagnosticCode::UNBOUND_NAME, "a title", fixture.label());
+        let without_folder = fixture.rendered(&diagnostic);
+        fixture.sources.add_folder("src/");
+        assert_eq!(fixture.rendered(&diagnostic), without_folder);
     }
 
     #[test]

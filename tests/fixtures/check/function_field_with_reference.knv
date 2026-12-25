@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (struct handler
         (callback (fn ((ref str)) bool)))
 

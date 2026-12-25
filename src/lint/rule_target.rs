@@ -52,8 +52,7 @@ impl RuleTarget {
         };
         RuleCall {
             entry,
-            rule,
-            table: self.table.clone(),
+            arguments: vec![Value::Form(rule), self.table.clone()],
             span: self.span,
             step_limit,
         }

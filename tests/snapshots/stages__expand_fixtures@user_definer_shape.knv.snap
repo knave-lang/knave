@@ -1,30 +1,30 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/user_definer_shape.knv
 ---
 error[L0210]: malformed `deftype`
- --> expand/user_definer_shape.knv:6:1
+ --> expand/user_definer_shape.knv:7:1
   |
-6 | (deftype meters)
+7 | (deftype meters)
   | ^^^^^^^^^^^^^^^^ this does not fit the shape of `deftype`
   |
   = help: write it as `(rust-type (name parameter ...) "template" (type "template") ...)`
   = note: run `knave doc L0210` for an explanation
 
 error[L0225]: `{0}` names no type parameter
- --> expand/user_definer_shape.knv:8:23
+ --> expand/user_definer_shape.knv:9:23
   |
-8 | (deftype no-parameter "Holder<{0}>")
+9 | (deftype no-parameter "Holder<{0}>")
   |                       ^^^^^^^^^^^^^ this type has 0 type parameters
   |
   = help: declare the type parameters on the name, as in `(deftype (no-parameter a) ...)`
   = note: run `knave doc L0225` for an explanation
 
 error[L0210]: malformed `my-trait`
-  --> expand/user_definer_shape.knv:13:50
+  --> expand/user_definer_shape.knv:14:50
    |
-13 | (my-trait wrapped-trait (rust "Clone") i64 (help 3))
+14 | (my-trait wrapped-trait (rust "Clone") i64 (help 3))
    |                                                  ^ this does not fit the shape of `my-trait`
    |
    = help: write it as `(my-trait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`

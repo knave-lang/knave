@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_collected_iterator.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_a_collected_iterator.knv:17:7
+  --> check/impl_grows_its_type_through_a_collected_iterator.knv:19:7
    |
-11 |     (shown (->row (vec (clone cell)) (- depth 1)))))
+13 |     (shown (->row (vec (clone cell)) (- depth 1)))))
    |     ---------------------------------------------- this leads back to that call
 ...
-17 |       (again (ref (at cs 0)) (:depth r)))))
+19 |       (again (ref (at cs 0)) (:depth r)))))
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

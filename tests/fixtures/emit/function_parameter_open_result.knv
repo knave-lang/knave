@@ -1,0 +1,216 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(defstruct bike
+  :make (ref str)
+  :year int)
+
+(defstruct holder
+  :name (ref str))
+
+(defstruct van
+  :make (ref str)
+  :year u16)
+
+(defn build-default (constructor)
+  (constructor "Nissan" 2020))
+
+(defn build-through (constructor)
+  (build-default constructor))
+
+(defn apply-to (constructor make) (constructor make 2021))
+
+(defn build-applied (constructor)
+  (apply-to constructor "Ariya"))
+
+(defn build-alias (constructor)
+  (let (renamed constructor) (renamed "Leaf" 2022)))
+
+(defn build-later (constructor)
+  (fn () (constructor "Micra" 2023)))
+
+(defn build-odd (constructor count)
+  (if (= count 0)
+    (constructor "odd" 1)
+    (build-even constructor (- count 1))))
+
+(defn build-even (constructor count)
+  (if (= count 0)
+    (constructor "even" 2)
+    (build-odd constructor (- count 1))))
+
+(type build-number
+  (where ((a number) b)
+    (fn ((fn ((ref str) a) b)) b)))
+
+(defn build-number (constructor) (constructor "Juke" 25))
+
+(type build-make
+  (where (b)
+    (fn ((fn ((ref str) int) b) (ref str))
+      b)))
+
+(defn build-make (constructor make) (constructor make 2024))
+
+(type build-make-through
+  (where (b)
+    (fn ((fn ((ref str) int) b) (ref str))
+      b)))
+
+(defn build-make-through (constructor make)
+  (build-make constructor make))
+
+(type build-chosen
+  (where (b)
+    (fn ((fn ((ref str) int) b) (ref str) bool)
+      b)))
+
+(defn build-chosen (constructor make plain)
+  (let (chosen (if plain make "special"))
+    (constructor chosen 2025)))
+
+(type build-matched
+  (where (b)
+    (fn ((fn ((ref str) int) b)
+         (ref str)
+         (option int))
+      b)))
+
+(defn build-matched (constructor make year)
+  (constructor (match year
+                 ((some _) make)
+                 (none (do "unknown")))
+               2026))
+
+(type build-swapped
+  (where (b)
+    (fn ((fn ((ref str) int) b)
+         (ref str)
+         (ref str)
+         int)
+      b)))
+
+(defn build-swapped (constructor make other count)
+  (if (> count 0)
+    (build-swapped constructor other make (- count 1))
+    (constructor make count)))
+
+(type build-beside
+  (where (b)
+    (fn ((fn ((ref str) int) b)
+         (ref str)
+         (ref str))
+      (ref str))))
+
+(defn build-beside (constructor make label)
+  (constructor make 2027)
+  label)
+
+(type beside-a-local
+  (fn ((ref str)) (ref str)))
+
+(defn beside-a-local (label)
+  (let (make (str "short"))
+    (build-beside ->car (as-str make) label)))
+
+(type read-with
+  (where (a b)
+    (fn ((ref a) (fn ((ref a)) b)) b)))
+
+(defn read-with (value read) (read value))
+
+(type year-of (fn ((ref car)) int))
+
+(defn year-of (built) (:year built))
+
+(type make-of
+  (fn ((ref car)) (ref str)))
+
+(defn make-of (built) (:make built))
+
+(type measure-holder
+  (where (b)
+    (fn ((fn (holder) b) holder) b)))
+
+(defn measure-holder (measure held) (measure held))
+
+(type name-of (fn (holder) (ref str)))
+
+(defn name-of (held) (:name held))
+
+(type name-length (fn (holder) int))
+
+(defn name-length (held)
+  (len (:name held)))
+
+(defstruct node
+  :name (ref str)
+  :children (ref (slice node)))
+
+(type measure-node
+  (where (b) (fn ((fn (node) b) node) b)))
+
+(defn measure-node (measure root) (measure root))
+
+(type node-name (fn (node) (ref str)))
+
+(defn node-name (root) (:name root))
+
+(type count-children (fn (node) int))
+
+(defn count-children (root)
+  (len (:children root)))
+
+(type measure-option
+  (where (b)
+    (fn ((fn ((option (ref str))) b)
+         (option (ref str)))
+      b)))
+
+(defn measure-option (measure text) (measure text))
+
+(type or-none
+  (fn ((option (ref str))) (ref str)))
+
+(defn or-none (text) (unwrap-or text "none"))
+
+(type given?
+  (fn ((option (ref str))) bool))
+
+(defn given? (text) (some? text))
+
+(defn main ()
+  (println (:make (build-through ->car)))
+  (println (:make (build-through ->bike)))
+  (println (:make (build-applied ->car)))
+  (println (:make (build-applied ->bike)))
+  (println (:make (build-alias ->car)))
+  (println (:make (build-alias ->bike)))
+  (println (:make ((build-later ->car))))
+  (println (:make ((build-later ->bike))))
+  (println (:make (build-odd ->car 3)))
+  (println (:make (build-even ->bike 3)))
+  (println (:year (build-number ->car)))
+  (println (:year (build-number ->van)))
+  (println (:make (build-make-through ->car "March")))
+  (println (:make (build-make-through ->bike "Trek")))
+  (println (:make (build-chosen ->car "Sunny" true)))
+  (println (:make (build-chosen ->bike "Giant" false)))
+  (println (:make (build-matched ->car "Note" (some 1))))
+  (println (:make (build-matched ->bike "Cube" none)))
+  (println (:make (build-swapped ->car "first" "second" 1)))
+  (println (:make (build-swapped ->bike "first" "second" 2)))
+  (println (build-beside ->bike "Scott" "label"))
+  (println (beside-a-local "kept"))
+  (let (built (->car "Patrol" 1980))
+    (println (read-with (ref built) year-of))
+    (println (read-with (ref built) make-of)))
+  (println (measure-holder name-of (->holder "held")))
+  (println (measure-holder name-length (->holder "held")))
+  (let (none-below (the (vec node) (vec))
+        leaves (vec (->node "leaf" (ref none-below))))
+    (println (measure-node node-name (->node "root" (ref leaves))))
+    (println (measure-node count-children (->node "root" (ref leaves)))))
+  (println (measure-option or-none (some "given")))
+  (println (measure-option given? none)))

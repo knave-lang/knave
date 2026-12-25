@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defenum reading (score i64))
 
 (defstruct tally

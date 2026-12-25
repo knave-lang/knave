@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct (held a)
   :item a
   :count int)

@@ -1,6 +1,7 @@
 use super::{DeclaredMethod, ImplSource, Instance, SelectedImpl};
 use crate::core::BindingId;
 use crate::types::definition_table::DefinitionTable;
+use crate::types::impls::ImplSearch;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::{TypedDefinition, TypedProgram};
 use crate::types::typed_trait::TypedTrait;
@@ -38,19 +39,18 @@ impl<'p> Implementations<'p> {
         implementor: &Type,
     ) -> Option<SelectedImpl<'p>> {
         let traits = self.program.declarations.traits();
-        let included = traits.table().inclusions().included_traits(trait_binding);
-        let mut impls = traits.impls().iter().filter(|implementation| {
-            let implemented = implementation.trait_binding;
-            implemented == trait_binding || included.contains(&implemented)
-        });
-        impls.find_map(|implementation| {
-            let source = ImplSource {
-                implementation,
-                declaring: self.declaring(implementation.trait_binding),
-                bindings: &self.program.bindings,
-            };
-            SelectedImpl::of(source, implementor)
-        })
+        let found = ImplSearch::new(traits).find(trait_binding, implementor)?;
+        let implementation = found.position.among(traits.impls());
+        let source = ImplSource {
+            implementation,
+            declaring: self.declaring(implementation.trait_binding),
+            bindings: &self.program.bindings,
+        };
+        Some(SelectedImpl::new(
+            source,
+            found.arguments,
+            implementor.clone(),
+        ))
     }
 
     pub(super) fn declared_method(&self, method: BindingId) -> Option<DeclaredMethod<'p>> {

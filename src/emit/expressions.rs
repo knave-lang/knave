@@ -1595,7 +1595,7 @@ impl<'a> ExpressionEmitter<'a> {
         self.plan
             .definition(binding)
             .map_or_else(Vec::new, |definition| {
-                SchemeBindings::new(definition).of(instantiated)
+                SchemeBindings::new(&definition.scheme).of(instantiated)
             })
     }
 

@@ -67,7 +67,8 @@ impl<'p> ClauseChoice<'p> {
         instantiated: &Type,
     ) -> Option<&'p Rc<str>> {
         let chooser = definition.scheme.clause_chooser()?;
-        let binder = SchemeBindings::new(definition).of_parameter(instantiated, chooser.id)?;
+        let binder =
+            SchemeBindings::new(&definition.scheme).of_parameter(instantiated, chooser.id)?;
         let parameter = self.decided(binder);
         let implements = |bound: &Bound| self.satisfies(bound, &parameter);
         self.program

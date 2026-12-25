@@ -23,9 +23,9 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ReadBackAgreement, ReferenceIndex,
-    ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome, StageRun,
-    StageTestSource,
+    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ProgramReport, ReadBackAgreement,
+    ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome,
+    StageRun, StageTestSource, assert_report_snapshots,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -164,31 +164,13 @@ fn check_fixtures() {
 #[test]
 fn loan_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/loans/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).loan_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/loans/*.knv", ProgramReport::loans);
 }
 
 #[test]
 fn text_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/text/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).text_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/text/*.knv", ProgramReport::text_decisions);
 }
 
 #[test]

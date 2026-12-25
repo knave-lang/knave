@@ -39,10 +39,9 @@ use super::fixed_types::FixedTypes;
 use super::generic_registry::GenericRegistry;
 use super::graph::DefinitionGraph;
 use super::group_recording::GroupRecording;
-use super::impl_absorption::ImplAbsorption;
-use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
+use super::impls::{ImplAbsorption, ImplPosition};
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
 use super::passing::PassingTables;
@@ -338,7 +337,7 @@ mod tests {
     use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
-    use crate::types::impl_absorption::ImplAbsorption;
+    use crate::types::impls::ImplAbsorption;
     use crate::types::macros::{MacroCallSites, MacroOrigins};
 
     struct FieldReadFixture {

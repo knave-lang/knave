@@ -107,7 +107,8 @@ impl<'d> DeclaredCall<'d> {
         let Some(definition) = self.definition else {
             return true;
         };
-        let bound_to = SchemeBindings::new(definition).of_parameter(self.instantiated, generic);
+        let bound_to =
+            SchemeBindings::new(&definition.scheme).of_parameter(self.instantiated, generic);
         (self.generics().iter())
             .filter(|param| param.id == generic)
             .flat_map(|param| &param.bounds)

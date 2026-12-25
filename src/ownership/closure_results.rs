@@ -49,7 +49,7 @@ impl<'a> ClosureResults<'a> {
         };
         let definition = self.definitions.definition(function)?;
         let result = Self::result_of(definition).filter(|result| !result.holds_function())?;
-        let bindings = SchemeBindings::new(definition);
+        let bindings = SchemeBindings::new(&definition.scheme);
         let generics: Vec<GenericId> = (definition.scheme.params.iter().map(|param| param.id))
             .filter(|generic| result.mentions(*generic))
             .filter(|generic| {

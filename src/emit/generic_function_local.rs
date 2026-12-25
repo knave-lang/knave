@@ -46,7 +46,7 @@ impl<'a> GenericFunctionLocal<'a> {
     }
 
     fn takes_unborrowed_types(definition: &TypedDefinition, instantiated: &Type) -> bool {
-        let type_arguments = SchemeBindings::new(definition).of(instantiated);
+        let type_arguments = SchemeBindings::new(&definition.scheme).of(instantiated);
         type_arguments.iter().all(|(_, ty)| !ty.holds_reference())
     }
 }

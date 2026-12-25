@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
-use super::let_annotation::LetAnnotation;
 use super::slot_entry::TypeReach;
 use crate::core::BindingId;
 use crate::types::{
-    DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram,
+    DeclaredHolders, DeclaredParts, OpaqueTypes, Type, TypedBinder, TypedPattern, TypedPatternKind,
+    TypedProgram,
 };
 
 pub(super) struct LocalSlots<'a> {
@@ -56,7 +56,7 @@ impl<'a> LocalSlots<'a> {
     }
 
     pub(super) fn let_reach(&self, binder: &TypedBinder) -> TypeReach {
-        if LetAnnotation::new(self.program).is_opaque(&binder.ty) {
+        if OpaqueTypes::new(self.program.declarations.types().rust_types()).is_opaque(&binder.ty) {
             TypeReach::Open
         } else {
             TypeReach::Let(binder.binding)

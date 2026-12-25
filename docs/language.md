@@ -38,6 +38,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
 | [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
 | [shared-functions](language/shared-functions.md) | the `fn` type that the compiler writes when a second function without captures reaches the place of a first, and the two shapes that this rule does not cover: a field read in a `vec`, and an `assoc` on a constructor call |
+| [closure-results](language/closure-results.md) | the form of a `local` closure whose result borrows from its parameters, and the calls it refuses, `L0512` |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [loans](language/loans.md) | how long a borrow lasts, temporaries and `owner` bindings, and borrows of locals, `L0510` |

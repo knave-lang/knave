@@ -1,0 +1,32 @@
+(use kernel field new struct)
+
+(deftrait bag
+  (type item)
+  (items
+    (fn ((ref self)) (ref (vec item)))))
+
+(struct garage (years (vec i64)))
+
+(impl bag garage
+  (type item i64)
+  (items (self) (ref (field self years))))
+
+(type busiest
+  (where ((b (bag item)) (item display))
+    (fn ((ref b) (ref b)) (ref b))))
+
+(defn busiest (held other)
+  (local each
+    (fn ((bag (ref _)))
+      (map (iter (items bag)) (fn (x) bag))))
+  (println (len (items held)))
+  (if (> (count (each held))
+         (count (each other)))
+    held other))
+
+(defn main ()
+  (local small
+    (new garage (years (vec 2019))))
+  (local large
+    (new garage (years (vec 2019 2021))))
+  (println (len (items (busiest (ref small) (ref large))))))

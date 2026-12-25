@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_held_keeps_its_form.knv
+---
+own
+3
+own

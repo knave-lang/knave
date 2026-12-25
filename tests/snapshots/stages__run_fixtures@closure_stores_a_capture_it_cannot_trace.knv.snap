@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_stores_a_capture_it_cannot_trace.knv
+---
+2
+1
+own

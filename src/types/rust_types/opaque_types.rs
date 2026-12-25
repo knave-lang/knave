@@ -1,6 +1,7 @@
 use super::RustTypeTable;
 use crate::types::ty::Type;
 
+#[derive(Clone, Copy)]
 pub struct OpaqueTypes<'a> {
     rust_types: &'a RustTypeTable,
 }
@@ -11,8 +12,11 @@ impl<'a> OpaqueTypes<'a> {
     }
 
     pub fn occur_in(&self, ty: &Type) -> bool {
+        self.is_opaque(ty) || (ty.parts().into_iter()).any(|part| self.occur_in(part))
+    }
+
+    pub fn is_opaque(&self, ty: &Type) -> bool {
         matches!(ty, Type::Named(binding, _) if self.rust_types.is_opaque(*binding))
-            || (ty.parts().into_iter()).any(|part| self.occur_in(part))
     }
 }
 

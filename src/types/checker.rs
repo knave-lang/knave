@@ -366,8 +366,7 @@ mod tests {
     use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::forms::MacroFieldReads;
     use crate::types::impl_absorption::ImplAbsorption;
-    use crate::types::macro_call_sites::MacroCallSites;
-    use crate::types::macro_origins::MacroOrigins;
+    use crate::types::macros::{MacroCallSites, MacroOrigins};
 
     struct FieldReadFixture {
         checker: TypeChecker,
@@ -395,7 +394,7 @@ mod tests {
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);
-            self.checker.records.macro_field_reads.get(&span).cloned()
+            self.checker.records.macros.field_reader(span).cloned()
         }
     }
 

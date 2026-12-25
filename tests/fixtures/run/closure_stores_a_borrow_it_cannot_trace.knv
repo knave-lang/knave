@@ -1,0 +1,129 @@
+(use kernel new struct)
+
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def got
+  (rust "{0}.get()"
+    (where ((a copy))
+      (fn ((ref (cell a))) a))))
+
+(def put
+  (rust "{0}.set({1})"
+    (where (a) (fn ((ref (cell a)) a) unit))))
+
+(def newest
+  (rust "{0}.last_mut().unwrap()"
+    (where (a) (fn ((mut (vec a))) (mut a)))))
+
+(def swap-texts
+  (rust "std::mem::swap({0}, {1})"
+    (where (a) (fn ((mut a) (mut a)) unit))))
+
+(def print-in-a-thread
+  (rust "std::thread::spawn({{ let text = {0}; move || println!(\"{{}}\", text) }}).join().unwrap()"
+    (fn ((ref str)) unit)))
+
+(type keep-in
+  (where ('a)
+    (fn ((ref (cell (ref 'a str))) (ref 'a str))
+      unit)))
+
+(defn keep-in (kept s) (put kept s))
+
+(struct (holder a)
+        (text (cell a))
+        (size i64))
+
+(type keep-held
+  (where ('a)
+    (fn ((ref (holder (ref 'a str)))
+         (ref 'a str))
+      unit)))
+
+(defn keep-held (held s)
+  (put (:text held) s))
+
+(defn main ()
+  (local xs (vec "x"))
+  (local ys (vec "y"))
+  (local through-an-if
+    (fn ((s (ref str)))
+      (push! (if (empty? s) (mut xs) (mut ys))
+             s)
+      s))
+  (println (through-an-if "a") (len ys))
+  (local lists (vec (vec "z")))
+  (local through-a-returned-mut
+    (fn ((s (ref str)))
+      (push! (newest lists) s)
+      s))
+  (println (through-a-returned-mut "b")
+           (len (at lists 0)))
+  (local last (cell-of "none"))
+  (local through-a-cell
+    (fn ((s (ref str))) (put last s) s))
+  (println (through-a-cell "c") (got last))
+  (local through-a-function-over-a-cell
+    (fn ((s (ref str))) (keep-in last s) s))
+  (println (through-a-function-over-a-cell "d") (got last))
+  (local through-a-written-template
+    (fn ((s (ref str)))
+      ((rust "{0}.set({1})"
+         (where (a) (fn ((ref (cell a)) a) unit)))
+       last s)
+      s))
+  (println (through-a-written-template "e") (got last))
+  (local kept (vec "kept"))
+  (local through-a-swap
+    (fn ((s (ref str)))
+      (local own (vec s))
+      (swap-texts kept own)
+      s))
+  (println (through-a-swap "f") (at kept 0))
+  (local through-a-thread
+    (fn ((s (ref str)))
+      (print-in-a-thread s)
+      s))
+  (println (through-a-thread "g"))
+  (local through-a-written-thread
+    (fn ((s (ref str)))
+      ((rust "std::thread::spawn({{ let text = {0}; move || println!(\"{{}}\", text) }}).join().unwrap()"
+         (fn ((ref str)) unit))
+       s)
+      s))
+  (println (through-a-written-thread "h"))
+  (local through-a-callback
+    (fn ((s (ref str)))
+      (for-each (split s ",") print-in-a-thread)
+      s))
+  (println (through-a-callback "i,j"))
+  (local beside-a-store
+    (fn ((s (ref str)))
+      (local own (vec s))
+      (println (len (if (empty? s) (mut kept) (mut own))))
+      s))
+  (println (beside-a-store "k") (len kept))
+  (local through-a-loop
+    (fn ((s (ref str)))
+      (local own (vec s))
+      (loop (into (mut kept)
+             turn 0)
+        (if (< turn 1)
+          (recur (mut own) (+ turn 1))
+          (println (len into))))
+      s))
+  (println (through-a-loop "l") (len kept))
+  (local held
+    (new holder
+      (text (cell-of "none"))
+      (size 1)))
+  (local through-a-struct
+    (fn ((s (ref str)))
+      (keep-held held s)
+      s))
+  (println (through-a-struct "m")
+           (got (:text held))))

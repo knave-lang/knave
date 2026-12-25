@@ -1,6 +1,12 @@
+mod definition_values;
+mod exported_definitions;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+
+pub use definition_values::DefinitionValues;
+pub use exported_definitions::ExportedDefinitions;
 
 use super::emptied_modules::{EmptiedModuleSaver, EmptiedModules};
 use super::load_order::LoadOrder;
@@ -142,14 +148,6 @@ impl PendingDefinitions {
             restored: FxHashSet::default(),
             checked_roots: Vec::new(),
         }
-    }
-
-    pub fn value_of(&self, modules: &[CoreModule], binding: BindingId) -> Option<Rc<Expr>> {
-        let mut definitions = modules.iter().flat_map(CoreModule::definitions);
-        definitions
-            .find(|(defined, _)| *defined == binding)
-            .map(|(_, value)| Rc::clone(value))
-            .or_else(|| self.saved.value_of(binding))
     }
 
     pub fn saved_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {

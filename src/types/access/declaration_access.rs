@@ -4,6 +4,7 @@ use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::GenericAnswer;
+use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::forms::{
@@ -83,10 +84,10 @@ impl<C: DeclarationAccess> ReferentCollections for C {
     }
 }
 
-impl<C: DeclarationAccess> MapKeyTraits for C {
+impl<C: DeclarationAccess + BindingAccess> MapKeyTraits for C {
     fn key_traits(&self, map: &Collection) -> Rc<[BindingId]> {
-        let rust_types = &self.declarations().types().rust_types;
-        (rust_types.maps().key_traits(map.kind()))
+        let maps = self.declarations().types().rust_types.maps();
+        maps.key_traits(map.kind(), self.bindings())
             .expect("the prelude states the traits of a map's keys")
     }
 }

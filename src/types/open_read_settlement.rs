@@ -31,8 +31,7 @@ pub(super) struct OpenReadSettlement<'p> {
 }
 
 enum OpenReadOutcome {
-    Settled(FxHashMap<Span, SettledRead>),
-    Copied(CopyPlan),
+    Grown(RoundGrowth),
     Unsettled(SettlementVerdicts),
 }
 
@@ -67,13 +66,8 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
-        match self.settle(&typed, CopyFit::new(&typed).misfits()) {
-            OpenReadOutcome::Settled(reads) => {
-                Self::grown(&typed, RoundGrowth::SettledReads(reads))
-            }
-            OpenReadOutcome::Copied(plan) => {
-                Self::grown(&typed, RoundGrowth::Copies(Rc::new(plan)))
-            }
+        match self.settle(&typed) {
+            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
                     CheckRound::Failed(failure)
@@ -84,22 +78,13 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
-        match self.settle(&typed, CopyFit::new(&typed).misfits()) {
-            OpenReadOutcome::Settled(reads) => {
-                Self::grown(&typed, RoundGrowth::SettledReads(reads))
-            }
-            OpenReadOutcome::Copied(plan) => {
-                Self::grown(&typed, RoundGrowth::Copies(Rc::new(plan)))
-            }
+        match self.settle(&typed) {
+            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
         }
     }
 
-    fn grown(typed: &TypedProgram, growth: RoundGrowth) -> CheckRound {
-        CheckRound::Grown(growth, typed.checking)
-    }
-
-    fn settle(&self, typed: &TypedProgram, misfits: FxHashSet<BindingId>) -> OpenReadOutcome {
+    fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
         let readers = FieldReaders::of(typed);
         let open = self.open_readers(typed);
         if open.is_empty() && self.facts.copies().copies().is_empty() {
@@ -114,7 +99,7 @@ impl<'p> OpenReadSettlement<'p> {
             .plan()
             .joined(self.facts.copies());
         let copies = SurveyedCopies {
-            misfits,
+            misfits: CopyFit::new(typed).misfits(),
             definitions: &definitions,
             plan: &plan,
         };
@@ -127,13 +112,13 @@ impl<'p> OpenReadSettlement<'p> {
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
         match tally.outcome(self.facts.learned().settled_reads().len(), &display) {
             OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
-            settled => settled,
+            grown => grown,
         }
     }
 
     fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {
         if plan.extends(self.facts.copies()) {
-            OpenReadOutcome::Copied(plan)
+            OpenReadOutcome::Grown(RoundGrowth::Copies(Rc::new(plan)))
         } else {
             OpenReadOutcome::Unsettled(verdicts)
         }
@@ -196,7 +181,7 @@ impl ReadTally {
                 .map(|(span, read)| (span, SettledRead::Read(read))),
         );
         if self.may_settle && self.settled.len() > known {
-            OpenReadOutcome::Settled(self.settled)
+            OpenReadOutcome::Grown(RoundGrowth::SettledReads(self.settled))
         } else {
             OpenReadOutcome::Unsettled(self.verdicts)
         }

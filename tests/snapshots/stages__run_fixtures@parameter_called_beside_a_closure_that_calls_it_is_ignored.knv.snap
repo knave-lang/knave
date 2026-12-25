@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_called_beside_a_closure_that_calls_it_is_ignored.knv
+---
+4

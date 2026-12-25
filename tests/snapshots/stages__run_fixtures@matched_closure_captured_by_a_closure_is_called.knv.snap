@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_captured_by_a_closure_is_called.knv
+---
+2
+3

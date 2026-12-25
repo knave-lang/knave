@@ -1,0 +1,18 @@
+(defn climb (steps move)
+  (let (go (fn (next)
+             (if (> steps 0)
+               (descend (- steps 1) next)
+               (next))))
+    (go (fn () (move)))))
+
+(defn descend (steps move)
+  (let (go (fn (next)
+             (if (> steps 0)
+               (climb (- steps 1) next)
+               (next))))
+    (go (fn () (move)))))
+
+(defn main ()
+  (local trail (vec 1))
+  (println (climb 3
+             (fn () (push! trail 1) (len trail)))))

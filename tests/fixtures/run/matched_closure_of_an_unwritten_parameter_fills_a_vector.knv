@@ -1,0 +1,14 @@
+(defn matched (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn bound-first (n)
+  (let (held (some (fn () n)))
+    (match held
+      ((some g) (len (vec (g) (g))))
+      (none 0))))
+
+(defn main ()
+  (println (matched 4))
+  (println (bound-first 4)))

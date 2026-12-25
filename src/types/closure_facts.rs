@@ -1,9 +1,11 @@
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::ClosureKind;
 
 #[derive(Clone, Debug, Default)]
 pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
+    pub kind_when_taken: ClosureKind,
     pub changed_capture: Option<(BindingId, Span)>,
     pub is_move: bool,
     captures: Option<Box<CaptureFacts>>,
@@ -18,6 +20,15 @@ pub struct CaptureFacts {
 impl ClosureFacts {
     pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {
         self.moved_captures.first().copied()
+    }
+
+    pub fn capture_behind(&self, kind: ClosureKind) -> Option<BindingId> {
+        let capture = match kind {
+            ClosureKind::Fn => None,
+            ClosureKind::FnMut => self.changed_capture,
+            ClosureKind::FnOnce => self.first_moved_capture(),
+        };
+        capture.map(|(binding, _)| binding)
     }
 
     pub fn copied_captures(&self) -> &[BindingId] {

@@ -2,9 +2,20 @@ use super::{BindingId, BoundField, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
 #[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
 )]
 pub enum ClosureKind {
+    #[default]
     Fn,
     FnMut,
     FnOnce,

@@ -1,0 +1,16 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn matched (n action)
+  (if (= n 0)
+    (action)
+    (match (pair action 1)
+      ((pair g k) (+ (g) (g) k)))))
+
+(defn passed (n action)
+  (if (= n 0)
+    (action)
+    (call2 (first (pair action 1)))))
+
+(defn main ()
+  (println (matched 1 (fn () 4)))
+  (println (passed 1 (fn () 4))))

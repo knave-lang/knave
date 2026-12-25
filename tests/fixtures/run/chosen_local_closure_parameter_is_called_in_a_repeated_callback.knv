@@ -1,0 +1,8 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn one () 1)
+
+(defn main ()
+  (local work
+    (fn (p c) (call2 (fn () ((if c p p))))))
+  (println (work one true)))

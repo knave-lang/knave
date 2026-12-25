@@ -1,6 +1,6 @@
-(type keep (fn ((fn () unit)) unit))
-
-(defn keep (f) (do))
+(def keep
+  (rust "keep({0})"
+    (fn ((fn () unit)) unit)))
 
 (defn apply-once (action) (action))
 

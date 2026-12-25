@@ -1,0 +1,151 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(defn change-a-slot! (x)
+  (let (n (:name x)
+        slot (mut (:age x)))
+    (set! slot 3)
+    (println n)))
+
+(defn iterate-names! (x)
+  (local names (vec))
+  (push! names (:name x))
+  (let (remaining (iter names))
+    (set! (:age x) 4)
+    (println (count remaining))))
+
+(defn name-from-a-block! (x)
+  (let (n (do (println "in") (:name x)))
+    (set! (:age x) 4)
+    (println n)))
+
+(defn name-from-a-nested-let! (x)
+  (let (outer (do
+                (let (inner (:name x))
+                  (println "inner")
+                  inner)))
+    (set! (:age x) 3)
+    (println outer)))
+
+(defn change-in-a-closure! (x)
+  (let (slot (mut (:age x))
+        change (fn () (set! slot 2)))
+    (println (:name x))
+    (change)))
+
+(defn show-in-a-closure! (x)
+  (let (n (:name x)
+        show (fn () (println n)))
+    (set! (:age x) 3)
+    (show)))
+
+(defn capture-a-change! (x)
+  (let (n (:name x)
+        change (fn () (set! (:age x) 4)))
+    (println n)
+    (change)))
+
+(defn capture-a-read! (x)
+  (let (slot (mut (:age x))
+        show (fn () (println (:name x))))
+    (set! slot 4)
+    (show)))
+
+(defn change-in-a-branch! (x)
+  (if (> (:bonus x) 0)
+    (let (n (:name x))
+      (set! (:age x) 3)
+      (println n))
+    (do)))
+
+(defn push-a-name! (x)
+  (local names (vec))
+  (push! (mut names) (:name x))
+  (set! (:age x) 3)
+  (println (len names)))
+
+(type same!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn same! (items) items)
+
+(defn hold-a-returned-borrow! (x)
+  (let (items (same! (:items x)))
+    (println (:name x))
+    (push! items 3)))
+
+(defn loop-over-a-changing-borrow! (x)
+  (let (name (mut (:name x)))
+    (loop (n 0
+           shown (as-str name))
+      (println shown)
+      (if (< n 1)
+        (recur (+ n 1) (as-str (:name x)))
+        (do)))))
+
+(defn join-two-borrows! (x)
+  (let (bonus (:bonus x)
+        name (mut (:name x)))
+    (let (shown (if (> bonus 0)
+                  (as-str name)
+                  (as-str (:name x))))
+      (println (:age x))
+      (println shown)))
+  (set! (:age x) 5))
+
+(defn main ()
+  (local c
+    (->cat 1 2
+           (str "tom")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (local d
+    (->dog 1 2
+           (str "rex")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (change-a-slot! c)
+  (change-a-slot! d)
+  (iterate-names! c)
+  (iterate-names! d)
+  (name-from-a-block! c)
+  (name-from-a-block! d)
+  (name-from-a-nested-let! c)
+  (name-from-a-nested-let! d)
+  (change-in-a-closure! c)
+  (change-in-a-closure! d)
+  (show-in-a-closure! c)
+  (show-in-a-closure! d)
+  (capture-a-change! c)
+  (capture-a-change! d)
+  (capture-a-read! c)
+  (capture-a-read! d)
+  (change-in-a-branch! c)
+  (change-in-a-branch! d)
+  (push-a-name! c)
+  (push-a-name! d)
+  (hold-a-returned-borrow! c)
+  (hold-a-returned-borrow! d)
+  (loop-over-a-changing-borrow! c)
+  (loop-over-a-changing-borrow! d)
+  (join-two-borrows! c)
+  (join-two-borrows! d)
+  (println (:age c) (:name c))
+  (prn (:items c))
+  (prn (:log c))
+  (println (:age d)))

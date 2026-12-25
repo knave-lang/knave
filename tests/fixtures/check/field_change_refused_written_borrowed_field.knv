@@ -1,0 +1,17 @@
+(defstruct cat
+  :name str)
+
+(defstruct dog
+  :name str)
+
+(type rename!
+  (where ((a (has :name str)))
+    (fn ((mut a)) unit)))
+
+(defn rename! (x)
+  (set! (:name x) "new"))
+
+(defn main ()
+  (local c (->cat "a"))
+  (rename! c)
+  (println (:name c)))

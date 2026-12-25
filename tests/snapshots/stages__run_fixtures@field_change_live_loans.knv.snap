@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_live_loans.knv
+---
+tom
+rex
+1
+1
+in
+tom
+in
+rex
+inner
+tom
+inner
+rex
+tom
+rex
+tom
+rex
+tom
+rex
+tom
+rex
+tom
+rex
+1
+1
+tom
+rex
+tom
+tom
+rex
+rex
+3
+tom
+3
+rex
+5tom
+(vec 3 4 3)
+(vec)
+5

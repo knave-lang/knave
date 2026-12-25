@@ -5,6 +5,7 @@ use super::callee_parameters::CalleeParameters;
 use super::function_uses::{FunctionUseSearch, FunctionUses};
 use super::open_functions::OpenFunctions;
 use super::region_rules::RegionRules;
+use super::sharable_lenders::SharableLenders;
 use crate::core::BindingId;
 use crate::types::TypedLambda;
 
@@ -32,7 +33,7 @@ pub(super) struct LendingSearch<'a, 'l> {
     rules: &'a dyn RegionRules,
     open: OpenFunctions<'a>,
     lambda: &'l TypedLambda,
-    flows: &'l FxHashSet<BindingId>,
+    sharable: SharableLenders<'a, 'l>,
 }
 
 impl<'a, 'l> LendingSearch<'a, 'l> {
@@ -45,7 +46,7 @@ impl<'a, 'l> LendingSearch<'a, 'l> {
             rules,
             open: OpenFunctions::new(rules.program()),
             lambda,
-            flows,
+            sharable: SharableLenders::new(rules, lambda, flows),
         }
     }
 
@@ -59,7 +60,7 @@ impl<'a, 'l> LendingSearch<'a, 'l> {
                 .any(|passed| callee_parameters(passed.callee).elides(passed.position));
             let lenders = uses
                 .lenders
-                .filter(|lenders| !elided && self.can_share(lenders));
+                .filter(|lenders| !elided && self.sharable.include(lenders));
             lending.record(uses.function, lenders);
         }
         lending
@@ -71,11 +72,5 @@ impl<'a, 'l> LendingSearch<'a, 'l> {
             return Vec::new();
         }
         FunctionUseSearch::of(self.rules.program(), self.lambda, &functions)
-    }
-
-    fn can_share(&self, lenders: &Lenders) -> bool {
-        lenders.is_disjoint(self.flows)
-            && self.open.can_share_a_lifetime(self.lambda, lenders)
-            && !(lenders.iter()).any(|lender| self.rules.is_parameter_of_a_value(*lender))
     }
 }

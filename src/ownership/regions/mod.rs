@@ -17,6 +17,7 @@ mod region_record;
 mod region_rules;
 mod result_borrows;
 mod result_held_parameters;
+mod sharable_lenders;
 mod shrinking_types;
 mod store_sites;
 mod stored_arguments;

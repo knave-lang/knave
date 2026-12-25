@@ -134,7 +134,7 @@ impl<'w> BodyWalk<'w> {
         let read = PlaceWalk::new(self).walk(inner, at);
         let held = Walked::holding(
             read.end,
-            if self.is_read_as_a_borrow(inner, borrow) {
+            if inner.ty == *borrow {
                 read.held.reference()
             } else {
                 read.held.borrowed()
@@ -147,10 +147,6 @@ impl<'w> BodyWalk<'w> {
             ),
             None => held,
         }
-    }
-
-    fn is_read_as_a_borrow(&self, inner: &TypedExpr, borrow: &Type) -> bool {
-        inner.ty == *borrow || self.rules.borrow_holding_types().is_a_view(&inner.ty)
     }
 
     fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {

@@ -55,9 +55,7 @@ impl<'p> KeptReads<'p> {
         let given: Vec<&TypedExpr> = match control {
             TypedControl::Block(block) => block.tail().into_iter().collect(),
             TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => {
-                (matched.arms.iter().filter_map(|arm| arm.body.tail())).collect()
-            }
+            TypedControl::Match(_) => Vec::new(),
         };
         (given
             .iter()

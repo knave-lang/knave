@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use knave_expand::mangle::NameMangler;
+use knave_expand::value_name::ValueName;
 use rustc_hash::FxHashSet;
 
 use super::copy_key::CopyKey;
@@ -16,7 +17,6 @@ type OwnerRank = Vec<(String, usize, String)>;
 
 impl<'p> CopyName<'p> {
     const FIRST_NUMBER: usize = 1;
-    const RAW_PREFIX: &'static str = "r#";
     const WORD_SEPARATOR: &'static str = "_";
 
     pub(super) fn new(program: &'p TypedProgram) -> Self {
@@ -37,7 +37,7 @@ impl<'p> CopyName<'p> {
         for ((_, name), mut group) in spelled {
             group.sort_by_cached_key(|position| self.rank(&keys[*position]));
             for (position, given) in group.iter().zip(Self::given(&name, group.len(), &unique)) {
-                names[*position] = given;
+                names[*position] = ValueName::new(given).guarded();
             }
         }
         names
@@ -64,13 +64,8 @@ impl<'p> CopyName<'p> {
     }
 
     fn word(&self, binding: BindingId) -> String {
-        Self::unguarded(self.program.bindings.get(binding).name())
-    }
-
-    fn unguarded(name: &str) -> String {
-        let mangled = NameMangler::value(name);
-        let bare = mangled.strip_prefix(Self::RAW_PREFIX).unwrap_or(&mangled);
-        bare.trim_end_matches(Self::WORD_SEPARATOR).to_string()
+        let name = self.program.bindings.get(binding).name();
+        NameMangler::value_name(name).words().to_string()
     }
 
     fn type_words(&self, spelled: &Type) -> String {

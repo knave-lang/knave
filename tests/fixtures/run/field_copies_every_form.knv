@@ -1,3 +1,5 @@
+(use kernel new set-at!)
+
 (defenum shape
   point
   (circle int)

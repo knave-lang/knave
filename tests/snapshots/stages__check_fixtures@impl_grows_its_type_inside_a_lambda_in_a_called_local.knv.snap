@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_inside_a_lambda_in_a_called_local.knv
 ---
 error[L0473]: this call needs `shown` for infinitely many types
-  --> check/impl_grows_its_type_inside_a_lambda_in_a_called_local.knv:10:20
+  --> check/impl_grows_its_type_inside_a_lambda_in_a_called_local.knv:12:20
    |
-10 |     (let (f (fn () (shown (->tag (:value t) 1))))
+12 |     (let (f (fn () (shown (->tag (:value t) 1))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `shown` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end

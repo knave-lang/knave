@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_an_unwrapped_vector_item.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_an_unwrapped_vector_item.knv:16:5
+  --> check/impl_grows_its_type_through_an_unwrapped_vector_item.knv:18:5
    |
-11 |       (shown (->row (vec (clone cell)) (- depth 1)))))
+13 |       (shown (->row (vec (clone cell)) (- depth 1)))))
    |       ---------------------------------------------- this leads back to that call
 ...
-16 | /     (again (ref (unwrap (get (:cells r) 0)))
-17 | |            (:depth r))))
+18 | /     (again (ref (unwrap (get (:cells r) 0)))
+19 | |            (:depth r))))
    | |______________________^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

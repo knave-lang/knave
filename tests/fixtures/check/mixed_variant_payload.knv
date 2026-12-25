@@ -1,2 +1,4 @@
+(use kernel enum struct)
+
 (enum bad
   (value (struct (text string)) i64))

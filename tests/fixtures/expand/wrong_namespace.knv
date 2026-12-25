@@ -1,3 +1,5 @@
+(use kernel new)
+
 (def made (fn () (new number (x 1))))
 
 (type sized (fn (number) i64))

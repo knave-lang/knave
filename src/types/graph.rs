@@ -284,7 +284,8 @@ mod tests {
 
     #[test]
     fn an_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const ARM_NAMES_SUM: &str = "(enum total sum)
+        const ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (defn main ()
               (match total/sum
                 (sum (sum (vec 1 2)))))";
@@ -293,7 +294,8 @@ mod tests {
 
     #[test]
     fn an_arm_that_leaves_an_outer_name_unread_reaches_nothing() {
-        const ARM_LEAVES_SUM_UNREAD: &str = "(enum total sum)
+        const ARM_LEAVES_SUM_UNREAD: &str = "(use kernel enum)
+            (enum total sum)
             (defn main ()
               (match total/sum
                 (sum (println 1))))";
@@ -302,7 +304,8 @@ mod tests {
 
     #[test]
     fn a_labeled_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const LABELED_ARM_NAMES_SUM: &str = "(enum total sum)
+        const LABELED_ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (defstruct holder :inner total)
             (defn main ()
               (match (->holder :inner total/sum)
@@ -312,7 +315,8 @@ mod tests {
 
     #[test]
     fn a_nested_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const NESTED_ARM_NAMES_SUM: &str = "(enum total sum)
+        const NESTED_ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (enum wrapped (holds total))
             (defn main ()
               (match (wrapped/holds total/sum)
@@ -391,6 +395,7 @@ mod tests {
 
     impl ImplOrderFixture {
         const SOURCE: &str = "
+            (use kernel trait)
             (trait probe (probe (fn ((ref self)) bool)))
             (defn early (items) (probe items))
             (impl probe (vec a) (probe (items) (= (len items) 0)))

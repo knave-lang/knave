@@ -166,6 +166,7 @@ mod tests {
 
     impl ReportFixture {
         const BORROWING_GARAGE: &str = "
+            (use kernel trait)
             (defstruct car :model str :year i64)
             (trait garage
               (year-of (fn ((ref self)) i64))

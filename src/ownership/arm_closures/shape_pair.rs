@@ -36,8 +36,10 @@ impl<'s, 'p> ShapePair<'s, 'p> {
 
     pub fn agreed(self) -> ClosureShape<'p> {
         match (self.shape, self.other) {
-            (ClosureShape::Function(_), ClosureShape::Function(_)) if self.conflict().is_none() => {
-                self.joined()
+            (ClosureShape::Function(identity), ClosureShape::Function(other))
+                if !ClosureComparison::default().finds_difference(identity, other) =>
+            {
+                self.shape.clone()
             }
             _ => self.merged(Self::agreed),
         }
@@ -106,6 +108,14 @@ mod tests {
         let other = Shapes::holder(vec![Shapes::parameter(1), Shapes::parameter(3)]);
         let agreed = ShapePair::new(&holder, &other).agreed();
         assert_eq!(Shapes::known_parts(&agreed), [true, false]);
+    }
+
+    #[test]
+    fn a_plain_function_agrees_with_no_function_pointer() {
+        let plain = ClosureShape::Function(ClosureIdentity::PlainFunction);
+        let pointer = ClosureShape::Function(ClosureIdentity::FunctionPointer);
+        assert!(!ShapePair::new(&plain, &pointer).agreed().is_known());
+        assert!(!ShapePair::new(&pointer, &plain).agreed().is_known());
     }
 
     #[test]

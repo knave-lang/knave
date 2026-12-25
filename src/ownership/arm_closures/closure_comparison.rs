@@ -37,7 +37,7 @@ impl ClosureComparison {
         }
     }
 
-    fn finds_difference<'p>(
+    pub fn finds_difference<'p>(
         &mut self,
         first: &ClosureIdentity<'p>,
         second: &ClosureIdentity<'p>,

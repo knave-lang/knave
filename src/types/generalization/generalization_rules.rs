@@ -32,8 +32,8 @@ impl GeneralizationRules {
     pub(in crate::types) fn defaults_literal(&self, var: TypeVar) -> bool {
         match self.literal_parameters {
             LiteralParameters::Default => true,
-            LiteralParameters::KeepOpen => !self.pinnable.contains(&var),
-            LiteralParameters::KeepReadsOpen => false,
+            LiteralParameters::KeepPinnableOpen => !self.pinnable.contains(&var),
+            LiteralParameters::KeepEveryOneOpen => false,
         }
     }
 }
@@ -52,10 +52,10 @@ mod tests {
     }
 
     #[test]
-    fn a_pinnable_literal_stays_open_when_literal_parameters_keep_open() {
+    fn a_pinnable_literal_stays_open_when_pinnable_ones_are_kept_open() {
         let mut fixture = GeneralizationFixture::new();
         let var = fixture.literal_var();
-        let rules = GeneralizationFixture::rules(&[var], LiteralParameters::KeepOpen);
+        let rules = GeneralizationFixture::rules(&[var], LiteralParameters::KeepPinnableOpen);
         assert!(!rules.defaults_literal(var));
     }
 
@@ -63,13 +63,13 @@ mod tests {
     fn a_literal_nothing_pins_is_defaulted() {
         let mut fixture = GeneralizationFixture::new();
         let var = fixture.literal_var();
-        let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepOpen);
+        let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepPinnableOpen);
         assert!(rules.defaults_literal(var));
     }
 
     #[test]
-    fn a_literal_that_a_copied_reader_reads_stays_open() {
-        let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepReadsOpen);
+    fn a_literal_nothing_pins_stays_open_when_every_one_is_kept_open() {
+        let rules = GeneralizationFixture::rules(&[], LiteralParameters::KeepEveryOneOpen);
         assert!(!rules.defaults_literal(GeneralizationFixture::new().var()));
     }
 }

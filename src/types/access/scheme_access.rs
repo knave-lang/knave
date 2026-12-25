@@ -128,7 +128,7 @@ where
     fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules {
         let checked = self.schemes().order.recursive_group();
         let literal_parameters = if self.collected().copies.calls.copy_any(checked) {
-            LiteralParameters::KeepReadsOpen
+            LiteralParameters::KeepEveryOneOpen
         } else {
             self.collected().literals.literal_parameters()
         };

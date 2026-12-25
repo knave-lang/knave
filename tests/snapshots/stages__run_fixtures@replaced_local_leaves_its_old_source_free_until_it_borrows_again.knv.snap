@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/replaced_local_leaves_its_old_source_free_until_it_borrows_again.knv
+---
+1
+1a
+0z
+1bc2

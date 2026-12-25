@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrow_pushed_into_a_copied_local_beside_a_replaced_one_borrows_its_source.knv
+---
+error[L0518]: `one` changes while `moved` still borrows it
+  --> check/borrow_pushed_into_a_copied_local_beside_a_replaced_one_borrows_its_source.knv:9:9
+   |
+ 7 |   (push! other (as-str one))
+   |                        --- `moved` borrows `one` here
+ 8 |   (local moved other)
+ 9 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+10 |   (println (len kept) (len moved)))
+   |                            ----- `moved` is used here, after the change
+   |
+   = help: finish using `moved` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

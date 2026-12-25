@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_printed_beside_a_writer_of_a_replaced_local_stays_free.knv
+---
+1
+0a
+1c

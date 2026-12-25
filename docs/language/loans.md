@@ -32,7 +32,15 @@ A call's `mut` borrow begins after its other arguments are read, so `(push! v (l
 
 A `set!` of a whole local ends the loans that its old value held, unless the new value borrows the same place, so after `(set! kept (as-str two))` the text that `kept` borrowed before can change.
 
-A path that skips the `set!` keeps those loans, as rustc has it. The loans of the new value on any other place are left to rustc.
+A path that skips the `set!` keeps those loans, as rustc has it.
+
+After such a `set!`, a write that puts a borrow of the same place into a value lends the place again from that write on. Such a write is a `push!`, a store into a field, a store through a `mut` borrow, a closure's store or a `set!` of any local.
+
+So after `(set! kept (vec))` and `(push! kept (as-str one))`, `one` cannot change while `kept` is still used.
+
+A call that takes a value as `mut` beside such a borrow counts as such a write, whether its body stores the borrow or not.
+
+A loan that such a write makes on any other place is left to rustc.
 
 A `set!` reads the old value when its type has a destructor, so a change of the place before the `set!` is `L0518`.
 

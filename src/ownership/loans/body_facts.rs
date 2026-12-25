@@ -1,5 +1,6 @@
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
+use super::followed_flow::FollowedFlow;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
@@ -82,12 +83,16 @@ impl<'w> BodyFacts<'w> {
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
         let returned = self.flow.regions().of_holdings(&self.returned);
         let holders = HoldersByLoan::of(self.flow.regions());
-        let values = LiveValues::of(&self.graph, holders.holding_values());
-        let scopes = LoanScopes::of(&LoanReach {
-            graph: &self.graph,
-            loans: &self.loans,
-            flow: &self.flow,
-            values: &values,
+        let followed = FollowedFlow::after_a_replacement(&self.flow, &self.graph, &self.loans);
+        let written = followed.iter().flat_map(FollowedFlow::written_values);
+        let values = LiveValues::of(&self.graph, holders.holding_values().chain(written));
+        let scopes = followed.as_ref().map_or_else(LoanScopes::default, |flow| {
+            LoanScopes::of(&LoanReach {
+                graph: &self.graph,
+                loans: &self.loans,
+                flow,
+                values: &values,
+            })
         });
         LiveLoanFinder {
             loans: &self.loans,
@@ -126,7 +131,13 @@ impl<'w> BodyFacts<'w> {
             .lent_from(access.place().root())
             .iter()
             .copied()
-            .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
+            .filter(|loan| {
+                self.loans
+                    .loan(*loan)
+                    .lending()
+                    .lent()
+                    .overlaps(access.place())
+            });
         finder.listed(lent_from_the_place, facts, access)
     }
 
@@ -164,6 +175,7 @@ impl<'b> LiveLoanFinder<'b> {
         let point = facts.point();
         self.holders
             .holders(loan)
+            .chain(self.scopes.values_followed_from(loan))
             .filter(|value| self.values.holds_before(point, *value))
             .find(|value| self.scopes.include(loan, *value, point))
             .map(LoanHolder::Value)

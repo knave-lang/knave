@@ -25,8 +25,8 @@ impl Lending {
         access.excluding(&self.place, self.kind)
     }
 
-    pub fn overlaps(&self, place: &LoanPlace) -> bool {
-        self.place.overlaps(place)
+    pub fn is_exclusive(&self) -> bool {
+        self.kind.is_exclusive()
     }
 
     pub fn access(&self) -> PlaceAccess {

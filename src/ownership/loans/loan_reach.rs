@@ -2,20 +2,20 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashSet;
 
+use super::followed_flow::FollowedFlow;
 use super::holdings::Holdings;
 use super::live_values::LiveValues;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
-use super::value_flow::ValueFlow;
 use super::value_write::ValueWrite;
 use crate::core::BindingId;
 
 pub struct LoanReach<'b> {
     pub graph: &'b PointGraph,
     pub loans: &'b LoanTable,
-    pub flow: &'b ValueFlow,
+    pub flow: &'b FollowedFlow<'b>,
     pub values: &'b LiveValues,
 }
 
@@ -34,27 +34,30 @@ impl CarryingWrite<'_> {
 type HeldPoint = (BindingId, PointId);
 
 impl LoanReach<'_> {
-    pub fn replaced_loans(&self) -> BTreeSet<LoanId> {
-        self.flow.loans_of_replaced_values()
+    pub fn followed_loans(&self) -> BTreeSet<LoanId> {
+        (self.flow.replaced_loans())
+            .flat_map(|loan| self.loans_on_the_place_of(loan))
+            .collect()
+    }
+
+    pub fn followed_values(&self) -> BTreeSet<BindingId> {
+        self.flow.written_values()
     }
 
     pub fn of(&self, loan: LoanId) -> FxHashSet<HeldPoint> {
         let same_place = self.loans_on_the_place_of(loan);
-        let writes = self.writes_carrying(&same_place);
-        (same_place.iter())
-            .flat_map(|lent| self.reached_from(*lent, &writes))
-            .collect()
+        self.reached_from(loan, &self.writes_carrying(&same_place))
     }
 
     fn loans_on_the_place_of(&self, loan: LoanId) -> BTreeSet<LoanId> {
         let lent = self.loans.loan(loan).lending().access();
         (self.loans.ids())
-            .filter(|other| (self.loans.loan(*other).lending()).overlaps(lent.place()))
+            .filter(|other| (self.loans.loan(*other).lending().lent()).overlaps(lent.place()))
             .collect()
     }
 
     fn writes_carrying(&self, loans: &BTreeSet<LoanId>) -> Vec<CarryingWrite<'_>> {
-        (self.flow.writes().iter())
+        (self.flow.writes())
             .map(|write| CarryingWrite {
                 write,
                 lent: write.held.loans().map(|(_, lent)| lent).collect(),
@@ -66,7 +69,7 @@ impl LoanReach<'_> {
     fn sources_holding(&self, loans: &BTreeSet<LoanId>, held: &Holdings) -> BTreeSet<BindingId> {
         held.values()
             .filter(|value| {
-                let through = self.flow.regions().of_holdings(&Holdings::from(*value));
+                let through = self.flow.loans_held_by(&Holdings::from(*value));
                 !through.is_disjoint(loans)
             })
             .map(|value| value.binding())

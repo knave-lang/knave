@@ -6,9 +6,8 @@ input_file: tests/fixtures/check/local_assigned_a_value_from_its_old_source_borr
 error[L0518]: `one` changes while `kept` still borrows it
  --> check/local_assigned_a_value_from_its_old_source_borrows_it.knv:6:9
   |
-3 |   (local kept (some (as-str one)))
-  |                             --- `kept` borrows `one` here
-...
+5 |   (set! kept (some (as-str one)))
+  |                            --- `kept` borrows `one` here
 6 |   (set! one (str "c"))
   |         ^^^ `one` changes here
 7 |   (println (unwrap kept)))

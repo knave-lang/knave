@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_changed_through_a_mut_after_a_replaced_view_of_it_stays_free.knv
+---
+1
+31a

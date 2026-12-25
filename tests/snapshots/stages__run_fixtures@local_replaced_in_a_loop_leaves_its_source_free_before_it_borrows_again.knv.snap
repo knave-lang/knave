@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_replaced_in_a_loop_leaves_its_source_free_before_it_borrows_again.knv
+---
+1
+1
+1c1

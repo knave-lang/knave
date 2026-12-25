@@ -1,8 +1,13 @@
+use std::cell::RefCell;
+
+use rustc_hash::FxHashMap;
+
 use crate::types::{CopyRules, SingleInstantiations, Type, TypedProgram};
 
 pub struct KnownCopies<'a> {
     rules: CopyRules<'a>,
     instantiations: &'a SingleInstantiations,
+    answers: RefCell<FxHashMap<Type, bool>>,
 }
 
 impl<'a> KnownCopies<'a> {
@@ -10,6 +15,7 @@ impl<'a> KnownCopies<'a> {
         Self {
             rules: CopyRules::new(&program.declarations, &program.generics),
             instantiations: &program.ownership.single_instantiations,
+            answers: RefCell::default(),
         }
     }
 
@@ -18,6 +24,11 @@ impl<'a> KnownCopies<'a> {
     }
 
     pub fn include(&self, value: &Type) -> bool {
-        self.rules.is_copy(&self.instantiations.known_type(value))
+        if let Some(answer) = self.answers.borrow().get(value) {
+            return *answer;
+        }
+        let answer = self.rules.is_copy(&self.instantiations.known_type(value));
+        self.answers.borrow_mut().insert(value.clone(), answer);
+        answer
     }
 }

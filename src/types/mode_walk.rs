@@ -43,7 +43,7 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             TypedExprKind::Fn(lambda) => self.closure_body(lambda),
             TypedExprKind::Control(control) => self.control(control, context),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
-                let owner_context = self.owner_context(&expr.ty, context);
+                let owner_context = self.owner_context(owner, &expr.ty, context);
                 self.expr(owner, owner_context)
             }
             _ => self.value(expr),
@@ -89,11 +89,26 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
         }
     }
 
-    fn owner_context(&self, part: &Type, part_context: ParamMode) -> ParamMode {
+    fn owner_context(&self, owner: &TypedExpr, part: &Type, part_context: ParamMode) -> ParamMode {
         match part_context {
             ParamMode::Mut => ParamMode::Mut,
-            ParamMode::Own if self.demands.moves_out_of_its_owner(part) => ParamMode::Own,
+            ParamMode::Own
+                if self.requires_a_mode(owner) && self.demands.moves_out_of_its_owner(part) =>
+            {
+                ParamMode::Own
+            }
             ParamMode::Copy | ParamMode::Ref | ParamMode::Own => ParamMode::Ref,
+        }
+    }
+
+    fn requires_a_mode(&self, owner: &TypedExpr) -> bool {
+        match &owner.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.demands.tracks(*binding) || self.pattern_modes.contains_key(binding)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(outer, _)) => self.requires_a_mode(outer),
+            TypedExprKind::Control(_) => true,
+            _ => false,
         }
     }
 

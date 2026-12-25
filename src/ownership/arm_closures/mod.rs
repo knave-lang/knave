@@ -2,6 +2,7 @@ mod arm_conflict;
 mod arm_shapes;
 mod called_shapes;
 mod choices;
+mod closure_comparison;
 mod closure_identity;
 mod closure_shape;
 mod declared_shapes;

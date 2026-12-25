@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::closure_comparison::ClosureComparison;
 use super::closure_identity::ClosureIdentity;
 use crate::core::{BindingId, PairPosition};
 
@@ -49,9 +50,9 @@ impl<'p> ClosureShape<'p> {
         other: &Self,
     ) -> Option<(ClosureIdentity<'p>, ClosureIdentity<'p>)> {
         match (self, other) {
-            (Self::Function(identity), Self::Function(other)) => {
-                (identity.conflicts_with(other)).then(|| (identity.clone(), other.clone()))
-            }
+            (Self::Function(identity), Self::Function(other)) => (ClosureComparison::default()
+                .finds_conflict(identity, other))
+            .then(|| (identity.clone(), other.clone())),
             (Self::Holder(owner, parts), Self::Holder(..)) => (parts.iter())
                 .zip(other.parts_of(*owner))
                 .find_map(|(part, other)| part.conflict_with(other)),
@@ -63,7 +64,7 @@ impl<'p> ClosureShape<'p> {
         match (self, other) {
             (Self::Unknown, known) | (known, Self::Unknown) => known.clone(),
             (Self::Function(identity), Self::Function(other)) => {
-                Self::Function(identity.joined(other))
+                Self::Function(ClosureComparison::default().joined(identity, other))
             }
             (Self::Holder(owner, parts), Self::Holder(..)) => {
                 Self::merged(*owner, [parts, other.parts_of(*owner)], Self::joined)
@@ -75,9 +76,9 @@ impl<'p> ClosureShape<'p> {
     pub fn agreed_with(&self, other: &Self) -> Self {
         match (self, other) {
             (Self::Function(identity), Self::Function(other))
-                if !identity.conflicts_with(other) =>
+                if !ClosureComparison::default().finds_conflict(identity, other) =>
             {
-                Self::Function(identity.joined(other))
+                Self::Function(ClosureComparison::default().joined(identity, other))
             }
             (Self::Holder(owner, parts), Self::Holder(..)) => {
                 Self::merged(*owner, [parts, other.parts_of(*owner)], Self::agreed_with)

@@ -13,7 +13,7 @@ impl<Function> ReturnedClosure<Function> {
     pub fn is_distinct_from(
         &self,
         other: &Self,
-        conflict: fn(&Function, &Function) -> bool,
+        mut conflict: impl FnMut(&Function, &Function) -> bool,
     ) -> bool {
         self.function != other.function
             || self.type_arguments != other.type_arguments

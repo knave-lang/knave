@@ -13,14 +13,15 @@
 
 (defn first-item (x) (first (:items x)))
 
-(defn deep (x) (first-item (:inner x)))
+(defn deep (xs)
+  (first-item (:inner (at xs 0))))
 
 (defn search ()
   (local seen (vec))
   (push! seen
-         (deep (->shelf (->book (vec 3)))))
+         (deep (vec (ref (->shelf (->book (vec 3)))))))
   (println (len seen)))
 
 (defn main ()
   (search)
-  (prn (deep (->crate (->sack (vec 3) 1)))))
+  (prn (deep (vec (ref (->crate (->sack (vec 3) 1)))))))

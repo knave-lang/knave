@@ -37,6 +37,13 @@ impl<'g> ErrorReach<'g> {
         })
     }
 
+    pub(super) fn including(mut self, failed: &[BindingId]) -> Self {
+        if let Self::Dependents { failing, .. } = &mut self {
+            failing.extend(failed);
+        }
+        self
+    }
+
     pub(super) fn covers(&self, definition: BindingId) -> bool {
         match self {
             Self::Everywhere => true,
@@ -150,6 +157,15 @@ mod tests {
     #[test]
     fn an_error_covers_its_own_definition() {
         assert!(CallChain::failing_in("last-step").covers("last-step"));
+    }
+
+    #[test]
+    fn an_included_failure_is_covered() {
+        let chain = CallChain::failing_in("first-step");
+        let graph = DefinitionGraph::of(chain.source.program());
+        let failed = [chain.named("last-step")];
+        let reach = ErrorReach::of(&chain.errors, chain.source.program(), graph.dependencies());
+        assert!(reach.is_some_and(|reach| reach.including(&failed).covers(failed[0])));
     }
 
     #[test]

@@ -1,0 +1,24 @@
+(defstruct user
+  :name string)
+
+(defstruct product
+  :name i32)
+
+(defstruct shelf
+  :items (vec str))
+
+(defstruct crate-of
+  :items (vec bool))
+
+(defn labeled (x label)
+  (str (:name x) " " label))
+
+(defn relabeled (x)
+  (labeled (->user (str "r"))
+           (unwrap (first (:items x)))))
+
+(defn main ()
+  (println (labeled (->user (str "b")) 5))
+  (println (labeled (->product 2) 6))
+  (println (relabeled (->shelf (vec "s"))))
+  (println (relabeled (->crate-of (vec true)))))

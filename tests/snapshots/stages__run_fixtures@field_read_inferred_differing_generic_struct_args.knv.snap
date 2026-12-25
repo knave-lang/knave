@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_inferred_differing_generic_struct_args.knv
+---
+5
+s
+f
+g

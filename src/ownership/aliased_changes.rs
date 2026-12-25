@@ -4,7 +4,8 @@ use super::problems::OwnershipProblems;
 use crate::core::{BindingId, ReferenceKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    FieldPlace, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    FieldPlace, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 struct ChangedArgument<'e> {
@@ -30,12 +31,7 @@ impl<'a> AliasedChanges<'a> {
 
     pub fn check(&self) -> Diagnostics {
         let mut diagnostics = Diagnostics::default();
-        for definition in self
-            .program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        for definition in ProgramDefinitions::new(self.program).judged() {
             self.visit(&definition.value, &mut diagnostics);
         }
         diagnostics

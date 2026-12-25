@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
+use super::item_order::ItemOrder;
 use super::item_visibilities::ItemVisibilities;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
@@ -72,7 +73,8 @@ impl<'p> EmitPlan<'p> {
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
-        plan.items.group_by_module();
+        plan.items
+            .group_by_module(program.ownership.field_copies.placed());
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
@@ -221,7 +223,7 @@ impl<'p> EmitPlan<'p> {
     fn assign_items(&mut self) -> Result<(), Diagnostics> {
         let mut taken: FxHashMap<(ModuleId, String), BindingId> = FxHashMap::default();
         let mut diagnostics = Diagnostics::default();
-        for binding in self.entry_and_written_items_first() {
+        for binding in ItemOrder::new(self.program, &self.entry).of(&self.reach.reached) {
             let info = self.item_info(binding);
             let key = (info.module, info.name.clone());
             match taken
@@ -242,23 +244,6 @@ impl<'p> EmitPlan<'p> {
 
     fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
         self.entry.is(holder) || self.program.bindings.origin(binding).is_introduced()
-    }
-
-    fn entry_and_written_items_first(&self) -> Vec<BindingId> {
-        let (introduced, written): (Vec<BindingId>, Vec<BindingId>) = self
-            .reach
-            .reached
-            .iter()
-            .copied()
-            .filter(|binding| !self.entry.is(*binding))
-            .filter(|binding| !self.program.synthetic_bindings.contains(binding))
-            .partition(|binding| self.program.bindings.origin(*binding).is_introduced());
-        self.entry
-            .function()
-            .into_iter()
-            .chain(written)
-            .chain(introduced)
-            .collect()
     }
 
     fn claim(
@@ -314,7 +299,10 @@ impl<'p> EmitPlan<'p> {
         let rust_name = match (kind, self.entry.is(binding), self.entry.body_name()) {
             (ItemKind::Function, true, Some(body)) => body.to_string(),
             (ItemKind::Function, true, None) => Self::ENTRY_RUST_NAME.to_string(),
-            (ItemKind::Function, ..) => NameMangler::value(name),
+            (ItemKind::Function, ..) => {
+                let copies = self.program.ownership.field_copies.placed();
+                (copies.rust_name(binding)).map_or_else(|| NameMangler::value(name), str::to_string)
+            }
             (ItemKind::Const | ItemKind::Static, ..) => NameMangler::constant(name),
             (ItemKind::Struct | ItemKind::Enum, ..) => NameMangler::type_name(name),
         };

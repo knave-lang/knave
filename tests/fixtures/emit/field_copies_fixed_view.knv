@@ -1,0 +1,17 @@
+(defstruct user
+  :name str)
+
+(defstruct person
+  :name string)
+
+(defstruct holder
+  :name (ref string))
+
+(defn uppercase-name (x)
+  (upper-case (:name x)))
+
+(defn main ()
+  (local bob (str "bob"))
+  (println (uppercase-name (->user "ana")))
+  (println (uppercase-name (->person (str "cy"))))
+  (println (uppercase-name (->holder (ref bob)))))

@@ -1,0 +1,11 @@
+(defstruct cat
+  :age int)
+
+(defstruct user
+  :age str)
+
+(defn next-age (x) (+ (:age x) 1))
+
+(defn main ()
+  (println (next-age (->cat 1)))
+  (println (next-age (->user "old"))))

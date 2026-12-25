@@ -1,0 +1,24 @@
+(defstruct film
+  :size int
+  :name string)
+
+(defstruct book
+  :size u8
+  :name string)
+
+(defn size-text (x)
+  (local text (str (:size x)))
+  (as-str text))
+
+(defn named-text (x)
+  (println (:size x))
+  (local text (clone (:name x)))
+  (as-str text))
+
+(defn main ()
+  (let (f (->film 1 (str "w"))
+        b (->book 2 (str "v")))
+    (println (size-text f))
+    (println (size-text b))
+    (println (named-text f))
+    (println (named-text b))))

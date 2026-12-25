@@ -1,5 +1,7 @@
 mod collection_capabilities;
 mod component_context;
+mod copy_check_context;
+mod program_owners;
 mod rust_scheme_context;
 pub(super) mod typing_session;
 
@@ -11,7 +13,6 @@ use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
-use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
@@ -28,6 +29,7 @@ use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
+use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
@@ -120,6 +122,7 @@ impl TypeChecker {
             }
             let reported_before = self.reports.diagnostics.len();
             typed.extend(ComponentCheck::new(self, &members).check());
+            CopyCheck::new(self).start(&members);
             let reported_errors = self.reports.diagnostics.len() - reported_before;
             self.schemes
                 .outcomes
@@ -329,9 +332,11 @@ impl TypeChecker {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
+        let mut copies = CopyCheck::new(&mut self).finish(graph);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
-        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared);
+        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
+            .map(|errors| errors.including(copies.failed()));
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
@@ -340,25 +345,13 @@ impl TypeChecker {
             .modules
             .iter()
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
+            .map(|module| copies.place_in(module))
             .collect();
-        let assembly = self.into_program_assembly();
+        let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
         match assembly.assemble(typed_modules, program, open) {
             CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }
-    }
-
-    fn into_program_assembly(self) -> CheckedProgramAssembly {
-        CheckedProgramAssembly::new(CheckedProgramOwners {
-            bindings: self.bindings,
-            declarations: self.declarations,
-            collected: self.collected,
-            generics: self.generics,
-            implied_bounds: self.schemes.implied_bounds,
-            deferred: self.deferred,
-            records: self.records,
-            reports: self.reports,
-        })
     }
 }
 

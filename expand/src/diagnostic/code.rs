@@ -319,6 +319,7 @@ diagnostic_codes! {
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
     EXPORTED_FOR_TESTS = "L0812",
+    FOLDER_MODULES = "L0817",
 }
 
 impl DiagnosticCode {

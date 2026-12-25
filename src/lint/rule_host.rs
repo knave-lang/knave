@@ -16,7 +16,7 @@ use crate::interpret::{
 };
 use crate::modules::ProjectFolder;
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceKind, SourceMap, Span};
 
 pub struct RuleHost<'h> {
     rules: &'h RuleProgram,
@@ -64,7 +64,7 @@ impl<'h> RuleHost<'h> {
         budget.set_limit(call.step_limit);
         let check = self.global_value(call.entry, span)?;
         Interpreter::new(self, span, budget)
-            .call(&check, vec![Value::Form(call.rule), call.table], span)
+            .call(&check, call.arguments, span)
             .map(|_| ())
     }
 
@@ -200,6 +200,11 @@ impl Warnings for RuleHost<'_> {
     fn report_warning(&mut self, warning: Diagnostic) {
         self.warnings.push(warning);
     }
+
+    fn is_folder(&self, culprit: Span) -> bool {
+        let source = culprit.source();
+        !source.is_set_apart() && self.program.sources.file(source).kind() == SourceKind::Folder
+    }
 }
 
 #[cfg(test)]
@@ -214,7 +219,7 @@ mod tests {
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::rule_program::RuleProgram;
     use crate::reader::{Form, FormKind, Symbol};
-    use crate::source::{SourceId, Span};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct HostFixture {
         rules: RuleProgram,
@@ -256,11 +261,15 @@ mod tests {
         }
 
         fn host(&self) -> RuleHost<'_> {
+            self.host_over(self.source.sources())
+        }
+
+        fn host_over<'h>(&'h self, sources: &'h SourceMap) -> RuleHost<'h> {
             let facts = ProgramFacts {
                 names: &self.names,
                 bindings: &self.arena,
                 origins: self.source.program().call_origins.as_ref(),
-                sources: self.source.sources(),
+                sources,
             };
             RuleHost::new(&self.rules, facts)
         }
@@ -381,6 +390,18 @@ mod tests {
         let mut host = fixture.host();
         host.report_warning(fixture.warning());
         assert_eq!(host.into_warnings().len(), 1);
+    }
+
+    #[test]
+    fn only_a_folder_of_the_program_is_a_folder() {
+        let fixture = HostFixture::new();
+        let mut sources = SourceMap::default();
+        let folder = sources.add("src/", "");
+        let file = sources.add("src/main.knv", "");
+        let host = fixture.host_over(&sources);
+        assert!(host.is_folder(Span::new(folder, 0..0)));
+        assert!(!host.is_folder(Span::new(file, 0..0)));
+        assert!(!host.is_folder(Span::new(folder.set_apart(), 0..0)));
     }
 
     #[test]

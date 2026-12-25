@@ -1,7 +1,7 @@
 (use prelude/macros document map-list module template)
 
 (use code add-module-note bool-not concat empty? first len
-          list list? nth number-sub prepend rest
+          list list? nth number-lt number-sub prepend rest
           same-binding? string string-strip-prefix string?
           symbol-name symbol? value-eq warn)
 
@@ -15,7 +15,8 @@
 (module
   "Holds the lint rules that `knave lint` runs.")
 
-(export check-module check-rule kept-definition? rule-names
+(export check-module check-project check-rule
+        kept-definition? project-rule-names rule-names
         source-rule-names test-functions)
 
 (def lint-default
@@ -26,6 +27,8 @@
 (lint-default needless-type allow)
 
 (lint-default needless-derive allow)
+
+(lint-default folder-modules allow 15)
 
 (document (unused-binding table)
   "Reports a local binding that nothing reads: a name of a `let` or a `local`, or a parameter of a `fn` applied where it is written, as `loop` writes one.
@@ -346,8 +349,108 @@
 
   When only tests use the definition, remove it and its tests.")
 
+(document (folder-modules limit folders)
+  "Reports a folder of a project that directly holds more `.knv` files than
+  the rule's limit.
+
+  A reader browses a folder with many modules as one flat list, and a few
+  subfolders order it. The rule counts the `.knv` files of each folder of
+  the project, those of the project's top folder, `tests/`, `tasks/` and
+  `examples/` included. It leaves out the project file, and it counts a file
+  in a subfolder for that subfolder alone. Hidden folders, the build folder,
+  nested projects and libraries do not count.
+
+  The rule is off until the project's `lints` section turns it on, with
+  `(lints (folder-modules warn))`. The limit is 15 files, and a number after
+  the level sets another one, as in `(lints (folder-modules warn 20))`.
+
+  A module's path is its file's path under the source root, so moving a
+  module changes every `use` of it.
+
+  Only `knave lint` runs the rule. `knave check`, `knave build` and
+  `knave run` do not run it.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint
+  ;; project.knv
+  (defproject shop (lints (folder-modules warn 2)))
+
+  ;; src/price.knv
+  (export total)
+
+  (defn total (cents count) (* cents count))
+
+  ;; src/label.knv
+  (export label)
+
+  (defn label (cents) (string cents \" cents\"))
+
+  ;; src/main.knv
+  (use label label)
+  (use price total)
+
+  (defn main ()
+    (println (label (total 99 3))))
+  ```
+
+  ## Fixes
+
+  Split the folder into subfolders, one for each feature, and change each
+  `use` of a module that moves:
+
+  ```
+  ;; knave lint
+  ;; project.knv
+  (defproject shop (lints (folder-modules warn 2)))
+
+  ;; src/pricing/price.knv
+  (export total)
+
+  (defn total (cents count) (* cents count))
+
+  ;; src/pricing/label.knv
+  (export label)
+
+  (defn label (cents) (string cents \" cents\"))
+
+  ;; src/main.knv
+  (use pricing/label label)
+  (use pricing/price total)
+
+  (defn main ()
+    (println (label (total 99 3))))
+  ```
+
+  Or raise the limit, when one flat list still reads well:
+
+  ```
+  ;; knave lint
+  ;; project.knv
+  (defproject shop (lints (folder-modules warn 3)))
+
+  ;; src/price.knv
+  (export total)
+
+  (defn total (cents count) (* cents count))
+
+  ;; src/label.knv
+  (export label)
+
+  (defn label (cents) (string cents \" cents\"))
+
+  ;; src/main.knv
+  (use label label)
+  (use price total)
+
+  (defn main ()
+    (println (label (total 99 3))))
+  ```")
+
 (document rule-names
-  "Lists the name of each lint rule, as a symbol.
+  "Lists the name of each lint rule that reads a definition or a module, as
+  a symbol.
 
   `knave lint` runs each listed rule over each definition and over each of
   the program's own modules, and `knave doc` finds a rule's page by a
@@ -357,6 +460,16 @@
   (quote (unused-binding unused-parameter
                          unreachable-definition
                          unused-import exported-for-tests)))
+
+(document project-rule-names
+  "Lists the name of each lint rule that reads the folders of a project, as
+  a symbol.
+
+  `knave lint` runs each listed rule once for the whole project, unless the
+  rule's level is `allow`, and `knave doc` finds a rule's page by a listed
+  name.")
+
+(def project-rule-names (quote (folder-modules)))
 
 (document source-rule-names
   "Lists each rule of [rule-names] that reads the source of a module as
@@ -547,6 +660,52 @@
         (if (value-eq rule (quote exported-for-tests))
           (exported-for-tests (nth module 3))
           (do))))))
+
+(document (check-project rule settings folders)
+  "Runs the lint rule that `rule` names over `folders`, which holds one
+  `(folder count)` entry for each folder of the project that holds a
+  module: the folder's path as a string, located at the folder, and the
+  number of modules that the folder directly holds.
+
+  `settings` holds the rule's threshold, from the project's `lints` section
+  or else from the rule's `lint-default` entry, and is empty for a rule
+  that takes none. The rule reports what it finds with `warn`. A name that
+  [project-rule-names] does not list runs nothing.")
+
+(def check-project
+  (fn (rule settings folders)
+    (if (value-eq rule (quote folder-modules))
+      (folder-modules (first settings) folders)
+      (do))))
+
+(def folder-modules
+  (fn (limit folders)
+    (if (empty? folders)
+      (do)
+      (do
+        (warn-if-crowded limit (first folders))
+        (recur limit (rest folders))))))
+
+(def warn-if-crowded
+  (fn (limit entry)
+    (if (number-lt limit (nth entry 1))
+      (warn-crowded-folder limit (first entry) (nth entry 1))
+      (do))))
+
+(def warn-crowded-folder
+  (fn (limit folder count)
+    (warn (string "folder `" folder "` holds "
+                  (modules-in-prose count))
+      folder
+      (string "split `" folder
+              "` into subfolders, one for each feature")
+      (template (:code folder-modules
+                       :note (unquote (string "`folder-modules` warns when a folder holds more than "
+                                              (modules-in-prose limit))))))))
+
+(def modules-in-prose
+  (fn (count)
+    (if (value-eq count 1) "1 module" (string count " modules"))))
 
 (document (kept-definition? name)
   "Answers whether the private top-level definition that `name` names is

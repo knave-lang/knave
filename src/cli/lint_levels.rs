@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::embedded_prelude::EmbeddedPrelude;
 use super::lint_setting::LintSetting;
 use crate::diagnostic::{CodeStage, Diagnostic, DiagnosticCode};
-use crate::project::{LintLevel, LintTable, RuleSetting};
+use crate::project::{LintLevel, LintTable, LintThreshold, RuleSetting};
 
 #[derive(Clone, Default)]
 pub struct LintLevels {
@@ -36,6 +36,13 @@ impl LintLevels {
         EmbeddedPrelude::project_vocabulary()
             .lints()
             .level_of(code, self.written(code).map(|setting| setting.level))
+    }
+
+    pub(super) fn threshold_of(&self, code: &DiagnosticCode) -> Option<LintThreshold> {
+        let written = self.written(code).and_then(|setting| setting.threshold);
+        EmbeddedPrelude::project_vocabulary()
+            .lints()
+            .threshold_of(code, written)
     }
 
     fn written(&self, code: &DiagnosticCode) -> Option<RuleSetting> {

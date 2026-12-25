@@ -15,7 +15,7 @@
 (use prelude/internal/links first-character line-pieces
                             link-names)
 
-(use prelude/lint rule-names)
+(use prelude/lint project-rule-names rule-names)
 
 (use prelude/macros defmacro doc-body doc-header docstring
                     docstring-form document map-list module)
@@ -55,7 +55,7 @@
 (defmacro rule-page-part (part name)
   (local rules
     (items-where (fn (rule) (same-name? rule name))
-                 rule-names))
+                 (concat rule-names project-rule-names)))
   (if (empty? rules)
     ""
     (looked-up part (first rules))))

@@ -6,6 +6,7 @@ use super::held_files::HeldFiles;
 use super::library_tasks::LibraryTasks;
 use super::loaded_programs::LoadedPrograms;
 use super::located_project::LocatedProject;
+use super::nested_projects::NestedProjects;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
 use super::project_roles::ProjectRoles;
@@ -15,11 +16,14 @@ use super::task_runners::TaskRunners;
 use super::terminal::Terminal;
 use super::test_entries::TestEntries;
 use super::test_runner_program::TestRunnerProgram;
+use super::tree_file::TreeFile;
+use super::walked_files::WalkedFiles;
 
 pub struct ProjectPrograms<'t> {
     terminal: &'t mut Terminal,
     held: HeldFiles,
     loaded: LoadedPrograms,
+    walked: WalkedFiles,
 }
 
 impl<'t> ProjectPrograms<'t> {
@@ -30,6 +34,7 @@ impl<'t> ProjectPrograms<'t> {
             held: HeldFiles::default(),
             terminal,
             loaded: LoadedPrograms::default(),
+            walked: WalkedFiles::default(),
         }
     }
 
@@ -39,6 +44,8 @@ impl<'t> ProjectPrograms<'t> {
         let project = self.load_tests(project);
         let project = self.load_tasks(project);
         self.load_unreached(&project);
+        self.loaded
+            .keep_walked_files(std::mem::take(&mut self.walked));
         self
     }
 
@@ -87,6 +94,7 @@ impl<'t> ProjectPrograms<'t> {
         let tree = TestEntries::project_tree(project);
         let program = self.test_program(&tree);
         self.loaded.add(program);
+        self.add_walked_tree(&tree);
         Self::project_of(tree)
     }
 
@@ -108,12 +116,28 @@ impl<'t> ProjectPrograms<'t> {
                 Ok(catalog) => self.load_task_program(&catalog),
                 Err(status) => self.loaded.add(Err(status)),
             }
+            self.add_walked_tree(&tree);
         }
         let project = Self::project_of(tree);
         let lending = project.task_layout().lending();
         let lent = LibraryTasks::check_lenders(self.terminal, lending);
         self.loaded.require(lent);
         project
+    }
+
+    fn add_walked_tree(&mut self, tree: &EntryTree) {
+        let root = tree.project().map_or(Path::new(""), LocatedProject::root);
+        let nested = NestedProjects::under(root);
+        let walked = tree.modules().ok().map(|modules| {
+            modules
+                .files
+                .iter()
+                .map(TreeFile::path)
+                .filter(|path| !nested.hold(path))
+                .map(Path::to_path_buf)
+                .collect()
+        });
+        self.walked.add(walked);
     }
 
     fn load_task_program(&mut self, catalog: &TaskCatalog) {
@@ -132,12 +156,21 @@ impl<'t> ProjectPrograms<'t> {
 
     fn load_unreached(&mut self, project: &LocatedProject) {
         match SourceFiles::under(project.root().to_path_buf(), project).real_paths_first() {
-            Ok(paths) => paths
-                .into_iter()
-                .map(Self::without_current_folder)
-                .filter(|path| ProgramFile::canonical(path).is_some())
-                .for_each(|path| self.load_unheld(project.placement().file_within(path))),
-            Err(status) => self.loaded.add(Err(status)),
+            Ok(paths) => {
+                let files: Vec<PathBuf> = paths
+                    .into_iter()
+                    .map(Self::without_current_folder)
+                    .filter(|path| ProgramFile::canonical(path).is_some())
+                    .collect();
+                self.walked.add(Some(files.clone()));
+                files
+                    .into_iter()
+                    .for_each(|path| self.load_unheld(project.placement().file_within(path)));
+            }
+            Err(status) => {
+                self.walked.add(None);
+                self.loaded.add(Err(status));
+            }
         }
     }
 

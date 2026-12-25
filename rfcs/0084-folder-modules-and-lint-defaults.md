@@ -1,6 +1,6 @@
 # RFC 0084: the `folder-modules` lint, folder locations and lint defaults
 
-**Status:** Accepted
+**Status:** Accepted. Built, and `docs/language/lints.md` and `docs/language/project-file.md` state it. `folder-modules` has the code `L0817`, because `exported-for-tests` took `L0812` first. A source whose name ends with `/` is a folder, so `SourceMap::add_folder` and `Label::at_folder` were not needed.
 **Date:** 2026-11-24
 
 ## Problem

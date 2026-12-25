@@ -1,11 +1,13 @@
 use super::embedded_prelude::EmbeddedPrelude;
 use super::exit_status::ExitStatus;
+use super::folder_lint::FolderLint;
 use super::loaded_programs::LoadedPrograms;
 use super::program_file::ProgramFile;
 use super::project_program::ProjectProgram;
 use super::project_roles::ProjectRoles;
 use super::terminal::Terminal;
 use super::trial_runs::TrialRuns;
+use super::walked_files::WalkedFiles;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::lint::{
@@ -18,6 +20,7 @@ pub struct LintedPrograms {
     checked: Vec<CheckedProgram>,
     failure: Option<ExitStatus>,
     roles: Option<ProjectRoles>,
+    walked: Option<WalkedFiles>,
 }
 
 struct CheckedProgram {
@@ -30,11 +33,13 @@ struct CheckedProgram {
 impl LintedPrograms {
     pub fn checked(terminal: &mut Terminal, mut loaded: LoadedPrograms) -> Self {
         let roles = loaded.take_roles();
+        let walked = loaded.take_walked_files();
         let (checked, failure) = loaded.passing(|program| Self::check(terminal, program));
         Self {
             checked,
             failure,
             roles,
+            walked,
         }
     }
 
@@ -57,26 +62,47 @@ impl LintedPrograms {
     }
 
     pub fn warnings(mut self, terminal: &mut Terminal) -> Result<Diagnostics, ExitStatus> {
-        let lints = self.rule_lints(terminal)?;
+        let mut rules = RuleProgram::new(EmbeddedPrelude::lint_rules());
+        let lints = self.rule_lints(terminal, &mut rules)?;
         let agreed = self.agreed_warnings(terminal, lints);
-        let warnings = match self.failure {
+        let mut warnings = match self.failure {
             Some(_) => agreed,
             None => self.with_trials(terminal, agreed),
-        };
-        Ok(warnings.into_diagnostics())
+        }
+        .into_diagnostics();
+        warnings.extend(self.folder_warnings(terminal, &rules)?);
+        Ok(warnings)
     }
 
-    fn rule_lints(&self, terminal: &Terminal) -> Result<Vec<Diagnostics>, ExitStatus> {
-        let report = terminal.source_report();
-        let failed = |failure: RuleFailure| {
-            report.note(failure.report());
-            ExitStatus::ProgramErrors
+    fn folder_warnings(
+        &self,
+        terminal: &mut Terminal,
+        rules: &RuleProgram,
+    ) -> Result<Diagnostics, ExitStatus> {
+        let Some(walked) = &self.walked else {
+            return Ok(Diagnostics::default());
         };
-        let mut rules = RuleProgram::new(EmbeddedPrelude::lint_rules());
+        FolderLint::new(rules)
+            .warnings(terminal, walked)
+            .map_err(|failure| Self::report(terminal, &failure))
+    }
+
+    fn report(terminal: &Terminal, failure: &RuleFailure) -> ExitStatus {
+        terminal.source_report().note(failure.report());
+        ExitStatus::ProgramErrors
+    }
+
+    fn rule_lints(
+        &self,
+        terminal: &Terminal,
+        rules: &mut RuleProgram,
+    ) -> Result<Vec<Diagnostics>, ExitStatus> {
+        let report = terminal.source_report();
+        let failed = |failure: RuleFailure| Self::report(terminal, &failure);
         let files = self.files_of_whole_project(terminal);
         let test_only = files
             .as_ref()
-            .map(|files| self.test_only_exports(ProjectReads::new(files, &rules, report.sources())))
+            .map(|files| self.test_only_exports(ProjectReads::new(files, rules, report.sources())))
             .transpose()
             .map_err(failed)?;
         self.checked
@@ -84,7 +110,7 @@ impl LintedPrograms {
             .map(|checked| {
                 Linter::new(&checked.program, report.sources())
                     .with_test_only(test_only.as_ref())
-                    .lint(&mut rules)
+                    .lint(rules)
                     .map_err(failed)
             })
             .collect()

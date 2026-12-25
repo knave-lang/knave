@@ -182,7 +182,7 @@ A `knave` block there fails a test, so every `knave` block of an explanation run
 
 **`knave doc <name>` prints the page of a lint rule of `prelude/lint`, such as `knave doc unused-binding`, when the name has no binding where the term is looked up, and so does `knave doc --types <name>`, with no type line.**
 
-`(rule-page-part part name)` of `prelude/documentation` reads the rules from `rule-names` of `prelude/lint`, so a name that the program binds keeps its own page, and the name of a lint that the compiler reports, such as `unreachable-arm`, is looked up as a term.
+`(rule-page-part part name)` of `prelude/documentation` reads the rules from `rule-names` and `project-rule-names` of `prelude/lint`, so a name that the program binds keeps its own page, and the name of a lint that the compiler reports, such as `unreachable-arm`, is looked up as a term.
 
 `--types` also type checks the program and prints the inferred type of the definition that the page describes above the page, as the line that `knave types` prints: `--types twice` prints `(type twice (fn (int) int))`, a blank line, then the page.
 

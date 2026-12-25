@@ -83,6 +83,7 @@ mod lambda_parameters;
 mod lambda_source;
 mod later_change_reads;
 mod lent_borrows;
+mod lent_parameters;
 mod lent_temporary;
 mod lent_text;
 mod lent_text_origin;

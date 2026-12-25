@@ -1,16 +1,17 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::compiler_signature::CompilerSignature;
+use super::lent_parameters::LentParameters;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, Pipelines, RecordedClosures, Regions,
-    ResultRegions, SyntheticTemplate, TemplateTies, Type, TypeLifetimes, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, ParameterRole, Pipelines, RecordedClosures, Regions, SyntheticTemplate,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -50,12 +51,8 @@ impl<'p> ResultTies<'p> {
         let Some((definition, lambda)) = self.called_function(callee) else {
             return false;
         };
-        let result = lambda.body.tail().map(|tail| &tail.ty);
         Self::written_result(definition).is_none()
-            && result.is_some_and(|result| {
-                self.leaves_ties_to_the_record(lambda, result)
-                    && self.sharing_positions(lambda, result).is_empty()
-            })
+            && (self.lent_to_the_tail(lambda)).is_some_and(|lent| lent.are_guessed())
     }
 
     pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
@@ -127,17 +124,26 @@ impl<'p> ResultTies<'p> {
 
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
         if let Some(written) = Self::written_result(definition) {
-            let lent = self.signature_lent(lambda, written);
+            let lent = self.lent_to(lambda, written).of_the_signature();
             return Self::without_partial_ties(lambda, written, lent);
         }
-        let Some(result) = lambda.body.tail().map(|tail| &tail.ty) else {
-            return TemplateTies::new(&[], &[]);
-        };
-        let mut lent = self.sharing_positions(lambda, result);
-        if lent.is_empty() || !self.leaves_ties_to_the_record(lambda, result) {
-            lent.extend(self.signature_lent(lambda, result));
+        match self.lent_to_the_tail(lambda) {
+            Some(lent) => Self::without_partial_ties(lambda, lent.result, lent.positions()),
+            None => TemplateTies::new(&[], &[]),
         }
-        Self::without_partial_ties(lambda, result, lent)
+    }
+
+    fn lent_to_the_tail<'l>(&'l self, lambda: &'l TypedLambda) -> Option<LentParameters<'l>> {
+        let tail = lambda.body.tail()?;
+        Some(self.lent_to(lambda, &tail.ty))
+    }
+
+    fn lent_to<'l>(&'l self, lambda: &'l TypedLambda, result: &'l Type) -> LentParameters<'l> {
+        LentParameters {
+            program: self.program,
+            lambda,
+            result,
+        }
     }
 
     fn beneath_stored_lenders(
@@ -187,68 +193,6 @@ impl<'p> ResultTies<'p> {
             .then(|| self.regions().of(ParameterRole::FlowsToResult, lambda))
             .into_iter()
             .flatten()
-    }
-
-    fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
-        let flows = self.regions().of(ParameterRole::FlowsToResult, lambda);
-        let sharing = self.sharing_while_borrowing(lambda, result);
-        lambda
-            .params
-            .iter()
-            .enumerate()
-            .filter(|(_, parameter)| {
-                flows.contains(&parameter.binding)
-                    || (sharing.contains(&parameter.binding)
-                        && self.program.type_holds_borrow(&parameter.ty))
-            })
-            .map(|(position, _)| position)
-            .collect()
-    }
-
-    fn sharing_while_borrowing(&self, lambda: &TypedLambda, result: &Type) -> FxHashSet<BindingId> {
-        if self.program.type_holds_borrow(result) {
-            let regions = ResultRegions::of(self.regions(), lambda);
-            let store_only = regions.store_only_targets();
-            let mut sharing = regions.sharing();
-            sharing.retain(|binding| !store_only.contains(binding));
-            sharing
-        } else {
-            FxHashSet::default()
-        }
-    }
-
-    fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
-        let lending = self.lending_parameters(lambda);
-        let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
-        LifetimeTies::lent_positions(&types, result)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|index| lending[index].0)
-            .collect()
-    }
-
-    fn leaves_ties_to_the_record(&self, lambda: &TypedLambda, result: &Type) -> bool {
-        !TypeLifetimes::of(result).names_written()
-            && (self.lending_parameters(lambda).into_iter())
-                .any(|(_, parameter)| self.hides_a_lifetime(parameter))
-    }
-
-    fn hides_a_lifetime(&self, ty: &Type) -> bool {
-        match ty {
-            Type::Named(named, _) if self.program.has_lifetime_parameter(*named) => true,
-            _ => ty
-                .parts()
-                .into_iter()
-                .any(|part| self.hides_a_lifetime(part)),
-        }
-    }
-
-    fn lending_parameters<'l>(&self, lambda: &'l TypedLambda) -> Vec<(usize, &'l Type)> {
-        ResultRegions::of(self.regions(), lambda)
-            .lending_positions()
-            .into_iter()
-            .map(|position| (position, &lambda.params[position].ty))
-            .collect()
     }
 
     fn regions(&self) -> &'p Regions {

@@ -3,7 +3,9 @@ use std::marker::PhantomData;
 use super::accepted_programs::AcceptedPrograms;
 use super::growth_subjects::GrowthSubjects;
 use crate::bench::growth_change::GrowthChange;
+use crate::bench::growth_finding::GrowthFinding;
 use crate::bench::missing_subject::MissingSubject;
+use crate::bench::reference::Reference;
 use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
 
@@ -35,16 +37,23 @@ impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
         S::unchecked_reason(self.baseline)
     }
 
-    pub fn notes(&self) -> Vec<String> {
+    pub fn notes(&self, reference: Reference) -> Vec<String> {
         let missing = self
             .missing()
             .into_iter()
-            .map(|missing| self.accepted.note(&missing));
+            .map(|missing| self.note(reference, &missing));
         let rises = self
             .rises()
             .into_iter()
-            .map(|rise| self.accepted.note(&rise));
+            .map(|rise| self.note(reference, &rise));
         missing.chain(rises).collect()
+    }
+
+    fn note(&self, reference: Reference, finding: &impl GrowthFinding) -> String {
+        match reference {
+            Reference::Base => self.accepted.note(finding),
+            Reference::AcceptedBaseline => finding.describe(),
+        }
     }
 
     pub fn rises(&self) -> Vec<GrowthChange<'a>> {

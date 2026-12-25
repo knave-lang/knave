@@ -27,6 +27,7 @@ mod method;
 mod missing_subject;
 mod output_file;
 mod profile;
+mod reference;
 mod report_length;
 mod results;
 mod run_outcome;
@@ -55,6 +56,7 @@ use measured_run::MeasuredRun;
 use method::MeasurementMethod;
 use output_file::OutputFile;
 use profile::EntryPointCheck;
+use reference::Reference;
 use report_length::ReportLength;
 use results::{Counters, ProgramResult, ResultSet};
 
@@ -70,6 +72,13 @@ pub enum BenchTask {
         results: ComparedResults,
         #[arg(long, value_enum, default_value_t = ReportLength::Full)]
         length: ReportLength,
+        #[arg(
+            long,
+            value_enum,
+            default_value_t = Reference::Base,
+            help = "What the baseline's counts are, which decides how the report words a rise"
+        )]
+        against: Reference,
     },
     #[command(about = GrowthPolicy::COUNTERS.command_about())]
     CheckCounters(ComparedResults),
@@ -114,7 +123,11 @@ impl BenchTask {
     pub fn run(self, root: &Path) -> ExitCode {
         let report = match self {
             Self::Measure(options) => FrontEndBenchmark::new(root, options).measure(),
-            Self::Compare { results, length } => results.compare(length),
+            Self::Compare {
+                results,
+                length,
+                against,
+            } => results.compare(length, against),
             Self::CheckCounters(results) => results.check_counters(),
             Self::CheckInstructions(results) => results.check_instructions(),
             Self::Method => MeasurementMethod::new(Git::new(root))

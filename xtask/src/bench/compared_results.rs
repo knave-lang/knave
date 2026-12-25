@@ -6,6 +6,7 @@ use super::comparison::Comparison;
 use super::growth_policy::GrowthPolicy;
 use super::growth_policy::counter_gate::CounterGate;
 use super::growth_policy::instruction_gate::InstructionGate;
+use super::reference::Reference;
 use super::report_length::ReportLength;
 use super::results::ResultSet;
 use crate::failure::TaskFailure;
@@ -29,13 +30,18 @@ pub struct ComparedResults {
 }
 
 impl ComparedResults {
-    pub fn compare(&self, length: ReportLength) -> Result<String, TaskFailure> {
+    pub fn compare(
+        &self,
+        length: ReportLength,
+        reference: Reference,
+    ) -> Result<String, TaskFailure> {
         let [baseline, candidate] = self.load()?;
         let comparison = Comparison::new(
             [&baseline, &candidate],
             self.counters_accepted.clone(),
             self.instructions_accepted.clone(),
-        );
+        )
+        .against(reference);
         Ok(length.render(&comparison))
     }
 
@@ -75,6 +81,21 @@ mod tests {
                 | BenchTask::CheckCounters(results)
                 | BenchTask::CheckInstructions(results) => results,
                 _ => panic!("{arguments:?} parsed to another task"),
+            }
+        }
+
+        fn report_of_uncounted_baseline(options: &[&str]) -> String {
+            let directory = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/bench");
+            let baseline = format!("{directory}/headless-results.tsv");
+            let candidate = format!("{directory}/counted-results.tsv");
+            let arguments = ["compare", &baseline, &candidate];
+            match Self::parse(&[&arguments, options].concat()) {
+                BenchTask::Compare {
+                    results,
+                    length,
+                    against,
+                } => results.compare(length, against).unwrap(),
+                _ => panic!("{options:?} parsed to another task"),
             }
         }
 
@@ -122,6 +143,24 @@ mod tests {
                 )
             );
         }
+    }
+
+    #[test]
+    fn compares_against_the_base_unless_told_otherwise() {
+        for options in [&[][..], &["--against=base"]] {
+            let report = ArgumentsFixture::report_of_uncounted_baseline(options);
+            assert!(report.contains("The base has no counters"), "{report}");
+        }
+    }
+
+    #[test]
+    fn compares_against_the_accepted_baseline_when_told() {
+        let options = ["--against=accepted-baseline"];
+        let report = ArgumentsFixture::report_of_uncounted_baseline(&options);
+        assert!(
+            report.contains("The accepted baseline has no counters"),
+            "{report}"
+        );
     }
 
     #[test]

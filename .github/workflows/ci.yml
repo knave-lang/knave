@@ -462,17 +462,17 @@ jobs:
           read -ra counters_accepted <<< "$COUNTERS_ACCEPTED"
           read -ra instructions_accepted <<< "$INSTRUCTIONS_ACCEPTED"
           compare() {
-            nix develop .#ci -c cargo xtask bench compare --length "$1" "$2" target/bench/candidate.tsv "${counters_accepted[@]/#/--counters-accepted=}" "${instructions_accepted[@]/#/--instructions-accepted=}"
+            nix develop .#ci -c cargo xtask bench compare --length "$1" --against "$2" "$3" target/bench/candidate.tsv "${counters_accepted[@]/#/--counters-accepted=}" "${instructions_accepted[@]/#/--instructions-accepted=}"
           }
-          full=$(compare full target/bench/baseline.tsv)
-          brief=$(compare brief target/bench/baseline.tsv)
+          full=$(compare full base target/bench/baseline.tsv)
+          brief=$(compare brief base target/bench/baseline.tsv)
           base_source="The base counts come from $(< target/bench/base-source)."
           accepted_heading="### Since the accepted baseline"
           case "$ACCEPTED_FOUND" in
             true)
               accepted_versions="\`$ACCEPTED_TAG\` at ${ACCEPTED_SHA::7} against ${HEAD_SHA::7} merged into \`$BASE_REF\`."
-              accepted_full=$(compare full target/bench/accepted.tsv)
-              accepted_brief=$(compare brief target/bench/accepted.tsv)
+              accepted_full=$(compare full accepted-baseline target/bench/accepted.tsv)
+              accepted_brief=$(compare brief accepted-baseline target/bench/accepted.tsv)
               ;;
             tag-missing)
               accepted_versions="No commit carries the tag \`$ACCEPTED_TAG\`, so there is no accepted baseline to compare with."

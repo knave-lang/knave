@@ -413,10 +413,8 @@ impl OwnershipChecker {
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
         }
         Self::record_regions(program);
-        LoanConflicts::of(program)
-            .check(&LabeledSpans::of(&diagnostics))
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let loan_problems = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
+        diagnostics.extend(loan_problems.into_iter().collect());
         let definitions = DefinitionTable::of(program);
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());

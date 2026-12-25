@@ -355,6 +355,25 @@ mod tests {
               (println (yell (->cat (str \"tom\"))))
               (println (:tag (->dog (str \"rex\")))))";
 
+        const SHARED_FIELD_READ: &str = "
+            (defstruct chip :code int)
+            (defstruct badge :code int)
+            (defn code-of (x) (:code x))
+            (defn main () (println (code-of (->chip 1)) (code-of (->badge 2))))";
+
+        const CHAIN_OF_SHARED_FIELD_READS: &str = "
+            (defstruct chip :code int)
+            (defstruct badge :code int)
+            (defstruct collar :mark chip)
+            (defstruct strap :mark chip)
+            (defstruct cat :band collar)
+            (defstruct dog :band collar)
+            (defn code-of (x) (:code (:mark (:band x))))
+            (defn main ()
+              (println
+                (code-of (->cat (->collar (->chip 1))))
+                (code-of (->dog (->collar (->chip 2))))))";
+
         const SHARED_FIELD_BESIDE_A_PIN: &str = "
             (defstruct cat :name string)
             (defstruct dog :name string)
@@ -534,6 +553,10 @@ mod tests {
             open.program.checking.inferred_expressions
         }
 
+        fn rounds_of_the_open_run(&self) -> usize {
+            self.open_run(&mut self.runs()).program.checking.rounds
+        }
+
         fn rounds_of_the_open_and_pin_runs(&self) -> [usize; 2] {
             let (mut runs, open) = self.learned_runs();
             let pinned = self.open_run(&mut runs);
@@ -551,7 +574,17 @@ mod tests {
     #[test]
     fn a_run_after_the_open_run_repeats_no_round_for_a_shared_field() {
         let fixture = RunsFixture::new(RunsFixture::SHARED_FIELD_BESIDE_A_PIN);
-        assert_eq!(fixture.rounds_of_the_open_and_pin_runs(), [3, 1]);
+        assert_eq!(fixture.rounds_of_the_open_and_pin_runs(), [2, 1]);
+    }
+
+    #[test]
+    fn a_chain_of_shared_fields_adds_no_round_per_link() {
+        let one_link = RunsFixture::new(RunsFixture::SHARED_FIELD_READ);
+        let chain = RunsFixture::new(RunsFixture::CHAIN_OF_SHARED_FIELD_READS);
+        assert_eq!(
+            chain.rounds_of_the_open_run(),
+            one_link.rounds_of_the_open_run()
+        );
     }
 
     #[test]
@@ -611,11 +644,13 @@ mod tests {
     }
 
     #[test]
-    fn the_rounds_for_a_field_of_two_structs_add_to_the_work_of_the_last_round() {
+    fn the_round_for_a_field_of_two_structs_adds_to_the_work_of_the_last_round() {
         let one_round = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_ONE_STRUCT);
-        let three_rounds = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_TWO_STRUCTS);
-        let last_two_rounds = 2 * one_round.inferred_expressions_of_the_open_run();
-        assert!(three_rounds.inferred_expressions_of_the_open_run() > last_two_rounds);
+        let two_rounds = RunsFixture::new(RunsFixture::READ_OF_A_FIELD_OF_TWO_STRUCTS);
+        assert_eq!(
+            two_rounds.inferred_expressions_of_the_open_run(),
+            2 * one_round.inferred_expressions_of_the_open_run()
+        );
     }
 
     #[test]

@@ -35,7 +35,6 @@ impl CheckRound {
 pub(super) enum RoundGrowth {
     ImplBounds(ImplBoundSeeds),
     VectorBases(FxHashSet<Span>),
-    SharedFields(FxHashSet<Rc<str>>),
     SettledReads(FxHashMap<Span, SettledRead>),
     Copies(Rc<CopyPlan>),
 }

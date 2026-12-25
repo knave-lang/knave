@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::TypeChecker;
 use crate::core::{BindingArena, BindingId};
+use crate::types::component::ComponentCheck;
 use crate::types::field_copies::{
     CopyCheckContext, CopyContext, CopyFailure, CopyProblems, PlannedCopy, StartedCopies,
 };
@@ -34,7 +35,7 @@ impl CopyCheckContext for TypeChecker {
         let mut started = StartedCopies::default();
         IsolatedCheck::new(self).run(&mut started, |checker, typed| {
             checker.definition_facts().record(copies.iter().copied());
-            typed.extend(checker.check_component(copies));
+            typed.extend(ComponentCheck::new(checker, copies).check());
         });
         started
     }

@@ -1,5 +1,6 @@
 mod agreed_removals;
 mod agreed_warnings;
+mod binder_origins;
 mod binding_symbols;
 mod bound_names;
 mod by_value_signature;
@@ -69,6 +70,7 @@ mod trial_lints;
 mod trial_program;
 mod written_forms;
 
+pub use binder_origins::BinderOrigins;
 pub use file_role::FileRole;
 pub use linted_program::LintedProgram;
 pub use linter::Linter;

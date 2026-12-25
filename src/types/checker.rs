@@ -1,23 +1,22 @@
 mod collection_capabilities;
+mod component_context;
 mod copy_check_context;
+mod program_owners;
 mod rust_scheme_context;
 pub(super) mod typing_session;
-mod unwritten_types;
 
 use rustc_hash::FxHashMap;
 
-use self::unwritten_types::UnwrittenTypes;
-use super::access::{DeferralAccess, GenericAccess};
+use super::TypedDefinition;
+use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
 use super::check_round::{CheckRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
-use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
-use super::component_generalization::ComponentGeneralization;
-use super::component_signatures::ComponentSignatures;
+use super::component::ComponentCheck;
 use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
@@ -30,14 +29,12 @@ use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
-use super::expectation::Expectation;
-use super::field_copies::{CopyCheck, FieldCopies};
+use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
-use super::forms::ExpectedChildTyping;
 use super::generic_registry::GenericRegistry;
 use super::graph::{Definition, DefinitionGraph};
 use super::group_recording::GroupRecording;
@@ -48,7 +45,6 @@ use super::implementation_collector::ImplementationCollector;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
 use super::passing::PassingTables;
-use super::pending::DecidedBorrows;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
 use super::projection_check::ProjectionCheck;
@@ -56,14 +52,10 @@ use super::projection_facts::ProjectionFacts;
 use super::reports::Reports;
 use super::round_errors::RoundErrors;
 use super::runs::RoundFacts;
-use super::rust_definition::RustDefinition;
-use super::rust_scheme_assignment::RustSchemeAssignment;
 use super::scheme_environment::SchemeEnvironment;
 use super::shared_definitions::SharedDefinitions;
 use super::trait_claim_check::TraitClaimCheck;
 use super::traits::{DerivePass, DerivePassSources};
-use super::ty::{Scheme, Type};
-use super::typed::Borrow;
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unifier::Unifier;
@@ -72,9 +64,7 @@ use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_owners::WrittenTypeOwners;
 use super::written_type_records::WrittenTypeRecords;
-use super::{TypedDefinition, TypedExpr, TypedExprKind};
 use crate::core::{BindingArena, BindingId};
-use crate::diagnostic::Diagnostic;
 use typing_session::TypingSession;
 
 pub struct TypeChecker {
@@ -131,7 +121,7 @@ impl TypeChecker {
                 continue;
             }
             let reported_before = self.reports.diagnostics.len();
-            typed.extend(self.check_component(&members));
+            typed.extend(ComponentCheck::new(self, &members).check());
             CopyCheck::new(self).start(&members);
             let reported_errors = self.reports.diagnostics.len() - reported_before;
             self.schemes
@@ -270,199 +260,18 @@ impl TypeChecker {
         (&mut self.deferred.projection_check, facts)
     }
 
-    fn check_component(&mut self, members: &[&Definition]) -> Vec<(BindingId, TypedDefinition)> {
-        let mut assignment = RustSchemeAssignment::new(self);
-        let inferred: Vec<&Definition> = members
-            .iter()
-            .copied()
-            .filter(|member| !assignment.assign_rust_scheme(member))
-            .collect();
-        let mut signatures = ComponentSignatures::default();
-        for member in &inferred {
-            self.prepare_member(member, &mut signatures);
-        }
-        let group = members.iter().map(|member| member.binding);
-        self.schemes.order.open_component(group);
-        let mut typed: Vec<(BindingId, TypedExpr)> = Vec::new();
-        for member in &inferred {
-            match self.infer_member(member) {
-                Ok(value) => typed.push((member.binding, value)),
-                Err(diagnostic) => {
-                    if let Some(reported) = signatures.unrepeated(member.binding, diagnostic) {
-                        self.reports.diagnostics.push(reported);
-                    }
-                    self.schemes.outcomes.fail([member.binding]);
-                    let failed = self.generic_declarations().failed_scheme();
-                    self.schemes.schemes.settle(member.binding, failed);
-                }
-            }
-        }
-        let failed_writes = self.session().open_collections().close();
-        self.reports.diagnostics.extend(failed_writes);
-        let decided = self.decide_pending_borrows();
-        self.session().reopened_positions().close();
-        for (binding, value) in &mut typed {
-            decided.patch(value);
-            self.borrow_viewed_result(*binding, value);
-        }
-        ObligationDischarge::new(&mut self.session())
-            .discharge_obligations(ObligationPass::Deferring);
-        let generics: Vec<(BindingId, &TypedExpr)> = typed
-            .iter()
-            .map(|(binding, value)| (*binding, value))
-            .collect();
-        ComponentGeneralization::new(&mut self.session())
-            .generalize_component(&generics, signatures.most_params());
-        let mut results = Vec::new();
-        for (binding, value) in typed {
-            let signature = signatures.get(binding);
-            let written_result = signatures.writes_function_result(binding);
-            let scheme = self.finish_scheme(binding, &value, signature);
-            self.schemes.schemes.settle(binding, scheme.clone());
-            let span = members
-                .iter()
-                .find(|member| member.binding == binding)
-                .map_or(value.span, |member| member.span);
-            let definition = TypedDefinition {
-                binding,
-                scheme,
-                value,
-                span,
-                written_result,
-            };
-            results.push((binding, definition));
-        }
-        self.group_recording().record(&results);
-        let schemes = &self.schemes.schemes;
-        let rust_definitions =
-            (members.iter()).filter_map(|member| RustDefinition::typed_in(member, schemes));
-        results.extend(rust_definitions);
-        self.schemes.component.clear();
-        self.schemes.order.close_component();
-        results
+    fn schemes(&self) -> &SchemeEnvironment {
+        &self.schemes
+    }
+
+    fn schemes_mut(&mut self) -> &mut SchemeEnvironment {
+        &mut self.schemes
     }
 
     fn group_recording(&mut self) -> GroupRecording<'_> {
         let rust_types = self.declarations.types().rust_types();
         let vectors = VectorParameters::new(rust_types, &self.generics, &self.unifier);
         GroupRecording::new(&mut self.collected, vectors, &self.unifier)
-    }
-
-    fn borrow_viewed_result(&mut self, binding: BindingId, value: &mut TypedExpr) {
-        let Type::Function(kind, parameters, result) = self.unifier.resolve(&value.ty) else {
-            return;
-        };
-        if !result.is_held_as_view() {
-            return;
-        }
-        let borrowed = Type::Function(kind, parameters, Box::new(Type::shared(*result)));
-        value.ty = borrowed.clone();
-        self.schemes.component.expect(binding, borrowed);
-    }
-
-    fn prepare_member(&mut self, member: &Definition, signatures: &mut ComponentSignatures) {
-        if let Some((signature, _)) = self.collected.signatures.get(&member.binding).cloned() {
-            let lowered = (self.written_schemes()).lower_signature(&signature, member.binding);
-            match lowered.map(|lowered| lowered.reported_into(&mut self.reports.diagnostics)) {
-                Ok(scheme) => {
-                    if self
-                        .declarations
-                        .traits()
-                        .impl_methods
-                        .contains_key(&member.binding)
-                    {
-                        self.schemes
-                            .implied_bounds
-                            .mark_impl_generics(&scheme.params);
-                    }
-                    self.schemes
-                        .component
-                        .expect(member.binding, scheme.body.clone());
-                    signatures.record_lowered(member.binding, scheme);
-                }
-                Err(diagnostic) => {
-                    signatures.record_refusal(member.binding, &diagnostic);
-                    self.reports.diagnostics.push(diagnostic);
-                    self.schemes
-                        .component
-                        .expect(member.binding, self.unifier.fresh());
-                }
-            }
-            return;
-        }
-        if let Some(pinned) = self.schemes.schemes.pinned(member.binding).cloned() {
-            let pinned = self.unwritten_types().of_pinned(&pinned);
-            let reopened =
-                (self.session().reopened_positions()).reopen_borrowed_copies(pinned, member.span);
-            self.schemes.component.expect(member.binding, reopened);
-            return;
-        }
-        let shape = self.unwritten_types().of_value(member.value);
-        self.schemes.component.expect(member.binding, shape);
-    }
-
-    fn decide_pending_borrows(&mut self) -> DecidedBorrows {
-        let pending = std::mem::take(&mut self.deferred.borrows.of_arguments);
-        let mut decided = FxHashMap::default();
-        for (id, pending) in pending.iter().enumerate() {
-            let decision = self.session().argument_passing().decide(pending);
-            let borrow = decision.unwrap_or_else(|diagnostic| {
-                self.reports.diagnostics.push(diagnostic);
-                Borrow::None
-            });
-            decided.insert(id, borrow);
-        }
-        DecidedBorrows::new(decided)
-    }
-
-    fn unwritten_types(&mut self) -> UnwrittenTypes<'_> {
-        UnwrittenTypes::new(&mut self.unifier)
-    }
-
-    fn infer_member(&mut self, member: &Definition) -> Result<TypedExpr, Diagnostic> {
-        let copies = &mut self.collected.copies;
-        copies.calls.enter(copies.copied.key_of(member.binding));
-        let expected = self.schemes.component.expected(member.binding).clone();
-        let signatures = &self.collected.signatures;
-        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
-        let expectation = Expectation::of_definition(&expected, signature);
-        self.session().type_child_against(member.value, expectation)
-    }
-
-    fn finish_scheme(
-        &mut self,
-        binding: BindingId,
-        value: &TypedExpr,
-        signature: Option<&Scheme>,
-    ) -> Scheme {
-        let inferred = self
-            .unifier
-            .resolve(self.schemes.component.expected(binding));
-        if let Some(signature) = signature {
-            return Scheme {
-                lifetimes: signature.lifetimes.clone(),
-                params: signature.params.clone(),
-                body: inferred,
-            };
-        }
-        if matches!(value.kind, TypedExprKind::Fn(_)) {
-            let mut params = self.session().scheme_generics().mentioned_in(&inferred);
-            for param in &mut params {
-                for bound in &mut param.bounds {
-                    bound.argument = bound
-                        .argument
-                        .as_ref()
-                        .map(|argument| self.unifier.resolve(argument));
-                }
-            }
-            return Scheme {
-                lifetimes: Vec::new(),
-                params,
-                body: inferred,
-            };
-        }
-        self.schemes.component.hold_monomorphic(inferred.clone());
-        Scheme::monomorphic(inferred)
     }
 
     fn implementation_check(&self) -> ImplementationCheck<'_> {
@@ -512,7 +321,7 @@ impl TypeChecker {
         self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
-        DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
+        DeclarationCollection::new(&mut self).collect(&program.modules, graph);
         self.impl_bounds().seed(facts.seeds());
         let mut round = ImplAbsorption::new(self.declarations.traits().impls());
         let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
@@ -521,10 +330,6 @@ impl TypeChecker {
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
             return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
-        }
-        let shared = self.deferred.open_annotations.take_requested();
-        if !shared.is_empty() {
-            return CheckRound::Grown(RoundGrowth::SharedFields(shared), self.records.checking);
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         let mut copies = CopyCheck::new(&mut self).finish(graph);
@@ -542,25 +347,11 @@ impl TypeChecker {
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .map(|module| copies.place_in(module))
             .collect();
-        let assembly = self.into_program_assembly(copies.into_field_copies());
+        let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
         match assembly.assemble(typed_modules, program, open) {
             CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }
-    }
-
-    fn into_program_assembly(self, copies: FieldCopies) -> CheckedProgramAssembly {
-        let owners = CheckedProgramOwners {
-            bindings: self.bindings,
-            declarations: self.declarations,
-            collected: self.collected,
-            generics: self.generics,
-            implied_bounds: self.schemes.implied_bounds,
-            deferred: self.deferred,
-            records: self.records,
-            reports: self.reports,
-        };
-        CheckedProgramAssembly::new(owners, copies)
     }
 }
 
@@ -569,14 +360,11 @@ mod tests {
     use std::rc::Rc;
 
     use super::TypeChecker;
-    use crate::core::{
-        BindingArena, BindingId, Expr, ExprKind, FieldLabel, FieldSpelling, Leaf, Literal,
-    };
+    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::forms::MacroFieldReads;
-    use crate::types::graph::Definition;
     use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::macro_origins::MacroOrigins;
@@ -632,21 +420,6 @@ mod tests {
         let read =
             FieldReadFixture::new().read(FieldReadFixture::WRITTEN, FieldReadFixture::WRITTEN);
         assert!(read.is_none());
-    }
-
-    #[test]
-    fn a_checked_component_is_no_longer_the_recursive_group() {
-        let mut checker = TypeChecker::new::<DroppedInlineSchemes>(BindingArena::default());
-        let span = MacroCallSites::span(0);
-        let value = Expr::new(ExprKind::Leaf(Leaf::Literal(Literal::Bool(true))), span);
-        let member = Definition {
-            binding: BindingId::from_index(0),
-            value: &value,
-            span,
-        };
-        let checked = checker.check_component(&[&member]);
-        assert_eq!(checked.len(), 1);
-        assert!(checker.schemes.order.recursive_group().is_empty());
     }
 
     #[test]

@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{Scheme, Type};
 use crate::core::{BindingId, ClosureKind};
 use crate::diagnostic::Diagnostic;
+use crate::types::ty::{Scheme, Type};
 
 #[derive(Default)]
 pub(super) struct ComponentSignatures {

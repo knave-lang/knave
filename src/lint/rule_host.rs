@@ -436,7 +436,8 @@ mod tests {
                 "function-arguments",
                 "module-lines",
                 "function-lines",
-                "unused-value"
+                "unused-value",
+                "loop-without-recur"
             ]
         );
     }

@@ -638,6 +638,62 @@
   (defn main () (println (total 10)))
   ```")
 
+(document (loop-without-recur module)
+  "Reports a `loop` whose body never calls `recur`.
+
+  A `loop` runs its body again only when the body calls `recur`, so a `loop`
+  without one runs its body once. A `recur` inside a `fn` or another `loop` of
+  the body repeats that one, so it does not count. A `recur` that a macro
+  writes into the body counts. A `loop` that one of the program's own macros
+  writes is left out.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a loop, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (loop-without-recur allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-to (limit)
+    (loop (total 0
+           n limit)
+      (if (= n 0) total (+ total n))))
+
+  (defn main () (println (sum-to 4)))
+  ```
+
+  ## Fixes
+
+  Call `recur` where the body must run again:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-to (limit)
+    (loop (total 0
+           n limit)
+      (if (= n 0)
+        total
+        (recur (+ total n) (- n 1)))))
+
+  (defn main () (println (sum-to 4)))
+  ```
+
+  Or write `let`, when the body must run once:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-of (left right)
+    (let (total (+ left right)) (* total 2)))
+
+  (defn main () (println (sum-of 4 5)))
+  ```")
+
 (document (folder-modules limit folders)
   "Reports a folder of a project that directly holds more `.knv` files than
   the rule's limit.
@@ -750,7 +806,7 @@
            unused-parameter unreachable-definition
            unused-import exported-for-tests nesting-depth
            function-arguments module-lines function-lines
-           unused-value)))
+           unused-value loop-without-recur)))
 
 (document definition-rule-names
   "Lists each rule of [rule-names] that [check-definition] runs, as a
@@ -941,8 +997,8 @@
   nothing reachable reads, each with the unreachable definitions that read
   it, each `use` with its names that the module never refers to, the notes
   that its macros added, its exported definitions that only tests read
-  outside it, the number of lines of its file, and the values that its bodies
-  compute and drop.
+  outside it, the number of lines of its file, the values that its bodies
+  compute and drop, and its calls of a prelude macro that run a `fn` once.
 
   The rule reports what it finds with `warn`. Any other name runs nothing.
   `knave lint` calls it once for each module and each rule that neither
@@ -962,7 +1018,9 @@
   (fn (rule module)
     (if (value-eq rule (quote unused-value))
       (unused-value (nth module 5))
-      (check-module-size rule (nth module 4)))))
+      (if (value-eq rule (quote loop-without-recur))
+        (loop-without-recur (nth module 6))
+        (check-module-size rule (nth module 4))))))
 
 (def check-module-size
   (fn (rule line-count)
@@ -1146,6 +1204,23 @@
     (warn "this value is never used"
       value "remove it, or use it in the form that needs it"
       (quote (:code unused-value :label "computed here and dropped")))))
+
+(def loop-without-recur
+  (fn (calls)
+    (if (empty? calls)
+      (do)
+      (do
+        (if (marker? (first calls) (quote loop))
+          (warn-loop-without-recur (first calls))
+          (do))
+        (recur (rest calls))))))
+
+(def warn-loop-without-recur
+  (fn (call)
+    (warn "this `loop` never calls `recur`"
+      call
+      "call `recur` to run the body again, or write `let` in place of `loop`"
+      (quote (:code loop-without-recur :label "runs its body once")))))
 
 (def unreachable-definition
   (fn (entries)

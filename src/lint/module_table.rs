@@ -60,7 +60,7 @@ impl<'p> ModuleTable<'p> {
             .map(|definition| self.definition(definition, span))
             .collect();
         let imports = recorded.iter().map(|import| self.import(import)).collect();
-        let bodies = BodyFindings::of(module, &self.effect_free_values);
+        let bodies = BodyFindings::of(module, self.program, &self.effect_free_values);
         let parts = vec![
             SpannedForms::list(definitions, span),
             SpannedForms::list(imports, span),
@@ -68,6 +68,7 @@ impl<'p> ModuleTable<'p> {
             SpannedForms::list(self.test_only_exports(module, span), span),
             SpannedForms::number(self.line_count(module) as i128, span.start()),
             SpannedForms::list(bodies.discarded_values, span),
+            SpannedForms::list(bodies.single_pass_calls, span),
         ];
         let facts = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
         Ok(RuleTarget::new(

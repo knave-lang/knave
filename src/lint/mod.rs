@@ -77,6 +77,7 @@ mod rule_program;
 mod rule_run;
 mod rule_target;
 mod shared_run;
+mod single_pass_calls;
 mod spanned_forms;
 mod symbol_role;
 mod table_entry;

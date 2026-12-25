@@ -316,6 +316,7 @@ diagnostic_codes! {
     FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
     UNUSED_VALUE = "L0818",
+    LOOP_WITHOUT_RECUR = "L0819",
 }
 
 impl DiagnosticCode {

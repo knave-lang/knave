@@ -1,14 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
-use crate::types::TypedArgument;
+use crate::types::{TypedArgument, TypedLambda};
 
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct CalleeParameters {
     sharing: Vec<bool>,
     higher_ranked: Vec<bool>,
-    eliding: Vec<bool>,
-    untraced: bool,
 }
 
 impl CalleeParameters {
@@ -16,23 +14,14 @@ impl CalleeParameters {
         Self {
             sharing,
             higher_ranked,
-            ..Self::default()
         }
     }
 
-    pub(super) fn untraced() -> Self {
-        Self {
-            untraced: true,
-            ..Self::default()
-        }
-    }
-
-    pub(super) fn with_eliding(self, eliding: Vec<bool>) -> Self {
-        Self { eliding, ..self }
-    }
-
-    pub(super) fn elides(&self, position: usize) -> bool {
-        self.untraced || Self::marks(&self.eliding, position)
+    pub(super) fn sharing(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        (lambda.params.iter().zip(&self.sharing))
+            .filter(|(_, shares)| **shares)
+            .map(|(param, _)| param.binding)
+            .collect()
     }
 
     pub(super) fn matched<'e>(
@@ -50,12 +39,10 @@ impl CalleeParameters {
     }
 
     fn joined(&self, other: &Self) -> Self {
-        Self {
-            sharing: Self::either(&self.sharing, &other.sharing),
-            higher_ranked: Self::either(&self.higher_ranked, &other.higher_ranked),
-            eliding: Self::either(&self.eliding, &other.eliding),
-            untraced: self.untraced || other.untraced,
-        }
+        Self::new(
+            Self::either(&self.sharing, &other.sharing),
+            Self::either(&self.higher_ranked, &other.higher_ranked),
+        )
     }
 
     fn either(left: &[bool], right: &[bool]) -> Vec<bool> {

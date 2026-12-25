@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::argument_lenders::Lenders;
+use super::function_uses::FunctionUses;
 use super::region_rules::RegionRules;
 use super::shrinking_types::ShrinkingTypes;
 use crate::core::BindingId;
@@ -9,25 +10,31 @@ use crate::types::{OpaqueTypes, Type, TypedLambda};
 pub(super) struct SharableLenders<'a, 'l> {
     rules: &'a dyn RegionRules,
     lambda: &'l TypedLambda,
-    flows: &'l FxHashSet<BindingId>,
+    flows: FxHashSet<BindingId>,
 }
 
 impl<'a, 'l> SharableLenders<'a, 'l> {
-    pub(super) fn new(
+    pub(super) fn of(
         rules: &'a dyn RegionRules,
+        function: BindingId,
         lambda: &'l TypedLambda,
-        flows: &'l FxHashSet<BindingId>,
     ) -> Self {
         Self {
             rules,
             lambda,
-            flows,
+            flows: rules.callee_visit(function).parameters.sharing(lambda),
         }
     }
 
-    pub(super) fn include(&self, lenders: &Lenders) -> bool {
+    pub(super) fn restrict(&self, uses: &mut [FunctionUses]) {
+        for function in uses {
+            function.keep_lenders(|lenders| self.include(lenders));
+        }
+    }
+
+    fn include(&self, lenders: &Lenders) -> bool {
         lenders.is_empty()
-            || (lenders.is_disjoint(self.flows)
+            || (lenders.is_disjoint(&self.flows)
                 && !self.result_emits_as_impl()
                 && self.all_shrink(lenders)
                 && !self.any_belongs_to_a_value(lenders))

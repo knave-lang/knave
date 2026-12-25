@@ -6,6 +6,8 @@ mod callee_visit;
 mod checked_program;
 mod covariant_parameters;
 mod definition_stores;
+mod definition_uses;
+mod elision_search;
 mod function_lending;
 mod function_uses;
 mod lambda_flows;

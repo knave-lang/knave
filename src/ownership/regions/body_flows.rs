@@ -1,7 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callee_parameters::CalleeParameters;
-use super::function_lending::LendingSearch;
 use super::lambda_flows::LambdaFlows;
 use super::local_borrow_calls::{BorrowPassingCall, LocalBorrowCalls};
 use super::region_rules::RegionRules;
@@ -17,11 +16,6 @@ pub(super) enum CallFlows {
     SharedArguments,
 }
 
-struct SeparatedFlows {
-    flows: FxHashSet<BindingId>,
-    higher_ranked: FxHashSet<BindingId>,
-}
-
 pub(super) struct BodyFlows<'r> {
     rules: &'r dyn RegionRules,
     calls: CallFlows,
@@ -31,6 +25,16 @@ pub(super) struct BodyFlows<'r> {
 }
 
 impl<'r> BodyFlows<'r> {
+    pub(super) fn of(
+        rules: &'r dyn RegionRules,
+        lambda: &TypedLambda,
+        order: Option<usize>,
+    ) -> LambdaFlows {
+        let mut borrows = Self::new(rules, lambda, order);
+        let flows = borrows.block(&lambda.body);
+        borrows.separating_higher_ranked(flows, lambda)
+    }
+
     pub(super) fn of_shared_arguments(
         rules: &'r dyn RegionRules,
         lambda: &TypedLambda,
@@ -46,27 +50,11 @@ impl<'r> BodyFlows<'r> {
         borrows.separating_higher_ranked(flows, lambda).flows
     }
 
-    pub(super) fn lambda_flows(&mut self, lambda: &TypedLambda) -> LambdaFlows {
-        let reached = self.block(&lambda.body);
-        let SeparatedFlows {
-            flows,
-            higher_ranked,
-        } = self.separating_higher_ranked(reached, lambda);
-        let lending = LendingSearch::new(self.rules, lambda, &flows)
-            .lending(|callee| self.callee_parameters(callee));
-        LambdaFlows {
-            flows,
-            higher_ranked,
-            lending,
-            earliest_reached: self.earliest_reached,
-        }
-    }
-
-    fn separating_higher_ranked(
+    pub(super) fn separating_higher_ranked(
         &mut self,
         mut flows: FxHashSet<BindingId>,
         lambda: &TypedLambda,
-    ) -> SeparatedFlows {
+    ) -> LambdaFlows {
         let calls = LocalBorrowCalls::of(self.rules.program(), lambda);
         let mut higher_ranked: FxHashSet<BindingId> = calls
             .callees
@@ -75,9 +63,10 @@ impl<'r> BodyFlows<'r> {
             .collect();
         flows.retain(|binding| !higher_ranked.contains(binding));
         higher_ranked.extend(self.passed_to_higher_ranked(&calls));
-        SeparatedFlows {
+        LambdaFlows {
             flows,
             higher_ranked,
+            earliest_reached: self.earliest_reached,
         }
     }
 

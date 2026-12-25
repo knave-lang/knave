@@ -46,6 +46,12 @@
 (defn measure-local-through (measure)
   (measure-local measure))
 
+(type measure-local-through-two
+  (where (b) (fn ((fn ((ref str)) b)) b)))
+
+(defn measure-local-through-two (measure)
+  (measure-local-through measure))
+
 (type measure-both
   (where (b)
     (fn ((fn ((ref str)) b) (ref str)) b)))
@@ -182,6 +188,7 @@
 (defn main ()
   (println (measure-local-through length))
   (println (measure-local-through blank?))
+  (println (measure-local-through-two length))
   (println (measure-both length "both"))
   (println (measure-both blank? "both"))
   (println (measure-odd length 3))

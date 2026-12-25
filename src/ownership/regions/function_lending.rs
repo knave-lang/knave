@@ -1,76 +1,38 @@
 use rustc_hash::FxHashSet;
 
 use super::argument_lenders::Lenders;
-use super::callee_parameters::CalleeParameters;
-use super::function_uses::{FunctionUseSearch, FunctionUses};
-use super::open_functions::OpenFunctions;
+use super::definition_uses::DefinitionUses;
+use super::elision_search::ElisionSearch;
+use super::function_uses::FunctionUses;
 use super::region_rules::RegionRules;
-use super::sharable_lenders::SharableLenders;
 use crate::core::BindingId;
-use crate::types::TypedLambda;
+use crate::types::{DefinitionTable, TypedLambda};
 
-#[derive(Default)]
-pub struct FunctionLending {
-    pub sharing: FxHashSet<BindingId>,
-    pub eliding: FxHashSet<BindingId>,
+pub(super) struct FunctionLending<'a> {
+    uses: DefinitionUses<'a>,
 }
 
-impl FunctionLending {
-    fn record(&mut self, function: BindingId, lenders: Option<Lenders>) {
-        match lenders {
-            Some(lenders) => {
-                self.sharing.insert(function);
-                self.sharing.extend(lenders);
-            }
-            None => {
-                self.eliding.insert(function);
-            }
-        }
-    }
-}
-
-pub(super) struct LendingSearch<'a, 'l> {
-    rules: &'a dyn RegionRules,
-    open: OpenFunctions<'a>,
-    lambda: &'l TypedLambda,
-    sharable: SharableLenders<'a, 'l>,
-}
-
-impl<'a, 'l> LendingSearch<'a, 'l> {
-    pub(super) fn new(
-        rules: &'a dyn RegionRules,
-        lambda: &'l TypedLambda,
-        flows: &'l FxHashSet<BindingId>,
-    ) -> Self {
+impl<'a> FunctionLending<'a> {
+    pub(super) fn new(rules: &'a dyn RegionRules, definitions: &'a DefinitionTable<'a>) -> Self {
         Self {
-            rules,
-            open: OpenFunctions::new(rules.program()),
-            lambda,
-            sharable: SharableLenders::new(rules, lambda, flows),
+            uses: DefinitionUses::new(rules, definitions),
         }
     }
 
-    pub(super) fn lending(
+    pub(super) fn sharing(
         &self,
-        mut callee_parameters: impl FnMut(BindingId) -> CalleeParameters,
-    ) -> FunctionLending {
-        let mut lending = FunctionLending::default();
-        for uses in self.uses() {
-            let elided = (uses.passes.iter())
-                .any(|passed| callee_parameters(passed.callee).elides(passed.position));
-            let lenders = uses
-                .lenders
-                .filter(|lenders| !elided && self.sharable.include(lenders));
-            lending.record(uses.function, lenders);
-        }
-        lending
+        definition: BindingId,
+        lambda: &TypedLambda,
+    ) -> FxHashSet<BindingId> {
+        (self.uses.of(definition, lambda).iter())
+            .filter_map(|function| self.shared_with(function))
+            .flatten()
+            .collect()
     }
 
-    fn uses(&self) -> Vec<FunctionUses> {
-        let functions = self.open.parameters(self.lambda);
-        if functions.is_empty() {
-            return Vec::new();
-        }
-        FunctionUseSearch::of(self.rules.program(), self.lambda, &functions)
+    fn shared_with(&self, function: &FunctionUses) -> Option<Lenders> {
+        let mut shared = function.lenders.clone()?;
+        shared.insert(function.function);
+        (!ElisionSearch::new(&self.uses).reaches_from(&function.passes)).then_some(shared)
     }
 }

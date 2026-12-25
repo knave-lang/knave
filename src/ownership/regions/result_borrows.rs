@@ -41,7 +41,7 @@ impl<'a> ResultBorrows<'a> {
     }
 
     pub fn analyse(&self, lambda: &TypedLambda) -> LambdaFlows {
-        BodyFlows::new(self, lambda, None).lambda_flows(lambda)
+        BodyFlows::of(self, lambda, None)
     }
 
     pub fn analyse_shared_arguments(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
@@ -115,7 +115,7 @@ impl<'a> ResultBorrows<'a> {
     }
 
     fn proposed_visit(&self, callee: BindingId, lambda: &TypedLambda, order: usize) -> CalleeVisit {
-        let analysed = BodyFlows::new(self, lambda, Some(order)).lambda_flows(lambda);
+        let analysed = BodyFlows::of(self, lambda, Some(order));
         let parameters = analysed.parameters(lambda);
         self.open_callees.borrow_mut().widen(callee, &parameters);
         CalleeVisit {
@@ -154,7 +154,7 @@ impl<'a> ResultBorrows<'a> {
         let Some(lambda) = self.callee_lambda(callee) else {
             return false;
         };
-        let analysed = BodyFlows::new(self, lambda, None).lambda_flows(lambda);
+        let analysed = BodyFlows::of(self, lambda, None);
         let parameters = analysed.parameters(lambda);
         self.open_callees.borrow_mut().widen(callee, &parameters)
     }
@@ -190,7 +190,7 @@ impl RegionRules for ResultBorrows<'_> {
         }
         match self.callee_lambda(callee) {
             Some(lambda) => self.visit(callee, lambda),
-            None => CalleeVisit::settled(CalleeParameters::untraced()),
+            None => CalleeVisit::default(),
         }
     }
 

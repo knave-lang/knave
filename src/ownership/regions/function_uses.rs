@@ -27,6 +27,10 @@ impl FunctionUses {
         }
     }
 
+    pub(super) fn keep_lenders(&mut self, may_share: impl FnOnce(&Lenders) -> bool) {
+        self.lenders = self.lenders.take().filter(may_share);
+    }
+
     fn lend(&mut self, lenders: Option<Lenders>) {
         self.lenders = self.lenders.take().zip(lenders).map(|(mut known, added)| {
             known.extend(added);

@@ -1,5 +1,6 @@
 use super::callee_parameters::CalleeParameters;
 
+#[derive(Default)]
 pub(super) struct CalleeVisit {
     pub parameters: CalleeParameters,
     pub earliest_reached: Option<usize>,

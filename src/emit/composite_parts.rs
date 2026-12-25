@@ -57,7 +57,7 @@ impl<'a> CompositeParts<'a> {
             TypedStructExpr::Update(_, base, fields) => {
                 let stored = self.demands.of_stored(base, demand);
                 let updated = (
-                    TypedPart::Value(&**base),
+                    TypedPart::Value(base),
                     self.demands.of_updated(base, demand),
                 );
                 std::iter::once(updated)

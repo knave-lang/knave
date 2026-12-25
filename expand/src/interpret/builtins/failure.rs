@@ -97,6 +97,12 @@ impl FailureDescription {
         Self::ONCE_PER,
         Self::SUGGEST,
     ];
+    pub(super) const TEXT_PARTS: [&'static str; 4] = [
+        Self::EARLIER,
+        Self::EARLIER_LABEL,
+        Self::LABEL,
+        Self::SUGGEST,
+    ];
     const CODE: &'static str = "code";
     const EARLIER: &'static str = "earlier";
     const EARLIER_LABEL: &'static str = "earlier-label";
@@ -214,7 +220,7 @@ impl FailureDescription {
         })
     }
 
-    fn part_name(part: &Form) -> Option<&str> {
+    pub(super) fn part_name(part: &Form) -> Option<&str> {
         part.as_symbol()
             .and_then(|symbol| Keyword::field_name(symbol.name()))
     }

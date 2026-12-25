@@ -122,11 +122,10 @@ impl<'p> CalledSignature<'p> {
     }
 
     fn returns_an_unnamed_lifetime(&self, ty: &Type) -> bool {
-        let is_returned = match ty {
+        match ty {
             Type::Function(_, _, result) => HiddenLifetimes::new(self.program).are_in(result),
             _ => false,
-        };
-        is_returned || (ty.parts().into_iter()).any(|part| self.returns_an_unnamed_lifetime(part))
+        }
     }
 
     fn captures_every_argument(&self) -> bool {
@@ -478,6 +477,10 @@ mod tests {
         for (written, is_free) in [
             ("(where (a) (fn (a (ref str)) (ref str)))", true),
             ("(where (a) (fn (a (option (ref str))) (ref str)))", true),
+            (
+                "(where ((a (partial-eq b)) b) (fn (a b (ref str)) (ref str)))",
+                true,
+            ),
             ("(where (a) (fn (a) label))", false),
             (
                 "(where (a) (fn (a (fn (a) (ref str)) (ref str)) (ref str)))",

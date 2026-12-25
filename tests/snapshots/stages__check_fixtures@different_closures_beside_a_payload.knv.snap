@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_beside_a_payload.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_payload.knv:12:17
+   |
+12 |           pair-up (if flag
+   |  _________________^
+13 | |                   (fn () (couple/of 1 year))
+   | |                   -------------------------- this closure captures `year`
+14 | |                   (fn () (couple/of 2 3)))
+   | |___________________-----------------------^ one value cannot have the types of both functions
+   |                     |
+   |                     this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_payload.knv:15:14
+   |
+15 |           draw (if flag
+   |  ______________^
+16 | |                (fn () (shape/circle year))
+   | |                --------------------------- this closure captures `year`
+17 | |                (fn () shape/point)))
+   | |________________-------------------^ one value cannot have the types of both functions
+   |                  |
+   |                  this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

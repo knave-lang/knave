@@ -9,6 +9,7 @@ mod closure_shape;
 mod declared_shapes;
 mod emitted_captures;
 mod enclosing_function;
+mod filled_template;
 mod holder_shapes;
 mod instantiated_call;
 mod lambda_results;

@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/check/different_closures_beside_a_left_out_argument.knv
 ---
 error[L0523]: the branches give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:23:15
+  --> check/different_closures_beside_a_left_out_argument.knv:27:15
    |
-23 |       (println ((if flag
+27 |       (println ((if flag
    |  _______________^
-24 | |                 (fn () (+ (seven year) year))
+28 | |                 (fn () (+ (seven year) year))
    | |                 ----------------------------- this closure captures `year`
-25 | |                 (fn () 6))))
+29 | |                 (fn () 6))))
    | |_________________---------^ one value cannot have the types of both functions
    |                   |
    |                   this closure captures nothing
@@ -20,13 +20,13 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the arms give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:26:15
+  --> check/different_closures_beside_a_left_out_argument.knv:30:15
    |
-26 |       (println ((match month
+30 |       (println ((match month
    |  _______________^
-27 | |                 (3 (fn () (later year month)))
+31 | |                 (3 (fn () (later year month)))
    | |                    -------------------------- this closure captures `month`
-28 | |                 (_ (fn () (seven year))))))
+32 | |                 (_ (fn () (seven year))))))
    | |____________________--------------------_^ one value cannot have the types of both functions
    |                      |
    |                      this closure captures nothing
@@ -36,15 +36,15 @@ error[L0523]: the arms give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:29:15
+  --> check/different_closures_beside_a_left_out_argument.knv:33:15
    |
-29 |        (println ((if flag
+33 |        (println ((if flag
    |  ________________^
-30 | |/                 (fn ()
-31 | ||                   (+ ((rust "5" (fn (int) int)) year)
-32 | ||                      month))
+34 | |/                 (fn ()
+35 | ||                   (+ ((rust "5" (fn (int) int)) year)
+36 | ||                      month))
    | ||____________________________- this closure captures `month`
-33 | |                  (fn () 6))))
+37 | |                  (fn () 6))))
    | |__________________---------^ one value cannot have the types of both functions
    |                    |
    |                    this closure captures nothing
@@ -54,13 +54,13 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:34:15
+  --> check/different_closures_beside_a_left_out_argument.knv:38:15
    |
-34 |       (println ((if flag
+38 |       (println ((if flag
    |  _______________^
-35 | |                 (fn () (largest (+ 1 2) 4 year))
+39 | |                 (fn () (largest (+ 1 2) 4 year))
    | |                 -------------------------------- this closure has another type than the other function
-36 | |                 (fn () month))))
+40 | |                 (fn () month))))
    | |_________________-------------^ one value cannot have the types of both functions
    |                   |
    |                   this closure captures `month`
@@ -70,13 +70,13 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:37:15
+  --> check/different_closures_beside_a_left_out_argument.knv:41:15
    |
-37 |       (println ((if flag
+41 |       (println ((if flag
    |  _______________^
-38 | |                 (fn () (doubled (+ 1 2) year))
+42 | |                 (fn () (doubled (+ 1 2) year))
    | |                 ------------------------------ this closure has another type than the other function
-39 | |                 (fn () month))))
+43 | |                 (fn () month))))
    | |_________________-------------^ one value cannot have the types of both functions
    |                   |
    |                   this closure captures `month`
@@ -86,16 +86,32 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/different_closures_beside_a_left_out_argument.knv:40:15
+  --> check/different_closures_beside_a_left_out_argument.knv:44:15
    |
-40 |       (println ((if flag
+44 |       (println ((if flag
    |  _______________^
-41 | |                 (fn () (next_year year))
+45 | |                 (fn () (next_year year))
    | |                 ------------------------ this closure captures `year`
-42 | |                 (fn () 6))))))
+46 | |                 (fn () 6))))
    | |_________________---------^ one value cannot have the types of both functions
    |                   |
    |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_left_out_argument.knv:47:15
+   |
+47 |       (println ((if flag
+   |  _______________^
+48 | |                 (fn () (known year))
+   | |                 -------------------- this closure has another type than the other function
+49 | |                 (fn () month))))))
+   | |_________________-------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `month`
    |
    = note: a closure that captures a value has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions

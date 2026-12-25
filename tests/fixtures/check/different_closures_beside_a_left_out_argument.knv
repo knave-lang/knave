@@ -14,6 +14,10 @@
     (where ((a ord) b) (fn (a a b) a))
     (i64 "std::cmp::max({1}, {0})")))
 
+(def known
+  (rust "matches!({0}, _) as i64"
+    (where (a) (fn (a) int))))
+
 (defn next_year (year) (+ year 1))
 
 (defn main ()
@@ -39,4 +43,7 @@
                 (fn () month))))
     (println ((if flag
                 (fn () (next_year year))
-                (fn () 6))))))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (known year))
+                (fn () month))))))

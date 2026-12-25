@@ -20,6 +20,8 @@ A named function, or a closure that captures nothing, can become a `fn` pointer 
 
 A closure captures no value for an argument that a `rust` template leaves out of the emitted Rust, so with `(def seven (rust "7" (where (a) (fn (a) int))))`, the closure `(fn () (seven year))` captures nothing.
 
+The same holds for an argument that a template writes only inside a comment or a string.
+
 A closure captures nothing for the name of a `let` closure that emits as [a function beside its uses](closure-results.md#the-function-beside-its-uses), because the emitted Rust calls a function there.
 
 So with `walk` from that section, the closure `(fn () (count (walk "abc")))` captures nothing, while `(fn () (+ year (count (walk "abc"))))` captures `year`.
@@ -162,6 +164,7 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`
 - a closure whose only outer value goes to an argument that a `rust` template leaves out while it writes another argument twice or out of order, as in `(if flag (fn () (doubled (+ 1 2) year)) (fn () 6))` with `(def doubled (rust "{0} + {0}" (where (a) (fn (int a) int))))`
+- a closure whose only outer value goes to a `rust` template that has an attribute, that calls a macro other than `vec!` and the standard formatting macros, or that writes the name of the value's local itself, as in `(if flag (fn () (known year)) (fn () 6))` with `(def known (rust "matches!({0}, _) as i64" (where (a) (fn (a) int))))`
 - two iterators whose closures differ
 - a function that comes out of a `vec`, or out of a call of an inline `rust` template, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and in `(if flag (first ((rust "({0}, 1)" (where (a) (fn (a) (pair a int)))) f)) g)` with `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value

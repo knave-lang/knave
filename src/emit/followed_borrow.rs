@@ -142,7 +142,8 @@ mod tests {
             (defn write-into (v into f) (f (mut into) v))
             (type gather (where (a b) (fn (a (vec b) (fn ((mut (vec b)) a) unit)) (vec b))))
             (defn gather (v into f) (f (mut into) v) into)
-            (def put-in (rust \"{0}.push({1})\" (where (a) (fn ((mut (vec a)) a) unit))))
+            (type put-in (where ('a) (fn ((mut (vec (ref 'a file))) (ref 'a file)) unit)))
+            (defn put-in (into h) (push! into h))
             (type name-in (fn ((ref file)) (ref str)))
             (defn name-in (f) (println (size f)) \"k\")
             (type tell (where (a) (fn (a (fn (a) unit)) unit)))
@@ -289,6 +290,7 @@ mod tests {
                 "(apply-it (peek (make-file)) (fn (h) (push! kept h) \"s\"))",
                 "(tell (peek (make-file)) (fn (h) (push! kept h)))",
                 "(apply-it (peek (make-file)) store)",
+                "(do (local g (peek (make-file))) ((if flag (fn ((a (ref file)) (b (ref file))) (println (size a)) b) (fn ((a (ref file)) (b (ref file))) (println (size a)) b)) g g))",
                 "((unwrap (some size)) (peek (make-file)))",
                 "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) (push! kept h) \"s\"))",
             ],

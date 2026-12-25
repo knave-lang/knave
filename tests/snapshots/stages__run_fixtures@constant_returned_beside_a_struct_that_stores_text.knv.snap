@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/constant_returned_beside_a_struct_that_stores_text.knv
+---
+a
+film
+b
+film

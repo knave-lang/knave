@@ -73,6 +73,13 @@ impl<'c, 'w> CallResult<'c, 'w> {
         if holder != ResultHolder::Iterator && self.kept_arguments.contains(&position) {
             return Returned::Whole;
         }
+        if self
+            .rules
+            .result_ties()
+            .only_guesses_the_ties_of(self.site.callee())
+        {
+            return Returned::Possible;
+        }
         self.returned_from(position, holder)
             .map_or(Returned::Possible, Returned::Declared)
     }

@@ -46,6 +46,18 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
+    pub fn only_guesses_the_ties_of(&self, callee: &TypedExpr) -> bool {
+        let Some((definition, lambda)) = self.called_function(callee) else {
+            return false;
+        };
+        let result = lambda.body.tail().map(|tail| &tail.ty);
+        Self::written_result(definition).is_none()
+            && result.is_some_and(|result| {
+                self.leaves_ties_to_the_record(lambda, result)
+                    && self.sharing_positions(lambda, result).is_empty()
+            })
+    }
+
     pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
         let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
             return Vec::new();
@@ -121,8 +133,10 @@ impl<'p> ResultTies<'p> {
         let Some(result) = lambda.body.tail().map(|tail| &tail.ty) else {
             return TemplateTies::new(&[], &[]);
         };
-        let mut lent = self.signature_lent(lambda, result);
-        lent.extend(self.sharing_positions(lambda, result));
+        let mut lent = self.sharing_positions(lambda, result);
+        if lent.is_empty() || !self.leaves_ties_to_the_record(lambda, result) {
+            lent.extend(self.signature_lent(lambda, result));
+        }
         Self::without_partial_ties(lambda, result, lent)
     }
 
@@ -206,15 +220,17 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
-        let is_elided = !TypeLifetimes::of(result).names_written();
-        if is_elided && types.iter().any(|ty| self.hides_a_lifetime(ty)) {
-            return Vec::new();
-        }
         LifetimeTies::lent_positions(&types, result)
             .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)
             .collect()
+    }
+
+    fn leaves_ties_to_the_record(&self, lambda: &TypedLambda, result: &Type) -> bool {
+        !TypeLifetimes::of(result).names_written()
+            && (self.lending_parameters(lambda).into_iter())
+                .any(|(_, parameter)| self.hides_a_lifetime(parameter))
     }
 
     fn hides_a_lifetime(&self, ty: &Type) -> bool {

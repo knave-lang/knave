@@ -1,5 +1,7 @@
 #[path = "support/child_input.rs"]
 mod child_input;
+#[path = "support/example_blocks.rs"]
+mod example_blocks;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -13,6 +15,7 @@ use knave::reader::{Form, FormKind, Reader};
 use knave::source::SourceMap;
 
 use child_input::ChildInput;
+use example_blocks::ExampleBlocks;
 
 struct NamingException {
     name: &'static str,
@@ -225,74 +228,6 @@ impl Page {
                     .into_iter()
                     .map(move |problem| format!("{} #{number}: {problem}", self.name))
             })
-            .collect()
-    }
-}
-
-#[derive(Default)]
-struct ExampleBlocks<'a> {
-    examples: Vec<String>,
-    paragraph: Vec<&'a str>,
-    fence: Option<Fence<'a>>,
-}
-
-struct Fence<'a> {
-    holds_code: bool,
-    lines: Vec<&'a str>,
-}
-
-impl<'a> ExampleBlocks<'a> {
-    const FENCE: &'static str = "```";
-    const CODE_TAG: &'static str = "knave";
-    const RESULT: &'static str = "=>";
-
-    fn of(body: &'a str) -> Vec<String> {
-        let mut blocks = Self::default();
-        for line in body.lines() {
-            blocks.take(line);
-        }
-        blocks.end_paragraph();
-        blocks.examples
-    }
-
-    fn take(&mut self, line: &'a str) {
-        if let Some(tag) = line.trim_start().strip_prefix(Self::FENCE) {
-            self.toggle_fence(tag);
-        } else if let Some(fence) = &mut self.fence {
-            fence.lines.push(line);
-        } else if line.trim().is_empty() {
-            self.end_paragraph();
-        } else {
-            self.paragraph.push(line);
-        }
-    }
-
-    fn toggle_fence(&mut self, tag: &str) {
-        match self.fence.take() {
-            Some(fence) if fence.holds_code => self.examples.push(Self::code(&fence.lines)),
-            Some(_) => {}
-            None => {
-                self.end_paragraph();
-                self.fence = Some(Fence {
-                    holds_code: tag.is_empty() || tag == Self::CODE_TAG,
-                    lines: Vec::new(),
-                });
-            }
-        }
-    }
-
-    fn end_paragraph(&mut self) {
-        let lines = std::mem::take(&mut self.paragraph);
-        if lines.iter().any(|line| line.starts_with(Self::RESULT)) {
-            self.examples.push(Self::code(&lines));
-        }
-    }
-
-    fn code(lines: &[&str]) -> String {
-        lines
-            .iter()
-            .filter(|line| !line.starts_with(Self::RESULT))
-            .map(|line| format!("{line}\n"))
             .collect()
     }
 }
@@ -706,12 +641,6 @@ fn a_constructor_or_another_form_starts_no_chain() {
 }
 
 #[test]
-fn examples_are_result_paragraphs_and_code_fences() {
-    let body = "Prose.\n\n(f 1)\n=> 2\n\n(g 1)\n\n```\n(h 1)\n```\n\n```knave\n(k 1)\n=> 3\n```\n\n```text\n(t 1)\n```";
-    assert_eq!(ExampleBlocks::of(body), ["(f 1)\n", "(h 1)\n", "(k 1)\n"]);
-}
-
-#[test]
 fn only_a_function_type_is_a_function() {
     assert!(FunctionShape::of("(fn (int) int)").is_function);
     assert!(FunctionShape::of("(where (a) (fn (a) a))").is_function);
@@ -736,12 +665,6 @@ fn each_syntax_form_is_a_macro() {
         .map(|name| name.to_string())
         .collect();
     assert_eq!(ValueProbe::of(names.clone()).probe().macros, names);
-}
-
-#[test]
-fn a_last_paragraph_and_a_paragraph_before_a_fence_are_examples() {
-    let body = "(f 1)\n=> 2\n```\n(h 1)\n```\n(g 1)\n=> 3";
-    assert_eq!(ExampleBlocks::of(body), ["(f 1)\n", "(h 1)\n", "(g 1)\n"]);
 }
 
 #[test]

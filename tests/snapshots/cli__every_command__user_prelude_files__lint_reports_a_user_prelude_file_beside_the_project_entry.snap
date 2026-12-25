@@ -1,0 +1,23 @@
+---
+source: tests/cli/every_command/user_prelude_files.rs
+expression: "sandbox.compiler(&[\"lint\"]).transcript()"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0201]: cannot find `missing` in this scope
+ --> src/prelude/hints.knv:4:27
+  |
+4 | (def main (fn () (println missing)))
+  |                           ^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+warning[L0801]: `unused` is never read
+ --> src/main.knv:2:9
+  |
+2 |   (let (unused 1)
+  |         ^^^^^^ bound here and never read
+  |
+  = help: if the binding must stay, name it `_unused`
+  = note: run `knave doc L0801` for an explanation

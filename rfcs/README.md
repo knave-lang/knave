@@ -1,6 +1,6 @@
 # knave RFCs
 
-**An RFC records one design.** The RFC holds the problem, the options, the decision and the reasons. `docs/language.md` states the current rule, and the RFC links to it. **NEVER let an RFC be the only statement of a current rule.**
+**An RFC records one design.** The RFC holds the problem, the options, the decision and the reasons. A file of `docs/language/` states the current rule, and the RFC links to that file. `docs/language.md` is the index of those files. **NEVER let an RFC be the only statement of a current rule.**
 
 ## Names
 
@@ -20,7 +20,7 @@
 
 ## Decisions before RFCs
 
-`rfcs/0000-decisions-before-rfcs.md` holds the decisions made before RFCs existed. It records `D1` to `D37` for lookup. `docs/language.md` remains the only statement of each current rule.
+`rfcs/0000-decisions-before-rfcs.md` holds the decisions made before RFCs existed. It records `D1` to `D37` for lookup. The files that `docs/language.md` lists remain the only statement of each current rule.
 
 ## Template
 

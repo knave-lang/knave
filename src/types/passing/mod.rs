@@ -12,6 +12,7 @@ mod parameter_usage;
 mod passed_call;
 mod passed_call_mut;
 mod passed_types;
+mod passing_borrows;
 mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
@@ -41,6 +42,7 @@ pub(super) use parameter_usage::ParameterUsage;
 pub use passed_call::PassedCall;
 pub use passed_call_mut::PassedCallMut;
 pub(super) use passed_types::PassedTypes;
+pub(super) use passing_borrows::PassingBorrows;
 pub(super) use passing_facts::PassingFacts;
 #[cfg(test)]
 pub(super) use passing_fixture::PassingFixture;
@@ -51,3 +53,4 @@ pub(super) use shared_group::SharedGroup;
 pub(super) use shared_member_passing::SharedMemberPassing;
 pub(super) use shared_variable_group::SharedVariableGroup;
 pub(super) use shared_variables::SharedVariables;
+pub(super) use view_argument_borrows::ViewArgumentBorrows;

@@ -111,7 +111,8 @@ impl Expander<'_> {
     ) -> ModuleId {
         let id = self.register_source_module(path.clone());
         let forms = self.read_sources(sources);
-        self.import_base(id, &path, Self::module_start(sources));
+        let first = *sources.first().expect("a source module has a source");
+        self.import_base(id, &path, Span::new(first, 0..0));
         let record = self.modules.get(id);
         let scopes = record.scopes();
         let scoped = forms
@@ -122,7 +123,8 @@ impl Expander<'_> {
                 form
             })
             .collect();
-        self.expand_module_body(id, scoped);
+        let module = self.text_modules.empty_module(id, &path, first);
+        self.expand_module_body(module, scoped);
         self.modules.finish_loading(id);
         id
     }
@@ -137,11 +139,6 @@ impl Expander<'_> {
             forms.extend(self.read_module(*source));
         }
         forms
-    }
-
-    fn module_start(sources: &[SourceId]) -> Span {
-        let first = sources.first().expect("a source module has a source");
-        Span::new(*first, 0..0)
     }
 
     pub(super) fn register_source_module(&mut self, path: ModulePath) -> ModuleId {
@@ -462,7 +459,29 @@ impl Expander<'_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::core::ModulePath;
+    use crate::expand::Expander;
     use crate::expand::expanded_module::ExpandedModule;
+    use crate::source::SourceMap;
+
+    #[test]
+    fn a_module_records_the_source_it_was_loaded_from() {
+        let mut sources = SourceMap::default();
+        let entry = sources.add(ExpandedModule::MODULE, "(defn main () (println 1))");
+        let program = Expander::with_prelude(
+            &mut sources,
+            ExpandedModule::module_sources(),
+            ExpandedModule::saved_prelude(),
+        )
+        .expand(ModulePath::new(ExpandedModule::MODULE), entry)
+        .unwrap_or_else(|_| panic!("the program expands"));
+        assert_eq!(program.entry_module().source, entry);
+        assert!(program.modules.iter().any(|module| module.is_embedded()));
+        for module in &program.modules {
+            let name = sources.file(module.source).name();
+            assert_eq!(name.trim_end_matches(".knv"), module.path.as_str());
+        }
+    }
 
     #[test]
     fn a_written_module_and_a_prelude_module_each_record_their_imports() {

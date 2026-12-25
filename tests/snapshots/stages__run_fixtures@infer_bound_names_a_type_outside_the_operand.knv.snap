@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/infer_bound_names_a_type_outside_the_operand.knv
+---
+(where ((a (container b)) b) (fn ((ref a)) int))

@@ -54,13 +54,16 @@ impl<'c, 'd> BodyProbe<'c, 'd> {
 #[cfg(test)]
 mod tests {
     use super::BodyProbe;
-    use crate::core::BindingId;
+    use crate::core::{BindingId, PrimitiveType};
     use crate::types::checker::TypeChecker;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
-    use crate::types::graph::Definition;
+    use crate::types::component::ComponentCheck;
+    use crate::types::graph::{Definition, DefinitionGraph};
     use crate::types::macro_call_sites::MacroCallSites;
     use crate::types::obligation_queue::{Obligation, ObligationSite};
+    use crate::types::rust_definition::RustDefinition;
     use crate::types::ty::{Bound, Type};
+    use crate::types::unifier::DeferredEquality;
 
     struct CandidateFixture {
         collected: CollectedProgramFixture,
@@ -73,6 +76,15 @@ mod tests {
 (defn probed (years) (set! (at years 0) 2020))";
         const HELD_COPY: &str = "(type probed (fn ((ref int)) int))
 (defn probed ((item (ref _))) (len (vec (clone item))))";
+        const OPEN_PROJECTION: &str = "(deftrait addable
+  (rust \"std::ops::Add\")
+  (associated (output left) \"Output\")
+  (where () (with i64 i64) (output (option i64)))
+  (where () (with f64 f64) (output (option f64))))
+(def add-values
+  (rust \"{0} + {1}\" (where ((a (addable b)) b) (fn (a b) (output a)))))
+(type probed (fn (int) unit))
+(defn probed (item) (do (unwrap (add-values item item)) (the unit 1)))";
 
         fn new(source: &str) -> Self {
             Self {
@@ -82,6 +94,7 @@ mod tests {
 
         fn with_candidate(&mut self, act: impl FnOnce(&mut TypeChecker, &Definition)) {
             let (checker, graph) = self.collected.checker_and_graph();
+            Self::check_rust_definitions(checker, &graph);
             let candidate = (graph.definitions().iter())
                 .find(|definition| {
                     checker.bindings.get(definition.binding).name() == "probed"
@@ -94,6 +107,13 @@ mod tests {
             act(checker, candidate);
         }
 
+        fn check_rust_definitions(checker: &mut TypeChecker, graph: &DefinitionGraph) {
+            let definitions = graph.definitions().iter();
+            for definition in definitions.filter(|defined| RustDefinition::of(defined).is_some()) {
+                ComponentCheck::new(checker, &[definition]).check();
+            }
+        }
+
         fn unrelated_obligation() -> Obligation {
             Obligation {
                 bound: Bound::plain(BindingId::from_index(0)),
@@ -101,6 +121,14 @@ mod tests {
                 site: ObligationSite {
                     span: MacroCallSites::span(0),
                 },
+            }
+        }
+
+        fn mismatched_equality() -> DeferredEquality {
+            DeferredEquality {
+                projected: Type::unit(),
+                other: Type::Primitive(PrimitiveType::I64),
+                span: MacroCallSites::span(0),
             }
         }
     }
@@ -151,6 +179,25 @@ mod tests {
                 waiting.defer(CandidateFixture::unrelated_obligation());
                 BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate);
                 assert_eq!(checker.unifier.obligations().take().len(), 1);
+            },
+        );
+    }
+    #[test]
+    fn an_equality_of_another_component_fails_no_probe_and_stays_waiting() {
+        CandidateFixture::new(CandidateFixture::HELD_COPY).with_candidate(|checker, candidate| {
+            let waiting = checker.unifier.deferred_equalities();
+            waiting.push(CandidateFixture::mismatched_equality());
+            assert!(!BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate));
+            assert_eq!(checker.unifier.deferred_equalities().len(), 1);
+        });
+    }
+
+    #[test]
+    fn a_failed_probe_leaves_no_equality_of_its_own_waiting() {
+        CandidateFixture::new(CandidateFixture::OPEN_PROJECTION).with_candidate(
+            |checker, candidate| {
+                assert!(BodyProbe::new(checker, &[candidate]).fails_undeclared(candidate));
+                assert!(checker.unifier.deferred_equalities().is_empty());
             },
         );
     }

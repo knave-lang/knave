@@ -5,10 +5,12 @@ use crate::types::checker::TypeChecker;
 use crate::types::definition_outcomes::DefinitionOutcomes;
 use crate::types::graph::Definition;
 use crate::types::obligation_queue::ObligationQueue;
+use crate::types::unifier::DeferredEquality;
 
 pub(super) struct SetAsideFacts {
     diagnostics: Diagnostics,
     obligations: ObligationQueue,
+    equalities: Vec<DeferredEquality>,
     outcomes: DefinitionOutcomes,
     growth_requests: usize,
 }
@@ -18,6 +20,7 @@ impl SetAsideFacts {
         Self {
             diagnostics: mem::take(&mut checker.reports.diagnostics),
             obligations: mem::take(checker.unifier.obligations()),
+            equalities: mem::take(checker.unifier.deferred_equalities()),
             outcomes: checker.schemes.outcomes.clone(),
             growth_requests: Self::growth_requests(checker),
         }
@@ -31,6 +34,7 @@ impl SetAsideFacts {
     pub(super) fn restore(self, checker: &mut TypeChecker, members: &[&Definition]) {
         checker.reports.diagnostics = self.diagnostics;
         *checker.unifier.obligations() = self.obligations;
+        *checker.unifier.deferred_equalities() = self.equalities;
         checker.schemes.outcomes = self.outcomes;
         for member in members {
             Self::forget_body(checker, member);

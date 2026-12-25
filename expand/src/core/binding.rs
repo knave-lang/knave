@@ -199,6 +199,15 @@ impl BindingArena {
     }
 }
 
+impl Extend<BindingInfo> for BindingArena {
+    fn extend<Infos: IntoIterator<Item = BindingInfo>>(&mut self, infos: Infos) {
+        let added = infos.into_iter();
+        let (known_count, _) = added.size_hint();
+        self.infos.reserve_exact(known_count);
+        self.infos.extend(added);
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct ModuleDefinitions {
     indexed: usize,
@@ -353,6 +362,18 @@ mod tests {
             fixture.defined_in(DefinitionsFixture::shapes()),
             ["area", "square"]
         );
+    }
+
+    #[test]
+    fn a_copied_arena_grows_by_only_the_bindings_that_extend_it() {
+        let mut fixture = DefinitionsFixture::new();
+        for name in ["area", "square", "width", "height", "depth"] {
+            fixture.add(name, BindingKind::Local);
+        }
+        let mut copied = fixture.bindings.clone();
+        copied.extend([BindingInfo::new("red".into(), BindingKind::Local, None)]);
+        assert_eq!(copied.infos.len(), 6);
+        assert_eq!(copied.infos.capacity(), 6);
     }
 
     #[test]

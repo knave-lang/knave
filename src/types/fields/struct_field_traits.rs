@@ -3,14 +3,14 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::field_implementor::FieldImplementor;
 use super::field_trait::FieldTrait;
 use crate::core::BindingId;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::Declarations;
-use crate::types::obligations::Implementor;
 use crate::types::open_read::OpenRead;
 use crate::types::structs::{StructDefinition, StructTable};
-use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
+use crate::types::ty::{GenericId, GenericParam};
 
 type DeclaringStructs<'a> = BTreeMap<BindingId, &'a StructDefinition>;
 
@@ -49,32 +49,12 @@ impl<'a> StructFieldTraits<'a> {
         declaring
     }
 
-    fn implementors(
-        &self,
-        field: &str,
-        declaring: &DeclaringStructs,
-    ) -> Vec<(BindingId, Implementor)> {
+    fn implementors(&self, field: &str, declaring: &DeclaringStructs) -> Box<[FieldImplementor]> {
         (declaring.iter())
             .filter_map(|(binding, definition)| {
                 let read = self.reads.of(definition, field)?.read;
-                Some((*binding, Self::implementor(*binding, definition, read)))
+                Some(FieldImplementor::new(*binding, definition, read))
             })
             .collect()
-    }
-
-    fn implementor(binding: BindingId, definition: &StructDefinition, read: Type) -> Implementor {
-        let arguments = definition
-            .params
-            .iter()
-            .map(|param| Type::Generic(param.id))
-            .collect();
-        Implementor {
-            scheme: Scheme {
-                lifetimes: Vec::new(),
-                params: definition.params.clone(),
-                body: Type::Named(binding, arguments),
-            },
-            argument: Some(read),
-        }
     }
 }

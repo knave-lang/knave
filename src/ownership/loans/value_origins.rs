@@ -116,6 +116,8 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_walk::BodyWalk;
     use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::loans::part_placement::PartPlacement;
+    use crate::ownership::loans::value_part::ValuePart;
     use crate::ownership::result_ties::ResultTies;
 
     #[test]
@@ -131,5 +133,24 @@ mod tests {
         let facts = BodyWalk::new(&rules).walk(source.lambda("lend"));
         let name = source.binder("name").binding;
         assert!(facts.origins().item_roots().are_held_from(name));
+    }
+
+    #[test]
+    fn a_root_carried_whole_does_not_stand_in_for_what_another_root_joins() {
+        let source = LambdaSource::new(
+            "(defn main ()\n  (local name (str \"a\"))\n  (local items (vec (pair (pair (ref name) 1) (ref name))))\n  (local pick (fn (whole (nested (ref (vec (pair (pair (ref string) i64) (ref string)))))) (if (> 2 1) whole (ref (first (at nested 0))))))\n  (local other (pair (ref name) 1))\n  (println (second (pick (ref other) (ref items)))))",
+        );
+        let rules = LoanRules::new(
+            source.program(),
+            ResultTies::new(source.program()),
+            EveryBorrowKept,
+        );
+        let pick = source.lambda("pick");
+        let facts = BodyWalk::new(&rules).walk(pick);
+        let nested = pick.params[1].binding;
+        let of_the_right = PartPlacement::moving(ValuePart::WHOLE, ValuePart::WHOLE.at(1));
+        let kept =
+            (facts.origins().item_roots().parts_held_from(nested)).after(&of_the_right.into());
+        assert!(!kept.lose_everything());
     }
 }

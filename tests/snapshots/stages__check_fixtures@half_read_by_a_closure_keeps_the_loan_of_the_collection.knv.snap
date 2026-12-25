@@ -75,3 +75,17 @@ error[L0518]: `counts` changes while `made` still borrows it
    |
    = help: finish using `made` before changing `counts`, or copy what you need out of `counts` first
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `counts` changes while `kept` still borrows it
+  --> check/half_read_by_a_closure_keeps_the_loan_of_the_collection.knv:80:10
+   |
+73 |                (ref counts))))
+   |                     ------ `kept` borrows `counts` here
+...
+80 |   (push! counts 3)
+   |          ^^^^^^ `counts` changes here
+81 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `counts`, or copy what you need out of `counts` first
+   = note: run `knave doc L0518` for an explanation

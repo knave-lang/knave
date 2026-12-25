@@ -63,10 +63,28 @@
   (push! counts 3)
   (println (len made)))
 
+(defn change-under-a-half-of-another-collection (name)
+  (local years (vec 1 2))
+  (local counts (vec 1 2))
+  (local pairs
+    (vec (pair (ref name) (ref years))))
+  (local nested
+    (vec (pair (pair (ref name) (ref years))
+               (ref counts))))
+  (local kept
+    (collect (map (iter pairs)
+               (fn (both)
+                 (if (> (len name) 1)
+                   both
+                   (ref (first (at nested 0))))))))
+  (push! counts 3)
+  (println (len kept)))
+
 (defn main ()
   (local name (str "a"))
   (change-under-an-unread-map name)
   (change-under-an-item-chosen-by-a-half name)
   (change-under-items-read-through-a-borrow name)
   (change-under-an-item-beside-its-half name)
-  (change-under-closures-made-for-each-item name))
+  (change-under-closures-made-for-each-item name)
+  (change-under-a-half-of-another-collection name))

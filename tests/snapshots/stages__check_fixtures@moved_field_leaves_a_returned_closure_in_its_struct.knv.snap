@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/moved_field_leaves_a_returned_closure_in_its_struct.knv
 ---
 error[L0518]: `a` changes while `held` still borrows it
-  --> check/moved_field_leaves_a_returned_closure_in_its_struct.knv:15:9
+  --> check/moved_field_leaves_a_returned_closure_in_its_struct.knv:14:9
    |
-11 |       (source (same (fn () a)))
-   |                            - `held` borrows `a` here
+10 |     (->measured :source (same (fn () a))
+   |                                      - `held` borrows `a` here
 ...
-15 |   (set! a 4)
+14 |   (set! a 4)
    |         ^ `a` changes here
    |
    = note: `held` holds a closure that a function returned, so it borrows `a` until its block ends

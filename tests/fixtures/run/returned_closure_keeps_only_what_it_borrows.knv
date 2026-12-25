@@ -26,17 +26,17 @@
   (println (deref (second held)))
   (push! items 3)
   (local walked
-    (pair (same (fn () a)) (iter items)))
+    (pair (same (fn () a))
+          (map (iter items) (fn (x) (deref x)))))
   (println ((first walked)))
   (push! items 4)
   (println (len items)))
 
 (defn update-beside-a-borrowed-field ()
-  (local ada
-    (new person (name (str "ada")) (age 3)))
+  (local ada (->person :name (str "ada") :age 3))
   (local size
     (same (fn () (len (:name ada)))))
-  (local bo (new _ ada (name (str "bo"))))
+  (local bo (assoc ada :name (str "bo")))
   (println (size) (:name bo) (:age bo)))
 
 (defn read-beside-a-closure ()

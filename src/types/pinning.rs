@@ -139,7 +139,7 @@ impl<'t> UseCollection<'t> {
             .typed
             .ownership
             .field_copies
-            .copied()
+            .started()
             .reader_of(function);
         if self.groups.get(&site.enclosing) == self.groups.get(&target) {
             return;

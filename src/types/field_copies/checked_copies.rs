@@ -16,9 +16,9 @@ pub(in crate::types) struct CheckedCopies {
 }
 
 impl CheckedCopies {
-    pub(super) fn new(plan: Rc<CopyPlan>, copied: CopiedBindings) -> Self {
+    pub(super) fn new(plan: Rc<CopyPlan>, started: CopiedBindings) -> Self {
         Self {
-            copies: FieldCopies::new(plan, copied),
+            copies: FieldCopies::new(plan, started),
             unplaced: FxHashMap::default(),
             failed: Vec::new(),
         }

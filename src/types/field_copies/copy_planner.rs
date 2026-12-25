@@ -66,7 +66,7 @@ impl<'p> CopyPlanner<'p> {
     }
 
     fn follow_callers(&mut self) {
-        let copies = self.program.ownership.field_copies.copied();
+        let copies = self.program.ownership.field_copies.started();
         for definition in ProgramDefinitions::new(self.program).iter() {
             let copy = copies.key_of(definition.binding);
             if copy.is_none() && self.readers.contains_key(&definition.binding) {
@@ -97,7 +97,7 @@ impl<'p> CopyPlanner<'p> {
     fn follow(&mut self, caller: &CopyCaller<'_, 'p>, varies: impl Fn(GenericId) -> bool) {
         let mut followed = SiteCopies::default();
         let mut readings = SiteReadings::default();
-        let copies = self.program.ownership.field_copies.copied();
+        let copies = self.program.ownership.field_copies.started();
         let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
         for (type_text, used) in self.uses_in(caller.definition) {
             let function = copies.reader_of(used.function);

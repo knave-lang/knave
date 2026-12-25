@@ -11,22 +11,22 @@ use crate::core::BindingId;
 #[derive(Default)]
 pub struct FieldCopies {
     plan: Rc<CopyPlan>,
-    by_key: FxHashMap<CopyKey, BindingId>,
-    copied: CopiedBindings,
+    checked: FxHashMap<CopyKey, BindingId>,
+    started: CopiedBindings,
     pub placed: PlacedCopies,
 }
 
 impl FieldCopies {
-    pub(super) fn new(plan: Rc<CopyPlan>, copied: CopiedBindings) -> Self {
+    pub(super) fn new(plan: Rc<CopyPlan>, started: CopiedBindings) -> Self {
         Self {
             plan,
-            copied,
+            started,
             ..Self::default()
         }
     }
 
     pub(super) fn add(&mut self, key: CopyKey, copy: BindingId) {
-        self.by_key.insert(key, copy);
+        self.checked.insert(key, copy);
     }
 
     pub(in crate::types) fn plan(&self) -> Rc<CopyPlan> {
@@ -38,15 +38,15 @@ impl FieldCopies {
     }
 
     pub fn replaced(&self) -> FxHashSet<BindingId> {
-        self.by_key.keys().map(|key| key.reader).collect()
+        self.checked.keys().map(|key| key.reader).collect()
     }
 
-    pub(in crate::types) fn copied(&self) -> &CopiedBindings {
-        &self.copied
+    pub(in crate::types) fn started(&self) -> &CopiedBindings {
+        &self.started
     }
 
     pub(super) fn in_binding_order(&self) -> Vec<(CopyKey, BindingId)> {
-        let mut copies: Vec<(CopyKey, BindingId)> = (self.by_key.iter())
+        let mut copies: Vec<(CopyKey, BindingId)> = (self.checked.iter())
             .map(|(key, copy)| (key.clone(), *copy))
             .collect();
         copies.sort_unstable_by_key(|(_, copy)| *copy);

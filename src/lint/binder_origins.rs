@@ -3,22 +3,18 @@ use crate::expand::{MacroCallLookup, Program};
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
-pub struct PlacedBinders<'p> {
+pub struct BinderOrigins<'p> {
     arena: &'p BindingArena,
     calls: &'p dyn MacroCallLookup,
 }
 
-impl<'p> PlacedBinders<'p> {
+impl<'p> BinderOrigins<'p> {
     pub fn new(arena: &'p BindingArena, calls: &'p dyn MacroCallLookup) -> Self {
         Self { arena, calls }
     }
 
     pub fn of(program: &'p Program) -> Self {
         Self::new(&program.bindings, program.call_origins.as_ref())
-    }
-
-    pub fn arena(self) -> &'p BindingArena {
-        self.arena
     }
 
     pub fn origin(self, binding: BindingId, place: Span) -> BinderOrigin {

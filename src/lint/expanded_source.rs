@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
+use super::binder_origins::BinderOrigins;
 use super::bound_names::BoundNames;
 use super::linter::Linter;
-use super::placed_binders::PlacedBinders;
 use super::read_back::ReadBack;
 use super::read_back_definition::ReadBackDefinition;
 use super::rule_program::RuleProgram;
@@ -69,9 +69,9 @@ impl ExpandedSource {
     }
 
     pub fn read_back_named(&mut self, name: &str) -> (ReadBackDefinition, BoundNames) {
-        let binders =
-            PlacedBinders::new(&self.program.bindings, self.program.call_origins.as_ref());
-        let mut read_back = ReadBack::new(binders, &mut self.program.scopes);
+        let arena = &self.program.bindings;
+        let origins = BinderOrigins::new(arena, self.program.call_origins.as_ref());
+        let mut read_back = ReadBack::new(arena, origins, &mut self.program.scopes);
         let definition = read_back
             .definitions(self.program.modules.iter())
             .into_iter()

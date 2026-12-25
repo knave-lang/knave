@@ -1,32 +1,38 @@
 use std::mem;
 
+use super::binder_origins::BinderOrigins;
 use super::binding_symbols::BindingSymbols;
 use super::composite_forms::CompositeForms;
 use super::form_reader::FormReader;
 use super::form_table::FormTable;
 use super::pattern_forms::PatternForms;
-use super::placed_binders::PlacedBinders;
 use super::read_back_definition::ReadBackDefinition;
 use super::read_back_writer::ReadBackWriter;
 use super::spanned_forms::SpannedForms;
 use crate::core::{
-    Arm, Binder, BindingId, Block, BodyItem, Control, ControlForm, DefinitionForm, Expr, ExprKind,
-    ExpressionForm, KernelForm, Lambda, Leaf, LeafForm,
+    Arm, Binder, BindingArena, BindingId, Block, BodyItem, Control, ControlForm, DefinitionForm,
+    Expr, ExprKind, ExpressionForm, KernelForm, Lambda, Leaf, LeafForm,
 };
 use crate::reader::Form;
 use crate::source::Span;
 use crate::stack::DeepRecursion;
 
 pub struct CoreForms<'a, 's> {
-    binders: PlacedBinders<'a>,
+    arena: &'a BindingArena,
+    origins: BinderOrigins<'a>,
     symbols: &'a mut BindingSymbols<'s>,
     table: FormTable,
 }
 
 impl<'a, 's> CoreForms<'a, 's> {
-    pub fn new(binders: PlacedBinders<'a>, symbols: &'a mut BindingSymbols<'s>) -> Self {
+    pub fn new(
+        arena: &'a BindingArena,
+        origins: BinderOrigins<'a>,
+        symbols: &'a mut BindingSymbols<'s>,
+    ) -> Self {
         Self {
-            binders,
+            arena,
+            origins,
             symbols,
             table: FormTable::default(),
         }
@@ -42,7 +48,7 @@ impl<'a, 's> CoreForms<'a, 's> {
         ];
         let form = self.writer().close(row, parts, span);
         ReadBackDefinition {
-            name: self.binders.arena().get(binding).shared_name(),
+            name: self.arena.get(binding).shared_name(),
             form,
             table: mem::take(&mut self.table),
         }
@@ -183,7 +189,7 @@ impl<'a, 's> CoreForms<'a, 's> {
 
     fn arm(&mut self, arm: &Arm) -> Form {
         let row = self.writer().open();
-        let arena = self.binders.arena();
+        let arena = self.arena;
         let pattern = PatternForms::new(arena, self.writer()).pattern(&arm.pattern);
         let mut parts = vec![pattern];
         parts.extend(self.block_items(&arm.body));
@@ -193,7 +199,7 @@ impl<'a, 's> CoreForms<'a, 's> {
 
 impl<'s> FormReader<'s> for CoreForms<'_, 's> {
     fn writer(&mut self) -> ReadBackWriter<'_, 's> {
-        ReadBackWriter::new(self.binders, self.symbols, &mut self.table)
+        ReadBackWriter::new(self.origins, self.symbols, &mut self.table)
     }
 
     fn expr(&mut self, expr: &Expr) -> Form {

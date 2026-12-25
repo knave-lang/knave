@@ -11,12 +11,6 @@ pub(super) struct LendingArguments {
 }
 
 impl LendingArguments {
-    pub(super) const UNKNOWN: Self = Self {
-        arguments: Vec::new(),
-        may_hold_a_long_one: true,
-        have_one_lifetime: false,
-    };
-
     pub(super) fn of(arguments: impl IntoIterator<Item = BorrowingArgument>) -> Self {
         let none = Self {
             arguments: Vec::new(),

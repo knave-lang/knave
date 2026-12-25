@@ -101,7 +101,7 @@ impl<'e> EndingBlocks<'e> {
         self.value(call.callee, ValuePosition::Operand);
         let lent: Vec<usize> = (self
             .calls
-            .may_be_held_by_result(call, BorrowDepth::OUTERMOST)
+            .held_by_result(call, BorrowDepth::OUTERMOST)
             .each())
         .map(|borrowing| borrowing.position)
         .collect();

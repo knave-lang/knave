@@ -179,8 +179,7 @@ impl<'s, 'e> ShortBorrowSearch<'s, 'e> {
                 self.local(*closure, sought).into()
             }
             _ => {
-                let calls = self.borrows.calls;
-                let held = calls.lenders_sought_by(self.question, call, sought.depth());
+                let held = self.borrows.calls.held_by_result(call, sought.depth());
                 self.among(held, call, sought)
             }
         }

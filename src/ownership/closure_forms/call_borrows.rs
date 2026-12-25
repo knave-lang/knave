@@ -1,6 +1,5 @@
 use super::borrow_depth::BorrowDepth;
 use super::borrow_layers::BorrowLayers;
-use super::borrow_question::BorrowQuestion;
 use super::borrowing_argument::BorrowingArgument;
 use super::callback_input::CallbackInput;
 use super::input_borrow::InputBorrow;
@@ -44,43 +43,23 @@ impl<'p> CallBorrows<'p> {
         }
     }
 
-    pub(super) fn lenders_sought_by(
-        &self,
-        question: BorrowQuestion,
-        call: PassedCall,
-        depth: BorrowDepth,
-    ) -> LendingArguments {
-        if question.is_about_a_block() {
-            self.may_be_held_by_result(call, depth)
-        } else {
-            self.held_by_result(call, depth)
-        }
-    }
-
-    pub(super) fn may_be_held_by_result(
-        &self,
-        call: PassedCall,
-        depth: BorrowDepth,
-    ) -> LendingArguments {
-        if !self.hides_its_lenders(call.callee) {
-            return self.held_by_result(call, depth);
-        }
-        let every_argument = (0..call.arguments.len()).map(|position| BorrowingArgument {
-            position,
-            depth: BorrowDepth::OUTERMOST,
-            passage: Passage::Possible,
-        });
-        LendingArguments::UNKNOWN.and(every_argument)
-    }
-
-    fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
+    pub(super) fn held_by_result(&self, call: PassedCall, depth: BorrowDepth) -> LendingArguments {
         match self.signatures.of(call.callee) {
-            _ if self.hides_its_lenders(call.callee) => LendingArguments::UNKNOWN,
+            _ if self.hides_its_lenders(call.callee) => Self::unknown_lenders(call),
             Some(Type::Function(_, parameters, result)) => {
                 self.held_by_declared_result(call, (parameters, result), depth)
             }
             _ => LendingArguments::of(self.held_by_undeclared_result(call, depth)),
         }
+    }
+
+    fn unknown_lenders(call: PassedCall) -> LendingArguments {
+        let every_argument = (0..call.arguments.len()).map(|position| BorrowingArgument {
+            position,
+            depth: BorrowDepth::OUTERMOST,
+            passage: Passage::Possible,
+        });
+        LendingArguments::of(every_argument).and_maybe_a_long_one()
     }
 
     fn hides_its_lenders(&self, callee: &TypedExpr) -> bool {
@@ -252,7 +231,7 @@ impl<'p> CallBorrows<'p> {
 
     fn given_by(&self, call: PassedCall, arguments: Vec<BorrowingArgument>) -> LendingArguments {
         if self.user_rust().implements(call.callee) {
-            LendingArguments::UNKNOWN
+            Self::unknown_lenders(call)
         } else {
             LendingArguments::of(arguments)
         }

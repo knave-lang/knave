@@ -2,7 +2,6 @@ use super::empty_let::EmptyLet;
 use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
-use super::slot_type::SlotType;
 use super::slot_view::SlotView;
 use crate::types::{Type, TypeVar};
 
@@ -105,18 +104,11 @@ impl<'s> SlotFlows<'s> {
     }
 
     pub(super) fn bind_let(&mut self, shape: &Type, reach: TypeReach) {
+        let TypeReach::Let(local) = reach else {
+            return;
+        };
         for slot in self.empty_slots(shape) {
-            match reach {
-                TypeReach::Let(local) => self
-                    .slots
-                    .get_mut(slot)
-                    .empty_lets
-                    .push(EmptyLet::of(local)),
-                TypeReach::Written => {
-                    (self.slots).enter(slot, SlotSource::Known(SlotType::Pointer), reach);
-                }
-                TypeReach::Open | TypeReach::AfterSibling => {}
-            }
+            (self.slots.get_mut(slot).empty_lets).push(EmptyLet::of(local));
         }
     }
 

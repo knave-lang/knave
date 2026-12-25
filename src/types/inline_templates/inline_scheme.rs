@@ -46,9 +46,7 @@ impl<'s> SchemeShape<'s> {
     }
 
     fn matches(mut self, other: &Scheme) -> bool {
-        if self.scheme.params.len() != other.params.len()
-            || self.scheme.lifetimes.len() != other.lifetimes.len()
-        {
+        if self.scheme.params.len() != other.params.len() {
             return false;
         }
         self.lifetimes = (self.scheme.lifetimes.iter().copied())

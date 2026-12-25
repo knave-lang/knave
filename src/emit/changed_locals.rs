@@ -33,9 +33,6 @@ impl<'r, 'p> ChangedLocals<'r, 'p> {
         let locals = MentionedLocals::of(&argument.value).into_iter();
         locals
             .filter_map(|(local, mention)| match &mention.ty {
-                ty @ Type::Function(..) if self.may_change_elsewhere(local, ty) => {
-                    Some(StoreTarget::Elsewhere)
-                }
                 ty if self.may_change_elsewhere(local, ty) => Some(StoreTarget::Through(local)),
                 ty => is_changed(ty).then_some(StoreTarget::Local(local, ty)),
             })

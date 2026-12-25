@@ -43,7 +43,7 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
         FunctionChoices::new(self.rules.signatures()).of(function)
     }
 
-    pub fn of<'e>(self, function: &'e TypedExpr, inputs: &[CarriedType]) -> Option<ChosenFlow> {
+    pub fn of(self, function: &TypedExpr, inputs: &[CarriedType]) -> Option<ChosenFlow> {
         let flows = (self.choices(function)?.into_iter()).map(|choice| match choice {
             KnownFunction::Signature(signature) => Self::through_signature(&signature, inputs),
             KnownFunction::Closure(lambda) => self.through_closure(lambda, inputs),
@@ -51,10 +51,7 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
         Some(flows.fold(ChosenFlow::of_nothing(inputs.len()), ChosenFlow::merged))
     }
 
-    fn through_signature<'e>(
-        signature: &CalledSignature<'_>,
-        inputs: &[CarriedType],
-    ) -> ChosenFlow {
+    fn through_signature(signature: &CalledSignature<'_>, inputs: &[CarriedType]) -> ChosenFlow {
         let positions = 0..inputs.len();
         let of_input = |(position, carried): (usize, &CarriedType)| {
             let followed = FollowedArgument::new(signature, (position, carried), &UnknownFunctions);
@@ -79,11 +76,7 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
             .fold(ChosenFlow::of_nothing(inputs.len()), ChosenFlow::merged)
     }
 
-    pub fn through_closure<'e>(
-        self,
-        lambda: &'e TypedLambda,
-        inputs: &[CarriedType],
-    ) -> ChosenFlow {
+    pub fn through_closure(self, lambda: &TypedLambda, inputs: &[CarriedType]) -> ChosenFlow {
         let names = lambda.params.iter().map(|parameter| parameter.binding);
         let held = self.held.cloned().unwrap_or_default();
         (self.closures).flow_of(lambda, held.with(names.zip(inputs.iter().cloned())))

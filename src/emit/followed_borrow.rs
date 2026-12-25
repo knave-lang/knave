@@ -140,6 +140,11 @@ mod tests {
             (defn apply-it (v f) (f v))
             (type write-into (where (a b) (fn (a (vec a) (fn ((mut (vec a)) a) b)) b)))
             (defn write-into (v into f) (f (mut into) v))
+            (type gather (where (a b) (fn (a (vec b) (fn ((mut (vec b)) a) unit)) (vec b))))
+            (defn gather (v into f) (f (mut into) v) into)
+            (def put-in (rust \"{0}.push({1})\" (where (a) (fn ((mut (vec a)) a) unit))))
+            (type name-in (fn ((ref file)) (ref str)))
+            (defn name-in (f) (println (size f)) \"k\")
             (type tell (where (a) (fn (a (fn (a) unit)) unit)))
             (defn tell (v f) (f v))
             (type size-in (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'b str))))
@@ -222,6 +227,7 @@ mod tests {
                 "(do (local g (peek (make-file))) (push! kept g) 1)",
                 "(let-match ((pair h _) (pair (peek (make-file)) 1)) h)",
                 "(match (pair (peek (make-file)) 1) ((pair h _) h))",
+                "(do (local v (vec)) (local g (apply-it 1 (fn (n) (println n) (pop! v)))) (push! v (peek (make-file))) g)",
                 "(let-match ((pair v _) (pair (vec) 1)) (local g (peek (make-file))) (push! v g) v)",
                 "(bound (peek (make-file)))",
                 "(store (peek (make-file)))",
@@ -244,6 +250,8 @@ mod tests {
                 "(second (apply-it (peek (make-file)) (fn (h) (pair h \"s\"))))",
                 "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) \"s\"))",
                 "(write-into (peek (make-file)) (vec) (fn (into h) (apply-it 1 (fn (n) (push! into h) \"s\"))))",
+                "(unwrap (get (hash-map \"k\" \"s\") (name-in (peek (make-file)))))",
+                "(apply-it (peek (make-file)) (fn (h) (println (ok? (then-ok (ok-or (some 1) h) (fn (n) (ok (+ n (try (ok-or (some 2) h)))))))) \"s\"))",
                 "(tell (peek (make-file)) (fn (h) (println (size h))))",
                 "(second (unwrap (get (vec (pair (peek (make-file)) \"s\")) 0)))",
                 "(unwrap (get (hash-map 7 \"s\") (ref (size (peek (make-file))))))",
@@ -259,12 +267,15 @@ mod tests {
         FollowFixture::assert_each(
             &[
                 "((if flag file-in file-in) (peek (make-file)) \"s\")",
+                "(gather (peek (make-file)) (the (vec (ref file)) (vec)) put-in)",
+                "(gather (peek (make-file)) (the (vec (ref file)) (vec)) (fn (into h) (push! into h)))",
                 "(apply-it (peek (make-file)) (fn (h) h))",
                 "(apply-it (peek (make-file)) (fn (h) (apply-it h (fn (k) k))))",
                 "(first (apply-it (peek (make-file)) (fn (h) (pair h \"s\"))))",
                 "(write-into (peek (make-file)) (vec) (fn (into h) (push! into h) (unwrap (pop! into))))",
                 "(first (unwrap (get (vec (pair (peek (make-file)) \"s\")) 0)))",
                 "(unwrap (then-some (some (peek (make-file))) (fn (h) (let (k (try (some h))) (some k)))))",
+                "(then-ok (ok-or (some (peek (make-file))) (ref other)) (fn (h) (let (k (try (ok-or (some 1) h))) (ok k))))",
                 "(then-ok (ok-or (some 1) (peek (make-file))) (fn (n) (ok n)))",
             ],
             Place::Kept,

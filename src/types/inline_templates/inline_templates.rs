@@ -202,6 +202,17 @@ mod tests {
     }
 
     #[test]
+    fn a_compiler_template_has_no_written_scheme_beside_a_written_one_of_the_same_text() {
+        let text = SyntheticTemplate::LOOK_UP.text();
+        let mut templates = InlineTemplates::default();
+        let written = InlineFixture::written(text);
+        templates.record_written(&written, &InlineFixture::scheme(), None);
+        assert!(templates.written_scheme(&written).is_some());
+        let compiler = InlineFixture::template(text, TypeExprKind::Hole);
+        assert!(templates.written_scheme(&compiler).is_none());
+    }
+
+    #[test]
     fn a_check_that_drops_schemes_keeps_none() {
         let mut templates = InlineTemplates::default();
         let written = InlineFixture::written("{0}");

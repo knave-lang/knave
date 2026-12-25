@@ -118,8 +118,7 @@ impl<'p> CalledSignature<'p> {
     pub(super) fn stores(&self, position: usize, sources: &CarriedSources, other: usize) -> bool {
         let place = &self.shape.parameters[other];
         match &self.callee {
-            CalleeKind::Compiler => false,
-            CalleeKind::Template => {
+            CalleeKind::Compiler | CalleeKind::Template => {
                 sources.are_mentioned_by(place)
                     || (!sources.is_empty() && self.may_store_an_unnamed_borrow(place))
             }
@@ -184,6 +183,14 @@ mod tests {
             (0..signature.shape().parameters.len())
                 .filter(|position| FollowedArgument::whole(&signature, *position).is_untied())
                 .collect()
+        }
+
+        fn may_store(source: &str, position: usize, other: usize) -> bool {
+            let fixture = Self::new(source);
+            let definition = fixture.definition("called");
+            let signature = CalledSignature::of_definition(fixture.typed.program(), definition)
+                .expect("the definition is a function");
+            FollowedArgument::whole(&signature, position).may_be_stored_in(other)
         }
 
         fn result_of(source: &str, carried: &CarriedType) -> CarriedType {
@@ -368,6 +375,7 @@ mod tests {
             (type called (fn ((ref str) (mut (vec (ref str))) (ref str)) (ref str)))
             (defn called (g log t) (push! log g) t)";
         assert!(!SignatureFixture::untied(storing).contains(&0));
+        assert!(SignatureFixture::may_store(storing, 0, 1));
         let without_a_store = "
             (type called (fn ((mut (vec (ref str)))  (ref str)) int))
             (defn called (log t) (len t))";

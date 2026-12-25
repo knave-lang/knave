@@ -15,7 +15,7 @@ impl CompilerSignature {
         let Type::Function(_, parameters, result) = &callee.ty else {
             return None;
         };
-        if !SyntheticTemplate::reads_a_collection(template) {
+        if !SyntheticTemplate::lends_from_a_collection(template) {
             return None;
         }
         let parts = Self::parts_of(parameters.first()?);

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/vector_changed_after_a_typed_local_copies_a_reference.knv
+---
+ab3

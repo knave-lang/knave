@@ -144,6 +144,7 @@ mod key_borrow;
 mod labeled_fields;
 mod lent_places;
 mod let_bindings;
+mod let_block;
 mod lifetime_ties;
 mod link_sources;
 mod literal_defaults;

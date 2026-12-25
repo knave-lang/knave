@@ -2,38 +2,22 @@ use std::rc::Rc;
 
 use super::Type;
 use super::let_bindings::LetBindings;
+use super::let_block::LetBlock;
 use super::parameterized::Parameterized;
 use super::passing::PassedCall;
 use super::typed::{
     LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedMatch, TypedStructExpr,
 };
 use crate::core::BindingId;
 
 impl TypedExpr {
     pub fn let_block_value(&self) -> Option<&TypedExpr> {
-        self.let_block().map(|(_, value)| value)
+        LetBlock::of(self).map(|block| block.value())
     }
 
     pub fn holds_written_type(&self) -> bool {
-        self.let_block().is_some_and(|(binder, _)| binder.annotated)
-    }
-
-    fn let_block(&self) -> Option<(&TypedBinder, &TypedExpr)> {
-        let TypedExprKind::Control(TypedControl::Block(block)) = &self.kind else {
-            return None;
-        };
-        let [
-            TypedBodyItem::Let(binder, inner),
-            TypedBodyItem::Expr(result),
-        ] = block.items.as_slice()
-        else {
-            return None;
-        };
-        let TypedExprKind::Leaf(TypedLeaf::Local(result)) = &result.kind else {
-            return None;
-        };
-        (*result == binder.binding).then(|| inner.let_block().unwrap_or((binder, inner)))
+        LetBlock::of(self).is_some_and(|block| block.holds_written_type())
     }
 
     pub fn lambda_value(&self) -> Option<&TypedLambda> {

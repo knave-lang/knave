@@ -4,12 +4,6 @@
 (defstruct bit
   :k u8)
 
-(defstruct (box t)
-  :v t)
-
-(defstruct cat
-  :v string)
-
 (type g
   (where ((a (has :k int)) (b clone))
     (fn ((ref a) b) string)))

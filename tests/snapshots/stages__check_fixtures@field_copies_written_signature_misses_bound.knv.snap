@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/field_copies_written_signature_misses_bound.knv
 ---
 error[L0440]: `b` might not implement `display`
-  --> check/field_copies_written_signature_misses_bound.knv:17:31
+  --> check/field_copies_written_signature_misses_bound.knv:11:31
    |
-17 | (defn g (x w) (str (show-k x) w))
+11 | (defn g (x w) (str (show-k x) w))
    |                               ^ this needs `display`
    |
    = help: add the trait to the signature's `where`: `(b display)`

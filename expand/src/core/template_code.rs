@@ -1,0 +1,120 @@
+use super::lexeme::Lexeme;
+use super::piece::Piece;
+use super::template::ParsedTemplate;
+use super::template_lexer::TemplateLexer;
+
+pub struct TemplateCode<'t> {
+    lexemes: Vec<Lexeme<'t>>,
+}
+
+impl<'t> TemplateCode<'t> {
+    const ATTRIBUTE_MARK: Lexeme<'static> = Lexeme::Symbol('#');
+    const MEMBER_MARK: Lexeme<'static> = Lexeme::Symbol('.');
+    const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
+    const MACRO_OPENERS: [Lexeme<'static>; 3] = [
+        Lexeme::Symbol('('),
+        Lexeme::Symbol('['),
+        Lexeme::Symbol('{'),
+    ];
+    const MACROS_THAT_EVALUATE_EACH_ARGUMENT: [&'static str; 8] = [
+        "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
+    ];
+
+    pub fn of(template: &'t ParsedTemplate) -> Self {
+        let mut lexer = TemplateLexer::default();
+        let lexemes = (template.pieces().iter())
+            .flat_map(|piece| match piece {
+                Piece::Literal(literal) => lexer.lex(literal),
+                Piece::Placeholder { index, .. } if lexer.in_code() => {
+                    vec![Lexeme::Argument(*index)]
+                }
+                _ => Vec::new(),
+            })
+            .collect();
+        Self { lexemes }
+    }
+
+    pub fn evaluates(&self, argument: usize) -> bool {
+        self.contains(Lexeme::Argument(argument))
+            && !self.contains(Self::ATTRIBUTE_MARK)
+            && !self.calls_another_macro()
+    }
+
+    pub fn names(&self, variable: &str) -> bool {
+        let word = Lexeme::Word(variable);
+        self.lexemes.first() == Some(&word)
+            || (self.lexemes.windows(2)).any(|pair| pair[1] == word && pair[0] != Self::MEMBER_MARK)
+    }
+
+    pub(super) fn contains(&self, lexeme: Lexeme) -> bool {
+        self.lexemes.contains(&lexeme)
+    }
+
+    pub(super) fn calls_another_macro(&self) -> bool {
+        self.lexemes.windows(3).any(|call| {
+            matches!(call, [Lexeme::Word(name), mark, opener]
+                if *mark == Self::MACRO_MARK
+                    && Self::MACRO_OPENERS.contains(opener)
+                    && !Self::MACROS_THAT_EVALUATE_EACH_ARGUMENT.contains(name))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TemplateCode;
+    use crate::core::ParsedTemplate;
+
+    struct CodeFixture;
+
+    impl CodeFixture {
+        fn evaluates_its_argument(text: &str) -> bool {
+            TemplateCode::of(&Self::parsed(text)).evaluates(0)
+        }
+
+        fn names_year(text: &str) -> bool {
+            TemplateCode::of(&Self::parsed(text)).names("year")
+        }
+
+        fn parsed(text: &str) -> ParsedTemplate {
+            ParsedTemplate::parse(text).expect("a valid template")
+        }
+    }
+
+    #[test]
+    fn evaluates_an_argument_written_as_code() {
+        for text in [
+            "{0}",
+            "{{ let a = {0}; a }}",
+            "println!(\"{{}}\", {0})",
+            "vec![{0}]",
+            "{0} != (1)",
+        ] {
+            assert!(CodeFixture::evaluates_its_argument(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn evaluates_no_argument_that_rust_can_discard() {
+        for text in [
+            "7",
+            "{{ /* {0} */ 5 }}",
+            "{{ // {0}\n 5 }}",
+            "\"{0}\".len()",
+            "stringify!({0}).len()",
+            "stringify![{0}].len()",
+            "stringify!{{{0}}}.len()",
+            "{{ #[cfg(any())] let _ = {0}; 5 }}",
+        ] {
+            assert!(!CodeFixture::evaluates_its_argument(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn names_a_variable_and_no_member() {
+        assert!(CodeFixture::names_year("year + {0}"));
+        assert!(CodeFixture::names_year("{{ let year = 5; {0} }}"));
+        assert!(!CodeFixture::names_year("{0}.year()"));
+        assert!(!CodeFixture::names_year("{0} + years"));
+    }
+}

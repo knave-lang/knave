@@ -62,7 +62,9 @@ It also stays elided when a borrowed parameter passed to it cannot take the shar
 - The function returns a closure or an iterator.
 - The program uses the function as a value, because Rust then accepts the function only at one lifetime.
 
-A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with one exception.
+A trait or impl method, with or without a receiver, names an `iterator` parameter and a function-typed parameter by the same rules, with two exceptions.
+
+A method, with or without a receiver, keeps a function-typed parameter elided when the parameter's result mentions a type parameter or `self` and holds no other borrow: `(build (fn ((fn ((ref str) int) self)) self))` in a trait emits `fn build(_: impl Fn(&str, i64) -> Self) -> Self;`.
 
 A method with a receiver keeps a function-typed parameter whose call can return the result elided when the parameter's type takes a borrowed argument and no parameter of the method takes the shared lifetime. The parameter and the result then share the receiver's lifetime.
 

@@ -17,7 +17,7 @@ impl<'w> AdjustedArgument<'w> {
     ) -> Self {
         let passed = PassedValue::of(argument, parameter);
         let passing = if passed.drops_a_reference() {
-            <dyn Passing>::without_the_dropped_references()
+            <dyn Passing>::without_references(passed, rules)
         } else {
             <dyn Passing>::of(argument, parameter, rules)
         };

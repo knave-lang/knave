@@ -21,16 +21,16 @@ impl ReturnedLambdas {
         let mut lambdas = Self {
             copied: FxHashMap::default(),
         };
-        for closures in returned.iter() {
-            let owned = definitions.of(closures.returning.lambda());
-            lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy));
-        }
         let values = ReturnedValues::new(program);
         for control in returned.nesting().controls_around_closures() {
             for inner in InnerBlock::each_with_leaving_closures(control, &values) {
                 let owned = inner.owned(&mut definitions);
                 lambdas.record_leaving(&inner, &OuterCaptures::new(&owned, &copy));
             }
+        }
+        for closures in returned.iter() {
+            let owned = definitions.of(closures.returning.lambda());
+            lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy));
         }
         lambdas
     }
@@ -49,8 +49,8 @@ impl ReturnedLambdas {
     fn record_leaving(&mut self, inner: &InnerBlock<'_>, outer: &OuterCaptures<'_>) {
         for closure in inner.closures_over_its_locals() {
             if outer.may_be_copied_by(closure) {
-                (self.copied.entry(LambdaAddress::of(closure)))
-                    .or_insert_with(|| outer.copied_by(closure));
+                self.copied
+                    .insert(LambdaAddress::of(closure), outer.copied_by(closure));
             }
         }
     }

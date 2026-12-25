@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_nested_blocks_with_their_locals.knv
+---
+3
+6
+3
+4
+6

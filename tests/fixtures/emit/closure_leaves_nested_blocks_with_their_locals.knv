@@ -1,0 +1,4 @@
+(defn main ()
+  (local both
+    (let (a 1) (let (b 2) (fn () (+ a b)))))
+  (println (both)))

@@ -97,6 +97,8 @@ The function may only read the field. `L0427` reports a function in each of thes
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
+When structs read the field as different types, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
 A body that fixes the owner to a struct whose read differs from how the body uses it is `L0401`, as with one struct.

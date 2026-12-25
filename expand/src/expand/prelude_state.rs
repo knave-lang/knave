@@ -131,7 +131,7 @@ impl PreludeState {
         tables.notes.of(module, key).map(Vec::as_slice)
     }
 
-    pub(super) fn install(self, expander: &mut Expander<'_>) -> ModuleId {
+    pub(super) fn install(self, expander: &mut Expander<'_>) {
         let PreludeDefinitions::Loaded(tables) = self.definitions else {
             panic!("a built prelude state installs only after a save and a load")
         };
@@ -146,7 +146,6 @@ impl PreludeState {
         expander.tables.table.adopt_saved(tables.names);
         expander.tables.macro_origins = tables.origins.into_macro_origins();
         expander.tables.restore_lowered_globals();
-        self.prelude
     }
 }
 
@@ -231,9 +230,10 @@ mod tests {
 
     use super::*;
     use crate::core::{
-        BindingArena, BindingKind, CoreModule, ExprKind, Item, ItemKind, KernelConstants,
-        KernelForm, KernelType, Leaf, Literal, Namespace,
+        BindingArena, BindingKind, CoreModule, CorePrinter, ExprKind, Item, ItemKind,
+        KernelConstants, KernelForm, KernelType, Leaf, Literal, Namespace,
     };
+    use crate::expand::Program;
     use crate::language::Language;
     use crate::modules::{
         EmbeddedModules, ExportTable, ModuleRecord, ModuleRegistry, PublicPrelude,
@@ -282,11 +282,30 @@ mod tests {
             (sources, entry)
         }
 
+        fn built_printed_entry(&self) -> String {
+            let (mut sources, entry) = self.sources();
+            self.printed_entry(Expander::new(&mut sources, Self::module_sources()), entry)
+        }
+
+        fn loaded_printed_entry(&self) -> String {
+            let mut sources = SourceMap::default();
+            let (expander, entry) = Self::expander_over_entry(&mut sources, self.name, self.text);
+            self.printed_entry(expander, entry)
+        }
+
         fn entry_module(&self, expander: Expander<'_>, entry: SourceId) -> String {
-            let program = expander
+            format!("{:?}", self.expanded(expander, entry).entry_module())
+        }
+
+        fn printed_entry(&self, expander: Expander<'_>, entry: SourceId) -> String {
+            let program = self.expanded(expander, entry);
+            CorePrinter::new(&program.bindings).module(program.entry_module())
+        }
+
+        fn expanded(&self, expander: Expander<'_>, entry: SourceId) -> Program {
+            expander
                 .expand(ModulePath::new(self.name), entry)
-                .unwrap_or_else(|_| panic!("the user program expands"));
-            format!("{:?}", program.entry_module())
+                .unwrap_or_else(|_| panic!("the user program expands"))
         }
 
         fn decodes_no_prelude_note(&self) -> bool {
@@ -615,7 +634,10 @@ mod tests {
     #[test]
     fn an_entry_named_prelude_expands_alike_on_a_loaded_state() {
         let program = UserProgram::NAMED_PRELUDE;
-        assert_eq!(program.loaded_entry(), program.built_entry());
+        assert_eq!(
+            program.loaded_printed_entry(),
+            program.built_printed_entry()
+        );
     }
 
     #[test]

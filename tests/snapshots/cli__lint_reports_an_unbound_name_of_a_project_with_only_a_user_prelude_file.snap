@@ -1,0 +1,15 @@
+---
+source: tests/cli.rs
+expression: "sandbox.compiler(&[\"lint\"]).transcript()"
+---
+exit code: Some(2)
+--- stdout
+--- stderr
+error: cannot read `src/main.knv`: No such file or directory (os error 2)
+error[L0201]: cannot find `missing` in this scope
+ --> src/prelude/hints.knv:4:27
+  |
+4 | (def main (fn () (println missing)))
+  |                           ^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation

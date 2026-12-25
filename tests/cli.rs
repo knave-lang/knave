@@ -8795,6 +8795,8 @@ const PROJECT_SHOUT: &str =
     "(use text/marks bang)\n\n(export shout)\n\n(defn shout (text) (str text bang))\n";
 const PROJECT_MARKS: &str = "(export bang)\n\n(def bang \"!\")\n";
 const PRELUDE_NAMED_ENTRY: &str = "(use prelude use def fn)\n(use prelude/text println)\n\n(def main (fn () (println \"hello\")))\n";
+const PRELUDE_MODULE_BEFORE_PRELUDE: &str = "(use prelude/text println)\n(use prelude use def fn)\n\n(def main (fn () (println \"hello\")))\n";
+const UNBOUND_NAME_AFTER_PRELUDE_MODULE: &str = "(use prelude/text println)\n(use prelude use def fn)\n\n(def main (fn () (println missing)))\n";
 const PROJECT_SCRIPT: &str = "(use helper twice)\n\n(defn main ()\n  (println (twice 2)))\n";
 const PROJECT_HELPER: &str = "(export twice)\n\n(defn twice (n) (* 2 n))\n";
 const PROJECT_TESTS: &str =
@@ -8830,6 +8832,45 @@ fn check_of_a_project_file_named_like_a_prelude_module_imports_the_prelude_modul
     sandbox
         .compiler(&["check", "src/prelude/text.knv"])
         .assert_silent_success();
+}
+
+#[test]
+fn each_stage_command_takes_a_user_prelude_entry_that_imports_a_prelude_module_first() {
+    let sandbox = Sandbox::admitted("user_prelude_entry_import_order")
+        .with_project(PROJECT)
+        .with_file("src/prelude/hints.knv", PRELUDE_MODULE_BEFORE_PRELUDE);
+    for command in ["check", "emit", "expand", "types"] {
+        let outcome = sandbox.compiler(&[command, "src/prelude/hints.knv"]);
+        outcome.assert_exit_code(0);
+        assert_eq!(outcome.stderr(), "", "{command}");
+    }
+}
+
+#[test]
+fn check_of_an_entry_named_like_a_prelude_module_may_import_that_module_first() {
+    let sandbox = Sandbox::admitted("prelude_named_entry_import_order")
+        .with_project(PROJECT)
+        .with_file("src/prelude/text.knv", PRELUDE_MODULE_BEFORE_PRELUDE);
+    sandbox
+        .compiler(&["check", "src/prelude/text.knv"])
+        .assert_silent_success();
+}
+
+#[test]
+fn lint_reports_an_unbound_name_of_a_project_with_only_a_user_prelude_file() {
+    let sandbox = Sandbox::admitted("lint_only_user_prelude")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/prelude/hints.knv", UNBOUND_NAME_AFTER_PRELUDE_MODULE);
+    insta::assert_snapshot!(sandbox.compiler(&["lint"]).transcript());
+}
+
+#[test]
+fn lint_reports_a_user_prelude_file_beside_the_project_entry() {
+    let sandbox = Sandbox::admitted("lint_user_prelude_beside_entry")
+        .with_file(&Language::project_file_name(), PROJECT)
+        .with_file("src/main.knv", UNUSED_BINDING)
+        .with_file("src/prelude/hints.knv", UNBOUND_NAME_AFTER_PRELUDE_MODULE);
+    insta::assert_snapshot!(sandbox.compiler(&["lint"]).transcript());
 }
 
 #[test]

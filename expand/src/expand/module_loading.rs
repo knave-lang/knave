@@ -48,14 +48,11 @@ impl Expander<'_> {
         path: &ModulePath,
         span: Span,
     ) -> Result<ModuleId, Diagnostic> {
+        if let Some(prelude) = self.saved_prelude.take() {
+            prelude.install(self);
+        }
         if let Some(id) = self.modules.find(path) {
             return self.loaded(id, path, span);
-        }
-        if let Some(prelude) = self
-            .saved_prelude
-            .take_if(|_| path.as_str() == ReservedModulePaths::PRELUDE)
-        {
-            return Ok(prelude.install(self));
         }
         if ReservedModulePaths::is_reserved(path) {
             return Err(ExpandProblems::reserved_module(path, span));

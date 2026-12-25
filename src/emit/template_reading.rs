@@ -30,6 +30,11 @@ impl TemplateReading {
             TemplateExpression::MethodCall(receiver, arguments) => {
                 Self::of_method(template, receiver, arguments)
             }
+            TemplateExpression::Reference { value, .. }
+                if let TemplateExpression::Index(collection, _) = value.unwrapped() =>
+            {
+                Self::ReceiverAndComponents.of_placeholders([collection])
+            }
             TemplateExpression::Unary(_, operand) => {
                 Self::ResolvedOperand.of_placeholders([operand])
             }
@@ -128,8 +133,8 @@ mod tests {
     }
 
     #[test]
-    fn a_method_that_stores_an_argument_reads_its_receiver_first() {
-        for template in ["{0}.push({1})", "{0}.unwrap_or({1})"] {
+    fn a_method_that_stores_an_argument_or_an_index_reads_its_receiver_first() {
+        for template in ["{0}.push({1})", "{0}.unwrap_or({1})", "&{0}[{index 1}]"] {
             assert_eq!(
                 TemplateReading::of(template),
                 TemplateReading::ReceiverAndComponents,
@@ -192,7 +197,7 @@ mod tests {
         for template in [
             "{0}.to_string()",
             "{0}.abs().sqrt()",
-            "{0}[{index 1}]",
+            "&{0}.abs()[{index 1}]",
             "({0}.len(), {1})",
             "[{0}.len()]",
             "Box::new({0}.len())",

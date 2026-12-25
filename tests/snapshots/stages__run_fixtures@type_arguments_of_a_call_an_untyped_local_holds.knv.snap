@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_call_an_untyped_local_holds.knv
+---
+-80
+80
+80
+-80
+80
+80
+80
+80
+80
+80
+2.5
+-80

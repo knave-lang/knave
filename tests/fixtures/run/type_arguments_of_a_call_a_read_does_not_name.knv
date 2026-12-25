@@ -1,0 +1,63 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defn read-the-declared-result-of-a-call ()
+  (let (n (port)) (println (- (take n))))
+  (let (n (port))
+    (println (absolute (take n))))
+  (let (n (port))
+    (println (match (take n) (4 1) (_ 2))))
+  (let (n (port))
+    (println (not (< (take n) 3))))
+  (let (c (fill))
+    (println (- (take (:held c))))))
+
+(defn read-one-call-of-two ()
+  (let (n (port)
+        m (port))
+    (println (- (take n)))
+    (println (take m)))
+  (let (n (port)
+        m (port)
+        s (+ n n))
+    (println (- s))
+    (println (take m))
+    (println (take n))))
+
+(defn read-the-call-inside-a-declared-result ()
+  (let (n (port))
+    (println (- (do (println (- n)) (take n))))))
+
+(defn main ()
+  (read-the-declared-result-of-a-call)
+  (read-one-call-of-two)
+  (read-the-call-inside-a-declared-result))

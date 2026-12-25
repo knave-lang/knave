@@ -1,0 +1,96 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(deftrait sized
+  (size-it (fn ((ref self)) int)))
+
+(impl sized float (size-it (x) 1))
+
+(defn read-in-a-part-of-the-stored-value ()
+  (let (n (port))
+    (set! n (if (< (- n) 1) 2.5 1.5))
+    (println n))
+  (let (n (port))
+    (set! n (same (- n) 2.5))
+    (println n))
+  (let (n (port))
+    (set! n (unwrap-or (some (- n)) 2.5))
+    (println n))
+  (let (n (port)
+        m 1.5)
+    (set! n (same (- n) m))
+    (println n))
+  (let (n (port))
+    (set! n (do (println (- n)) 2.5))
+    (println n))
+  (let (n (port))
+    (set! n (if (= (size-it n) 1) 2.5 1.5))
+    (println n))
+  (let (n (port))
+    (set! n (if (< (- n) 1) (take 2.5) 1.5))
+    (println n)))
+
+(defn read-in-a-value-a-closure-stores ()
+  (let (n (port))
+    (let (f (fn () (set! n (same (- n) 2.5))))
+      (f))
+    (println n)))
+
+(defn read-in-a-value-stored-in-a-field-or-an-element ()
+  (let (c (fill))
+    (set! (:held c)
+          (same (- (:held c)) 2.5))
+    (println (:held c)))
+  (let (xs (ports))
+    (set! (at xs 0)
+          (same (- (at xs 0)) 2.5))
+    (println (at xs 0)))
+  (let (xs (ports))
+    (push! xs (same (- (at xs 0)) 2.5))
+    (println (len xs))))
+
+(defn settled-before-the-read ()
+  (let (n (port))
+    (set! n 2.5)
+    (println (- n)))
+  (let (n (port))
+    (set! n (same (take n) (- n)))
+    (println n))
+  (let (n (port))
+    (set! n (do (println (take n)) (- n)))
+    (println n)))
+
+(defn main ()
+  (read-in-a-part-of-the-stored-value)
+  (read-in-a-value-a-closure-stores)
+  (read-in-a-value-stored-in-a-field-or-an-element)
+  (settled-before-the-read))

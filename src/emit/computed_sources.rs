@@ -1,5 +1,6 @@
-use super::demand::Settling;
+use super::fixity::Fixity;
 use super::instantiation::Instantiation;
+use super::need::Settling;
 
 #[derive(Clone, Default)]
 pub(super) struct ComputedSources {
@@ -28,8 +29,20 @@ impl ComputedSources {
         self
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        self.open.is_empty() && self.literal.is_empty()
+    pub(super) fn retained(mut self, is_kept: impl Fn(&Instantiation) -> bool) -> Self {
+        self.open.retain(&is_kept);
+        self.literal.retain(&is_kept);
+        self
+    }
+
+    pub(super) fn fixity(&self) -> Fixity {
+        if !self.open.is_empty() {
+            Fixity::Derived
+        } else if !self.literal.is_empty() {
+            Fixity::FallbackLiteral
+        } else {
+            Fixity::Evident
+        }
     }
 
     pub(super) fn read_by(&self, settling: Settling) -> Vec<Instantiation> {

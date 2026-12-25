@@ -1,11 +1,15 @@
-use super::demand::{Demand, Head, Settling};
+use super::arrival::Arrival;
+use super::demand::Demand;
 use super::fixity::Fixity;
 use super::generic_positions::GenericPositions;
+use super::need::{Head, Settling};
 use super::signature_slot::SignatureSlot;
+use crate::core::BindingId;
 
 pub(super) struct TypeFlow<'g> {
     positions: Option<&'g GenericPositions>,
     fixities: Vec<Fixity>,
+    open_locals: Vec<Option<BindingId>>,
 }
 
 impl<'g> TypeFlow<'g> {
@@ -13,6 +17,14 @@ impl<'g> TypeFlow<'g> {
         Self {
             positions,
             fixities,
+            open_locals: Vec::new(),
+        }
+    }
+
+    pub(super) fn beside(self, open_locals: Vec<Option<BindingId>>) -> Self {
+        Self {
+            open_locals,
+            ..self
         }
     }
 
@@ -40,32 +52,60 @@ impl<'g> TypeFlow<'g> {
         });
         (generics.iter())
             .map(|generic| self.demand_of_generic(*generic, position, outer))
-            .reduce(Demand::combined)
+            .reduce(Self::combined)
             .unwrap_or(Demand::SETTLED)
+    }
+
+    fn combined(first: Demand, second: Demand) -> Demand {
+        let (one, other) = (first.need(), second.need());
+        Demand::of(one.settling().max(other.settling()))
+            .with_head(one.head().max(other.head()))
+            .arriving(first.arrival().max(second.arrival()))
     }
 
     fn demand_of_generic(&self, generic: usize, position: usize, outer: Demand) -> Demand {
         let through_result = self.demand_through_result(generic, position, outer);
         if let Some(demand) = through_result
-            && demand.settling() == Settling::Settled
-            && demand.head() != Head::Read
+            && demand.need().settling() == Settling::Settled
+            && !demand.need().head().is_read()
+            && demand.arrival() == Arrival::Now
         {
             return demand;
         }
-        let anchor = (self.anchor(generic))
-            .filter(|anchor| *anchor != position)
-            .map(|anchor| self.fixities[anchor]);
-        match anchor {
-            Some(Fixity::Evident) => Demand::SETTLED,
-            Some(Fixity::FallbackLiteral) => Self::demand_beside_a_literal(through_result),
-            Some(Fixity::Derived | Fixity::OpenCall) => Demand::of(Settling::Linked),
-            _ => through_result.unwrap_or(Demand::OPEN),
+        let Some(anchor) = self.anchor(generic).filter(|anchor| *anchor != position) else {
+            return through_result
+                .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position));
+        };
+        let beside_the_anchor = Arrival::Beside(anchor);
+        match self.fixities[anchor] {
+            Fixity::Evident => Demand::SETTLED.arriving(beside_the_anchor),
+            Fixity::FallbackLiteral => {
+                Self::demand_beside_a_literal(through_result, beside_the_anchor)
+            }
+            Fixity::Derived | Fixity::OpenCall => Demand::of(Settling::Linked),
+            Fixity::Literal | Fixity::Unfixed => through_result
+                .unwrap_or_else(|| self.demand_beside_an_open_local(generic, position)),
         }
     }
 
-    fn demand_beside_a_literal(through_result: Option<Demand>) -> Demand {
+    fn demand_beside_an_open_local(&self, generic: usize, position: usize) -> Demand {
+        (self.parameters_of(generic))
+            .filter(|other| *other != position)
+            .find_map(|position| self.open_locals.get(position).copied().flatten())
+            .map_or(Demand::OPEN, |local| {
+                Demand::of(Settling::Waits(local)).with_head(Head::Part)
+            })
+    }
+
+    fn demand_beside_a_literal(through_result: Option<Demand>, literal: Arrival) -> Demand {
         let outer = through_result.unwrap_or(Demand::OPEN);
-        Demand::of(outer.settling().beside_a_literal()).with_head(outer.head())
+        let arrival = match outer.need().settling() {
+            Settling::Literal => outer.arrival().min(literal),
+            _ => literal,
+        };
+        Demand::of(outer.need().settling().beside_a_literal())
+            .with_head(outer.need().head())
+            .arriving(arrival)
     }
 
     fn demand_through_result(
@@ -78,7 +118,7 @@ impl<'g> TypeFlow<'g> {
             (self.positions).filter(|each| each.at(SignatureSlot::Result).contains(&generic))?;
         Some(
             if positions.whole_at(SignatureSlot::Result) != Some(generic) {
-                outer.with_head(outer.head().of_component())
+                outer.with_head(outer.need().head().of_component())
             } else if positions.whole_at(SignatureSlot::Parameter(position)) == Some(generic) {
                 outer
             } else {
@@ -88,13 +128,14 @@ impl<'g> TypeFlow<'g> {
     }
 
     fn anchor(&self, generic: usize) -> Option<usize> {
-        let positions = self.positions?;
-        (0..self.fixities.len())
-            .filter(|position| {
-                positions
-                    .at(SignatureSlot::Parameter(*position))
-                    .contains(&generic)
+        (self.parameters_of(generic)).min_by_key(|position| self.fixities[*position])
+    }
+
+    fn parameters_of(&self, generic: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..self.fixities.len()).filter(move |position| {
+            self.positions.is_some_and(|positions| {
+                (positions.at(SignatureSlot::Parameter(*position))).contains(&generic)
             })
-            .min_by_key(|position| self.fixities[*position])
+        })
     }
 }

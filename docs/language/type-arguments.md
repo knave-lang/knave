@@ -16,6 +16,14 @@
   - an argument of a `rust` template whose text does not show where the type goes
 
 - If a unary operator reads a `let` local before a later use settles the local, the call in the `let` writes the type argument. `(let (n (port)) (println (- n)) (take n))` emits `let n = port::<f64>();`.
+- A read counts against a later use in the order in which Rust types the program:
+
+  - Rust types the parts of a call, an operator, a struct, a vector, a `match` and an `if` from left to right, and the closures among a call's arguments last.
+  - `(same (- n) (take n))` writes the type argument of `n`, because `(- n)` comes first. `(same (take n) (- n))` writes none.
+  - A `set!` or a `push!` settles its place after Rust types the stored value, so `(set! n (same (- n) 2.5))` writes the type argument of `n`.
+
+- A read marks only the calls whose type the read value takes. A call in an argument of a function whose declared result fixes the type is not marked, so `(let (n (port)) (println (- (take n))))` emits `let n = port();`.
+- If a `let` holds a value of an open type, such as `(vec)`, `none` or `2.5`, a call stored in the local shares the local's type. A read of the local then reads the call. `(let (n (port) xs (vec)) (push! xs n) (println (- (at xs 0))) (take n))` emits `let n = port::<f64>();`.
 - A number literal whose text shows no type, such as `2.5` for a `float`, does not settle a call. The same holds for a local, a field or another value that holds only such literals, because Rust gives such a literal an open type.
 
   - If `s` is computed from `n` before the literal reaches `n`, a later read of `s` that needs the type writes the type argument. `(let (n (port) s (+ n n)) (set! n 2.5) (println (- s)))` emits `let mut n = port::<f64>();`.

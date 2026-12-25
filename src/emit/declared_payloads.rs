@@ -1,3 +1,4 @@
+use super::generic_positions::GenericPositions;
 use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
 use crate::types::{GenericParam, Type, TypedExpr, TypedProgram};
 
@@ -65,17 +66,17 @@ impl<'a> DeclaredPayloads<'a> {
         }
     }
 
-    pub(super) fn fix_every_generic(&self) -> bool {
-        (self.generics.iter())
-            .all(|generic| (self.types.iter()).any(|declared| declared.mentions(generic.id)))
-    }
-
     pub(super) fn are_generic(&self) -> bool {
         (self.types.iter()).all(|declared| matches!(declared, Type::Generic(_)))
     }
 
-    pub(super) fn generics(&self) -> &'a [GenericParam] {
-        self.generics
+    pub(super) fn mention_a_generic(&self) -> bool {
+        (self.generics.iter())
+            .any(|generic| (self.types.iter()).any(|declared| declared.mentions(generic.id)))
+    }
+
+    pub(super) fn positions(&self) -> GenericPositions {
+        GenericPositions::of_fields(self.generics, self.types())
     }
 
     pub(super) fn types(&self) -> impl Iterator<Item = &'a Type> + '_ {

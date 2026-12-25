@@ -1,0 +1,181 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(type run-between
+  (where (a) (fn (a (fn () a) a) a)))
+
+(defn run-between (x f y) (f))
+
+(defn beside-call ()
+  (let (n (port))
+    (println (same (- n) (take n))))
+  (let (n (port))
+    (println (same (take n) (- n)))))
+
+(defn beside-operator ()
+  (let (n (port))
+    (println (+ (- n) (take n))))
+  (let (n (port))
+    (println (+ (take n) (- n)))))
+
+(defn beside-test-and-a-branch ()
+  (let (n (port))
+    (println (if (< (- n) 1) (take n) 1.5)))
+  (let (n (port))
+    (println (if (< (take n) 1) (- n) 1.5))))
+
+(defn beside-two-branches ()
+  (let (n (port))
+    (println (if (< 1 2) (- n) (take n))))
+  (let (n (port))
+    (println (if (< 1 2) (take n) (- n)))))
+
+(defn beside-arms ()
+  (let (n (port))
+    (println (match 1 (1 (- n)) (_ (take n)))))
+  (let (n (port))
+    (println (match 1 (1 (take n)) (_ (- n))))))
+
+(defn beside-block ()
+  (let (n (port))
+    (println (do (println (- n)) (take n))))
+  (let (n (port))
+    (println (do (println (take n)) (- n)))))
+
+(defn beside-struct ()
+  (let (n (port))
+    (println (:left (new pair (left (- n)) (right (take n))))))
+  (let (n (port))
+    (println (:left (new pair (left (take n)) (right (- n)))))))
+
+(defn beside-updated-struct ()
+  (let (n (port))
+    (println (:left (assoc (new pair (left (- n)) (right 1.5))
+                           :left (take n)))))
+  (let (n (port))
+    (println (:left (assoc (new pair (left (take n)) (right 1.5))
+                           :left (- n))))))
+
+(defn beside-vector ()
+  (let (n (port))
+    (println (len (vec (- n) (take n)))))
+  (let (n (port))
+    (println (len (vec (take n) (- n))))))
+
+(defn beside-updated-vector ()
+  (let (n (port))
+    (println (at (assoc (vec (- n)) 0 (take n)) 0)))
+  (let (n (port))
+    (println (at (assoc (vec (take n)) 0 (- n)) 0))))
+
+(defn beside-map ()
+  (let (n (port))
+    (println (len (hash-map 1 (- n) 2 (take n)))))
+  (let (n (port))
+    (println (len (hash-map 1 (take n) 2 (- n))))))
+
+(defn beside-option-and-its-default ()
+  (let (n (port))
+    (println (unwrap-or (some (- n)) (take n))))
+  (let (n (port))
+    (println (unwrap-or (some (take n)) (- n)))))
+
+(defn beside-recursion ()
+  (let (n (port))
+    (println (loop (i 0
+                    x 1.5
+                    y 1.5)
+               (if (< i 1)
+                 (recur (+ i 1) (- n) (take n))
+                 (+ x y)))))
+  (let (n (port))
+    (println (loop (i 0
+                    x 1.5
+                    y 1.5)
+               (if (< i 1)
+                 (recur (+ i 1) (take n) (- n))
+                 (+ x y))))))
+
+(defn beside-index-and-a-stored-element ()
+  (let (n (port))
+    (let (ys (vec 1.5))
+      (set! (at ys (do (println (- n)) 0))
+            (take n))
+      (println (at ys 0))))
+  (let (n (port))
+    (let (ys (vec 1.5))
+      (set! (at ys (do (println (take n)) 0))
+            (- n))
+      (println (at ys 0)))))
+
+(defn beside-printed-values ()
+  (let (n (port))
+    (println (- n) (take n)))
+  (let (n (port))
+    (println (take n) (- n))))
+
+(defn beside-a-closure-argument ()
+  (let (n (port))
+    (println (run-between (- n) (fn () (take n)) 1.5)))
+  (let (n (port))
+    (println (run-between 1.5 (fn () (- n)) (take n)))))
+
+(defn inside-a-closure-before-a-known-type ()
+  (let (n (port)
+        f (fn () (- n)))
+    (println (f) (take n)))
+  (let (n (port)
+        f (fn () (take n)))
+    (println (f) (- n))))
+
+(defn main ()
+  (beside-call)
+  (beside-operator)
+  (beside-test-and-a-branch)
+  (beside-two-branches)
+  (beside-arms)
+  (beside-block)
+  (beside-struct)
+  (beside-updated-struct)
+  (beside-vector)
+  (beside-updated-vector)
+  (beside-map)
+  (beside-option-and-its-default)
+  (beside-recursion)
+  (beside-index-and-a-stored-element)
+  (beside-printed-values)
+  (beside-a-closure-argument)
+  (inside-a-closure-before-a-known-type))

@@ -1,8 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::computed_sources::ComputedSources;
-use super::demand::Settling;
+use super::fixity::Fixity;
 use super::instantiation::Instantiation;
+use super::need::Settling;
 use crate::source::Span;
 
 #[derive(Default)]
@@ -73,10 +74,24 @@ impl InstantiationProgress {
             .joined(ComputedSources::of_literal(in_state(State::Literal)))
     }
 
-    pub(super) fn read_every_waiting(&mut self) {
-        for state in self.states.values_mut() {
-            *state = state.after(Use::Reads);
+    pub(super) fn fixity_among(&self, instantiations: &[Instantiation]) -> Fixity {
+        (instantiations.iter())
+            .map(|instantiation| self.fixity_of(instantiation))
+            .max()
+            .unwrap_or(Fixity::Evident)
+    }
+
+    fn fixity_of(&self, instantiation: &Instantiation) -> Fixity {
+        match self.states.get(&instantiation.span) {
+            Some(State::Waiting) => Fixity::OpenCall,
+            Some(State::Read) if instantiation.holds_function => Fixity::OpenCall,
+            Some(State::Literal) => Fixity::FallbackLiteral,
+            _ => Fixity::Evident,
         }
+    }
+
+    pub(super) fn is_open(&self, instantiation: &Instantiation) -> bool {
+        self.fixity_of(instantiation) != Fixity::Evident
     }
 
     pub(super) fn into_unsettled(self) -> FxHashSet<Span> {

@@ -3,12 +3,13 @@ use rustc_hash::FxHashMap;
 use super::computed_sources::ComputedSources;
 use super::instantiation::Instantiation;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct WaitingLocals {
     instantiations: FxHashMap<BindingId, Vec<Instantiation>>,
     sources: FxHashMap<BindingId, ComputedSources>,
+    operations: FxHashMap<Span, ComputedSources>,
 }
 
 impl WaitingLocals {
@@ -31,36 +32,11 @@ impl WaitingLocals {
         self.sources.get(&local)
     }
 
-    pub(super) fn is_waiting(&self, local: BindingId) -> bool {
-        self.instantiations.contains_key(&local)
+    pub(super) fn derive_operation(&mut self, operation: Span, sources: ComputedSources) {
+        self.operations.insert(operation, sources);
     }
 
-    pub(super) fn are_mentioned_in(&self, value: &TypedExpr) -> bool {
-        if self.instantiations.is_empty() {
-            return false;
-        }
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.is_waiting(local) || self.sources.contains_key(&local)
-            }
-            _ => (value.children().into_iter()).any(|child| self.are_mentioned_in(child)),
-        }
-    }
-
-    pub(super) fn are_out_of_reach_of(&self, holder: BindingId, value: &TypedExpr) -> bool {
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.sources.contains_key(&local) || !self.shares_every_instantiation(holder, local)
-            }
-            _ => {
-                (value.children().into_iter()).any(|child| self.are_out_of_reach_of(holder, child))
-            }
-        }
-    }
-
-    fn shares_every_instantiation(&self, holder: BindingId, local: BindingId) -> bool {
-        let held = self.instantiations_of(holder);
-        (self.instantiations_of(local).iter())
-            .all(|waiting| held.iter().any(|each| each.span == waiting.span))
+    pub(super) fn sources_of_operation(&self, operation: Span) -> Option<&ComputedSources> {
+        self.operations.get(&operation)
     }
 }

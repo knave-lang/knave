@@ -1,0 +1,82 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(defn held-by-an-empty-vector ()
+  (let (n (port)
+        xs (vec))
+    (push! xs n)
+    (println (- (at xs 0)))
+    (println (take n)))
+  (let (n (port)
+        xs (vec))
+    (push! xs n)
+    (println (take (at xs 0)))))
+
+(defn held-by-none ()
+  (let (n (port)
+        x none)
+    (set! x (some n))
+    (println (- (unwrap-or x n)))
+    (println (take n)))
+  (let (n (port)
+        x none)
+    (set! x (some n))
+    (println (take (unwrap-or x n)))))
+
+(defn held-beside-a-literal ()
+  (let (n (port)
+        x 2.5)
+    (set! x n)
+    (println (absolute x))
+    (println (take n)))
+  (let (n (port)
+        x 2.5)
+    (set! x n)
+    (println (take x)))
+  (let (n (port))
+    (println (absolute (:left (assoc (new pair (left 2.5) (right 1.5))
+                                     :left n)))))
+  (let (n (port))
+    (println (absolute (deref (unwrap-or (get (vec 2.5 n) 0)
+                                         (ref 1.5))))))
+  (let (n (port))
+    (set! n (same 2.5 (same n (- n))))
+    (println n)))
+
+(defn main ()
+  (held-by-an-empty-vector)
+  (held-by-none)
+  (held-beside-a-literal))

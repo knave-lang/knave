@@ -249,15 +249,13 @@ impl OpenLiteralSearch<'_> {
     ) {
         let declared = DeclaredPayloads::of_struct(self.program, binding, fields);
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
-        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
-            .contexts(&self.anchor.certainties(&values), context);
+        let contexts = (declared.positions()).contexts(&self.anchor.certainties(&values), context);
         self.positions(&values, contexts);
     }
 
     fn variant(&mut self, binding: BindingId, values: &[&TypedExpr], context: TypeContext) {
         let declared = DeclaredPayloads::of_variant(self.program, binding);
-        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
-            .contexts(&self.anchor.certainties(values), context);
+        let contexts = (declared.positions()).contexts(&self.anchor.certainties(values), context);
         self.positions(values, contexts);
     }
 }

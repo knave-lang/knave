@@ -1,21 +1,25 @@
+use super::arrival::Arrival;
 use super::called_templates::CalledTemplates;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::declared_payloads::DeclaredPayloads;
-use super::demand::{Demand, Head, Settling};
+use super::demand::Demand;
 use super::fixity::Fixity;
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
+use super::instantiation_ledger::InstantiationLedger;
+use super::need::Settling;
+use super::open_locals::OpenLocals;
+use super::signature_slot::SignatureSlot;
 use super::template_reading::TemplateReading;
 use super::type_flow::TypeFlow;
-use super::waiting_locals::WaitingLocals;
 use crate::core::FieldLabel;
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct ArgumentDemands<'a> {
     callees: &'a GenericCallees<'a>,
     judge: &'a FixityJudge<'a>,
-    waiting: &'a WaitingLocals,
+    ledger: &'a InstantiationLedger<'a>,
 }
 
 impl<'a> ArgumentDemands<'a> {
@@ -24,12 +28,12 @@ impl<'a> ArgumentDemands<'a> {
     pub(super) fn new(
         callees: &'a GenericCallees<'a>,
         judge: &'a FixityJudge<'a>,
-        waiting: &'a WaitingLocals,
+        ledger: &'a InstantiationLedger<'a>,
     ) -> Self {
         Self {
             callees,
             judge,
-            waiting,
+            ledger,
         }
     }
 
@@ -51,7 +55,7 @@ impl<'a> ArgumentDemands<'a> {
 
     fn method_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
         let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        let mut fixities = self.judge.all(&values, self.waiting);
+        let mut fixities = self.judge.all(&values, self.ledger);
         fixities[Self::RECEIVER] = Fixity::Evident;
         let mut demands = self.demands_from(fixities, call, demand);
         demands[Self::RECEIVER] = Demand::READ;
@@ -60,14 +64,14 @@ impl<'a> ArgumentDemands<'a> {
 
     fn template_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
-        let reading = (templates.of(call.callee)).map_or(TemplateReading::Unknown, |template| {
-            TemplateReading::of(&template.template)
-        });
+        let reading = templates.reading_of(call.callee);
         match reading {
             TemplateReading::Components => self.component_demands(call, demand),
             TemplateReading::ReceiverAndComponents => {
                 let mut demands = self.component_demands(call, demand);
-                demands[Self::RECEIVER] = demands[Self::RECEIVER].with_head(Head::Read);
+                let last = Arrival::Beside(demands.len() - 1);
+                let receiver = demands[Self::RECEIVER].of_read_head();
+                demands[Self::RECEIVER] = receiver.arriving(receiver.arrival().max(last));
                 demands
             }
             _ => Self::operand_demands(reading, call),
@@ -75,7 +79,7 @@ impl<'a> ArgumentDemands<'a> {
     }
 
     fn component_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        let fixities = self.judge.template_arguments(call.arguments, self.waiting);
+        let fixities = self.judge.template_arguments(call.arguments, self.ledger);
         let mut demands = self.demands_from(fixities, call, demand);
         let conversions = self
             .callees
@@ -95,7 +99,8 @@ impl<'a> ArgumentDemands<'a> {
             TemplateReading::ResolvedReceiver(receiver) => {
                 let mut demands = vec![Demand::READ; count];
                 demands[receiver] =
-                    Demand::of(Settling::of_receiver(&call.arguments[receiver].value.ty));
+                    Demand::of(Settling::of_receiver(&call.arguments[receiver].value.ty))
+                        .arriving(Arrival::Completed);
                 demands
             }
             _ => vec![Demand::READ; count],
@@ -104,7 +109,7 @@ impl<'a> ArgumentDemands<'a> {
 
     fn declared_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
         let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        self.demands_from(self.judge.all(&values, self.waiting), call, demand)
+        self.demands_from(self.judge.all(&values, self.ledger), call, demand)
     }
 
     fn demands_from(
@@ -113,8 +118,9 @@ impl<'a> ArgumentDemands<'a> {
         call: &PassedCall,
         demand: Demand,
     ) -> Vec<Demand> {
+        let open_locals = OpenLocals::new(self.callees, self.judge, self.ledger).among(call);
         (self.callees).with_positions(call.callee, |positions| {
-            TypeFlow::new(positions, fixities).demands(demand)
+            (TypeFlow::new(positions, fixities).beside(open_locals)).demands(demand)
         })
     }
 
@@ -124,21 +130,27 @@ impl<'a> ArgumentDemands<'a> {
         values: &[&TypedExpr],
         demand: Demand,
     ) -> Vec<Demand> {
-        let positions = GenericPositions::of_fields(declared.generics(), declared.types());
-        TypeFlow::new(Some(&positions), self.judge.all(values, self.waiting)).demands(demand)
+        TypeFlow::new(
+            Some(&declared.positions()),
+            self.judge.all(values, self.ledger),
+        )
+        .demands(demand)
     }
 
     pub(super) fn of_stored(&self, collection: &TypedExpr, demand: Demand) -> Demand {
-        let collection_is_open = self.judge.all(&[collection], self.waiting)[0] != Fixity::Evident;
-        match collection_is_open && demand.settling() != Settling::Settled {
-            true => Demand::of(Settling::Linked),
-            false => Demand::SETTLED,
+        if demand.need().settling() == Settling::Settled {
+            return Demand::SETTLED;
+        }
+        match self.judge.judge(collection, self.ledger) {
+            Fixity::Evident => Demand::SETTLED,
+            Fixity::FallbackLiteral => Demand::of(Settling::Literal),
+            _ => Demand::of(Settling::Linked),
         }
     }
 
     pub(super) fn of_owner(&self, owner: &TypedExpr, label: &FieldLabel, demand: Demand) -> Demand {
         let demanded = DeclaredPayloads::of_field(self.callees.program(), &owner.ty, label)
-            .filter(DeclaredPayloads::fix_every_generic)
+            .filter(Self::fixes_every_generic)
             .map_or(Demand::OPEN, |field| {
                 if field.are_generic() {
                     demand.of_opened()
@@ -146,18 +158,23 @@ impl<'a> ArgumentDemands<'a> {
                     demand
                 }
             });
-        demanded.with_head(Head::Read)
+        demanded.of_read_head()
+    }
+
+    fn fixes_every_generic(field: &DeclaredPayloads) -> bool {
+        let positions = field.positions();
+        positions.at(SignatureSlot::Parameter(0)) == positions.at(SignatureSlot::Result)
     }
 
     pub(super) fn of_updated(&self, base: &TypedExpr, demand: Demand) -> Demand {
         match &base.ty {
             Type::Named(_, arguments) if arguments.is_empty() => Demand::SETTLED,
-            _ => demand.with_head(demand.head().of_component()),
+            _ => demand.with_head(demand.need().head().of_component()),
         }
     }
 
     pub(super) fn of_branches(&self, tails: &[&TypedExpr], demand: Demand) -> Vec<Demand> {
         let positions = GenericPositions::of_branches(tails.len());
-        TypeFlow::new(Some(&positions), self.judge.all(tails, self.waiting)).demands(demand)
+        TypeFlow::new(Some(&positions), self.judge.all(tails, self.ledger)).demands(demand)
     }
 }

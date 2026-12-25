@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 
+use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
 use super::called_templates::CalledTemplates;
@@ -32,6 +33,7 @@ use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
+use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
@@ -441,7 +443,7 @@ impl<'a> ExpressionEmitter<'a> {
             ReferenceKind::Shared => "&",
             ReferenceKind::Mutable => "&mut ",
         };
-        Self::prefixed(prefix, place)
+        PrefixedCode::of(prefix, place)
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {
@@ -452,7 +454,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => {
                 let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
-                Self::prefixed("*", value)
+                PrefixedCode::of("*", value)
             }
         }
     }
@@ -1488,23 +1490,15 @@ impl<'a> ExpressionEmitter<'a> {
                 .iter()
                 .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
                 .collect();
-            let mut call = vec![Code::atom(format!(".{name}("))];
-            call.extend(Self::separated(rest));
-            call.push(Code::atom(")"));
-            return Code::joined_outside_delimiters(
-                vec![receiver, Code::joined(call, Precedence::Atom)],
-                Precedence::Atom,
-            );
+            let call = ArgumentList::of(rest).after(Code::atom(format!(".{name}")));
+            return Code::joined_outside_delimiters(vec![receiver, call], Precedence::Atom);
         }
         let arguments: Vec<Code> = arguments
             .iter()
             .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
             .collect();
         let path = self.plan.trait_path(info.trait_binding, self.module);
-        let mut parts = vec![Code::atom(format!("{path}::{name}("))];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
+        ArgumentList::of(arguments).after(Code::atom(format!("{path}::{name}")))
     }
 
     fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {
@@ -1518,10 +1512,7 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             callee.parenthesized()
         };
-        let mut parts = vec![callee, Code::atom("(")];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
+        ArgumentList::of(arguments).after(callee)
     }
 
     fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
@@ -1785,7 +1776,7 @@ impl<'a> ExpressionEmitter<'a> {
         if levels == 0 {
             return code;
         }
-        Self::prefixed(&"*".repeat(levels), code).spanned(span)
+        PrefixedCode::of(&"*".repeat(levels), code).spanned(span)
     }
 
     fn with_fresh_template_binders(&mut self, template: Template) -> Template {
@@ -1940,7 +1931,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         .spanned(argument.value.span);
         match role.borrow_prefix(argument) {
-            Some(prefix) => Self::prefixed(&prefix, value).spanned(argument.value.span),
+            Some(prefix) => PrefixedCode::of(&prefix, value).spanned(argument.value.span),
             None => value,
         }
     }
@@ -1966,7 +1957,7 @@ impl<'a> ExpressionEmitter<'a> {
         match copied {
             CopiedOut::IndexedPlace { dereferences } => {
                 let element = self.place(value, context).spanned(span);
-                Self::prefixed(&"*".repeat(dereferences), element)
+                PrefixedCode::of(&"*".repeat(dereferences), element)
             }
             CopiedOut::DereferencedPlace(place) => self.place(place, context),
             CopiedOut::CollapsedPlace(place) => self.expr_in(place, context),
@@ -1998,13 +1989,10 @@ impl<'a> ExpressionEmitter<'a> {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code {
+        if let Some(place) = self.global_paths().static_receiver(value, role) {
+            return place;
+        }
         match (&value.kind, role) {
-            (TypedExprKind::Leaf(TypedLeaf::Global(binding)), _)
-                if role.dereferences_a_static()
-                    && let Some(place) = self.global_paths().static_place(*binding) =>
-            {
-                place
-            }
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
@@ -2023,26 +2011,6 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn is_borrowed_index_call(&self, value: &TypedExpr) -> bool {
         matches!(&value.kind, TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some())
-    }
-
-    fn prefixed(prefix: &str, value: Code) -> Code {
-        let value = if matches!(value.precedence, Precedence::Operator | Precedence::Block) {
-            value.parenthesized()
-        } else {
-            value
-        };
-        Code::joined_outside_delimiters(vec![Code::atom(prefix), value], Precedence::Prefix)
-    }
-
-    fn separated(arguments: Vec<Code>) -> Vec<Code> {
-        let mut parts = Vec::new();
-        for (position, argument) in arguments.into_iter().enumerate() {
-            if position > 0 {
-                parts.push(Code::atom(", "));
-            }
-            parts.push(argument);
-        }
-        parts
     }
 
     fn closure(&mut self, lambda: &TypedLambda, ty: &Type) -> Code {
@@ -2243,7 +2211,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn negated_conditional(&mut self, test: &TypedExpr, branch: &TypedExpr) -> Code {
-        let test = Self::prefixed("!", self.expr(test)).into_head();
+        let test = PrefixedCode::of("!", self.expr(test)).into_head();
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));

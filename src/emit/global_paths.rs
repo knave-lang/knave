@@ -1,7 +1,9 @@
+use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Precedence};
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct GlobalPaths<'a> {
     plan: &'a EmitPlan<'a>,
@@ -19,6 +21,15 @@ impl<'a> GlobalPaths<'a> {
             Code::with(format!("*{path}"), Precedence::Prefix)
         } else {
             Code::atom(path)
+        }
+    }
+
+    pub(super) fn static_receiver(&self, value: &TypedExpr, role: ArgumentRole) -> Option<Code> {
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding)) if role.dereferences_a_static() => {
+                self.static_place(binding)
+            }
+            _ => None,
         }
     }
 

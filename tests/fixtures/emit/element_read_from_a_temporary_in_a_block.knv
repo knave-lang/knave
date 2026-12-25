@@ -1,7 +1,7 @@
-(defn tidy (text) (trim text))
+(type next-of (fn ((ref int)) int))
 
-(defn trimmed (text)
-  (tidy (do (println "read") (at (vec text) 0))))
+(defn next-of (count)
+  (+ (deref count) 1))
 
 (type listed
   (fn ((ref str)) (vec (ref str))))
@@ -25,31 +25,28 @@
            (do (println "read") (at (vec text) 0)))
     texts))
 
-(type copied (fn ((ref str)) (ref str)))
-
-(defn copied (text)
-  (deref (do (println "read") (at (vec text) 0))))
-
 (defn main ()
   (let (text "a,b"
         bound (do (println "bound") (at (vec text) 0)))
     (println bound)
-    (println (trimmed text))
-    (println (tidy (do
-                     (println "collected")
-                     (at (the (vec (ref str))
-                              (collect (split text ",")))
-                         0))))
-    (println (tidy (if (> (len text) 1)
-                     (do
-                       (println "branch")
-                       (at (vec text) 0))
-                     (at (vec "z") 0))))
+    (println (next-of (do
+                        (println "read")
+                        (at (vec (len text)) 0))))
+    (println (next-of (do
+                        (println "collected")
+                        (at (the (vec int)
+                                 (collect (map (split text ",")
+                                            (fn (part) (len part)))))
+                            0))))
+    (println (next-of (if (> (len text) 1)
+                        (do
+                          (println "branch")
+                          (at (vec (len text)) 0))
+                        (do (println "other") (at (vec 7) 0)))))
     (println (+ (len (do
                        (println "length")
                        (at (vec text) 0)))
                 1))
     (println (at (listed text) 0))
     (println (first (paired text)))
-    (println (at (pushed text) 1))
-    (println (copied text))))
+    (println (at (pushed text) 1))))

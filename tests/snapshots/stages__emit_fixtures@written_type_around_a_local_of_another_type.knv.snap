@@ -6,10 +6,10 @@ input_file: tests/fixtures/emit/written_type_around_a_local_of_another_type.knv
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let mut texts: Vec<&str> = vec!["a", "b"];
+    let mut texts = vec!["a".to_string()];
+    texts.push("b".to_string());
     let read: &str = &texts[0];
     let inner: &str = &texts[1];
-    texts.push("c");
     println!("{}{}{}", read, inner, crate::rt::length(texts.len()))
 }
 
@@ -188,4 +188,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/written_type_around_a_local_of_another_type.knv"]; const ENCODED: &'static str = r"'&#H$K$#%L$'##M$P$#%P$'##C$Q$#%G$'$#:?#'H$)##9B#'D$'$#;@#(\$)##:C$#(X$'$#(-#*/'##36#*5###(7#*('$#;?#+1'##AF$#+6'##Z$_$#+A'##H$F%#+<'##(G%#+('$+$%#$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/written_type_around_a_local_of_another_type.knv"]; const ENCODED: &'static str = r"'&#=L$#%8'##8M$#%3'$#(-#&-'##3B#&3###(C$#&&'$#:?#(H$)##9B#(D$'$#;@#)\$)##:C$#)X$'$#;?#+1'##AF$#+6'##Z$_$#+A'##H$F%#+<'##(G%#+('$+$%#$$"; }

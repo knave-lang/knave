@@ -422,7 +422,7 @@ pub use fields::{
 };
 pub use form_results::{FormResult, FormResults};
 pub use graph::DefinitionGraph;
-pub use held_generics::{CheckedParameters, HeldGenerics};
+pub use held_generics::{CheckedParameters, HeldGenerics, MentionedGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;
@@ -459,7 +459,7 @@ pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
 pub use runs::{CheckRun, CheckedRun, LearnedFacts, RunRules};
 pub use rust_leaf::RustLeaf;
-pub use rust_types::{RustType, RustTypeTable};
+pub use rust_types::{OpaqueTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;
 pub use spelled_apart::SpelledApart;

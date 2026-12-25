@@ -22,8 +22,11 @@ impl PassedHoldings {
     }
 
     pub fn keep(&mut self, kept: impl Fn(Holdings) -> Holdings) {
-        self.held = kept(mem::take(&mut self.held));
-        self.lent = kept(mem::take(&mut self.lent));
+        for held in [&mut self.held, &mut self.lent] {
+            if *held != Holdings::default() {
+                *held = kept(mem::take(held));
+            }
+        }
     }
 
     pub fn moved(self, moves: impl FnOnce() -> ArgumentMove) -> Self {

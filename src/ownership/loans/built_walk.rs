@@ -25,8 +25,8 @@ impl<'c, 'w> BuiltWalk<'c, 'w> {
 
     fn tried(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let success = self.built(expr, at);
-        let outlived = OutlivedBorrows::new(self.walk.rules());
-        Walked::holding(success.end, outlived.kept_as(&expr.ty, success.held))
+        let held = OutlivedBorrows::of(&expr.ty).kept_with(success.held);
+        Walked::holding(success.end, held)
     }
 
     pub fn updated(

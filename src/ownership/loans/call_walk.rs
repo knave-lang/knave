@@ -57,16 +57,18 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn keep_outlived_borrows(&self, passed: &mut [PassedHoldings]) {
-        let outlived = OutlivedBorrows::new(self.walk.rules());
         for (position, passed) in passed.iter_mut().enumerate() {
-            passed.keep(|held| outlived.kept_by_an_argument(&self.site, position, held));
+            if let Some(outlived) = OutlivedBorrows::of_an_argument(&self.site, position) {
+                passed.keep(|held| outlived.kept_with(held));
+            }
         }
     }
 
     fn set_what_closures_make_apart(&mut self, passed: &mut [PassedHoldings], point: PointId) {
         for (position, argument) in self.site.arguments().iter().enumerate() {
-            let gives_only_what_it_makes = CallParts::told_apart(&self.site, self.walk)
-                .is_some_and(|parts| parts.gives_only_what_it_makes(position));
+            let gives_only_what_it_makes = matches!(argument.value.ty, Type::Function(..))
+                && CallParts::told_apart(&self.site, self.walk)
+                    .is_some_and(|parts| parts.gives_only_what_it_makes(position));
             if gives_only_what_it_makes {
                 let read = Walked::holding(point, passed[position].all().into_owned());
                 if let Some(made) = self.held_by_a_closure_result(&argument.value, &read) {
@@ -82,7 +84,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn held_by_the_result(&mut self, called: Walked, passed: Vec<PassedHoldings>) -> Walked {
-        let made = if CallParts::told_apart(&self.site, self.walk).is_some() {
+        let holds_a_borrow = called.held != Holdings::default();
+        let made = if holds_a_borrow && CallParts::told_apart(&self.site, self.walk).is_some() {
             self.made_by_the_callee(&called)
         } else {
             called.held

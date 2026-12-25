@@ -2,14 +2,13 @@ use std::iter;
 
 use super::call_site::CallSite;
 use super::holdings::{Holdings, OutermostLayer};
-use super::loan_rules::LoanRules;
 use super::part_placement::PartPlacement;
 use super::type_parts::TypeParts;
 use super::value_part::ValuePart;
 use crate::types::Type;
 
-pub struct OutlivedBorrows<'r> {
-    rules: &'r LoanRules<'r>,
+pub struct OutlivedBorrows<'t> {
+    taken: &'t Type,
 }
 
 struct NestedReference {
@@ -18,45 +17,26 @@ struct NestedReference {
     layers_beneath: usize,
 }
 
-impl<'r> OutlivedBorrows<'r> {
-    pub fn new(rules: &'r LoanRules<'r>) -> Self {
-        Self { rules }
+impl<'t> OutlivedBorrows<'t> {
+    pub fn of(taken: &'t Type) -> Self {
+        Self { taken }
     }
 
-    pub fn kept_by_an_argument(
-        &self,
-        site: &CallSite<'_>,
-        position: usize,
-        held: Holdings,
-    ) -> Holdings {
+    pub fn of_an_argument(site: &'t CallSite<'_>, position: usize) -> Option<Self> {
+        let parameter = site.parameter(position)?;
         let argument = &site.arguments()[position].value.ty;
-        match site.parameter(position) {
-            Some(parameter) if !self.rules.ties().reads_a_field(site.callee()) => {
-                self.kept_as(Self::with_most_references(parameter, argument), held)
-            }
-            _ => held,
-        }
+        let adds_references =
+            argument.depth_of_references_and_muts() > parameter.depth_of_references_and_muts();
+        Some(Self::of(if adds_references { argument } else { parameter }))
     }
 
-    fn with_most_references<'t>(parameter: &'t Type, argument: &'t Type) -> &'t Type {
-        if argument.depth_of_references_and_muts() > parameter.depth_of_references_and_muts() {
-            argument
-        } else {
-            parameter
-        }
-    }
-
-    pub fn kept_as(&self, ty: &Type, held: Holdings) -> Holdings {
-        if held == Holdings::default() || !self.nests_told_parts(ty) {
+    pub fn kept_with(&self, held: Holdings) -> Holdings {
+        if !TypeParts::exist_in(self.taken) {
             return held;
         }
-        (NestedReference::all_in(ty).iter())
+        (NestedReference::all_in(self.taken).iter())
             .map(|reference| reference.outliving(&held))
             .fold(held.clone(), Holdings::merged)
-    }
-
-    fn nests_told_parts(&self, ty: &Type) -> bool {
-        self.rules.kept_borrows().parts_are_told_apart() && TypeParts::exist_in(ty)
     }
 }
 

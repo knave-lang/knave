@@ -39,6 +39,16 @@
   (local bo (assoc ada :name (str "bo")))
   (println (size) (:name bo) (:age bo)))
 
+(defn announcer (name)
+  (fn () (println name)))
+
+(defn change-behind-a-copied-borrow ()
+  (local names (vec "ada" "bo"))
+  (local announce (announcer (at names 0)))
+  (push! names "cy")
+  (announce)
+  (println (len names)))
+
 (defn read-beside-a-closure ()
   (local a 1)
   (local lent (mut a))
@@ -49,6 +59,7 @@
   (change-behind-a-borrow-in-a-pair)
   (update-beside-a-borrowed-field)
   (read-beside-a-closure)
+  (change-behind-a-copied-borrow)
   (local items (vec 1 2))
   (let (size (sizer (ref items)))
     (println (size))

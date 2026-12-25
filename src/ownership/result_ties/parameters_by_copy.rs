@@ -19,7 +19,7 @@ impl<'p> ParametersByCopy<'p> {
             modes.mode(parameter.binding),
             Some(ParamMode::Copy | ParamMode::Ref)
         );
-        only_read && !parameter.annotated && self.pin_to_copy(&parameter.ty)
+        only_read && self.pin_to_copy(&parameter.ty)
     }
 
     fn pin_to_copy(&self, parameter: &Type) -> bool {
@@ -29,6 +29,6 @@ impl<'p> ParametersByCopy<'p> {
         let instantiations = &self.program.ownership.single_instantiations;
         instantiations
             .type_of(*generic)
-            .is_some_and(|pinned| !pinned.is_reference() && self.copy.is_small_copy(pinned))
+            .is_some_and(|pinned| self.copy.is_small_copy(pinned))
     }
 }

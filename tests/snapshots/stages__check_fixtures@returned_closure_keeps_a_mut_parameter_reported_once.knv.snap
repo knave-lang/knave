@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_mut_parameter_reported_once.knv
+---
+error[L0517]: a returned closure cannot use `items`, which `growing!` changes
+ --> check/returned_closure_keeps_a_mut_parameter_reported_once.knv:2:17
+  |
+2 |   (fn () (push! items 1) (len items)))
+  |                 ^^^^^ the closure uses `items` here
+  |
+  = note: `items` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
+  = help: copy it first with `(let (value (clone items)) ...)` and use `value` in the closure
+  = note: run `knave doc L0517` for an explanation

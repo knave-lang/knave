@@ -51,7 +51,7 @@ impl Holdings {
     }
 
     fn is_empty(&self) -> bool {
-        self.captures.is_empty() && self.values.is_empty() && self.loans.loans().next().is_none()
+        self.values.is_empty() && self.loans.loans().next().is_none()
     }
 
     pub fn merged(mut self, other: Self) -> Self {

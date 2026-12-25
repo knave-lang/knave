@@ -13,6 +13,18 @@
   (push! items 2)
   (println (size)))
 
+(defn after! ((items (mut (vec int))) count)
+  (push! items 1)
+  (fn () (count)))
+
+(defn change-behind-a-written-mut-borrow ()
+  (local items (vec 1))
+  (local count
+    (after! (mut items) (fn () 1)))
+  (push! items 3)
+  (println (count)))
+
 (defn main ()
   (move-behind-a-passed-borrow)
-  (change-behind-a-passed-local))
+  (change-behind-a-passed-local)
+  (change-behind-a-written-mut-borrow))

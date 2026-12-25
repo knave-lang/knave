@@ -28,3 +28,16 @@ error[L0518]: `items` changes while `size` still borrows it
    |
    = help: finish using `size` before changing `items`, or copy what you need out of `items` first
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `count` still borrows it
+  --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:24:10
+   |
+23 |     (after! (mut items) (fn () 1)))
+   |                  ----- `count` borrows `items` here
+24 |   (push! items 3)
+   |          ^^^^^ `items` changes here
+25 |   (println (count)))
+   |             ----- `count` is used here, after the change
+   |
+   = help: finish using `count` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation

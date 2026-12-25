@@ -62,7 +62,7 @@ impl<'p> CarriedDefinition<'p> {
         if sources.is_empty() {
             return vec![CarriedType::Free; self.fields.len()];
         }
-        let reach = CarriedReach::with_unnamed_lifetimes(self.program, sources);
+        let reach = CarriedReach::of(self.program, sources);
         self.fields
             .iter()
             .map(|field| reach.carried_by(field))
@@ -108,6 +108,7 @@ mod tests {
             (defstruct label :text (ref str) :size int)
             (defstruct (written 'a 'b) :one (ref 'a str) :two (ref 'b str))
             (defstruct (open a b) :one a :two b)
+            (defstruct (mixed a) :one a :two (ref str))
             (defn main ())";
 
         fn new() -> Self {
@@ -153,5 +154,19 @@ mod tests {
         let borrow = CarriedType::Free.borrowed();
         let held = open.holding(1, &borrow);
         assert_eq!(open.fields_of(&held), [CarriedType::Free, borrow]);
+    }
+
+    #[test]
+    fn a_borrow_in_a_generic_field_stays_out_of_a_field_with_an_unwritten_lifetime() {
+        let fixture = DefinitionFixture::new();
+        let mixed = fixture.definition("mixed");
+        let borrow = CarriedType::Free.borrowed();
+        let generic = mixed.holding(0, &borrow);
+        assert_eq!(
+            mixed.fields_of(&generic),
+            [borrow.clone(), CarriedType::Free]
+        );
+        let unwritten = mixed.holding(1, &borrow);
+        assert_eq!(mixed.fields_of(&unwritten), [CarriedType::Free, borrow]);
     }
 }

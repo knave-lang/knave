@@ -72,7 +72,9 @@ impl<'p> CalledSignature<'p> {
             CarriedType::Free
         } else if self.captures_every_argument() {
             CarriedType::Whole
-        } else if self.may_name_in_the_result(position) {
+        } else if self.may_name_in_the_result(position)
+            && self.may_lend_an_unnamed_lifetime(&sources)
+        {
             CarriedReach::with_unnamed_lifetimes(self.program, sources).carried_by(self.result)
         } else {
             CarriedReach::without_unnamed_lifetimes(self.program, sources).carried_by(self.result)
@@ -91,13 +93,35 @@ impl<'p> CalledSignature<'p> {
         for link in &self.links {
             if link.iter().any(|linked| sources.are_mentioned_by(linked)) {
                 link.iter().for_each(|linked| sources.add_mentioned(linked));
+                if link
+                    .iter()
+                    .any(|linked| self.returns_an_unnamed_lifetime(linked))
+                {
+                    sources.lifetimes.insert(Lifetime::Elided);
+                }
             }
         }
+    }
+
+    fn returns_an_unnamed_lifetime(&self, ty: &Type) -> bool {
+        let is_returned = match ty {
+            Type::Function(_, _, result) => HiddenLifetimes::new(self.program).are_in(result),
+            _ => false,
+        };
+        is_returned || (ty.parts().into_iter()).any(|part| self.returns_an_unnamed_lifetime(part))
     }
 
     fn captures_every_argument(&self) -> bool {
         let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
         matches!(self.callee, CalleeKind::Function(_)) && pipelines.may_hold_a_closure(self.result)
+    }
+
+    fn may_lend_an_unnamed_lifetime(&self, sources: &CarriedSources) -> bool {
+        let holds_a_lifetime = |parameter: &Type| {
+            let held = DeclaredSources::of(self.program, parameter, &CarriedType::Whole);
+            !held.lifetimes.is_empty()
+        };
+        !sources.lifetimes.is_empty() || !self.parameters.iter().any(holds_a_lifetime)
     }
 
     fn may_name_in_the_result(&self, position: usize) -> bool {
@@ -428,5 +452,30 @@ mod tests {
             CalledSignature::of_definition(fixture.typed.program(), fixture.definition("called"))
                 .expect("the definition is a function");
         assert!(!signature.may_store(1, &CarriedType::Whole, 0));
+    }
+
+    #[test]
+    fn a_type_parameter_stays_out_of_a_borrow_that_another_argument_lends() {
+        let borrow = CarriedType::Free.borrowed();
+        for (written, is_free) in [
+            ("(where (a) (fn (a (ref str)) (ref str)))", true),
+            ("(where (a) (fn (a (option (ref str))) (ref str)))", true),
+            ("(where (a) (fn (a) label))", false),
+            (
+                "(where (a) (fn (a (fn (a) (ref str)) (ref str)) (ref str)))",
+                false,
+            ),
+            (
+                "(where (a) (fn (a (vec (fn (a) (ref str))) (ref str)) (ref str)))",
+                false,
+            ),
+            (
+                "(where (a) (fn (a (fn (a) int) (ref str)) (ref str)))",
+                true,
+            ),
+        ] {
+            let carried = SignatureFixture::carried_by_template(written, &borrow);
+            assert_eq!(carried.is_free(), is_free, "{written}");
+        }
     }
 }

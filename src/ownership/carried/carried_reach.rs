@@ -29,6 +29,14 @@ pub struct CarriedReach<'p> {
 }
 
 impl<'p> CarriedReach<'p> {
+    pub fn of(program: &'p TypedProgram, sources: CarriedSources) -> Self {
+        if sources.lifetimes.is_empty() {
+            Self::without_unnamed_lifetimes(program, sources)
+        } else {
+            Self::with_unnamed_lifetimes(program, sources)
+        }
+    }
+
     pub fn with_unnamed_lifetimes(program: &'p TypedProgram, mut sources: CarriedSources) -> Self {
         let unnamed = UnnamedSources::of(&sources);
         sources.lifetimes.insert(Lifetime::Elided);

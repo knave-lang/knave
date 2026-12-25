@@ -1,0 +1,5 @@
+(defn main ()
+  (local v (vec 1))
+  (println (let (outer (pair (pair (fn () (len v)) 2) 1)
+                 inner (first outer))
+             (+ ((first inner)) (second inner)))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_takes_parts_of_its_own_values_is_called_twice.knv
+---
+2
+6
+2

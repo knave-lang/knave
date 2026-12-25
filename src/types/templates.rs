@@ -2,6 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::closure_carriage::ClosureCarriage;
+use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
@@ -10,20 +12,29 @@ use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
-    Inline(&'a Rc<str>),
+    Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
 }
 
-impl TemplateName<'_> {
+impl<'a> TemplateName<'a> {
+    pub fn inline(
+        template: &'a Rc<RustTemplate>,
+        scheme: &'a Scheme,
+        declarations: &Declarations,
+    ) -> Self {
+        let carriage = ClosureCarriage::new(declarations.traits().table());
+        Self::Inline(template, carriage.carried(scheme))
+    }
+
     fn author(&self) -> TemplateAuthor {
         match self {
             Self::Declared(_, _, author) => *author,
-            Self::Inline(_) => TemplateAuthor::User,
+            Self::Inline(..) => TemplateAuthor::User,
         }
     }
 }
@@ -62,7 +73,10 @@ impl TemplateBorrows {
                 }
                 self.declared.insert(binding, registered);
             }
-            TemplateName::Inline(text) => self.inline.register(text, scheme, ties),
+            TemplateName::Inline(template, carried) => {
+                self.inline.register(template, scheme, ties);
+                self.inline.record_carried(template, carried);
+            }
         }
     }
 
@@ -95,7 +109,6 @@ impl TemplateBorrows {
         self.declared.iter()
     }
 
-    #[cfg(test)]
     pub fn inline(&self) -> &InlineTemplates {
         &self.inline
     }
@@ -110,10 +123,6 @@ impl TemplateBorrows {
 
     pub fn receives(&self, callee: &TypedExpr, position: usize) -> bool {
         self.read_template(callee, false, |parsed, _| parsed.receives(position))
-    }
-
-    pub fn inline_scheme(&self, text: &str) -> Option<&Scheme> {
-        self.inline.scheme(text)
     }
 
     pub fn read_template<T>(

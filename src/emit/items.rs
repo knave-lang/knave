@@ -42,9 +42,9 @@ use crate::ownership::{
 use crate::source::Span;
 use crate::types::{
     Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder, TypedConversion,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
-    TypedTraitMethod, VariantDefinition,
+    RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
+    TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda,
+    TypedProgram, TypedTraitMethod, VariantDefinition,
 };
 
 struct ImplementedTrait<'l> {
@@ -746,11 +746,10 @@ impl<'a> ItemEmitter<'a> {
         signature: &Type,
         implemented: &ImplementedTrait,
     ) -> Type {
-        self.borrowing_implementor_signature(method, implemented)
-            .map_or_else(
-                || signature.clone(),
-                |(declared, self_generic)| signature.restore_generic(declared, self_generic),
-            )
+        match self.borrowing_implementor_signature(method, implemented) {
+            Some((declared, generic)) => RestoredGeneric::new(generic).in_type(signature, declared),
+            None => signature.clone(),
+        }
     }
 
     fn borrowing_implementor_signature(
@@ -1377,7 +1376,7 @@ impl<'a> ItemEmitter<'a> {
         let mut mutable = MutableLocals::of(value);
         let mutable_functions = &self.program.ownership.mutable_function_bindings;
         mutable.extend(mutable_functions.iter().copied());
-        let local_closures = LocalClosures::of(self.program, value);
+        let local_closures = LocalClosures::of(self.program, self.plan, value);
         mutable.extend(local_closures.mutably_borrowed_arguments());
         let reused_locals = ReusedLocals::of(self.program, value);
         let changed = reused_locals.changed_locals(|parameter| mutable.contains(parameter));

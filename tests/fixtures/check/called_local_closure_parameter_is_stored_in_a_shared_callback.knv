@@ -1,0 +1,13 @@
+(def add-twice
+  (rust "({0})() + ({0})()"
+    (fn ((fn () int)) int)))
+
+(defn one () 1)
+
+(defn main ()
+  (local work
+    (fn (p)
+      (+ (p)
+         (add-twice (fn ()
+                      (match (some p) ((some g) (g)) (none 0)))))))
+  (println (work one)))

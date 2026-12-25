@@ -1,0 +1,7 @@
+(defn main ()
+  (local name (str "abc"))
+  (local held (pair (fn () name) 3))
+  (local lent (ref held))
+  (match (some (fn () (match lent ((pair make n) n))))
+    ((some count) (println (+ (count) (count))))
+    (none (println 0))))

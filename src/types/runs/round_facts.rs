@@ -45,7 +45,6 @@ impl RoundFacts {
                 self.seeds = seeds;
             }
             RoundGrowth::VectorBases(found) => self.learned.add_vector_bases(found),
-            RoundGrowth::SharedFields(fields) => self.learned.add_shared_fields(fields),
             RoundGrowth::SettledReads(reads) => self.learned.settle_reads(reads),
         }
     }

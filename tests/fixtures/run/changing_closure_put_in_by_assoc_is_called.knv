@@ -1,0 +1,20 @@
+(defn main ()
+  (local miles (vec 1))
+  (local trips
+    (assoc (vec none)
+           0
+           (some (fn () (push! miles 2) (len miles)))))
+  (match (pop! trips)
+    ((some (some drive)) (println (drive)) (println (drive)))
+    (_ (println 0)))
+  (local laps (vec 1))
+  (local rows
+    (assoc-in (vec (vec none))
+              (0 0)
+              (some (fn () (push! laps 2) (len laps)))))
+  (match (pop! rows)
+    ((some row)
+     (match (pop! row)
+       ((some (some drive)) (println (drive)) (println (drive)))
+       (_ (println 0))))
+    (none (println 0))))

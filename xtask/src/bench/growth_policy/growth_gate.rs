@@ -1,6 +1,7 @@
 use super::GrowthPolicy;
 use super::accepted_programs::AcceptedPrograms;
 use crate::bench::growth_change::GrowthChange;
+use crate::bench::growth_finding::GrowthFinding;
 use crate::bench::missing_subject::MissingSubject;
 use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
@@ -30,12 +31,27 @@ pub trait GrowthGate<'a> {
 
     fn notes(&self) -> Vec<String> {
         let accepted = self.accepted();
-        let missing = self
-            .missing()
-            .into_iter()
-            .map(|missing| accepted.note(&missing));
-        let rises = self.rises().into_iter().map(|rise| accepted.note(&rise));
+        self.findings()
+            .iter()
+            .map(|finding| accepted.note(finding.as_ref()))
+            .collect()
+    }
+
+    fn descriptions(&self) -> Vec<String> {
+        self.findings()
+            .iter()
+            .map(|finding| finding.describe())
+            .collect()
+    }
+
+    fn findings(&self) -> Vec<Box<dyn GrowthFinding + 'a>> {
+        let missing = self.missing().into_iter().map(Self::boxed);
+        let rises = self.rises().into_iter().map(Self::boxed);
         missing.chain(rises).collect()
+    }
+
+    fn boxed(finding: impl GrowthFinding + 'a) -> Box<dyn GrowthFinding + 'a> {
+        Box::new(finding)
     }
 
     fn rises(&self) -> Vec<GrowthChange<'a>> {

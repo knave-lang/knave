@@ -162,7 +162,7 @@ pub use module_survey::ModuleSurvey;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
-pub use prelude_state::{PreludeState, UnreadablePrelude};
+pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
@@ -270,7 +270,7 @@ pub struct Expander<'s> {
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
     type_note: TypeNote,
-    saved_prelude: Option<PreludeState>,
+    uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     saved_macros: SavedValues<Closure>,
     saved_globals: SavedValues<Value>,
@@ -345,7 +345,7 @@ impl<'s> Expander<'s> {
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
             type_note: TypeNote::default(),
-            saved_prelude: None,
+            uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             saved_macros: SavedValues::default(),
             saved_globals: SavedValues::default(),
@@ -385,7 +385,7 @@ impl<'s> Expander<'s> {
         prelude: PreludeState,
     ) -> Self {
         Self {
-            saved_prelude: Some(prelude),
+            uninstalled_prelude: UninstalledPrelude::new(prelude),
             ..Self::new(sources, module_sources)
         }
     }

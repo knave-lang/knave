@@ -117,10 +117,9 @@ impl ViewPlacement<'_> {
 
     pub fn register(&self, borrows: &mut TemplateBorrows, rust_types: &RustTypeTable) {
         for node in &self.placed {
-            let template = node.template();
             let scheme = Scheme::monomorphic(node.scheme().clone());
             borrows.register(
-                TemplateName::Inline(&template.template),
+                TemplateName::Inline(node.template(), None),
                 &scheme,
                 rust_types,
             );

@@ -18,7 +18,13 @@ impl ClosurePass {
 pub(super) struct ClosureUses {
     called: FxHashSet<BindingId>,
     passes: Vec<ClosurePass>,
-    callers: FxHashSet<BindingId>,
+    handlers: ClosureHandlers,
+}
+
+#[derive(Clone, Default)]
+pub(super) struct ClosureHandlers {
+    pub callers: FxHashSet<BindingId>,
+    pub receivers: FxHashSet<BindingId>,
 }
 
 impl ClosureUses {
@@ -31,15 +37,19 @@ impl ClosureUses {
     }
 
     pub(super) fn record_caller(&mut self, definition: &TypedDefinition) {
-        self.callers.insert(definition.binding);
+        self.handlers.callers.insert(definition.binding);
+    }
+
+    pub(super) fn record_receiver(&mut self, definition: &TypedDefinition) {
+        self.handlers.receivers.insert(definition.binding);
     }
 
     pub(super) fn passes(&self) -> &[ClosurePass] {
         &self.passes
     }
 
-    pub(super) fn callers(&self) -> &FxHashSet<BindingId> {
-        &self.callers
+    pub(super) fn handlers(&self) -> &ClosureHandlers {
+        &self.handlers
     }
 
     pub(super) fn carried_among(

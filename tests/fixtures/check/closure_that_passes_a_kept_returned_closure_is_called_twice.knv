@@ -1,0 +1,12 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn same (f) f)
+
+(defn main ()
+  (local n 4)
+  (local alias (same (fn () n)))
+  (local g alias)
+  (local h
+    (do (println 1) (same (fn () n))))
+  (println (call2 (fn () (call2 g)))
+           (call2 (fn () (call2 h)))))

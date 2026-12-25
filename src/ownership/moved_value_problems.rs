@@ -1,4 +1,4 @@
-use super::moved_place::MovedPlace;
+use super::captured_move::CapturedPlace;
 use super::moved_values::MoveSite;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
@@ -76,10 +76,17 @@ impl MovedValueProblems {
         )
     }
 
-    pub fn captured_move_help(capture: Option<&MovedPlace>) -> String {
-        let Some(place) = capture else {
+    pub fn captured_move_help(capture: Option<&CapturedPlace>) -> String {
+        let Some(captured) = capture else {
             return "clone the closure's captures, or borrow them instead".to_string();
         };
+        let place = &captured.place;
+        if captured.is_moved_unless_called {
+            return format!(
+                "pass a closure that calls `{0}` in place of `{0}`",
+                place.written()
+            );
+        }
         match place.borrowed() {
             Some(borrowed) => format!(
                 "clone `{}`, or borrow it with `{borrowed}`",

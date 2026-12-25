@@ -16,6 +16,7 @@ mod inline_signature;
 mod kind_map;
 mod kind_maps;
 mod known_kinds;
+mod opaque_closures;
 mod parameter_kinds;
 
 pub(super) use binding_closures::BindingClosures;
@@ -32,4 +33,5 @@ pub(super) use holder_parts::HolderParts;
 pub(super) use kind_map::KindMap;
 pub(super) use kind_maps::KindMaps;
 pub(super) use known_kinds::KnownKinds;
+pub(super) use opaque_closures::OpaqueClosures;
 pub(super) use parameter_kinds::ParameterKinds;

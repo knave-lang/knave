@@ -56,6 +56,10 @@ impl<'a> ClosureUseSearch<'a> {
             self.alias_origins.extend(aliases.origins());
         }
         for call in expressions.into_iter().filter_map(PassedCall::of) {
+            if matches!(&call.callee.ty, Type::Function(_, _, result) if matches!(**result, Type::Function(..)))
+            {
+                self.uses.record_receiver(definition);
+            }
             if let Some(called) = Self::local(call.callee, &aliases) {
                 self.uses.record_call(called);
             }

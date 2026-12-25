@@ -1,5 +1,4 @@
 use super::Expander;
-use super::binder_introductions::BinderIntroductions;
 use super::binder_site::BinderSite;
 use super::context::DefinitionContext;
 use super::hidden_kernel_type::HiddenKernelType;
@@ -56,11 +55,7 @@ impl Expander<'_> {
     ) -> Result<BindingId, Diagnostic> {
         let binding = self.define(binder, namespace, kind, self.phase, context)?;
         if kind == BindingKind::Local {
-            BinderIntroductions::new(
-                self.tables.scopes.introductions(),
-                &mut self.tables.bindings,
-            )
-            .note(binding, binder);
+            self.note_origin(binding, binder);
         }
         Ok(binding)
     }
@@ -74,7 +69,10 @@ impl Expander<'_> {
     ) -> Result<BindingId, Diagnostic> {
         self.note_bound(binder, namespace);
         let binding = self.define(binder, namespace, kind, Phase::Runtime, Some(context))?;
-        self.note_global(binding, binder);
+        self.note_origin(binding, binder);
+        if matches!(kind, BindingKind::Macro(_)) {
+            self.tables.global_macros.push((binding, binder.clone()));
+        }
         Ok(binding)
     }
 

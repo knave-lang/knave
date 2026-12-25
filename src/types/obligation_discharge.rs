@@ -206,7 +206,7 @@ where
 
 impl<C: FormContext> DischargeRechecks for C {
     fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
-        self.unifier_mut().take_deferred()
+        std::mem::take(self.unifier_mut().deferred_equalities())
     }
 
     fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {

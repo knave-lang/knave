@@ -31,6 +31,10 @@ impl OpenReadFacts {
         self.opened.push(opened);
     }
 
+    pub(super) fn opened_count(&self) -> usize {
+        self.opened.len()
+    }
+
     pub(super) fn take_opened(&mut self) -> Vec<OpenedRead> {
         std::mem::take(&mut self.opened)
     }

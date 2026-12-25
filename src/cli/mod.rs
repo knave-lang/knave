@@ -1,6 +1,7 @@
 mod add;
 mod agent_skill;
 mod announced_write;
+mod body_probe;
 mod build;
 mod build_directory;
 mod build_options;
@@ -84,9 +85,9 @@ mod library_tasks;
 mod library_walk;
 mod line_ending;
 mod lint;
+mod lint_arguments;
 mod lint_levels;
 mod lint_pages;
-mod lint_path;
 mod lint_report;
 mod lint_setting;
 mod linted_programs;

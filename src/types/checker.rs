@@ -1,5 +1,7 @@
 mod collection_capabilities;
 mod component_context;
+mod definition_context;
+pub(super) mod probe_round;
 mod rust_scheme_context;
 pub(super) mod typing_session;
 
@@ -15,7 +17,7 @@ use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
-use super::component::ComponentCheck;
+use super::component::{DefinitionChecks, NoProbes};
 use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
@@ -24,7 +26,6 @@ use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
-use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
@@ -34,7 +35,7 @@ use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::generic_registry::GenericRegistry;
-use super::graph::{Definition, DefinitionGraph};
+use super::graph::DefinitionGraph;
 use super::group_recording::GroupRecording;
 use super::impl_absorption::ImplAbsorption;
 use super::impl_position::ImplPosition;
@@ -90,44 +91,6 @@ impl TypeChecker {
             records: TypingRecords::new(Inline::template_borrows()),
             reports: Reports::default(),
         }
-    }
-
-    fn check_definitions(
-        &mut self,
-        entry_function: Option<BindingId>,
-        graph: &DefinitionGraph,
-        absorption: &mut ImplAbsorption,
-    ) -> FxHashMap<BindingId, TypedDefinition> {
-        let dependencies = graph.dependencies();
-        let unchecked = dependencies.unchecked(entry_function.as_slice());
-        self.schemes.order = DefinitionOrder::new(unchecked, entry_function);
-        let by_binding: FxHashMap<BindingId, &Definition> = graph
-            .definitions()
-            .iter()
-            .map(|definition| (definition.binding, definition))
-            .collect();
-        let mut typed = FxHashMap::default();
-        for component in graph.components() {
-            let members: Vec<&Definition> = component
-                .iter()
-                .filter(|binding| !self.schemes.order.is_unchecked(**binding))
-                .map(|binding| by_binding[binding])
-                .collect();
-            let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-            let outcomes = &mut self.schemes.outcomes;
-            if outcomes.fail_when_blocked(dependencies, &bindings) {
-                continue;
-            }
-            let reported_before = self.reports.diagnostics.len();
-            typed.extend(ComponentCheck::new(self, &members).check());
-            let reported_errors = self.reports.diagnostics.len() - reported_before;
-            self.schemes
-                .outcomes
-                .finish_group(dependencies, &bindings, reported_errors);
-            let finished = absorption.finish_methods(&bindings);
-            self.absorb_impls(&finished, &typed, absorption);
-        }
-        typed
     }
 
     fn absorb_impls(
@@ -315,13 +278,9 @@ impl TypeChecker {
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) -> CheckRound {
-        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        let prelude = &mut self.collected.checking_facts.prelude_definitions;
-        prelude.record_prelude(&program.modules, &program.pending_definitions);
-        DeclarationCollection::new(&mut self).collect(&program.modules, graph);
-        self.impl_bounds().seed(facts.seeds());
-        let mut round = ImplAbsorption::new(self.declarations.traits().impls());
-        let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
+        let mut round = self.collect_program(program, graph, facts);
+        let mut definitions = DefinitionChecks::new(&mut self, graph, &mut NoProbes)
+            .check(program.entry.function, &mut round);
         self.finalizer()
             .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
@@ -348,6 +307,20 @@ impl TypeChecker {
         }
     }
 
+    fn collect_program(
+        &mut self,
+        program: &crate::expand::Program,
+        graph: &DefinitionGraph,
+        facts: &RoundFacts,
+    ) -> ImplAbsorption {
+        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
+        let prelude = &mut self.collected.checking_facts.prelude_definitions;
+        prelude.record_prelude(&program.modules, &program.pending_definitions);
+        DeclarationCollection::new(self).collect(&program.modules, graph);
+        self.impl_bounds().seed(facts.seeds());
+        ImplAbsorption::new(self.declarations.traits().impls())
+    }
+
     fn into_program_assembly(self) -> CheckedProgramAssembly {
         CheckedProgramAssembly::new(CheckedProgramOwners {
             bindings: self.bindings,
@@ -371,6 +344,7 @@ mod tests {
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
     use crate::types::impl_absorption::ImplAbsorption;
     use crate::types::macro_call_sites::MacroCallSites;
@@ -441,7 +415,7 @@ mod tests {
         );
         let (checker, graph) = fixture.checker_and_graph();
         let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
-        checker.check_definitions(None, &graph, &mut absorption);
+        DefinitionChecks::new(checker, &graph, &mut NoProbes).check(None, &mut absorption);
         let follows =
             ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
         assert_eq!(follows, [false, true, false]);

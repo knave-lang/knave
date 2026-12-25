@@ -159,6 +159,10 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 
 `L0809`: A declaration that writes a lifetime, one that a macro wrote, a `def` annotation and a docstring example are left out.
 
+`L0809`: A declaration is left out without a trial if its function's own definition, with every other declaration kept, reports an error without it in the first check and asks that check for nothing more from the rest of the program.
+
+`L0809`: A function that is mutually recursive with another function whose declaration the lint tries, or that reads a value whose type is still open, always gets its trial.
+
 `L0809`: Only `knave lint` runs those checks: `knave check`, `knave build` and `knave run` run none.
 
 `L0810`: Every command that checks the program prints it, `knave test` included, and at `allow` and `warn` the test still runs.

@@ -62,6 +62,10 @@ impl OpenAnnotations {
         &mut self.reads
     }
 
+    pub(super) fn open_read_count(&self) -> usize {
+        self.reads.opened_count() + self.held.len()
+    }
+
     pub(super) fn end_round(
         &mut self,
         unifier: &Unifier,

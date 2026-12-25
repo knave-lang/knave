@@ -4,7 +4,7 @@ use std::path::Path;
 use super::diagnostic_output::StandardErrorMessages;
 use super::exit_status::ExitStatus;
 use super::library_walk::FetchingStore;
-use super::lint_path::LintPath;
+use super::lint_arguments::LintArguments;
 use super::linted_programs::LintedPrograms;
 use super::loaded_programs::LoadedPrograms;
 use super::located_program::LocatedProgram;
@@ -17,12 +17,12 @@ use super::terminal::Terminal;
 use super::unreadable_file::UnreadableFile;
 
 pub struct LintCommand {
-    path: LintPath,
+    arguments: LintArguments,
 }
 
 impl LintCommand {
-    pub fn new(path: LintPath) -> Self {
-        Self { path }
+    pub fn new(arguments: LintArguments) -> Self {
+        Self { arguments }
     }
 
     pub fn run(self, terminal: &mut Terminal) -> ExitStatus {
@@ -31,10 +31,11 @@ impl LintCommand {
 
     fn lint(self, terminal: &mut Terminal) -> Result<(), ExitStatus> {
         ProjectOutput::reroute(terminal);
+        let probe = self.arguments.body_probe();
         let (loaded, scope) = self.loaded(terminal)?;
         let linted = LintedPrograms::checked(terminal, loaded);
         let failure = linted.failure();
-        let warnings = linted.warnings(terminal)?;
+        let warnings = linted.warnings(terminal, probe)?;
         let report = terminal.source_report();
         let shown = scope.kept(report.sources(), warnings);
         let printed = report.lints().print(&shown).passed();
@@ -42,7 +43,7 @@ impl LintCommand {
     }
 
     fn loaded(&self, terminal: &mut Terminal) -> Result<(LoadedPrograms, PathScope), ExitStatus> {
-        match self.path.path() {
+        match self.arguments.path() {
             None => Self::whole_project(terminal),
             Some(path) => {
                 Self::refuse_unreadable(path)?;

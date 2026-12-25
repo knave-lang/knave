@@ -76,6 +76,10 @@ impl VectorModes {
     fn modes_of(&self, function: BindingId) -> Vec<ParamMode> {
         self.functions.get(&function).cloned().unwrap_or_default()
     }
+
+    pub(super) fn forget(&mut self, function: BindingId) {
+        self.functions.remove(&function);
+    }
 }
 
 impl<'a> VectorModeDemands<'a> {

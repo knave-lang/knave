@@ -64,6 +64,10 @@ impl BodyHeldTypes {
                 )
         })
     }
+
+    pub(super) fn forget(&mut self, function: BindingId) {
+        self.functions.remove(&function);
+    }
 }
 
 impl CalleeHeldTypes for CheckedCallees<'_> {

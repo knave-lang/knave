@@ -15,7 +15,8 @@ impl<'a> DefinitionFacts<'a> {
         for definition in definitions {
             self.record_single_field_reader(definition.binding, definition.value);
             self.record_written_parameters(definition.binding, definition.value);
-            (self.collected.literals).record_parameters(definition.binding, definition.value);
+            (self.collected.literals.assumed_collections_mut())
+                .record_parameters(definition.binding, definition.value);
         }
     }
 

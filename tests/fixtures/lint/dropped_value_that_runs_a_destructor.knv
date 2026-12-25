@@ -1,16 +1,18 @@
 (defstruct session
-  :name string)
+  :id int)
 
 (impl destructor session
   (drop (self)
-    (println "closed " (:name self))))
+    (println "closed " (:id self))))
 
 (defn main ()
-  (->session :name (str "a"))
-  (->session (str "b"))
-  (some (->session (str "c")))
-  (let (open (->session (str "d")))
+  (->session :id 1)
+  (->session 2)
+  (some (->session 3))
+  (some 4)
+  (let (open (->session 5))
     open
+    (assoc open :id 6)
     (fn () 1)
     (+ 1 2)
     (println "after")))

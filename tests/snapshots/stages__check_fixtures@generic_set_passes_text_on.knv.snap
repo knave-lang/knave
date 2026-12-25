@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/generic_set_passes_text_on.knv
+---
+error[L0404]: `(own str)` does not implement `copy`
+ --> check/generic_set_passes_text_on.knv:9:12
+  |
+4 | (defn step! (p) (set! p (flip p)))
+  |                               - this use takes the caller's value, which the function also changes
+...
+9 |     (step! m)
+  |            ^ this needs `copy`
+  |
+  = note: `copy` is implemented for: bool, char, unit, i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, duration, instant, (where (a) (ref a)), (where ((a copy)) (option a)), (where ((a copy) (b copy)) (result a b)), (where ((a copy) (b copy)) (pair a b))
+  = help: to change a value that is not `copy`, write `(clone ...)` around this use in the function
+  = note: run `knave doc L0404` for an explanation

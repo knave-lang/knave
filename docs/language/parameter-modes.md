@@ -20,6 +20,14 @@ A read of a Copy parameter needs no ownership, whatever its size, so a change ou
 
 A use that moves a value that is not Copy still outranks `mut`, so `(defn append (s) (set! s (str s "x")) s)` keeps `fn append(mut s: String)`: the caller gave the value up.
 
+When a type parameter decides whether the value is Copy, as in `(defn step! (p) (set! p (flip p)))` on a `(pair int a)`, the change outranks the move: each such type parameter takes an inferred `copy` bound, and `step!` emits `fn step<A: Copy>(p: &mut (i64, A))` and `*p = flip(*p)`.
+
+A call that passes a `(pair int string)` is then `L0404`, with a label at the use in `step!` that takes the value, or at the change when a `recur` replaces the parameter and no use moves it.
+
+A function used at one type takes that type and no bound, so a `step!` used only at `(pair int string)` owns `p`.
+
+A `let` that binds a part of a pair that is not Copy moves the part out, so it owns the pair.
+
 A closure's own parameter and a `loop` binder stay by value, so a `set!` on one changes the local copy, as `|mut x: i64|` does.
 
 A body that wants a value of its own binds a copy first, as `(let (limited x) ...)`.
@@ -48,7 +56,7 @@ When the function already has the shared lifetime `'a`, those parameters take it
 
 A result that leaves out a parameter with `+ use<...>` names the lifetime of even one kept borrow, and gives each other parameter it does not leave out a lifetime of its own.
 
-A closure that reads a `match` binder of a changed parameter, as `(match x (v (fn () v)))`, holds that binder, and the binder is the parameter's borrow, so the result keeps the parameter's lifetime and the caller cannot read the value while the closure lives.
+A closure that reads a `match` binder of a changed parameter that is not Copy, as `(match x (v (fn () (len v))))`, holds that binder, and the binder is the parameter's borrow, so the result keeps the parameter's lifetime and the caller cannot read the value while the closure lives.
 
 `L0517` does not report it, because the closure never names the parameter.
 
@@ -138,6 +146,12 @@ A written `mut` parameter keeps the borrow its signature names, so it is no `L06
 
 Each read of a parameter that the rule makes `mut` copies the value out, as `*x`, except where it keeps the borrow: a `set!` target, a `mut` or `ref` parameter, a written `mut` or `deref`, a field base, a receiver and a `match` scrutinee.
 
+A `match` copies the parameter out too, as `match *x`, when every binder of its arms is Copy and an arm binds the whole value or uses the parameter, so `(match p (old (set! p q) (println old)))` prints the old value.
+
+A `match` that binds the whole of a changed parameter that is not Copy borrows it, as `&*x`, and so does a `match` on a `do` that ends in one.
+
+A `set!` of the parameter while such a binder is still used is `L0518`.
+
 A written `ref` borrows the caller's value, as `&*x`.
 
 ## Copy types
@@ -149,6 +163,8 @@ A type parameter is Copy when its `where` names `copy`.
 The parameter is also Copy when one of its traits requires `copy`, as `number` does.
 
 When a body copies a generic parameter that no written signature declares, the compiler infers the parameter's `copy` bound.
+
+It infers the bound too when a body both changes the parameter and moves it, as [Modes](#modes) says.
 
 So does a closure's parameter without a written type whose type is such a parameter, as `year` in `(for-each years (fn (year) (record year) (record year)))`.
 

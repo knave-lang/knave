@@ -175,6 +175,7 @@ mod tests {
     use crate::source::{SourceId, Span};
     use crate::types::Type;
     use crate::types::bounds::BoundOrigin;
+    use crate::types::copy::copying_use::CopyingUse;
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::obligations::missing_trait::MissingTrait;
     use crate::types::ty::Bound;
@@ -317,7 +318,7 @@ mod tests {
     fn a_bound_from_a_repeated_use_labels_the_use_and_suggests_a_clone() {
         let fixture = ExplanationFixture::new();
         let mut bound = fixture.shown();
-        let reused = BoundOrigin::CopiedAgain(ExplanationFixture::copy_site());
+        let reused = BoundOrigin::Copied(CopyingUse::Again(ExplanationFixture::copy_site()));
         bound.origins.add(reused);
         let diagnostic = fixture.explain(&bound, &fixture.score());
         assert_eq!(

@@ -1,0 +1,44 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct note
+  :text (ref str))
+
+(defn put! (place value) (set! place value))
+
+(defn fill-held! ((tin (mut (tin int))) (held (ref int)))
+  (put! (:item tin) held))
+
+(defn retitle! (note text)
+  (put! (:text note) text))
+
+(type relabel!
+  (fn ((mut (tin (ref str))) (ref str))
+    unit))
+
+(defn relabel! (tin text)
+  (put! (:item tin) text))
+
+(type write! (fn ((mut int) int) unit))
+
+(defn write! (place value) (set! place value))
+
+(defn write-field! ((tin (mut (tin int))) value)
+  (write! (:item tin) value))
+
+(defn main ()
+  (let (tin (->tin 1)
+        flag (->tin true)
+        count 2
+        note (->note "old"))
+    (fill-held! tin (ref count))
+    (prn tin)
+    (retitle! note "new")
+    (prn note)
+    (let (name "old"
+          label (->tin name))
+      (relabel! label "new")
+      (prn label))
+    (write-field! tin 3)
+    (put! (:item flag) false)
+    (prn tin flag)))

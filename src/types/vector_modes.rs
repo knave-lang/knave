@@ -114,6 +114,10 @@ impl ModeDemands for VectorModeDemands<'_> {
     fn moves_when_owned(&self, ty: &Type) -> bool {
         self.vectors.may_be_a_vector(ty)
     }
+
+    fn moves_out_of_its_owner(&self, _part: &Type) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -233,6 +237,17 @@ mod tests {
             "(defn probe (years) (push! years 1) (match years (kept kept)))",
         );
         assert_eq!(mode, ParamMode::Own);
+    }
+
+    #[test]
+    fn a_parameter_beside_a_changed_vector_is_borrowed_when_a_part_is_kept() {
+        let fixture = ModesFixture::record(
+            "(defstruct garage :cars (vec int))
+             (defn probe (years garage)
+               (push! years 1)
+               (let (kept (:cars garage)) (println (len kept))))",
+        );
+        assert_eq!(fixture.modes_of("probe"), [ParamMode::Mut, ParamMode::Ref]);
     }
 
     #[test]

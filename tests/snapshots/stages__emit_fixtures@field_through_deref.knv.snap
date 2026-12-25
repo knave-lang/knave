@@ -19,7 +19,7 @@ fn year_of(c: &Car<'_>) -> u16 {
     c.year
 }
 
-fn make_of<'a>(c: &'a Car<'a>) -> &'a str {
+fn make_of<'a>(c: &Car<'a>) -> &'a str {
     c.make
 }
 

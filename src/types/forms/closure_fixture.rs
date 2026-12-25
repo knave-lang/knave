@@ -8,6 +8,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
+use crate::types::copy::copying_use::CopyingUse;
 use crate::types::expectation::Expectation;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
@@ -246,8 +247,8 @@ impl Unknowns for ClosureFixture {
 }
 
 impl CopyDemands for ClosureFixture {
-    fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        (self.copied == Some(binding)).then(FormFixtures::span)
+    fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+        (self.copied == Some(binding)).then(|| CopyingUse::Again(FormFixtures::span()))
     }
 }
 

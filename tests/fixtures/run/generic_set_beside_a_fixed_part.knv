@@ -1,0 +1,13 @@
+(defn keep (value) value)
+
+(defn relabel! (place label)
+  (set! place (pair 1 label))
+  (keep place))
+
+(defn main ()
+  (let (left (pair (the u8 7) 340)
+        right (pair (the u8 7) true))
+    (println (match (relabel! left 4)
+               ((pair _ label) label)))
+    (relabel! right false)
+    (prn left right)))

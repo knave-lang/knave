@@ -1,0 +1,13 @@
+(defstruct (tin a)
+  :item a)
+
+(defn keep (value) value)
+
+(defn replace-item (old)
+  (local tin (keep old))
+  (let (item (:item tin))
+    (set! tin (->tin 7))
+    (println item))
+  (prn tin))
+
+(defn main () (replace-item (->tin 2)))

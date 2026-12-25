@@ -42,10 +42,11 @@
   (keeper n))
 
 (defn bumped! (n)
-  (set! n (+ n 1))
-  (match n (v (fn () (println v)))))
+  (push! n 1)
+  (match n (v (fn () (println (len v))))))
 
-(defn bump-from ((n int)) (bumped! n))
+(defn bump-from ((n (vec int)))
+  (bumped! n))
 
 (defn shower (n) (fn () (println n)))
 
@@ -65,7 +66,7 @@
     ((maybe-greeter (some (str "fay"))))
     ((badge-labeler (new badge (:label (str "hy")))))
     ((kept-pair (pair 3 4)))
-    ((bump-from 5))
+    ((bump-from (vec 5)))
     ((count-from 6))
     ((shower "gil"))
     ((borrowed-greeter ana))))

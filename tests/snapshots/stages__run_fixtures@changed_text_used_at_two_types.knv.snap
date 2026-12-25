@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_used_at_two_types.knv
+---
+(some "b") (some "b")
+false false
+(some "b") (some "c")
+false true
+(some "d") (some "d")
+false false
+(some (some "e")) (some "e")
+(some true) true
+(pair "a" "b")
+1
+(pair "c" "d")
+2
+(pair "short" "f") (pair "c" "d") 3 2

@@ -38,7 +38,7 @@ impl<'p> CopyBoundGenerics<'p> {
         (self.definitions())
             .flat_map(|definition| Subtree::of(&definition.value))
             .flat_map(|expr| expr.binders())
-            .filter(|binder| inferred.copied_again_at(binder.binding).is_some())
+            .filter(|binder| inferred.copying_use(binder.binding).is_some())
             .flat_map(|binder| Self::generics_in(&binder.ty))
             .collect()
     }

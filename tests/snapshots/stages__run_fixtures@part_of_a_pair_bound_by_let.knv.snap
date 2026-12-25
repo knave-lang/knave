@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_of_a_pair_bound_by_let.knv
+---
+once
+1
+once
+true
+again
+1
+1
+after
+3
+after
+false
+(pair 3 4) (pair false 2)

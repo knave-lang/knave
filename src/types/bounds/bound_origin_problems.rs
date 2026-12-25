@@ -1,6 +1,7 @@
 use super::bound_origins::{BoundOrigin, BoundOrigins};
 use crate::diagnostic::{Diagnostic, Label};
 use crate::source::Span;
+use crate::types::copy::copying_use::CopyingUse;
 
 pub(in crate::types) struct BoundOriginProblems;
 
@@ -11,11 +12,17 @@ impl BoundOriginProblems {
             .filter(|origin| !origin.encloses(fault))
             .fold(diagnostic, Self::with_origin_label);
         match origins.as_slice().first() {
-            Some(BoundOrigin::BorrowCopied(_) | BoundOrigin::CopiedAgain(_)) => {
+            Some(BoundOrigin::BorrowCopied(_) | BoundOrigin::Copied(CopyingUse::Again(_))) => {
                 labeled.with_help(Self::clone_copied_help())
             }
+            Some(BoundOrigin::Copied(CopyingUse::BesideChange(_))) => {
+                labeled.with_help(Self::clone_at_use_help())
+            }
             Some(
-                BoundOrigin::ImplBody(_) | BoundOrigin::Included(_) | BoundOrigin::InferredRead(_),
+                BoundOrigin::Copied(CopyingUse::ChangeInLoop(_))
+                | BoundOrigin::ImplBody(_)
+                | BoundOrigin::Included(_)
+                | BoundOrigin::InferredRead(_),
             )
             | None => labeled,
         }
@@ -26,7 +33,7 @@ impl BoundOriginProblems {
             BoundOrigin::BorrowCopied(copied) => {
                 diagnostic.with_label(Self::borrow_copied(*copied))
             }
-            BoundOrigin::CopiedAgain(reused) => diagnostic.with_label(Self::copied_again(*reused)),
+            BoundOrigin::Copied(copying) => diagnostic.with_label(Self::copied(*copying)),
             BoundOrigin::ImplBody(needed) => {
                 diagnostic.with_label(Self::needed_by_impl_body(*needed))
             }
@@ -39,8 +46,17 @@ impl BoundOriginProblems {
         Label::new(span, "this copies the borrowed value")
     }
 
-    fn copied_again(span: Span) -> Label {
-        Label::new(span, "this use copies the value again")
+    fn copied(copying: CopyingUse) -> Label {
+        let message = match copying {
+            CopyingUse::Again(_) => "this use copies the value again",
+            CopyingUse::BesideChange(_) => {
+                "this use takes the caller's value, which the function also changes"
+            }
+            CopyingUse::ChangeInLoop(_) => {
+                "this changes the caller's value, which the loop also replaces"
+            }
+        };
+        Label::new(copying.span(), message)
     }
 
     fn needed_by_impl_body(span: Span) -> Label {
@@ -49,6 +65,11 @@ impl BoundOriginProblems {
 
     fn read_here(span: Span) -> Label {
         Label::new(span, "this read of an unknown struct needs the field")
+    }
+
+    fn clone_at_use_help() -> String {
+        "to change a value that is not `copy`, write `(clone ...)` around this use in the function"
+            .to_string()
     }
 
     fn clone_copied_help() -> String {

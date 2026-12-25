@@ -36,6 +36,10 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
     }
 
+    pub fn leave_out(&mut self, point: PointId, binding: BindingId) {
+        self.graph.define(point, binding);
+    }
+
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
         Lender::new(&mut self.graph, &mut self.loans, point)
     }

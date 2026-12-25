@@ -1,19 +1,21 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::known_copies::KnownCopies;
 use super::value_kinds::ValueKind;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{CopyRules, ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
+use crate::types::{ModeDemands, ModeWalk, TailRecurrence, Type, TypedBlock};
 
 pub struct UsageCollector<'a> {
     functions: &'a FunctionTable,
     modes: &'a FxHashMap<BindingId, ParamMode>,
-    copy: &'a CopyRules<'a>,
+    copies: &'a KnownCopies<'a>,
     tracked: FxHashMap<BindingId, ValueKind>,
     required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
     owning_uses: FxHashMap<BindingId, Span>,
+    changing_uses: FxHashMap<BindingId, Span>,
 }
 
 pub struct Usage {
@@ -21,23 +23,25 @@ pub struct Usage {
     pub kinds: FxHashMap<BindingId, ValueKind>,
     pub callees: FxHashSet<BindingId>,
     pub owning_uses: FxHashMap<BindingId, Span>,
+    pub changing_uses: FxHashMap<BindingId, Span>,
 }
 
 impl<'a> UsageCollector<'a> {
     pub fn new(
         functions: &'a FunctionTable,
         modes: &'a FxHashMap<BindingId, ParamMode>,
-        copy: &'a CopyRules<'a>,
+        copies: &'a KnownCopies<'a>,
         tracked: FxHashMap<BindingId, ValueKind>,
     ) -> Self {
         Self {
             functions,
             modes,
-            copy,
+            copies,
             tracked,
             required: FxHashMap::default(),
             callees: FxHashSet::default(),
             owning_uses: FxHashMap::default(),
+            changing_uses: FxHashMap::default(),
         }
     }
 
@@ -48,6 +52,7 @@ impl<'a> UsageCollector<'a> {
             kinds: self.tracked,
             callees: self.callees,
             owning_uses: self.owning_uses,
+            changing_uses: self.changing_uses,
         }
     }
 }
@@ -75,12 +80,22 @@ impl ModeDemands for UsageCollector<'_> {
         let needed = kind.need(mode);
         let required = self.required.entry(binding).or_insert(ParamMode::Copy);
         *required = kind.stronger(*required, needed);
-        if needed == ParamMode::Own {
-            self.owning_uses.entry(binding).or_insert(span);
+        match needed {
+            ParamMode::Own => {
+                self.owning_uses.entry(binding).or_insert(span);
+            }
+            ParamMode::Mut => {
+                self.changing_uses.entry(binding).or_insert(span);
+            }
+            ParamMode::Copy | ParamMode::Ref => {}
         }
     }
 
     fn moves_when_owned(&self, ty: &Type) -> bool {
-        !self.copy.is_copy(ty)
+        !self.copies.rules().is_copy(ty)
+    }
+
+    fn moves_out_of_its_owner(&self, part: &Type) -> bool {
+        !self.copies.include(part)
     }
 }

@@ -192,11 +192,8 @@ where
             (None, None) => self.context.fresh(),
         };
         self.context.bind_local(param.binding, ty.clone());
-        if let Some(copied_again) = self.context.copied_again_at(param.binding) {
-            (self.context).require_copy(
-                &ty,
-                BoundOrigins::of(BoundOrigin::CopiedAgain(copied_again)),
-            );
+        if let Some(copying) = self.context.copying_use(param.binding) {
+            (self.context).require_copy(&ty, BoundOrigins::of(BoundOrigin::Copied(copying)));
         }
         let written_by_signature = matches!(
             expected,

@@ -34,6 +34,12 @@ impl<'a> MatchedPlace<'a> {
         place
     }
 
+    pub fn lends_changing_parts(matched: &TypedMatch) -> bool {
+        let mut binders = matched.arms.iter().flat_map(|arm| arm.pattern.binders());
+        matches!(matched.value.ty, Type::Mut(..))
+            && binders.any(|binder| matches!(binder.ty, Type::Ref(..)))
+    }
+
     pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<TypedPart> {
         self.parts
             .into_iter()

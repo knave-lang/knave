@@ -492,7 +492,7 @@ impl<'a> MoveChecker<'a> {
         let copies_parameter = self.parameters.is_unwritten_here_or_nested(place.root)
             && matches!(place.root_type, Type::Generic(_));
         if copies_parameter {
-            self.inferred_copies.insert(place.root, copied_again);
+            self.inferred_copies.copy_again(place.root, copied_again);
         }
         copies_parameter
     }

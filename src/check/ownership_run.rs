@@ -13,6 +13,7 @@ use crate::types::{
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
     program: &'r Program,
     graph: &'r DefinitionGraph<'r>,
+    copied_beside_changes: InferredCopies,
     gate: PhantomData<Gate>,
 }
 
@@ -23,10 +24,15 @@ pub(super) struct OwnedProgram {
 }
 
 impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
-    pub(super) fn new(program: &'r Program, graph: &'r DefinitionGraph<'r>) -> Self {
+    pub(super) fn new(
+        program: &'r Program,
+        graph: &'r DefinitionGraph<'r>,
+        copied_beside_changes: InferredCopies,
+    ) -> Self {
         Self {
             program,
             graph,
+            copied_beside_changes,
             gate: PhantomData,
         }
     }
@@ -41,6 +47,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(&typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
+        typed.ownership.changed_copies = self.copied_beside_changes.clone();
         let ownership = Self::verdict(&mut typed)?;
         Ok(OwnedProgram {
             program: typed,

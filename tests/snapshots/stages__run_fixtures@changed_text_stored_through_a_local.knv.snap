@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_stored_through_a_local.knv
+---
+(some "b") (some "b")
+true
+(some "b") (some "c")

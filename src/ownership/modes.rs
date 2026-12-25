@@ -3,20 +3,30 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callers::Callers;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
+use super::known_copies::KnownCopies;
 use super::usage::{Usage, UsageCollector};
 use super::value_kinds::ValueKind;
 use super::worklist::Worklist;
 use crate::core::BindingId;
-use crate::types::{CopyRules, TailCalls, TailRecurrence};
+use crate::types::{TailCalls, TailRecurrence};
 
 pub struct ModeInference<'a> {
     functions: &'a FunctionTable,
-    copy: CopyRules<'a>,
+    copies: KnownCopies<'a>,
+    copied: FxHashSet<BindingId>,
 }
 
 impl<'a> ModeInference<'a> {
-    pub fn new(functions: &'a FunctionTable, copy: CopyRules<'a>) -> Self {
-        Self { functions, copy }
+    pub fn new(functions: &'a FunctionTable, copies: KnownCopies<'a>) -> Self {
+        Self {
+            functions,
+            copies,
+            copied: FxHashSet::default(),
+        }
+    }
+
+    pub fn copy_parameters(&mut self, parameters: impl IntoIterator<Item = BindingId>) {
+        self.copied.extend(parameters);
     }
 
     pub fn run(&self) -> InferredModes {
@@ -61,14 +71,14 @@ impl<'a> ModeInference<'a> {
 
     fn initial_mode(&self, slot: &ParamSlot, rebuilt: &FxHashSet<BindingId>) -> ParamMode {
         if !slot.inferable {
-            FunctionTable::fixed_mode(slot, &self.copy)
+            FunctionTable::fixed_mode(slot, self.copies.rules())
         } else {
             let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
-            ValueKind::of(slot, &self.copy).starting_mode(rebuilt)
+            self.kind(slot).starting_mode(rebuilt)
         }
     }
 
-    fn usage(&self, binding: BindingId, modes: &FxHashMap<BindingId, ParamMode>) -> Usage {
+    pub fn usage(&self, binding: BindingId, modes: &FxHashMap<BindingId, ParamMode>) -> Usage {
         let function = self
             .functions
             .definition(binding)
@@ -77,11 +87,11 @@ impl<'a> ModeInference<'a> {
             .params
             .iter()
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
-            .map(|slot| (slot.binding, ValueKind::of(slot, &self.copy)))
+            .map(|slot| (slot.binding, self.kind(slot)))
             .collect();
         let next_values = self.next_value_modes(function, modes);
         let recurrence = TailRecurrence::of(binding, &function.lambda, next_values);
-        UsageCollector::new(self.functions, modes, &self.copy, tracked)
+        UsageCollector::new(self.functions, modes, &self.copies, tracked)
             .collect(&function.lambda.body, recurrence)
     }
 
@@ -97,13 +107,20 @@ impl<'a> ModeInference<'a> {
     }
 
     fn next_value_mode(&self, slot: &ParamSlot, mode: ParamMode) -> ParamMode {
-        let written_through = mode == ParamMode::Mut
-            && slot.inferable
-            && ValueKind::of(slot, &self.copy) != ValueKind::Moving;
+        let written_through =
+            mode == ParamMode::Mut && slot.inferable && self.kind(slot) != ValueKind::Moving;
         if written_through {
             ParamMode::Copy
         } else {
             mode
+        }
+    }
+
+    fn kind(&self, slot: &ParamSlot) -> ValueKind {
+        if self.copied.contains(&slot.binding) {
+            ValueKind::SmallCopy
+        } else {
+            ValueKind::of(slot, self.copies.rules())
         }
     }
 }
@@ -113,7 +130,8 @@ mod tests {
     use super::ModeInference;
     use crate::core::BindingId;
     use crate::ownership::functions::FunctionTable;
-    use crate::types::{CopyRules, TypedProgram, TypedSource};
+    use crate::ownership::known_copies::KnownCopies;
+    use crate::types::{TypedProgram, TypedSource};
 
     struct SeedFixture {
         program: TypedProgram,
@@ -146,8 +164,8 @@ mod tests {
         }
 
         fn seeded_order(&self) -> Vec<BindingId> {
-            let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-            let mut seed = ModeInference::new(&self.functions, copy).seed();
+            let copies = KnownCopies::of(&self.program);
+            let mut seed = ModeInference::new(&self.functions, copies).seed();
             std::iter::from_fn(|| seed.pop()).collect()
         }
     }

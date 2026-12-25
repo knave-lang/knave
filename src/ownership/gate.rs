@@ -26,7 +26,7 @@ impl OwnershipGate for WaivedOwnership {
     type Schemes = DroppedInlineSchemes;
 
     fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
-        Ok(OwnershipChecker::waived(program).into())
+        Ok(OwnershipChecker::waived(program))
     }
 }
 

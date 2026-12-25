@@ -20,6 +20,9 @@ impl Regions {
         parameters: FxHashSet<BindingId>,
     ) {
         self.mark_analysed(role, lambda);
+        if parameters.is_empty() {
+            return;
+        }
         self.parameters.entry(role).or_default().extend(parameters);
     }
 

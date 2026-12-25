@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::generic_stores::GenericStores;
 use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::types::{StoredFlows, TypedLambda};
@@ -12,7 +13,8 @@ pub struct DefinitionStores {
 
 impl DefinitionStores {
     pub(super) fn new(flows: StoredFlows, lambda: &TypedLambda) -> Self {
-        let positions = Self::positions(&flows, lambda);
+        let mut positions = GenericStores::of(lambda).positions();
+        positions.extend(Self::positions(&flows, lambda));
         Self { flows, positions }
     }
 

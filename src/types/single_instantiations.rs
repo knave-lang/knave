@@ -20,4 +20,8 @@ impl SingleInstantiations {
     pub fn is_undecided(&self, generic: GenericId) -> bool {
         self.undecided.contains(&generic)
     }
+
+    pub fn known_type(&self, ty: &Type) -> Type {
+        ty.substitute(&self.types)
+    }
 }

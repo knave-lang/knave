@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::ParamMode;
 use super::usage::Usage;
@@ -8,6 +8,7 @@ use crate::source::Span;
 pub struct InferredModes {
     modes: FxHashMap<BindingId, ParamMode>,
     first_owning_uses: FxHashMap<BindingId, Span>,
+    possibly_changed: FxHashSet<BindingId>,
 }
 
 impl InferredModes {
@@ -15,6 +16,7 @@ impl InferredModes {
         Self {
             modes: initial,
             first_owning_uses: FxHashMap::default(),
+            possibly_changed: FxHashSet::default(),
         }
     }
 
@@ -26,7 +28,12 @@ impl InferredModes {
         self.first_owning_uses.get(&parameter).copied()
     }
 
+    pub fn may_change(&self, parameter: BindingId) -> bool {
+        self.possibly_changed.contains(&parameter)
+    }
+
     pub fn raise(&mut self, usage: Usage) -> bool {
+        self.possibly_changed.extend(usage.changing_uses.keys());
         let mut changed = false;
         for (parameter, needed) in usage.required {
             let current = self.modes[&parameter];

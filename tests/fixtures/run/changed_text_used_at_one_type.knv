@@ -1,0 +1,83 @@
+(defstruct (tin a)
+  :item a)
+
+(defn keep (value) value)
+
+(defn item-of (tin) (:item tin))
+
+(defn replace! (place next)
+  (set! place next)
+  place)
+
+(defn replace-again! (place next) (replace! place next))
+
+(defn replace-bound! (place next)
+  (match place (old (set! place next) old)))
+
+(defn replace-kept! (place next)
+  (set! place next)
+  (keep place))
+
+(defn replace-wrapped! (place next)
+  (set! place next)
+  (some place))
+
+(defn replace-text! (place next)
+  (set! place next)
+  (match place
+    ((some text) text)
+    (none "none")))
+
+(defn replace-item! (tin next)
+  (let (old (:item tin))
+    (set! tin next)
+    old))
+
+(defn replace-tin! (tin next)
+  (set! tin next)
+  (item-of tin))
+
+(defn replace-often! (place next rounds)
+  (set! place next)
+  (if (> rounds 0)
+    (do (replace-often! place next (- rounds 1)))
+    place))
+
+(defn print-text! (place next)
+  (set! place next)
+  (prn (match place
+         ((some text) text)
+         (none "none"))))
+
+(defn take-second! (place next)
+  (match (pair place next)
+    ((pair old new) (set! place new) (prn (keep old)))))
+
+(defn swap-text! (left right)
+  (let (old left)
+    (set! left right)
+    (set! right old))
+  (prn (keep right)))
+
+(defn main ()
+  (let (option (some "a"))
+    (prn (replace! option (some "b")) option)
+    (prn (replace-again! option (some "c")) option)
+    (prn (replace-bound! option (some "d")) option)
+    (prn (replace-kept! option (some "e")) option)
+    (prn (replace-wrapped! option (some "f")) option)
+    (prn (replace-text! option (some "g")) option)
+    (prn (replace-often! option (some "h") 2) option)
+    (print-text! option (some "i"))
+    (let (text (str "short")
+          next (some (as-str text)))
+      (prn (replace! option next) option)))
+  (let (tin (->tin "a"))
+    (prn (replace-item! tin (->tin "b")) tin)
+    (prn (replace-tin! tin (->tin "c")) tin))
+  (let (left (pair "a" "b"))
+    (take-second! left (pair "c" "d"))
+    (let (text (str "short")
+          right (pair (as-str text) "f"))
+      (swap-text! left right)
+      (prn left right))))

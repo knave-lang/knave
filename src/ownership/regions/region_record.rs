@@ -1,10 +1,12 @@
 use rustc_hash::FxHashSet;
 
+use super::covered_functions::CoveredFunctions;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::left_out_parameters::LeftOutParameters;
 use super::region_rules::RegionRules;
 use super::result_borrows::ResultBorrows;
 use super::result_held_parameters::ResultHeldParameters;
+use super::tied_parameters::TiedParameters;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, ParameterRole, RecordedClosures, Regions, ResultRegions, TypedDefinition,
@@ -32,13 +34,32 @@ impl RegionRecord<'_> {
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
         };
-        for definition in covered
-            .iter()
-            .filter_map(|binding| definitions.definition(*binding))
-        {
+        let functions = CoveredFunctions::new(definitions, covered);
+        let mut borrowing = Vec::new();
+        for definition in functions.definitions() {
             record.definition(definition);
+            borrowing.extend(
+                (definition.value.lambda_value()).filter(|lambda| Self::takes_a_reference(lambda)),
+            );
         }
+        record.lending_content_alone(&functions, &borrowing);
         record.regions
+    }
+
+    fn takes_a_reference(lambda: &TypedLambda) -> bool {
+        (lambda.params.iter()).any(|parameter| parameter.ty.is_reference())
+    }
+
+    fn lending_content_alone(
+        &mut self,
+        functions: &CoveredFunctions<'_>,
+        borrowing: &[&TypedLambda],
+    ) {
+        let alone = TiedParameters::new(self.program, functions, &self.regions)
+            .lending_content_alone_in(borrowing);
+        for (lambda, parameters) in alone {
+            (self.regions).record(ParameterRole::LendsContentAlone, lambda, parameters);
+        }
     }
 
     fn definition(&mut self, definition: &TypedDefinition) {
@@ -88,6 +109,11 @@ impl RegionRecord<'_> {
             .record(ParameterRole::StoredValue, lambda, stored.values);
         self.regions
             .record(ParameterRole::StoredTarget, lambda, stored.targets);
+        self.regions.record(
+            ParameterRole::LendsContentAlone,
+            lambda,
+            FxHashSet::default(),
+        );
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {
@@ -154,7 +180,8 @@ mod tests {
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
-                ParameterRole::StoredTarget => None,
+                ParameterRole::StoredTarget => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::LendsContentAlone => None,
             }
         }
     }

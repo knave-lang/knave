@@ -140,6 +140,10 @@ A `mut` argument must be a place: a local or a field.
 
 A field is borrowed in place, even when the field is not Copy.
 
+A field that is read through a shared borrow is an error, because the call cannot change the value behind it.
+
+Another field passed beside a changed field is copied out, as `(:item other)` is in `(put! (:item tin) (:item other))`, so its type needs `copy`.
+
 A copy, such as a call's result, is an error, because changing the copy changes nothing.
 
 At a written `mut` parameter the error is `L0419`, from the type stage.

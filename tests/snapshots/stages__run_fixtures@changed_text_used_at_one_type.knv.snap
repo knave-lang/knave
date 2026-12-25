@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_used_at_one_type.knv
+---
+(some "b") (some "b")
+(some "c") (some "c")
+(some "c") (some "d")
+(some "e") (some "e")
+(some (some "f")) (some "f")
+"g" (some "g")
+(some "h") (some "h")
+"i"
+(some "short") (some "short")
+"a" (->tin :item "b")
+"c" (->tin :item "c")
+(pair "a" "b")
+(pair "c" "d")
+(pair "short" "f") (pair "c" "d")

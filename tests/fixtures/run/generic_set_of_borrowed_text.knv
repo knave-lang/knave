@@ -1,0 +1,36 @@
+(defn replace! (place new) (set! place new))
+
+(defn replace-parameter! (text)
+  (let (place text)
+    (replace! place "parameter")
+    (println place)))
+
+(defn main ()
+  (let (count 1
+        text "old"
+        fresh true)
+    (replace! count 2)
+    (replace! text "new")
+    (replace! fresh false)
+    (println count text fresh))
+  (let (number 1
+        lent (ref number)
+        other 5)
+    (replace! lent (ref other))
+    (println lent number))
+  (replace-parameter! "old")
+  (match (pair "left" 1)
+    ((pair left right)
+     (replace! left "matched")
+     (replace! right 3)
+     (println left right)))
+  (loop (text "start"
+         turns 0)
+    (replace! text "looped")
+    (if (> turns 1)
+      (println text)
+      (recur text (+ turns 1))))
+  (let (change (fn (text)
+                 (replace! text "closure")
+                 (println text)))
+    (change "old")))

@@ -1,0 +1,18 @@
+(defstruct (box t)
+  :size int
+  :item t)
+
+(type keep-box
+  (where (a) (fn ((box a)) (box a))))
+
+(defn keep-box (kept) kept)
+
+(defn replace! (old)
+  (set! old (keep-box old)))
+
+(defn main ()
+  (let (m (->box 1 2)
+        n (->box 1 true))
+    (replace! m)
+    (replace! n)
+    (println (:size m) (:size n))))

@@ -7,7 +7,7 @@ use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::fields::{FieldBounds, OpenFieldReads};
 use crate::types::forms::{
     ArgumentPassings, DeferredCallChecks, DeferredKeyBorrows, FieldReadSources, OpenWrites,
-    PlainTypeDisplays, TryConversions, UpdateBounds, VectorBases,
+    PendingBorrows, PlainTypeDisplays, TryConversions, UpdateBounds, VectorBases,
 };
 use crate::types::key_borrow::KeyBorrow;
 use crate::types::open_collections::OpenCollections;
@@ -44,6 +44,16 @@ impl<C: DeferralAccess> DeferredCallChecks for C {
 
     fn label_parameter_call_later(&mut self, request: ParameterCallRequest) {
         self.deferred_mut().label_requests.push(request);
+    }
+}
+
+impl<C: DeferralAccess + SubstitutionAccess> PendingBorrows for C {
+    fn pending_referent(&self, value: &Type) -> Option<Type> {
+        let value = self.unifier().shallow(value);
+        (self.deferred().borrows.of_arguments.iter())
+            .find(|pending| self.unifier().shallow(&Type::Var(pending.var)) == value)
+            .map(|pending| self.unifier().resolve(&pending.argument))
+            .map(|argument| argument.innermost_referent().clone())
     }
 }
 

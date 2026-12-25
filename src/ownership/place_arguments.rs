@@ -1,13 +1,16 @@
 use rustc_hash::FxHashMap;
 
+use super::borrowed_field_problems::BorrowedFieldProblems;
+use super::borrowed_fields::BorrowedFields;
+use super::change_site::ChangeSite;
 use super::functions::{FunctionInfo, FunctionTable};
-use super::problems::{ChangeSite, OwnershipProblems};
+use super::problems::OwnershipProblems;
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    Borrow, CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct PlaceArguments<'a> {
@@ -86,7 +89,8 @@ impl<'a> PlaceArguments<'a> {
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
             if slot.inferable
                 && matches!(param, Type::Mut(..))
-                && !Self::can_change(&argument.value)
+                && !self.can_change(argument)
+                && !Self::is_written_as_a_function_value(callee, argument)
             {
                 let change = self.change_site(function, info, slot.binding);
                 diagnostics.push(self.copy_argument(&argument.value, change));
@@ -94,8 +98,20 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    fn can_change(value: &TypedExpr) -> bool {
-        value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..))
+    fn can_change(&self, argument: &TypedArgument) -> bool {
+        let value = &argument.value;
+        !self.is_behind_a_shared_borrow(argument)
+            && (value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)))
+    }
+
+    fn is_behind_a_shared_borrow(&self, argument: &TypedArgument) -> bool {
+        let value = &argument.value;
+        let is_borrowed = matches!(value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable;
+        is_borrowed || BorrowedFields::new(self.program.declarations.types()).include(value)
+    }
+
+    fn is_written_as_a_function_value(callee: &TypedExpr, argument: &TypedArgument) -> bool {
+        argument.value.is_place() && argument.value.span == callee.span
     }
 
     fn change_site(
@@ -111,7 +127,13 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn copy_argument(&self, value: &TypedExpr, change: Option<ChangeSite>) -> Diagnostic {
-        if matches!(value.ty, Type::Ref(..)) {
+        let borrowed = BorrowedFields::new(self.program.declarations.types());
+        if borrowed.include(value) && !matches!(value.ty, Type::Ref(..)) {
+            return BorrowedFieldProblems::changed_by_a_call(value.span, change);
+        }
+        if matches!(value.ty, Type::Ref(..))
+            && !matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
+        {
             return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
         }
         let TypedExprKind::Leaf(TypedLeaf::Global(definition)) = value.kind else {

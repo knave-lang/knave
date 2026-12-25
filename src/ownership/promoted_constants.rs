@@ -1,3 +1,4 @@
+use super::borrowed_fields::BorrowedFields;
 use super::constant_values::ConstantValues;
 use super::dropped_value::DroppedValue;
 use super::local_borrows::LocalBorrows;
@@ -41,6 +42,12 @@ impl<'p> PromotedConstants<'p> {
             return None;
         };
         (!self.is_promoted(borrowed)).then_some(built)
+    }
+
+    pub fn dropped_owner(&self, read: &TypedExpr) -> Option<DroppedValue> {
+        BorrowedFields::new(self.program.declarations.types())
+            .owner_lent_by(read)
+            .and_then(|owner| self.dropped_temporary(owner))
     }
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {

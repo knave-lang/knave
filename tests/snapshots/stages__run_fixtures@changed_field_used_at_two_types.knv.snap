@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_used_at_two_types.knv
+---
+(->tin :item 2) (->tin :item false) (->tin :item (vec 2)) (->tin :item "new")
+"new"
+3
+(->tin :item 4) (->tin :item "newer") (->tin :item true)
+(->tin :item 5) (->tin :item "newer")
+(->tin :item 6) (->tin :item true)
+(->tin :item (vec 3))
+(->tin :item 7) (->tin :item 7) (->tin :item (->tin :item 8)) (->tin :item (->tin :item false))

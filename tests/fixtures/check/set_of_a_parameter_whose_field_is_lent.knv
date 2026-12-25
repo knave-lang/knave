@@ -1,0 +1,18 @@
+(defstruct log
+  :names (vec string))
+
+(defn whole! (p q)
+  (let (names (:names p))
+    (set! p q)
+    (println (len names))))
+
+(defn field! (p q)
+  (let (names (:names p))
+    (set! (:names p) q)
+    (println (len names))))
+
+(defn main ()
+  (let (kept (->log (vec (str "Ana"))))
+    (whole! kept (->log (vec (str "Bo"))))
+    (field! kept (vec (str "Cy")))
+    (prn kept)))

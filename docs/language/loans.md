@@ -8,6 +8,10 @@ A call stores an argument when the argument's parameter type appears inside the 
 
 The stored parameter and every elided borrow inside the target's referent take the shared lifetime `'a`, and the target's own reference stays elided, so the caller can use the target again: `(defn add-car! (cars car) (push! cars car))` with a borrowed struct `car` emits `fn add_car<'a>(cars: &mut Vec<Car<'a>>, car: Car<'a>)`.
 
+A returned or stored borrow that a parameter's referent holds, such as the text in an `(option (ref str))`, ties that borrow alone, so the parameter's own reference stays elided: `(defn replace! (place next) (set! place next) place)` emits `fn replace<'a>(place: &mut Option<&'a str>, next: Option<&'a str>) -> Option<&'a str>`, and the caller can use the place beside the result.
+
+The parameter's own reference takes the shared lifetime too when a borrow of the parameter or of a part that the parameter owns leaves the function, as `(ref place)` does.
+
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
 A tail call or `recur` that passes one parameter's borrow as another parameter's next value stores it in that parameter, so both parameters take the shared lifetime in their whole types, because the loop assigns one to the other.
@@ -26,7 +30,7 @@ A borrow of an element lends the whole collection, and two different fields of o
 
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
-While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
+While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a place behind a `mut` parameter follows the same rule, and a `mut` loan also stops every other borrow of its place.
 
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
@@ -50,7 +54,7 @@ A call whose result cannot hold a closure ends them, so `(collect (filter ...))`
 
 `check` decides loans in the functions of the program's own modules, not the prelude's.
 
-A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
+A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used. A parameter whose own reference stays elided is not lent: the result keeps only the loans that the argument already held.
 
 A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
 
@@ -113,6 +117,8 @@ The check covers every function and closure.
 A parameter that owns its value is a local, so `(let (first (fn (items) (at items 0))) ...)` is the error, where it would emit `|items: Vec<i64>| &items[0]`.
 
 The result of a call, an `if`, a `match` or a block is a temporary that Rust drops when the function returns, so a borrow of it is a borrow of a local, even when every branch returns a parameter that the function borrows, because the borrow then points at the temporary reference.
+
+A field read of a temporary borrows the temporary, so `(defn make () (:item (->tin (str "a"))))` is the error, unless the field itself stores a shared borrow.
 
 A call that only passes such a result through, as `(at (do (println 1) years) 0)` does, borrows the parameter's referent and runs: a `match` arm `(none (at (vec 0) 0))` is the error, where it would emit `&vec![0_i64][0]`.
 

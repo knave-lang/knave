@@ -1,11 +1,11 @@
-mod changed_copies;
+mod copy_decisions;
 mod ownership_run;
 
 use std::marker::PhantomData;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
-use changed_copies::ChangedCopies;
+use copy_decisions::CopyDecisions;
 use ownership_run::OwnershipRun;
 
 use crate::core::BindingId;
@@ -48,8 +48,7 @@ impl ProgramChecker {
 struct CheckRuns<'a, Gate: OwnershipGate> {
     program: &'a Program,
     graph: DefinitionGraph<'a>,
-    blocked: FxHashSet<BindingId>,
-    inferred_copies: InferredCopies,
+    copies: CopyDecisions,
     postponed: PostponedErrors,
     part_moves: Diagnostics,
     pinning: Pinning,
@@ -83,8 +82,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         Self {
             program,
             graph: DefinitionGraph::of(program),
-            blocked: FxHashSet::default(),
-            inferred_copies: InferredCopies::default(),
+            copies: CopyDecisions::default(),
             postponed: PostponedErrors::default(),
             part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
@@ -154,14 +152,12 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn learn_from(&mut self, first: &CheckedProgram) {
         self.learned.without_pins = first.learned.clone();
-        self.blocked = ChangedCopies::of(&first.program);
-        self.inferred_copies = first.ownership.inferred_copies.clone();
+        self.copies.learn_from(&first.program, &first.ownership);
         self.pinning.extend(Pinning::of(&first.instantiations));
     }
 
     fn is_settled(&self, first: &CheckedProgram) -> bool {
-        self.blocked.is_empty()
-            && self.inferred_copies.is_empty()
+        self.copies.need_no_other_run()
             && self.pinning.is_empty()
             && first.program.literal_generics.is_empty()
     }
@@ -213,7 +209,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn attempt(&mut self, defaulting: DefaultingRule) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_and_owned(defaulting) {
+        match self.with_changed_copies(defaulting) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
@@ -230,6 +226,22 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 diagnostics.extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
+        }
+    }
+
+    fn with_changed_copies(
+        &mut self,
+        defaulting: DefaultingRule,
+    ) -> Result<CheckedProgram, Diagnostics> {
+        loop {
+            let mut checked = self.typed_and_owned(defaulting.clone())?;
+            let changed_copies = std::mem::take(&mut checked.ownership.changed_copies);
+            if changed_copies.is_empty() {
+                return Ok(checked);
+            }
+            self.inferred_expressions += checked.program.checking.inferred_expressions;
+            self.learned.latest = checked.learned;
+            self.copies.copy_beside_changes(changed_copies);
         }
     }
 
@@ -250,7 +262,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn unlearned_copies<'r>(&self, refused: &'r RefusedOwnership) -> Option<&'r InferredCopies> {
         let copied = &refused.inferred_copies;
-        (self.inferred_copies.is_empty() && !copied.is_empty()).then_some(copied)
+        (self.copies.copy_nothing_again() && !copied.is_empty()).then_some(copied)
     }
 
     fn owned(
@@ -259,7 +271,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         defaulting: &DefaultingRule,
         copied: &InferredCopies,
     ) -> Result<CheckedProgram, RefusedOwnership> {
-        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
+        let ownership =
+            OwnershipRun::<Gate>::new(self.program, &self.graph, self.copies.beside_changes());
         let owned = ownership.assuming(copied, checked.program)?;
         Ok(CheckedProgram {
             program: owned.program,
@@ -272,11 +285,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn run(&self, pins: &FxHashMap<BindingId, Type>, defaulting: DefaultingRule) -> CheckRun<'_> {
         let rules = RunRules {
-            changed_structs: self.blocked.clone(),
-            inferred_copies: self.inferred_copies.clone(),
             pins: pins.clone(),
             literal_defaults: defaulting.literal_defaults,
             default_literal_parameters: defaulting.default_literal_parameters,
+            ..self.copies.rules()
         };
         CheckRun::new(self.program, &self.graph, rules)
     }
@@ -519,11 +531,17 @@ mod tests {
         }
 
         fn learned_in_place_change_count(&self) -> usize {
-            self.learned_runs().0.blocked.len()
+            self.learned_runs().0.copies.rules().changed_structs.len()
         }
 
         fn learns_inferred_copies(&self) -> bool {
-            !self.learned_runs().0.inferred_copies.is_empty()
+            !self
+                .learned_runs()
+                .0
+                .copies
+                .rules()
+                .inferred_copies
+                .is_empty()
         }
 
         fn open_signatures(&self) -> String {

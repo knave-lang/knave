@@ -31,6 +31,12 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         ])
     }
 
+    pub fn lending_content_alone(&self) -> FxHashSet<BindingId> {
+        let mut parameters = self.store_only_targets();
+        parameters.extend(self.role(ParameterRole::LendsContentAlone));
+        parameters
+    }
+
     pub fn store_only_targets(&self) -> FxHashSet<BindingId> {
         let flows = self.role(ParameterRole::FlowsToResult);
         self.role(ParameterRole::StoredTarget)

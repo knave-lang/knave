@@ -510,8 +510,9 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::functions::FunctionTable;
     use crate::ownership::inferred_modes::InferredModes;
+    use crate::ownership::known_copies::KnownCopies;
     use crate::ownership::modes::ModeInference;
-    use crate::types::{CopyRules, TypedProgram, TypedSource};
+    use crate::types::{TypedProgram, TypedSource};
 
     struct SelectionFixture {
         program: TypedProgram,
@@ -554,8 +555,7 @@ mod tests {
         fn new(source: &str) -> Self {
             let program = TypedSource::expand(source).typed();
             let functions = FunctionTable::collect(&program);
-            let copy = CopyRules::new(&program.declarations, &program.generics);
-            let inferred = ModeInference::new(&functions, copy).run();
+            let inferred = ModeInference::new(&functions, KnownCopies::of(&program)).run();
             Self {
                 program,
                 functions,

@@ -1,5 +1,8 @@
+pub(super) mod copying_use;
+
 use rustc_hash::FxHashMap;
 
+use self::copying_use::CopyingUse;
 use super::declarations::Declarations;
 use super::path_trait_rules::PathTraitRules;
 use super::size::TypeSizes;
@@ -10,22 +13,38 @@ use crate::source::Span;
 
 #[derive(Clone, Debug, Default)]
 pub struct InferredCopies {
-    parameters: FxHashMap<BindingId, Span>,
+    parameters: FxHashMap<BindingId, CopyingUse>,
 }
 
 impl InferredCopies {
-    pub fn insert(&mut self, binding: BindingId, copied_again: Span) {
-        self.parameters.entry(binding).or_insert(copied_again);
+    fn insert(&mut self, binding: BindingId, copying: CopyingUse) {
+        self.parameters.entry(binding).or_insert(copying);
+    }
+
+    pub fn copy_again(&mut self, binding: BindingId, copied_again: Span) {
+        self.insert(binding, CopyingUse::Again(copied_again));
+    }
+
+    pub fn copy_beside_change(&mut self, binding: BindingId, copied: Span) {
+        self.insert(binding, CopyingUse::BesideChange(copied));
+    }
+
+    pub fn change_in_loop(&mut self, binding: BindingId, changed: Span) {
+        self.insert(binding, CopyingUse::ChangeInLoop(changed));
     }
 
     pub fn extend(&mut self, other: InferredCopies) {
-        for (binding, copied_again) in other.parameters {
-            self.insert(binding, copied_again);
+        for (binding, copying) in other.parameters {
+            self.insert(binding, copying);
         }
     }
 
-    pub fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+    pub fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
         self.parameters.get(&binding).copied()
+    }
+
+    pub fn parameters(&self) -> impl Iterator<Item = BindingId> {
+        self.parameters.keys().copied()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -104,6 +123,7 @@ mod tests {
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::Type;
+    use crate::types::copy::copying_use::CopyingUse;
     use crate::types::obligations::Implementor;
     use crate::types::traits::LoweredRows;
     use crate::types::traits::RustTrait;
@@ -160,11 +180,11 @@ mod tests {
     #[test]
     fn a_parameter_keeps_the_first_use_that_copies_it_again() {
         let parameter = BindingId::from_index(0);
-        let second_use = Span::new(SourceId::new(0), 10..11);
-        let third_use = Span::new(SourceId::new(0), 12..13);
+        let second_use = CopyingUse::Again(Span::new(SourceId::new(0), 10..11));
+        let third_use = CopyingUse::Again(Span::new(SourceId::new(0), 12..13));
         let mut copies = InferredCopies::default();
         copies.insert(parameter, second_use);
         copies.insert(parameter, third_use);
-        assert_eq!(copies.copied_again_at(parameter), Some(second_use));
+        assert_eq!(copies.copying_use(parameter), Some(second_use));
     }
 }

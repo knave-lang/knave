@@ -57,6 +57,9 @@ impl<'a> ResultBorrows<'a> {
             Some(lambda) if self.may_receive_store(lambda) => {
                 self.receiving_stores(definition, lambda)
             }
+            Some(lambda) if Self::changes_a_parameter(lambda) => {
+                Rc::new(DefinitionStores::new(StoredFlows::default(), lambda))
+            }
             _ => Rc::clone(&self.no_stores),
         };
         self.remember_stores(definition, &stores);
@@ -84,6 +87,10 @@ impl<'a> ResultBorrows<'a> {
         self.stores_by_definition
             .borrow_mut()
             .insert(definition, Rc::clone(stores));
+    }
+
+    fn changes_a_parameter(lambda: &TypedLambda) -> bool {
+        (lambda.params.iter()).any(|param| matches!(param.ty, Type::Mut(..)))
     }
 
     fn may_receive_store(&self, lambda: &TypedLambda) -> bool {

@@ -13,9 +13,11 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
+use super::sibling_arms::SiblingArms;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
+use crate::ownership::matched_place::MatchedPlace;
 use crate::source::Span;
 use crate::types::{
     PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -194,13 +196,20 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
-        let value = self.expr(&matched.value, at);
+        let value = if MatchedPlace::lends_changing_parts(matched) {
+            self.borrowed(ReferenceKind::Shared, &matched.value, at)
+        } else {
+            self.expr(&matched.value, at)
+        };
         let stored = self.rules().stored_references();
         let arms: Vec<Walked> = matched
             .arms
             .iter()
             .map(|arm| {
                 let bound = self.builder.join(&[value.end]);
+                for binding in SiblingArms::of(matched, arm).bindings() {
+                    self.builder.leave_out(bound, binding);
+                }
                 if let Some(place) = self.moved_by(arm, &matched.value) {
                     self.builder
                         .lender(bound)

@@ -35,7 +35,15 @@ impl<'r> StoredReferences<'r> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.parts.are_references_in(&owner.ty, label) || self.are_read_through(owner)
             }
-            _ => read.ty.is_reference(),
+            _ => Self::crosses_a_shared_reference(&read.ty),
+        }
+    }
+
+    fn crosses_a_shared_reference(ty: &Type) -> bool {
+        match ty {
+            Type::Ref(..) => true,
+            Type::Mut(_, inner) => Self::crosses_a_shared_reference(inner),
+            _ => false,
         }
     }
 

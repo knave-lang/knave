@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::body_flows::BodyFlows;
 use super::lambda_flows::FunctionFlows;
+use super::nested_aliases::NestedAliases;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSite;
 use crate::core::BindingId;
@@ -34,7 +35,7 @@ impl<'r> ParameterJoins<'r> {
         sites: &[StoreSite],
     ) -> StoredFlows {
         let mut body = BodyFlows::new(rules, lambda, None);
-        body.block(&lambda.body);
+        NestedAliases::collected_by(&mut body).block(&lambda.body);
         let mut joins = Self { rules, body };
         let mut stored = StoredFlows::default();
         for site in sites {

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::change_site::ChangeSite;
 use super::dropped_value::DroppedValue;
 use super::dropped_value_problems::DroppedValueProblems;
 use super::functions::ParamMode;
@@ -16,11 +17,6 @@ pub struct ChangingFunctionValue<'a> {
     pub expected: String,
     pub found: String,
     pub by_value: PastedType,
-}
-
-pub struct ChangeSite {
-    pub function: Rc<str>,
-    pub span: Span,
 }
 
 #[derive(Clone)]
@@ -581,7 +577,7 @@ impl OwnershipProblems {
             "a call cannot change a value behind a shared borrow, such as an element, yet",
             Label::new(argument, "this value is borrowed, not passed as a place"),
         );
-        Self::with_change_site(diagnostic, change).with_help("change it in place with `set!`")
+        ChangeSite::label_in(diagnostic, change).with_help("change it in place with `set!`")
     }
 
     pub fn inferred_mut_of_copy_definition(
@@ -611,17 +607,7 @@ impl OwnershipProblems {
             "this argument is a copy, so changing it changes nothing",
             Label::new(argument, "this is a copy, not a place"),
         );
-        Self::with_change_site(diagnostic, change)
-    }
-
-    fn with_change_site(diagnostic: Diagnostic, change: Option<ChangeSite>) -> Diagnostic {
-        match change {
-            Some(change) => diagnostic.with_label(Label::new(
-                change.span,
-                format!("`{}` changes its parameter here", change.function),
-            )),
-            None => diagnostic,
-        }
+        ChangeSite::label_in(diagnostic, change)
     }
 
     pub fn with_copied_parameter_change(

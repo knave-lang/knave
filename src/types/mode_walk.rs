@@ -9,7 +9,7 @@ use super::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedMatch, TypedStructExpr,
 };
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::{BindingId, FieldLabel, ReferenceKind};
 use crate::source::Span;
 
 pub struct ModeWalk<'d, D> {
@@ -42,7 +42,10 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             TypedExprKind::Recur(arguments) => self.recur(arguments),
             TypedExprKind::Fn(lambda) => self.closure_body(lambda),
             TypedExprKind::Control(control) => self.control(control, context),
-            TypedExprKind::Struct(structure) => self.structure(structure, context),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                let owner_context = self.owner_context(owner, &expr.ty, context);
+                self.expr(owner, owner_context)
+            }
             _ => self.value(expr),
         }
     }
@@ -54,6 +57,9 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
             }
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => {
                 self.expr(place, ParamMode::Mut)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
+                self.updated(base, fields)
             }
             _ => self.moved(expr.children()),
         }
@@ -71,15 +77,9 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
         self.recurrence = outer;
     }
 
-    fn structure(&mut self, structure: &TypedStructExpr, context: ParamMode) {
-        match structure {
-            TypedStructExpr::Field(owner, _) => self.expr(owner, Self::owner_context(context)),
-            TypedStructExpr::New(_, fields) => self.moved(fields.iter().map(|(_, value)| value)),
-            TypedStructExpr::Update(_, base, fields) => {
-                self.update_base(base);
-                self.moved(fields.iter().map(|(_, value)| value));
-            }
-        }
+    fn updated(&mut self, base: &TypedExpr, fields: &[(FieldLabel, TypedExpr)]) {
+        self.update_base(base);
+        self.moved(fields.iter().map(|(_, value)| value));
     }
 
     fn update_base(&mut self, base: &TypedExpr) {
@@ -89,10 +89,26 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
         }
     }
 
-    fn owner_context(field_context: ParamMode) -> ParamMode {
-        match field_context {
+    fn owner_context(&self, owner: &TypedExpr, part: &Type, part_context: ParamMode) -> ParamMode {
+        match part_context {
             ParamMode::Mut => ParamMode::Mut,
+            ParamMode::Own
+                if self.requires_a_mode(owner) && self.demands.moves_out_of_its_owner(part) =>
+            {
+                ParamMode::Own
+            }
             ParamMode::Copy | ParamMode::Ref | ParamMode::Own => ParamMode::Ref,
+        }
+    }
+
+    fn requires_a_mode(&self, owner: &TypedExpr) -> bool {
+        match &owner.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.demands.tracks(*binding) || self.pattern_modes.contains_key(binding)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(outer, _)) => self.requires_a_mode(outer),
+            TypedExprKind::Control(_) => true,
+            _ => false,
         }
     }
 
@@ -254,6 +270,10 @@ mod tests {
         fn moves_when_owned(&self, ty: &Type) -> bool {
             !matches!(ty, Type::Primitive(_))
         }
+
+        fn moves_out_of_its_owner(&self, part: &Type) -> bool {
+            !part.is_reference() && self.moves_when_owned(part)
+        }
     }
 
     #[test]
@@ -392,6 +412,22 @@ mod tests {
         let mode = DemandsFixture::first_mode(
             "(defstruct log :size int)
              (defn probe ((log log)) (:size log))",
+        );
+        assert_eq!(mode, ParamMode::Ref);
+    }
+
+    #[test]
+    fn the_owner_of_a_moved_pair_part_is_moved() {
+        let mode = DemandsFixture::first_mode(
+            "(defn probe ((years (pair (vec int) int))) (let (kept (first years)) (len kept)))",
+        );
+        assert_eq!(mode, ParamMode::Own);
+    }
+
+    #[test]
+    fn the_owner_of_a_copied_pair_part_is_borrowed() {
+        let mode = DemandsFixture::first_mode(
+            "(defn probe ((years (pair (vec int) int))) (let (kept (second years)) (println kept)))",
         );
         assert_eq!(mode, ParamMode::Ref);
     }

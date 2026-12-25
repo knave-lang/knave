@@ -312,7 +312,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.mutable_locals.contains(&param.binding) && !param.ty.is_reference()
+        self.mutable_locals.contains(&param.binding) && !matches!(param.ty, Type::Mut(..))
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -465,6 +465,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
         let prefix = match kind {
+            ReferenceKind::Shared if matches!(value.ty, Type::Mut(..)) => "&*",
             ReferenceKind::Shared => "&",
             ReferenceKind::Mutable => "&mut ",
         };
@@ -761,7 +762,7 @@ impl<'a> ExpressionEmitter<'a> {
             binder.binding,
             self.program.bindings.get(binder.binding).name(),
         );
-        if self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+        if self.changes_in_place(binder) {
             format!("mut {name}")
         } else {
             name
@@ -786,11 +787,10 @@ impl<'a> ExpressionEmitter<'a> {
             self.program.bindings.get(binder.binding).name(),
         );
         let expression = place.hidden(&name).unboxed();
-        let peeled =
-            match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
-                true => format!("mut {name}"),
-                false => name.clone(),
-            };
+        let peeled = match self.changes_in_place(binder) {
+            true => format!("mut {name}"),
+            false => name.clone(),
+        };
         PatternShape {
             guard: Code::atom("_"),
             binding: Code::atom(name.clone()),

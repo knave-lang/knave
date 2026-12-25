@@ -1,0 +1,59 @@
+(defstruct jar
+  :name string
+  :label (ref str))
+
+(type keep-jar!
+  (fn ((mut (vec (ref jar))) (ref jar))
+    unit))
+
+(defn keep-jar! (kept jar) (push! kept jar))
+
+(type keep-jar-on!
+  (fn ((mut (vec (ref jar))) (ref jar))
+    unit))
+
+(defn keep-jar-on! (kept jar) (keep-jar! kept jar))
+
+(defn same ((jar (ref jar))) jar)
+
+(defn same-on ((jar (ref jar)))
+  (same jar))
+
+(defn either ((left (ref jar))
+              (right (ref jar))
+              first)
+  (if first left right))
+
+(defn name-of (jar) (:name jar))
+
+(defn label-of (jar) (:label jar))
+
+(defn left-of ((names (ref (pair string (ref string)))))
+  (match names ((pair left _) left)))
+
+(defn reader ((jar (ref jar)))
+  (fn () (len (:name jar))))
+
+(defn collected ((jar (ref jar)))
+  (let (kept (vec jar))
+    (push! kept jar)
+    kept))
+
+(defn main ()
+  (let (text (str "a")
+        jar (->jar (str "jam") (as-str text))
+        other (->jar (str "tea") "b")
+        name (str "right")
+        names (pair (str "left") (ref name))
+        kept (vec (ref jar)))
+    (keep-jar! kept (ref other))
+    (keep-jar-on! kept (ref jar))
+    (prn kept
+         (same jar)
+         (same-on other)
+         (either jar other false))
+    (prn (name-of jar)
+         (label-of jar)
+         (left-of names)
+         ((reader jar)))
+    (prn (collected jar))))

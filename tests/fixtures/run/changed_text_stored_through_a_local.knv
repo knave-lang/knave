@@ -1,0 +1,16 @@
+(defn copy-through! (place source)
+  (let (held source) (set! place held)))
+
+(defn copy-when! (place source wanted)
+  (if wanted
+    (let (held source) (set! place held))
+    (prn wanted))
+  (prn wanted))
+
+(defn main ()
+  (let (option (some "a")
+        other (some "b"))
+    (copy-through! option other)
+    (prn option other)
+    (copy-when! other (some "c") true)
+    (prn option other)))

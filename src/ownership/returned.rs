@@ -5,6 +5,7 @@ use super::local_borrows::{BorrowHolder, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
+use super::returned_fields::ReturnedFields;
 use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
@@ -12,6 +13,11 @@ use crate::types::{
     PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition, TypedExprKind,
     TypedLambda, TypedProgram,
 };
+
+pub struct ReturnedProblems {
+    pub refusals: Vec<Diagnostic>,
+    pub postponed: Vec<Diagnostic>,
+}
 
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,
@@ -30,12 +36,20 @@ impl<'p> ReturnedBorrows<'p> {
         }
     }
 
-    pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        self.checked_functions(definition)
-            .into_iter()
+    pub fn check_definition(&self, definition: &TypedDefinition) -> ReturnedProblems {
+        let functions = self.checked_functions(definition);
+        let fields = ReturnedFields::new(self.constants);
+        let postponed = (functions.iter())
+            .flat_map(|(function, _)| fields.check(function))
+            .collect();
+        let refusals = (functions.into_iter())
             .filter_map(|(lambda, owner)| self.check(lambda, owner))
             .chain(self.lent_borrows(definition))
-            .collect()
+            .collect();
+        ReturnedProblems {
+            refusals,
+            postponed,
+        }
     }
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {

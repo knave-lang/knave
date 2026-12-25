@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_whose_reference_leaves.knv
+---
+(some "b")
+"c"
+(vec (some "b") (some "b"))
+(some "a")
+(some "b")

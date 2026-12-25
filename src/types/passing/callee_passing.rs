@@ -1,3 +1,4 @@
+use super::changed_fields::ChangedFields;
 use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
 use crate::types::access::FormContext;
@@ -5,8 +6,8 @@ use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
-    DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
-    UnknownResolution,
+    ChangedParameters, DeferredCallChecks, LiteralDefaultNotes, PastedTypes, PlaceReads,
+    ShallowResolution, TypeFitting, UnknownResolution,
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
@@ -21,13 +22,15 @@ impl<'c, C> CalleePassing<'c, C>
 where
     C: ArgumentPassings
         + CalleeParameterFacts
+        + ChangedParameters
         + DeferredCallChecks
         + BorrowedItemsExplanations
         + TypeFitting
         + Bindings
         + ShallowResolution
         + UnknownResolution
-        + PastedTypes,
+        + PastedTypes
+        + PlaceReads,
 {
     pub(in crate::types) fn new(context: &'c mut C) -> Self {
         Self { context }
@@ -92,8 +95,9 @@ where
             });
             return Ok(Borrow::None);
         }
+        let changed = self.changed_field_parameter(site, parameter, value);
         self.context
-            .pass_to_parameter(parameter, value)
+            .pass_to_parameter(changed.as_ref().unwrap_or(parameter), value)
             .map_err(|diagnostic| self.explain_literal_default(slot, diagnostic))
             .inspect_err(|diagnostic| {
                 self.request_parameter_call_label(slot, &value.ty, diagnostic)
@@ -102,6 +106,18 @@ where
                 (self.context).explain_borrowed_items(site, &value.ty, diagnostic)
             })
             .map_err(|diagnostic| self.explain_assumed_collection(slot, &value.ty, diagnostic))
+    }
+
+    fn changed_field_parameter(
+        &self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Option<Type> {
+        ChangedFields::new(self.context, site.callee)
+            .type_changed_at(site.position, value)
+            .filter(|_| !self.context.shallow(parameter).is_reference())
+            .map(|_| Type::mutable(parameter.clone()))
     }
 
     fn explain_assumed_collection(

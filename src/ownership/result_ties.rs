@@ -107,7 +107,25 @@ impl<'p> ResultTies<'p> {
         };
         let mut lent = self.signature_lent(lambda, result);
         lent.extend(self.sharing_positions(lambda, result));
+        if lent.is_empty() {
+            return TemplateTies::default();
+        }
+        let content_alone = ResultRegions::of(self.regions(), lambda).lending_content_alone();
+        if content_alone.is_empty() {
+            return Self::without_partial_ties(lambda, result, lent);
+        }
+        let (content, lent) = lent
+            .into_iter()
+            .partition(|position| content_alone.contains(&lambda.params[*position].binding));
         Self::without_partial_ties(lambda, result, lent)
+            | Self::content_ties(lambda, result, content)
+    }
+
+    fn content_ties(lambda: &TypedLambda, result: &Type, content: Vec<usize>) -> TemplateTies {
+        let parameters: Vec<Type> = (lambda.params.iter())
+            .map(|parameter| parameter.ty.clone())
+            .collect();
+        TemplateTies::holding(&parameters, Self::fully_tied(lambda, result, content))
     }
 
     fn written_result(definition: &TypedDefinition) -> Option<&Type> {
@@ -119,14 +137,14 @@ impl<'p> ResultTies<'p> {
             .then_some(result.as_ref())
     }
 
-    fn without_partial_ties(
-        lambda: &TypedLambda,
-        result: &Type,
-        mut lent: Vec<usize>,
-    ) -> TemplateTies {
+    fn without_partial_ties(lambda: &TypedLambda, result: &Type, lent: Vec<usize>) -> TemplateTies {
+        TemplateTies::new(&Self::fully_tied(lambda, result, lent), &[])
+    }
+
+    fn fully_tied(lambda: &TypedLambda, result: &Type, mut positions: Vec<usize>) -> Vec<usize> {
         let tied = TiedParts::of_result(result);
-        lent.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
-        TemplateTies::new(&lent, &[])
+        positions.retain(|position| !tied.ties_only_part_of(&lambda.params[*position].ty));
+        positions
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

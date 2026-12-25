@@ -1,0 +1,32 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn relabel! (place label) (set! place label))
+
+(defn restart! (place) (set! place 5))
+
+(defn fill! (tin value)
+  (put! (:item tin) value))
+
+(defn fill-from! (tin other)
+  (put! (:item tin) (:item other)))
+
+(defn relabel-tin! (tin label)
+  (relabel! (:item tin) label)
+  (prn (:item tin)))
+
+(defn restart-tin! (tin)
+  (restart! (:item tin)))
+
+(defn main ()
+  (let (count (->tin 1)
+        label (->tin (str "old")))
+    (fill! count 2)
+    (prn count)
+    (fill-from! count (->tin 3))
+    (prn count)
+    (restart-tin! count)
+    (relabel-tin! label (str "new"))
+    (prn count label)))

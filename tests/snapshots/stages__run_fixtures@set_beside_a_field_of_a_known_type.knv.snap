@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_beside_a_field_of_a_known_type.knv
+---
+2
+(->tin :item 7)

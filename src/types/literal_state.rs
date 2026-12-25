@@ -1,13 +1,13 @@
 use super::assumed_collections::AssumedCollections;
 use super::collection_assumption::CollectionAssumption;
 use super::copy::InferredCopies;
+use super::copy::copying_use::CopyingUse;
 use super::literal_defaults::LiteralDefaults;
 use super::literal_parameters::LiteralParameters;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unifier::Unifier;
 use crate::core::{BindingId, Expr};
-use crate::source::Span;
 
 #[derive(Default)]
 pub(super) struct LiteralState {
@@ -59,8 +59,8 @@ impl LiteralState {
         }
     }
 
-    pub(super) fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-        self.inferred_copies.copied_again_at(binding)
+    pub(super) fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
+        self.inferred_copies.copying_use(binding)
     }
 
     pub(super) fn literal_parameters(&self) -> LiteralParameters {

@@ -1,0 +1,25 @@
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn repeated (n a)
+  (let (seen (let (l (same (fn () a))) (l)))
+    (if (< n 1)
+      seen
+      (repeated (- n 1) (+ seen 3)))))
+
+(defn moved (n a)
+  (local l (same (fn () a)))
+  (local again l)
+  (if (< n 1)
+    (again)
+    (moved (- n (call1 again)) 1)))
+
+(defn main ()
+  (local a 1)
+  (println (let (show (same (fn () a))) (show)))
+  (set! a 5)
+  (local kept (some (fn () a)))
+  (println (some? kept))
+  (set! a 6)
+  (println a (repeated 2 1) (moved 2 1)))

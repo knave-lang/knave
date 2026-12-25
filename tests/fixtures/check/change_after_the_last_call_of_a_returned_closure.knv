@@ -1,0 +1,12 @@
+(defn same (f) f)
+
+(defn main ()
+  (local a 1)
+  (local text (str "x"))
+  (local show (same (fn () a)))
+  (local sizes
+    (vec (same (fn () (len text)))))
+  (println (show) (len sizes))
+  (set! a 5)
+  (local moved text)
+  (println a moved))

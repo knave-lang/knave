@@ -1,0 +1,13 @@
+(defn pick (a b) (let (gone b) a))
+
+(defn beside (f size) (+ (f) size))
+
+(defn grow! (m)
+  (push! m 0)
+  (beside (pick (fn () (push! m 1) (len m))
+            (fn () 1))
+          (len m)))
+
+(defn main ()
+  (local m (vec 1))
+  (println (grow! m)))

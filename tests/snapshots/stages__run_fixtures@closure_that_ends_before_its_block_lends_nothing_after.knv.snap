@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_ends_before_its_block_lends_nothing_after.knv
+---
+2
+3
+4ab
+true12
+10
+4
+16

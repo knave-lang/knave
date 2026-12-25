@@ -26,7 +26,7 @@ A borrow of an element lends the whole collection, and two different fields of o
 
 A loan lives wherever a value that holds it is still used, and from the loan to every exit when the function returns it.
 
-While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
+While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place, and every read of it when it is a Copy part of a local.
 
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
@@ -34,9 +34,23 @@ So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floo
 
 A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
 
+A closure among a call's arguments borrows its captures while the later arguments are read, so in `(pair (fn () (set! x (+ x 1)) x) x)` the second `x` is `L0518`.
+
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.
+
+A closure that moves a capture moves it when the closure is made, so a loan of that capture that is still used later is `L0519`.
+
+A closure that uses another closure or a borrow keeps the loans that the used value holds.
+
+A `local` that holds a closure that a program function returned, alone or inside another value, keeps the closure's loans until its block ends, because Rust runs the closure's drop there.
+
+So after `(local show (same (fn () a)))`, a `(set! a 5)` in the same block is `L0518` even after the last call of `show`, while `(let (show (same (fn () a))) (show))` frees `a` when the `let` ends.
+
+The loans end sooner when the `local` moves to a call, another `local` or the block's result, and when a call of an `FnOnce` closure moves the `local` itself.
+
+A tail call or `recur` changes each parameter that it gives a new value, unless the parameter is a borrow.
 
 Such a call of a closure value also keeps the loans that the called closure holds on the places its returned closures capture, so `g` in `(local g (make 1))` keeps the loans of `make` on what the closure `make` returns captures, and not the loans `make` takes for the rest of its body.
 

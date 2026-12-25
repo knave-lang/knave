@@ -15,7 +15,7 @@ impl LiveValues {
         Self {
             live_before: values
                 .into_iter()
-                .map(|value| (value, ranges.before_uses_of(value)))
+                .map(|value| (value, ranges.of_value(value)))
                 .collect(),
         }
     }
@@ -27,48 +27,77 @@ impl LiveValues {
     }
 }
 
+type PointsByValue = FxHashMap<BindingId, Vec<PointId>>;
+
 struct LiveRanges<'g> {
     graph: &'g PointGraph,
     predecessors: Vec<Vec<PointId>>,
-    uses: FxHashMap<BindingId, Vec<PointId>>,
+    uses: PointsByValue,
+    drops: PointsByValue,
 }
 
 impl<'g> LiveRanges<'g> {
     fn of(graph: &'g PointGraph) -> Self {
         let mut predecessors: Vec<Vec<PointId>> = graph.points().map(|_| Vec::new()).collect();
-        let mut uses: FxHashMap<BindingId, Vec<PointId>> = FxHashMap::default();
+        let mut uses = PointsByValue::default();
+        let mut drops = PointsByValue::default();
         for (point, facts) in graph.points() {
             for successor in facts.successors() {
                 predecessors[successor.index()].push(point);
             }
-            for used in graph.used_values(point) {
+            for used in graph.values().used_at(point) {
                 uses.entry(used).or_default().push(point);
+            }
+            for dropped in graph.values().dropped_at(point) {
+                drops.entry(dropped).or_default().push(point);
             }
         }
         Self {
             graph,
             predecessors,
             uses,
+            drops,
         }
     }
 
-    fn before_uses_of(&self, value: BindingId) -> FxHashSet<PointId> {
-        let mut live: FxHashSet<PointId> = self
-            .uses
-            .get(&value)
-            .into_iter()
-            .flatten()
-            .copied()
-            .collect();
+    fn of_value(&self, value: BindingId) -> FxHashSet<PointId> {
+        let mut live = self.before(value, self.uses.get(&value));
+        if let Some(drops) = self.drops.get(&value) {
+            let owned = self.owned(value);
+            live.extend(self.before(value, Some(drops)).intersection(&owned));
+        }
+        live
+    }
+
+    fn before(&self, value: BindingId, ends: Option<&Vec<PointId>>) -> FxHashSet<PointId> {
+        let values = self.graph.values();
+        let mut live: FxHashSet<PointId> = ends.into_iter().flatten().copied().collect();
         let mut pending: Vec<PointId> = live.iter().copied().collect();
         while let Some(point) = pending.pop() {
             for before in &self.predecessors[point.index()] {
-                if !self.graph.defines(*before, value) && live.insert(*before) {
+                if !values.defines(*before, value) && live.insert(*before) {
                     pending.push(*before);
                 }
             }
         }
         live
+    }
+
+    fn owned(&self, value: BindingId) -> FxHashSet<PointId> {
+        let values = self.graph.values();
+        let mut owned = FxHashSet::default();
+        let mut pending: Vec<PointId> = (self.graph.points())
+            .map(|(point, _)| point)
+            .filter(|point| values.defines(*point, value))
+            .collect();
+        while let Some(point) = pending.pop() {
+            for after in self.graph.successors(point) {
+                if owned.insert(after) && !values.releases(after, value) {
+                    pending.push(after);
+                }
+            }
+        }
+        owned
     }
 }
 
@@ -85,10 +114,12 @@ mod tests {
         let value = BindingId::from_index(7);
         let mut graph = ControlFlowGraph::default();
         let defined = graph.join(&[PointId::ENTRY]);
-        graph.define(defined, value);
+        graph.values().define(defined, value);
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
-        graph.using(used, value, Span::new(SourceId::new(0), 0..1));
+        graph
+            .values()
+            .using(used, value, Span::new(SourceId::new(0), 0..1));
         let back = graph.join(&[used]);
         graph.link(back, head);
         let after = graph.join(&[back]);
@@ -107,10 +138,32 @@ mod tests {
         let mut graph = ControlFlowGraph::default();
         let start = graph.join(&[PointId::ENTRY]);
         let rebound = graph.join(&[start]);
-        graph.define(rebound, value);
-        graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
+        graph.values().define(rebound, value);
+        graph
+            .values()
+            .using(rebound, value, Span::new(SourceId::new(0), 0..1));
         let live = LiveValues::of(&graph.finished(), [value]);
         assert!(live.holds_before(rebound, value));
         assert!(live.holds_before(start, value));
+    }
+
+    #[test]
+    fn a_dropped_value_is_live_until_its_drop_unless_it_moved_before() {
+        let (kept, moved) = (BindingId::from_index(7), BindingId::from_index(8));
+        let mut graph = ControlFlowGraph::default();
+        let defined = graph.join(&[PointId::ENTRY]);
+        let released = graph.join(&[defined]);
+        let after = graph.join(&[released]);
+        let end = graph.join(&[after]);
+        for value in [kept, moved] {
+            graph.values().define(defined, value);
+            graph.values().drop_at(end, value);
+        }
+        graph.values().release(released, moved);
+        let live = LiveValues::of(&graph.finished(), [kept, moved]);
+        assert!(!live.holds_before(defined, kept));
+        assert!(live.holds_before(after, kept) && live.holds_before(end, kept));
+        assert!(live.holds_before(released, moved));
+        assert!(!live.holds_before(after, moved) && !live.holds_before(end, moved));
     }
 }

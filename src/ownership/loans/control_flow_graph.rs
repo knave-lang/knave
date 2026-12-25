@@ -4,14 +4,11 @@ use super::place_access::PlaceAccess;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
-use super::value_use::ValueUse;
-use crate::core::BindingId;
-use crate::source::Span;
+use super::value_events::ValueEvents;
 
 pub struct ControlFlowGraph {
     points: usize,
-    defined: PointLists<BindingId>,
-    used: PointLists<ValueUse>,
+    values: ValueEvents,
     received: PointLists<LoanId>,
     accesses: PointLists<PlaceAccess>,
     successors: PointLists<PointId>,
@@ -21,8 +18,7 @@ impl Default for ControlFlowGraph {
     fn default() -> Self {
         Self {
             points: 1,
-            defined: PointLists::default(),
-            used: PointLists::default(),
+            values: ValueEvents::default(),
             received: PointLists::default(),
             accesses: PointLists::default(),
             successors: PointLists::default(),
@@ -44,18 +40,18 @@ impl ControlFlowGraph {
         self.successors.push(before, after);
     }
 
-    pub fn define(&mut self, point: PointId, binding: BindingId) {
-        self.defined.push(point, binding);
-    }
-
-    pub fn using(&mut self, point: PointId, binding: BindingId, span: Span) {
-        self.used.push(point, ValueUse { binding, span });
+    pub fn values(&mut self) -> &mut ValueEvents {
+        &mut self.values
     }
 
     pub fn receive(&mut self, point: PointId, loans: impl IntoIterator<Item = LoanId>) {
         for loan in loans {
             self.received.push(point, loan);
         }
+    }
+
+    pub fn upcoming(&self) -> PointId {
+        PointId::new(self.points)
     }
 
     pub fn access(&mut self, point: PointId, access: PlaceAccess) {
@@ -65,8 +61,7 @@ impl ControlFlowGraph {
     pub fn finished(self) -> PointGraph {
         let points = self.points;
         PointGraph::new(IndexedPoints {
-            defined: self.defined.indexed(points),
-            used: self.used.indexed(points),
+            values: self.values.indexed(points),
             received: self.received.indexed(points),
             accesses: self.accesses.indexed(points),
             successors: self.successors.indexed(points),

@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
+use super::closure_results::ClosureResults;
 use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
@@ -32,6 +33,12 @@ impl CallTies for ResultTies<'_> {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
+    }
+
+    fn makes_an_opaque_closure(&self, callee: &TypedExpr) -> bool {
+        (self.definitions.called_definition(callee)).is_some_and(|definition| {
+            ClosureResults::new(self.program, &self.definitions).is_made_by(definition.binding)
+        })
     }
 }
 

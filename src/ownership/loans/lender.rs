@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Move};
+use super::access::{Copying, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -6,21 +6,33 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::scoped_regions::ScopedRegions;
+use crate::core::BindingId;
 use crate::source::Span;
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    regions: &'l ScopedRegions,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        loans: &'l mut LoanTable,
+        regions: &'l ScopedRegions,
+    ) -> Self {
         Self {
             graph,
             loans,
-            point,
+            regions,
+            point: PointId::ENTRY,
         }
+    }
+
+    pub fn at(self, point: PointId) -> Self {
+        Self { point, ..self }
     }
 
     pub fn lend(&mut self, lending: Lending) -> Holdings {
@@ -30,15 +42,19 @@ impl<'l> Lender<'l> {
         Holdings::from(loan)
     }
 
-    pub fn read(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Borrowing, span));
-    }
-
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
+        if self.graph.values().closures().are_copied_from(place.root()) {
+            return self.access(PlaceAccess::new(place, &Copying, span));
+        }
+        self.release(place.root());
         self.access(PlaceAccess::new(place, &Move, span));
     }
 
-    fn access(&mut self, access: PlaceAccess) {
+    pub fn release(&mut self, value: BindingId) {
+        self.graph.values().release(self.point, value);
+    }
+
+    pub fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
     }
 
@@ -47,7 +63,12 @@ impl<'l> Lender<'l> {
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            if self.regions.has_ended(value.binding()) {
+                let loans = self.regions.loans_of(&Holdings::from(value));
+                self.graph.receive(point, loans);
+            } else {
+                self.graph.values().using(point, value.binding(), span);
+            }
         }
     }
 }

@@ -8,6 +8,10 @@ impl PointId {
         Self(index)
     }
 
+    pub fn until(self, end: Self) -> impl Iterator<Item = Self> {
+        (self.0..end.0).map(Self)
+    }
+
     pub fn index(self) -> usize {
         self.0
     }

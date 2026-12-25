@@ -115,7 +115,13 @@ impl<'w> BodyFacts<'w> {
             .lent_from(access.place().root())
             .iter()
             .copied()
-            .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
+            .filter(|loan| {
+                self.loans
+                    .loan(*loan)
+                    .lending()
+                    .lent()
+                    .overlaps(access.place())
+            });
         finder.listed(lent_from_the_place, facts, access)
     }
 

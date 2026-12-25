@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_moves_a_capture_that_a_later_called_closure_borrows.knv
+---
+error[L0519]: `n` moves while `low` still borrows it
+  --> check/closure_moves_a_capture_that_a_later_called_closure_borrows.knv:8:28
+   |
+ 6 |   (let (low (fn () (> n n)))
+   |                       - `low` borrows `n` here
+ 7 |     (let (again (fn () (low)))
+ 8 |       (let (p (pair (fn () n) 1)
+   |                            ^ `n` moves here
+...
+11 |     (both low)))
+   |           --- `low` is used here, after the move
+   |
+   = help: finish using `low` before moving `n`, or copy what you need out of `n` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `n` moves while `low` still borrows it
+  --> check/closure_moves_a_capture_that_a_later_called_closure_borrows.knv:15:24
+   |
+14 |   (local low (fn () (> n n)))
+   |                        - `low` borrows `n` here
+15 |   (let (p (pair (fn () n) 1)
+   |                        ^ `n` moves here
+16 |         g (first p))
+17 |     (println (let (again low) (again)))))
+   |                          --- `low` is used here, after the move
+   |
+   = help: finish using `low` before moving `n`, or copy what you need out of `n` first
+   = note: run `knave doc L0519` for an explanation

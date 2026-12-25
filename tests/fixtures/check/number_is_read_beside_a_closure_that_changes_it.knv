@@ -1,0 +1,4 @@
+(defn main ()
+  (local x 3)
+  (match (pair (fn () (set! x (+ x 1)) x) x)
+    ((pair g k) (println (+ (g) k)))))

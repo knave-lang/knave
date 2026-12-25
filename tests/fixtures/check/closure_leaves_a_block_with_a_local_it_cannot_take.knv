@@ -1,0 +1,17 @@
+(defn main ()
+  (local m 5)
+  (local name (str "Leaf"))
+  (local add
+    (let (v 2) (fn () (set! m (+ m v)) m)))
+  (println (add))
+  (local size
+    (match (pair 3 4)
+      ((pair v _) (fn () (+ (len name) v)))))
+  (println (size))
+  (local bump
+    (let (count 0
+          step (fn () (set! count (+ count 1)) count))
+      (step)
+      (println count)
+      step))
+  (println (bump) name m))

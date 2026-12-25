@@ -47,6 +47,10 @@ impl CallTies for CertainTies<'_> {
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }
+
+    fn makes_an_opaque_closure(&self, callee: &TypedExpr) -> bool {
+        self.ties.makes_an_opaque_closure(callee)
+    }
 }
 
 impl CertainTies<'_> {

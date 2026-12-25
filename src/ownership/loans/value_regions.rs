@@ -65,7 +65,15 @@ impl ValueRegions {
         Some(value.binding())
             .filter(|_| value.role() == HeldRole::Value)
             .into_iter()
-            .flat_map(|binding| self.layers_of(binding))
+            .flat_map(move |binding| self.kept_from(value, self.layers_of(binding)))
+    }
+
+    pub fn kept_from<'l>(
+        &'l self,
+        value: HeldValue,
+        layers: impl Iterator<Item = (LoanDepth, LoanId)> + 'l,
+    ) -> impl Iterator<Item = (LoanDepth, LoanId)> + 'l {
+        layers
             .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
             .filter_map(move |(depth, loan)| Some((value.placement().placed(depth)?, loan)))
     }

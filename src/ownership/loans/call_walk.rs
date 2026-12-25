@@ -2,6 +2,7 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::loan_place::LoanPlace;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -23,7 +24,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
-        let called = self.walk.expr(self.site.callee(), at);
+        let called = self.walk.unread(self.site.callee(), at);
         let passings = self
             .site
             .arguments()
@@ -38,6 +39,17 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        self.move_a_closure_called_once(point);
         (Walked::holding(point, called.held), passed)
+    }
+
+    fn move_a_closure_called_once(&mut self, point: PointId) {
+        let callee = self.site.callee();
+        let builder = self.walk.builder();
+        if let Some(place) = LoanPlace::of(callee)
+            && builder.closures().is_called_once(callee)
+        {
+            builder.lender(point).move_out(place, callee.span);
+        }
     }
 }

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_a_function_returned_ends_before_a_change.knv
+---
+1
+true
+671

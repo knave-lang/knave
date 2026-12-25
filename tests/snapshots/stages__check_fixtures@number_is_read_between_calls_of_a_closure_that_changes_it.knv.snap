@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/number_is_read_between_calls_of_a_closure_that_changes_it.knv
+---
+error[L0518]: `x` is read while `bump` still borrows it as `mut`
+  --> check/number_is_read_between_calls_of_a_closure_that_changes_it.knv:9:18
+   |
+ 7 |   (local bump (fn () (set! x (+ x 1))))
+   |                            - `bump` borrows `x` here
+ 8 |   (bump)
+ 9 |   (local seen (+ x 1))
+   |                  ^ `x` is read here
+10 |   (bump)
+   |    ---- `bump` is used here, after this read
+   |
+   = help: finish using `bump` before reading `x`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p.across` is read while `move-across` still borrows it as `mut`
+  --> check/number_is_read_between_calls_of_a_closure_that_changes_it.knv:15:20
+   |
+13 |     (fn () (set! (:across p) 5)))
+   |                  ----------- `move-across` borrows `p.across` here
+14 |   (local down (+ (:down p) 1))
+15 |   (local across (+ (:across p) 1))
+   |                    ^^^^^^^^^^^ `p.across` is read here
+16 |   (move-across)
+   |    ----------- `move-across` is used here, after this read
+   |
+   = help: finish using `move-across` before reading `p.across`
+   = note: run `knave doc L0518` for an explanation

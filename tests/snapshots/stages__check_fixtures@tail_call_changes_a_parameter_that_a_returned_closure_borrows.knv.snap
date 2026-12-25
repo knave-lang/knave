@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv
+---
+error[L0518]: `a` changes while `l` still borrows it
+ --> check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv:7:26
+  |
+4 |   (local l (vec (same (fn () a))))
+  |                              - `l` borrows `a` here
+...
+7 |     (in-a-vector (- n 1) 3)))
+  |                          ^ `a` changes here
+  |
+  = note: `l` holds a closure that a function returned, so it borrows `a` until its block ends
+  = help: bind `l` in a block that ends before changing `a`
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `l` still borrows it
+  --> check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv:11:38
+   |
+10 |   (local l (same (fn () a)))
+   |                         - `l` borrows `a` here
+11 |   (if (< n 1) (l) (by-itself (- n 1) 3)))
+   |                                      ^ `a` changes here
+   |
+   = note: `l` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `l` in a block that ends before changing `a`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `a` changes while `l` still borrows it
+  --> check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv:17:38
+   |
+16 |     (let (l (same (fn () a)))
+   |                          - `l` borrows `a` here
+17 |       (if (< n 1) (l) (recur (- n 1) 3)))))
+   |                                      ^ `a` changes here
+   |
+   = note: `l` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `l` in a block that ends before changing `a`
+   = note: run `knave doc L0518` for an explanation

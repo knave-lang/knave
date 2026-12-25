@@ -1,0 +1,51 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_leaves_a_block_with_a_local_it_cannot_take.knv
+---
+error[L0510]: `v` is dropped while a closure still borrows it
+ --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:5:36
+  |
+5 |     (let (v 2) (fn () (set! m (+ m v)) m)))
+  |           -                        ^ the closure borrows `v` here
+  |           |
+  |           `v` is dropped at the end of its block
+  |
+  = help: bind `v` before the block, or use the closure inside the block
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `v` is dropped while a closure still borrows it
+ --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:9:40
+  |
+9 |       ((pair v _) (fn () (+ (len name) v)))))
+  |              -                         ^ the closure borrows `v` here
+  |              |
+  |              `v` is dropped at the end of its block
+  |
+  = help: bind `v` before the block, or use the closure inside the block
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `count` is dropped while a closure still borrows it
+  --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:13:29
+   |
+12 |     (let (count 0
+   |           ----- `count` is dropped at the end of its block
+13 |           step (fn () (set! count (+ count 1)) count))
+   |                             ^^^^^ the closure borrows `count` here
+   |
+   = help: bind `count` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `count` is borrowed while `step` still borrows it as `mut`
+  --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:15:16
+   |
+13 |           step (fn () (set! count (+ count 1)) count))
+   |                             ----- `step` borrows `count` here
+14 |       (step)
+15 |       (println count)
+   |                ^^^^^ `count` is borrowed here
+16 |       step))
+   |       ---- `step` is used here, after this borrow
+   |
+   = help: finish using `step` before borrowing `count`
+   = note: run `knave doc L0518` for an explanation

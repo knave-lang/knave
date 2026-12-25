@@ -1,6 +1,7 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::next_pass::NextPass;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
@@ -32,7 +33,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
+        let bound = self.bound(parameters, arguments, at);
+        let pass = NextPass::new(parameters, arguments);
+        let again = pass.change_parameters_after(self.walk.builder(), bound);
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
     }

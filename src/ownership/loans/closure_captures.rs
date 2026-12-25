@@ -1,5 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::capture_uses::{CaptureUse, CaptureUses};
+use super::held_value::HeldValue;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -23,16 +24,43 @@ impl<'w> ClosureCaptures<'w> {
         let point = builder.join(&[at]);
         let (kept, others) = self.uses_split_by_result_captures();
         let loans = CaptureLoans {
-            result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
-            others: Self::lend_all(builder, point, Self::lendings(&others)),
+            result_captures: Self::lend_all(builder, point, &kept),
+            others: Self::lend_all(builder, point, &others),
         };
-        Walked::holding(point, Holdings::from(loans))
+        let moved = self.moved_uses();
+        let held = Holdings::from(loans).merged(Self::values_captured_by(&moved));
+        for taken in moved {
+            builder.lender(point).move_out(taken.place, taken.span);
+        }
+        Walked::holding(point, held)
     }
 
-    fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {
-        lendings
+    fn moved_uses(&self) -> Vec<CaptureUse> {
+        let moved = &self.lambda.facts.moved_captures;
+        if moved.is_empty() {
+            return Vec::new();
+        }
+        CaptureUses::in_body_of(self.lambda)
+            .into_iter()
+            .filter(|captured| moved.contains(&(captured.place.root(), captured.span)))
+            .collect()
+    }
+
+    fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, uses: &[CaptureUse]) -> Holdings {
+        let captured = Self::values_captured_by(uses);
+        for used in uses {
+            let value = HeldValue::of(used.place.root());
+            (builder.lender(point)).receive(&Holdings::from(value), used.span);
+        }
+        Self::lendings(uses)
             .into_iter()
             .map(|lending| builder.lender(point).lend(lending))
+            .fold(captured, Holdings::merged)
+    }
+
+    fn values_captured_by(uses: &[CaptureUse]) -> Holdings {
+        (uses.iter())
+            .map(|used| Holdings::from(HeldValue::of(used.place.root())))
             .fold(Holdings::default(), Holdings::merged)
     }
 
@@ -58,7 +86,7 @@ impl<'w> ClosureCaptures<'w> {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
+                lendings.push(Lending::new(captured.place.clone(), kind, captured.span).captured());
             }
         }
         lendings

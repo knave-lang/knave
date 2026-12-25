@@ -1,0 +1,17 @@
+(defstruct point
+  :across int
+  :down int)
+
+(defn main ()
+  (local x 1)
+  (local bump (fn () (set! x (+ x 1))))
+  (bump)
+  (local seen (+ x 1))
+  (bump)
+  (local p (->point 1 2))
+  (local move-across
+    (fn () (set! (:across p) 5)))
+  (local down (+ (:down p) 1))
+  (local across (+ (:across p) 1))
+  (move-across)
+  (println seen x down across))

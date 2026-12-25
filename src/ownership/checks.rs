@@ -236,7 +236,7 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {
-        let functions = WrittenFunctions::new(&self.program.bindings);
+        let functions = WrittenFunctions::new(self.program);
         match site {
             PassingSite::Call(callee) => NamedCallee::of(callee)
                 .and_then(|function| functions.name(function))

@@ -1,0 +1,31 @@
+(defstruct spot
+  :x float)
+
+(defstruct line
+  :start spot)
+
+(defstruct span
+  :start (ref spot))
+
+(defstruct tag
+  :tag string)
+
+(defstruct a1
+  :p tag)
+
+(defstruct a3
+  :p (ref (ref tag)))
+
+(defn start-x (l)
+  (+ (:x (:start l)) 1.0))
+
+(defn tag-of (x) (str (:tag (:p x))))
+
+(defn main ()
+  (local s (->spot 2.0))
+  (local t (->tag (str "a")))
+  (local rt (ref t))
+  (println (start-x (->line (->spot 1.0))))
+  (println (start-x (->span (ref s))))
+  (println (tag-of (->a1 (->tag (str "b")))))
+  (println (tag-of (->a3 (ref rt)))))

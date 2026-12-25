@@ -5,12 +5,11 @@ use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
 use super::loan_rules::LoanRules;
 use crate::diagnostic::Diagnostic;
-use crate::modules::ModuleSources;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
@@ -34,11 +33,8 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions)
+        ProgramDefinitions::new(self.program)
+            .judged_of_user()
             .filter_map(|definition| match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
                 _ => None,

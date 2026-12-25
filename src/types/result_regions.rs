@@ -35,6 +35,10 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         self.positions_of(&self.sharing())
     }
 
+    pub fn reassigned(&self) -> FxHashSet<BindingId> {
+        self.role(ParameterRole::Reassigned)
+    }
+
     pub fn store_only_targets(&self) -> FxHashSet<BindingId> {
         let flows = self.role(ParameterRole::FlowsToResult);
         self.role(ParameterRole::StoredTarget)

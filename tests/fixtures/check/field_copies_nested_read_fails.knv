@@ -1,0 +1,20 @@
+(defstruct tag
+  :text str)
+
+(defstruct mark
+  :text (fn () int))
+
+(defstruct user
+  :tag tag)
+
+(defstruct badge
+  :tag mark)
+
+(defn one () 1)
+
+(defn tag-text (x)
+  (str (:text (:tag x))))
+
+(defn main ()
+  (println (tag-text (->user (->tag "a"))))
+  (println (tag-text (->badge (->mark one)))))

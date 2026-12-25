@@ -5,7 +5,7 @@ use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
 use super::stored_definitions::StoredDefinitions;
 use super::undivided_values::UndividedValues;
-use crate::types::{TypedDefinition, TypedExprKind};
+use crate::types::{InferredCopies, ProgramDefinitions, TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {
     stored_definitions: StoredDefinitions,
@@ -23,6 +23,16 @@ impl<'a> DefinitionMoves<'a> {
             results,
             undivided,
         }
+    }
+
+    pub(super) fn copies_of_replaced_readers(&self) -> InferredCopies {
+        let program = self.results.program();
+        let readers = program.ownership.field_copies.checked().readers();
+        let mut copies = InferredCopies::default();
+        (ProgramDefinitions::new(program).iter())
+            .filter(|definition| readers.contains(&definition.binding))
+            .for_each(|reader| copies.extend(self.check(reader).inferred_copies));
+        copies
     }
 
     pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {

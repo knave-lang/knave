@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_fixed_view.knv
+---
+ANA
+CY
+BOB

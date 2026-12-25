@@ -7,6 +7,7 @@ use crate::expand::Program;
 use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::types::written_signatures::WrittenSignatures;
@@ -19,8 +20,8 @@ pub struct InstantiationReport {
 impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
-        let mut sites = FxHashMap::default();
-        Self::collect_uses(typed, &targets, &graph.component_indexes(), &mut sites);
+        let groups = graph.component_indexes();
+        let sites = UseCollection::new(typed, &targets, &groups).collected();
         let entries = Self::entries(targets, sites);
         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
         Self {
@@ -69,32 +70,47 @@ impl InstantiationReport {
             })
             .collect()
     }
+}
 
-    fn collect_uses(
-        typed: &TypedProgram,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
-    ) {
-        for module in &typed.modules {
-            for definition in &module.definitions {
-                let operands = typed.type_texts.operands_of(definition.binding);
-                for checked in std::iter::once(&definition.value).chain(operands) {
-                    Self::collect_expr(checked, definition.binding, targets, groups, sites);
-                }
-            }
+struct UseCollection<'t> {
+    typed: &'t TypedProgram,
+    targets: &'t FxHashMap<BindingId, InstantiationTarget>,
+    groups: &'t FxHashMap<BindingId, usize>,
+    sites: FxHashMap<BindingId, Vec<UseSite>>,
+}
+
+impl<'t> UseCollection<'t> {
+    fn new(
+        typed: &'t TypedProgram,
+        targets: &'t FxHashMap<BindingId, InstantiationTarget>,
+        groups: &'t FxHashMap<BindingId, usize>,
+    ) -> Self {
+        Self {
+            typed,
+            targets,
+            groups,
+            sites: FxHashMap::default(),
         }
     }
 
-    fn collect_expr(
-        expr: &TypedExpr,
-        enclosing: BindingId,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
-    ) {
+    fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
+        for definition in ProgramDefinitions::new(self.typed).iter() {
+            let operands = self.typed.type_texts.operands_of(definition.binding);
+            for checked in std::iter::once(&definition.value)
+                .chain(operands.iter().map(|operand| &operand.value))
+            {
+                self.expr(checked, definition.binding);
+            }
+        }
+        self.sites
+    }
+
+    fn expr(&mut self, expr: &TypedExpr, enclosing: BindingId) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            Self::collect_callee(callee, arguments, enclosing, targets, groups, sites);
+            self.callee(callee, enclosing);
+            for argument in arguments {
+                self.expr(&argument.value, enclosing);
+            }
             return;
         }
         if let Some((binding, actual)) = expr.function_value() {
@@ -103,22 +119,15 @@ impl InstantiationReport {
                 actual: actual.clone(),
                 kind: UseKind::Value,
             };
-            Self::record(binding, site, targets, groups, sites);
+            self.record(binding, site);
             return;
         }
         for child in expr.children() {
-            Self::collect_expr(child, enclosing, targets, groups, sites);
+            self.expr(child, enclosing);
         }
     }
 
-    fn collect_callee(
-        callee: &TypedExpr,
-        arguments: &[crate::types::typed::TypedArgument],
-        enclosing: BindingId,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
-    ) {
+    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 let site = UseSite {
@@ -126,29 +135,25 @@ impl InstantiationReport {
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };
-                Self::record(*binding, site, targets, groups, sites);
+                self.record(*binding, site);
             }
-            _ => Self::collect_expr(callee, enclosing, targets, groups, sites),
-        }
-        for argument in arguments {
-            Self::collect_expr(&argument.value, enclosing, targets, groups, sites);
+            _ => self.expr(callee, enclosing),
         }
     }
 
-    fn record(
-        target_binding: BindingId,
-        site: UseSite,
-        targets: &FxHashMap<BindingId, InstantiationTarget>,
-        groups: &FxHashMap<BindingId, usize>,
-        sites: &mut FxHashMap<BindingId, Vec<UseSite>>,
-    ) {
-        if groups.get(&site.enclosing) == groups.get(&target_binding) {
+    fn record(&mut self, function: BindingId, site: UseSite) {
+        let target = self
+            .typed
+            .ownership
+            .field_copies
+            .started()
+            .reader_of(function);
+        if self.groups.get(&site.enclosing) == self.groups.get(&target) {
             return;
         }
-        if !targets.contains_key(&target_binding) {
-            return;
+        if self.targets.contains_key(&target) {
+            self.sites.entry(target).or_default().push(site);
         }
-        sites.entry(target_binding).or_default().push(site);
     }
 }
 

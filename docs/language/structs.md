@@ -65,9 +65,9 @@ Once the calls are known, the structs that reach the function are the structs of
 
 A function that one struct reaches, at any type arguments, takes that struct as if no other struct declared the field, and emits no trait.
 
-Two or more structs that reach it must read the field as one type, and the function is then checked as if its signature wrote that bound, as `(type hello (where ((a (has :name (ref str)))) (fn ((ref a)) string)))` does.
+When two or more structs reach it and read the field as one type, the function is checked as if its signature wrote that bound, as `(type hello (where ((a (has :name (ref str)))) (fn ((ref a)) string)))` does.
 
-Structs that reach it and read the field as different types are `L0407`, whose note names each struct and its read.
+When they read the field as different types, the function is checked and emitted once for each struct that reaches it, as [Functions copied for each struct](#functions-copied-for-each-struct) says.
 
 A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust.
 
@@ -97,11 +97,74 @@ The function may only read the field. `L0427` reports a function in each of thes
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
+When structs read the field as different types, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
 A body that fixes the owner to a struct whose read differs from how the body uses it is `L0401`, as with one struct.
 
 The expander carries keyword reads because a prelude macro per field would clash between two structs that share a field name.
+
+## Functions copied for each struct
+
+With `user` holding `:name str` and `product` holding `:name i32`, `(defn show-name (x) (str (:name x)))` emits `fn show_name_user(x: &User<'_>) -> String` and `fn show_name_product(x: &Product) -> String`, each beside the others where `show-name` stands, and each reads `x.name`. No Rust function named `show_name` remains.
+
+The rule covers a function whose signature is inferred.
+
+A function is copied when the structs that reach it read its field as different types.
+
+A function whose structs agree keeps the field's trait beside it.
+
+When two such functions agree on different types for one field, no one trait serves both, so both are copied, except that a function whose read a written `has` bound also states keeps the trait.
+
+A generic function that passes its parameter to a copied function is copied too, as is every member of a recursive group that holds a copied function.
+
+A call and a function value take the copy for the struct they pass, so `(map (iter cats) show-age)` calls `show_age_cat`.
+
+`(infer show-name)` and `knave types` print the function's one inferred type, as `(where ((a (has :name b)) (b display)) (fn ((ref a)) str))`.
+
+A function that reads one field of a parameter more than once, itself or through the functions that it calls, gets one bound for the field.
+
+Only reads that no one type serves, as when one is cloned and another is passed as a `(ref str)`, keep a bound each.
+
+A type error inside the copies is reported once for each form in the function, with a note that names the structs whose copies fail: `` `show-name` is called with `badge` and `medal`, whose `:name` reads as `(fn () int)` ``.
+
+The note names a read only when the form that fails depends on that read alone, and names only the structs otherwise.
+
+A type error that the function's own types already give, as in `(count 3)`, carries no note.
+
+A copy that calls a failed copy, directly or through other copies, reports nothing.
+
+A copy of the same function for a struct whose copies all check still reports its own errors.
+
+An ownership error in a copy, such as `L0501`, carries no note yet, nor does an error that rustc reports in a copy. When two copies give the same such error, it is reported once.
+
+Every copy takes its parameters as the function's own body does, by borrow, by change or by value.
+
+A copy returns a borrow that its struct stores with the lifetime that the struct holds. With `user` holding `:name str`, `(defn name-of (x) (:name x))` emits `fn name_of_user<'a>(x: &User<'a>) -> &'a str`, so a function may return `(name-of u)` for its own local `u`.
+
+A borrow of a field that the struct owns, as a `string`, is a borrow of the parameter, so the same return is `L0510`.
+
+A copy's Rust name is the function's name and the struct's, with the struct's type arguments, as `size_boxed_int` for `(boxed int)`.
+
+Copies of one function whose names spell alike take a number each, as `size_boxed_int_1` and `size_boxed_int_2`, and a copy whose name the program uses takes the next free number.
+
+Structs whose reads differ are still `L0407` at the read in these two cases:
+
+- When a struct reaches the function as a borrow inside another type, as in `(vec (ref user))`, the note names each struct and its read.
+- When a struct reaches it with an open type argument, the note says that such a struct reaches the `has` bound, and names no struct and no read. Only the reads that such a struct reaches are reported, so another reader that the same function calls reports nothing.
+
+An argument that a field read gives, as in `(->box (:name y))`, is not open once every struct that reaches the read gives it one type.
+
+A literal that meets the read takes the number type of each struct. With `cat` holding `:age int` and `drone` holding `:age u8`, `(defn next-age (x) (+ (:age x) 1))` returns an `int` for a `cat` and a `u8` for a `drone`.
+
+A literal that one of the number types cannot hold, as `300` for a `u8`, is `L0406` at the literal.
+
+The body of each copy gives the types of its result and of its other parameters. `(defn title-of (x) (clone (:title x)))` returns a `string` for a `film` whose `:title` is a `string`, and an `int` for a `book` whose `:title` is an `int`.
+
+A call converts its arguments and its result as a call of a function that one struct reaches does, so a `string` read passes to a `(ref str)` parameter.
+
+A use that the read cannot serve is `L0401` at the call.
 
 ## Inferred traits
 

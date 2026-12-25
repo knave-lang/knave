@@ -8,6 +8,7 @@ use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
+use super::outer_reference::OuterReference;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
@@ -30,7 +31,7 @@ pub struct LifetimeScope {
     opaque_lifetimes: Option<Rc<FreshLifetimes>>,
     names_function_lifetime: bool,
     reserved: Option<String>,
-    elides_outer_reference: bool,
+    outer_reference: Option<OuterReference>,
 }
 
 impl LifetimeScope {
@@ -42,7 +43,7 @@ impl LifetimeScope {
             opaque_lifetimes: None,
             names_function_lifetime: false,
             reserved: None,
-            elides_outer_reference: false,
+            outer_reference: None,
         }
     }
 
@@ -85,18 +86,16 @@ impl LifetimeScope {
         self
     }
 
-    pub fn eliding_outer_reference(mut self) -> Self {
-        self.elides_outer_reference = true;
+    pub fn with_outer_reference(mut self, outer: Option<OuterReference>) -> Self {
+        self.outer_reference = outer;
         self
     }
 
     fn entering_reference(&self) -> Cow<'_, Self> {
-        if !self.elides_outer_reference {
+        if self.outer_reference.is_none() {
             return Cow::Borrowed(self);
         }
-        let mut inner = self.clone();
-        inner.elides_outer_reference = false;
-        Cow::Owned(inner)
+        Cow::Owned(self.clone().with_outer_reference(None))
     }
 
     pub fn eliding(mut self, binding: BindingId) -> Self {
@@ -258,10 +257,10 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &LifetimeScope,
     ) -> String {
-        if scope.elides_outer_reference && lifetime == Lifetime::Elided {
-            return String::new();
+        match &scope.outer_reference {
+            Some(outer) if lifetime == Lifetime::Elided => outer.show(),
+            _ => self.lifetime(lifetime, position, scope),
         }
-        self.lifetime(lifetime, position, scope)
     }
 
     pub fn is_unit(shown: &Type) -> bool {

@@ -13,8 +13,8 @@ use super::worklist::Worklist;
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    FieldOrder, PassedCall, Type, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
+    FieldOrder, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct StoredClosures<'p> {
@@ -104,10 +104,8 @@ struct DefinitionTree<'e> {
 
 impl<'e> DefinitionTree<'e> {
     fn all_in(program: &'e TypedProgram) -> Vec<Self> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
+        ProgramDefinitions::new(program)
+            .judged()
             .map(Self::of)
             .collect()
     }

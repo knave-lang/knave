@@ -15,6 +15,7 @@ use crate::types::generalization::{GeneralizableVariables, Generalization, Gener
 use crate::types::generalization_context::GeneralizationContext;
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
+use crate::types::literal_parameters::LiteralParameters;
 use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
@@ -80,6 +81,11 @@ where
         ))
     }
 
+    fn referenced_global(&mut self, binding: BindingId, span: Span) -> BindingId {
+        let copies = self.copies_mut();
+        copies.calls.callee_at(binding, span, &copies.copied)
+    }
+
     fn global_type(&mut self, binding: BindingId) -> Type {
         let instantiated = self.global_types().of(binding);
         let literal_defaults = self.collected().literals.literal_defaults();
@@ -120,7 +126,12 @@ where
     }
 
     fn generalization_rules(&self, pinnable: FxHashSet<TypeVar>) -> GeneralizationRules {
-        let literal_parameters = self.collected().literals.literal_parameters();
+        let checked = self.schemes().order.recursive_group();
+        let literal_parameters = if self.collected().copies.calls.copy_any(checked) {
+            LiteralParameters::KeepEveryOneOpen
+        } else {
+            self.collected().literals.literal_parameters()
+        };
         let inclusions = Rc::clone(self.declarations().traits().table.inclusions());
         GeneralizationRules::new(pinnable, literal_parameters, inclusions)
     }

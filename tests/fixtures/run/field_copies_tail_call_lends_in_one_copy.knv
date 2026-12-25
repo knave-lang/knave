@@ -1,0 +1,24 @@
+(defstruct film
+  :title string
+  :size int)
+
+(defstruct tag
+  :title str
+  :size int)
+
+(defn last-title (x y k)
+  (println (:size x))
+  (if (= k 0)
+    (:title y)
+    (last-title y y (- k 1))))
+
+(defn title-of (text)
+  (local first-tag (->tag text 3))
+  (local last-tag (->tag text 4))
+  (last-title first-tag last-tag 1))
+
+(defn main ()
+  (local short (->film (str "a") 1))
+  (local long (->film (str "b") 2))
+  (println (last-title short long 1))
+  (println (title-of "c")))

@@ -51,3 +51,31 @@ error[L0518]: `years` changes while `kept` still borrows it
    |
    = help: finish using `kept` before changing `years`, or copy what you need out of `years` first
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `both` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:49:10
+   |
+47 |       (pair (ref card) (fn () (len years)))))
+   |                                    ----- `both` borrows `years` here
+48 |   (local both (make))
+49 |   (push! years 2014)
+   |          ^^^^^ `years` changes here
+50 |   (println ((second both))))
+   |                     ---- `both` is used here, after the change
+   |
+   = help: finish using `both` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `years` changes while `both` still borrows it
+  --> check/stored_closure_half_keeps_what_the_closure_reads.knv:59:10
+   |
+56 |       (pair (ref card) (fn () (len years)))))
+   |                                    ----- `both` borrows `years` here
+...
+59 |   (push! years 2014)
+   |          ^^^^^ `years` changes here
+60 |   (println ((second both))))
+   |                     ---- `both` is used here, after the change
+   |
+   = help: finish using `both` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation

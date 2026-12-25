@@ -40,9 +40,30 @@
   (println (first kept)
            (len (second kept))))
 
+(defn change-under-the-closure-half (card)
+  (local years (vec 1998 2003))
+  (local make
+    (fn ()
+      (pair (ref card) (fn () (len years)))))
+  (local both (make))
+  (push! years 2014)
+  (println ((second both))))
+
+(defn change-under-the-half-of-a-closure-behind-another (card)
+  (local years (vec 1998 2003))
+  (local make
+    (fn ()
+      (pair (ref card) (fn () (len years)))))
+  (local nested (fn () (make)))
+  (local both (nested))
+  (push! years 2014)
+  (println ((second both))))
+
 (defn main ()
   (local card (str "Goblin Lackey"))
   (store-the-closure card)
   (store-through-another-closure card)
   (store-from-an-option card)
-  (change-under-a-closure-from-a-call))
+  (change-under-a-closure-from-a-call)
+  (change-under-the-closure-half card)
+  (change-under-the-half-of-a-closure-behind-another card))

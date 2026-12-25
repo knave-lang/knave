@@ -9,7 +9,6 @@ mod compiler;
 mod compiler_variant;
 mod corpus;
 mod counter_comparison;
-mod counter_gate;
 mod counter_run;
 mod failure;
 #[cfg(test)]
@@ -21,7 +20,6 @@ mod growth_policy;
 mod growth_tolerance;
 mod header;
 mod history;
-mod instruction_gate;
 mod measured_command;
 mod measured_run;
 mod measurement;

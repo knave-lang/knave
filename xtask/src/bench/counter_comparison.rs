@@ -1,10 +1,9 @@
 use std::collections::BTreeSet;
 
 use super::change::Change;
-use super::counter_gate::CounterGate;
 use super::gated_counters::GatedCounters;
 use super::growth_policy::GrowthPolicy;
-use super::growth_policy::growth_gate::GrowthGate;
+use super::growth_policy::counter_gate::CounterGate;
 use super::results::ResultSet;
 use super::table::{GroupedCount, MarkdownTable};
 
@@ -30,8 +29,8 @@ impl<'a> CounterComparison<'a> {
     }
 
     fn rise_report(&self) -> String {
-        if !self.gate.baseline_has_counters() {
-            return CounterGate::NO_BASELINE_COUNTERS.to_string();
+        if let Some(reason) = self.gate.unchecked_reason() {
+            return reason.to_string();
         }
         if let Some(missing) = self.gate.missing().first() {
             return format!("The check fails: {missing}.\n");

@@ -3,9 +3,8 @@ use std::path::PathBuf;
 use clap::Args;
 
 use super::comparison::Comparison;
-use super::counter_gate::CounterGate;
-use super::growth_policy::growth_gate::GrowthGate;
-use super::instruction_gate::InstructionGate;
+use super::growth_policy::counter_gate::CounterGate;
+use super::growth_policy::instruction_gate::InstructionGate;
 use super::report_length::ReportLength;
 use super::results::ResultSet;
 use crate::failure::TaskFailure;

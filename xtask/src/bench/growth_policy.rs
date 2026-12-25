@@ -1,5 +1,8 @@
-pub mod accepted_programs;
-pub mod growth_gate;
+mod accepted_programs;
+pub mod counter_gate;
+mod growth_gate;
+mod growth_subjects;
+pub mod instruction_gate;
 
 use super::growth_change::GrowthChange;
 use super::growth_finding::GrowthFinding;
@@ -59,7 +62,7 @@ impl GrowthPolicy {
         matches!(self.missing_rule, MissingRule::AcceptedByTrailer)
     }
 
-    pub fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
+    fn rises_among<'a>(&self, changes: Vec<GrowthChange<'a>>) -> Vec<GrowthChange<'a>> {
         changes
             .into_iter()
             .filter(|change| change.exceeds(&self.tolerance))

@@ -1,65 +1,71 @@
-use super::GrowthPolicy;
+use std::marker::PhantomData;
+
 use super::accepted_programs::AcceptedPrograms;
+use super::growth_subjects::GrowthSubjects;
 use crate::bench::growth_change::GrowthChange;
 use crate::bench::missing_subject::MissingSubject;
 use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
 
-pub trait GrowthGate<'a> {
-    const POLICY: &'static GrowthPolicy;
+pub struct GrowthGate<'a, S> {
+    baseline: &'a ResultSet,
+    candidate: &'a ResultSet,
+    accepted: AcceptedPrograms,
+    subjects: PhantomData<S>,
+}
 
-    fn compared_results(&self) -> [&'a ResultSet; 2];
-
-    fn accepted(&self) -> &AcceptedPrograms;
-
-    fn changes_of(
-        &self,
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Vec<GrowthChange<'a>>;
-
-    fn missing_of(
-        &self,
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Vec<MissingSubject<'a>>;
-
-    fn check(&self) -> Result<String, TaskFailure> {
-        self.accepted().verdict(&self.missing(), &self.rises())
+impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
+        Self {
+            baseline,
+            candidate,
+            accepted: AcceptedPrograms::new(S::POLICY, accepted),
+            subjects: PhantomData,
+        }
     }
 
-    fn notes(&self) -> Vec<String> {
-        let accepted = self.accepted();
+    pub fn check(&self) -> Result<String, TaskFailure> {
+        match self.unchecked_reason() {
+            Some(reason) => Ok(reason.to_string()),
+            None => self.accepted.verdict(&self.missing(), &self.rises()),
+        }
+    }
+
+    pub fn unchecked_reason(&self) -> Option<&'static str> {
+        S::unchecked_reason(self.baseline)
+    }
+
+    pub fn notes(&self) -> Vec<String> {
         let missing = self
             .missing()
             .into_iter()
-            .map(|missing| accepted.note(&missing));
-        let rises = self.rises().into_iter().map(|rise| accepted.note(&rise));
+            .map(|missing| self.accepted.note(&missing));
+        let rises = self
+            .rises()
+            .into_iter()
+            .map(|rise| self.accepted.note(&rise));
         missing.chain(rises).collect()
     }
 
-    fn rises(&self) -> Vec<GrowthChange<'a>> {
+    pub fn rises(&self) -> Vec<GrowthChange<'a>> {
         let changes = self
             .program_pairs()
-            .into_iter()
-            .flat_map(|(baseline, candidate)| self.changes_of(baseline, candidate))
+            .flat_map(|(baseline, candidate)| S::changes_of(baseline, candidate))
             .collect();
-        Self::POLICY.rises_among(changes)
+        S::POLICY.rises_among(changes)
     }
 
-    fn missing(&self) -> Vec<MissingSubject<'a>> {
+    pub fn missing(&self) -> Vec<MissingSubject<'a>> {
         self.program_pairs()
-            .into_iter()
-            .flat_map(|(baseline, candidate)| self.missing_of(baseline, candidate))
+            .flat_map(|(baseline, candidate)| S::missing_of(baseline, candidate))
             .collect()
     }
 
-    fn program_pairs(&self) -> Vec<(&'a ProgramResult, &'a ProgramResult)> {
-        let [baseline, candidate] = self.compared_results();
-        candidate
+    fn program_pairs(&self) -> impl Iterator<Item = (&'a ProgramResult, &'a ProgramResult)> {
+        let baseline = self.baseline;
+        self.candidate
             .programs()
             .iter()
             .filter_map(|candidate| Some((baseline.find(&candidate.program)?, candidate)))
-            .collect()
     }
 }

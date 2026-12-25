@@ -1,46 +1,21 @@
-use super::change::Change;
-use super::gated_counters::GatedCounters;
-use super::growth_change::GrowthChange;
-use super::growth_policy::GrowthPolicy;
-use super::growth_policy::accepted_programs::AcceptedPrograms;
-use super::growth_policy::growth_gate::GrowthGate;
-use super::missing_subject::MissingSubject;
-use super::results::{ProgramResult, ResultSet};
-use crate::failure::TaskFailure;
+use super::GrowthPolicy;
+use super::growth_gate::GrowthGate;
+use super::growth_subjects::GrowthSubjects;
+use crate::bench::change::Change;
+use crate::bench::gated_counters::GatedCounters;
+use crate::bench::growth_change::GrowthChange;
+use crate::bench::missing_subject::MissingSubject;
+use crate::bench::results::{ProgramResult, ResultSet};
 
-pub struct CounterGate<'a> {
-    baseline: &'a ResultSet,
-    candidate: &'a ResultSet,
-    accepted: AcceptedPrograms,
-}
+pub type CounterGate<'a> = GrowthGate<'a, CounterSubjects>;
 
-impl<'a> CounterGate<'a> {
-    pub const NO_BASELINE_COUNTERS: &'static str =
+pub struct CounterSubjects;
+
+impl CounterSubjects {
+    const NO_BASELINE_COUNTERS: &'static str =
         "The base has no counters, so no counter is checked for growth.\n";
 
-    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
-        Self {
-            baseline,
-            candidate,
-            accepted: AcceptedPrograms::new(Self::POLICY, accepted),
-        }
-    }
-
-    pub fn check(&self) -> Result<String, TaskFailure> {
-        if !self.baseline_has_counters() {
-            return Ok(Self::NO_BASELINE_COUNTERS.to_string());
-        }
-        GrowthGate::check(self)
-    }
-
-    pub fn baseline_has_counters(&self) -> bool {
-        self.baseline
-            .programs()
-            .iter()
-            .any(|result| !result.counters.is_empty())
-    }
-
-    fn compare(
+    fn compare<'a>(
         counter: &'static str,
         baseline: &ProgramResult,
         candidate: &'a ProgramResult,
@@ -53,19 +28,18 @@ impl<'a> CounterGate<'a> {
     }
 }
 
-impl<'a> GrowthGate<'a> for CounterGate<'a> {
+impl GrowthSubjects for CounterSubjects {
     const POLICY: &'static GrowthPolicy = &GrowthPolicy::COUNTERS;
 
-    fn compared_results(&self) -> [&'a ResultSet; 2] {
-        [self.baseline, self.candidate]
+    fn unchecked_reason(baseline: &ResultSet) -> Option<&'static str> {
+        baseline
+            .programs()
+            .iter()
+            .all(|result| result.counters.is_empty())
+            .then_some(Self::NO_BASELINE_COUNTERS)
     }
 
-    fn accepted(&self) -> &AcceptedPrograms {
-        &self.accepted
-    }
-
-    fn changes_of(
-        &self,
+    fn changes_of<'a>(
         baseline: &'a ProgramResult,
         candidate: &'a ProgramResult,
     ) -> Vec<GrowthChange<'a>> {
@@ -75,8 +49,7 @@ impl<'a> GrowthGate<'a> for CounterGate<'a> {
             .collect()
     }
 
-    fn missing_of(
-        &self,
+    fn missing_of<'a>(
         baseline: &'a ProgramResult,
         candidate: &'a ProgramResult,
     ) -> Vec<MissingSubject<'a>> {
@@ -96,6 +69,7 @@ mod tests {
     use super::*;
     use crate::bench::growth_finding::GrowthFinding;
     use crate::bench::results::Counters;
+    use crate::failure::TaskFailure;
 
     struct GateFixture;
 
@@ -191,9 +165,13 @@ mod tests {
     fn knows_a_baseline_without_counters() {
         let baseline = GateFixture::uncounted("warehouse");
         let candidate = GateFixture::results("warehouse", 5_000);
-        let gate = CounterGate::new(&baseline, &candidate, Vec::new());
-        assert!(!gate.baseline_has_counters());
-        assert!(CounterGate::new(&candidate, &baseline, Vec::new()).baseline_has_counters());
+        let uncounted = CounterGate::new(&baseline, &candidate, Vec::new());
+        let counted = CounterGate::new(&candidate, &baseline, Vec::new());
+        assert_eq!(
+            uncounted.unchecked_reason(),
+            Some("The base has no counters, so no counter is checked for growth.\n")
+        );
+        assert_eq!(counted.unchecked_reason(), None);
     }
 
     #[test]
@@ -288,7 +266,10 @@ mod tests {
             &GateFixture::results("warehouse", 9_000),
             &[],
         );
-        assert_eq!(checked.unwrap(), CounterGate::NO_BASELINE_COUNTERS);
+        assert_eq!(
+            checked.unwrap(),
+            "The base has no counters, so no counter is checked for growth.\n"
+        );
     }
 
     #[test]

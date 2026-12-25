@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::source::Span;
 use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
@@ -107,7 +108,7 @@ impl<'t> UseCollection<'t> {
 
     fn expr(&mut self, expr: &TypedExpr, enclosing: BindingId) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            self.callee(callee, enclosing);
+            self.callee(callee, enclosing, expr.span);
             for argument in arguments {
                 self.expr(&argument.value, enclosing);
             }
@@ -116,6 +117,7 @@ impl<'t> UseCollection<'t> {
         if let Some((binding, actual)) = expr.function_value() {
             let site = UseSite {
                 enclosing,
+                span: expr.span,
                 actual: actual.clone(),
                 kind: UseKind::Value,
             };
@@ -127,11 +129,12 @@ impl<'t> UseCollection<'t> {
         }
     }
 
-    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId) {
+    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId, call: Span) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 let site = UseSite {
                     enclosing,
+                    span: call,
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };

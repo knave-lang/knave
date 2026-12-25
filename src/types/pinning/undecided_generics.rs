@@ -46,7 +46,7 @@ impl<'r> UndecidedGenerics<'r> {
     fn is_uncalled(&self, function: &FunctionUses) -> bool {
         (function.target().params().iter())
             .flat_map(|param| function.sited_uses(*param))
-            .all(|(caller, _)| self.uncalled.contains(&caller))
+            .all(|used| self.uncalled.contains(&used.enclosing))
     }
 
     fn record_uncalled(&mut self, members: &[(BindingId, &FunctionUses)]) {

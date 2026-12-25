@@ -58,24 +58,24 @@ impl<'r> ReachingStructs<'r> {
     }
 
     fn walk_passed(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, passed) in self.report.passed_types_of(binding, generic) {
-            if let Some(Type::Generic(caller)) = passed.as_ref().map(Unborrowed::of)
-                && self.visited.insert((enclosing, *caller))
+        for used in self.report.passed_types_of(binding, generic) {
+            if let Some(Type::Generic(caller)) = used.passed.as_ref().map(Unborrowed::of)
+                && self.visited.insert((used.enclosing, *caller))
             {
-                self.walk_passed(enclosing, *caller);
+                self.walk_passed(used.enclosing, *caller);
             }
         }
     }
 
     fn walk(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, used) in self.report.sited_uses_of(binding, generic) {
-            match used.as_ref().map(Unborrowed::of) {
+        for used in self.report.sited_uses_of(binding, generic) {
+            match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Named(owner, arguments)) => {
                     self.structs.push((*owner, arguments.clone()))
                 }
                 Some(Type::Generic(caller)) => {
-                    if self.visited.insert((enclosing, *caller)) {
-                        self.walk(enclosing, *caller);
+                    if self.visited.insert((used.enclosing, *caller)) {
+                        self.walk(used.enclosing, *caller);
                     }
                 }
                 _ => self.reached_by_other = true,

@@ -55,7 +55,8 @@ mod tests {
               (local (call (ref str)) (unwrap (get (parts text) 0)))
               (local element (at (parts text) 0))
               (local copied (deref element))
-              (println block branch call element copied))";
+              (local (dereferenced (ref str)) (deref (ref element)))
+              (println block branch call element copied dereferenced))";
 
         fn new() -> Self {
             Self {
@@ -69,9 +70,9 @@ mod tests {
     }
 
     #[test]
-    fn a_block_a_branch_and_a_call_drop_the_references_that_their_place_does_not_have() {
+    fn a_value_drops_the_references_that_its_place_does_not_have() {
         let fixture = CoercedFixture::new();
-        for local in ["block", "branch", "call"] {
+        for local in ["block", "branch", "call", "dereferenced"] {
             assert_eq!(fixture.dropped(local), 1, "{local}");
         }
     }

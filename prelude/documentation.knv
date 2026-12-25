@@ -746,25 +746,30 @@
 
 (def module-qualified-exports
   (fn (linked terms)
-    (local prefix (string (linked-path linked) "/"))
-    (local qualified-of
-      (fn (qualified terms)
-        (if (empty? terms)
-          qualified
-          (recur (concat qualified
-                         (map-list (exports-below linked prefix (first terms))
-                           (fn (export)
-                             (list (first terms) export))))
-                 (rest terms)))))
-    (qualified-of (list) terms)))
+    (local prefix (link-prefix linked))
+    (joined-lists (map-list terms
+                    (fn (term)
+                      (map-list (exports-below linked prefix term)
+                        (fn (export) (list term export))))))))
+
+(def link-prefix
+  (fn (linked)
+    (string (linked-path linked) "/")))
 
 (def exports-below
   (fn (linked prefix term)
+    (local name (name-below prefix term))
+    (if (empty? name)
+      name
+      (first-named (linked-exports linked) (first name)))))
+
+(def name-below
+  (fn (prefix term)
     (local written (symbol-name term))
     (local name (string-strip-prefix written prefix))
     (if (value-eq name written)
       (list)
-      (first-named (linked-exports linked) name))))
+      (list name))))
 
 (def first-named
   (fn (terms name)
@@ -851,13 +856,8 @@
 
 (def homed-targets
   (fn (homed terms)
-    (local targets-of
-      (fn (targets terms)
-        (if (empty? terms)
-          targets
-          (recur (concat targets (homed-as homed (first terms)))
-                 (rest terms)))))
-    (targets-of (list) terms)))
+    (joined-lists (map-list terms
+                    (fn (term) (homed-as homed term))))))
 
 (def homed-as
   (fn (homed term)
@@ -1023,13 +1023,11 @@
                                              (map-list suggested suggestion)))))
         (map-list suggested
           (fn (row)
-            (list (link-term row)
+            (list (suggested-term row)
                   (list)
                   (concat (list (suggestion-help row))
                           (map-list (suggestion row)
-                            (fn (term)
-                              (nth (link-named spellings (symbol-name term))
-                                   1)))))))))))
+                            (fn (term) (spelling-of spellings term)))))))))))
 
 (def suggested-links
   (fn (page terms)
@@ -1074,6 +1072,9 @@
     (if (empty? spelling)
       (list term (first unknown-name-advice) (list))
       (list term "a term with a similar name exists" spelling))))
+
+(def suggested-term
+  (fn (suggested) (first suggested)))
 
 (def suggestion-help
   (fn (suggested) (nth suggested 1)))
@@ -1120,6 +1121,18 @@
                   (homes-of page scoped)
                   (homes-of page terms))))
 
+(def spelling-of
+  (fn (spellings term)
+    (if (same-name? (spelled-term (first spellings)) term)
+      (term-spelling (first spellings))
+      (recur (rest spellings) term))))
+
+(def spelled-term
+  (fn (spelled) (first spelled)))
+
+(def term-spelling
+  (fn (spelled) (nth spelled 1)))
+
 (def scoped-term
   (fn (page term)
     (symbol (module-symbol (page-path page))
@@ -1153,13 +1166,11 @@
 
 (def close-names-in
   (fn (linked kept-names named)
-    (local written (symbol-name named))
-    (local name
-      (string-strip-prefix written
-                           (string (linked-path linked) "/")))
-    (map-list (if (value-eq name written)
+    (local name (name-below (link-prefix linked) named))
+    (map-list (if (empty? name)
                 (exports-named linked kept-names)
-                (closest-name (symbol named name) (linked-exports linked)))
+                (closest-name (symbol named (first name))
+                              (linked-exports linked)))
               (fn (term) (qualified-spelling linked term)))))
 
 (def exports-named
@@ -1172,7 +1183,7 @@
 (def qualified-spelling
   (fn (linked term)
     (symbol term
-            (string (linked-path linked) "/" (symbol-name term)))))
+            (string (link-prefix linked) (symbol-name term)))))
 
 (def bracketed
   (fn (name) (string "[" name "]")))

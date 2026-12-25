@@ -1,5 +1,4 @@
 use crate::core::BindingId;
-use crate::types::copy::CopyRules;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 
@@ -24,10 +23,5 @@ impl<'p> LoanTypes<'p> {
     fn is_opaque(&self, binding: BindingId) -> bool {
         let types = self.program.declarations.types();
         types.rust_types().is_opaque(binding)
-    }
-
-    pub(super) fn is_copied_out(&self, ty: &Type) -> bool {
-        let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
-        copy.is_copy(ty) && !self.may_hold(ty)
     }
 }

@@ -72,10 +72,11 @@ impl<'p> LoanSpread<'p> {
 
     fn spread_match(&mut self, matched: &TypedMatch) {
         let lent = self.lent().lent_by_place(&matched.value);
-        for binder in matched.arms.iter().flat_map(|arm| arm.pattern.binders()) {
-            if !self.types.is_copied_out(&binder.ty) {
-                self.hold(binder.binding, lent);
+        for arm in &matched.arms {
+            for binder in arm.pattern.binders() {
+                self.hold_if_able(binder, lent);
             }
+            self.spread_lets(&arm.body);
         }
     }
 

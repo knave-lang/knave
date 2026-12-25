@@ -144,7 +144,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn must_copy(typed: &TypedProgram, reader: &FieldReader) -> bool {
-        reader.inferred_at.is_inferred() && ReaderShape::new(typed).change_refusal(reader).is_some()
+        ReaderShape::new(typed).change_refusal(reader).is_some()
     }
 
     fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {

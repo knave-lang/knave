@@ -79,7 +79,7 @@ impl LiveLoans<'_> {
         let captures_a_change = self.owner.is_changed_in(closure);
         captures_a_change && !used_later.is_empty()
             || self.owner.is_read_in(closure) && self.any_changing(used_later)
-            || self.overlap_in_block(&lambda.body, &self.used_from_outside(closure))
+            || self.overlap_in_block(&lambda.body, &self.held.holders_in(closure))
     }
 
     fn overlap_in_control(&self, control: &TypedControl, used_later: &Holders) -> bool {
@@ -140,7 +140,7 @@ impl LiveLoans<'_> {
     fn overlap_in_callee(&self, callee: &TypedExpr, used_later: &Holders) -> bool {
         match &callee.kind {
             TypedExprKind::Fn(lambda) if lambda.body.repeats() => {
-                let used = Self::joined(used_later, [self.used_from_outside(callee)]);
+                let used = Self::joined(used_later, [self.held.holders_in(callee)]);
                 self.overlap_in_block(&lambda.body, &used)
             }
             TypedExprKind::Fn(lambda) => self.overlap_in_block(&lambda.body, used_later),
@@ -204,25 +204,16 @@ impl LiveLoans<'_> {
         LentLoans::new(&self.held, LoanTypes::new(self.program), self.owner)
     }
 
-    fn used_from_outside(&self, closure: &TypedExpr) -> Holders {
-        let mut used = self.held.holders_in(closure);
-        Self::forget_bound(closure, &mut used);
-        used
-    }
-
-    fn forget_bound(expr: &TypedExpr, used: &mut Holders) {
-        for binder in expr.binders() {
-            used.remove(&binder.binding);
-        }
-        for child in expr.children() {
-            Self::forget_bound(child, used);
-        }
-    }
-
     fn used_in_block(&self, block: &TypedBlock) -> Holders {
-        (block.expressions())
+        let mut used: Holders = (block.expressions())
             .flat_map(|part| self.held.holders_in(part))
-            .collect()
+            .collect();
+        for item in &block.items {
+            if let TypedBodyItem::Let(binder, _) = item {
+                used.remove(&binder.binding);
+            }
+        }
+        used
     }
 
     fn any_changing(&self, holders: &Holders) -> bool {

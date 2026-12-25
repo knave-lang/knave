@@ -1,0 +1,112 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(type push-sum!
+  (fn ((mut (vec int)) int int) unit))
+
+(defn push-sum! (log a b)
+  (push! log (+ a b)))
+
+(defn push-measured! (x)
+  (let (n (:name x))
+    (push-sum! (:log x) (len n) (:age x))))
+
+(defn insert-first! (x)
+  (insert-at! (:items x) 0 (:bonus x)))
+
+(type borrow-after!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn borrow-after! (x)
+  (set! (:age x) 1)
+  (let (n (:name x)) (println n)))
+
+(defn match-a-number! (x)
+  (match (:bonus x)
+    (0 (println "none"))
+    (n (set! (:age x) n) (println n))))
+
+(type take-age!
+  (fn ((mut int)) (option int)))
+
+(defn take-age! (age)
+  (set! age 1)
+  (some 2))
+
+(type match-after!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn match-after! (x)
+  (match (take-age! (:age x))
+    ((some n) (local name (:name x)) (println name n))
+    (none (println "none"))))
+
+(type change-both!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a) (mut a)) unit)))
+
+(defn change-both! (x y)
+  (let (n (:name y))
+    (set! (:age x) 1)
+    (println n))
+  (set! (:age y) 2))
+
+(type copy-into!
+  (fn ((mut int) (mut int)) unit))
+
+(defn copy-into! (target source)
+  (set! target (deref source)))
+
+(type copy-age!
+  (where ((a (has :age int)))
+    (fn ((mut a) (mut a)) unit)))
+
+(defn copy-age! (x y)
+  (copy-into! (:age x) (:age y)))
+
+(defn main ()
+  (local c
+    (->cat 1 2
+           (str "tom")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (local d
+    (->dog 1 2
+           (str "rex")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (push-measured! c)
+  (push-measured! d)
+  (insert-first! c)
+  (insert-first! d)
+  (borrow-after! c)
+  (borrow-after! d)
+  (match-a-number! c)
+  (match-a-number! d)
+  (match-after! c)
+  (match-after! d)
+  (local other
+    (->cat 7 8 (str "kit") none (vec) (vec)))
+  (change-both! c other)
+  (copy-age! c other)
+  (println (:age c) (:name c))
+  (prn (:items c))
+  (prn (:log c))
+  (println (:age d)))

@@ -55,9 +55,9 @@ where
             if self.fail_when_blocked(&bindings) {
                 continue;
             }
-            self.probes.before(self.context, &members);
+            self.probes.probe_unchecked(self.context, &members);
             typed.extend(self.check_component(&members, &bindings));
-            self.probes.after(self.context, &members);
+            self.probes.note_checked(self.context, &members);
             let finished = absorption.finish_methods(&bindings);
             self.context.absorb_impls(&finished, &typed, absorption);
         }

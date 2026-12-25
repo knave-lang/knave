@@ -11,7 +11,7 @@ use crate::types::type_variables::TypeVariables;
 pub(super) struct BodyProbes<'p> {
     candidates: &'p FxHashSet<BindingId>,
     dependencies: &'p DependencyGraph,
-    open: FxHashSet<BindingId>,
+    unprobed_callees: FxHashSet<BindingId>,
     failing: Vec<BindingId>,
 }
 
@@ -24,7 +24,7 @@ impl<'p> BodyProbes<'p> {
         Self {
             candidates,
             dependencies,
-            open: copying.clone(),
+            unprobed_callees: copying.clone(),
             failing: Vec::new(),
         }
     }
@@ -39,9 +39,9 @@ impl<'p> BodyProbes<'p> {
         candidates.next().filter(|_| candidates.next().is_none())
     }
 
-    fn reads_an_open_type(&self, members: &[&Definition]) -> bool {
+    fn depends_on_an_unprobed_callee(&self, members: &[&Definition]) -> bool {
         let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-        (self.dependencies).directly_depends_on_any(&bindings, &self.open)
+        (self.dependencies).directly_depends_on_any(&bindings, &self.unprobed_callees)
     }
 
     fn has_open_type(checker: &TypeChecker, definition: BindingId) -> bool {
@@ -52,17 +52,18 @@ impl<'p> BodyProbes<'p> {
 }
 
 impl ComponentProbes<TypeChecker> for BodyProbes<'_> {
-    fn before(&mut self, checker: &mut TypeChecker, members: &[&Definition]) {
+    fn probe_unchecked(&mut self, checker: &mut TypeChecker, members: &[&Definition]) {
         if let Some(candidate) = self.only_candidate(members)
-            && !self.reads_an_open_type(members)
+            && !self.depends_on_an_unprobed_callee(members)
             && BodyProbe::new(checker, members).fails_undeclared(candidate)
         {
             self.failing.push(candidate.binding);
         }
     }
 
-    fn after(&mut self, checker: &TypeChecker, members: &[&Definition]) {
+    fn note_checked(&mut self, checker: &TypeChecker, members: &[&Definition]) {
         let bindings = members.iter().map(|member| member.binding);
-        (self.open).extend(bindings.filter(|binding| Self::has_open_type(checker, *binding)));
+        (self.unprobed_callees)
+            .extend(bindings.filter(|binding| Self::has_open_type(checker, *binding)));
     }
 }

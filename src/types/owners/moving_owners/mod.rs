@@ -1,4 +1,6 @@
+mod binder_types;
 mod group_path;
+mod moved_bindings;
 mod moving_owner;
 #[allow(clippy::module_inception)]
 mod moving_owners;

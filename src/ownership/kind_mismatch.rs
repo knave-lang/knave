@@ -51,9 +51,12 @@ impl KindMismatches {
 impl KindMismatch {
     pub fn explained(self, program: &TypedProgram, owners: &MovingOwners) -> Option<Diagnostic> {
         let definition = ProgramDefinitions::new(program).find(self.definition)?;
-        let owner = owners.cause(definition, &self.moved);
         let readers = program.ownership.field_copies.checked().readers();
-        let is_reported = owner.is_some() || !readers.contains(&self.definition);
-        is_reported.then(|| MovingOwnerProblems::explained(self.diagnostic, owner.as_ref()))
+        let is_reported =
+            !readers.contains(&self.definition) || owners.are_held_by(definition, &self.moved);
+        is_reported.then(|| {
+            let cause = owners.cause(definition, &self.moved);
+            MovingOwnerProblems::explained(self.diagnostic, cause.as_ref())
+        })
     }
 }

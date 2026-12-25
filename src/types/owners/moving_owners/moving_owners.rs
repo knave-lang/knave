@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
+use super::binder_types::BinderTypes;
 use super::group_path::GroupPath;
+use super::moved_bindings::MovedBindings;
 use super::moving_owner::{MovingOwner, PassingCaller};
 use super::owner_parameters::OwnerParameters;
 use super::owner_pass::{CallerStep, OwnerPass};
@@ -32,9 +34,27 @@ impl<'r> MovingOwners<'r> {
             && (self.passes(owner).iter()).any(|pass| !self.copies(&pass.passed))
     }
 
+    pub fn are_held_by(&self, function: &TypedDefinition, moved: &[BindingId]) -> bool {
+        let types = BinderTypes::in_function(function);
+        let bindings = MovedBindings::in_function(function);
+        (moved.iter())
+            .flat_map(|moved| bindings.behind_aliases(*moved))
+            .filter_map(|moved| types.of(moved))
+            .any(|held| self.are_held_in(held, function))
+    }
+
+    fn are_held_in(&self, held: &Type, function: &TypedDefinition) -> bool {
+        let is_function = matches!(held, Type::Function(..));
+        !is_function
+            && (function.scheme.params.iter()).any(|param| {
+                held.holds_outside_references(&Type::Generic(param.id)) && self.include(param.id)
+            })
+    }
+
     pub fn cause(&self, function: &TypedDefinition, moved: &[BindingId]) -> Option<MovingOwner> {
+        let bindings = MovedBindings::in_function(function);
         let causes: Option<Vec<MovingOwner>> = (moved.iter())
-            .flat_map(|moved| Self::moved_behind(function, *moved))
+            .flat_map(|moved| bindings.behind_closures(*moved))
             .map(|moved| self.cause_of(function, moved))
             .collect();
         causes?.into_iter().next()
@@ -86,19 +106,6 @@ impl<'r> MovingOwners<'r> {
     fn copies(&self, passed: &Type) -> bool {
         let is_open_struct = matches!(passed, Type::Named(_, arguments) if !arguments.is_empty());
         !is_open_struct && self.copy.is_copy(passed)
-    }
-
-    fn moved_behind(function: &TypedDefinition, moved: BindingId) -> Vec<BindingId> {
-        let captures = (function.value.let_bindings())
-            .find(|(binder, _)| binder.binding == moved)
-            .and_then(|(_, value)| value.lambda_value())
-            .map(|lambda| lambda.facts.moved_capture_bindings());
-        match captures {
-            Some(captures) => (captures.into_iter())
-                .flat_map(|captured| Self::moved_behind(function, captured))
-                .collect(),
-            None => vec![moved],
-        }
     }
 
     fn callers(&self, pass: &OwnerPass, reader: BindingId, owner: GenericId) -> Vec<PassingCaller> {

@@ -35,12 +35,12 @@ impl<'a> DefinitionMoves<'a> {
 
     fn check_replaced(&self, reader: &TypedDefinition) -> MoveReport {
         let mut report = self.check(reader);
-        (report.problems).retain(|problem| self.is_caused_by_an_owner(problem, reader));
+        (report.problems).retain(|problem| self.moves_an_owner(problem, reader));
         report
     }
 
-    fn is_caused_by_an_owner(&self, problem: &MoveProblem, reader: &TypedDefinition) -> bool {
-        (problem.used).is_some_and(|used| self.rules.moving_owners.cause(reader, &[used]).is_some())
+    fn moves_an_owner(&self, problem: &MoveProblem, reader: &TypedDefinition) -> bool {
+        (problem.used).is_some_and(|used| self.rules.moving_owners.are_held_by(reader, &[used]))
     }
 
     pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {

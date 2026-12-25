@@ -22,6 +22,8 @@ A function that is called at several types stays generic. Its closure is `FnOnce
 
 With `(defn show (n) (match (some (fn () n)) ((some g) (println (g)) (println (g))) (none (println n))))`, the last read of `n` infers the bound.
 
+An error that rests on a parameter with an inferred bound waits until the bound is applied. Every other error of the program is reported at once.
+
 Calling a local `FnOnce` closure moves it, so a second call is a use-after-move error, `L0501`.
 
 One that changes a capture, calls a captured `FnMut` closure, or passes a capture to a `mut` parameter, is `FnMut`.

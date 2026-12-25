@@ -20,13 +20,6 @@ impl PartMoveReports {
         reports
     }
 
-    pub fn undecided(undecided: Diagnostics) -> Self {
-        Self {
-            decided: Diagnostics::default(),
-            undecided,
-        }
-    }
-
     pub fn extend(&mut self, other: Self) {
         self.decided.extend(other.decided);
         self.undecided.extend(other.undecided);
@@ -42,6 +35,10 @@ impl PartMoveReports {
     }
 
     pub fn split_decided(self) -> (Diagnostics, Self) {
-        (self.decided, Self::undecided(self.undecided))
+        let undecided = Self {
+            decided: Diagnostics::default(),
+            undecided: self.undecided,
+        };
+        (self.decided, undecided)
     }
 }

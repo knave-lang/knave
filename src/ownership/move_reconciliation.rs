@@ -1,4 +1,3 @@
-use super::closure_kind_refusals::ClosureKindRefusals;
 use super::destructor_move::DestructorMove;
 use super::destructor_moves::DestructorMoves;
 use super::found_move::FoundMove;
@@ -11,7 +10,6 @@ use crate::types::TypedExpr;
 pub struct MoveReconciliation<'p> {
     causes: MoveCauses<'p>,
     destructors: Option<DestructorMoves<'p>>,
-    closure_kinds: ClosureKindRefusals,
 }
 
 pub struct ReconciledMoves {
@@ -20,15 +18,10 @@ pub struct ReconciledMoves {
 }
 
 impl<'p> MoveReconciliation<'p> {
-    pub(super) fn new(
-        causes: MoveCauses<'p>,
-        destructors: Option<DestructorMoves<'p>>,
-        closure_kinds: ClosureKindRefusals,
-    ) -> Self {
+    pub fn new(causes: MoveCauses<'p>, destructors: Option<DestructorMoves<'p>>) -> Self {
         Self {
             causes,
             destructors,
-            closure_kinds,
         }
     }
 
@@ -54,7 +47,7 @@ impl<'p> MoveReconciliation<'p> {
 
     fn with_cause(&self, problem: MoveProblem, value: &TypedExpr) -> FoundMove {
         FoundMove {
-            is_decided: problem.is_decided && self.closure_kinds.are_decided_by(&problem, value),
+            is_decided: problem.is_decided,
             diagnostic: self.causes.explained(problem, value),
         }
     }

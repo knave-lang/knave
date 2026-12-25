@@ -23,7 +23,6 @@ mod changed_places;
 mod changes;
 mod checks;
 mod closure_arguments;
-mod closure_kind_refusals;
 mod closure_marks;
 mod closure_passes;
 mod closure_results;
@@ -33,6 +32,7 @@ mod closure_use_search;
 mod closure_uses;
 mod constant_values;
 mod copied_reads;
+mod copy_bound_generics;
 mod deferred_closure_locals;
 mod deferred_temporaries;
 mod definition_moves;
@@ -147,6 +147,7 @@ mod read_usage;
 mod received;
 mod reference_param_at_value;
 mod refusals;
+mod refused_ownership;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -215,7 +216,6 @@ use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
-use closure_kind_refusals::ClosureKindRefusals;
 use closure_marks::ClosureMarks;
 use closure_results::ClosureResults;
 use copied_reads::CopiedMutReads;
@@ -249,12 +249,14 @@ use values::FunctionValueModes;
 
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
+pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
+pub use refused_ownership::RefusedOwnership;
 use regions::RegionRecord;
 pub use signatures::{
     MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
@@ -277,12 +279,15 @@ struct OwnershipFindings {
 }
 
 impl OwnershipFindings {
-    fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+    fn enforced(
+        mut self,
+        program: &mut TypedProgram,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
         if self.refusals.has_errors() {
             self.refusals.extend(self.postponed);
             self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
-            return Err(self.refusals);
+            return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
         }
         program.warnings.extend(self.warnings);
         Ok(OwnershipVerdict {
@@ -299,7 +304,7 @@ impl OwnershipFindings {
 }
 
 impl OwnershipChecker {
-    pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+    pub fn check(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
         Self::findings(program).enforced(program)
     }
 
@@ -374,32 +379,31 @@ impl OwnershipChecker {
         let report = kinds.run(&mut modules);
         program.modules = modules;
         Self::apply_kinds(program, report, &mut diagnostics);
+        let mut inferred_copies = InferredCopies::default();
         let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let definition_moves = DefinitionMoves::new(results, undivided);
-        let (problems, inferred_copies) = definition_moves.of_each(program);
-        let closure_kinds = ClosureKindRefusals::under(&inferred_copies);
         let returned_borrows = ReturnedBorrows::new(program);
         let owners = OwningParameters::new(program, &functions, &inferred);
         let reconciliation = MoveReconciliation::new(
             MoveCauses::new(program, &owners),
             DestructorMoves::among(program, &destroyed),
-            closure_kinds,
         );
         let callees = CalleeParameters {
             types: rewrite.function_params(),
             owners: &owners,
         };
-        let definitions = (program.modules.iter()).flat_map(|module| &module.definitions);
-        for (definition, problems) in definitions.zip(problems) {
+        for definition in (program.modules.iter()).flat_map(|module| &module.definitions) {
             returned_borrows
                 .check_definition(definition)
                 .into_iter()
                 .for_each(|diagnostic| diagnostics.push(diagnostic));
-            let moves = reconciliation.of(&definition.value, problems);
+            let report = definition_moves.check(definition);
+            inferred_copies.extend(report.inferred_copies);
+            let moves = reconciliation.of(&definition.value, report.problems);
             diagnostics.extend(moves.refusals);
             part_moves.extend(moves.part_moves);
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
@@ -422,15 +426,9 @@ impl OwnershipChecker {
             definitions: &definitions,
             parts: &parts,
         };
-        KeptTemporaries::new(tables, &local_borrows)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        DeferredTemporaries::new(program)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
-        part_moves.extend(closure_kinds.withdraw_undecided(&mut diagnostics));
+        let kept = KeptTemporaries::new(tables, &local_borrows).check();
+        let deferred = DeferredTemporaries::new(program).check();
+        (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,

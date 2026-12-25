@@ -1,12 +1,11 @@
 use super::closure_results::ClosureResults;
-use super::move_problem::MoveProblem;
 use super::move_report::MoveReport;
 use super::moves::MoveChecker;
 use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
 use super::stored_definitions::StoredDefinitions;
 use super::undivided_values::UndividedValues;
-use crate::types::{InferredCopies, TypedDefinition, TypedExprKind, TypedProgram};
+use crate::types::{TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {
     stored_definitions: StoredDefinitions,
@@ -26,25 +25,7 @@ impl<'a> DefinitionMoves<'a> {
         }
     }
 
-    pub(super) fn of_each(
-        &self,
-        program: &'a TypedProgram,
-    ) -> (Vec<Vec<MoveProblem>>, InferredCopies) {
-        let mut inferred_copies = InferredCopies::default();
-        let problems = (program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions))
-        .map(|definition| self.check(definition))
-        .map(|report| {
-            inferred_copies.extend(report.inferred_copies);
-            report.problems
-        })
-        .collect();
-        (problems, inferred_copies)
-    }
-
-    fn check(&self, definition: &TypedDefinition) -> MoveReport {
+    pub(super) fn check(&self, definition: &TypedDefinition) -> MoveReport {
         let owned = OwnedBindings::new(self.results);
         match &definition.value.kind {
             TypedExprKind::Fn(lambda) => self

@@ -1,7 +1,6 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::field_copies::FieldCopies;
-use super::lambda_facts::LambdaFacts;
 use super::passing::{ParameterModes, StoredLenders};
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
@@ -21,4 +20,10 @@ pub struct OwnershipFacts {
     pub field_copies: FieldCopies,
     pub stored_lenders: StoredLenders,
     pub final_run_refusals: Diagnostics,
+}
+
+#[derive(Default)]
+pub struct LambdaFacts {
+    pub escaping: FxHashSet<BindingId>,
+    pub borrowing: FxHashMap<BindingId, FxHashSet<BindingId>>,
 }

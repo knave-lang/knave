@@ -142,7 +142,6 @@ mod instantiation;
 mod instantiation_target;
 mod key_borrow;
 mod labeled_fields;
-mod lambda_facts;
 mod lent_places;
 mod let_bindings;
 mod let_block;

@@ -8,9 +8,15 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with one exception. When a call stores a borrow of a temporary in another name and returns a value that holds no borrow, the temporary still ends with the statement.
+You never need to bind a temporary first to make a borrow of it last, with two exceptions. In each one, the temporary still ends with the statement.
+
+The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
 So with `(defn add! (v g) (push! v g) (len v))`, `(let (x (add! v (as-str (str "zz")))) (println x (len v)))` is a rustc error, E0716, and `(let (text (str "zz")) ...)` around the call fixes it.
+
+The second exception is an iterator that borrows a temporary and whose items hold no borrow.
+
+So `(let (it (chars (as-str (str "ab" n)))) (println (count it)))` is a rustc error, E0716, and `(let (text (str "ab" n)) (let (it (chars (as-str text))) (println (count it))))` avoids it.
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 

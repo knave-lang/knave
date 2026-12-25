@@ -1,0 +1,14 @@
+(defstruct guard
+  :text str)
+
+(impl destructor guard
+  (drop (self)
+    (println "drop " (:text self))))
+
+(defn main ()
+  (local one (str "a"))
+  (local kept (->guard (as-str one)))
+  (println (:text kept))
+  (set! kept (->guard "z"))
+  (set! one (str "c"))
+  (println (:text kept) one))

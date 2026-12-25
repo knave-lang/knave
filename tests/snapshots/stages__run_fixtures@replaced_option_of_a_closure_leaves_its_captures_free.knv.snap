@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/replaced_option_of_a_closure_leaves_its_captures_free.knv
+---
+1
+false5

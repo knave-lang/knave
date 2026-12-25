@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_use_label_skips_a_use_of_the_new_value.knv
+---
+error[L0518]: `one` changes while `kept` still borrows it
+  --> check/later_use_label_skips_a_use_of_the_new_value.knv:4:9
+   |
+ 3 |   (local kept (some (as-str one)))
+   |                             --- `kept` borrows `one` here
+ 4 |   (set! one (str "c"))
+   |         ^^^ `one` changes here
+...
+13 |       (println (unwrap kept)))))
+   |                        ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `one`, or copy what you need out of `one` first
+   = note: run `knave doc L0518` for an explanation

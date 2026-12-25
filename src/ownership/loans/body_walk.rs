@@ -13,7 +13,10 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
+use super::replaced_local::ReplacedLocal;
+use super::replacement_walk::ReplacementWalk;
 use super::struct_update::StructUpdate;
+use super::value_write::ValueWrite;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -68,6 +71,9 @@ impl<'w> BodyWalk<'w> {
 
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
+            _ if let Some(replaced) = ReplacedLocal::of(expr) => {
+                ReplacementWalk::new(self, replaced).walk(at)
+            }
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(CallSite::new(callee, arguments, self.rules()), at)
             }
@@ -208,7 +214,11 @@ impl<'w> BodyWalk<'w> {
                 }
                 for binder in arm.pattern.binders() {
                     let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
-                    self.builder.define(bound, binder, &held);
+                    self.builder.define(ValueWrite {
+                        point: bound,
+                        binding: binder.binding,
+                        held: held.into_owned(),
+                    });
                 }
                 self.block(&arm.body, bound)
             })
@@ -262,7 +272,11 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                 TypedBodyItem::Let(binder, value) => {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
-                    self.builder.define(bound.end, binder, &bound.held);
+                    self.builder.define(ValueWrite {
+                        point: bound.end,
+                        binding: binder.binding,
+                        held: bound.held,
+                    });
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

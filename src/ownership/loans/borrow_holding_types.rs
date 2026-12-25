@@ -1,6 +1,7 @@
 use super::shared_layers::SharedLayers;
 use super::type_memo::TypeMemo;
 use crate::ownership::ties::LendingTypes;
+use crate::types::owners::PlainDrop;
 use crate::types::{BorrowingTypes, Pipelines, Type, TypedProgram};
 
 pub struct BorrowHoldingTypes<'p> {
@@ -8,6 +9,7 @@ pub struct BorrowHoldingTypes<'p> {
     pipelines: Pipelines<'p>,
     layers: SharedLayers<'p>,
     keeping_a_borrow: TypeMemo,
+    plain_drop: TypeMemo,
 }
 
 impl<'p> BorrowHoldingTypes<'p> {
@@ -17,6 +19,7 @@ impl<'p> BorrowHoldingTypes<'p> {
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             layers: SharedLayers::new(program),
             keeping_a_borrow: TypeMemo::default(),
+            plain_drop: TypeMemo::default(),
         }
     }
 
@@ -29,6 +32,15 @@ impl<'p> BorrowHoldingTypes<'p> {
 
     fn keeps_a_borrow(&self, ty: &Type) -> bool {
         BorrowingTypes::of(self.program).keeps_borrow(ty) || self.layers.exist_in(ty)
+    }
+
+    pub fn are_read_by_the_drop_of(&self, ty: &Type) -> bool {
+        self.include(ty) && !self.can_keep_a_closure(ty) && !self.drop_is_plain(ty)
+    }
+
+    fn drop_is_plain(&self, ty: &Type) -> bool {
+        self.plain_drop
+            .answer(ty, |ty| PlainDrop::new(self.program).is_plain(ty))
     }
 
     pub fn can_keep_a_closure(&self, ty: &Type) -> bool {

@@ -1,0 +1,9 @@
+(defn main ()
+  (local base 1)
+  (local kept (some (fn () base)))
+  (match kept
+    ((some read) (println (read)))
+    (none (println "none")))
+  (set! base 5)
+  (set! kept none)
+  (println (some? kept) base))

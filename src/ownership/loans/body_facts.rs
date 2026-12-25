@@ -7,18 +7,21 @@ use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
+use super::loan_reach::LoanReach;
+use super::loan_scopes::LoanScopes;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
+use super::value_flow::ValueFlow;
 use super::value_origins::ValueOrigins;
-use super::value_regions::ValueRegions;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
     values: LiveValues,
+    scopes: LoanScopes,
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
@@ -27,17 +30,17 @@ struct LiveLoanFinder<'b> {
 pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable,
-    regions: ValueRegions,
+    flow: ValueFlow,
     returned: Holdings,
     closures: Vec<Closure<'w>>,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, loans: LoanTable, regions: ValueRegions) -> Self {
+    pub fn new(graph: PointGraph, loans: LoanTable, flow: ValueFlow) -> Self {
         Self {
             graph,
             loans,
-            regions: regions.resolved(),
+            flow: flow.resolved(),
             returned: Holdings::default(),
             closures: Vec::new(),
         }
@@ -61,7 +64,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(&self.loans, self.flow.regions(), &self.returned)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
@@ -77,11 +80,19 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
-        let holders = HoldersByLoan::of(&self.regions);
+        let returned = self.flow.regions().of_holdings(&self.returned);
+        let holders = HoldersByLoan::of(self.flow.regions());
+        let values = LiveValues::of(&self.graph, holders.holding_values());
+        let scopes = LoanScopes::of(&LoanReach {
+            graph: &self.graph,
+            loans: &self.loans,
+            flow: &self.flow,
+            values: &values,
+        });
         LiveLoanFinder {
             loans: &self.loans,
-            values: LiveValues::of(&self.graph, holders.holding_values()),
+            values,
+            scopes,
             result: ResultLoans::of(&self.graph, &self.loans, &returned),
             lent: LoansByRoot::of(&self.loans),
             holders,
@@ -153,7 +164,8 @@ impl<'b> LiveLoanFinder<'b> {
         let point = facts.point();
         self.holders
             .holders(loan)
-            .find(|value| self.values.holds_before(point, *value))
+            .filter(|value| self.values.holds_before(point, *value))
+            .find(|value| self.scopes.include(loan, *value, point))
             .map(LoanHolder::Value)
             .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
             .or_else(|| {

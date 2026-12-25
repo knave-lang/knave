@@ -1,0 +1,13 @@
+(defn main ()
+  (local one (str "a"))
+  (local kept (some (as-str one)))
+  (set! one (str "c"))
+  (if (> 2 1)
+    (do
+      (set! kept (some "z"))
+      (println (unwrap kept)))
+    (do
+      (println "one")
+      (println "two")
+      (println "three")
+      (println (unwrap kept)))))

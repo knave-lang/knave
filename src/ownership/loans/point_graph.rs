@@ -35,7 +35,9 @@ impl PointGraph {
             if let Some(span) = facts.use_of(binding) {
                 return Some(span);
             }
-            pending.extend(facts.successors());
+            if !self.defines(point, binding) {
+                pending.extend(facts.successors());
+            }
         }
         None
     }
@@ -46,6 +48,10 @@ impl PointGraph {
 
     pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
         self.facts.used.at(point).iter().map(|used| used.binding)
+    }
+
+    pub fn successors(&self, point: PointId) -> impl Iterator<Item = PointId> + '_ {
+        self.facts.successors.at(point).iter().copied()
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

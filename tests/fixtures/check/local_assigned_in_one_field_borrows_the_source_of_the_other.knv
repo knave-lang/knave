@@ -1,0 +1,10 @@
+(defstruct entry
+  :count int
+  :label str)
+
+(defn main ()
+  (local one (str "a"))
+  (local kept (->entry :count 1 :label (as-str one)))
+  (set! (:count kept) 2)
+  (set! one (str "c"))
+  (println (:count kept) (:label kept)))

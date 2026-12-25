@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copy_of_a_replaced_local_leaves_the_old_source_free.knv
+---
+1
+a
+zb
+y
+yc

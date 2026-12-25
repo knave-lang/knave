@@ -1,0 +1,12 @@
+(defn first-of (a b) a)
+
+(defn main ()
+  (println (first-of 1 2))
+  (local one (str "a"))
+  (local kept (first-of (as-str one) 1))
+  (loop (turn 0)
+    (when (< turn 2)
+      (set! one (str "c"))
+      (println kept)
+      (set! kept "z")
+      (recur (+ turn 1)))))

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_assigned_whole_leaves_its_old_source_free.knv
+---
+11
+a
+bc
+c
+zd
+d
+be

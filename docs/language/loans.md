@@ -30,6 +30,12 @@ While it lives, its place cannot change or move, and cannot be borrowed as `mut`
 
 A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
 
+A `set!` of a whole local ends the loans that its old value held, unless the new value borrows the same place, so after `(set! kept (as-str two))` the text that `kept` borrowed before can change.
+
+A path that skips the `set!` keeps those loans, as rustc has it. The loans of the new value on any other place are left to rustc.
+
+A `set!` reads the old value when its type has a destructor, so a change of the place before the `set!` is `L0518`.
+
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.
@@ -50,6 +56,8 @@ The result keeps no such loan in two cases, and rustc checks the argument:
 
 - The parameter's own type is an iterator or a function type, as `f` is in `(defn made (f) (f))`.
 - The result has another part that a later use could read as a borrow, such as a `pair` of two closures, a `pair` of a text and a `string`, or a struct of two fields. `check` does not tell which part a use reads. A `copy` value that borrows nothing, such as a number, is no such part.
+
+A `pair` of a borrow and a number, or an enum case with such payloads, keeps the loan as a whole, so with `(local kept (both-of (as-str base) 7))`, a `match` whose arm changes `base` and then reads only the number, as in `((pair _ n) (do (set! base (str "b")) (println n)))`, is `L0518`. Read the number out first, as in `(local n (second kept))`, and then change `base`.
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 

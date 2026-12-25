@@ -1,0 +1,7 @@
+(defn main ()
+  (local one (str "a"))
+  (local kept (some (as-str one)))
+  (println (unwrap kept))
+  (set! (mut kept) (some "z"))
+  (set! one (str "c"))
+  (println (unwrap kept) one))

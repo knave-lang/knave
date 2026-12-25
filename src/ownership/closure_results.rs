@@ -36,6 +36,11 @@ impl<'a> ClosureResults<'a> {
         })
     }
 
+    pub fn are_held_in_the_result_of(&self, definition: &TypedDefinition) -> bool {
+        self.is_written_in_knave(definition)
+            && Self::result_of(definition).is_some_and(|result| self.may_hold_a_closure(result))
+    }
+
     fn is_written_in_knave(&self, definition: &TypedDefinition) -> bool {
         definition.value.lambda_value().is_some()
             || (self.program.declarations.traits().methods())

@@ -63,6 +63,15 @@ impl<'c> CallSite<'c> {
         }
     }
 
+    pub fn arguments_lent_to_the_result<'a>(
+        &self,
+        passed: &'a [PassedHoldings],
+    ) -> impl Iterator<Item = &'a PassedHoldings> {
+        (self.kept.borrowed_arguments().iter())
+            .filter(|position| self.tied_at(**position).is_none())
+            .filter_map(|position| passed.get(*position))
+    }
+
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
@@ -93,6 +102,10 @@ impl<'c> CallSite<'c> {
         if self.kept.includes_argument(position) {
             return Some(PositionTie::Held);
         }
+        self.tied_at(position)
+    }
+
+    fn tied_at(&self, position: usize) -> Option<PositionTie> {
         self.ties.as_ref()?.tie_at(position)
     }
 }

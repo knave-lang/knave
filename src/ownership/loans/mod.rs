@@ -58,6 +58,7 @@ mod loop_heads;
 mod loop_scope;
 mod loop_walk;
 mod next_pass;
+mod opaque_results;
 mod passed_holdings;
 mod place_access;
 mod point_facts;

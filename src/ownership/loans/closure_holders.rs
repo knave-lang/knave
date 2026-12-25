@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::loan_rules::LoanRules;
+use super::opaque_results::OpaqueResults;
 use crate::core::BindingId;
 use crate::types::{
     ClosureKind, PassedCall, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -11,6 +12,7 @@ pub struct ClosureHolders {
     opaque: FxHashSet<BindingId>,
     copied: FxHashSet<BindingId>,
     once: FxHashSet<BindingId>,
+    results: OpaqueResults,
 }
 
 impl ClosureHolders {
@@ -18,6 +20,10 @@ impl ClosureHolders {
         if self.are_opaque_in(value, rules) {
             self.opaque.insert(binding);
         }
+    }
+
+    pub fn results(&mut self) -> &mut OpaqueResults {
+        &mut self.results
     }
 
     pub fn bind_copied(&mut self, binding: BindingId, value: &TypedExpr) {

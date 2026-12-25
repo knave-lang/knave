@@ -1,0 +1,8 @@
+(defn counted (f) (pair f 1))
+
+(defn main ()
+  (local a 1)
+  (local held (counted (fn () a)))
+  (println (second held))
+  (set! a 3)
+  (println a))

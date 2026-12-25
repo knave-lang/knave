@@ -19,7 +19,14 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
-        Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+        for lent in self.site.arguments_lent_to_the_result(&passed) {
+            (self.walk.builder().closures().results()).lend_by_a_call(lent.all());
+        }
+        let made = Walked::holding(called.end, self.site.result_holdings(called.held, passed));
+        if self.makes_an_opaque_holder_of(&made) {
+            (self.walk.builder().closures().results()).hold(&made.held);
+        }
+        made
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
@@ -41,6 +48,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
         self.move_a_closure_called_once(point);
         (Walked::holding(point, called.held), passed)
+    }
+
+    fn makes_an_opaque_holder_of(&self, made: &Walked) -> bool {
+        let ties = self.walk.rules().ties();
+        !made.holds_nothing() && ties.makes_an_opaque_closure(self.site.callee())
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

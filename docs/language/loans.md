@@ -52,13 +52,21 @@ The loans end sooner when the whole `local` moves to a call, another `local`, a 
 
 A `match` arm that takes only a part of the `local`, such as `(some g)`, leaves the loans in place until the block ends, as rustc does.
 
+A local that holds a plain borrow or a closure written in place needs no drop, so its loans end at its last use, even in a pair beside a returned closure.
+
 The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure that borrows `name`, is `L0519`.
 
 A tail call or `recur` changes each parameter that it gives a new value, unless the parameter is a borrow.
 
 Such a call of a closure value also keeps the loans that the called closure holds on the places its returned closures capture, so `g` in `(local g (make 1))` keeps the loans of `make` on what the closure `make` returns captures, and not the loans `make` takes for the rest of its body.
 
-When the function's own result type can hold a closure, the call's result keeps the loans of every argument whose parameter can hold a closure or is a type parameter. When a parameter is itself a closure or an iterator, the result also keeps the loans of every borrowed parameter.
+When the function's own result type can hold a closure, the call's result keeps the loans of every argument whose parameter can hold a closure or is a type parameter.
+
+When a parameter is itself a closure or an iterator, the result also keeps the loans of every borrowed parameter.
+
+Otherwise the result keeps the loans of each borrowed parameter that the result borrows, so `(local size (sizer (ref items)))` lends `items` while `size` holds the closure.
+
+A parameter that the emitted function takes by copy lends nothing.
 
 The result keeps these loans whether the function returns the argument or not, as rustc ties an `impl` result to every `impl` parameter, every type parameter and, beside an `impl` parameter, every lifetime: the result of `(defn first-of (f g) f)` keeps the loans of `g` too.
 

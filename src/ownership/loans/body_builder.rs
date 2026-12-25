@@ -46,14 +46,15 @@ impl<'w> BodyBuilder<'w> {
         self.graph.values().closures()
     }
 
-    pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
+    pub fn into_facts(mut self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
+        let opaque_results = std::mem::take(self.closures().results());
         BodyFacts::new(
             self.graph.finished(),
             self.loans,
             self.regions.into_regions(),
         )
         .returning(returned)
-        .with_closures(closures)
+        .with_closures(closures, opaque_results)
     }
 }
 

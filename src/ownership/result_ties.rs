@@ -2,6 +2,9 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+pub mod parameters_by_copy;
+
+use self::parameters_by_copy::ParametersByCopy;
 use super::call_ties::CallTies;
 use super::closure_results::ClosureResults;
 use super::kept_by_result::KeptByResult;
@@ -10,7 +13,8 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
-    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TemplateTies, Type, TypeLifetimes, TypedBinder, TypedDefinition, TypedExpr, TypedLambda,
+    TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -32,12 +36,13 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::Arguments(self.opaque_result_captures(callee))
+        self.opaque_result_captures(callee)
     }
 
     fn makes_an_opaque_closure(&self, callee: &TypedExpr) -> bool {
         (self.definitions.called_definition(callee)).is_some_and(|definition| {
-            ClosureResults::new(self.program, &self.definitions).is_made_by(definition.binding)
+            ClosureResults::new(self.program, &self.definitions)
+                .are_held_in_the_result_of(definition)
         })
     }
 }
@@ -58,31 +63,78 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
-    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
-            return Vec::new();
+    fn opaque_result_captures(&self, callee: &TypedExpr) -> KeptByResult {
+        let Some((definition, parameters)) = self.maker_of_an_opaque_result(callee) else {
+            return KeptByResult::default();
         };
-        let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
+        let mut values = self.captured_values(parameters);
+        let borrows = self.lendable_borrows(definition, parameters);
+        if self.pipelines.has_an_impl_parameter(parameters) {
+            values.extend(borrows);
+            return KeptByResult::of_values(values);
+        }
+        KeptByResult::Arguments {
+            values,
+            borrows: self.lent_to_the_result(definition, borrows),
+        }
+    }
+
+    fn maker_of_an_opaque_result(
+        &self,
+        callee: &TypedExpr,
+    ) -> Option<(&'p TypedDefinition, &'p [Type])> {
+        let definition = self.definitions.called_definition(callee)?;
+        let Type::Function(_, parameters, result) = &definition.value.ty else {
+            return None;
+        };
+        (self.pipelines.may_hold_a_closure(result)).then_some((definition, parameters.as_slice()))
+    }
+
+    fn captured_values(&self, parameters: &[Type]) -> Vec<usize> {
         parameters
             .iter()
             .enumerate()
             .filter(|(_, parameter)| {
                 self.pipelines.may_hold_a_closure(parameter)
                     || matches!(parameter, Type::Generic(_))
-                    || (captures_every_lifetime && parameter.is_reference())
             })
             .map(|(position, _)| position)
             .collect()
     }
 
-    fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {
-        let definition = self.definitions.called_definition(callee)?;
-        let Type::Function(_, parameters, result) = &definition.value.ty else {
-            return None;
+    fn lendable_borrows(&self, definition: &TypedDefinition, parameters: &[Type]) -> Vec<usize> {
+        let by_copy = ParametersByCopy::new(self.program);
+        let binders = definition.value.lambda_value().map(|lambda| &lambda.params);
+        (0..parameters.len())
+            .filter(|position| parameters[*position].is_reference())
+            .filter(|position| {
+                binders.is_none_or(|binders| {
+                    let binder = &binders[*position];
+                    !self.infers_a_change_of(binder) && !by_copy.include(binder)
+                })
+            })
+            .collect()
+    }
+
+    fn infers_a_change_of(&self, parameter: &TypedBinder) -> bool {
+        !parameter.annotated && self.changes(parameter)
+    }
+
+    fn changes(&self, parameter: &TypedBinder) -> bool {
+        (self.program.ownership.parameter_modes).changes(parameter.binding)
+    }
+
+    fn lent_to_the_result(&self, definition: &TypedDefinition, borrows: Vec<usize>) -> Vec<usize> {
+        let Some(lambda) = definition.value.lambda_value() else {
+            return Vec::new();
         };
-        self.pipelines
-            .may_hold_a_closure(result)
-            .then_some(parameters.as_slice())
+        let lending = ResultRegions::of(self.regions(), lambda).lending_positions();
+        borrows
+            .into_iter()
+            .filter(|position| {
+                lending.contains(position) && !self.changes(&lambda.params[*position])
+            })
+            .collect()
     }
 
     fn called_function(

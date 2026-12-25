@@ -5,7 +5,8 @@ use super::point_id::PointId;
 use crate::core::BindingId;
 
 pub struct LiveValues {
-    live_before: FxHashMap<BindingId, FxHashSet<PointId>>,
+    before_a_use: PointsOfValues,
+    before_a_drop: PointsOfValues,
 }
 
 impl LiveValues {
@@ -13,19 +14,30 @@ impl LiveValues {
         let ranges = LiveRanges::of(graph);
         let values: FxHashSet<BindingId> = values.into_iter().collect();
         Self {
-            live_before: values
-                .into_iter()
-                .map(|value| (value, ranges.of_value(value)))
+            before_a_use: (values.iter())
+                .map(|value| (*value, ranges.before_a_use(*value)))
+                .collect(),
+            before_a_drop: (values.iter())
+                .filter_map(|value| Some((*value, ranges.before_a_drop(*value)?)))
                 .collect(),
         }
     }
 
-    pub fn holds_before(&self, point: PointId, value: BindingId) -> bool {
-        self.live_before
-            .get(&value)
+    pub fn is_used_after(&self, point: PointId, value: BindingId) -> bool {
+        Self::include(&self.before_a_use, point, value)
+    }
+
+    pub fn is_dropped_after(&self, point: PointId, value: BindingId) -> bool {
+        Self::include(&self.before_a_drop, point, value)
+    }
+
+    fn include(live: &PointsOfValues, point: PointId, value: BindingId) -> bool {
+        live.get(&value)
             .is_some_and(|points| points.contains(&point))
     }
 }
+
+type PointsOfValues = FxHashMap<BindingId, FxHashSet<PointId>>;
 
 type PointsByValue = FxHashMap<BindingId, Vec<PointId>>;
 
@@ -60,18 +72,20 @@ impl<'g> LiveRanges<'g> {
         }
     }
 
-    fn of_value(&self, value: BindingId) -> FxHashSet<PointId> {
-        let mut live = self.before(value, self.uses.get(&value));
-        if let Some(drops) = self.drops.get(&value) {
-            let owned = self.owned(value);
-            live.extend(self.before(value, Some(drops)).intersection(&owned));
-        }
-        live
+    fn before_a_use(&self, value: BindingId) -> FxHashSet<PointId> {
+        (self.uses.get(&value)).map_or_else(FxHashSet::default, |uses| self.before(value, uses))
     }
 
-    fn before(&self, value: BindingId, ends: Option<&Vec<PointId>>) -> FxHashSet<PointId> {
+    fn before_a_drop(&self, value: BindingId) -> Option<FxHashSet<PointId>> {
+        let mut live = self.before(value, self.drops.get(&value)?);
+        let owned = self.owned(value);
+        live.retain(|point| owned.contains(point));
+        Some(live)
+    }
+
+    fn before(&self, value: BindingId, ends: &[PointId]) -> FxHashSet<PointId> {
         let values = self.graph.values();
-        let mut live: FxHashSet<PointId> = ends.into_iter().flatten().copied().collect();
+        let mut live: FxHashSet<PointId> = ends.iter().copied().collect();
         let mut pending: Vec<PointId> = live.iter().copied().collect();
         while let Some(point) = pending.pop() {
             for before in &self.predecessors[point.index()] {
@@ -124,12 +138,12 @@ mod tests {
         graph.link(back, head);
         let after = graph.join(&[back]);
         let live = LiveValues::of(&graph.finished(), [value]);
-        assert!(!live.holds_before(defined, value));
-        assert!(live.holds_before(head, value));
-        assert!(live.holds_before(used, value));
-        assert!(live.holds_before(back, value));
-        assert!(!live.holds_before(after, value));
-        assert!(!live.holds_before(head, BindingId::from_index(8)));
+        assert!(!live.is_used_after(defined, value));
+        assert!(live.is_used_after(head, value));
+        assert!(live.is_used_after(used, value));
+        assert!(live.is_used_after(back, value));
+        assert!(!live.is_used_after(after, value));
+        assert!(!live.is_used_after(head, BindingId::from_index(8)));
     }
 
     #[test]
@@ -143,8 +157,8 @@ mod tests {
             .values()
             .using(rebound, value, Span::new(SourceId::new(0), 0..1));
         let live = LiveValues::of(&graph.finished(), [value]);
-        assert!(live.holds_before(rebound, value));
-        assert!(live.holds_before(start, value));
+        assert!(live.is_used_after(rebound, value));
+        assert!(live.is_used_after(start, value));
     }
 
     #[test]
@@ -161,9 +175,9 @@ mod tests {
         }
         graph.values().release(released, moved);
         let live = LiveValues::of(&graph.finished(), [kept, moved]);
-        assert!(!live.holds_before(defined, kept));
-        assert!(live.holds_before(after, kept) && live.holds_before(end, kept));
-        assert!(live.holds_before(released, moved));
-        assert!(!live.holds_before(after, moved) && !live.holds_before(end, moved));
+        assert!(!live.is_dropped_after(defined, kept));
+        assert!(live.is_dropped_after(after, kept) && live.is_dropped_after(end, kept));
+        assert!(live.is_dropped_after(released, moved));
+        assert!(!live.is_dropped_after(after, moved) && !live.is_dropped_after(end, moved));
     }
 }

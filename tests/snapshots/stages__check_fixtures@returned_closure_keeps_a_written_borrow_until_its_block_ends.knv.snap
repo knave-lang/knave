@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv
+---
+error[L0519]: `items` moves while `size` still borrows it
+ --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:7:16
+  |
+5 |   (local size (sizer (ref items)))
+  |                           ----- `size` borrows `items` here
+6 |   (println (size))
+7 |   (local taken items)
+  |                ^^^^^ `items` moves here
+  |
+  = note: `size` holds a closure that a function returned, so it borrows `items` until its block ends
+  = help: bind `size` in a block that ends before moving `items`
+  = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `items` changes while `size` still borrows it
+  --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:13:10
+   |
+12 |   (local size (sizer items))
+   |                      ----- `size` borrows `items` here
+13 |   (push! items 2)
+   |          ^^^^^ `items` changes here
+14 |   (println (size)))
+   |             ---- `size` is used here, after the change
+   |
+   = help: finish using `size` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation

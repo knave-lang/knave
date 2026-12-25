@@ -1,0 +1,18 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn move-behind-a-passed-borrow ()
+  (local items (vec 1))
+  (local size (sizer (ref items)))
+  (println (size))
+  (local taken items)
+  (println (len taken)))
+
+(defn change-behind-a-passed-local ()
+  (local items (vec 1))
+  (local size (sizer items))
+  (push! items 2)
+  (println (size)))
+
+(defn main ()
+  (move-behind-a-passed-borrow)
+  (change-behind-a-passed-local))

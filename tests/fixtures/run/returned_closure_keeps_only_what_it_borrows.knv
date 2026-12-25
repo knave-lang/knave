@@ -1,0 +1,40 @@
+(defn same (f) f)
+
+(defn sizer (items) (fn () (len items)))
+
+(defn measured (items)
+  (let (size (len items)) (fn () size)))
+
+(defn shower (n) (fn () (println n)))
+
+(defn above (items n)
+  (filter (iter items)
+    (fn (x) (> (deref x) n))))
+
+(defn main ()
+  (local items (vec 1 2))
+  (let (size (sizer (ref items)))
+    (println (size))
+    (println (len items)))
+  (local size (measured items))
+  (push! items 3)
+  (println (size))
+  (local n 1)
+  (local show (shower n))
+  (local over (above items n))
+  (set! n 5)
+  (show)
+  (println (count over) n)
+  (local a 1)
+  (local b 2)
+  (local held
+    (pair (same (fn () a)) (ref b)))
+  (println (deref (second held)))
+  (set! b 4)
+  (println b)
+  (local c 3)
+  (local beside
+    (pair (same (fn () a)) (fn () c)))
+  (println ((second beside)))
+  (set! c 6)
+  (println c))

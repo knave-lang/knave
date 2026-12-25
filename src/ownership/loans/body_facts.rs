@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
@@ -9,12 +11,15 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
+use super::opaque_results::OpaqueResults;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::point_id::PointId;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
+use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -22,6 +27,7 @@ struct LiveLoanFinder<'b> {
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
+    held_by_opaque_results: BTreeSet<LoanId>,
 }
 
 pub struct BodyFacts<'w> {
@@ -30,6 +36,7 @@ pub struct BodyFacts<'w> {
     regions: ValueRegions,
     returned: Holdings,
     closures: Vec<Closure<'w>>,
+    opaque_results: OpaqueResults,
 }
 
 impl<'w> BodyFacts<'w> {
@@ -40,6 +47,7 @@ impl<'w> BodyFacts<'w> {
             regions: regions.resolved(),
             returned: Holdings::default(),
             closures: Vec::new(),
+            opaque_results: OpaqueResults::default(),
         }
     }
 
@@ -47,8 +55,12 @@ impl<'w> BodyFacts<'w> {
         Self { returned, ..self }
     }
 
-    pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
-        Self { closures, ..self }
+    pub fn with_closures(self, closures: Vec<Closure<'w>>, opaque_results: OpaqueResults) -> Self {
+        Self {
+            closures,
+            opaque_results,
+            ..self
+        }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -62,6 +74,7 @@ impl<'w> BodyFacts<'w> {
 
     pub fn origins(&self) -> ValueOrigins<'_> {
         ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+            .beside_calls_of(&self.opaque_results)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
@@ -85,6 +98,7 @@ impl<'w> BodyFacts<'w> {
             result: ResultLoans::of(&self.graph, &self.loans, &returned),
             lent: LoansByRoot::of(&self.loans),
             holders,
+            held_by_opaque_results: self.regions.of_holdings(self.opaque_results.held()),
         }
     }
 
@@ -159,7 +173,7 @@ impl<'b> LiveLoanFinder<'b> {
         let point = facts.point();
         self.holders
             .holders(loan)
-            .find(|value| self.values.holds_before(point, *value))
+            .find(|value| self.holds_at(point, *value, loan))
             .map(LoanHolder::Value)
             .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
             .or_else(|| {
@@ -167,6 +181,12 @@ impl<'b> LiveLoanFinder<'b> {
                     .holds_at(loan, point)
                     .then_some(LoanHolder::Result)
             })
+    }
+
+    fn holds_at(&self, point: PointId, value: BindingId, loan: LoanId) -> bool {
+        self.values.is_used_after(point, value)
+            || (self.held_by_opaque_results.contains(&loan)
+                && self.values.is_dropped_after(point, value))
     }
 }
 

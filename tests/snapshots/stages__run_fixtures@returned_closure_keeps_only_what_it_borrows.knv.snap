@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_keeps_only_what_it_borrows.knv
+---
+2
+2
+2
+1
+25
+2
+4
+3
+6

@@ -1,4 +1,3 @@
-use super::later_use::LaterUse;
 use super::loan::Loan;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
@@ -29,9 +28,7 @@ impl<'b> LiveLoan<'b> {
             .holder
             .value()
             .and_then(|value| graph.later_use(at, value));
-        let outlives_the_drop = matches!(later_use, Some(LaterUse::Dropped))
-            && !self.loan.lending().lent().is_captured();
-        (!outlives_the_drop).then(|| conflict.used_later(later_use))
+        Some(conflict.used_later(later_use))
     }
 
     pub fn source_order(&self) -> (usize, usize) {

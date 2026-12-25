@@ -1,0 +1,12 @@
+(def flagged
+  (rust "{{ let flag: bool = {0}; flag }}" (fn (bool) bool)))
+
+(defn both (left right)
+  (and (flagged left) right))
+
+(defn same (left right)
+  (= (flagged left) right))
+
+(defn main ()
+  (println (both true false) (both true true))
+  (println (same true false) (same false false)))

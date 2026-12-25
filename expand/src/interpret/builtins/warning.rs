@@ -5,7 +5,7 @@ use crate::interpret::arguments::Arguments;
 use crate::interpret::builtin_host::BuiltinHost;
 use crate::interpret::warning_problems::WarningProblems;
 use crate::interpret::{SourceQueries, Value};
-use crate::reader::FormKind;
+use crate::reader::{Form, FormKind};
 
 pub struct WarnCall<'a> {
     arguments: &'a Arguments<'a>,
@@ -37,13 +37,21 @@ impl<'a> WarnCall<'a> {
         let help = self.help()?;
         let description = self.description()?;
         let rule = self.rule(&description)?;
+        Self::expect_text_at(&culprit, &description, sources)?;
+        let failure = description.diagnostic(message, culprit.span(), help);
+        Ok(failure.into_lint_warning(rule))
+    }
+
+    fn expect_text_at(
+        culprit: &Form,
+        description: &FailureDescription,
+        sources: &dyn SourceQueries,
+    ) -> Result<(), Diagnostic> {
         match description.first_text_part() {
-            Some(part) if sources.is_folder(&culprit) => {
+            Some(part) if sources.is_folder(culprit) => {
                 Err(WarningProblems::text_part_at_a_folder(part))
             }
-            _ => Ok(description
-                .diagnostic(message, culprit.span(), help)
-                .into_lint_warning(rule)),
+            _ => Ok(()),
         }
     }
 

@@ -15,7 +15,7 @@ use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors, Refused
 use crate::types::{
     CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
     FormResult, FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts,
-    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
+    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram, UnreachedFunctions,
 };
 
 pub struct ProgramChecker;
@@ -156,7 +156,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.learned.copies = InheritedRules::of_copies_in(&first.program);
         self.blocked = ChangedCopies::of(&first.program);
         self.inferred_copies = first.ownership.inferred_copies.clone();
-        self.pinning.extend(Pinning::of(&first.instantiations));
+        self.pinning.extend(self.reached_pins(first));
     }
 
     fn is_settled(&self, first: &CheckedProgram) -> bool {
@@ -172,7 +172,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         loop {
             let open = self.open_run()?;
-            let next = self.new_pins(&open.instantiations);
+            let next = self.new_pins(&open);
             if next.is_empty() {
                 return Ok(Some(open));
             }
@@ -186,7 +186,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     ) -> Result<CheckedProgram, Diagnostics> {
         loop {
             let checked = self.attempt(inherited.clone())?;
-            let next = self.new_pins(&checked.instantiations);
+            let next = self.new_pins(&checked);
             if next.is_empty() {
                 return Ok(checked);
             }
@@ -194,8 +194,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn new_pins(&self, report: &InstantiationReport) -> Pinning {
-        Pinning::of(report).unknown_to(&self.pinning)
+    fn new_pins(&self, checked: &CheckedProgram) -> Pinning {
+        self.reached_pins(checked).unknown_to(&self.pinning)
+    }
+
+    fn reached_pins(&self, checked: &CheckedProgram) -> Pinning {
+        let report = &checked.instantiations;
+        let unreached = UnreachedFunctions::new(report, &checked.program, &self.graph);
+        Pinning::of(report, |function| !unreached.include(function))
     }
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {

@@ -164,9 +164,10 @@ pub struct Pinning {
 }
 
 impl Pinning {
-    pub fn of(report: &InstantiationReport) -> Self {
+    pub fn of(report: &InstantiationReport, is_pinnable: impl Fn(BindingId) -> bool) -> Self {
         let mut pinning = Self::default();
-        for (binding, entry) in &report.entries {
+        let entries = report.entries.iter();
+        for (binding, entry) in entries.filter(|(binding, _)| is_pinnable(**binding)) {
             if let Some(substitution) = report.one_type(*binding) {
                 pinning.pin(*binding, entry, &substitution);
             }
@@ -307,7 +308,7 @@ mod tests {
             let graph = DefinitionGraph::of(program);
             let typed = self.source.check(&graph);
             let report = InstantiationReport::of(program, &graph, &typed);
-            Pinning::of(&report)
+            Pinning::of(&report, |_| true)
                 .pins()
                 .keys()
                 .map(|binding| program.bindings.get(*binding).name().to_string())

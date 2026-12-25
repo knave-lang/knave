@@ -348,15 +348,14 @@ impl OwnershipChecker {
         let text = TextRewrite::of(program);
         text.apply(program);
         let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
-        let values = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
-        diagnostics.extend(values.into_iter().collect());
+        let value_mode_problems = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
+        diagnostics.extend(value_mode_problems.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
-        let stored = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::CAPTURING_FUNCTION_FIELD);
         let destroyed = Destructors::new(program.declarations.traits()).types();
         Self::sink_then_mark_closures(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
-        let mut postponed = ArmClosures::new(program, stored).check();
+        let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
@@ -417,8 +416,8 @@ impl OwnershipChecker {
             .into_iter()
             .for_each(|diagnostic| diagnostics.push(diagnostic));
         let definitions = DefinitionTable::of(program);
-        let closures = ClosureArguments::of(program, &definitions).check();
-        postponed.extend(closures.into_iter().collect());
+        let argument_problems = ClosureArguments::of(program, &definitions).check();
+        postponed.extend(argument_problems.into_iter().collect());
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {

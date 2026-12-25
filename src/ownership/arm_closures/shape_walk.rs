@@ -124,7 +124,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         }
         let assigned = self.expr(&assignment.value().value);
         if assignment.path == AssignmentPath::Whole
-            && let Some((local, shape)) = self.holders.written(&assignment.place().value, assigned)
+            && let Some((local, shape)) = self
+                .holders
+                .written_local(&assignment.place().value, assigned)
         {
             self.locals.assign(local, &shape);
         }

@@ -3,7 +3,7 @@ use super::enclosing_function::EnclosingFunction;
 use super::parameter_shapes::ParameterShapes;
 use super::problems::ArmClosureProblems;
 use super::shape_walk::ShapeWalk;
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::loans::LabeledSpans;
 use crate::types::{
@@ -12,12 +12,18 @@ use crate::types::{
 
 pub struct ArmClosures<'p> {
     program: &'p TypedProgram,
-    reported: LabeledSpans,
+    reported_captures: LabeledSpans,
 }
 
 impl<'p> ArmClosures<'p> {
-    pub fn new(program: &'p TypedProgram, reported: LabeledSpans) -> Self {
-        Self { program, reported }
+    pub fn new(program: &'p TypedProgram, diagnostics: &Diagnostics) -> Self {
+        Self {
+            program,
+            reported_captures: LabeledSpans::of_code(
+                diagnostics,
+                &DiagnosticCode::CAPTURING_FUNCTION_FIELD,
+            ),
+        }
     }
 
     pub fn check(&self) -> Diagnostics {
@@ -36,7 +42,7 @@ impl<'p> ArmClosures<'p> {
                 let called = CalledShapes::new(results, &parameters, enclosing);
                 ShapeWalk::new(self.program, &parameters, called).conflicts_in(definition)
             })
-            .filter(|conflict| !conflict.is_reported_in(&self.reported))
+            .filter(|conflict| !conflict.is_reported_in(&self.reported_captures))
             .map(|conflict| problems.different_functions(&conflict))
             .collect()
     }

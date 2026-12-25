@@ -69,7 +69,7 @@ impl<'p> HolderShapes<'p> {
             .unwrap_or(ClosureShape::Unknown)
     }
 
-    pub fn written(
+    pub fn written_local(
         &self,
         place: &TypedExpr,
         shape: ClosureShape<'p>,
@@ -77,7 +77,7 @@ impl<'p> HolderShapes<'p> {
         match &place.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some((*local, shape)),
             TypedExprKind::Struct(TypedStructExpr::Field(holder, label)) => {
-                self.written(holder, self.around(&holder.ty, label, shape))
+                self.written_local(holder, self.around(&holder.ty, label, shape))
             }
             _ => None,
         }

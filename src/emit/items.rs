@@ -5,7 +5,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
-use super::body_lifetimes::BodyLifetimes;
+use super::body_names::BodyNames;
 use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
 use super::expected_types::ExpectedTypes;
@@ -405,7 +405,7 @@ impl<'a> ItemEmitter<'a> {
         let lambda = std::rc::Rc::clone(lambda);
         let mut emitter = self
             .expressions(module, &definition.value)
-            .with_lifetimes(BodyLifetimes::new(inferred.clone(), &opaque_lifetimes));
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_receiver(lambda.params[0].binding);
@@ -638,7 +638,7 @@ impl<'a> ItemEmitter<'a> {
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
         let mut emitter = self
             .expressions(module, &definition.value)
-            .with_lifetimes(BodyLifetimes::new(inferred.clone(), &opaque_lifetimes));
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
@@ -868,7 +868,7 @@ impl<'a> ItemEmitter<'a> {
         ));
         let mut emitter = self
             .expressions(info.module, &definition.value)
-            .with_lifetimes(BodyLifetimes::new(inferred.clone(), &opaque_lifetimes));
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =

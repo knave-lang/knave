@@ -3,7 +3,7 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
-use super::body_lifetimes::BodyLifetimes;
+use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -47,7 +47,7 @@ use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
@@ -99,8 +99,7 @@ pub struct ExpressionEmitter<'a> {
     unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
-    lifetimes: BodyLifetimes,
-    self_names: SelfNames,
+    names: BodyNames,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -133,8 +132,7 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
     fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
         let name = self.bind_name(binder);
         let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let self_names = std::mem::replace(&mut self.self_names, SelfNames::Redeclared);
-        let lifetimes = std::mem::take(&mut self.lifetimes);
+        let names = std::mem::replace(&mut self.names, BodyNames::of_nested_function());
         self.locals.enter();
         let parameters = (lambda.params.iter())
             .map(|param| self.bind_untyped_parameter(param))
@@ -142,8 +140,7 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
         let body = self.function_body(&lambda.body);
         self.locals.leave();
         self.tail_loop = tail_loop;
-        self.self_names = self_names;
-        self.lifetimes = lifetimes;
+        self.names = names;
         NestedFunction {
             name,
             parameters,
@@ -179,8 +176,7 @@ impl<'a> ExpressionEmitter<'a> {
             unnamed_closures: UnnamedClosures::new(program, plan),
             stored_functions: StoredFunctions::new(program),
             expected_types: ExpectedTypes::default(),
-            lifetimes: BodyLifetimes::default(),
-            self_names: SelfNames::Keyword,
+            names: BodyNames::default(),
             tail_loop: None,
             loop_exit: LoopExit::Return,
             emission: EmissionWork::default(),
@@ -206,15 +202,14 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_lifetimes(mut self, lifetimes: BodyLifetimes) -> Self {
-        self.lifetimes = lifetimes;
+    pub fn with_names(mut self, names: BodyNames) -> Self {
+        self.names = names;
         self
     }
 
     pub fn types(&self) -> RustTypes<'a> {
-        RustTypes::new(self.program, self.plan, self.types, self.module)
-            .naming_self(self.self_names)
-            .within(self.lifetimes.in_scope())
+        let types = RustTypes::new(self.program, self.plan, self.types, self.module);
+        self.names.scope(&types)
     }
 
     pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
@@ -245,7 +240,7 @@ impl<'a> ExpressionEmitter<'a> {
         param: &TypedBinder,
         result_parameters: &ResultParameters,
     ) -> String {
-        let enclosing = self.lifetimes.shared();
+        let enclosing = self.names.shared_lifetime();
         let borrowed = (self
             .definition_locals
             .borrowed_functions()

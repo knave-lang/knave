@@ -126,8 +126,9 @@ impl LifetimeScope {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum SelfNames {
+    #[default]
     Keyword,
     Redeclared,
 }

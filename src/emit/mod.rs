@@ -3,7 +3,7 @@ mod argument_role;
 mod argument_start;
 mod assigned_in_place;
 mod associated_item;
-mod body_lifetimes;
+mod body_names;
 mod bound_before;
 mod bound_literal;
 mod bound_value;

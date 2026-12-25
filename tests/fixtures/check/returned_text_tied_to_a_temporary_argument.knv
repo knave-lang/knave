@@ -1,0 +1,18 @@
+(defstruct film
+  :title string
+  :label (ref str))
+
+(defn title-of (film) (:title film))
+
+(defn kind-of (text)
+  (println text)
+  "kind")
+
+(defn returned-title (label)
+  (title-of (->film (str "a") label)))
+
+(defn returned-kind ()
+  (kind-of (ref (str "a"))))
+
+(defn main ()
+  (println (returned-title "b") (returned-kind)))

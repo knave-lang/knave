@@ -48,11 +48,9 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn only_guesses_the_ties_of(&self, callee: &TypedExpr) -> bool {
-        let Some((definition, lambda)) = self.called_function(callee) else {
-            return false;
-        };
-        Self::written_result(definition).is_none()
-            && (self.lent_to_the_tail(lambda)).is_some_and(|lent| lent.are_guessed())
+        self.called_function(callee)
+            .and_then(|(_, lambda)| self.lent_to_the_tail(lambda))
+            .is_some_and(|lent| lent.are_guessed())
     }
 
     pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {

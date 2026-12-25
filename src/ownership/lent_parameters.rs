@@ -13,11 +13,12 @@ pub struct LentParameters<'p> {
 
 impl<'p> LentParameters<'p> {
     pub fn positions(&self) -> Vec<usize> {
-        let mut lent = self.of_the_record();
-        if lent.is_empty() || !self.are_left_to_the_record() {
-            lent.extend(self.of_the_signature());
+        let recorded = self.of_the_record();
+        if recorded.is_empty() {
+            self.of_the_signature()
+        } else {
+            recorded
         }
-        lent
     }
 
     pub fn are_guessed(&self) -> bool {

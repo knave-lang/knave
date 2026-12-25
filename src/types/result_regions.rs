@@ -31,10 +31,6 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         ])
     }
 
-    pub fn sharing_positions(&self) -> FxHashSet<usize> {
-        self.positions_of(&self.sharing())
-    }
-
     pub fn reassigned(&self) -> FxHashSet<BindingId> {
         self.role(ParameterRole::Reassigned)
     }
@@ -47,25 +43,12 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
             .collect()
     }
 
-    pub fn store_only_positions(&self) -> FxHashSet<usize> {
-        self.positions_of(&self.store_only_targets())
-    }
-
     pub fn lending_positions(&self) -> Vec<usize> {
         let left_out = self.role(ParameterRole::LeftOutOfResult);
         self.lambda
             .parameter_bindings()
             .enumerate()
             .filter(|(_, binding)| !left_out.contains(binding))
-            .map(|(position, _)| position)
-            .collect()
-    }
-
-    fn positions_of(&self, parameters: &FxHashSet<BindingId>) -> FxHashSet<usize> {
-        self.lambda
-            .parameter_bindings()
-            .enumerate()
-            .filter(|(_, binding)| parameters.contains(binding))
             .map(|(position, _)| position)
             .collect()
     }
@@ -151,7 +134,9 @@ mod tests {
             regions.record(role, &lambda, FxHashSet::from_iter(parameters));
         }
         let result = ResultRegions::of(&regions, &lambda);
-        assert_eq!(result.sharing_positions(), FxHashSet::from_iter([1, 2]));
-        assert_eq!(result.store_only_positions(), FxHashSet::from_iter([1]));
+        let sharing = lambda.positions_of(&result.sharing());
+        let store_only = lambda.positions_of(&result.store_only_targets());
+        assert_eq!(sharing, FxHashSet::from_iter([1, 2]));
+        assert_eq!(store_only, FxHashSet::from_iter([1]));
     }
 }

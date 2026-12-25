@@ -9,8 +9,9 @@ use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
 use crate::types::{
-    DefinitionTable, ParameterRole, PassedCall, PositionTie, ReceiverKind, ResultRegions, Type,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    DefinitionTable, ParameterRole, Parameterized, PassedCall, PositionTie, ReceiverKind,
+    ResultRegions, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 
 const RECEIVER: usize = 0;
@@ -53,7 +54,10 @@ impl<'p> SignatureLenders<'p> {
         if let Some(method) = self.trait_method(call.callee) {
             return SharingPositions::whole(self.sharing_in_method(method, parameters));
         }
-        if let Some((definition, lambda)) = self.definitions.called_function_definition(call.callee)
+        if let Some((definition, lambda)) = self
+            .definitions
+            .called_definition(call.callee)
+            .and_then(TypedDefinition::with_lambda)
         {
             return self.sharing_in_function(definition, lambda);
         }
@@ -83,7 +87,9 @@ impl<'p> SignatureLenders<'p> {
     ) -> SharingPositions {
         match SignatureTies::of(self.program, definition, lambda) {
             SignatureTies::Named(sharing) => SharingPositions::whole(sharing)
-                .leaving_the_outer_reference_of(self.regions_of(lambda).store_only_positions()),
+                .leaving_the_outer_reference_of(
+                    lambda.positions_of(&self.regions_of(lambda).store_only_targets()),
+                ),
             SignatureTies::Elided => SharingPositions::whole((0..lambda.params.len()).collect()),
         }
     }
@@ -114,7 +120,7 @@ impl<'p> SignatureLenders<'p> {
             .of(ParameterRole::HigherRanked, lambda.as_ref());
         let has_its_own_lifetime = higher_ranked.contains(&callback)
             || ownership.stored_function_parameters.contains(&callback);
-        (!has_its_own_lifetime).then(|| self.regions_of(lambda).sharing_positions())
+        (!has_its_own_lifetime).then(|| lambda.positions_of(&self.regions_of(lambda).sharing()))
     }
 
     fn regions_of<'l>(&'l self, lambda: &'l TypedLambda) -> ResultRegions<'l, TypedLambda> {

@@ -42,7 +42,8 @@ impl<'p> DefinitionTable<'p> {
         let TypedExprKind::Call(callee, arguments) = &call.kind else {
             return None;
         };
-        let (definition, lambda) = self.called_function_definition(callee)?;
+        let (definition, lambda) =
+            (self.called_definition(callee)).and_then(TypedDefinition::with_lambda)?;
         Some(CalledFunction {
             function: definition.binding,
             lambda,
@@ -65,18 +66,16 @@ impl<'p> DefinitionTable<'p> {
         }
     }
 
-    pub fn called_function_definition(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
-    }
-
     pub fn called_global(callee: &TypedExpr) -> Option<BindingId> {
         match callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
             _ => None,
         }
+    }
+}
+
+impl TypedDefinition {
+    pub fn with_lambda(&self) -> Option<(&Self, &TypedLambda)> {
+        Some((self, self.value.lambda_value()?))
     }
 }

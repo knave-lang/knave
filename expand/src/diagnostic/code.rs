@@ -9,7 +9,7 @@ macro_rules! diagnostic_codes {
             $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
 
             pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-                [$((stringify!($constant), Self::$constant)),*].into_iter()
+                const { &[$((stringify!($constant), Self::$constant)),*] }.iter().cloned()
             }
         }
     };

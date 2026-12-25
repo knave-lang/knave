@@ -34,126 +34,126 @@ error[L0512]: cannot pass a closure that returns a borrow of a parameter to `sho
    |
 36 |   (built (self)
    |           ---- the borrow in this parameter may not live long enough
-37 |     (let (show (fn (make) (make)))
+37 |     (let (show (fn (make) (println (:year (make)))))
    |                     ---- `show` needs a closure whose result outlives the function that calls it
-38 |       (show (fn () (->car (:label self) 2019)))))
+38 |       (show (fn () (->car (:label self) 2019)))
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:42:13
+  --> check/closure_argument_returns_a_parameter_borrow.knv:43:13
    |
-40 |   (named (label)
+41 |   (named (label)
    |           ----- the borrow in this parameter may not live long enough
-41 |     (let (show (fn (make) (make)))
+42 |     (let (show (fn (make) (println (:year (make)))))
    |                     ---- `show` needs a closure whose result outlives the function that calls it
-42 |       (show (fn () (->car label 2019))))))
+43 |       (show (fn () (->car label 2019)))
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:46:11
+  --> check/closure_argument_returns_a_parameter_borrow.knv:48:11
    |
-44 | (defn unshared (name)
+46 | (defn unshared (name)
    |                 ---- the borrow in this parameter may not live long enough
-45 |   (let (show (fn (make) (:year (make))))
+47 |   (let (show (fn (make) (:year (make))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-46 |     (show (fn () (->car name 2019)))))
+48 |     (show (fn () (->car name 2019)))))
    |           ^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:50:11
+  --> check/closure_argument_returns_a_parameter_borrow.knv:52:11
    |
-48 | (defn elided-in-the-result (name)
+50 | (defn elided-in-the-result (name)
    |                             ---- the borrow in this parameter may not live long enough
-49 |   (let (show (fn (make) (make)))
+51 |   (let (show (fn (make) (println (:year (make)))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-50 |     (show (fn () (->car name 2019)))))
+52 |     (show (fn () (->car name 2019)))
    |           ^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:54:20
+  --> check/closure_argument_returns_a_parameter_borrow.knv:57:20
    |
-52 | (defn beside-shared-parameters (left right flag other)
+55 | (defn beside-shared-parameters (left right flag other)
    |                                                 ----- the borrow in this parameter may not live long enough
-53 |   (let (show (fn (make) (:year (make))))
+56 |   (let (show (fn (make) (:year (make))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-54 |     (println (show (fn () (->car other 2019))))
+57 |     (println (show (fn () (->car other 2019))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `size`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:59:11
+  --> check/closure_argument_returns_a_parameter_borrow.knv:62:11
    |
-57 | (defn field-of-a-parameter (leaf)
+60 | (defn field-of-a-parameter (leaf)
    |                             ---- the borrow in this parameter may not live long enough
-58 |   (let (size (fn (make) (len (make))))
+61 |   (let (size (fn (make) (len (make))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
-59 |     (size (fn () (:make leaf)))))
+62 |     (size (fn () (:make leaf)))))
    |           ^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:63:11
+  --> check/closure_argument_returns_a_parameter_borrow.knv:66:11
    |
-61 | (defn passed-on (make)
+64 | (defn passed-on (make)
    |                  ---- the borrow in this parameter may not live long enough
-62 |   (let (show (fn (build) (:year (build))))
+65 |   (let (show (fn (build) (:year (build))))
    |                   ----- `show` needs a closure whose result outlives the function that calls it
-63 |     (show make)))
+66 |     (show make)))
    |           ^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:67:11
+  --> check/closure_argument_returns_a_parameter_borrow.knv:70:11
    |
-65 | (defn called (make)
+68 | (defn called (make)
    |               ---- the borrow in this parameter may not live long enough
-66 |   (let (show (fn (build) (:year (build))))
+69 |   (let (show (fn (build) (:year (build))))
    |                   ----- `show` needs a closure whose result outlives the function that calls it
-67 |     (show (fn () (make)))))
+70 |     (show (fn () (make)))))
    |           ^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:72:21
+  --> check/closure_argument_returns_a_parameter_borrow.knv:75:21
    |
-70 |   (let (show (fn (make) (:year (make)))
+73 |   (let (show (fn (make) (:year (make)))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-71 |         age (fn ((name (ref str)))
+74 |         age (fn ((name (ref str)))
    |                  ---------------- the borrow in this parameter may not live long enough
-72 |               (show (fn () (->car name 2019)))))
+75 |               (show (fn () (->car name 2019)))))
    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`
-  --> check/closure_argument_returns_a_parameter_borrow.knv:82:19
+  --> check/closure_argument_returns_a_parameter_borrow.knv:85:19
    |
-80 |   (let (show (fn (make) (println (:year (make)))))
+83 |   (let (show (fn (make) (println (:year (make)))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-81 |     (each (fn (name)
+84 |     (each (fn (name)
    |                ---- the borrow in this parameter may not live long enough
-82 |             (show (fn () (->car name 2019)))))))
+85 |             (show (fn () (->car name 2019)))))))
    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a parameter
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value

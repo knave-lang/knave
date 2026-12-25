@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::parameterized::Parameterized;
 use super::passing::ParameterRole;
+use super::passing::Parameterized;
 use super::regions::Regions;
 use crate::core::BindingId;
 
@@ -117,5 +117,26 @@ mod tests {
             ResultRegions::of(&regions, &lambda).lending_positions(),
             vec![0, 2]
         );
+    }
+
+    #[test]
+    fn a_target_that_only_stores_shares_the_lifetime_of_the_result() {
+        let stored = BindingId::from_index(2);
+        let flowing = BindingId::from_index(3);
+        let lambda = Parameters(vec![BindingId::from_index(1), stored, flowing]);
+        let mut regions = Regions::default();
+        for (role, parameters) in [
+            (ParameterRole::FlowsToResult, vec![flowing]),
+            (ParameterRole::StoredTarget, vec![stored, flowing]),
+            (ParameterRole::StoredValue, vec![]),
+            (ParameterRole::Reassigned, vec![]),
+        ] {
+            regions.record(role, &lambda, FxHashSet::from_iter(parameters));
+        }
+        let result = ResultRegions::of(&regions, &lambda);
+        let sharing = lambda.positions_of(&result.sharing());
+        let store_only = lambda.positions_of(&result.store_only_targets());
+        assert_eq!(sharing, FxHashSet::from_iter([1, 2]));
+        assert_eq!(store_only, FxHashSet::from_iter([1]));
     }
 }

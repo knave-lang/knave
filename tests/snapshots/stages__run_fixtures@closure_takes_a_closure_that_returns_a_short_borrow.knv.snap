@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_takes_a_closure_that_returns_a_short_borrow.knv
+---
+Leaf
+K 2019
+Ariya

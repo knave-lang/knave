@@ -1,0 +1,8 @@
+(defn main ()
+  (local limit 2019)
+  (local years (vec 2019 2021))
+  (local later-than-limit
+    (fn ((items (ref (vec i64))))
+      (filter items
+        (fn (item) (> (deref item) limit)))))
+  (println (count (later-than-limit years))))

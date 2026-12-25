@@ -1,0 +1,93 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_iterator_goes_to_unknown_rust.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:29:49
+   |
+25 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+26 |   (local by-comma
+27 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+28 |   (println (count (the (iterator (ref str))
+29 |                        (to-owned (ref (by-comma (as-str own))))))))
+   |                                                 ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:36:47
+   |
+32 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+33 |   (local by-comma
+34 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+35 |   (println (count (take (the (iterator (ref str))
+36 |                              (cycle (by-comma (as-str own))))
+   |                                               ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:44:29
+   |
+40 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+41 |   (local by-comma
+42 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+43 |   (println (the i64 (count-parts (the i64 1) by-comma)))
+44 |   (println (count (by-comma (as-str own)))))
+   |                             ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:53:29
+   |
+47 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+48 |   (local by-comma
+49 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+53 |   (println (count (by-comma (as-str own)))))
+   |                             ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:59:37
+   |
+56 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+57 |   (local by-comma
+58 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+59 |   (println (the i64 (fuse (by-comma (as-str own))))))
+   |                                     ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+  --> check/closure_iterator_goes_to_unknown_rust.knv:68:29
+   |
+64 |   (local own (str "a,b"))
+   |          --- this local is dropped when the function returns
+65 |   (local by-comma
+66 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+67 |   (println (hold (fn ((s (ref str))) (by-comma s))))
+68 |   (println (count (by-comma (as-str own)))))
+   |                             ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-comma` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

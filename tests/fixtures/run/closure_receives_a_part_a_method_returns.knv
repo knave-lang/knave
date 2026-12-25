@@ -1,0 +1,43 @@
+(deftrait echo
+  (echoed
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct tool
+  :id i64)
+
+(impl echo tool (echoed (self text) text))
+
+(defn eat ((s string)) (println s))
+
+(defn returned-from-a-method ()
+  (local own (str "own"))
+  (local tool (->tool 1))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (echoed tool "ada")))
+  (same (second both)))
+
+(defn changed-from-a-method ()
+  (local own (str "own"))
+  (local tool (->tool 1))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (echoed tool "ada")))
+  (local kept (same (second both)))
+  (push! own "x")
+  (println kept own))
+
+(defn moved-from-a-method ()
+  (local own (str "own"))
+  (local tool (->tool 1))
+  (local same (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (echoed tool "ada")))
+  (local kept (same (second both)))
+  (eat own)
+  (println kept))
+
+(defn main ()
+  (println (returned-from-a-method))
+  (changed-from-a-method)
+  (moved-from-a-method))

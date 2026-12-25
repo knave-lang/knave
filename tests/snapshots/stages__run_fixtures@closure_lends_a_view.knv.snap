@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_lends_a_view.knv
+---
+Leaf
+Leaf
+Leaf

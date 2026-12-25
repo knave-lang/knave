@@ -1,0 +1,66 @@
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tag
+  :name (ref str))
+
+(impl shape tag
+  (area (t) (len (:name t))))
+
+(defstruct holder
+  :shape (box shape))
+
+(defn show-it ((boxed (box shape)))
+  (println (area boxed)))
+
+(defn main ()
+  (local own (str "z"))
+  (local passed
+    (fn ((s (ref str)))
+      (show-it (box (->tag s)))
+      s))
+  (match (pair "ab" (as-str own))
+    ((pair a b) (println b) (println (passed a))))
+  (for-each (vec (pair "cd" (as-str own)))
+    (fn (both)
+      (match both
+        ((pair a b) (println b) (println (passed a))))))
+  (local stored
+    (fn ((s (ref str)))
+      (show-it (box (->tag s)))
+      s))
+  (println (len (vec stored)))
+  (local in-a-field
+    (fn ((s (ref str)))
+      (local held (->holder (box (->tag s))))
+      (println (area (:shape held)))
+      s))
+  (match (pair "efg" (as-str own))
+    ((pair a b) (println b) (println (in-a-field a))))
+  (local shapes
+    (the (vec (box shape)) (vec)))
+  (local pushed
+    (fn ((s (ref str)))
+      (push! shapes (box (->tag s)))
+      s))
+  (match (pair "hi" (as-str own))
+    ((pair a b) (println b) (println (pushed a))))
+  (println (len shapes))
+  (local others
+    (the (vec (box shape)) (vec)))
+  (local pushed-onto-an-argument
+    (fn ((all (mut (vec (box shape))))
+         (s (ref str)))
+      (push! all (box (->tag s)))
+      s))
+  (match (pair "jk" (as-str own))
+    ((pair a b)
+     (println b)
+     (println (pushed-onto-an-argument (mut others) a))))
+  (println (len others))
+  (local parts
+    (fn ((s (ref str)))
+      (show-it (box (->tag s)))
+      (split s ",")))
+  (match (pair "l,m" (as-str own))
+    ((pair a b) (println b) (println (count (parts a))))))

@@ -37,6 +37,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
 | [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |
+| [closure-results](language/closure-results.md) | the form of a `local` closure whose result borrows from its parameters, and the calls it refuses, `L0512` |
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |

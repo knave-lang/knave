@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_part_of_a_collapsed_argument.knv
+---
+ada
+adaownx
+own
+ada
+ada
+adaownx
+own
+ada
+ada
+adaownx
+own
+ada
+ada
+adaownx
+own
+ada

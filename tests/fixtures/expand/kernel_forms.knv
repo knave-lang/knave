@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (export area origin)
 
 (struct point (x f64) (y f64))

@@ -79,7 +79,8 @@ mod tests {
     }
 
     impl CallChain {
-        const SOURCE: &str = "(defstruct point :x int)\n\
+        const SOURCE: &str = "(use kernel trait)\n\
+                              (defstruct point :x int)\n\
                               (trait measured (size (fn ((ref self)) int)))\n\
                               (impl measured point (size (measured) 1))\n\
                               (defn last-step () 1)\n\

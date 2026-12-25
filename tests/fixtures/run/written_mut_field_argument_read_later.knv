@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct basket (items (vec int)))
 
 (defn add-count! (items label)

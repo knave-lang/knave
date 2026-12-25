@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct pt (x i64) (y i64))
 
 (struct (wrap 'r)

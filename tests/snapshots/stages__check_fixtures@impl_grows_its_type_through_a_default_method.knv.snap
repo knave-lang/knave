@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_default_method.knv
 ---
 error[L0473]: this call needs `growing` for infinitely many types
-  --> check/impl_grows_its_type_through_a_default_method.knv:12:5
+  --> check/impl_grows_its_type_through_a_default_method.knv:14:5
    |
- 8 |     (+ 1 (depth self))))
+10 |     (+ 1 (depth self))))
    |          ------------ this leads back to that call
 ...
-12 |     (grow (->tag :value (:value t)))))
+14 |     (grow (->tag :value (:value t)))))
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `growing` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end

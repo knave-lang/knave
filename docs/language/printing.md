@@ -81,8 +81,8 @@ A program writes its own form with `(show type (value) form)`, a prelude macro o
 The prelude's `display` trait declares `fmt`, and the prelude's `display` macro writes the implementation from printing parts:
 
 ```lisp
-(struct point (x int) (y int))
-(display point (p) "(" (field p x) ", " (field p y) ")")
+(defstruct point :x int :y int)
+(display point (p) "(" (:x p) ", " (:y p) ")")
 ```
 
 The parts follow `println`: a string is literal text, any other form prints with `display`, and `(str ...)` splices.

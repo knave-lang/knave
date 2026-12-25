@@ -80,6 +80,7 @@ mod tests {
 
     impl BoxingFixture {
         const SOURCE: &str = "
+            (use kernel rust-trait trait)
             (trait drawn (draw (fn ((ref self)) i64)))
             (trait counted (count (fn ((mut self)) i64)))
             (trait made (make (fn (i64) f64)))

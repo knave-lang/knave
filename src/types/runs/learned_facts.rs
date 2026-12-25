@@ -9,7 +9,6 @@ use crate::types::settled_read::SettledRead;
 #[derive(Clone, Default)]
 pub struct LearnedFacts {
     vector_bases: FxHashSet<Span>,
-    shared_fields: FxHashSet<Rc<str>>,
     settled_reads: Rc<FxHashMap<Span, SettledRead>>,
 }
 
@@ -28,17 +27,11 @@ impl LearnedFacts {
     }
 
     fn is_empty(&self) -> bool {
-        self.vector_bases.is_empty()
-            && self.shared_fields.is_empty()
-            && self.settled_reads.is_empty()
+        self.vector_bases.is_empty() && self.settled_reads.is_empty()
     }
 
     pub(in crate::types) fn vector_bases(&self) -> &FxHashSet<Span> {
         &self.vector_bases
-    }
-
-    pub(in crate::types) fn shared_fields(&self) -> &FxHashSet<Rc<str>> {
-        &self.shared_fields
     }
 
     pub(in crate::types) fn settled_reads(&self) -> &Rc<FxHashMap<Span, SettledRead>> {
@@ -49,10 +42,6 @@ impl LearnedFacts {
         self.vector_bases.extend(found);
     }
 
-    pub(in crate::types) fn add_shared_fields(&mut self, fields: FxHashSet<Rc<str>>) {
-        self.shared_fields.extend(fields);
-    }
-
     pub(in crate::types) fn settle_reads(&mut self, reads: FxHashMap<Span, SettledRead>) {
         self.settled_reads = Rc::new(reads);
     }
@@ -61,7 +50,6 @@ impl LearnedFacts {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::rc::Rc;
 
     use super::LearnedFacts;
     use crate::core::BindingId;
@@ -96,13 +84,6 @@ mod tests {
     fn a_refused_run_from_a_vector_base_starts_again() {
         let mut learned = LearnedFacts::default();
         learned.add_vector_bases([RefusedRuns::site()].into_iter().collect());
-        assert_eq!(RefusedRuns::started_from(&learned), 2);
-    }
-
-    #[test]
-    fn a_refused_run_from_a_shared_field_starts_again() {
-        let mut learned = LearnedFacts::default();
-        learned.add_shared_fields([Rc::from("name")].into_iter().collect());
         assert_eq!(RefusedRuns::started_from(&learned), 2);
     }
 

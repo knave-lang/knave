@@ -20,7 +20,6 @@ mod field_trait_names;
 mod field_traits;
 mod open_field_reads;
 mod struct_field_traits;
-mod written_field_bounds;
 mod written_root;
 
 pub(super) use field_bound_problems::FieldBoundProblems;
@@ -45,5 +44,4 @@ pub(super) use field_trait_names::FieldTraitNames;
 pub use field_traits::{FieldTraitPlan, FieldTraits};
 pub(super) use open_field_reads::OpenFieldReads;
 pub(super) use struct_field_traits::StructFieldTraits;
-pub(super) use written_field_bounds::WrittenFieldBounds;
 pub use written_root::WrittenRoot;

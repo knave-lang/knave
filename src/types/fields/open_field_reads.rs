@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::bounds::BoundOrigin;
@@ -41,10 +39,6 @@ impl<'c> OpenFieldReads<'c> {
             Some(owner) => vec![owner],
             None => self.declarations.types().structs.with_field(&label.name),
         }
-    }
-
-    pub(in crate::types) fn request(&mut self, field: &Rc<str>) {
-        self.reads.request(field);
     }
 
     fn open_owner(&self, owner: &Type, label: &FieldLabel) -> Option<TypeVar> {

@@ -20,7 +20,6 @@ mod drop_trait;
 mod expr;
 mod expression_operators;
 mod expression_tree;
-mod field_bound_names;
 mod field_label;
 mod implementor_rows;
 mod imported_bindings;
@@ -103,7 +102,6 @@ pub use expr::{
     StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
-pub use field_bound_names::FieldBoundNames;
 pub use field_label::{FieldLabel, FieldSpelling};
 pub use implementor_rows::{ImplementorRow, ImplementorRows};
 pub use imported_bindings::ImportedBindings;

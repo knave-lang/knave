@@ -26,7 +26,7 @@ impl<'e> FieldOwner<'e> {
             }
             Type::Var(var) => match context.literal_kind(var) {
                 Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, self.value.span)),
-                None => self.unique_or_request_trait(context, &Type::Var(var)),
+                None => self.only_declaring_struct(context, &Type::Var(var)),
             },
             other => {
                 let shown = context.show(&other);
@@ -45,7 +45,7 @@ impl<'e> FieldOwner<'e> {
         owner
     }
 
-    fn unique_or_request_trait<C: FieldOwnerTyping>(
+    fn only_declaring_struct<C: FieldOwnerTyping>(
         &self,
         context: &mut C,
         owner: &Type,
@@ -62,13 +62,10 @@ impl<'e> FieldOwner<'e> {
                 self.label,
                 context.closest_declared_field(&self.label.name),
             )),
-            _ => {
-                context.open_field_reads().request(&self.label.name);
-                Err(FieldOwnerProblems::ambiguous(
-                    &self.label.name,
-                    self.label.span,
-                ))
-            }
+            _ => Err(FieldOwnerProblems::ambiguous(
+                &self.label.name,
+                self.label.span,
+            )),
         }
     }
 }

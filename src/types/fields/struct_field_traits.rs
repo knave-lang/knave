@@ -1,6 +1,7 @@
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::field_trait::FieldTrait;
 use crate::core::BindingId;
@@ -10,6 +11,8 @@ use crate::types::obligations::Implementor;
 use crate::types::open_read::OpenRead;
 use crate::types::structs::{StructDefinition, StructTable};
 use crate::types::ty::{GenericId, GenericParam, Scheme, Type};
+
+type DeclaringStructs<'a> = BTreeMap<BindingId, &'a StructDefinition>;
 
 pub(in crate::types) struct StructFieldTraits<'a> {
     structs: &'a StructTable,
@@ -27,39 +30,36 @@ impl<'a> StructFieldTraits<'a> {
         }
     }
 
-    pub(in crate::types) fn traits(
-        &self,
-        written: &FxHashSet<Rc<str>>,
-        read: &FxHashSet<Rc<str>>,
-    ) -> Vec<FieldTrait> {
-        let mut shared: Vec<&Rc<str>> = (written.iter().chain(read))
-            .filter(|field| self.is_shared(field))
-            .collect();
-        shared.sort();
-        shared.dedup();
-        shared
-            .into_iter()
-            .map(|field| FieldTrait::new(Rc::clone(field), self.implementors(field)))
+    pub(in crate::types) fn of_shared_fields(&self) -> Vec<FieldTrait> {
+        (self.declaring_structs().into_iter())
+            .filter(|(_, declaring)| declaring.len() > 1)
+            .map(|(field, declaring)| {
+                FieldTrait::new(Rc::clone(field), self.implementors(field, &declaring))
+            })
             .collect()
     }
 
-    fn is_shared(&self, field: &str) -> bool {
-        let mut declaring =
-            (self.structs.iter()).filter(|(_, definition)| definition.field(field).is_some());
-        declaring.nth(1).is_some()
+    fn declaring_structs(&self) -> BTreeMap<&'a Rc<str>, DeclaringStructs<'a>> {
+        let mut declaring: BTreeMap<&Rc<str>, DeclaringStructs> = BTreeMap::new();
+        for (binding, definition) in self.structs.iter() {
+            for (field, _) in &definition.fields {
+                (declaring.entry(field).or_default()).insert(binding, definition);
+            }
+        }
+        declaring
     }
 
-    fn implementors(&self, field: &str) -> Vec<(BindingId, Implementor)> {
-        let mut found: Vec<(BindingId, Implementor)> = self
-            .structs
-            .iter()
+    fn implementors(
+        &self,
+        field: &str,
+        declaring: &DeclaringStructs,
+    ) -> Vec<(BindingId, Implementor)> {
+        (declaring.iter())
             .filter_map(|(binding, definition)| {
                 let read = self.reads.of(definition, field)?.read;
-                Some((binding, Self::implementor(binding, definition, read)))
+                Some((*binding, Self::implementor(*binding, definition, read)))
             })
-            .collect();
-        found.sort_by_key(|(binding, _)| *binding);
-        found
+            .collect()
     }
 
     fn implementor(binding: BindingId, definition: &StructDefinition, read: Type) -> Implementor {

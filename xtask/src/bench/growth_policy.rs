@@ -13,6 +13,7 @@ use crate::failure::TaskFailure;
 pub struct GrowthPolicy {
     every_subject: &'static str,
     risen_subjects: &'static str,
+    accepted_findings: &'static str,
     tolerance: GrowthTolerance,
     trailer: &'static str,
     option: &'static str,
@@ -24,26 +25,11 @@ enum MissingRule {
     AcceptedByTrailer,
 }
 
-impl MissingRule {
-    fn accepted_findings(&self) -> &'static str {
-        match self {
-            Self::Fails => "rises",
-            Self::AcceptedByTrailer => "rises and missing stages",
-        }
-    }
-
-    fn failure_clause(&self) -> &'static str {
-        match self {
-            Self::Fails => "",
-            Self::AcceptedByTrailer => ", or is missing from the candidate",
-        }
-    }
-}
-
 impl GrowthPolicy {
     pub const COUNTERS: Self = Self {
         every_subject: "gated counter",
         risen_subjects: "these counters",
+        accepted_findings: "its rises",
         tolerance: GrowthTolerance::of_subject(1),
         trailer: "Counters-Accepted:",
         option: "counters-accepted",
@@ -53,6 +39,7 @@ impl GrowthPolicy {
     pub const INSTRUCTIONS: Self = Self {
         every_subject: "stage of any program",
         risen_subjects: "these stages' instruction counts",
+        accepted_findings: "its rises, its missing stages and the whole program when unmeasured",
         tolerance: GrowthTolerance::of_subject_with_smallest_share(1, 1),
         trailer: "Instructions-Accepted:",
         option: "instructions-accepted",
@@ -73,21 +60,30 @@ impl GrowthPolicy {
 
     pub fn option_help(&self) -> String {
         format!(
-            "A program that the pull request's `{}` trailers name, so that its {} pass",
-            self.trailer,
-            self.missing_rule.accepted_findings()
+            "A program that the pull request's `{}` trailers name, so that the check accepts {}",
+            self.trailer, self.accepted_findings
         )
     }
 
     pub fn command_about(&self) -> String {
-        format!(
-            "Fail when a {} rose more than {}{}, unless `--{}` names its program, as `{}` trailers do",
-            self.every_subject,
-            self.tolerance,
-            self.missing_rule.failure_clause(),
-            self.option,
-            self.trailer
-        )
+        let rise = format!(
+            "Fail when a {} rose more than {}",
+            self.every_subject, self.tolerance
+        );
+        let acceptance = format!(
+            "unless `--{}` names its program, as `{}` trailers do",
+            self.option, self.trailer
+        );
+        match self.missing_rule {
+            MissingRule::Fails => format!(
+                "{rise}, {acceptance}, or when a program of the candidate lost a {}, which no \
+                 option accepts",
+                self.every_subject
+            ),
+            MissingRule::AcceptedByTrailer => {
+                format!("{rise}, or is missing from the candidate, {acceptance}")
+            }
+        }
     }
 
     fn trailer_accepts_missing(&self) -> bool {
@@ -161,7 +157,8 @@ mod tests {
         assert_eq!(
             GrowthPolicy::COUNTERS.command_about(),
             "Fail when a gated counter rose more than 1%, unless `--counters-accepted` names its \
-             program, as `Counters-Accepted:` trailers do"
+             program, as `Counters-Accepted:` trailers do, or when a program of the candidate lost \
+             a gated counter, which no option accepts"
         );
     }
 

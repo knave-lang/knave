@@ -79,19 +79,19 @@ mod tests {
     #[test]
     fn the_help_of_each_option_names_its_own_trailer() {
         for (option, trailer, accepted) in [
-            ("counters-accepted", "`Counters-Accepted:`", "rises"),
+            ("counters-accepted", "`Counters-Accepted:`", "its rises"),
             (
                 "instructions-accepted",
                 "`Instructions-Accepted:`",
-                "rises and missing stages",
+                "its rises, its missing stages and the whole program when unmeasured",
             ),
         ] {
             let help = BenchCommandFixture::help_of_compare_option(option);
             assert_eq!(
                 help,
                 format!(
-                    "A program that the pull request's {trailer} trailers name, so that its \
-                     {accepted} pass"
+                    "A program that the pull request's {trailer} trailers name, so that the \
+                     check accepts {accepted}"
                 )
             );
         }

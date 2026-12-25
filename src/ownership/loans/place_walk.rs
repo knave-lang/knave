@@ -3,7 +3,7 @@ use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 use crate::core::{FieldLabel, ReferenceKind};
 use crate::ownership::loan_slots::{AddedReference, FieldReads, SlotLinks, SlotMove, StoredParts};
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 pub struct PlaceWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -17,6 +17,15 @@ pub struct WalkedPlace {
 impl<'c, 'w> PlaceWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
         Self { walk }
+    }
+
+    pub fn follows(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+                | TypedExprKind::Struct(TypedStructExpr::Field(..))
+                | TypedExprKind::Deref(_)
+        )
     }
 
     pub fn walk(&mut self, place: &'w TypedExpr, at: PointId) -> WalkedPlace {

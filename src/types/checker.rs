@@ -610,7 +610,7 @@ mod tests {
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);
-            self.checker.records.macro_field_reads.get(&span).cloned()
+            (self.checker.records.reads.macro_that_reads_a_field_at(span)).cloned()
         }
     }
 

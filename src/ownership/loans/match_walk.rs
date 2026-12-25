@@ -67,11 +67,11 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
     }
 
     fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.walk.rules().moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
+        LoanPlace::of(scrutinee).filter(|_| self.takes_a_value(arm))
+    }
+
+    fn takes_a_value(&self, arm: &TypedArm) -> bool {
+        let rules = self.walk.rules();
+        (arm.pattern.binders().into_iter()).any(|binder| rules.moves(&binder.ty))
     }
 }

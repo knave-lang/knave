@@ -86,7 +86,7 @@ mod tests {
     }
 
     impl ExpectedBorrows for ExpectedChildFixture {
-        fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
             TypedExpr {
                 ty: expected.clone(),
                 ..value

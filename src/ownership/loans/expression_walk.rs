@@ -16,9 +16,9 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn held_by_a_lost_borrow(&self) -> &Holdings;
 
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let moves = self.rules().moves(&value.ty);
+        let rules = self.rules();
         let point = self.builder().join(&[read.end]);
-        if let Some(place) = LoanPlace::of(value).filter(|_| moves) {
+        if let Some(place) = LoanPlace::of(value).filter(|_| rules.moves(&value.ty)) {
             self.builder().lender(point).move_out(place, value.span);
         }
         Walked::holding(point, read.held)

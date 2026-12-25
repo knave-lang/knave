@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closure_facts::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::fields::{FieldOrder, FieldPlace};
+use super::fields::{FieldOrder, FieldPlace, RecordedReads};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
@@ -268,7 +268,7 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macro_field_reads: FxHashMap<Span, Rc<str>>,
+    pub reads: RecordedReads,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,

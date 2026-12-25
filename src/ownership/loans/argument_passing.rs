@@ -6,6 +6,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
+use super::place_walk::PlaceWalk;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
@@ -94,7 +95,9 @@ impl dyn Passing {
     }
 
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
+        let may_move_a_place =
+            argument.borrow == Borrow::None && PlaceWalk::follows(&argument.value);
+        if may_move_a_place && rules.moves(&argument.value.ty) {
             &Moves
         } else {
             &Holds

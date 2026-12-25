@@ -12,7 +12,7 @@ use crate::types::{
 pub struct KeptReads<'p> {
     program: &'p TypedProgram,
     kept: Box<dyn KeptBorrows + 'p>,
-    depths_of_nested_locals: OnceCell<FxHashMap<BindingId, usize>>,
+    depths_of_coerced_locals: OnceCell<FxHashMap<BindingId, usize>>,
 }
 
 impl<'p> KeptReads<'p> {
@@ -20,7 +20,7 @@ impl<'p> KeptReads<'p> {
         Self {
             program,
             kept: Box::new(kept),
-            depths_of_nested_locals: OnceCell::new(),
+            depths_of_coerced_locals: OnceCell::new(),
         }
     }
 
@@ -39,7 +39,7 @@ impl<'p> KeptReads<'p> {
     fn depth_before_coercion(&self, read: &TypedExpr) -> usize {
         match &read.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                (self.depths_of_nested_locals().get(binding).copied()).unwrap_or_default()
+                (self.depths_of_coerced_locals().get(binding).copied()).unwrap_or_default()
             }
             TypedExprKind::Deref(reference) => {
                 reference.ty.referent().depth_of_references_and_muts()
@@ -66,13 +66,17 @@ impl<'p> KeptReads<'p> {
         .unwrap_or_default()
     }
 
-    fn depths_of_nested_locals(&self) -> &FxHashMap<BindingId, usize> {
-        self.depths_of_nested_locals.get_or_init(|| {
+    fn depths_of_coerced_locals(&self) -> &FxHashMap<BindingId, usize> {
+        self.depths_of_coerced_locals.get_or_init(|| {
+            let coerced = self.program.reads.coerced_locals();
+            if coerced.is_empty() {
+                return FxHashMap::default();
+            }
             (self.program.modules.iter())
                 .flat_map(|module| &module.definitions)
                 .flat_map(|definition| Subtree::of(&definition.value))
                 .flat_map(TypedExpr::binders)
-                .filter(|binder| binder.ty.referent().is_reference())
+                .filter(|binder| coerced.contains(&binder.binding))
                 .map(|binder| (binder.binding, binder.ty.depth_of_references_and_muts()))
                 .collect()
         })

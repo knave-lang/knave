@@ -75,9 +75,7 @@ impl<'e> LendingExpression<'e> {
         lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         match &self.expr.kind {
-            _ if let Some(PassedCall { arguments, .. }) = PassedCall::of(self.expr) => arguments
-                .iter()
-                .try_for_each(|argument| lend(Loan::of_argument(argument))),
+            _ if let Some(call) = PassedCall::of(self.expr) => Self::call_loans(call, lend),
             TypedExprKind::Borrow(_, value) => lend(Loan::Place(value, scope)),
             TypedExprKind::Variant(_, values, _) => values
                 .iter()
@@ -89,6 +87,14 @@ impl<'e> LendingExpression<'e> {
             TypedExprKind::Control(control) => Self::control_loans(control, scope, lend),
             _ => ControlFlow::Continue(()),
         }
+    }
+
+    fn call_loans<B>(
+        PassedCall { callee, arguments }: PassedCall<'e>,
+        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        lend(Loan::Operand(callee, TemporaryScope::Statement))?;
+        (arguments.iter()).try_for_each(|argument| lend(Loan::of_argument(argument)))
     }
 
     fn struct_loans<B>(
@@ -191,6 +197,8 @@ mod tests {
             (type announced (fn ((ref str)) string))
             (defn announced (text) (str text))
             (defn lent-argument () (local t (first-letter (as-str (announced \"a\")))) t)
+            (defn teller (text) (fn (n) (println n) text))
+            (defn called-value () (local t ((teller (as-str (announced \"a\"))) 1)) t)
             (defn named-argument (text) (local t (first-letter text)) t)
             (defn scrutinee-borrow () (local t (match (ref (announced \"ab\")) (x (first-letter x)))) t)
             (defn written-borrow () (local t (ref (announced \"a\"))) t)
@@ -222,6 +230,11 @@ mod tests {
     #[test]
     fn a_call_on_a_temporary_may_lend() {
         assert!(LendingFixture::new().may_lend("lent-argument"));
+    }
+
+    #[test]
+    fn a_called_value_lends_what_its_own_call_borrows() {
+        assert!(LendingFixture::new().may_lend("called-value"));
     }
 
     #[test]

@@ -34,11 +34,13 @@ impl<'g> Evaluation<'g> {
     }
 
     pub fn keep_closures_since(&mut self, first: PointId, held: &Holdings) {
-        if held.captures().is_empty() {
+        let ended = self.regions.loans_of_ended(held);
+        if held.captures().is_empty() && ended.is_empty() {
             return;
         }
         for point in first.until(self.graph.upcoming()) {
             self.graph.receive(point, held.captures().loans());
+            self.graph.receive(point, ended.iter().copied());
         }
     }
 

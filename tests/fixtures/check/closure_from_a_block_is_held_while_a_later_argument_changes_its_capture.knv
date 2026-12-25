@@ -1,0 +1,11 @@
+(defn wrap (f) (fn () (f)))
+
+(defn keep (f n) (+ (f) n))
+
+(defn main ()
+  (local n 4)
+  (println (keep (let (g (fn () n)) g)
+                 (do (set! n 5) n)))
+  (println (keep (let (g (wrap (fn () n))) g)
+                 (do (set! n 6) n)))
+  (println (keep (let (g (fn () n)) g) (+ n 1))))

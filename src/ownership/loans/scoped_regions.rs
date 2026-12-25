@@ -25,6 +25,13 @@ impl ScopedRegions {
         self.ended.contains(&binding)
     }
 
+    pub fn loans_of_ended(&self, held: &Holdings) -> Vec<LoanId> {
+        (held.values())
+            .filter(|value| self.has_ended(value.binding()))
+            .flat_map(|value| self.loans_of(&Holdings::from(value)))
+            .collect()
+    }
+
     pub fn loans_of(&self, held: &Holdings) -> Vec<LoanId> {
         RegionReach::new(&self.regions).loans_of(held)
     }

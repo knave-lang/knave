@@ -12,6 +12,14 @@
   (loop (i 0)
     (if (> i 3) looped (recur (+ i 1)))))
 
+(type called int)
+
+(def called ((fn () called)))
+
+(def called-through-the
+  ((the (fn () int)
+     (fn () called-through-the))))
+
 (defn main ()
   (println total)
   (println alias)

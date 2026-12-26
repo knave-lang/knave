@@ -127,7 +127,7 @@ A `def` whose value is a function defines a function. `defn` is the short way to
 20
 ```
 
-The value of a `def` cannot read the `def` itself, directly or through other definitions. It is an error, `L0481`. A function runs later, so its body may read any `def`.
+The value of a `def` cannot read the `def` itself, directly or through other definitions. It is an error, `L0481`. A function runs later, so its body may read any `def`. The body of a `loop`, or of a function that the value calls where it is written, runs at once and may not read the `def`.
 
 Integer arithmetic in the value of a `def` must fit its type and must not divide by zero. Otherwise it is an error, `L0480`.
 

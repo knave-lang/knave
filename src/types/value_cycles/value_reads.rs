@@ -4,7 +4,7 @@ use std::collections::hash_map::Entry;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{ValueCycle, ValueUse};
-use crate::core::{BindingId, Expr, ExprKind, Leaf};
+use crate::core::{BindingId, Block, BodyItem, Control, Expr, ExprKind, Leaf};
 use crate::types::graph::Definition;
 use crate::types::strongly_connected::StronglyConnected;
 
@@ -83,12 +83,33 @@ impl ValueReads {
     fn parts_that_run(value: &Expr) -> Vec<&Expr> {
         match value.kind() {
             ExprKind::Fn(_) => Vec::new(),
-            ExprKind::Call(callee, _) if matches!(callee.kind(), ExprKind::Fn(_)) => {
+            ExprKind::Call(callee, _) => {
                 let mut parts = value.children();
-                parts.extend(callee.children());
+                parts.extend(Self::function_literal(callee).map_or(Vec::new(), Expr::children));
                 parts
             }
             _ => value.children(),
+        }
+    }
+
+    fn function_literal(callee: &Expr) -> Option<&Expr> {
+        match callee.kind() {
+            ExprKind::Fn(_) => Some(callee),
+            ExprKind::Control(Control::Block(block)) => {
+                Self::held_value(block).and_then(Self::function_literal)
+            }
+            _ => None,
+        }
+    }
+
+    fn held_value(block: &Block) -> Option<&Expr> {
+        match block.items.as_slice() {
+            [BodyItem::Expr(value)] => Some(value),
+            [BodyItem::Let(binder, value), BodyItem::Expr(result)] => {
+                matches!(result.kind(), ExprKind::Leaf(Leaf::Var(name)) if *name == binder.binding)
+                    .then_some(value)
+            }
+            _ => None,
         }
     }
 

@@ -53,6 +53,36 @@
       (recur (fn ((text (ref str))) text)
              (+ turns 1)))))
 
+(defn names-in-a-loop ()
+  (loop (held same
+         turns 0)
+    (if (= turns 1)
+      (println (held "loop"))
+      (recur trimmed (+ turns 1)))))
+
+(defn names-in-an-empty-vec ()
+  (let (held (vec))
+    (push! held same)
+    (push! held trimmed)
+    (println (len held))))
+
+(defn pointer-in-an-empty-vec ()
+  (let (held (vec))
+    (push! held chosen)
+    (push! held same)
+    (println (len held))))
+
+(defn show ((give (fn ((ref str)) (ref str))))
+  (println (give "show")))
+
+(defn measure ((give (fn ((ref str)) (ref str))))
+  (println (len (give "measure"))))
+
+(defn called-before-it-shares-a-place ()
+  (let (run show)
+    (run (fn ((text (ref str))) text))
+    (println (len (vec (some run) (some measure))))))
+
 (defn out-of-a-constructor (early)
   (match (->shelf (fn ((text (ref str))) text) 0)
     ((shelf :item item :size _)
@@ -69,4 +99,8 @@
   (in-a-branch true)
   (in-an-arm 1)
   (in-a-loop)
+  (names-in-a-loop)
+  (names-in-an-empty-vec)
+  (pointer-in-an-empty-vec)
+  (called-before-it-shares-a-place)
   (out-of-a-constructor true))

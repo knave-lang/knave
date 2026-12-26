@@ -93,6 +93,51 @@ fn in_a_loop() {
     }
 }
 
+fn names_in_a_loop() {
+    let mut held: fn(&str) -> &str = same;
+    let mut turns: i64 = 0;
+    loop {
+        if turns == 1 {
+            println!("{}", held("loop"));
+            break;
+        } else {
+            (held, turns) = (trimmed, turns + 1);
+            continue;
+        }
+    }
+}
+
+fn names_in_an_empty_vec() {
+    let mut held: Vec<fn(&str) -> &str> = Vec::new();
+    held.push(same);
+    held.push(trimmed);
+    println!("{}", crate::rt::length(held.len()))
+}
+
+fn pointer_in_an_empty_vec() {
+    let mut held = Vec::new();
+    held.push(*CHOSEN);
+    held.push(same);
+    println!("{}", crate::rt::length(held.len()))
+}
+
+fn show<'a>(give: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", give("show"))
+}
+
+fn measure<'a>(give: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", crate::rt::length(give("measure").len()))
+}
+
+fn called_before_it_shares_a_place() {
+    let run: fn(fn(&str) -> &str) = show;
+    run(|text: &str| text);
+    println!(
+        "{}",
+        crate::rt::length(vec![Some(run), Some(measure)].len())
+    )
+}
+
 fn out_of_a_constructor(early: bool) {
     let Shelf { item, .. } = make_shelf((|text: &str| text) as fn(&str) -> &str, 0);
     println!(
@@ -115,6 +160,10 @@ fn main() {
     in_a_branch(true);
     in_an_arm(1);
     in_a_loop();
+    names_in_a_loop();
+    names_in_an_empty_vec();
+    pointer_in_an_empty_vec();
+    called_before_it_shares_a_place();
     out_of_a_constructor(true)
 }
 
@@ -327,4 +376,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_a_closure_that_returns_a_borrow.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#/5#%-''#$3#'0'$#./#(,'$#.1#),''#04#(&'##6:#)&'##(<#'$'$%$%#'$'&#(,#+B'$%$%#+$'&#(,#.,###(3#.&'$%$%#-$'&#=A#12'##+H$#1-'##L$M$#18###+M$#1*'$#,0#1;'%#,3#1@'%((%#1&'#)$'#0$'&#I$Q$#44'##7X$#4/'##(Y$#4&'$%$%#3$'&#(.#7''##59#73'##I$M$#7O$'##;b$#78'##0C%#7.'##/C%#7.'##(D%#7&'$%$%#6$'&#(.#:''$#=I$#;5'##,C%#:3'%$<(#=5'#$,(#<3'#&0)#:.'#&/)#:.'#&(*#:&'$($%#9$'&#(.#@''##5<#@3'##K$O$#AG$'##>O$#A0'##0P$#@.'##/P$#@.'##(Q$#@&'$%$%#?$'&#O$S$#D$6'##b$F%#D$R$'##U$F%#D$;'##J$G%#D$1'$#I$M$#E$6'##7T$#E$1'##(U$#E$('$&$%#C$$'(#05#H$4'$#04#I$2'%#>B#J$I$'##0W$#J$2'$',.#H$0'##/7#K$0'$(,(#H$/'#*()#H$&'$,$%#G$$'(#39#N$7'$#59#O$5'$#C$G$#P$L$'##5\$#P$5'$&,.#N$0'##/4#Q$0'$',(#N$/'#)()#N$&'$+$%#M$$'&#I$M$#T$2'$#=>#U$3'%#/4#V$/'##89#V$5###/9#V$,'$#?C$#W$4'##D$J$#W$9'##?K$#W$3'##0L$#W$*'&#O$S$#X$H$'##AH%#X$1'##J%O%#Y$4'##R%S%#Y$:$##J%S%#Y$1''/$%#S$$'&#AK$#\$-'##Z$^$#\$M$'##L$S%#\$6'##U%V%#\$S$'##AW%#\$-'&#05#^$7'$#04#_$5'%#>B#`$L$'##0W$#`$5'$',.#^$3'##/5#a$3'$(,(#^$2'#*()#^$)'$-$%#[$$'(#(5#D%''##(7#D%&'$#(4#E%''##(6#E%&'$#(7#F%''##(9#F%&'$#(0#G%''##(2#G%&'$#(3#H%''##48#H%3'##(9#H%&'$#(1#I%''##23#I%1'##(4#I%&'$#(1#J%''##(3#J%&'$#(<#K%''##=A#K%<'##(B#K%&'$.$%#C%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_a_closure_that_returns_a_borrow.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#/5#%-''#$3#'0'$#./#(,'$#.1#),''#04#(&'##6:#)&'##(<#'$'$%$%#'$'&#(,#+B'$%$%#+$'&#(,#.,###(3#.&'$%$%#-$'&#=A#12'##+H$#1-'##L$M$#18###+M$#1*'$#,0#1;'%#,3#1@'%((%#1&'#)$'#0$'&#I$Q$#44'##7X$#4/'##(Y$#4&'$%$%#3$'&#(.#7''##59#73'##I$M$#7O$'##;b$#78'##0C%#7.'##/C%#7.'##(D%#7&'$%$%#6$'&#(.#:''$#=I$#;5'##,C%#:3'%$<(#=5'#$,(#<3'#&0)#:.'#&/)#:.'#&(*#:&'$($%#9$'&#(.#@''##5<#@3'##K$O$#AG$'##>O$#A0'##0P$#@.'##/P$#@.'##(Q$#@&'$%$%#?$'&#O$S$#D$6'##b$F%#D$R$'##U$F%#D$;'##J$G%#D$1'$#I$M$#E$6'##7T$#E$1'##(U$#E$('$&$%#C$$'(#05#H$4'$#04#I$2'%#>B#J$I$'##0W$#J$2'$',.#H$0'##/7#K$0'$(,(#H$/'#*()#H$&'$,$%#G$$'(#39#N$7'$#59#O$5'$#C$G$#P$L$'##5\$#P$5'$&,.#N$0'##/4#Q$0'$',(#N$/'#)()#N$&'$+$%#M$$'&#I$M$#T$2'$#=>#U$3'%#/4#V$/'##89#V$5###/9#V$,'$#?C$#W$4'##D$J$#W$9'##?K$#W$3'##0L$#W$*'&#O$S$#X$H$'##AH%#X$1'##J%O%#Y$4'##R%S%#Y$:$##J%S%#Y$1''/$%#S$$'&#I$M$#\$2'$#=>#]$3'%#/4#^$/'##89#^$5###/9#^$,'$#?C$#_$4'##D$J$#_$9'##?K$#_$3'##0L$#_$*'&#AH$#`$1'##J$O$#`$<'##R$S$#`$B$##J$S$#`$9''/$%#[$$'&#N$X$#C%1'$#(,#D%/'##26#D%4###(7#D%('$#(,#E%/'##29#E%4###(:#E%('$#I$M$#F%6'##7T$#F%1'##(U$#F%('$($%#b$$'&#7A#I%1'$#(,#J%/'##29#J%4###(:#J%('$#(,#K%/'##26#K%4###(7#K%('$#I$M$#L%6'##7T$#L%1'##(U$#L%('$($%#H%$'&#7;#O%0'##<B#O%5'##7C$#O%/'##(D$#O%&'$%$%#N%$'&#I$M$#R%5'##N$W$#R%:'##I$X$#R%4'##7_$#R%/'##(`$#R%&'$%$%#Q%$'&#H$L$#U%0'$#(+#V%)'##9=#V%D$'##,=#V%-'##(>#V%('&#H$K$#W%A'##C$L$#W%;'##S$Z$#W%L$'##N$[$#W%F$'##>\$#W%6'$$,(#W%1'#&()#W%('$*$%#T%$'&#AK$#Z%-'##Z$^$#Z%M$'##L$S%#Z%6'##U%V%#Z%S$'##AW%#Z%-'&#05#\%7'$#04#]%5'%#>B#^%L$'##0W$#^%5'$',.#\%3'##/5#_%3'$(,(#\%2'#*()#\%)'$-$%#Y%$'(#(5#b%''##(7#b%&'$#(4#C&''##(6#C&&'$#(7#D&''##(9#D&&'$#(0#E&''##(2#E&&'$#(3#F&''##48#F&3'##(9#F&&'$#(1#G&''##23#G&1'##(4#G&&'$#(1#H&''##(3#H&&'$#(7#I&''##(9#I&&'$#(=#J&''##(?#J&&'$#(?#K&''##(A#K&&'$#(G$#L&''##(I$#L&&'$#(<#M&''##=A#M&<'##(B#M&&'$2$%#a%$"; }

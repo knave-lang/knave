@@ -81,6 +81,13 @@ impl<'e, 'p> ReadSearch<'e, 'p> {
     }
 
     fn expr(&mut self, expr: &'e TypedExpr) {
+        self.parts(expr);
+        if self.from.code() == Some(std::ptr::from_ref(expr)) {
+            self.start();
+        }
+    }
+
+    fn parts(&mut self, expr: &'e TypedExpr) {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.mention(*local, expr),
             TypedExprKind::Fn(lambda) => self.closure(expr, |search| search.body(lambda)),
@@ -90,9 +97,6 @@ impl<'e, 'p> ReadSearch<'e, 'p> {
                 Some(call) => self.call(expr, call),
                 None => (expr.children().into_iter()).for_each(|child| self.expr(child)),
             },
-        }
-        if self.from.code() == Some(std::ptr::from_ref(expr)) {
-            self.start();
         }
     }
 
@@ -269,6 +273,7 @@ mod tests {
             (type run-it (where (b) (fn ((fn () b)) b)))
             (defn run-it (f) (f))
             (defn first-of (a b) (println b) a)
+            (def counted (let (w (vec 1)) (println (len w)) (set! w (vec 2)) (len w)))
             (def both (rust \"{0} && {1}\" (fn (bool bool) bool)))
             (def twice (rust \"({0}, {1}, {1}).0\" (fn (int int) int)))";
 
@@ -290,14 +295,20 @@ mod tests {
         }
 
         fn stored(body: &str) -> Option<usize> {
-            let fixture = Self::new(&format!("(let (w (vec 1)) {body})"));
-            let definition = fixture.program.definition("build");
-            let path = fixture.program.path_to(definition, Self::STORE);
-            fixture.count(HeldFrom::After(path.last().expect("the body stores")))
+            Self::new(&format!("(let (w (vec 1)) {body})")).count_after_the_store()
+        }
+
+        fn count_after_the_store(&self) -> Option<usize> {
+            let path = (self.program).path_to(self.program.definition("build"), Self::STORE);
+            self.count(HeldFrom::After(path.last().expect("the body stores")))
         }
 
         fn count(&self, from: HeldFrom<'_>) -> Option<usize> {
-            let definition = self.program.definition("build");
+            self.count_within("build", from)
+        }
+
+        fn count_within(&self, definition: &str, from: HeldFrom<'_>) -> Option<usize> {
+            let definition = self.program.definition(definition);
             let local = self.watched(definition).expect("the body binds w");
             let plan = self.program.plan();
             let layouts = TemplateCallLayouts::new(&plan);
@@ -400,6 +411,34 @@ mod tests {
             let fixture = SearchFixture::new(body);
             assert_eq!(fixture.count(HeldFrom::Binding), Some(reads), "{body}");
         }
+    }
+
+    #[test]
+    fn a_round_that_rebinds_the_name_reads_nothing_stored_before() {
+        let fixture = SearchFixture::new(
+            "(loop (w (vec 1) i 0)
+               (println (len w))
+               (push! w 9)
+               (if (< i 2) (recur (vec 2) (+ i 1)) (do)))",
+        );
+        assert_eq!(fixture.count_after_the_store(), Some(0));
+    }
+
+    #[test]
+    fn a_name_bound_in_a_closure_is_gone_after_the_closure() {
+        let fixture = SearchFixture::new(
+            "(println (run-it (fn ()
+               (let (w (vec 1))
+                 (if yes (do (set! w (vec 2)) (println (len w))) (println n))
+                 1))))",
+        );
+        assert_eq!(fixture.count(HeldFrom::Binding), Some(0));
+    }
+
+    #[test]
+    fn a_definition_that_is_no_function_is_searched_too() {
+        let fixture = SearchFixture::new("");
+        assert_eq!(fixture.count_within("counted", HeldFrom::Binding), Some(1));
     }
 
     #[test]

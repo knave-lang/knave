@@ -5,10 +5,10 @@ use rustc_hash::FxHashMap;
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
 use crate::diagnostic::Diagnostic;
-use crate::types::owners::LendingExpression;
+use crate::types::owners::TiedLoans;
 use crate::types::{
-    DefinitionTable, PassedCall, ProgramDefinitions, TemplateTies, TypedArgument, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, PassedCall, ProgramDefinitions, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct DeferredTemporaries<'p> {
@@ -54,12 +54,7 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn deferred_lent_arguments(&mut self, call: &PassedCall<'p>) -> Vec<&'p TypedArgument> {
-        let lent =
-            self.program
-                .template_borrows
-                .read_template(call.callee, Vec::new(), |_, ties| {
-                    Self::tied_lent_positions(call.arguments, ties)
-                });
+        let lent = TiedLoans::positions(self.program, call);
         if lent.is_empty() {
             return Vec::new();
         }
@@ -84,18 +79,6 @@ impl<'p> DeferredTemporaries<'p> {
         self.definitions
             .get_or_init(|| DefinitionTable::of(self.program))
             .called_template(callee)
-    }
-
-    fn tied_lent_positions(arguments: &[TypedArgument], ties: Option<&TemplateTies>) -> Vec<usize> {
-        let Some(ties) = ties else {
-            return Vec::new();
-        };
-        (0..arguments.len())
-            .filter(|position| {
-                ties.tie_at(*position).is_some()
-                    && LendingExpression::argument_lends_a_temporary(&arguments[*position])
-            })
-            .collect()
     }
 
     fn report(&mut self, callee: &TypedExpr, argument: &TypedArgument) {

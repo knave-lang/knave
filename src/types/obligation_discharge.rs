@@ -63,7 +63,7 @@ where
                     generic,
                     bound,
                     span,
-                } => self.report_unproven_bound(generic, bound, span),
+                } => self.settle_unproven_bound(generic, bound, span),
             }
         }
     }
@@ -88,11 +88,17 @@ where
         });
     }
 
+    fn settle_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
+        let sources = self.context.unproven_bound_sources();
+        if sources.signature_names.declare(generic) {
+            self.report_unproven_bound(generic, bound, span);
+        } else {
+            self.context.infer_bound(generic, bound);
+        }
+    }
+
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
         let sources = self.context.unproven_bound_sources();
-        if !sources.signature_names.declare(generic) {
-            return self.context.infer_bound(generic, bound);
-        }
         let projections = sources.declarations.traits().table.projections();
         if sources
             .projection_check

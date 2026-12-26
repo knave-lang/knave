@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::EmissionWork;
+use super::body_names::BodyNames;
 use super::emitted_code::EmittedCode;
 use super::emitted_types::EmittedTypes;
 use super::expected_types::ExpectedTypes;
@@ -16,14 +17,13 @@ use super::generic_callees::GenericCallees;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
-use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::locals::LocalNames;
 use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::outer_references::OuterReferences;
-use super::parameter_lifetimes::ParameterLifetimes;
+use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
@@ -330,7 +330,6 @@ impl<'a> ItemEmitter<'a> {
         };
         let self_generic = Self::self_generic(&definition.scheme);
         let bound = Self::sized_self_bound(method, &definition.scheme.body, self_generic);
-        let types = RustTypes::new(self.program, self.plan, self.types, self.program.entry);
         let lifetimes = self.method_elisions().lifetimes(method.binding);
         let method_signature = MethodSignature {
             definition,
@@ -342,6 +341,8 @@ impl<'a> ItemEmitter<'a> {
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(declared.clone()));
+        let types = RustTypes::new(self.program, self.plan, self.types, self.program.entry)
+            .avoiding_lifetimes(Some(Rc::clone(&opaque_lifetimes)));
         let mut rendered = Vec::new();
         if let Some(kind) = method.receiver {
             let receiver_scope = Self::method_parameter_scope(&scope, &lifetimes, 0);
@@ -351,26 +352,25 @@ impl<'a> ItemEmitter<'a> {
             rendered.push(Self::receiver_keyword(kind, lifetime.as_deref()));
         }
         let first = usize::from(method.receiver.is_some());
-        let parameter_types: Vec<String> = parameters
-            .iter()
-            .enumerate()
-            .skip(first)
-            .map(|(position, parameter)| {
-                let parameter_scope = Self::naming_parameter_lifetimes(
-                    Self::method_parameter_scope(&scope, &lifetimes, position),
-                    &opaque_lifetimes,
-                    lifetimes.elided(),
-                    &position,
-                );
-                Self::show_self_type(
-                    parameter,
-                    self_generic,
-                    &types,
-                    TypePosition::Signature,
-                    &parameter_scope,
-                )
-            })
-            .collect();
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .show_knowing_every_lifetime(
+                parameters.iter().enumerate().skip(first),
+                |(position, parameter), _, _| {
+                    let parameter_scope = Self::naming_parameter_lifetimes(
+                        Self::method_parameter_scope(&scope, &lifetimes, position),
+                        &opaque_lifetimes,
+                        lifetimes.elided(),
+                        &position,
+                    );
+                    Self::show_self_type(
+                        parameter,
+                        self_generic,
+                        &types,
+                        TypePosition::Signature,
+                        &parameter_scope,
+                    )
+                },
+            );
         let result = if RustTypes::is_unit(result) {
             String::new()
         } else {
@@ -408,7 +408,7 @@ impl<'a> ItemEmitter<'a> {
         let lambda = std::rc::Rc::clone(lambda);
         let mut emitter = self
             .expressions(module, &definition.value)
-            .with_enclosing_lifetime(inferred.clone());
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_receiver(lambda.params[0].binding);
@@ -634,19 +634,19 @@ impl<'a> ItemEmitter<'a> {
         let Type::Function(_, shown_parameters, shown_result) = &signature else {
             unreachable!("an implementation method has a function type")
         };
-        let mut emitter = self
-            .expressions(module, &definition.value)
-            .with_enclosing_lifetime(inferred.clone());
-        emitter.prepare_tail_loop(definition.binding, lambda);
-        let types = emitter.types();
-        let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
-        let used = self.used_written_lifetimes(&definition.value);
-        let flowing = self.method_elisions().shared_parameters(lambda, &lifetimes);
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
         let mut reserved = declared.clone();
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
+        let mut emitter = self
+            .expressions(module, &definition.value)
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        emitter.prepare_tail_loop(definition.binding, lambda);
+        let types = emitter.types();
+        let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
+        let used = self.used_written_lifetimes(&definition.value);
+        let flowing = self.method_elisions().shared_parameters(lambda, &lifetimes);
         let mut params = Vec::new();
         if let Some(kind) = receiver {
             let first = &lambda.params[0];
@@ -662,14 +662,13 @@ impl<'a> ItemEmitter<'a> {
             params.push(Self::receiver_keyword(kind, receiver_lifetime.as_deref()));
         }
         let first = usize::from(receiver.is_some());
-        params.extend(
-            lambda
-                .params
-                .iter()
-                .zip(shown_parameters)
-                .enumerate()
-                .skip(first)
-                .map(|(position, (param, shown))| {
+        let typed_parameters: Vec<TypedBinder> = (lambda.params.iter().zip(shown_parameters))
+            .map(|(param, shown)| param.with_type(shown.clone()))
+            .collect();
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .show_knowing_every_lifetime(
+                typed_parameters.iter().enumerate().skip(first),
+                |(position, param), _, _| {
                     let scope = Self::naming_parameter_lifetimes(
                         self.parameter_scope(
                             param,
@@ -682,12 +681,12 @@ impl<'a> ItemEmitter<'a> {
                         lifetimes.elided(),
                         &position,
                     );
-                    emitter.bind_parameter_in(
-                        &param.with_type(shown.clone()),
-                        TypePosition::Signature,
-                        &scope,
-                    )
-                }),
+                    emitter.parameter_type(param, TypePosition::Signature, &scope)
+                },
+            );
+        params.extend(
+            (typed_parameters.iter().skip(first).zip(&parameter_types))
+                .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
         let position = ResultPositions::new(self.program).of_method(
             &method_signature,
@@ -841,7 +840,7 @@ impl<'a> ItemEmitter<'a> {
     ) -> LifetimeScope {
         if lifetimes.keeps_own_lifetime(position) {
             let shared = scope.elided().map(str::to_string);
-            return scope.clone().with_elided(None).reserving(shared.as_deref());
+            return scope.clone().with_elided(None).reserving(shared);
         }
         scope.clone()
     }
@@ -860,7 +859,7 @@ impl<'a> ItemEmitter<'a> {
             None
         };
         self.lifetime_scope_used(lifetimes, used, elided)
-            .reserving(inferred)
+            .reserving(inferred.map(str::to_string))
     }
 
     fn function(&mut self, definition: &TypedDefinition, info: &ItemInfo) -> Vec<Fragment> {
@@ -870,18 +869,17 @@ impl<'a> ItemEmitter<'a> {
         let used = self.used_written_lifetimes(&definition.value);
         let regions = &self.program.ownership.regions;
         let inferred = self.function_lifetime(definition, lambda);
+        let opaque_lifetimes = Rc::new(FreshLifetimes::new(
+            self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
+        ));
         let mut emitter = self
             .expressions(info.module, &definition.value)
-            .with_enclosing_lifetime(inferred.clone());
+            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =
             self.lifetime_scope_used(&definition.scheme.lifetimes, &used, inferred.as_deref());
-        let written: Vec<BindingId> = definition
-            .scheme
-            .lifetimes
-            .iter()
-            .copied()
+        let written: Vec<BindingId> = (definition.scheme.lifetimes.iter().copied())
             .filter(|binding| used.contains(binding))
             .collect();
         let result_regions = ResultRegions::of(regions, lambda.as_ref());
@@ -890,41 +888,38 @@ impl<'a> ItemEmitter<'a> {
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
                 .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
-        let opaque_lifetimes = Rc::new(FreshLifetimes::new(
-            self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
-        ));
         let lenders = &self.program.ownership.stored_lenders;
         let outer_references = OuterReferences::of_store_targets(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
-        let lender_lifetimes = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
-        let parameter_lifetimes = ParameterLifetimes::new(
-            result_capture.as_ref(),
-            &sharing,
-            regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
-        );
-        let params: Vec<String> = lambda
-            .params
-            .iter()
-            .map(|param| {
-                let scope = Self::naming_parameter_lifetimes(
-                    outer_references.scope_of(
-                        param,
-                        self.parameter_scope(
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .with_capture(result_capture.as_ref())
+            .sharing_result(&sharing)
+            .sharing_argument(regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()))
+            .show_knowing_every_lifetime(
+                lambda.params.iter(),
+                |param, parameter_lifetimes, lender_lifetimes| {
+                    let scope = Self::naming_parameter_lifetimes(
+                        outer_references.scope_of(
                             param,
-                            &definition.scheme.lifetimes,
-                            &used,
-                            inferred.as_deref(),
-                            &sharing,
+                            self.parameter_scope(
+                                param,
+                                &definition.scheme.lifetimes,
+                                &used,
+                                inferred.as_deref(),
+                                &sharing,
+                            ),
                         ),
-                    ),
-                    &opaque_lifetimes,
-                    &higher_ranked,
-                    &param.binding,
-                );
-                let scope = parameter_lifetimes.naming(param.binding, scope, &lender_lifetimes);
-                emitter.bind_parameter_in(param, TypePosition::Signature, &scope)
-            })
+                        &opaque_lifetimes,
+                        &higher_ranked,
+                        &param.binding,
+                    );
+                    let scope = parameter_lifetimes.naming(param.binding, scope, lender_lifetimes);
+                    emitter.parameter_type(param, TypePosition::Signature, &scope)
+                },
+            );
+        let params: Vec<String> = (lambda.params.iter().zip(&parameter_types))
+            .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
@@ -1221,10 +1216,8 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn unused_lifetime_avoiding(&self, lifetimes: &[BindingId], reserved: Option<&str>) -> String {
-        let mut used: Vec<String> = lifetimes
-            .iter()
-            .map(|binding| RustTypes::binding_lifetime(self.program, *binding))
-            .collect();
+        let mut used: Vec<String> =
+            (ItemLifetimes::new(self.program).names_of(lifetimes)).collect();
         used.extend(reserved.map(str::to_string));
         FreshLifetimes::unused_name(&used)
     }
@@ -1292,27 +1285,15 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn lifetime_scope(&self, lifetimes: &[BindingId], elided: Option<&str>) -> LifetimeScope {
-        LifetimeScope::new(
-            lifetimes
-                .iter()
-                .map(|binding| {
-                    (
-                        *binding,
-                        RustTypes::binding_lifetime(self.program, *binding),
-                    )
-                })
-                .collect(),
-        )
-        .with_elided(elided.map(str::to_string))
+        let written = ItemLifetimes::new(self.program);
+        let names = written.names_of(lifetimes);
+        LifetimeScope::new(lifetimes.iter().copied().zip(names).collect())
+            .with_elided(elided.map(str::to_string))
     }
 
     fn declared_lifetimes(&self, inferred: Option<&str>, written: &[BindingId]) -> Vec<String> {
         let mut lifetimes: Vec<String> = inferred.map(str::to_string).into_iter().collect();
-        lifetimes.extend(
-            written
-                .iter()
-                .map(|binding| RustTypes::binding_lifetime(self.program, *binding)),
-        );
+        lifetimes.extend(ItemLifetimes::new(self.program).names_of(written));
         lifetimes
     }
 

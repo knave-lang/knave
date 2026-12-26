@@ -1,55 +1,29 @@
-use super::growth_change::GrowthChange;
-use super::growth_policy::GrowthPolicy;
-use super::growth_policy::accepted_programs::AcceptedPrograms;
-use super::growth_policy::growth_gate::GrowthGate;
-use super::measurement::Measurement;
-use super::missing_subject::MissingSubject;
-use super::results::{ProgramResult, ResultSet};
+use super::GrowthPolicy;
+use super::growth_gate::GrowthGate;
+use super::growth_subjects::GrowthSubjects;
+use crate::bench::growth_change::GrowthChange;
+use crate::bench::missing_subject::MissingSubject;
+use crate::bench::results::{ProgramResult, ResultSet};
 
-pub struct InstructionGate<'a> {
-    baseline: &'a ResultSet,
-    candidate: &'a ResultSet,
-    accepted: AcceptedPrograms,
-}
+pub type InstructionGate<'a> = GrowthGate<'a, InstructionSubjects>;
 
-impl<'a> InstructionGate<'a> {
-    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
-        Self {
-            baseline,
-            candidate,
-            accepted: AcceptedPrograms::new(Self::POLICY, accepted),
-        }
-    }
+pub struct InstructionSubjects;
 
-    fn measurements(
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Option<(&'a Measurement, &'a Measurement)> {
-        baseline
-            .measurement
-            .as_ref()
-            .zip(candidate.measurement.as_ref())
-    }
-}
-
-impl<'a> GrowthGate<'a> for InstructionGate<'a> {
+impl GrowthSubjects for InstructionSubjects {
     const POLICY: &'static GrowthPolicy = &GrowthPolicy::INSTRUCTIONS;
 
-    fn compared_results(&self) -> [&'a ResultSet; 2] {
-        [self.baseline, self.candidate]
+    fn unchecked_reason(_: &ResultSet) -> Option<&'static str> {
+        None
     }
 
-    fn accepted(&self) -> &AcceptedPrograms {
-        &self.accepted
-    }
-
-    fn changes_of(
-        &self,
+    fn changes_of<'a>(
         baseline: &'a ProgramResult,
         candidate: &'a ProgramResult,
     ) -> Vec<GrowthChange<'a>> {
-        Self::measurements(baseline, candidate)
-            .into_iter()
+        baseline
+            .measurement
+            .iter()
+            .zip(&candidate.measurement)
             .flat_map(|(before, after)| {
                 before.rows().map(move |(stage, _)| {
                     GrowthChange::new(&candidate.program, stage, before.change_of(stage, after))
@@ -59,20 +33,20 @@ impl<'a> GrowthGate<'a> for InstructionGate<'a> {
             .collect()
     }
 
-    fn missing_of(
-        &self,
+    fn missing_of<'a>(
         baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
+        candidate: Option<&'a ProgramResult>,
     ) -> Vec<MissingSubject<'a>> {
-        Self::measurements(baseline, candidate)
-            .into_iter()
-            .flat_map(|(before, after)| {
-                before
-                    .modules()
-                    .filter(|stage| after.instructions_of(stage).is_none())
-                    .map(|stage| MissingSubject::new(&candidate.program, stage))
-            })
-            .collect()
+        let after = candidate.and_then(|candidate| candidate.measurement.as_ref());
+        match (&baseline.measurement, after) {
+            (None, _) => Vec::new(),
+            (Some(_), None) => vec![MissingSubject::whole_program(&baseline.program)],
+            (Some(before), Some(after)) => before
+                .modules()
+                .filter(|stage| after.instructions_of(stage).is_none())
+                .map(|stage| MissingSubject::new(&baseline.program, stage))
+                .collect(),
+        }
     }
 }
 
@@ -81,7 +55,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::bench::growth_finding::GrowthFinding;
+    use crate::bench::measurement::Measurement;
     use crate::bench::results::Counters;
 
     struct InstructionGateFixture;
@@ -99,6 +73,13 @@ mod tests {
                 Self::program("warehouse", warehouse),
                 Self::program("orders", orders),
             ])
+        }
+
+        fn unmeasured() -> ResultSet {
+            ResultSet::new(vec![ProgramResult {
+                measurement: None,
+                ..Self::unstaged_program("warehouse")
+            }])
         }
 
         fn unstaged() -> ResultSet {
@@ -314,22 +295,79 @@ mod tests {
     }
 
     #[test]
-    fn compares_every_stage_the_base_measured_with_other_and_total() {
-        let baseline = InstructionGateFixture::checked(1_000);
-        let candidate = InstructionGateFixture::checked(1_011);
-        let [before, after] = [&baseline, &candidate].map(|results| &results.programs()[0]);
-        let changes: Vec<String> = InstructionGate::new(&baseline, &candidate, Vec::new())
-            .changes_of(before, after)
-            .iter()
-            .map(GrowthChange::describe)
-            .collect();
+    fn a_program_the_candidate_did_not_measure_fails() {
+        for candidate in [InstructionGateFixture::unmeasured(), ResultSet::new(vec![])] {
+            let message = InstructionGateFixture::check(
+                &InstructionGateFixture::checked(1_000),
+                &candidate,
+                &["orders"],
+            )
+            .unwrap_err();
+            assert_eq!(
+                message,
+                "the candidate did not measure `warehouse`, so its growth cannot be checked, \
+                 and no `Instructions-Accepted:` trailer names the program"
+            );
+        }
+    }
+
+    #[test]
+    fn the_failure_lists_every_unmeasured_program_no_trailer_names() {
+        let message = InstructionGateFixture::check(
+            &InstructionGateFixture::two_checked(1_000, 1_000),
+            &ResultSet::new(vec![]),
+            &[],
+        )
+        .unwrap_err();
         assert_eq!(
-            changes,
-            [
-                "`warehouse` `check`: 1,000 to 1,011 (+1.10%)",
-                "`warehouse` `other`: 10,000 to 10,000 (+0.00%)",
-                "`warehouse` `total`: 11,000 to 11,011 (+0.10%)",
-            ]
+            message,
+            "the candidate did not measure `warehouse`, so its growth cannot be checked, \
+             and no `Instructions-Accepted:` trailer names the program\n\
+             the candidate did not measure `orders`, so its growth cannot be checked, \
+             and no `Instructions-Accepted:` trailer names the program"
+        );
+    }
+
+    #[test]
+    fn a_program_the_candidate_did_not_measure_passes_when_accepted() {
+        for candidate in [InstructionGateFixture::unmeasured(), ResultSet::new(vec![])] {
+            let checked = InstructionGateFixture::check(
+                &InstructionGateFixture::checked(1_000),
+                &candidate,
+                &["warehouse"],
+            );
+            assert!(checked.is_ok(), "{checked:?}");
+        }
+    }
+
+    #[test]
+    fn a_program_neither_side_measured_passes() {
+        let checked = InstructionGateFixture::check(
+            &InstructionGateFixture::unmeasured(),
+            &InstructionGateFixture::unmeasured(),
+            &[],
+        );
+        assert!(checked.is_ok(), "{checked:?}");
+    }
+
+    #[test]
+    fn compares_every_stage_the_base_measured_with_other_and_total() {
+        let [baseline, candidate] =
+            [(1_000, 11_000), (2_000, 22_000)].map(|(instructions, total)| {
+                ResultSet::new(vec![InstructionGateFixture::program_of(
+                    "warehouse",
+                    instructions,
+                    total,
+                )])
+            });
+        let message = InstructionGateFixture::check(&baseline, &candidate, &[]).unwrap_err();
+        assert!(
+            message.ends_with(
+                ":\n- `warehouse` `check`: 1,000 to 2,000 (+100.00%)\
+                 \n- `warehouse` `other`: 10,000 to 20,000 (+100.00%)\
+                 \n- `warehouse` `total`: 11,000 to 22,000 (+100.00%)"
+            ),
+            "{message}"
         );
     }
 }

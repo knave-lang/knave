@@ -3,9 +3,11 @@ mod kept_value_reports;
 
 pub use kept_value_reports::KeptValueReports;
 
+use rustc_hash::FxHashSet;
+
 use crate::diagnostic::Diagnostic;
 use crate::types::{TypedExpr, TypedProgram};
-use argument_places::{ArgumentPlaces, KeptArgument};
+use argument_places::ArgumentPlaces;
 use kept_value_reports::KeptValueReport;
 
 pub(super) struct KeptByArgument<'p> {
@@ -16,37 +18,35 @@ pub(super) struct KeptByArgument<'p> {
 
 #[derive(Default)]
 pub(super) struct KeptValues<'p> {
+    known: FxHashSet<*const TypedExpr>,
     values: Vec<KeptValue<'p>>,
     returned: Vec<&'p TypedExpr>,
 }
 
 struct KeptValue<'p> {
-    kept: &'p TypedExpr,
-    arguments: Vec<&'p TypedExpr>,
+    argument: &'p TypedExpr,
     diagnostic: Diagnostic,
 }
 
 impl<'p> KeptValues<'p> {
     pub(super) fn extend(&mut self, found: Vec<KeptByArgument<'p>>) {
-        for kept in found {
-            if kept.returned {
-                self.returned.push(kept.argument);
+        for KeptByArgument {
+            argument,
+            returned,
+            value,
+        } in found
+        {
+            if returned {
+                self.returned.push(argument);
             }
-            if let Some((value, diagnostic)) = kept.value {
-                self.keep(kept.argument, value, diagnostic);
+            if let Some((kept, diagnostic)) = value
+                && self.known.insert(std::ptr::from_ref(kept))
+            {
+                self.values.push(KeptValue {
+                    argument,
+                    diagnostic,
+                });
             }
-        }
-    }
-
-    fn keep(&mut self, argument: &'p TypedExpr, kept: &'p TypedExpr, diagnostic: Diagnostic) {
-        let known = (self.values.iter_mut()).find(|known| std::ptr::eq(known.kept, kept));
-        match known {
-            Some(known) => known.arguments.push(argument),
-            None => self.values.push(KeptValue {
-                kept,
-                arguments: vec![argument],
-                diagnostic,
-            }),
         }
     }
 
@@ -55,17 +55,17 @@ impl<'p> KeptValues<'p> {
             return KeptValueReports::default();
         }
         let places = ArgumentPlaces::in_program(program);
-        let placed = |arguments: Vec<&TypedExpr>| -> Vec<KeptArgument> {
-            (arguments.into_iter())
-                .filter_map(|argument| places.of(argument))
-                .collect()
-        };
         let reports = (self.values.into_iter())
-            .map(|value| KeptValueReport {
-                arguments: placed(value.arguments),
-                diagnostic: value.diagnostic,
+            .filter_map(|value| {
+                Some(KeptValueReport {
+                    argument: places.of(value.argument)?,
+                    diagnostic: value.diagnostic,
+                })
             })
             .collect();
-        KeptValueReports::new(reports, placed(self.returned))
+        let returned = (self.returned.into_iter())
+            .filter_map(|argument| places.of(argument))
+            .collect();
+        KeptValueReports::new(reports, returned)
     }
 }

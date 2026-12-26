@@ -150,6 +150,21 @@ mod tests {
     }
 
     #[test]
+    fn arithmetic_over_an_unknown_value_is_unknown_and_no_problem() {
+        let fixture = EvaluationFixture::new(
+            "(defn same (item) item)
+             (def right (+ 9223372036854775807 (same 1)))
+             (def left (/ (same 1) 0))
+             (def negated (- (same 1)))
+             (def opposite (not true))",
+        );
+        for name in ["right", "left", "negated", "opposite"] {
+            assert_eq!(fixture.integer(name), ConstantInteger::Unknown, "{name}");
+        }
+        assert_eq!(fixture.problem_count(), 0);
+    }
+
+    #[test]
     fn each_operation_that_fails_is_a_problem() {
         let fixture = EvaluationFixture::new("(def sum (+ (/ 1 0) (* 9223372036854775807 2)))");
         assert_eq!(fixture.problem_count(), 2);

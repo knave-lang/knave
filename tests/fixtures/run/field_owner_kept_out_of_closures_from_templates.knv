@@ -77,6 +77,30 @@
                       (fn () (local kept age) (str kept)))))
     ((duo f g) (println (f)) (println (g)) (some (g)))))
 
+(def paired
+  (rust "Duo {{ left: {0}, right: 1 }}"
+    (where (a) (fn (a) (duo a int)))))
+
+(def second-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a c) (fn (a c) c))))
+
+(defn paired-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (paired (->duo (fn () (own b))
+                   (fn () (local kept age) (str kept))))
+    ((duo (duo f g) _) (println (f)) (println (g)) (g))))
+
+(defn beside-a-count (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (second-of (len (vec (fn () (own b))))
+      (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
 (defn main ()
   (println (unwrapped (->boxed 5)))
   (println (unwrapped (->crate "t" 1)))
@@ -93,4 +117,8 @@
   (println (updated-beside-an-owner (->boxed 5)))
   (println (updated-beside-an-owner (->crate "t" 1)))
   (println (unwrap (tried-beside-an-owner (->boxed 5))))
-  (println (unwrap (tried-beside-an-owner (->crate "t" 1)))))
+  (println (unwrap (tried-beside-an-owner (->crate "t" 1))))
+  (println (paired-beside-an-owner (->boxed 5)))
+  (println (paired-beside-an-owner (->crate "t" 1)))
+  (println (beside-a-count (->boxed 5)))
+  (println (beside-a-count (->crate "t" 1))))

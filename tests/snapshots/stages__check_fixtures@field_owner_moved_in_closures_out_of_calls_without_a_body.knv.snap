@@ -57,3 +57,36 @@ error[L0501]: use of moved value `g`
    |
    = help: this closure owns a captured value, so it cannot be copied
    = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:72:31
+   |
+72 |     ((duo g _) (println (g)) (g))))
+   |                          -    ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:79:38
+   |
+79 |     ((some (duo g _)) (println (g)) (g))
+   |                                 -    ^ value used here after it moved
+   |                                 |
+   |                                 value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:85:37
+   |
+85 |     ((duo g _) (println (g)) (some (g)))))
+   |                          -          ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

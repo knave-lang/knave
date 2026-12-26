@@ -122,9 +122,6 @@ impl<'p> ScopedValue<'p> {
     }
 
     pub(super) fn within_a_holder(&self) -> Self {
-        if self.part == ValuePart::default() {
-            return self.clone();
-        }
         self.with_part(ValuePart::of_any(self.ty()).of_part(&self.part))
     }
 

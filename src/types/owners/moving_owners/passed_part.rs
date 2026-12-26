@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::value_part::{PartStep, ValuePart};
-use crate::core::{BindingId, RustTemplate, TypeExprKind};
+use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::declared_types::EnumCases;
 use crate::types::scheme_bindings::SchemeBindings;
 use crate::types::ty::{GenericId, Type};
@@ -30,12 +30,11 @@ impl<'p> PassedPart<'p> {
     }
 
     pub(super) fn keeps_each_argument_whole(template: &RustTemplate) -> bool {
-        match template.type_expr.where_body().kind() {
-            TypeExprKind::Function(_, parameters, _) => (parameters.iter()).all(
-                |parameter| matches!(parameter.kind(), TypeExprKind::Named(_, held) if held.is_empty()),
-            ),
-            _ => false,
-        }
+        let is_whole = |parameter: &TypeExpr| matches!(parameter.kind(), TypeExprKind::Named(_, held) if held.is_empty());
+        matches!(
+            template.type_expr.where_body().kind(),
+            TypeExprKind::Function(_, parameters, _) if parameters.iter().all(is_whole)
+        )
     }
 
     pub(super) fn behind(&self, read: &ValuePart) -> ValuePart {

@@ -60,6 +60,15 @@
     ((some (some g)) (println (g)) (g))
     (_ (str "none"))))
 
+(defn kept-in-a-vector (b)
+  (println (:age b))
+  (local held
+    (vec none (some (fn () (own b)))))
+  (local made (assoc held 0 none))
+  (match (pop! made)
+    ((some (some g)) (println (g)) (g))
+    (_ (str "none"))))
+
 (defn main ()
   (println (popped-from-a-field (->boxed 5)))
   (println (popped-from-a-field (->crate "t" 1)))
@@ -72,4 +81,6 @@
   (println (out-of-an-update (->boxed 5)))
   (println (out-of-an-update (->crate "t" 1)))
   (println (put-in-a-vector (->boxed 5)))
-  (println (put-in-a-vector (->crate "t" 1))))
+  (println (put-in-a-vector (->crate "t" 1)))
+  (println (kept-in-a-vector (->boxed 5)))
+  (println (kept-in-a-vector (->crate "t" 1))))

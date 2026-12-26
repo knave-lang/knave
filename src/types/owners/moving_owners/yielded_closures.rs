@@ -70,6 +70,12 @@ impl<'p> YieldedClosures<'p> {
             }
             TypedExprKind::Struct(structure) => self.by_struct(structure, chosen),
             TypedExprKind::Call(callee, arguments) => self.by_call(callee, arguments, chosen),
+            _ => self.by_operands(chosen),
+        }
+    }
+
+    fn by_operands(&self, chosen: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
+        match &chosen.value.kind {
             TypedExprKind::Borrow(_, inner) => self.by_each([&**inner], chosen),
             TypedExprKind::Try { value: tried, .. } => {
                 self.by_each([&**tried], &chosen.within_a_holder())
@@ -249,6 +255,8 @@ impl<'p> YieldedClosures<'p> {
 mod tests {
     use super::YieldedClosures;
     use crate::types::owners::moving_owners::call_scope::{CallScope, ScopedValue};
+    use crate::types::owners::moving_owners::value_part::ValuePart;
+    use crate::types::ty::Type;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct ChainFixture {
@@ -257,20 +265,25 @@ mod tests {
 
     impl ChainFixture {
         const LINKS: usize = 20;
+        const CLOSURE: &str = "(fn () 1)";
 
         fn passing(argument: &str) -> Self {
+            Self::starting_with(Self::CLOSURE, argument)
+        }
+
+        fn starting_with(start: &str, argument: &str) -> Self {
             let links: String = (1..=Self::LINKS)
                 .map(|link| {
-                    let next = format!("(link-{} {argument})", link - 1);
-                    format!("(defn link-{link} (x) (if (> (len (vec 1)) 0) {next} {next}))")
+                    let next = format!("(link-{} {argument} (+ n 1))", link - 1);
+                    format!("(defn link-{link} (x n) (if (> (len (vec 1)) 0) {next} {next}))")
                 })
                 .collect();
             let last = Self::LINKS;
             Self {
                 program: TypedProgramFixture::new(&format!(
-                    "(defn link-0 (x) x)
+                    "(defn link-0 (x n) x)
                     {links}
-                    (defn chained () (local g (link-{last} (fn () 1))) (g))
+                    (defn chained () (local g (link-{last} {start} 1)) 1)
                     (defn main ())"
                 )),
             }
@@ -291,5 +304,32 @@ mod tests {
             let followed = ChainFixture::passing(argument).calls_and_closures();
             assert_eq!(followed, (ChainFixture::LINKS + 1, 1), "{argument}");
         }
+    }
+
+    #[test]
+    fn a_chain_that_passes_a_holder_on_is_followed_once() {
+        let chain = ChainFixture::starting_with("(some (fn () 1))", "x");
+        assert_eq!(chain.calls_and_closures(), (ChainFixture::LINKS + 1, 1));
+    }
+
+    #[test]
+    fn a_part_beside_the_only_closure_of_a_holder_yields_none() {
+        let program = TypedProgramFixture::new(
+            "(defstruct (duo f g) :left f :right g)
+            (defn same (x) x)
+            (defn paired () (local held (same (->duo (fn () 1) 2))) 1)
+            (defn main ())",
+        );
+        let scope = CallScope::of(program.definition("paired"));
+        let held = ScopedValue::whole(program.last_let_value("paired"), &scope);
+        let Type::Named(duo, _) = held.value.ty else {
+            panic!("the local holds a struct");
+        };
+        let closures = YieldedClosures::new(program.program());
+        let yielded = [0, 1].map(|position| {
+            let part = ValuePart::held_by(duo, position);
+            closures.by(&held.with_part(part)).len()
+        });
+        assert_eq!(yielded, [1, 0]);
     }
 }

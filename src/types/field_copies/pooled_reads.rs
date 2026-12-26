@@ -44,7 +44,7 @@ impl<'r> PooledReads<'r> {
         }
         loop {
             let surveyed = self.surveyed(&pools);
-            if !self.settle_unlike_reads(&pools, &surveyed) {
+            if !self.settle_copied_reads(&pools, &surveyed) {
                 return surveyed;
             }
         }
@@ -56,7 +56,7 @@ impl<'r> PooledReads<'r> {
             .collect()
     }
 
-    fn settle_unlike_reads(
+    fn settle_copied_reads(
         &mut self,
         pools: &Pools,
         surveyed: &FxHashMap<ReaderPool, SurveyedReads>,
@@ -64,26 +64,24 @@ impl<'r> PooledReads<'r> {
         if !surveyed.values().any(SurveyedReads::hold_open_struct) {
             return false;
         }
-        let unlike = (pools.iter()).filter(|(pool, _)| surveyed[*pool].are_unlike());
-        let members: Vec<&FieldReader> = unlike.flat_map(|(_, members)| members).copied().collect();
+        let copied = (pools.iter()).filter(|(pool, _)| surveyed[*pool].need_a_copy_per_struct());
+        let members: Vec<&FieldReader> = copied.flat_map(|(_, members)| members).copied().collect();
         self.unsettled_reads.remove_reads_of(&members)
     }
 
     fn of(&self, members: &[&FieldReader]) -> SurveyedReads {
         let mut pooled = Vec::new();
-        let mut holds_open_argument = false;
+        let mut copied = None;
         for member in members {
             match self.reads_of(member) {
                 SurveyedReads::Known(reads) => Self::pool(&mut pooled, reads),
-                SurveyedReads::OpenArgument => holds_open_argument = true,
+                reads @ (SurveyedReads::OpenArgument | SurveyedReads::AlreadyCopied) => {
+                    copied = Some(reads);
+                }
                 unsettled => return unsettled,
             }
         }
-        if holds_open_argument {
-            SurveyedReads::OpenArgument
-        } else {
-            SurveyedReads::Known(pooled)
-        }
+        copied.unwrap_or(SurveyedReads::Known(pooled))
     }
 
     fn pool(pooled: &mut Vec<FieldRead>, reads: Vec<FieldRead>) {
@@ -103,7 +101,9 @@ impl<'r> PooledReads<'r> {
     }
 
     fn agreed_reads(&self, reader: &FieldReader, found: Vec<ReachingRead>) -> SurveyedReads {
-        if self.is_copied(reader) || self.differ_as_passed(reader) {
+        if self.is_copied(reader) {
+            SurveyedReads::AlreadyCopied
+        } else if self.differ_as_passed(reader) {
             SurveyedReads::OpenArgument
         } else {
             Self::known(found)

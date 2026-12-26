@@ -9,6 +9,7 @@ pub(super) struct SurveyedReader<'r> {
 pub(super) enum SurveyedReads {
     Known(Vec<FieldRead>),
     OpenArgument,
+    AlreadyCopied,
     OpenStruct,
     NoStruct,
     ReadFromOwner,
@@ -36,13 +37,13 @@ impl<'r> SurveyedReader<'r> {
 
     pub(super) fn is_open(&self) -> bool {
         match self.reads {
-            SurveyedReads::OpenArgument => self.is_written(),
+            SurveyedReads::OpenArgument | SurveyedReads::AlreadyCopied => self.is_written(),
             reads => reads.hold_open_struct(),
         }
     }
 
-    pub(super) fn differs(&self) -> bool {
-        self.may_choose() && self.reads.are_unlike()
+    pub(super) fn needs_a_copy_per_struct(&self) -> bool {
+        self.may_choose() && self.reads.need_a_copy_per_struct()
     }
 
     pub(super) fn disagrees_with(&self, surveyed: &[SurveyedReader]) -> bool {
@@ -82,10 +83,10 @@ impl<'r> SurveyedReader<'r> {
 }
 
 impl SurveyedReads {
-    pub(super) fn are_unlike(&self) -> bool {
+    pub(super) fn need_a_copy_per_struct(&self) -> bool {
         match self {
             Self::Known(reads) => reads.len() > 1,
-            Self::OpenArgument => true,
+            Self::OpenArgument | Self::AlreadyCopied => true,
             _ => false,
         }
     }

@@ -61,7 +61,7 @@ impl<'r> CopyingReaders<'r> {
         let open_reads = Self::spans(surveyed.iter().filter(|found| found.is_open()));
         let blocked = Self::blocked(&surveyed, &open_reads);
         let differing: Vec<&SurveyedReader> = (surveyed.iter())
-            .filter(|found| found.differs() || found.disagrees_with(&surveyed))
+            .filter(|found| found.needs_a_copy_per_struct() || found.disagrees_with(&surveyed))
             .collect();
         let starts = (differing.iter())
             .map(|start| start.reader().binding)

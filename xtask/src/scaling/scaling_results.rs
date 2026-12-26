@@ -36,12 +36,16 @@ impl ScalingResults {
     }
 
     fn require_quadratic_growth_seen(&self) -> Result<(), TaskFailure> {
-        match ScalingVerdict::new(&self.quadratic_by_design, &[]).check() {
-            Ok(_) => Err(ScalingFailure::QuadraticGrowthMissed {
+        let growth_seen = self
+            .quadratic_by_design
+            .iter()
+            .any(SubjectGrowth::reaches_limit);
+        match growth_seen {
+            true => Ok(()),
+            false => Err(ScalingFailure::QuadraticGrowthMissed {
                 program: ScaledProgram::QUADRATIC.name(),
             }
             .into()),
-            Err(_) => Ok(()),
         }
     }
 }
@@ -67,6 +71,16 @@ mod tests {
             .check(&[])
             .unwrap_err()
             .to_string();
+        assert!(failure.contains("cannot see a slowdown"), "{failure}");
+    }
+
+    #[test]
+    fn reports_the_missed_growth_when_the_verdict_fails_for_a_stale_entry() {
+        let results = ResultsFixture::with_linear_control();
+        let known = [KnownSlowdown::new("orders", "emit", "rm-0000")];
+        let verdict = ScalingVerdict::new(&results.quadratic_by_design, &known).check();
+        assert!(verdict.is_err());
+        let failure = results.check(&known).unwrap_err().to_string();
         assert!(failure.contains("cannot see a slowdown"), "{failure}");
     }
 }

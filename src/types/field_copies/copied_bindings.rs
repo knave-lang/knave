@@ -32,7 +32,7 @@ impl CopiedBindings {
     pub(in crate::types) fn lent_to<'t>(&self, function: BindingId, lent: &'t Type) -> &'t Type {
         let owner = Unborrowed::of(lent);
         let copied = self.key_of(function);
-        if copied.is_some_and(|key| key.owners().contains(owner)) {
+        if copied.is_some_and(|key| key.takes(owner)) {
             owner
         } else {
             lent

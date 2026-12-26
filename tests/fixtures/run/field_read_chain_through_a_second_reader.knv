@@ -1,0 +1,16 @@
+(defstruct pet
+  :name str)
+
+(defstruct user
+  :name str
+  :pet pet)
+
+(defstruct house
+  :pet pet)
+
+(defn name-of (p) (str (:name p)))
+
+(defn f (x) (name-of (:pet x)))
+
+(defn main ()
+  (println (f (->house (->pet "q")))))

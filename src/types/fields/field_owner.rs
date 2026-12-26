@@ -51,11 +51,11 @@ impl<'e> FieldOwner<'e> {
         owner: &Type,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
         match context.open_field_reads().only_owner(self.label) {
-            Some(binding) => {
-                let arguments = context.fresh_arguments(binding);
-                let expected = Type::Named(binding, arguments.clone());
+            Some(pinned) => {
+                let arguments = context.fresh_arguments(pinned.binding());
+                let expected = pinned.owner_type(arguments.clone());
                 context.fit(Expectation::plain(&expected), owner, self.label.span)?;
-                Ok((binding, arguments))
+                Ok((pinned.binding(), arguments))
             }
             None => Err(FieldOwnerProblems::undeclared(
                 self.label,

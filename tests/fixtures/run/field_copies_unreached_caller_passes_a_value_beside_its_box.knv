@@ -1,0 +1,28 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct fox
+  :v str
+  :w str)
+
+(defn less (x y) (< (:v x) (:v y)))
+
+(defn beside-box (x y)
+  (less x (->box (clone (:v y)))))
+
+(defn as-duos (x y)
+  (beside-box (->duo (:v x) (:v x))
+              (->duo (:v y) (:v y))))
+
+(defn unused-duo (y z)
+  (beside-box (->duo y 1) (:v z)))
+
+(defn unused (q)
+  (unused-duo q (->box q)))
+
+(defn main ()
+  (println (as-duos (->fox "f" "g") (->fox "f" "g"))))

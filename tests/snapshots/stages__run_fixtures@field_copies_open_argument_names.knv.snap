@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_open_argument_names.knv
+---
+1a
+11
+1c
+z2
+11
+3

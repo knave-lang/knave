@@ -26,6 +26,9 @@ impl<'a> GlobalTypes<'a> {
         if let Some(expected) = self.environment.component.expected_if_member(binding) {
             return expected.clone();
         }
+        if let Some(open) = self.environment.scheme_before_any_pin(binding) {
+            return self.instantiation.instantiate_open(open);
+        }
         match self.environment.schemes.scheme(binding) {
             Some(scheme) => self.instantiation.instantiate(scheme),
             None => self.unknown_type(binding),

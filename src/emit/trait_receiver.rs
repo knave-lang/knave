@@ -1,10 +1,8 @@
-use knave_expand::mangle::NameMangler;
-
 use super::indexed_element::IndexedElement;
 use super::rust_prelude_methods::RustPreludeMethods;
+use super::trait_method::TraitMethod;
 use super::trait_scope::TraitScope;
-use crate::core::BindingId;
-use crate::types::{RustDefinedTypes, TraitMethodInfo, Type, TypedProgram};
+use crate::types::{RustDefinedTypes, Type, TypedProgram};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum ReceiverSpelling {
@@ -14,18 +12,19 @@ pub(super) enum ReceiverSpelling {
 
 pub(super) struct TraitReceiver<'p> {
     program: &'p TypedProgram,
-    method: &'p TraitMethodInfo,
-    rust_name: String,
+    method: &'p TraitMethod<'p>,
     scope: TraitScope<'p>,
 }
 
 impl<'p> TraitReceiver<'p> {
-    pub(super) fn of(program: &'p TypedProgram, method: BindingId, scope: TraitScope<'p>) -> Self {
-        let methods = program.declarations.traits().methods();
+    pub(super) fn new(
+        program: &'p TypedProgram,
+        method: &'p TraitMethod<'p>,
+        scope: TraitScope<'p>,
+    ) -> Self {
         Self {
             program,
-            method: (methods.get(&method)).expect("a trait receiver belongs to a trait method"),
-            rust_name: NameMangler::value(program.bindings.get(method).name()),
+            method,
             scope,
         }
     }
@@ -51,18 +50,19 @@ impl<'p> TraitReceiver<'p> {
     }
 
     fn another_method_may_run(&self, element: &Type) -> bool {
+        let rust_name = self.method.rust_name();
         let rust_types = self.program.declarations.types().rust_types();
         matches!(element, Type::Generic(_))
             || RustDefinedTypes::new(rust_types).include(element)
-            || RustPreludeMethods::include(&self.rust_name)
+            || RustPreludeMethods::include(rust_name)
             || (self.scope)
-                .has_the_method_in_another_trait(&self.rust_name, self.method.trait_binding)
+                .has_the_method_in_another_trait(rust_name, self.method.info().trait_binding)
     }
 
     fn is_implemented_for(&self, element: &Type) -> bool {
         let mut implementations = self.program.declarations.traits().impls().iter();
         implementations.any(|implementation| {
-            implementation.trait_binding == self.method.trait_binding
+            implementation.trait_binding == self.method.info().trait_binding
                 && implementation.implementor == *element
         })
     }

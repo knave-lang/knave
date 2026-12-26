@@ -49,6 +49,7 @@ use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::trait_call::{TraitCall, TraitCallWriter};
+use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
@@ -1330,10 +1331,9 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
-        if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
-            let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = self.trait_paths().name(info);
-            return Code::atom(format!("{path}::{name}"));
+        if let Some(method) = TraitMethod::of(self.program, binding) {
+            let path = self.trait_paths().name(method.info());
+            return Code::atom(format!("{path}::{}", method.rust_name()));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);

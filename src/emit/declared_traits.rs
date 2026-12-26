@@ -1,8 +1,8 @@
 use std::cell::OnceCell;
 
-use knave_expand::mangle::NameMangler;
 use rustc_hash::FxHashMap;
 
+use super::trait_method::TraitMethod;
 use crate::core::{BindingId, ModuleId};
 use crate::types::TypedProgram;
 
@@ -33,15 +33,14 @@ impl<'p> DeclaredTraits<'p> {
     fn grouped_by_receiver_method(&self) -> FxHashMap<String, Vec<BindingId>> {
         let methods = self.program.declarations.traits().methods();
         let mut traits: FxHashMap<String, Vec<BindingId>> = FxHashMap::default();
-        for method in methods.method_bindings() {
-            if let Some(info) = methods.get(&method)
-                && info.receiver.is_some()
+        for binding in methods.method_bindings() {
+            if let Some(method) = TraitMethod::of(self.program, binding)
+                && method.info().receiver.is_some()
             {
-                let rust_name = NameMangler::value(self.program.bindings.get(method).name());
                 traits
-                    .entry(rust_name)
+                    .entry(method.rust_name().to_string())
                     .or_default()
-                    .push(info.trait_binding);
+                    .push(method.info().trait_binding);
             }
         }
         traits

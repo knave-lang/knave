@@ -1,8 +1,9 @@
-use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{Borrow, ReceiverKind, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ArgumentRole {
     Receiver,
+    BorrowedReceiver,
     FieldOwner,
     IndexReceiver,
     Borrowed,
@@ -14,28 +15,15 @@ pub(super) enum ArgumentRole {
 }
 
 impl ArgumentRole {
-    const METHOD_CALL_OPENERS: [char; 2] = ['(', ':'];
-
-    pub(super) fn receiving(member: &str) -> Self {
-        if Self::method_name(member).is_some() {
-            ArgumentRole::Receiver
-        } else {
-            ArgumentRole::FieldOwner
-        }
-    }
-
-    pub(super) fn method_name(member: &str) -> Option<&str> {
-        let member = member.strip_prefix('.')?;
-        let after_name = member
-            .trim_start_matches(|character: char| character.is_alphanumeric() || character == '_');
-        after_name
-            .trim_start()
-            .starts_with(Self::METHOD_CALL_OPENERS)
-            .then(|| &member[..member.len() - after_name.len()])
-    }
-
     pub(super) fn reads_a_member(self) -> bool {
-        matches!(self, ArgumentRole::Receiver | ArgumentRole::FieldOwner)
+        matches!(
+            self,
+            ArgumentRole::Receiver | ArgumentRole::BorrowedReceiver | ArgumentRole::FieldOwner
+        )
+    }
+
+    pub(super) fn dereferences_a_static(self) -> bool {
+        self.reads_a_member() || self == ArgumentRole::DerefCoerced
     }
 
     pub(super) fn writes_borrow_prefix(self, argument: &TypedArgument) -> bool {
@@ -91,7 +79,10 @@ impl ArgumentRole {
         matches!(
             (self, borrow),
             (
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::IndexReceiver,
+                ArgumentRole::Receiver
+                    | ArgumentRole::BorrowedReceiver
+                    | ArgumentRole::FieldOwner
+                    | ArgumentRole::IndexReceiver,
                 Borrow::Shared | Borrow::Mutable,
             ) | (
                 ArgumentRole::Borrowed | ArgumentRole::Formatted,
@@ -101,29 +92,27 @@ impl ArgumentRole {
     }
 }
 
+impl From<ReceiverKind> for ArgumentRole {
+    fn from(kind: ReceiverKind) -> Self {
+        match kind {
+            ReceiverKind::Owned => ArgumentRole::Receiver,
+            ReceiverKind::Shared | ReceiverKind::Mutable => ArgumentRole::BorrowedReceiver,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn a_member_called_with_arguments_receives_a_method_call() {
-        for member in [".len()", ".max(", ".max (", ".collect::<Vec<_>>()"] {
-            assert_eq!(
-                ArgumentRole::receiving(member),
-                ArgumentRole::Receiver,
-                "{member}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_member_without_arguments_reads_a_field() {
-        for member in [".radius", ".1", ".blank.then_some("] {
-            assert_eq!(
-                ArgumentRole::receiving(member),
-                ArgumentRole::FieldOwner,
-                "{member}"
-            );
+    fn a_trait_receiver_is_borrowed_unless_the_method_owns_it() {
+        for (kind, role) in [
+            (ReceiverKind::Owned, ArgumentRole::Receiver),
+            (ReceiverKind::Shared, ArgumentRole::BorrowedReceiver),
+            (ReceiverKind::Mutable, ArgumentRole::BorrowedReceiver),
+        ] {
+            assert_eq!(ArgumentRole::from(kind), role);
         }
     }
 }

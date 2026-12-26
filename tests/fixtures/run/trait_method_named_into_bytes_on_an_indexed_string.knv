@@ -1,0 +1,10 @@
+(deftrait raw
+  (into-bytes (fn ((ref self)) int)))
+
+(impl raw string
+  (into-bytes (text) (+ 700 (len text))))
+
+(defn main ()
+  (local names
+    (vec (str "ada") (str "grace")))
+  (println (into-bytes (at names 0))))

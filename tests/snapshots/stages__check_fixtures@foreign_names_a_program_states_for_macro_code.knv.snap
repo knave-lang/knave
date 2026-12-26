@@ -55,11 +55,6 @@ error[L0201]: cannot find `cracked` in this scope
 27 | (defmacro mended (x) (cracked x))
    |                       ^^^^^^^ not found in this scope
    |
-help: to mend a form, knave uses `mend`, which Python calls `cracked`
-   |
-27 - (defmacro mended (x) (cracked x))
-27 + (defmacro mended (x) (mend x))
-   |
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `no-such-helper` in this scope

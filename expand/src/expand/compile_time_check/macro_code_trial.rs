@@ -1,80 +1,55 @@
 mod state_before_trial;
+mod trial_form;
 
 use std::rc::Rc;
 
-use crate::core::{KernelForm, Lambda};
+use crate::core::KernelForm;
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::shape::Shape;
-use crate::reader::{Form, FormKind, Symbol};
-use crate::source::Span;
+use crate::reader::{Form, FormKind};
 use state_before_trial::StateBeforeTrial;
+use trial_form::TrialForm;
 
 pub(in crate::expand) struct MacroCodeTrial<'e, 'x> {
     expander: &'e mut Expander<'x>,
-    place: &'e Symbol,
-    span: Span,
+    written: &'e Form,
 }
 
 impl<'e, 'x> MacroCodeTrial<'e, 'x> {
-    const ARGUMENTS: [&'static str; 3] = ["trial-first", "trial-second", "trial-third"];
-
-    pub(in crate::expand) fn new(
-        expander: &'e mut Expander<'x>,
-        place: &'e Symbol,
-        place_span: Span,
-    ) -> Self {
-        let start = place_span.range().start;
-        Self {
-            expander,
-            place,
-            span: Span::new(place_span.source(), start..start),
-        }
+    pub(in crate::expand) fn new(expander: &'e mut Expander<'x>, written: &'e Form) -> Self {
+        Self { expander, written }
     }
 
     pub(in crate::expand) fn runs(&mut self, term: Rc<str>) -> bool {
-        let calls = self.calls_of(term);
+        let Some(form) = TrialForm::naming(self.written, term) else {
+            return false;
+        };
         let saved = StateBeforeTrial::of(self.expander);
-        let refused = calls.into_iter().any(|call| self.is_refused(call));
+        let runs = self.runs_without_argument_errors(form);
         saved.restore(self.expander);
-        !refused
+        runs
     }
 
-    fn calls_of(&self, term: Rc<str>) -> Vec<Form> {
-        let term = self.symbol(term);
-        let arguments = self.arguments();
-        let clause = self.list(vec![arguments[1].clone(), arguments[1].clone()]);
-        (0..=arguments.len())
-            .map(|count| arguments[..count].to_vec())
-            .chain([vec![arguments[0].clone(), clause]])
-            .map(|arguments| self.list([vec![term.clone()], arguments].concat()))
-            .collect()
+    fn runs_without_argument_errors(&mut self, mut form: TrialForm) -> bool {
+        while let Err(error) = self.checked(&form, form.form()) {
+            let argument = form
+                .argument_at(&error)
+                .filter(|argument| self.checked(&form, argument).is_err());
+            let Some(argument) = argument else {
+                return false;
+            };
+            form = form.standing_in_for(&argument);
+        }
+        true
     }
 
-    fn is_refused(&mut self, call: Form) -> bool {
-        self.lowered(call)
-            .is_ok_and(|lambda| self.expander.check_compile_time(&lambda).is_err())
-    }
-
-    fn lowered(&mut self, call: Form) -> Result<Lambda, Diagnostic> {
-        let parameters = self.list(self.arguments());
-        let shape = Shape::new(KernelForm::Macro, &call);
-        self.expander
-            .lower_lambda(&shape, &parameters, std::slice::from_ref(&call))
-    }
-
-    fn arguments(&self) -> Vec<Form> {
-        Self::ARGUMENTS
-            .map(|name| self.symbol(Rc::from(name)))
-            .to_vec()
-    }
-
-    fn symbol(&self, name: Rc<str>) -> Form {
-        let symbol = Symbol::with_scopes(name, self.place.scopes().clone());
-        Form::new(FormKind::Symbol(symbol), self.span)
-    }
-
-    fn list(&self, items: Vec<Form>) -> Form {
-        Form::new(FormKind::List(items), self.span)
+    fn checked(&mut self, trial: &TrialForm, body: &Form) -> Result<(), Diagnostic> {
+        let parameters = Form::new(FormKind::List(vec![trial.stand_in()]), body.span());
+        let shape = Shape::new(KernelForm::Macro, body);
+        let lambda = self
+            .expander
+            .lower_lambda(&shape, &parameters, std::slice::from_ref(body))?;
+        self.expander.check_compile_time(&lambda)
     }
 }

@@ -8,8 +8,7 @@ use super::rest_of_body::RestOfBody;
 use super::rust_form::RustForm;
 use super::shape::Shape;
 use super::try_check::TryCheck;
-use super::type_note::TypeNote;
-use super::{Expander, MacroCallLookup, binder_form::BinderForm};
+use super::{Expander, MacroCallLookup, binder_form::BinderForm, type_note::TypeNote};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
@@ -122,20 +121,20 @@ impl Expander<'_> {
             .bindings()
             .resolve(symbol, Namespace::Type)
             .map(|_| symbol);
-        self.type_note.noted(unbound, type_name)
+        self.name_context.type_note.noted(unbound, type_name)
     }
 
     fn without_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::replace(&mut self.type_note, TypeNote::shown());
+        let outer = std::mem::replace(&mut self.name_context.type_note, TypeNote::shown());
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.type_note = outer;
         lowered
     }
 
     pub(super) fn with_fresh_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::take(&mut self.type_note);
+        let outer = std::mem::take(&mut self.name_context.type_note);
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.type_note = outer;
         lowered
     }
 
@@ -213,7 +212,7 @@ impl Expander<'_> {
         if let Some(failed) = self.failed_macro_use(form) {
             return Ok(failed);
         }
-        let callee = self.lower_callee(&items[0])?;
+        let callee = self.lower_callee(form, &items[0])?;
         let arguments = self.lower_arguments(&items[1..])?;
         Ok(Expr::new(
             ExprKind::Call(Box::new(callee), arguments),
@@ -221,7 +220,8 @@ impl Expander<'_> {
         ))
     }
 
-    fn lower_callee(&mut self, head: &Form) -> Result<Expr, Diagnostic> {
+    fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
+        self.name_context.latest_call.record(call, self.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }

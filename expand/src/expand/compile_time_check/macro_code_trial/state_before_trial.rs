@@ -3,9 +3,9 @@ use crate::expand::form_budget::FormBudget;
 use crate::expand::globals::GlobalTable;
 use crate::expand::macro_call::MacroTable;
 use crate::expand::module_notes::NotesCheckpoint;
+use crate::expand::names::NameContext;
 use crate::expand::problem_mark::ProblemMark;
 use crate::expand::problem_report::ReportMark;
-use crate::expand::type_note::TypeNote;
 
 pub(super) struct StateBeforeTrial {
     problems: ReportMark,
@@ -14,7 +14,7 @@ pub(super) struct StateBeforeTrial {
     notes: NotesCheckpoint,
     budget: FormBudget,
     step_limit: u64,
-    type_note: TypeNote,
+    name_context: NameContext,
     globals: GlobalTable,
     macros: MacroTable,
 }
@@ -29,7 +29,7 @@ impl StateBeforeTrial {
             notes: expander.tables.module_notes.log().checkpoint(),
             step_limit: budget.steps().limit(),
             budget,
-            type_note: expander.type_note,
+            name_context: std::mem::replace(&mut expander.name_context, NameContext::of_trial()),
             globals: expander.tables.globals.clone(),
             macros: expander.tables.macros.clone(),
         }
@@ -44,7 +44,7 @@ impl StateBeforeTrial {
         expander.tables.module_notes.roll_back(self.notes);
         self.budget.steps().set_limit(self.step_limit);
         *expander.form_budgets.current() = self.budget;
-        expander.type_note = self.type_note;
+        expander.name_context = self.name_context;
         expander.tables.globals = self.globals;
         expander.tables.macros = self.macros;
     }

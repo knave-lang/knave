@@ -1,4 +1,5 @@
 mod foreign_names;
+mod name_context;
 mod similar_names;
 
 use super::Expander;
@@ -17,6 +18,7 @@ use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
 use crate::source::Span;
 use foreign_names::{ForeignNameHint, ForeignNames};
+pub(super) use name_context::NameContext;
 use similar_names::SimilarNames;
 
 impl Expander<'_> {
@@ -215,6 +217,9 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Diagnostic {
+        if self.name_context.latest_call.is_on_trial() {
+            return ExpandProblems::unbound(symbol.name(), namespace, span, None);
+        }
         let mut terms =
             ForeignNames::new(&self.modules, &self.tables.module_notes, self.bindings())
                 .terms(symbol, namespace);
@@ -223,8 +228,9 @@ impl Expander<'_> {
                 .closest(symbol, namespace);
             return ExpandProblems::unbound(symbol.name(), namespace, span, similar);
         }
-        if self.phase == Phase::CompileTime {
-            terms.retain(|term| MacroCodeTrial::new(self, symbol, span).runs(term.shared_name()));
+        if self.phase == Phase::CompileTime && namespace == Namespace::Value {
+            let written = self.name_context.latest_call.form_naming(symbol, span);
+            terms.retain(|term| MacroCodeTrial::new(self, &written).runs(term.shared_name()));
         }
         let unbound = ExpandProblems::unbound(symbol.name(), namespace, span, None);
         match ForeignNameHint::new(terms) {

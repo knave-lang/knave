@@ -70,7 +70,6 @@ error[L0201]: cannot find `return` in this scope
 16 | (defmacro returned (x) (return x))
    |                         ^^^^^^ not found in this scope
    |
-   = help: knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `if-not` in this scope
@@ -101,7 +100,6 @@ error[L0201]: cannot find `let*` in this scope
 22 | (defmacro bound (x) (let* ((y x)) y))
    |                      ^^^^ not found in this scope
    |
-   = help: knave has no `let*`, which Common Lisp, Scheme and Racket use: `let` takes a flat list and binds each name in order, as in `(let (x 1 y 2) ...)`
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `while` in this scope
@@ -110,7 +108,6 @@ error[L0201]: cannot find `while` in this scope
 24 | (defmacro repeated (x) (while true x))
    |                         ^^^^^ not found in this scope
    |
-   = help: knave has no `while`, which Rust, Python and JavaScript use: `loop` with `recur` repeats while a test holds
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `for` in this scope

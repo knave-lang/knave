@@ -52,7 +52,13 @@ An unknown name also matches a `:rust` name that holds a letter when both give o
 
 A stated name counts only when the term's own name, written where the unknown name is, refers to the term. A help never names a definition that the program cannot use there.
 
-In a macro body, a term counts only if macro code can run it, by the check that reports `L0306`, `L0316` and `L0317`. So `vector` gets no help there, and `lambda` still gets `fn`. A name inside a `template` is code of the program, so `vector` there gets `vec`.
+In a macro body, a term counts only if macro code can run it where the unknown name is. The compiler puts the term in place of the unknown name, in the call that the program wrote. The term counts if that form lowers and passes the check that reports `L0306`, `L0316` and `L0317`. So `(vector x x)` gets no help there, and `(lambda (y) y)` still gets `fn`.
+
+An argument with an error of its own, such as a second unknown name, does not decide: a local name stands in for it.
+
+This rule also drops a `:help` whose term does not fit the call as written. So `(return x)` gets no help in a macro body, because `(fn x)` does not lower.
+
+A name inside a `template` is code of the program, so `vector` there gets `vec`. A type name in a macro body needs only the rule of the term's own name.
 
 If every term that the name fits is dropped this way, the error shows no help and no similar name.
 

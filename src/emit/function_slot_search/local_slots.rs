@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
-use super::slot_entry::TypeReach;
 use crate::core::BindingId;
+use crate::emit::slot_entry::TypeReach;
 use crate::types::{
     DeclaredHolders, DeclaredParts, OpaqueTypes, Type, TypedBinder, TypedPattern, TypedPatternKind,
     TypedProgram,

@@ -1,13 +1,15 @@
-use super::call_slots::CallSlots;
-use super::callee_slots::CalleeSlots;
+mod call_slots;
+mod callee_slots;
+mod holder_slots;
+mod local_slots;
+mod part_slots;
+mod slot_search;
+
 use super::hidden_parts::HiddenParts;
-use super::holder_slots::HolderSlots;
-use super::local_slots::LocalSlots;
 use super::plan::EmitPlan;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_flows::SlotFlows;
-use super::slot_search::SlotSearch;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
@@ -17,6 +19,11 @@ use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
+use call_slots::CallSlots;
+use callee_slots::CalleeSlots;
+use holder_slots::HolderSlots;
+use local_slots::LocalSlots;
+use slot_search::SlotSearch;
 
 pub(super) struct FunctionSlotSearch<'a> {
     callees: CalleeSlots<'a>,

@@ -1,7 +1,7 @@
 use super::callee_slots::CalleeSlots;
-use super::slot_entry::TypeReach;
-use super::slot_flows::SlotFlows;
-use super::slot_shapes::SlotShapes;
+use crate::emit::slot_entry::TypeReach;
+use crate::emit::slot_flows::SlotFlows;
+use crate::emit::slot_shapes::SlotShapes;
 use crate::types::{Type, TypedExpr};
 
 pub(super) trait SlotSearch<'a> {

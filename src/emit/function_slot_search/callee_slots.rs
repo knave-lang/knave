@@ -1,12 +1,12 @@
-use super::declared_callee::DeclaredCallee;
-use super::global_paths::GlobalPaths;
-use super::hidden_parts::HiddenParts;
-use super::plan::EmitPlan;
-use super::slot_shapes::SlotShapes;
-use super::slot_signature::SlotSignature;
-use super::slot_type::SlotType;
-use super::stored_functions::StoredFunctions;
 use crate::core::{BindingId, ParsedTemplate, Piece};
+use crate::emit::declared_callee::DeclaredCallee;
+use crate::emit::global_paths::GlobalPaths;
+use crate::emit::hidden_parts::HiddenParts;
+use crate::emit::plan::EmitPlan;
+use crate::emit::slot_shapes::SlotShapes;
+use crate::emit::slot_signature::SlotSignature;
+use crate::emit::slot_type::SlotType;
+use crate::emit::stored_functions::StoredFunctions;
 use crate::ownership::Subtree;
 use crate::types::{DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 

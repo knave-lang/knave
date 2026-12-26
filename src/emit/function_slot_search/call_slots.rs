@@ -1,8 +1,8 @@
 use super::callee_slots::CalleeSlots;
 use super::part_slots::PartSlots;
-use super::slot_entry::TypeReach;
 use super::slot_search::SlotSearch;
-use super::slot_signature::SlotSignature;
+use crate::emit::slot_entry::TypeReach;
+use crate::emit::slot_signature::SlotSignature;
 use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 pub(super) struct CallSlots<'s, 'a, S> {

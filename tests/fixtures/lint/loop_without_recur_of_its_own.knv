@@ -1,0 +1,21 @@
+(defn around-a-loop (limit)
+  (loop (n limit)
+    (println n)
+    (loop (m n)
+      (if (> m 0) (recur (- m 1)) m))))
+
+(defn around-a-closure (limit)
+  (loop (n limit)
+    (let (down (fn ((m int))
+                 (if (> m 0) (recur (- m 1)) m)))
+      (down n))))
+
+(defn through-let (start)
+  (loop (n start
+         doubled (* n 2))
+    (+ n doubled)))
+
+(defn main ()
+  (println (around-a-loop 3))
+  (println (around-a-closure 3))
+  (println (through-let 3)))

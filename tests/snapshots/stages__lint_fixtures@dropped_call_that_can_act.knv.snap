@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/dropped_call_that_can_act.knv
+---
+

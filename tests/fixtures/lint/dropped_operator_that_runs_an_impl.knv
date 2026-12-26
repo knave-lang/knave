@@ -1,0 +1,60 @@
+(defenum rust-order
+  (rust "std::cmp::Ordering")
+  less
+  equal
+  greater)
+
+(deftrait ordered
+  (rust "std::cmp::PartialOrd")
+  (method partial_cmp
+    (fn ((ref self) (ref self))
+      (option rust-order))))
+
+(deftrait matching
+  (rust "PartialEq<i64>")
+  (method eq
+    (fn ((ref self) (ref int)) bool)))
+
+(deftrait addable
+  (rust "std::ops::Add")
+  (method add (fn (self self) self)))
+
+(defstruct money
+  :cents int)
+
+(impl ordered money
+  (partial_cmp (_self _other)
+    (println "ordered")
+    (some rust-order/less)))
+
+(impl matching money
+  (eq (self cents)
+    (println "matched")
+    (= (:cents self) cents)))
+
+(impl addable money
+  (add (self _other)
+    (println "added")
+    self))
+
+(def below
+  (rust "{&0} < {&1}" (fn (money money) bool)))
+
+(def costs
+  (rust "{&0} == {&1}" (fn (money int) bool)))
+
+(def costs-more
+  (rust "!({&0} == {&1})" (fn (money int) bool)))
+
+(def plus
+  (rust "{0} + {1}" (fn (money money) money)))
+
+(defn main ()
+  (let (left (->money 1)
+        right (->money 2))
+    (below left right)
+    (costs left 1)
+    (costs-more left 1)
+    (- 3 1)
+    (plus left right)
+    (println "after")))

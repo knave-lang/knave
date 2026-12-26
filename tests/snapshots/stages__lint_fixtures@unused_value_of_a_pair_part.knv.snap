@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_of_a_pair_part.knv
+---
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_a_pair_part.knv:3:5
+  |
+3 |     (first size)
+  |     ^^^^^^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_a_pair_part.knv:4:5
+  |
+4 |     (second size)
+  |     ^^^^^^^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation

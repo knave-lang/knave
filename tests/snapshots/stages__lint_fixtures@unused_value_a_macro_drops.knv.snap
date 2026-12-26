@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_a_macro_drops.knv
+---
+warning[L0818]: this value is never used
+  --> lint/unused_value_a_macro_drops.knv:11:11
+   |
+11 |   (ignore (+ 1 2))
+   |           ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_a_macro_drops.knv:12:10
+   |
+12 |   (twice (+ 3 4))
+   |          ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

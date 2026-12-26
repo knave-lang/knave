@@ -1,9 +1,7 @@
 use std::borrow::Cow;
 
 use super::code_table::diagnostic_codes;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(Cow<'static, str>);
+use super::diagnostic_code::DiagnosticCode;
 
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
@@ -316,14 +314,4 @@ diagnostic_codes! {
     MODULE_LINES = "L0815",
     FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
-}
-
-impl DiagnosticCode {
-    pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
 }

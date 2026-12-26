@@ -19,9 +19,9 @@ impl BodyFindings {
     pub fn of(module: &CoreModule, program: &Program, values: &EffectFreeValues<'_>) -> Self {
         let mut discarded = DiscardedValues::new(values);
         let mut single_pass = SinglePassCalls::new(program.call_origins.as_ref());
-        for expr in ModuleExpressions::of(module) {
-            discarded.visit(expr);
-            single_pass.visit(expr);
+        for visited in ModuleExpressions::of(module) {
+            discarded.visit(visited.expr);
+            single_pass.visit(visited.expr);
         }
         Self {
             discarded_values: (discarded.dropped_in_every_copy(module).into_iter())

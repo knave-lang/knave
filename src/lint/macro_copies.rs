@@ -1,6 +1,7 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{CoreModule, Expr};
+use super::module_expressions::ModuleExpressions;
+use crate::core::CoreModule;
 use crate::source::Span;
 
 pub struct MacroCopies {
@@ -8,19 +9,13 @@ pub struct MacroCopies {
 }
 
 impl MacroCopies {
-    pub fn of(module: &CoreModule, places: &FxHashMap<Span, usize>) -> Self {
+    pub fn of(module: &CoreModule, places: &FxHashSet<Span>) -> Self {
         let mut counts = FxHashMap::default();
-        let definitions = module.definitions();
-        let mut pending: Vec<(&Expr, Option<Span>)> = definitions
-            .map(|(_, value)| (value.as_ref(), None))
-            .collect();
-        while let Some((expr, parent)) = pending.pop() {
-            let place = expr.span();
-            if parent != Some(place) && places.contains_key(&place) {
+        for visited in ModuleExpressions::of(module) {
+            let place = visited.expr.span();
+            if visited.parent != Some(place) && places.contains(&place) {
                 *counts.entry(place).or_insert(0) += 1;
             }
-            let children = expr.children().into_iter();
-            pending.extend(children.map(|child| (child, Some(place))));
         }
         Self { counts }
     }

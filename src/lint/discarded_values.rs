@@ -35,7 +35,8 @@ impl<'v, 'p> DiscardedValues<'v, 'p> {
         if self.drops.is_empty() {
             return Vec::new();
         }
-        let copies = MacroCopies::of(module, &self.drops);
+        let places = self.drops.keys().copied().collect();
+        let copies = MacroCopies::of(module, &places);
         let dropped = self.drops.into_iter();
         dropped
             .filter(|(place, drops)| copies.count(*place) == *drops)

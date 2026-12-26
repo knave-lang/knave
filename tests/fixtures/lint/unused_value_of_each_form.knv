@@ -12,6 +12,7 @@
   (:x p)
   (assoc p :x 2)
   (ref m)
+  (mut m)
   (deref (ref x))
   (some 1)
   (shape/square :side 1)

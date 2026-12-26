@@ -579,21 +579,28 @@
   earlier form that only computes a value is often a leftover or a mistake,
   such as a missing `set!`.
 
-  The rule reports a literal, a name, a `fn`, a field read, a new struct, a
-  case of an enum, a `ref`, an `assoc`, a read of a map, such as `get`, and a
-  call of an operator, such as `+`, `=` or `not`. An operator is a function
-  whose `rust` template only applies Rust's operators. Each part of the form
-  must only compute a value too, so `(+ (next! numbers) 1)` is left out.
+  The rule reports a literal, a name, a `quote` in macro code, a `fn`, an
+  `infer`, a field read, a new struct, a case of an enum, a `ref`, a `mut`, a
+  `deref`, an `assoc`, and a read of a map, such as `get`. It also reports a
+  call of an operator, such as `+`, `=` or `not`, and a call of a function
+  that only builds a struct, such as `(->point 1 2)`. An operator is a
+  function whose `rust` template only applies Rust's operators. A function
+  only builds a struct if its whole body is one new struct with a variable in
+  each field. Each part of the form must only compute a value too, so
+  `(+ (next! numbers) 1)` is left out.
 
-  The rule reports no other call, because a function can change an argument,
-  print or stop the program. A dropped operator can stop the program too, as
-  `(/ 10 n)` does when `n` is 0, and the rule still reports it. The rule
-  leaves out an `if` and a `match`, whose branches must agree on a type. In a
-  program that implements `destructor`, it also leaves out a name, a `fn`, a
-  field read, a new struct, a case of an enum, an `assoc`, and `first` and
-  `second` of a pair, because a drop of their value can run code. It leaves
-  out an operator whose template can move an argument out, such as `*{0}`,
-  for the same reason.
+  The rule reports a call of no other function, because the function can
+  change an argument, print or stop the program. A dropped operator can stop
+  the program too, as `(/ 10 n)` does when `n` is 0, and the rule still
+  reports it. The rule leaves out an `if` and a `match`, whose branches must
+  agree on a type.
+
+  In a program that implements
+  `destructor`, the rule also leaves out a name, a `fn`, a field read, a new
+  struct, a call of a function that only builds a struct, a case of an enum,
+  an `assoc`, and `first` and `second` of a pair, because a drop of their
+  value can run code. It leaves out an operator whose template can move an
+  argument out, such as `*{0}`, for the same reason.
 
   The last value of a dropped `do` or `let` is dropped too. A value that a
   macro wrote together with the body around it is left out. A written value

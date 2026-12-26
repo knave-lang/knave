@@ -82,7 +82,7 @@ impl<'p> EffectFreeValues<'p> {
         if self.program_has_destructor {
             self.functions.is_operator_that_keeps_its_arguments(callee)
         } else {
-            self.functions.is_operator(callee) || self.functions.is_constructor(callee)
+            self.functions.is_operator(callee) || self.functions.only_builds_a_struct(callee)
         }
     }
 }

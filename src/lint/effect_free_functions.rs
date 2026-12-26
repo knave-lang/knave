@@ -30,7 +30,7 @@ impl<'p> EffectFreeFunctions<'p> {
         })
     }
 
-    pub fn is_constructor(&self, callee: &Expr) -> bool {
+    pub fn only_builds_a_struct(&self, callee: &Expr) -> bool {
         matches!(
             self.called(callee).kind(),
             ExprKind::Fn(lambda) if Self::builds_a_struct_of_names(lambda)

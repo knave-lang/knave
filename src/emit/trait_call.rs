@@ -58,7 +58,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
             .split_first()
             .expect("a receiver method has a receiver argument");
         let path = format!("{}::{name}", self.paths.trait_name(method));
-        let trait_receiver = TraitReceiver::of(program, method.trait_binding, &name);
+        let trait_receiver = TraitReceiver::of(program, self.method, self.paths.trait_scope());
         match self.spelling(&trait_receiver, receiver, kind) {
             ReceiverSpelling::Method => {
                 let receiver = AtomicCode::of(self.place(receiver, kind));

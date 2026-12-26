@@ -20,7 +20,11 @@ A `(ref self)` trait method on an indexed element of the program's own struct or
 
 If a trait that Rust's prelude brings into every file has a method of that name, such as `into`, `max` or `clone`, the call names its trait instead, because Rust could pick its own method: `(into (at crates 0))` emits `Doubled::into(&crates[0])` (decision rm-9e70).
 
-The method's name alone decides this, so the call names its trait even when the struct or enum does not implement the Rust trait.
+The call also names its trait when another trait in scope in the emitted Rust module has a method with a receiver and the same Rust name, because Rust could pick that trait's method: `(grade (at crates 0))` emits `Shaped::grade(&crates[0])` when a trait `graded` with a method `grade` is in scope too.
+
+A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes a Rust `use` of the trait there.
+
+The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
 
 On an indexed element whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round (at xs 0))` emits `Shaped::round(&xs[0])`.
 

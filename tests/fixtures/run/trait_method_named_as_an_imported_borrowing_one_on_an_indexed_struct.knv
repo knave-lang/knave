@@ -1,0 +1,14 @@
+(use trait_method_named_as_an_imported_borrowing_one_on_an_indexed_struct/warehouse ->crate
+                                                                                    crate
+                                                                                    tag)
+
+(deftrait shaped
+  (grade (fn ((ref self)) int)))
+
+(impl shaped crate
+  (grade (c) (:weight c)))
+
+(defn main ()
+  (local crates (vec (->crate :weight 5)))
+  (println (tag (at crates 0)))
+  (println (grade (at crates 0))))

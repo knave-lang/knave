@@ -46,7 +46,7 @@ impl<'a> GlobalPaths<'a> {
         self.plan.trait_path(method.trait_binding, self.module)
     }
 
-    fn trait_scope(&self) -> TraitScope<'a> {
+    pub(super) fn trait_scope(&self) -> TraitScope<'a> {
         self.plan.trait_scope(self.module)
     }
 

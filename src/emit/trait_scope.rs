@@ -30,4 +30,13 @@ impl<'s> TraitScope<'s> {
         self.used.contains(&trait_binding)
             || self.declared.is_defined_in(trait_binding, self.module)
     }
+
+    pub(super) fn has_the_method_in_another_trait(
+        &self,
+        rust_name: &str,
+        trait_binding: BindingId,
+    ) -> bool {
+        (self.declared.with_receiver_method(rust_name).iter())
+            .any(|candidate| *candidate != trait_binding && self.includes(*candidate))
+    }
 }

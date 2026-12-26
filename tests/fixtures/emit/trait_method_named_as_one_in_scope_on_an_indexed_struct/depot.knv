@@ -1,0 +1,24 @@
+(export first-grade)
+
+(defstruct parcel
+  :weight int)
+
+(deftrait weighed
+  (grade (fn ((ref self)) int)))
+
+(impl weighed parcel
+  (grade (p) (:weight p)))
+
+(deftrait minted
+  (grade! (fn (int) self)))
+
+(impl minted parcel
+  (grade! (weight) (->parcel :weight weight)))
+
+(type parcels (fn () (vec parcel)))
+
+(defn parcels () (vec (grade! 7)))
+
+(defn first-grade ()
+  (local stored (parcels))
+  (grade (at stored 0)))

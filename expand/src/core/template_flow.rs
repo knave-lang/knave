@@ -156,6 +156,7 @@ mod tests {
             ),
             ("{{ if {0} {{ return; }} f({1}, {2}) }}", &[0, 1, 2]),
             ("({0} && {1}, {2})", &[0, 2]),
+            ("{{ if {0} {{ return; f({2}) }} {1} }}", &[0, 1, 2]),
         ]);
     }
 
@@ -164,7 +165,7 @@ mod tests {
         FlowFixture::assert_evaluated(&[
             ("{{ {0} && {1}; {2} }}", &[0, 2]),
             (
-                "{{ let call: fn(i64) -> i64 = pick; unsafe {{ call({0}) }} }}",
+                "{{ let call: fn(i64) -> i64 = pick; Holder {{ first: {0} }} }}",
                 &[0],
             ),
         ]);

@@ -2,32 +2,34 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashMap;
 
-use crate::core::{BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, ParsedTemplate, StructExpr};
+use super::implemented_rust_traits::ImplementedRustTraits;
+use crate::core::{
+    BindingId, BodyItem, EffectFreeOperator, Expr, ExprKind, Lambda, Leaf, ParsedTemplate,
+    StructExpr,
+};
 use crate::expand::Program;
 
 pub struct EffectFreeFunctions<'p> {
     program: &'p Program,
+    implemented: ImplementedRustTraits<'p>,
     values: OnceCell<FxHashMap<BindingId, &'p Expr>>,
 }
 
 impl<'p> EffectFreeFunctions<'p> {
-    pub fn new(program: &'p Program) -> Self {
+    pub fn new(program: &'p Program, implemented: ImplementedRustTraits<'p>) -> Self {
         Self {
             program,
+            implemented,
             values: OnceCell::new(),
         }
     }
 
     pub fn is_operator(&self, callee: &Expr) -> bool {
-        self.called_template(callee)
-            .is_some_and(|template| template.operation().is_effect_free_operator())
+        self.is_operator_that(callee, |_| true)
     }
 
     pub fn is_operator_that_keeps_its_arguments(&self, callee: &Expr) -> bool {
-        self.called_template(callee).is_some_and(|template| {
-            let operation = template.operation();
-            operation.is_effect_free_operator() && operation.keeps_its_arguments()
-        })
+        self.is_operator_that(callee, |operator| operator.keeps_its_arguments())
     }
 
     pub fn only_builds_a_struct(&self, callee: &Expr) -> bool {
@@ -35,6 +37,21 @@ impl<'p> EffectFreeFunctions<'p> {
             self.called(callee).kind(),
             ExprKind::Fn(lambda) if Self::builds_a_struct_of_names(lambda)
         )
+    }
+
+    fn is_operator_that(
+        &self,
+        callee: &Expr,
+        condition: impl Fn(&EffectFreeOperator) -> bool,
+    ) -> bool {
+        self.called_template(callee).is_some_and(|template| {
+            EffectFreeOperator::of(&template.operation())
+                .is_some_and(|operator| !self.runs_an_impl(&operator) && condition(&operator))
+        })
+    }
+
+    fn runs_an_impl(&self, operator: &EffectFreeOperator) -> bool {
+        operator.uses_a_rust_trait(|rust_trait| self.implemented.contain(rust_trait))
     }
 
     fn called_template(&self, callee: &Expr) -> Option<ParsedTemplate> {

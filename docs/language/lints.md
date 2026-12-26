@@ -268,6 +268,8 @@ A project cannot change the limits of the size rules, but its `lints` section se
 
 `L0818`: A call of any other function is left out, because the function can change an argument, print or stop the program. An operator that can stop the program, such as `/`, still counts.
 
+`L0818`: If the program implements the Rust trait of an operator in the template, such as `std::cmp::PartialOrd` for `<`, a call of the operator is left out, whatever the types of its arguments, because it can run that `impl`.
+
 `L0818`: In a program that implements `destructor`, a name, a `fn`, a field read, a new struct, a call of a function that only builds a struct, a case of an enum, an `assoc`, and `first` and `second` of a pair are left out, because a drop of their value can run code. So is an operator whose template can move an argument out, such as `*{0}` or `({0}, 1).1 == 1`.
 
 `L0818`: An `if` and a `match` are left out, because their branches must agree on a type.

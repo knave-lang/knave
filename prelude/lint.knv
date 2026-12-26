@@ -595,7 +595,9 @@
   reports it. The rule leaves out an `if` and a `match`, whose branches must
   agree on a type.
 
-  In a program that implements
+  If the program implements the Rust trait of an operator in the template,
+  such as `std::cmp::PartialOrd` for `<`, the rule leaves out each call of the
+  operator, because it can run that `impl`. In a program that implements
   `destructor`, the rule also leaves out a name, a `fn`, a field read, a new
   struct, a call of a function that only builds a struct, a case of an enum,
   an `assoc`, and `first` and `second` of a pair, because a drop of their

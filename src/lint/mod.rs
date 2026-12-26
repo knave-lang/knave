@@ -27,6 +27,7 @@ mod file_role;
 mod form_reader;
 mod form_table;
 mod function_declaration;
+mod implemented_rust_traits;
 mod keyed_candidates;
 mod library_declarations;
 mod linted_module;

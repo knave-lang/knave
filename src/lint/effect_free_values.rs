@@ -1,5 +1,6 @@
 use super::effect_free_functions::EffectFreeFunctions;
-use crate::core::{BindingId, DropTrait, Expr, ExprKind, Item, ItemKind, Leaf, MapOperation};
+use super::implemented_rust_traits::ImplementedRustTraits;
+use crate::core::{DropTrait, Expr, ExprKind, Leaf, MapOperation};
 use crate::expand::Program;
 use crate::stack::DeepRecursion;
 
@@ -10,37 +11,16 @@ pub struct EffectFreeValues<'p> {
 
 impl<'p> EffectFreeValues<'p> {
     pub fn new(program: &'p Program) -> Self {
+        let implemented = ImplementedRustTraits::of(program);
         Self {
-            functions: EffectFreeFunctions::new(program),
-            program_has_destructor: Self::implements_drop(program),
+            program_has_destructor: implemented.contain(DropTrait::PATH),
+            functions: EffectFreeFunctions::new(program, implemented),
         }
     }
 
     pub fn drops_without_effect(&self, value: &Expr) -> bool {
         let names_a_value = matches!(value.kind(), ExprKind::Leaf(Leaf::Var(_)));
         !(names_a_value && self.program_has_destructor) && self.only_computes(value)
-    }
-
-    fn implements_drop(program: &Program) -> bool {
-        let drop_traits: Vec<BindingId> = Self::items(program)
-            .filter_map(Self::declared_drop_trait)
-            .collect();
-        Self::items(program).any(|item| {
-            matches!(&item.kind, ItemKind::Impl(implemented, ..) if drop_traits.contains(implemented))
-        })
-    }
-
-    fn items(program: &Program) -> impl Iterator<Item = &Item> {
-        program.modules.iter().flat_map(|module| &module.items)
-    }
-
-    fn declared_drop_trait(item: &Item) -> Option<BindingId> {
-        match &item.kind {
-            ItemKind::RustTrait(declaration) if declaration.resolved_path.is(DropTrait::PATH) => {
-                Some(declaration.binding)
-            }
-            _ => None,
-        }
     }
 
     fn only_computes(&self, value: &Expr) -> bool {

@@ -1,4 +1,4 @@
-use super::expression_operators::{BinaryOperator, UnaryOperator};
+use super::expression_operators::BinaryOperator;
 use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
 use super::piece::Piece;
@@ -70,47 +70,6 @@ impl<'t> TemplateOperation<'t> {
         self.expression.as_ref().ok().and_then(OperatorShape::of)
     }
 
-    pub fn is_effect_free_operator(&self) -> bool {
-        self.expression.as_ref().is_ok_and(|expression| {
-            Self::is_operator(expression) && !expression.any(&Self::may_act)
-        })
-    }
-
-    pub fn keeps_its_arguments(&self) -> bool {
-        self.expression
-            .as_ref()
-            .is_ok_and(|expression| !expression.any(&Self::may_move))
-    }
-
-    fn is_operator(expression: &TemplateExpression) -> bool {
-        matches!(
-            expression.unwrapped(),
-            TemplateExpression::Unary(..) | TemplateExpression::Binary(..)
-        )
-    }
-
-    fn may_act(expression: &TemplateExpression) -> bool {
-        PromotedCalls::is_a_call(expression)
-            || matches!(expression, TemplateExpression::Assignment(..))
-    }
-
-    fn may_move(expression: &TemplateExpression) -> bool {
-        match expression {
-            TemplateExpression::Binary(operator, ..) => operator.makes_a_range(),
-            other => !matches!(
-                other,
-                TemplateExpression::Placeholder(_)
-                    | TemplateExpression::Literal(_)
-                    | TemplateExpression::Path(_)
-                    | TemplateExpression::Group(_)
-                    | TemplateExpression::Reference { .. }
-                    | TemplateExpression::Cast(..)
-                    | TemplateExpression::Field(_)
-                    | TemplateExpression::Unary(UnaryOperator::Negate | UnaryOperator::Not, _)
-            ),
-        }
-    }
-
     fn may_write(expression: &TemplateExpression) -> bool {
         match expression {
             TemplateExpression::Reference { .. }
@@ -152,14 +111,6 @@ mod tests {
 
         fn is_pure(text: &str) -> bool {
             Self::parsed(text).operation().is_pure()
-        }
-
-        fn keeps_its_arguments(text: &str) -> bool {
-            Self::parsed(text).operation().keeps_its_arguments()
-        }
-
-        fn is_effect_free_operator(text: &str) -> bool {
-            Self::parsed(text).operation().is_effect_free_operator()
         }
     }
 
@@ -331,67 +282,6 @@ mod tests {
             "if {0} {{ 1 }} else {{ 2 }}",
         ] {
             assert!(!OperationFixture::is_pure(text), "{text}");
-        }
-    }
-
-    #[test]
-    fn finds_an_operator_without_a_call_effect_free() {
-        for text in [
-            "{0} + {1}",
-            "-{0}",
-            "!{0}",
-            "{&0} == {&1}",
-            "({0} + 1)",
-            "{0} && {1}",
-        ] {
-            assert!(OperationFixture::is_effect_free_operator(text), "{text}");
-        }
-    }
-
-    #[test]
-    fn finds_that_an_operator_keeps_its_arguments() {
-        for text in [
-            "{0} + 1",
-            "-{0}",
-            "!({0} == {1})",
-            "&{0} == &{1}",
-            "({0} as i64) < i64::MAX",
-            "{0}.0 == {1}.0",
-        ] {
-            assert!(OperationFixture::keeps_its_arguments(text), "{text}");
-        }
-    }
-
-    #[test]
-    fn finds_that_an_operator_can_move_an_argument() {
-        for text in [
-            "*{0}",
-            "({0}, 1).1 == 1",
-            "[{0}][0] == {1}",
-            "Some({0}) == None",
-            "({0}..{1}) == ({2}..{3})",
-            "!(if true {{ {0} }} else {{ {1} }} == {2})",
-            "return {0} + 1",
-        ] {
-            assert!(!OperationFixture::keeps_its_arguments(text), "{text}");
-        }
-    }
-
-    #[test]
-    fn finds_no_effect_free_operator_in_a_call_an_assignment_or_a_plain_value() {
-        for text in [
-            "{0}.push({1})",
-            "{0} + {1}.pop()",
-            "-f({0})",
-            "!dbg!({0})",
-            "{0} = {1}",
-            "{0} += 1",
-            "() == ({0} = 7)",
-            "{0}",
-            "()",
-            "return {0} + 1",
-        ] {
-            assert!(!OperationFixture::is_effect_free_operator(text), "{text}");
         }
     }
 }

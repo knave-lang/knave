@@ -101,6 +101,14 @@ mod tests {
     }
 
     #[test]
+    fn a_zero_operand_fails_only_a_division() {
+        assert_eq!(
+            TypeFixture::of(PrimitiveType::I64).compute(ArithmeticOperator::Add, 7, 0),
+            Ok(ConstantInteger::Known(7))
+        );
+    }
+
+    #[test]
     fn overflows_past_either_end() {
         let byte = TypeFixture::of(PrimitiveType::U8);
         for (operator, left, right) in [

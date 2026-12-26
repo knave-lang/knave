@@ -2,6 +2,10 @@
 
 (defn count-steps () (len steps))
 
+(type probes (vec (fn () int)))
+
+(def probes (vec (fn () (len probes))))
+
 (defn descends? (n)
   (if (= n 0) true (ascends? (- n 1))))
 
@@ -12,4 +16,5 @@
 
 (defn main ()
   (println (count-steps))
+  (println (len probes))
   (println even-start?))

@@ -165,6 +165,16 @@ mod tests {
     }
 
     #[test]
+    fn a_form_fails_only_when_a_part_that_always_runs_fails() {
+        let fixture = EvaluationFixture::new(
+            "(def chosen (if true 1 2))
+             (def refused (if (> (/ 1 0) 0) 1 2))",
+        );
+        assert_eq!(fixture.integer("chosen"), ConstantInteger::Unknown);
+        assert_eq!(fixture.integer("refused"), ConstantInteger::Failed);
+    }
+
+    #[test]
     fn each_operation_that_fails_is_a_problem() {
         let fixture = EvaluationFixture::new("(def sum (+ (/ 1 0) (* 9223372036854775807 2)))");
         assert_eq!(fixture.problem_count(), 2);
@@ -180,6 +190,8 @@ mod tests {
              (def chosen (if true 1 (/ 1 0)))
              (def matched (match 1 (1 2) (_ (/ 1 0))))
              (def later (fn () (/ 1 0)))
+             (def held (vec-of (fn () (/ 1 0))))
+             (defn vec-of (item) item)
              (def shown (infer (/ 1 0)))",
         );
         assert_eq!(fixture.problem_count(), 0);

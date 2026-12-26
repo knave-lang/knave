@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/check/function_literal_calls_a_changing_closure.knv
----
-(type main (fn () unit))

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_literal_calls_a_moving_closure_twice.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/function_literal_calls_a_moving_closure_twice.knv:3:37
+  |
+3 |   ((fn (take) (take) (take)) (fn () cars)))
+  |                              -------^^^^-
+  |                              |      |
+  |                              |      `cars` moves here
+  |                              this closure is passed here
+  |
+  = help: clone `cars`, or borrow it with `(ref cars)`
+  = note: run `knave doc L0509` for an explanation

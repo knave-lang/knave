@@ -1,0 +1,91 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def first-of
+  (rust "if {1}.len() > 0 {{ {0} }} else {{ {0} }}"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'a str)))))
+
+(def length-over-an-open-range
+  (rust "{{ let mut t = 0; for i in 0.. {{ if i > 2 {{ break; }} t += {0}.len(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-over-a-named-list
+  (rust "{{ let mut t = 0; let {!steps} = [1, 2]; for _ in {!steps} {{ t += {0}.len(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-up-to-a-name
+  (rust "{{ let mut t = 0; let {!end} = 2; for _ in 0..{!end} {{ t += {0}.len(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-while-below-a-name
+  (rust "{{ let mut t = 0; let {!end} = 2; while t < {!end} {{ t += {0}.len(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-while-a-name-holds
+  (rust "{{ let mut t = 0; let mut {!runs} = true; while {!runs} {{ t += {0}.len(); {!runs} = t < 2; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-while-a-name-matches
+  (rust "{{ let mut t = 0; let mut {!left} = Some(2); while let Some(n) = {!left} {{ t += {0}.len(); {!left} = if n > 1 {{ Some(n - 1) }} else {{ None }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def is-longer-than-a-name
+  (rust "Some(1).map_or(false, |_| {{ let {!least} = 0; {!least} < {0}.len() }})"
+    (fn ((ref str)) bool)))
+
+(def bound-before-a-block-in-a-head
+  (rust "{{ let mut last = \"\"; for _ in {{ 0..2 }} {{ last = if last.is_empty() {{ {0} }} else {{ {0} }}; }} last }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def bound-before-a-borrowed-closure
+  (rust "(&|| if {0}.len() > 9 {{ {0} }} else {{ {0} }})()"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def last-over-an-open-range
+  (rust "{{ let mut last = \"\"; for i in 0.. {{ if i > 2 {{ break; }} last = {0}; }} last }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn over-an-open-range ()
+  (println (last-over-an-open-range "kept"))
+  (println (length-over-an-open-range (first-of "h" (as-str (announced "ii")))))
+  (println (length-over-an-open-range (longer (as-str (announced "k")) "l"))))
+
+(defn before-a-name-that-ends-a-for-head ()
+  (println (length-over-a-named-list (first-of "h" (as-str (announced "ii")))))
+  (println (length-over-a-named-list (longer (as-str (announced "a")) "b")))
+  (println (length-up-to-a-name (first-of "h" (as-str (announced "ii")))))
+  (println (length-up-to-a-name (longer (as-str (announced "c")) "d"))))
+
+(defn before-a-name-that-ends-a-while-head ()
+  (println (length-while-below-a-name (longer (as-str (announced "e")) "f")))
+  (println (length-while-a-name-holds (longer (as-str (announced "g")) "h")))
+  (println (length-while-a-name-matches (longer (as-str (announced "i")) "j"))))
+
+(defn after-a-comparison-with-a-name ()
+  (println (is-longer-than-a-name (longer (as-str (announced "m")) "n"))))
+
+(defn in-a-template-that-binds-its-arguments ()
+  (println (bound-before-a-block-in-a-head (as-str (announced "v"))))
+  (println (bound-before-a-borrowed-closure (longer (as-str (announced "ww"))
+                                                    "x"))))
+
+(defn main ()
+  (over-an-open-range)
+  (before-a-name-that-ends-a-for-head)
+  (before-a-name-that-ends-a-while-head)
+  (after-a-comparison-with-a-name)
+  (in-a-template-that-binds-its-arguments))

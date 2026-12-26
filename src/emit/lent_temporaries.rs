@@ -6,6 +6,7 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
+use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
@@ -16,11 +17,9 @@ use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
-use crate::core::BindingId;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
+use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TiedLoans};
 use crate::types::{
-    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedProgram,
+    PassedCall, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -47,7 +46,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.program, self.plan);
+        let search = TemporarySearch::new(self.program, self.plan, value);
         let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
@@ -117,60 +116,6 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     }
 }
 
-struct KeptBlock {
-    lent: FxHashSet<BindingId>,
-    declarations: Vec<LiftedTemporary>,
-    items: Vec<TypedBodyItem>,
-}
-
-impl KeptBlock {
-    fn new(lent: FxHashSet<BindingId>) -> Self {
-        Self {
-            lent,
-            declarations: Vec::new(),
-            items: Vec::new(),
-        }
-    }
-
-    fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
-        match (item, local) {
-            (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
-            _ => self.items.push(item.clone()),
-        }
-    }
-
-    fn keep_local(&mut self, binder: &TypedBinder, local: LiftedValue<'_, TypedExpr>) {
-        let (temporaries, value) = local.into_parts();
-        for temporary in temporaries {
-            let (declaration, assignment) = temporary.declared_apart();
-            self.declarations.push(declaration);
-            self.items.extend(assignment.map(TypedBodyItem::Expr));
-        }
-        if self.lent.contains(&binder.binding) {
-            self.declare(binder, value);
-        } else {
-            self.items.push(TypedBodyItem::Let(binder.clone(), value));
-        }
-    }
-
-    fn declare(&mut self, binder: &TypedBinder, value: TypedExpr) {
-        let written = binder.with_written_type(&value);
-        let (declaration, assignment) = LiftedTemporary::declared_local(written, value);
-        self.declarations.push(declaration);
-        self.items.push(TypedBodyItem::Expr(assignment));
-    }
-
-    fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
-        let items = self.items;
-        let kept = TypedExpr {
-            kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
-            ty: block.ty.clone(),
-            span: block.span,
-        };
-        (self.declarations, kept)
-    }
-}
-
 struct TemporarySearch<'p, 'e> {
     program: &'p TypedProgram,
     short_form: ShortForm<'p>,
@@ -178,19 +123,21 @@ struct TemporarySearch<'p, 'e> {
     written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
+    keeps_untied_owners: bool,
     lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>, value: &impl EmittedValue) -> Self {
         Self {
             program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
-            root: Some(0),
+            root: (!value.is_deferred()).then_some(0),
+            keeps_untied_owners: !value.is_deferred(),
             lifted: FxHashSet::default(),
             lifts: Vec::new(),
         }
@@ -216,7 +163,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
-        if layout.binds_arguments() {
+        if layout.binds_arguments() && self.keeps_owners_of(expr) {
             self.visit(expr, TemporaryScope::Binding);
         }
         match PassedCall::of(expr) {
@@ -226,6 +173,12 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             }
             None => self.child_binding_blocks(expr.children(), &layout),
         }
+    }
+
+    fn keeps_owners_of(&self, template_call: &TypedExpr) -> bool {
+        self.keeps_untied_owners
+            || PassedCall::of(template_call)
+                .is_some_and(|call| !TiedLoans::positions(self.program, &call).is_empty())
     }
 
     fn child_binding_blocks(

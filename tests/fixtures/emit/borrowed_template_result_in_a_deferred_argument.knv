@@ -1,0 +1,29 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def length-thrice
+  (rust "{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-closure
+  (rust "Some(1).map_or(0, |start| start + {0}.len())"
+    (fn ((ref str)) usize)))
+
+(def first-of
+  (rust "if {1}.len() > 0 {{ {0} }} else {{ {0} }}"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text) (str text))
+
+(defn main ()
+  (println (length-thrice (longer (as-str (announced "k")) "l")))
+  (println (length-in-a-closure (longer (as-str (announced "c")) "dd")))
+  (println (length-in-a-closure (first-of "e" (as-str (announced "f")))))
+  (println (first-of "g" (as-str (announced "h")))))

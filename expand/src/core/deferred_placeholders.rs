@@ -1,168 +1,32 @@
-use super::lexeme::Lexeme;
 use super::piece::Piece;
-use super::template_lexer::TemplateLexer;
+use super::placeholder_scan::PlaceholderScan;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Region {
-    Bracket { closer: char, deferred: bool },
-    ClosureHead,
-    ClosureExpression,
-    LoopHead { repeated: bool },
-}
-
-pub struct DeferredPlaceholders {
-    regions: Vec<Region>,
-    after_expression_start: bool,
-    closure_parameters: bool,
-    deferred: Vec<usize>,
-}
+pub struct DeferredPlaceholders;
 
 impl DeferredPlaceholders {
     const CLOSURE_BAR: char = '|';
-    const OPENERS: &'static str = "([{";
-    const CLOSERS: &'static str = ")]}";
-    const BLOCK_OPENER: char = '{';
-    const EXPRESSION_ENDS: &'static str = ",;";
-    const EXPRESSION_STARTS: &'static str = "([{,;=:>";
-    const EXPRESSION_START_WORDS: [&'static str; 3] = ["move", "return", "in"];
-    const REPEATED_HEAD_LOOP: &'static str = "while";
-    const ONCE_HEAD_LOOPS: [&'static str; 2] = ["loop", "for"];
+    const LOOPS: [&'static str; 3] = ["loop", "while", "for"];
 
     pub fn of(pieces: &[Piece]) -> Vec<usize> {
-        let mut search = Self {
-            regions: Vec::new(),
-            after_expression_start: true,
-            closure_parameters: false,
-            deferred: Vec::new(),
+        if !pieces.iter().any(Self::writes_a_deferral) {
+            return Vec::new();
+        }
+        let mut deferred: Vec<usize> = PlaceholderScan::of(pieces)
+            .into_iter()
+            .filter(|(_, body)| body.is_deferred())
+            .map(|(index, _)| index)
+            .collect();
+        deferred.sort_unstable();
+        deferred.dedup();
+        deferred
+    }
+
+    fn writes_a_deferral(piece: &Piece) -> bool {
+        let Piece::Literal(literal) = piece else {
+            return false;
         };
-        let mut lexer = TemplateLexer::default();
-        for piece in pieces {
-            search.read_piece(piece, &mut lexer);
-        }
-        search.deferred.sort_unstable();
-        search.deferred.dedup();
-        search.deferred
-    }
-
-    fn read_piece(&mut self, piece: &Piece, lexer: &mut TemplateLexer) {
-        match piece {
-            Piece::Literal(literal) => {
-                for lexeme in lexer.lex(literal) {
-                    self.read(lexeme);
-                }
-            }
-            Piece::Placeholder { index, .. } if lexer.in_code() => {
-                self.read(Lexeme::Argument(*index));
-            }
-            Piece::Placeholder { .. }
-            | Piece::TypePlaceholder { .. }
-            | Piece::TypeNamePlaceholder { .. }
-            | Piece::BinderPlaceholder { .. }
-            | Piece::FormatPlaceholder { .. } => {}
-        }
-    }
-
-    fn read(&mut self, lexeme: Lexeme<'_>) {
-        if lexeme != Lexeme::Symbol(Self::BLOCK_OPENER) {
-            self.start_closure_expression();
-        }
-        match lexeme {
-            Lexeme::Argument(index) if self.is_deferred() => self.deferred.push(index),
-            Lexeme::Word(word) => self.read_word(word),
-            Lexeme::Symbol(symbol) => self.read_symbol(symbol),
-            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => {}
-        }
-        self.after_expression_start = Self::starts_expression(lexeme);
-    }
-
-    fn starts_expression(lexeme: Lexeme<'_>) -> bool {
-        match lexeme {
-            Lexeme::Symbol(symbol) => Self::EXPRESSION_STARTS.contains(symbol),
-            Lexeme::Word(word) => Self::EXPRESSION_START_WORDS.contains(&word),
-            Lexeme::Argument(_) | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => false,
-        }
-    }
-
-    fn is_deferred(&self) -> bool {
-        self.regions.iter().any(|region| match region {
-            Region::Bracket { deferred, .. } => *deferred,
-            Region::ClosureHead | Region::ClosureExpression => true,
-            Region::LoopHead { repeated } => *repeated,
-        })
-    }
-
-    fn read_word(&mut self, word: &str) {
-        if word == Self::REPEATED_HEAD_LOOP {
-            self.regions.push(Region::LoopHead { repeated: true });
-        } else if Self::ONCE_HEAD_LOOPS.contains(&word) {
-            self.regions.push(Region::LoopHead { repeated: false });
-        }
-    }
-
-    fn read_symbol(&mut self, symbol: char) {
-        if symbol == Self::CLOSURE_BAR {
-            self.read_bar();
-        } else if Self::OPENERS.contains(symbol) {
-            self.open(symbol);
-        } else if Self::CLOSERS.contains(symbol) {
-            self.close(symbol);
-        } else if Self::EXPRESSION_ENDS.contains(symbol) {
-            self.end_closure_expressions();
-        }
-    }
-
-    fn read_bar(&mut self) {
-        if self.closure_parameters {
-            self.closure_parameters = false;
-            self.regions.push(Region::ClosureHead);
-        } else if self.after_expression_start {
-            self.closure_parameters = true;
-        }
-    }
-
-    fn open(&mut self, opener: char) {
-        let deferred = opener == Self::BLOCK_OPENER && self.ends_head_with_a_block();
-        self.regions.push(Region::Bracket {
-            closer: Self::closer_of(opener),
-            deferred,
-        });
-    }
-
-    fn ends_head_with_a_block(&mut self) -> bool {
-        let ends = matches!(
-            self.regions.last(),
-            Some(Region::ClosureHead | Region::LoopHead { .. })
-        );
-        if ends {
-            self.regions.pop();
-        }
-        ends
-    }
-
-    fn start_closure_expression(&mut self) {
-        if self.regions.last() == Some(&Region::ClosureHead) {
-            self.regions.pop();
-            self.regions.push(Region::ClosureExpression);
-        }
-    }
-
-    fn closer_of(opener: char) -> char {
-        let position = Self::OPENERS.find(opener).unwrap_or_default();
-        Self::CLOSERS[position..].chars().next().unwrap_or_default()
-    }
-
-    fn close(&mut self, closer: char) {
-        while let Some(region) = self.regions.pop() {
-            if matches!(region, Region::Bracket { closer: opened, .. } if opened == closer) {
-                return;
-            }
-        }
-    }
-
-    fn end_closure_expressions(&mut self) {
-        while self.regions.last() == Some(&Region::ClosureExpression) {
-            self.regions.pop();
-        }
+        literal.contains(Self::CLOSURE_BAR)
+            || Self::LOOPS.iter().any(|keyword| literal.contains(keyword))
     }
 }
 
@@ -233,6 +97,11 @@ mod tests {
     }
 
     #[test]
+    fn a_closure_that_a_closure_returns_defers_its_body() {
+        assert_eq!(DeferralFixture::deferred("keep(|x| |y| x + y + {0})"), [0]);
+    }
+
+    #[test]
     fn a_logical_or_is_no_closure() {
         assert!(DeferralFixture::deferred("{0} || {1}").is_empty());
     }
@@ -265,6 +134,14 @@ mod tests {
         assert_eq!(
             DeferralFixture::deferred("{{ while {0} {{ step(); }} {1} }}"),
             [0]
+        );
+    }
+
+    #[test]
+    fn a_while_loop_repeats_each_argument_beside_a_let() {
+        assert_eq!(
+            DeferralFixture::deferred("while {0} && let Some(x) = next({1}) {{ use(x); }}"),
+            [0, 1]
         );
     }
 

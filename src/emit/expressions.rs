@@ -3,9 +3,11 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
+use super::argument_roles::ArgumentRoles;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
+use super::deferred_owners::{DeferredOwners, OwnedCall};
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -63,9 +65,9 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -379,7 +381,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             TypedLeaf::Global(binding, _) => self.global(*binding, &expr.ty, expr.span),
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
-                self.report_inline_clauses(expr.span)
+                self.report_bad_template(TemplateProblems::CLAUSES_WITHOUT_DEFINITION, expr.span)
             }
             TypedLeaf::Rust(template) => {
                 self.rust_value(template, &expr.ty, TypeArguments::default(), expr.span)
@@ -1385,13 +1387,6 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn report_inline_clauses(&mut self, span: Span) -> Code {
-        self.report_bad_template(
-            "a template with clauses needs a `def`, whose calls give the type that chooses a clause",
-            span,
-        )
-    }
-
     fn report_bad_template(&mut self, message: &str, span: Span) -> Code {
         self.problems
             .push(EmitProblems::bad_template(message, span));
@@ -1428,9 +1423,16 @@ impl<'a> ExpressionEmitter<'a> {
         span: Span,
     ) -> Code {
         if Self::is_inline_with_clauses(callee) {
-            return self.report_inline_clauses(callee.span);
+            return self
+                .report_bad_template(TemplateProblems::CLAUSES_WITHOUT_DEFINITION, callee.span);
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
+        let mut names = |base: &str| self.locals.temporary(base);
+        let owned = DeferredOwners::new(self.program, self.plan, &mut names)
+            .declare(callee, (template, arguments));
+        let (template, arguments) = owned
+            .as_ref()
+            .map_or((template, arguments), OwnedCall::parts);
         let types = self.callee_type_arguments(callee);
         let array = self.expected_types.array_template(template, span);
         self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
@@ -1611,16 +1613,9 @@ impl<'a> ExpressionEmitter<'a> {
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
         let context = Self::argument_context(arguments);
-        let roles: Vec<ArgumentRole> = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
-            .collect();
-        let places: Vec<bool> = roles
-            .iter()
-            .map(|role| *role == ArgumentRole::MutPlace)
-            .collect();
-        let compared = self.compares_borrowed_operands(&parsed, &roles);
+        let argument_roles = ArgumentRoles::of(&parsed, arguments);
+        let (roles, places) = (argument_roles.roles(), argument_roles.places());
+        let compared = self.compares_borrowed_operands(&parsed, roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
                 TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
@@ -1628,7 +1623,7 @@ impl<'a> ExpressionEmitter<'a> {
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
             let levels = if compared {
-                emitter.depth_above_shallowest(operand, arguments, &roles)
+                emitter.depth_above_shallowest(operand, arguments, roles)
             } else {
                 0
             };
@@ -1896,24 +1891,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             TypeContext::Known
         }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

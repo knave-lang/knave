@@ -96,11 +96,25 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A template that runs an argument inside a closure or a loop builds the argument's temporaries there, where no `owner` can keep them, so when the template's result holds a borrow and the template's signature ties that argument's parameter to the result, an argument that lends a temporary is an error, `L0521`, from the ownership stage.
 
+  A template that binds its arguments runs none of them inside its closures or loops, so `L0521` does not cover it.
+
   An argument whose parameter the result does not borrow, as `{1}` in `{0}.iter().find(|s| s.len() == {1}.len())` with a result that borrows only `{0}`, may lend a temporary, and the temporary lives until the closure returns.
 
   No `owner` is lifted out of an argument that a template runs inside a closure or a loop.
 
+  When such an argument holds a template that binds its own arguments and whose result borrows a lent temporary, the outer template declares that inner template's `owner` first in the closure or loop body that runs the argument.
+
+  So `(length-thrice (longer (as-str (announced "k")) "l"))`, with `"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"` as `length-thrice`, emits `for _ in 0..3 { let owner; total += ...; }`, and the value is built and dropped once per iteration.
+
+  An argument that the outer template writes twice gets an `owner` for each use, and no `owner` takes a name that the outer template writes.
+
+  A closure body without braces, or a `while` condition, becomes a block that declares the `owner`.
+
+  The `owner` of each argument in a `while` condition that holds a `let`, before or after the `let`, is declared as `let mut owner;` before the loop, in the closure or loop body around it or else around the whole template, because the loop's body can use what the condition borrows.
+
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
+
+  A `{` in the head of a loop opens the loop's body where Rust reads it so: after a whole operand, an open range such as `0..`, or a placeholder such as `{!name}`.
 
   Its help binds the value with `let` before the call, which builds the value once, before the template runs.
 

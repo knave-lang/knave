@@ -1,0 +1,170 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def later
+  (rust "std::cmp::max({1}, {0})"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def length-thrice
+  (rust "{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
+(def length-kept-in-a-loop
+  (rust "{{ let mut total = 0; for _ in 0..2 {{ let kept = {0}; total += kept.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-closure
+  (rust "Some(1).map_or(0, |start| start + {0}.len())"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-closure-block
+  (rust "Some(1).map_or(0, |start| -> usize {{ start + {0}.len() }})"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-while-condition
+  (rust "{{ let mut total = 0; while total < {0}.len() {{ total += 1; }} total }}"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-while-let-condition
+  (rust "{{ let mut total = 0; while let Some(_) = {0}.chars().nth(total) {{ total += 1; }} total }}"
+    (fn ((ref str)) usize)))
+
+(def lengths-in-a-closure
+  (rust "Some(0).map_or(0, |start| start + {0}.len() * 10 + {1}.len())"
+    (fn ((ref str) (ref str)) usize)))
+
+(def of-length
+  (rust "{0}.iter().copied().find(|item| item.len() == {1}.len()).unwrap_or(\"none\")"
+    (where ('a 'b)
+      (fn ((ref (vec (ref 'a str))) (ref 'b str))
+        (ref 'a str)))))
+
+(def scaled-length
+  (rust "{0} as i64 + Some(1).map_or(0, |scale| scale * {1}.len() as i64)"
+    (where ((n integer))
+      (fn (n (ref str)) i64))
+    (u8 "{0} as i64 + 100 * {1}.len() as i64")))
+
+(def add-lengths!
+  (rust "{{ *{0} += 1; for _ in 0..2 {{ *{0} += {1}.len() + {1}.len(); }} }}"
+    (fn ((mut usize) (ref str)) unit)))
+
+(def first-of
+  (rust "if {1}.len() > 0 {{ {0} }} else {{ {0} }}"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'a str)))))
+
+(def distinct-in-a-closure
+  (rust "Some(1).map_or(0, |_| {0}.chars().map(|c| (c, 1)).collect::<std::collections::HashMap<_, _>>().len())"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-while-match-condition
+  (rust "{{ let mut total = 0; while match {0}.len() {{ 0 => false, length => total < length }} {{ total += 1; }} total }}"
+    (fn ((ref str)) usize)))
+
+(def length-beside-an-owner
+  (rust "Some(1).map_or(0, |owner| owner + {0}.len())"
+    (fn ((ref str)) usize)))
+
+(def add-longest!
+  (rust "{{ for _ in 0..2 {{ *{0} += std::cmp::max({1}, {1}).len(); }} }}"
+    (fn ((mut usize) (ref str)) unit)))
+
+(def twice-the-length-in-a-loop
+  (rust "{{ let mut total = 0; for _ in 0..2 {{ total += {0}.len() + {0}.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn in-loops ()
+  (println (length-thrice (longer (as-str (announced "k")) "l")))
+  (println (length-kept-in-a-loop (longer (as-str (announced "aa")) "b"))))
+
+(defn in-closures ()
+  (println (length-in-a-closure (longer (as-str (announced "c")) "dd")))
+  (println (length-in-a-closure-block (longer (as-str (announced "ee")) "f")))
+  (println (lengths-in-a-closure (longer (as-str (announced "g")) "h")
+                                 (longer (as-str (announced "ii")) "j"))))
+
+(defn in-while-conditions ()
+  (println (length-in-a-while-condition (longer (as-str (announced "m")) "n")))
+  (println (length-in-a-while-let-condition (longer (as-str (announced "o"))
+                                                    "p"))))
+
+(defn in-a-deferred-argument-of-a-deferred-argument ()
+  (println (length-thrice
+             (longer (as-str (str (length-in-a-closure
+                                    (longer (as-str (announced "q")) "r"))))
+                     ""))))
+
+(defn in-a-branch (flag)
+  (local size
+    (length-in-a-closure (if flag
+                           (longer (as-str (announced "s")) "t")
+                           "none")))
+  (println size))
+
+(defn in-a-closure-beside-a-borrowed-result ()
+  (local names (vec "u" "vv"))
+  (println (of-length (ref names)
+                      (longer (as-str (announced "ww")) "x"))))
+
+(defn in-a-clause-that-runs-it-once ()
+  (println (scaled-length 7
+                          (longer (as-str (announced "yy")) "z")))
+  (local small (the u8 7))
+  (println (scaled-length small
+                          (longer (as-str (announced "yy")) "z"))))
+
+(defn in-a-reordering-call-after-a-literal ()
+  (println (length-in-a-closure (later "ab" (as-str (announced "abc"))))))
+
+(defn twice-in-a-loop-that-changes-a-place ()
+  (local size (the usize 3))
+  (add-lengths! size
+                (longer (as-str (announced "k")) "ll"))
+  (println size))
+
+(defn twice-in-one-expression ()
+  (local size (the usize 3))
+  (add-longest! size
+                (longer (as-str (announced "k")) "ll"))
+  (println size))
+
+(defn in-longer-bodies ()
+  (println (distinct-in-a-closure (longer (as-str (announced "aba")) "c")))
+  (println (length-in-a-while-match-condition (longer (as-str (announced "d"))
+                                                      "e")))
+  (println (length-beside-an-owner (longer (as-str (announced "ff")) "g"))))
+
+(defn beside-an-argument-the-result-does-not-borrow ()
+  (println (length-beside-an-owner (first-of "h" (as-str (announced "ii"))))))
+
+(defn bound-once-before-a-loop ()
+  (println (twice-the-length-in-a-loop (longer (as-str (announced "once"))
+                                               "z"))))
+
+(defn main ()
+  (in-loops)
+  (in-closures)
+  (in-while-conditions)
+  (in-a-deferred-argument-of-a-deferred-argument)
+  (in-a-branch true)
+  (in-a-closure-beside-a-borrowed-result)
+  (in-a-clause-that-runs-it-once)
+  (in-a-reordering-call-after-a-literal)
+  (twice-in-a-loop-that-changes-a-place)
+  (twice-in-one-expression)
+  (in-longer-bodies)
+  (beside-an-argument-the-result-does-not-borrow)
+  (bound-once-before-a-loop))

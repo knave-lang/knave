@@ -26,9 +26,17 @@ impl TemplateCallLayout {
         self.binds_arguments
     }
 
+    pub fn runs_each_argument_once(&self) -> bool {
+        self.deferred.is_empty()
+    }
+
+    pub fn defers_argument(&self, argument: usize) -> bool {
+        self.deferred.defers(argument)
+    }
+
     pub fn defers_child(&self, child: usize) -> bool {
         child
             .checked_sub(Self::CALLEE_CHILDREN)
-            .is_some_and(|argument| self.deferred.defers(argument))
+            .is_some_and(|argument| self.defers_argument(argument))
     }
 }

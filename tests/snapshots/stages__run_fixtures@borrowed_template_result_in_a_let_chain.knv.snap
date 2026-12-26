@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_in_a_let_chain.knv
+---
+k
+k
+1
+op
+rst
+op
+rst
+op
+2

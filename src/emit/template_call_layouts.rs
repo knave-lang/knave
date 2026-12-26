@@ -15,9 +15,12 @@ impl<'p> TemplateCallLayouts<'p> {
     }
 
     pub fn layout_of(&self, call: &TypedExpr) -> TemplateCallLayout {
-        let Some(PassedCall { callee, .. }) = PassedCall::of(call) else {
-            return TemplateCallLayout::default();
-        };
+        PassedCall::of(call).map_or_else(TemplateCallLayout::default, |call| {
+            self.of_callee(call.callee)
+        })
+    }
+
+    pub fn of_callee(&self, callee: &TypedExpr) -> TemplateCallLayout {
         let known = self.plan.templates().call_layouts();
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {

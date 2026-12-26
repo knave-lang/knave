@@ -69,7 +69,7 @@ impl LearnedFacts {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use super::LearnedFacts;
@@ -120,8 +120,15 @@ mod tests {
     fn a_run_from_nothing_still_knows_the_unreached_functions() {
         let mut learned = LearnedFacts::with_every_function_reached();
         learned.add_vector_bases([RefusedRuns::site()].into_iter().collect());
-        let known = learned.unreached().functions();
-        let restarted = learned.of_the_program().unreached().functions();
-        assert!(Rc::ptr_eq(&known, &restarted));
+        let started_with = RefCell::new(Vec::new());
+        let refused = learned.or_from_nothing(|learned| {
+            started_with
+                .borrow_mut()
+                .push(learned.unreached().functions());
+            Err::<(), _>(Diagnostics::default())
+        });
+        assert!(refused.is_err());
+        let started_with = started_with.into_inner();
+        assert!(Rc::ptr_eq(&started_with[0], &started_with[1]));
     }
 }

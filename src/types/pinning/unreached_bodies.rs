@@ -33,3 +33,73 @@ impl UnreachedBodies {
         diagnostic.severity().is_error() && self.spans.iter().any(|body| body.contains(place))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::UnreachedBodies;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
+    use crate::source::{SourceId, SourceMap, Span};
+
+    struct BodyFixture {
+        source: SourceId,
+    }
+
+    impl BodyFixture {
+        fn new() -> Self {
+            Self {
+                source: SourceMap::default().add("fixture.knv", "(unused) (main)"),
+            }
+        }
+
+        fn label_in_the_body(&self) -> Label {
+            Label::new(Span::new(self.source, 1..7), "here")
+        }
+
+        fn label_outside(&self) -> Label {
+            Label::new(Span::new(self.source, 10..14), "here")
+        }
+
+        fn takes(&self, diagnostic: Diagnostic) -> bool {
+            let bodies = UnreachedBodies {
+                spans: vec![Span::new(self.source, 0..8)],
+            };
+            let mut found = Diagnostics::from(diagnostic);
+            let taken = bodies.take_errors_from(&mut found);
+            assert_ne!(taken.is_empty(), found.is_empty());
+            found.is_empty()
+        }
+    }
+
+    #[test]
+    fn an_error_in_an_unreached_body_is_taken() {
+        let fixture = BodyFixture::new();
+        let label = fixture.label_in_the_body();
+        assert!(fixture.takes(Diagnostic::error(
+            DiagnosticCode::LENT_LOCAL_BORROW,
+            "moved",
+            label
+        )));
+    }
+
+    #[test]
+    fn an_error_outside_each_unreached_body_stays() {
+        let fixture = BodyFixture::new();
+        let label = fixture.label_outside();
+        assert!(!fixture.takes(Diagnostic::error(
+            DiagnosticCode::LENT_LOCAL_BORROW,
+            "moved",
+            label
+        )));
+    }
+
+    #[test]
+    fn a_warning_in_an_unreached_body_stays() {
+        let fixture = BodyFixture::new();
+        let label = fixture.label_in_the_body();
+        assert!(!fixture.takes(Diagnostic::warning(
+            DiagnosticCode::LENT_LOCAL_BORROW,
+            "moved",
+            label
+        )));
+    }
+}

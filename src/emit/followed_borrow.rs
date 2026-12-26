@@ -1,5 +1,6 @@
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::borrow_step::BorrowStep;
+use super::held_locals::{HeldBorrow, HeldLocals};
 use super::inner_binding::InnerBinding;
 use super::kept_stores::KeptStores;
 use super::own_statement::OwnStatement;
@@ -11,6 +12,7 @@ use crate::types::TypedExpr;
 pub struct FollowedBorrow<'r, 'p> {
     rules: &'r OwnerRules<'p>,
     carried: Option<CarriedType>,
+    held: HeldLocals,
     stores: KeptStores,
     needs_owner: bool,
     end: Option<usize>,
@@ -21,6 +23,7 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
         let mut borrow = Self {
             rules,
             carried: Some(CarriedType::Free),
+            held: HeldLocals::default(),
             stores: KeptStores::default(),
             needs_owner: false,
             end: None,
@@ -47,7 +50,8 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
     fn leave(&mut self, path: &[&TypedExpr], start: usize) {
         let step = &path[start..];
         if let Some(carried) = &self.carried {
-            let stored = StoredBorrow::new(self.rules).kept_along(path, start, carried);
+            let borrow = self.holding(carried.clone());
+            let stored = StoredBorrow::new(self.rules).kept_along(path, start, borrow);
             self.stores.absorb(stored);
         }
         match InnerBinding::of(self.rules, step[0], step[1]) {
@@ -62,12 +66,19 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
         let Some(carried) = self.carried.take() else {
             return;
         };
-        match BorrowStep::along(self.rules, step, carried) {
+        match BorrowStep::along(self.rules, step, self.holding(carried)) {
             BorrowStep::InPlace(places) => self.reach(places),
             BorrowStep::Escapes(places) => {
                 self.needs_owner = true;
                 self.reach(places);
             }
+        }
+    }
+
+    fn holding(&self, carried: CarriedType) -> HeldBorrow<'_> {
+        HeldBorrow {
+            carried,
+            held: &self.held,
         }
     }
 
@@ -85,6 +96,7 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
     fn reach(&mut self, places: ReachedPlaces) {
         self.carried = Some(places.value).filter(|value| !value.is_free());
         self.stores.absorb(places.stores);
+        self.held.extend(places.held);
     }
 
     pub fn has_ended(&self) -> bool {

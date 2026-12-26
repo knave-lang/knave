@@ -8,7 +8,6 @@ use super::pattern_reach::PatternReach;
 use super::store_target::StoreTarget;
 use super::store_targets::StoreTargets;
 use crate::ownership::CarriedType;
-use crate::types::owners::MentionedLocals;
 use crate::types::{
     PassedCall, TypedArgument, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
@@ -47,8 +46,12 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
         }
     }
 
-    pub fn into_stores(self) -> StoreTargets {
-        self.stores
+    pub fn stores(&self) -> &StoreTargets {
+        &self.stores
+    }
+
+    pub fn into_held(self) -> HeldLocals {
+        self.held
     }
 
     pub fn returned_by(&self, lambda: &TypedLambda) -> CarriedType {
@@ -106,8 +109,7 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
     }
 
     fn captured_by(&self, closure: &TypedExpr) -> CarriedType {
-        let mut captured = MentionedLocals::of(closure).into_iter();
-        if captured.any(|(local, _)| self.held.are_in(local)) {
+        if self.held.are_mentioned_in(closure) {
             CarriedType::Whole
         } else {
             CarriedType::Free
@@ -136,17 +138,24 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
         let flows = self.flows;
         for binding in &flows.bindings {
             match binding {
-                BoundValue::Name(binder, value) => self.held.add(binder.binding, self.of(value)),
+                BoundValue::Name(binder, value) => self.bind(binder, self.of(value)),
                 BoundValue::Argument(binder, argument) => {
-                    self.held.add(binder.binding, self.passed(argument));
+                    self.bind(binder, self.passed(argument));
                 }
                 BoundValue::Pattern(pattern, value) => {
                     let names = PatternReach::new(self.functions.rules().program());
                     for (binder, carried) in names.binders(pattern, self.of(value)) {
-                        self.held.add(binder.binding, carried);
+                        self.bind(binder, carried);
                     }
                 }
             }
+        }
+    }
+
+    fn bind(&mut self, binder: &TypedBinder, carried: CarriedType) {
+        if !carried.is_free() {
+            let value = carried;
+            self.held.extend([(binder.binding, value)]);
         }
     }
 
@@ -165,28 +174,33 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
             let Some(call) = PassedCall::of(expr) else {
                 continue;
             };
+            if !self.of(call.callee).is_free() {
+                let stores = FollowedCall::new(self.known(), call).stores_of_callee();
+                self.store_each(&stores);
+            }
             for (position, argument) in call.arguments.iter().enumerate() {
                 let carried = self.of(&argument.value);
                 if !carried.is_free() || self.held.lend(&argument.value) {
-                    self.store_each(call, position, carried);
+                    let known = FollowedCall::new(self.known(), call);
+                    let stores = known.stores_of(position, carried);
+                    self.store_each(&stores);
                 }
             }
         }
     }
 
-    fn store_each(&mut self, call: PassedCall<'e>, position: usize, carried: CarriedType) {
-        let stores = FollowedCall::new(self.known(), call).stores_of(position, carried);
+    fn store_each(&mut self, stores: &StoreTargets) {
         (stores.iter()).for_each(|target| self.store(target));
     }
 
     fn store(&mut self, target: StoreTarget<'_>) {
         let is_kept_inside = match target {
             StoreTarget::Local(local, _) => {
-                self.held.add(local, CarriedType::Whole);
+                self.held.extend([(local, CarriedType::Whole)]);
                 false
             }
             StoreTarget::Through(reference) => {
-                self.held.add(reference, CarriedType::Whole);
+                self.held.extend([(reference, CarriedType::Whole)]);
                 self.flows.parameters.contains(&reference)
             }
             StoreTarget::Elsewhere => false,

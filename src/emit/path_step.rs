@@ -16,8 +16,12 @@ impl<'e> PathStep<'e> {
         }
     }
 
+    pub fn outer_call(self) -> Option<PassedCall<'e>> {
+        PassedCall::of(self.form)
+    }
+
     pub fn passed_argument(self) -> Option<(PassedCall<'e>, usize)> {
-        let call = PassedCall::of(self.form)?;
+        let call = self.outer_call()?;
         let mut arguments = call.arguments.iter();
         let position = arguments.position(|argument| std::ptr::eq(&argument.value, self.item))?;
         Some((call, position))

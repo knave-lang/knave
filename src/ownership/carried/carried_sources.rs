@@ -7,15 +7,29 @@ use crate::types::{GenericId, Lifetime, Type};
 pub struct CarriedSources {
     pub lifetimes: FxHashSet<Lifetime>,
     pub generics: FxHashMap<GenericId, CarriedType>,
+    pub captures: FunctionCaptures,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum FunctionCaptures {
+    #[default]
+    Nothing,
+    TheBorrow,
+}
+
+impl FunctionCaptures {
+    pub fn hold_the_borrow(self) -> bool {
+        self == Self::TheBorrow
+    }
 }
 
 impl CarriedSources {
     pub fn is_empty(&self) -> bool {
-        self.lifetimes.is_empty() && self.generics.is_empty()
+        self.name_nothing() && !self.captures.hold_the_borrow()
     }
 
-    pub fn carries(&self, lifetime: Lifetime) -> bool {
-        self.lifetimes.contains(&lifetime)
+    pub fn name_nothing(&self) -> bool {
+        self.lifetimes.is_empty() && self.generics.is_empty()
     }
 
     pub fn generic(&self, generic: GenericId) -> CarriedType {
@@ -47,7 +61,8 @@ impl CarriedSources {
 
     pub fn are_mentioned_by(&self, declared: &Type) -> bool {
         matches!(declared, Type::Generic(generic) if self.generics.contains_key(generic))
-            || Self::written_lifetime(declared).is_some_and(|lifetime| self.carries(lifetime))
+            || Self::written_lifetime(declared)
+                .is_some_and(|lifetime| self.lifetimes.contains(&lifetime))
             || (declared.parts().into_iter()).any(|part| self.are_mentioned_by(part))
     }
 

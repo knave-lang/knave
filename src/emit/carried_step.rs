@@ -4,9 +4,7 @@ use super::function_flows::FunctionFlows;
 use super::path_step::PathStep;
 use crate::core::FieldLabel;
 use crate::ownership::CarriedType;
-use crate::types::{
-    LentPlaces, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
-};
+use crate::types::{LentPlaces, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub struct CarriedStep<'r, 'p> {
@@ -84,10 +82,15 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         child: &TypedExpr,
         carried: CarriedType,
     ) -> Option<CarriedType> {
-        if TypedLambda::inlinable_literal(PassedCall::of(parent)?.callee).is_some() {
+        let step = PathStep::first_of(&[parent, child]);
+        let call = step.outer_call()?;
+        if TypedLambda::inlinable_literal(call.callee).is_some() {
             return Some(carried);
         }
-        let (call, position) = PathStep::first_of(&[parent, child]).passed_argument()?;
-        Some(FollowedCall::new(self.known, call).result_of(position, carried))
+        let followed = FollowedCall::new(self.known, call);
+        Some(match step.passed_argument() {
+            Some((_, position)) => followed.result_of(position, carried),
+            None => followed.result_of_callee(),
+        })
     }
 }

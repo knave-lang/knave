@@ -20,11 +20,8 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
     }
 
     pub fn result_of(self, position: usize, carried: CarriedType) -> CarriedType {
-        let Some(choices) = self.flows.choices(self.call.callee) else {
-            return CarriedType::Whole;
-        };
         let passed = self.passed(position, carried);
-        (choices.iter())
+        (self.flows.choices(self.call.callee).iter())
             .map(|choice| match choice {
                 KnownFunction::Signature(signature) => {
                     self.followed(signature, position, &passed).result()
@@ -32,8 +29,31 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
                 KnownFunction::Closure(lambda) => {
                     self.through_closure(lambda, position, &passed).flow.result
                 }
+                KnownFunction::Unseen(_) => CarriedType::Whole,
             })
             .fold(CarriedType::Free, CarriedType::merged)
+    }
+
+    pub fn result_of_callee(self) -> CarriedType {
+        self.callee_flow()
+            .map_or(CarriedType::Whole, |callee| callee.flow.result)
+    }
+
+    pub fn stores_of_callee(self) -> StoreTargets {
+        let mut stores = StoreTargets::default();
+        match self.callee_flow() {
+            Some(callee) => {
+                stores.extend(callee.stores.iter());
+                stores.extend(self.changed_by(|other| !callee.flow.parameters[other].is_free()));
+            }
+            None => stores.extend(self.stored_by_an_unseen_callee(|_| true)),
+        }
+        stores
+    }
+
+    fn callee_flow(self) -> Option<ChosenFlow> {
+        let nothing = vec![CarriedType::Free; self.call.arguments.len()];
+        self.flows.of(self.call.callee, &nothing)
     }
 
     pub fn stores_of(self, position: usize, carried: CarriedType) -> StoreTargets {
@@ -41,19 +61,20 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
         if TypedLambda::inlinable_literal(self.call.callee).is_some() {
             return stores;
         }
-        let Some(choices) = self.flows.choices(self.call.callee) else {
-            stores.extend(ChangedLocals::new(self.flows.rules()).of_callee(self.call.callee));
-            stores.extend(self.changed_by_others(position, |_| true));
-            return stores;
-        };
         let passed = self.passed(position, carried);
-        for choice in choices {
-            let stored = match choice {
-                KnownFunction::Signature(signature) => self
-                    .stored_by_signature(&self.followed(&signature, position, &passed), position),
-                KnownFunction::Closure(lambda) => self.stored_by_closure(lambda, position, &passed),
-            };
-            stores.extend(stored.iter());
+        for choice in self.flows.choices(self.call.callee) {
+            match choice {
+                KnownFunction::Signature(signature) => {
+                    let followed = self.followed(&signature, position, &passed);
+                    stores.extend(self.stored_by_signature(&followed, position).iter());
+                }
+                KnownFunction::Closure(lambda) => {
+                    stores.extend(self.stored_by_closure(lambda, position, &passed).iter());
+                }
+                KnownFunction::Unseen(_) => {
+                    stores.extend(self.stored_by_an_unseen_callee(|other| other != position));
+                }
+            }
         }
         stores
     }
@@ -110,18 +131,23 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
         passed: &CarriedType,
     ) -> StoreTargets {
         let ChosenFlow { flow, mut stores } = self.through_closure(lambda, position, passed);
-        stores.extend(self.changed_by_others(position, |other| !flow.parameters[other].is_free()));
+        let is_changed = |other: usize| other != position && !flow.parameters[other].is_free();
+        stores.extend(self.changed_by(is_changed));
         stores
     }
 
-    fn changed_by_others(
+    fn stored_by_an_unseen_callee(
         self,
-        position: usize,
         is_changed: impl Fn(usize) -> bool,
-    ) -> Vec<StoreTarget<'e>> {
+    ) -> impl Iterator<Item = StoreTarget<'e>> {
+        let callee = ChangedLocals::new(self.flows.rules()).of_callee(self.call.callee);
+        callee.into_iter().chain(self.changed_by(is_changed))
+    }
+
+    fn changed_by(self, is_changed: impl Fn(usize) -> bool) -> Vec<StoreTarget<'e>> {
         let changed = ChangedLocals::new(self.flows.rules());
         (self.call.arguments.iter().enumerate())
-            .filter(|(other, _)| *other != position && is_changed(*other))
+            .filter(|(other, _)| is_changed(*other))
             .flat_map(|(_, argument)| changed.of_argument(argument))
             .collect()
     }

@@ -84,7 +84,7 @@ impl<'p> CarriedDefinition<'p> {
                     .for_each(|parameter| sources.add_generic(parameter.id, &CarriedType::Whole));
             }
         }
-        if sources.carries(Lifetime::Elided) {
+        if sources.lifetimes.contains(&Lifetime::Elided) {
             sources
                 .lifetimes
                 .extend(self.lifetimes.iter().copied().map(Lifetime::Written));

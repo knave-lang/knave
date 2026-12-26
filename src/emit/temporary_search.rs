@@ -13,7 +13,7 @@ use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedPattern, TypedProgram,
+    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedPattern, TypedProgram,
 };
 
 pub struct TemporarySearch<'r, 'p, 'e> {
@@ -130,7 +130,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.program.type_holds_borrow(&expr.ty) {
+        if BorrowingTypes::of(self.program).may_carry_borrow(&expr.ty) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
     }

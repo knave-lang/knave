@@ -1,9 +1,9 @@
 use super::closure_search::ClosureSearch;
 use super::followed_call::FollowedCall;
+use super::held_locals::HeldBorrow;
 use super::kept_stores::KeptStores;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
-use crate::ownership::CarriedType;
 use crate::types::TypedExpr;
 
 #[derive(Clone, Copy)]
@@ -20,17 +20,21 @@ impl<'r, 'p> StoredBorrow<'r, 'p> {
         self,
         path: &[&TypedExpr],
         start: usize,
-        carried: &CarriedType,
+        borrow: HeldBorrow<'_>,
     ) -> KeptStores {
-        let mut stores = KeptStores::default();
-        if let Some((call, position)) = PathStep::first_of(&path[start..]).passed_argument() {
-            let statement = path[Self::statement_start(path, start)];
-            let closures = ClosureSearch::new(self.rules);
-            let known = closures.functions();
-            let targets = FollowedCall::new(known, call).stores_of(position, carried.clone());
-            stores = targets.kept_after(self.rules, statement);
-        }
-        stores
+        let step = PathStep::first_of(&path[start..]);
+        let Some(call) = step.outer_call() else {
+            return KeptStores::default();
+        };
+        let closures = ClosureSearch::new(self.rules);
+        let known = closures.functions().beside(borrow.held);
+        let followed = FollowedCall::new(known, call);
+        let targets = match step.passed_argument() {
+            Some((_, position)) => followed.stores_of(position, borrow.carried),
+            None => followed.stores_of_callee(),
+        };
+        let statement = path[Self::statement_start(path, start)];
+        targets.kept_after(self.rules, statement)
     }
 
     fn statement_start(path: &[&TypedExpr], start: usize) -> usize {

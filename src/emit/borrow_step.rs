@@ -1,6 +1,7 @@
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::carried_step::CarriedStep;
 use super::closure_search::ClosureSearch;
+use super::held_locals::{HeldBorrow, HeldLocals};
 use super::own_statement::OwnStatement;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
@@ -17,15 +18,22 @@ pub enum BorrowStep {
 }
 
 impl BorrowStep {
-    pub fn along(rules: &OwnerRules<'_>, path: &[&TypedExpr], carried: CarriedType) -> Self {
+    pub fn along(rules: &OwnerRules<'_>, path: &[&TypedExpr], borrow: HeldBorrow<'_>) -> Self {
         let (form, item) = (path[0], path[1]);
-        StepSearch { rules, form, item }.step(carried)
+        let search = StepSearch {
+            rules,
+            held: borrow.held,
+            form,
+            item,
+        };
+        search.step(borrow.carried)
     }
 }
 
 #[derive(Clone, Copy)]
 struct StepSearch<'r, 'p> {
     rules: &'r OwnerRules<'p>,
+    held: &'r HeldLocals,
     form: &'r TypedExpr,
     item: &'r TypedExpr,
 }
@@ -82,7 +90,7 @@ impl StepSearch<'_, '_> {
 
     fn passed_on(self, carried: CarriedType) -> ReachedPlaces {
         let closures = ClosureSearch::new(self.rules);
-        let step = CarriedStep::new(closures.functions());
+        let step = CarriedStep::new(closures.functions().beside(self.held));
         ReachedPlaces::of_value(step.into_parent(self.form, self.item, carried))
     }
 

@@ -70,7 +70,7 @@ impl<'p> CalledSignature<'p> {
         Some(Self { shape, callee })
     }
 
-    pub(super) fn shape(&self) -> &SignatureShape<'p> {
+    pub fn shape(&self) -> &SignatureShape<'p> {
         &self.shape
     }
 
@@ -117,15 +117,30 @@ impl<'p> CalledSignature<'p> {
 
     pub(super) fn stores(&self, position: usize, sources: &CarriedSources, other: usize) -> bool {
         let place = &self.shape.parameters[other];
+        sources.are_mentioned_by(place)
+            || sources.captures.hold_the_borrow() && self.may_store_a_function(place)
+            || self.stores_an_unnamed_borrow(sources, [position, other])
+    }
+
+    fn stores_an_unnamed_borrow(&self, sources: &CarriedSources, positions: [usize; 2]) -> bool {
         match &self.callee {
             CalleeKind::Compiler | CalleeKind::Template => {
-                sources.are_mentioned_by(place)
-                    || (!sources.is_empty() && self.may_store_an_unnamed_borrow(place))
+                let [_, other] = positions;
+                !sources.name_nothing()
+                    && self.may_store_an_unnamed_borrow(&self.shape.parameters[other])
             }
             CalleeKind::Function(ties) => {
-                sources.are_mentioned_by(place)
-                    || (sources.carries(Lifetime::Elided) && ties.share([position, other]))
+                sources.lifetimes.contains(&Lifetime::Elided) && ties.share(positions)
             }
+        }
+    }
+
+    fn may_store_a_function(&self, parameter: &Type) -> bool {
+        let held = HeldBorrows::new(self.shape.program);
+        match parameter {
+            Type::Ref(_, place) if held.may_hold_a_function(place) => held.may_change_inside(place),
+            Type::Mut(_, place) => held.may_hold_a_function(place),
+            _ => (parameter.parts().into_iter()).any(|part| self.may_store_a_function(part)),
         }
     }
 
@@ -473,6 +488,28 @@ mod tests {
         ] {
             let carried = SignatureFixture::carried_by_template(written, &borrow);
             assert_eq!(carried.is_free(), is_free, "{written}");
+        }
+    }
+
+    #[test]
+    fn a_bare_type_parameter_comes_only_from_an_argument_of_its_type() {
+        for (written, returned) in [
+            ("(where (a) (fn (a) a))", Some(vec![0])),
+            ("(where (a) (fn (int a a) a))", Some(vec![1, 2])),
+            ("(where (a) (fn (int) a))", Some(vec![])),
+            ("(where (a) (fn (a (vec a)) a))", None),
+            ("(where (a) (fn (a) (vec a)))", None),
+        ] {
+            let fixture =
+                SignatureFixture::new(&format!("(def called (rust \"{{0}}\" {written}))"));
+            let program = fixture.typed.program();
+            let signature = CalledSignature::of_definition(program, fixture.definition("called"))
+                .expect("the definition is a function");
+            assert_eq!(
+                signature.shape().returned_parameters(),
+                returned,
+                "{written}"
+            );
         }
     }
 }

@@ -39,16 +39,34 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
         self.rules
     }
 
-    pub fn choices<'e>(self, function: &'e TypedExpr) -> Option<Vec<KnownFunction<'e, 'p>>> {
+    pub fn choices<'e>(self, function: &'e TypedExpr) -> Vec<KnownFunction<'e, 'p>> {
         FunctionChoices::new(self.rules.signatures()).of(function)
     }
 
     pub fn of(self, function: &TypedExpr, inputs: &[CarriedType]) -> Option<ChosenFlow> {
-        let flows = (self.choices(function)?.into_iter()).map(|choice| match choice {
-            KnownFunction::Signature(signature) => Self::through_signature(&signature, inputs),
-            KnownFunction::Closure(lambda) => self.through_closure(lambda, inputs),
-        });
-        Some(flows.fold(ChosenFlow::of_nothing(inputs.len()), ChosenFlow::merged))
+        (self.choices(function).into_iter())
+            .map(|choice| self.through(choice, inputs))
+            .try_fold(ChosenFlow::of_nothing(inputs.len()), |chosen, flow| {
+                Some(chosen.merged(flow?))
+            })
+    }
+
+    fn through(self, choice: KnownFunction<'_, 'p>, inputs: &[CarriedType]) -> Option<ChosenFlow> {
+        match choice {
+            KnownFunction::Signature(signature) => {
+                Some(Self::through_signature(&signature, inputs))
+            }
+            KnownFunction::Closure(lambda) => Some(self.through_closure(lambda, inputs)),
+            KnownFunction::Unseen(function) => {
+                let receives_nothing = inputs.iter().all(CarriedType::is_free);
+                (receives_nothing && self.is_apart_from_the_borrow(function))
+                    .then(|| ChosenFlow::of_nothing(inputs.len()))
+            }
+        }
+    }
+
+    fn is_apart_from_the_borrow(self, function: &TypedExpr) -> bool {
+        (self.held).is_some_and(|held| !held.is_empty() && !held.are_mentioned_in(function))
     }
 
     fn through_signature(signature: &CalledSignature<'_>, inputs: &[CarriedType]) -> ChosenFlow {
@@ -77,9 +95,13 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
     }
 
     pub fn through_closure(self, lambda: &TypedLambda, inputs: &[CarriedType]) -> ChosenFlow {
-        let names = lambda.params.iter().map(|parameter| parameter.binding);
-        let held = self.held.cloned().unwrap_or_default();
-        (self.closures).flow_of(lambda, held.with(names.zip(inputs.iter().cloned())))
+        let parameters = (lambda.params.iter().zip(inputs)).map(|(parameter, carried)| {
+            let local = parameter.binding;
+            (local, carried.clone())
+        });
+        let mut held = self.held.cloned().unwrap_or_default();
+        held.extend(parameters);
+        self.closures.flow_of(lambda, held)
     }
 }
 

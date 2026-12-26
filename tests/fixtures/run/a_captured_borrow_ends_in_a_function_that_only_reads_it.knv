@@ -1,0 +1,167 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type run-it
+  (where (b) (fn ((fn () b)) b)))
+
+(defn run-it (f) (f))
+
+(def stop
+  (rust "panic!()" (where (t) (fn () t))))
+
+(type give-back (where (a) (fn (a) a)))
+
+(defn give-back (f) f)
+
+(defn read-by-a-function (c yes)
+  (let (h (run-it ((fn ((g (ref guard)))
+                     (fn () (println (held g)) 1))
+                   (peek (lock-it c)))))
+    (println "read by a function, let: " h " " (free? c))))
+
+(defn read-by-a-prelude-function (c yes)
+  (do
+    (local h
+      (unwrap (map-some (some 1)
+                        ((fn ((g (ref guard)))
+                           (fn (n) (println (held g)) 1))
+                         (peek (lock-it c))))))
+    (println "read by a prelude function, local: " h " "
+             (free? c))))
+
+(defn read-by-a-fallback (c yes)
+  (let-match ((pair h k) (pair (unwrap-or-else (the (option int) none)
+                                               ((fn ((g (ref guard)))
+                                                  (fn () (println (held g)) 1))
+                                                (peek (lock-it c))))
+                               1))
+    (println k)
+    (println "read by a fallback, match: " h " " (free? c))))
+
+(defn read-by-a-direct-call (c yes)
+  (loop ((h int) (((fn ((g (ref guard)))
+                     (fn () (println (held g)) 1))
+                   (peek (lock-it c)))))
+    (println "read by a direct call, loop: " h " " (free? c))))
+
+(defn read-by-a-function-that-gives-it-back (c yes)
+  ((fn ((h int))
+     (println "read by a function that gives it back, closure: "
+              h " "
+              (free? c)))
+   ((give-back ((fn ((g (ref guard)))
+                  (fn () (println (held g)) 1))
+                (peek (lock-it c)))))))
+
+(defn given-out-by-a-block (c yes)
+  (let (h (run-it (do
+                    (local g (peek (lock-it c)))
+                    (fn () (println (held g)) 1))))
+    (println "given out by a block, let: " h " " (free? c))))
+
+(defn given-out-by-a-match (c yes)
+  (do
+    (local h
+      (run-it (match (some (peek (lock-it c)))
+                ((some g) (fn () (println (held g)) 1))
+                (none (stop)))))
+    (println "given out by a match, local: " h " " (free? c))))
+
+(defn given-out-by-a-one-arm-match (c yes)
+  (let-match ((pair h k) (pair (run-it (let-match ((pair g _) (pair (peek (lock-it
+                                                                            c))
+                                                                    1))
+                                         (fn () (println (held g)) 1)))
+                               1))
+    (println k)
+    (println "given out by a one-arm match, match: " h " "
+             (free? c))))
+
+(defn given-out-by-a-loop (c yes)
+  (loop ((h int) (run-it (loop ((g (ref guard)) (peek (lock-it c))
+                                i 0)
+                           (if (< i 1)
+                             (recur g (+ i 1))
+                             (fn () (println (held g)) 1)))))
+    (println "given out by a loop, loop: " h " " (free? c))))
+
+(defn given-out-by-a-branch (c yes)
+  ((fn ((h int))
+     (println "given out by a branch, closure: " h " " (free? c)))
+   (run-it ((fn ((g (ref guard)))
+              (if yes
+                (fn () (println (held g)) 1)
+                (stop)))
+            (peek (lock-it c))))))
+
+(defn given-out-by-nested-closures (c yes)
+  (let (h (run-it ((fn ((a (ref guard)))
+                     ((fn ((g (ref guard)))
+                        (fn () (println (held g)) 1))
+                      a))
+                   (peek (lock-it c)))))
+    (println "given out by nested closures, let: " h " "
+             (free? c))))
+
+(defn left-out-of-a-pair (c yes)
+  (do
+    (local h
+      (second (run-it ((fn ((g (ref guard)))
+                         (fn () (pair g 1)))
+                       (peek (lock-it c))))))
+    (println "left out of a pair, local: " h " " (free? c))))
+
+(defn stored-in-an-inner-name (c yes)
+  (let-match ((pair h k) (pair (run-it
+                                 ((fn ((g (ref guard)))
+                                    (fn ()
+                                      (let (v (vec)) (push! v g) (len v))))
+                                  (peek (lock-it c))))
+                               1))
+    (println k)
+    (println "stored in an inner name, match: " h " " (free? c))))
+
+(defn given-out-by-a-replaced-name (c yes)
+  (loop ((h int) (run-it (do
+                           (local g (vec (peek (lock-it c))))
+                           (set! g (vec))
+                           (println (len g))
+                           (fn () 1))))
+    (println "given out by a replaced name, loop: " h " "
+             (free? c))))
+
+(defn main ()
+  (read-by-a-function (new-cell) true)
+  (read-by-a-prelude-function (new-cell) true)
+  (read-by-a-fallback (new-cell) true)
+  (read-by-a-direct-call (new-cell) true)
+  (read-by-a-function-that-gives-it-back (new-cell) true)
+  (given-out-by-a-block (new-cell) true)
+  (given-out-by-a-match (new-cell) true)
+  (given-out-by-a-one-arm-match (new-cell) true)
+  (given-out-by-a-loop (new-cell) true)
+  (given-out-by-a-branch (new-cell) true)
+  (given-out-by-nested-closures (new-cell) true)
+  (left-out-of-a-pair (new-cell) true)
+  (stored-in-an-inner-name (new-cell) true)
+  (given-out-by-a-replaced-name (new-cell) true))

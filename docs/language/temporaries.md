@@ -66,6 +66,10 @@ So `(map-some (some (peek (lock-it c))) (fn (g) (println (held g)) "s"))` releas
 
 A closure that stores its parameter in a name outside it, or returns it early through `try`, keeps the temporary too.
 
+A closure holds what it captures. So `(run-it ((fn (g) (fn () g)) (peek (lock-it c))))`, where `run-it` calls its argument, keeps the lock while the result is in use, and `(fn () (println (held g)) 1)` in the place of the inner closure releases it when the call ends.
+
+This holds when a block, a loop, a `match` or a closure called in place gives out the closure, and when the closure is called directly. A closure that stores a captured borrow in a name outside it keeps the temporary while that name is in use.
+
 When the called or passed function is the value of an `if`, a `match`, a block, a loop or a closure called in place, the compiler asks each function that it can be, and one that ties the argument is enough to keep the temporary.
 
 A call of a trait method follows the signature that the trait emits, whether the call names an implementing type or goes through a bound.

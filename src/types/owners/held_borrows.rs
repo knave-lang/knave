@@ -41,6 +41,24 @@ impl<'p> HeldBorrows<'p> {
         parts.iter().any(|part| self.reaches_borrow(part, reached))
     }
 
+    pub fn may_hold_a_function(&self, ty: &Type) -> bool {
+        self.reaches_a_function(ty, &mut FxHashSet::default())
+    }
+
+    fn reaches_a_function(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+        match ty {
+            Type::Primitive(_) | Type::Generic(_) => false,
+            Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => true,
+            Type::Ref(_, inner) | Type::Mut(_, inner) => self.reaches_a_function(inner, reached),
+            Type::Named(..) => {
+                let is_new = reached.insert(ty.clone());
+                is_new
+                    && (self.structure.is_opaque(ty)
+                        || self.any_held_part(ty, |part| self.reaches_a_function(part, reached)))
+            }
+        }
+    }
+
     pub fn may_write_through(&self, ty: &Type) -> bool {
         self.reaches_a_write(ty, &mut FxHashSet::default())
     }
@@ -168,6 +186,11 @@ mod tests {
         fn may_hold(value_type: &str) -> bool {
             let fixture = Self::holding(value_type);
             HeldBorrows::new(fixture.typed.program()).may_hold(fixture.held_type())
+        }
+
+        fn may_hold_a_function(value_type: &str) -> bool {
+            let fixture = Self::holding(value_type);
+            HeldBorrows::new(fixture.typed.program()).may_hold_a_function(fixture.held_type())
         }
 
         fn may_write_through(value_type: &str) -> bool {
@@ -309,5 +332,31 @@ mod tests {
             "(box drawn)",
         ];
         HeldFixture::assert_each(&changing, HeldFixture::may_change_inside, true);
+    }
+
+    #[test]
+    fn a_type_that_can_carry_a_function_may_hold_one() {
+        let holding = [
+            "(fn () int)",
+            "(ref (fn () int))",
+            "(mut (vec (fn () int)))",
+            "(holder (fn () int))",
+            "(iterator int)",
+            "(box drawn)",
+        ];
+        HeldFixture::assert_each(&holding, HeldFixture::may_hold_a_function, true);
+    }
+
+    #[test]
+    fn a_type_of_plain_parts_holds_no_function() {
+        let plain = [
+            "int",
+            "item",
+            "label",
+            "(vec (ref str))",
+            "(holder int)",
+            "chain",
+        ];
+        HeldFixture::assert_each(&plain, HeldFixture::may_hold_a_function, false);
     }
 }

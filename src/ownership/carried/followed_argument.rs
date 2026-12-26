@@ -1,6 +1,6 @@
 use super::called_signature::CalledSignature;
 use super::carried_reach::CarriedReach;
-use super::carried_sources::CarriedSources;
+use super::carried_sources::{CarriedSources, FunctionCaptures};
 use super::carried_type::CarriedType;
 use super::declared_sources::DeclaredSources;
 use super::hidden_lifetimes::HiddenLifetimes;
@@ -78,8 +78,10 @@ impl SourceSearch<'_, '_> {
     fn sources(&self, declared: &Type, carried: &CarriedType) -> CarriedSources {
         let mut sources = DeclaredSources::of(self.program, declared, carried);
         if !sources.is_empty() && self.passes_a_known_function() {
-            sources = CarriedSources::default();
-            sources.lifetimes.insert(Lifetime::Elided);
+            sources = CarriedSources {
+                captures: FunctionCaptures::TheBorrow,
+                ..CarriedSources::default()
+            };
         }
         self.settle(&mut sources);
         sources

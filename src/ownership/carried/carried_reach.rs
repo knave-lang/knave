@@ -14,7 +14,10 @@ enum UnnamedSources {
 
 impl UnnamedSources {
     fn of(sources: &CarriedSources) -> Self {
-        if !sources.generics.is_empty() || sources.carries(Lifetime::Elided) {
+        if sources.captures.hold_the_borrow()
+            || !sources.generics.is_empty()
+            || sources.lifetimes.contains(&Lifetime::Elided)
+        {
             Self::Present
         } else {
             Self::Absent
@@ -78,7 +81,7 @@ impl<'p> CarriedReach<'p> {
     }
 
     fn carried_reference(&self, lifetime: Lifetime, place: CarriedType) -> CarriedType {
-        if self.sources.carries(lifetime) || !place.is_free() {
+        if self.sources.lifetimes.contains(&lifetime) || !place.is_free() {
             place.borrowed()
         } else {
             CarriedType::Free
@@ -89,7 +92,8 @@ impl<'p> CarriedReach<'p> {
         let hidden = HiddenLifetimes::new(self.program);
         let is_captured =
             self.unnamed == UnnamedSources::Present && hidden.are_captured_by(binding);
-        let is_named = self.sources.carries(Lifetime::Elided) && hidden.are_declared_by(binding);
+        let is_named =
+            self.sources.lifetimes.contains(&Lifetime::Elided) && hidden.are_declared_by(binding);
         (is_captured || is_named)
             .then_some(Lifetime::Elided)
             .into_iter()

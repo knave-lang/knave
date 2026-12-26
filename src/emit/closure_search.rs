@@ -44,7 +44,7 @@ impl<'r, 'p> ClosureSearch<'r, 'p> {
                 result: locals.returned_by(lambda),
                 parameters: locals.written_to(&lambda.params),
             },
-            stores: locals.into_stores(),
+            stores: locals.stores().clone(),
         }
     }
 }

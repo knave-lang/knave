@@ -18,6 +18,7 @@ pub struct BorrowReach<'b, 'p> {
 pub struct ReachedPlaces {
     pub value: CarriedType,
     pub stores: KeptStores,
+    pub held: HeldLocals,
 }
 
 impl Default for ReachedPlaces {
@@ -31,14 +32,16 @@ impl ReachedPlaces {
         Self {
             value,
             stores: KeptStores::default(),
+            held: HeldLocals::default(),
         }
     }
 
     pub fn merged(mut self, other: Self) -> Self {
         self.stores.absorb(other.stores);
+        self.held.extend(other.held);
         Self {
             value: self.value.merged(other.value),
-            stores: self.stores,
+            ..self
         }
     }
 
@@ -75,14 +78,14 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
         self.places_from(starts.collect())
     }
 
-    fn places_from(&self, starts: Vec<(BindingId, CarriedType)>) -> ReachedPlaces {
-        let starts = HeldLocals::default().with(starts);
+    fn places_from(&self, starts: HeldLocals) -> ReachedPlaces {
         let closures = ClosureSearch::new(self.rules);
         let locals = CarriedLocals::from(closures.functions(), &self.flows, starts);
         let tail = self.block.tail();
         ReachedPlaces {
             value: tail.map_or(CarriedType::Free, |tail| locals.of(tail)),
-            stores: locals.into_stores().kept_after(self.rules, self.form),
+            stores: locals.stores().kept_after(self.rules, self.form),
+            held: locals.into_held(),
         }
     }
 
@@ -96,7 +99,7 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
     pub fn is_private(&self, local: BindingId) -> bool {
         self.flows.locals.contains(&local)
             && self
-                .places_from(vec![(local, CarriedType::Whole)])
+                .places_from(HeldLocals::from_iter([(local, CarriedType::Whole)]))
                 .stay_inside()
     }
 }

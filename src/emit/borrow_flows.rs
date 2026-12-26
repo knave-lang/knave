@@ -29,11 +29,10 @@ impl<'e> BorrowFlows<'e> {
     }
 
     pub fn within_closure(lambda: &'e TypedLambda) -> Self {
+        let mut found = Self::within_called(lambda);
         let parameters = lambda.params.iter().map(|parameter| parameter.binding);
-        Self {
-            parameters: parameters.collect(),
-            ..Self::within_called(lambda)
-        }
+        found.parameters.extend(parameters);
+        found
     }
 
     pub fn within_called(lambda: &'e TypedLambda) -> Self {
@@ -93,6 +92,8 @@ impl<'e> FlowSearch<'e> {
     }
 
     fn inner_function(&mut self, lambda: &'e TypedLambda) {
+        let parameters = lambda.params.iter().map(|parameter| parameter.binding);
+        self.found.parameters.extend(parameters);
         let returns = self.found.early_returns.len();
         self.body(lambda);
         self.found.early_returns.truncate(returns);

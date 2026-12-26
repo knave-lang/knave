@@ -1,0 +1,490 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/type_arguments_behind_a_borrow_or_a_field.knv
+---
+#[derive(Clone, Copy, PartialEq)]
+struct Car {
+    year: i64,
+    price: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cell<A> {
+    held: A,
+    weight: i64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Both<A, B> {
+    left: A,
+    right: B,
+}
+
+fn build<A: Fresh>() -> A {
+    Fresh::made()
+}
+
+fn fill<A: Fresh>() -> Cell<A> {
+    Cell {
+        held: build(),
+        weight: 1,
+    }
+}
+
+fn fill_both<A: Fresh, B: Fresh>() -> Both<A, B> {
+    Both {
+        left: build(),
+        right: build(),
+    }
+}
+
+fn maybe<A: Fresh>() -> Option<A> {
+    Some(build())
+}
+
+fn attempt<A: Fresh>() -> Result<A, String> {
+    Ok(build())
+}
+
+fn total(xs: &[f64]) -> f64 {
+    crate::prelude::iterator::sum(xs.iter().copied())
+}
+
+fn take(x: f64) -> f64 {
+    x
+}
+
+fn keep<A>(x: A) -> A {
+    x
+}
+
+fn same<A>(x: A, y: A) -> A {
+    y
+}
+
+fn total_of_attempt() -> Result<f64, String> {
+    let xs = attempt::<Vec<f64>>()?;
+    Ok(total(&xs))
+}
+
+fn total_of_try() -> Result<f64, String> {
+    Ok(total(&attempt::<Vec<f64>>()?))
+}
+
+fn descend(mut n: i64) -> f64 {
+    loop {
+        if n == 0 {
+            return build();
+        } else {
+            n -= 1;
+            continue;
+        }
+    }
+}
+
+fn borrowed() {
+    println!(
+        "{}",
+        total(
+            &(if 1_i64 < 2_i64 {
+                build::<Vec<f64>>()
+            } else {
+                build()
+            })
+        )
+    );
+    println!(
+        "{}",
+        total(
+            &(match 1_i64 {
+                1 => build::<Vec<f64>>(),
+                _ => build(),
+            })
+        )
+    );
+    println!("{}", total(&keep(build::<Vec<f64>>())));
+    println!("{}", total(&keep(build::<Vec<f64>>())));
+    println!("{}", total(&same(build::<Vec<f64>>(), build())));
+    println!(
+        "{}",
+        total(&same(build(), {
+            let result: Vec<f64> = build();
+            result
+        }))
+    );
+    println!("{}", total(&None.unwrap_or(build::<Vec<f64>>())));
+    println!("{}", total(&maybe::<Vec<f64>>().unwrap_or(build())));
+    println!("{}", total(&fill::<Vec<f64>>().held));
+    {
+        let x = &fill::<Vec<f64>>().held;
+        println!("{}", total(x))
+    }
+    {
+        let x = maybe::<Vec<f64>>().unwrap_or(build());
+        println!("{}", total(&x))
+    }
+    {
+        let x = keep(build::<Vec<f64>>());
+        println!("{}", total(&x))
+    }
+    let c = Cell {
+        held: build::<Vec<f64>>(),
+        weight: 1,
+    };
+    println!("{}", total(&c.held))
+}
+
+fn settled() {
+    println!("{}", take(fill().held));
+    {
+        let c = fill();
+        println!("{}", take(c.held))
+    }
+    {
+        let c = keep(fill());
+        println!("{}", take(c.held))
+    }
+    {
+        let c = Cell {
+            held: build(),
+            weight: 1,
+        };
+        println!("{}", take(c.held))
+    }
+    {
+        let xs = vec![build()];
+        println!("{}", total(&xs))
+    }
+    {
+        let x = build();
+        let xs = vec![x];
+        println!("{}", total(&xs))
+    }
+    println!("{}", take(build()));
+    println!(
+        "{}",
+        ({
+            let base = build();
+            Car { price: 3.5, ..base }
+        })
+        .price
+    );
+    println!(
+        "{}",
+        take(
+            ({
+                let base = fill();
+                Cell { weight: 2, ..base }
+            })
+            .held
+        )
+    );
+    let x = &fill().held;
+    println!("{}", take(*x))
+}
+
+fn beside_a_struct() {
+    println!(
+        "{}",
+        take(
+            same(
+                fill(),
+                Cell {
+                    held: 1.5,
+                    weight: 1
+                }
+            )
+            .held
+        )
+    );
+    println!("{}", descend(2))
+}
+
+fn left_of<A, B>(pair: Both<A, B>) -> A {
+    let Both { left, .. } = pair;
+    left
+}
+
+fn two_parameters() {
+    let pair = fill_both::<f64, f64>();
+    println!("{}{}", take(pair.right), take(left_of(pair)))
+}
+
+fn inner<A>(c: Cell<A>) -> A {
+    let Cell { held, .. } = c;
+    held
+}
+
+fn keep_cell<A>(c: Cell<A>) -> Cell<A> {
+    c
+}
+
+fn opened() {
+    {
+        let x = inner(fill::<Vec<f64>>());
+        println!("{}", total(&x))
+    }
+    let x = inner(keep_cell(fill::<Vec<f64>>()));
+    println!("{}", total(&x))
+}
+
+fn unsettled() {
+    println!("{}", 1.5 + fill::<f64>().held);
+    println!(
+        "{}",
+        ({
+            let result: Cell<f64> = fill();
+            result
+        })
+        .weight
+    );
+    let pair = fill_both::<f64, f64>();
+    println!("{}{}", take(pair.left), take(pair.right))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    borrowed();
+    settled();
+    beside_a_struct();
+    two_parameters();
+    opened();
+    unsettled();
+    println!("{}{}", total_of_attempt().is_ok(), total_of_try().is_ok())
+}
+
+trait Fresh {
+    fn made() -> Self;
+}
+
+impl Fresh for f64 {
+    fn made() -> f64 {
+        2.5
+    }
+}
+
+impl Fresh for Vec<f64> {
+    fn made() -> Vec<f64> {
+        vec![1.5_f64]
+    }
+}
+
+impl Fresh for Car {
+    fn made() -> Car {
+        Car {
+            year: 2020,
+            price: 9.5,
+        }
+    }
+}
+
+mod prelude {
+
+    pub(crate) mod iterator {
+        pub fn sum<N: crate::rt::Number>(values: impl Iterator<Item = N>) -> N {
+            values.fold(N::from_literal(0), |argument_0: N, argument_1: N| {
+                argument_0 + argument_1
+            })
+        }
+    }
+}
+
+mod rt {
+    use std::ops::{
+        Add, AddAssign, Div, DivAssign, Mul, MulAssign, Rem, RemAssign, Sub, SubAssign,
+    };
+
+    pub trait Number:
+        Copy
+        + PartialOrd
+        + Add<Output = Self>
+        + Sub<Output = Self>
+        + Mul<Output = Self>
+        + Div<Output = Self>
+        + Rem<Output = Self>
+        + AddAssign
+        + SubAssign
+        + MulAssign
+        + DivAssign
+        + RemAssign
+    {
+        fn from_literal(value: i128) -> Self;
+    }
+
+    macro_rules! numbers {
+        ($($number:ty),*) => {
+            $(
+                impl Number for $number {
+                    fn from_literal(value: i128) -> Self {
+                        value as Self
+                    }
+                }
+            )*
+        };
+    }
+
+    numbers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64
+    );
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_behind_a_borrow_or_a_field.knv", "prelude/iterator.knv"]; const ENCODED: &'static str = r"'$#$.#-/'$#.1#.,'$#/2#/-''#$2#50'$#./#6,'$#03#7.''#$5#90'$#./#:,'$#/0#;-''#(5#@3'$%$%#@$''#27#F$7'##29#F$6'$#45#F$G$'$&()#F$&'$($%#E$$''#27#N$/'##29#N$.'$#38#O$0'##3:#O$/'$&()#M$&'$($%#L$$'&#-2#T$:'##-4#T$9'##(5#T$3'$%$%#T$$'&#+0#Z$:'##+2#Z$9'##(3#Z$5'$%$%#Z$$'&#(E$#_$6'##F$H$#_$:###F$X$#_$:'##(Y$#_$5'$%$%#_$$'&#()#C%3'$%$%#C%$'&#()#G%3'$%$%#G%$'&#()#K%5'$%$%#K%$'&#1D$#Q%5'##1F$#Q%4###1G$#Q%/'$#+0#R%-'##24#R%3'##14#R%3'##+5#R%,'##(6#R%('$&$%#P%$'&#+0#X%+'##2E$#X%7'##2G$#X%6###2H$#X%1'##1H$#X%1'##+I$#X%*'##(J$#X%&'$%$%#W%$''#/0#]%-'##45#]%/###/5#]%*'$#7<#]%3'##7>#]%2'%#56#]%H$(##06#]%C$'',$%#\%$'(#,1#`%0'$#5:#`%='##=B#`%?###5B#`%:'$#4E$#`%C$'##4G$#`%B'%#49#`%K$'##4;#`%J$'$'12#`%6'$(0,#`%6'$*,(#`%/'#,()#`%&'&#,1#a%0'$#8=#a%='$#9J$#b%<'##9L$#b%;'$#9>#C&<'##9@#C&;'$&12#a%6'$'0,#a%6'$),(#a%/'#+()#a%&'$#7<#D&0'##>B#D&7'##C$T$#D&='##C$V$#D&<'##>W$#D&6'##=W$#D&6'##7X$#D&/'##(Y$#D&&'$#7<#E&0'##>B#E&<'##C$T$#E&B'##C$V$#E&A'##>W$#E&;'##=W$#E&6'##7X$#E&/'##(Y$#E&&'$#7<#F&0'##>B#F&7'##C$T$#F&='##C$V$#F&<'##X$]$#F&E$'##X$_$#F&D$'##>`$#F&6'##=`$#F&6'##7a$#F&/'##(b$#F&&'&#,1#G&0'##37#G&7'##8=#G&='##8?#G&<'$#G$L$#G&V$'##G$N$#G&U$'$#06#G&D$'$&A-#G&D$'#&3.#G&6'#&2.#G&6'$',(#G&/'#)()#G&&'$#7<#H&0'##>B#H&A'##M$^$#H&G$'##M$`$#H&F$###>a$#H&6'##=a$#H&6'##7b$#H&/'##(C%#H&&'$#7<#I&0'##>O$#I&B'##>Q$#I&A'##\$a$#I&J$'##\$C%#I&I$###>D%#I&6'##=D%#I&6'##7E%#I&/'##(F%#I&&'$#7<#J&0'##>N$#J&>'##>P$#J&='##=U$#J&6'##7V$#J&/'##(W$#J&&'%#5E$#K&6'##5G$#K&5'##4L$#K&.'$#;@#L&2'##AB#L&8'##;C$#L&1'##,D$#L&('$&()#K&&'%#4E$#M&:'##4G$#M&9'##R$W$#M&B'##R$Y$#M&A###4Z$#M&.'$#;@#N&2'##BC$#N&8'##AC$#N&8'##;D$#N&1'##,E$#N&('$&()#M&&'%#48#O&/'##9J$#O&5'##9L$#O&4'##4M$#O&.'$#;@#P&2'##BC$#P&8'##AC$#P&8'##;D$#P&1'##,E$#P&('$&()#O&&'%#2C$#Q&?'##2E$#Q&>'$#45#Q&O$'$&0)#Q&.'$#7<#R&2'##=D$#R&8'##7E$#R&1'##(F$#R&('$U$$%#_%$'&#7;#U&0'##<@#U&='##<B#U&<###<G$#U&5'##7H$#U&/'##(I$#U&&'%#48#V&/'##4:#V&.'$#;?#W&2'##@F$#W&7'##;G$#W&1'##,H$#W&('$&()#V&&'%#48#X&/'##9=#X&5'##9?#X&4'##4@#X&.'$#;?#Y&2'##@F$#Y&7'##;G$#Y&1'##,H$#Y&('$&()#X&&'&#6;#Z&?'##6=#Z&>'$#89#Z&O$'$&4-#Z&.'$#;?#[&2'##@F$#[&7'##;G$#[&1'##,H$#[&('$)()#Z&&'%#:?#\&5'##:A#\&4'##5B#\&/'$#;@#]&2'##BD$#]&8'##AD$#]&8'##;E$#]&1'##,F$#]&('$&()#\&&'%#49#^&/'##4;#^&.'$#:;#_&4'##5<#_&/'$#;@#`&2'##BD$#`&8'##AD$#`&8'##;E$#`&1'##,F$#`&('$'()#^&&'$#7;#a&0'##<A#a&B'##<C$#a&A'##7D$#a&/'##(E$#a&&''#;@#b&?'##;B#b&>'$#=@#b&M$'&(,(#b&/'#*()#b&&'&#,0#C'0'%#?C$#C'D$'##?E$#C'C$'$#C$D$#C'R$'&(0,#C'5'$*,(#C'/'#,()#C'&'$#15#D'6'##17#D'5'##0<#D'.'$#7;#E'2'##=>#E'7'##<>#E'7'##7?#E'1'##(@#E'('$R$$%#T&$'(#,0#H'0'$#04#H'='$#48#H'C$'##4:#H'B'%#>A#I'R$'$#@A#I'_$'%'40#I'B'$*00#H'<#$+0,#H'5'$-,(#H'/'#/()#H'&'$#7>#J'0'##?@#J'8'##7A#J'/'##(B#J'&'$2$%#G'$'&#@D$#P'-'$#(,#P'A'$&$%#O'$'&#3H$#S'2'##3J$#S'1'$#9=#T'2'##>H$#T'7'##9I$#T'1'##K$O$#U'2'##P$W$#U'8'##X$\$#U'@'##P$]$#U'7'##K$^$#U'1'##(_$#T'('$&$%#R'$'&#@A#['-'$#(,#['>'$&$%#Z'$'&#()#`'8'$%$%#`'$''#49#C(/'##:J$#C(6'##:L$#C(5'##4M$#C(.'$#;@#D(2'##BC$#D(8'##AC$#D(8'##;D$#D(1'##,E$#D(('$&()#C(&'$#05#E(/'##6?#E(6'##@P$#E(A'##@R$#E(@'##6S$#E(5'##0T$#E(.'$#7<#F(2'##>?#F(8'##=?#F(8'##7@#F(1'##(A#F(('$*$%#b'$'&#7:#I(2'##=H$#I(>'##=J$#I(=###=O$#I(6$##7O$#I(/'##(P$#I(&''#H$L$#J(K$'##H$N$#J(J$'$#06#J(8'&(,(#J(/'#*()#J(&'$#3H$#K(2'##3J$#K(1'$#9=#L(2'##>G$#L(7'##9H$#L(1'##J$N$#M(2'##O$Y$#M(7'##J$Z$#M(1'##([$#L(('$/$%#H($'(#(0#P(''##(2#P(&'$#(/#Q(''##(1#Q(&'$#(7#R(''##(9#R(&'$#(6#S(''##(8#S(&'$#(.#T(''##(0#T(&'$#(1#U(''##(3#U(&'$#9I$#V(5'##9K$#V(4###9S$#V(/'##U$a$#W(5'##U$C%#W(4###U$K%#W(/'##(L%#V(&'$-$%#O($'+#,/#(?'$%()#(6'(#18#+4'##,9#+/'$%()#+&')#6:#37'$#7:#3D$'$&,-#3('$(()#2&'*#06$D&.'##<N$$D&5'%%P$1$D&7##%02$D&&'$',-$X%$"; }

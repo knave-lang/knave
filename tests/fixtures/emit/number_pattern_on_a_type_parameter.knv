@@ -1,0 +1,177 @@
+(type name-of
+  (where ((a number)) (fn (a) (ref str))))
+
+(defn name-of (x)
+  (match x
+    (0 "zero")
+    (1 "one")
+    (_ "many")))
+
+(type through
+  (where ((a number))
+    (fn ((ref a)) (ref str))))
+
+(defn through (x)
+  (match x (0 "zero") (_ "many")))
+
+(type twice
+  (where ((a number))
+    (fn ((ref (ref a))) (ref str))))
+
+(defn twice (x)
+  (match x (0 "zero") (_ "many")))
+
+(type bump!
+  (where ((a number)) (fn ((mut a)) unit)))
+
+(defn bump! (x)
+  (match x (0 (set! x 7)) (_ (set! x 0))))
+
+(type inside
+  (where ((a number))
+    (fn ((option a)) (ref str))))
+
+(defn inside (x)
+  (match x
+    ((some 0) "zero")
+    ((some 1) "one")
+    ((some _) "many")
+    (none "none")))
+
+(type inside-ref
+  (where ((a number))
+    (fn ((ref (option a))) (ref str))))
+
+(defn inside-ref (x)
+  (match x
+    ((some 0) "zero")
+    ((some _) "many")
+    (none "none")))
+
+(type inside-ref-ref
+  (where ((a number))
+    (fn ((ref (option (ref a)))) (ref str))))
+
+(defn inside-ref-ref (x)
+  (match x
+    ((some 0) "zero")
+    ((some _) "many")
+    (none "none")))
+
+(type inside-held
+  (where ((a number))
+    (fn ((option (ref a))) (ref str))))
+
+(defn inside-held (x)
+  (match x
+    ((some 0) "zero")
+    ((some _) "many")
+    (none "none")))
+
+(type half
+  (where ((a floating))
+    (fn (a) (ref str))))
+
+(defn half (x)
+  (match x
+    (0.5 "half")
+    (-1 "minus")
+    (1 "one")
+    (_ "other")))
+
+(defstruct (cell a)
+  :left a
+  :right bool)
+
+(type both
+  (where ((a number)) (fn ((cell a)) int)))
+
+(defn both (x)
+  (match x
+    ((cell 0 true) 1)
+    ((cell 0 false) 2)
+    ((cell number true) (do (println "n") 3))
+    (_ 4)))
+
+(defenum (tree a)
+  leaf
+  (node a (tree a)))
+
+(type deep
+  (where ((a number))
+    (fn ((tree a)) (ref str))))
+
+(defn deep (x)
+  (match x
+    ((tree/node 1 (tree/node 2 _)) "one-two")
+    ((tree/node _ (tree/node 3 rest))
+     (match rest (tree/leaf "three") (_ "more")))
+    (_ "other")))
+
+(type deep-ref
+  (where ((a number))
+    (fn ((ref (tree a))) (ref str))))
+
+(defn deep-ref (x)
+  (match x
+    ((tree/node 1 (tree/node 2 _)) "one-two")
+    (_ "other")))
+
+(defstruct (guarded a)
+  :held a
+  :id int)
+
+(impl destructor (guarded a)
+  (drop (self)
+    (println "dropped " (:id self))))
+
+(type held-name
+  (where ((a number))
+    (fn ((guarded a)) (ref str))))
+
+(defn held-name (x)
+  (match x
+    ((guarded 0 _) "zero")
+    (_ "many")))
+
+(type countdown
+  (where ((a number)) (fn (a) (ref str))))
+
+(defn countdown (x)
+  (match x
+    (0 "done")
+    (n (countdown (- n 1)))))
+
+(defn main ()
+  (println (name-of 0)
+           " "
+           (name-of 1.0)
+           " "
+           (name-of (the u8 7)))
+  (println (through (ref 0))
+           (through (ref 2.5)))
+  (println (twice (ref (ref 0))))
+  (let (n 0)
+    (bump! n)
+    (println n)
+    (bump! n)
+    (println n))
+  (println (inside (some 1))
+           (inside (some 0.0))
+           (inside (some 9)))
+  (println (inside-ref (ref (some 0))))
+  (println (inside-ref-ref (ref (some (ref 0)))))
+  (println (inside-held (some (ref 0))))
+  (println (half 0.5)
+           (half -1.0)
+           (half (the f32 1.0)))
+  (println (both (->cell 0 true))
+           (both (->cell 0 false))
+           (both (->cell 2 true))
+           (both (->cell 2.5 false)))
+  (println (deep (tree/node 1 (tree/node 2 tree/leaf)))
+           (deep (tree/node 1 (tree/node 3 tree/leaf))))
+  (println (deep-ref (ref (tree/node 1 (tree/node 2 tree/leaf)))))
+  (println (held-name (->guarded 0 1)))
+  (println (held-name (->guarded 2.5 2)))
+  (println (countdown 5)))

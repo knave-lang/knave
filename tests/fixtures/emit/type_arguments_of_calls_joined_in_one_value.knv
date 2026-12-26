@@ -1,0 +1,229 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(defstruct (both a b)
+  :first a
+  :second b)
+
+(defenum (maybe a)
+  (just a)
+  nothing)
+
+(deftrait sized
+  (measure (fn ((ref self)) int)))
+
+(impl sized float (measure (x) 1))
+
+(type same-of-three
+  (where (a) (fn (a a a) a)))
+
+(defn same-of-three (x y z) z)
+
+(impl sized int (measure (x) 2))
+
+(type measure-boxed
+  (fn ((box sized)) int))
+
+(defn measure-boxed (x) (measure x))
+
+(type measure-cell
+  (fn ((ref (cell float))) int))
+
+(defn measure-cell (c) (:weight c))
+
+(type after
+  (fn ((fn () float) int) int))
+
+(defn after (f x)
+  (println (f))
+  x)
+
+(type maybe-of
+  (where (a) (fn (a) (option a))))
+
+(defn maybe-of (x) (some x))
+
+(def nothing-of
+  (rust "None"
+    (where (a) (fn () (option a)))))
+
+(defn read-the-joined-value ()
+  (let (n (port)
+        m (port))
+    (println (absolute (same-of-three m n m)))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (- (same m n)))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (absolute (same n ((fn () (do (println 1.5) m))))))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (absolute (same n (do (println 1.5) m))))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (- (if (< (port) 1) n m)))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (- (match (some 1) ((some _) n) (none m))))
+    (println (take m))))
+
+(defn settle-the-joined-value ()
+  (let (n (port)
+        m (port))
+    (println n)
+    (set! n
+          (same 2
+                (same n (do (println (- n)) 2.5))))
+    (println n (take m)))
+  (let (n (port)
+        m (port))
+    (println (take (same-of-three n (- n) m))))
+  (let (n (port))
+    (println (measure (same n (take 2.5)))))
+  (let (n (port))
+    (println (match (same n (do (println (take n)) n))
+               (4 1)
+               (_ 2))))
+  (let (n (port)
+        s (same n 2.5)
+        m (port))
+    (println (take n))
+    (println (same s m))
+    (println (absolute m))))
+
+(defn read-beside-a-literal ()
+  (let (n (port))
+    (println n)
+    (println (take (unwrap-or (maybe-of (do (set! n 2.5) n))
+                              (absolute n)))))
+  (let (n (port)
+        m (port))
+    (println m)
+    (if (< (same n 2.5) 1)
+      (set! n (do (println (- n)) 2))
+      (set! m (absolute n)))
+    (println (take n) m)))
+
+(defn read-one-field-of-two ()
+  (let (n (port)
+        m (port)
+        d (new pair (left n) (right n)))
+    (println (:right (assoc d :left m)))
+    (println (- m))
+    (println (take n)))
+  (let (n (port)
+        m (port)
+        d (new both (first n) (second (take 1.5))))
+    (println (same (:first d) m))
+    (println (- m))
+    (println (take n))))
+
+(defn behind-a-trait-object-or-a-borrow ()
+  (let (n (port))
+    (println (after (fn () (take n))
+                    (measure-boxed (box n)))))
+  (let (n (port))
+    (println (after (fn () (take n))
+                    (do
+                      (println (measure-boxed (box n)))
+                      (println (- n))
+                      1))))
+  (let (c (fill)
+        r (ref (ref c)))
+    (println (measure-cell r))))
+
+(defn read-through-an-open-value ()
+  (let (n (port)
+        x (if (< (port) 1)
+            (nothing-of)
+            (nothing-of)))
+    (println (- (unwrap-or x n)))
+    (println (take n)))
+  (let (n (port)
+        v (vec n 2.5))
+    (push! v 1.5)
+    (println (absolute (deref (unwrap-or (get v 1)
+                                         (ref (do (println (- n)) 2.5))))))
+    (println (take n)))
+  (let (n (port)
+        m (port)
+        v (vec (same n 2.5)))
+    (push! v m)
+    (println (absolute (deref (unwrap-or (get v 1)
+                                         (ref (do (println (- n)) 2.5))))))
+    (println (take m)))
+  (let (n (port)
+        m (port)
+        x (some (do (println (- n)) 2.5)))
+    (println (- (unwrap-or x m)))
+    (println (take n)))
+  (let (n (port)
+        x (same none (some 1.5)))
+    (println (- (unwrap-or x n)))
+    (println (- n))
+    (println (take n)))
+  (let (n (port)
+        x (nothing-of))
+    (println (unwrap-or x 1.5))
+    (set! x (some n))
+    (println (- (unwrap-or x n)))
+    (println (take n)))
+  (let (n (port)
+        x maybe/nothing)
+    (println (match x
+               ((maybe/just _) 1)
+               (maybe/nothing 2)))
+    (set! x (maybe/just n))
+    (println (match x
+               ((maybe/just v) (- v))
+               (maybe/nothing 1.5)))
+    (println (take n))))
+
+(defn main ()
+  (read-the-joined-value)
+  (settle-the-joined-value)
+  (read-beside-a-literal)
+  (read-one-field-of-two)
+  (behind-a-trait-object-or-a-borrow)
+  (read-through-an-open-value))

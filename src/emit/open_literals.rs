@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_literal::BoundLiteral;
+use super::certainty::Certainty;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -102,8 +103,8 @@ impl OpenLiteralSearch<'_> {
                 let shape = CallShape::new(positions.as_deref(), conversions);
                 self.arguments(shape, arguments, context);
             }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let positions = GenericPositions::of_template(&template.type_expr);
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if template.has_written_type() => {
+                let positions = GenericPositions::of_written_type(&template.type_expr);
                 let shape = CallShape::new(positions.as_ref(), conversions);
                 self.arguments(shape, arguments, context);
             }
@@ -201,9 +202,9 @@ impl OpenLiteralSearch<'_> {
         outer: TypeContext,
     ) -> Vec<TypeContext> {
         let anchor =
-            TypeAnchor::among(tails.iter().enumerate().filter_map(|(branch, tail)| {
-                tail.map(|tail| (branch, self.anchor.certainty(tail)))
-            }));
+            Certainty::position_of_the_surest(tails.iter().enumerate().filter_map(
+                |(branch, tail)| tail.map(|tail| (branch, self.anchor.certainty(tail))),
+            ));
         (0..tails.len())
             .map(|branch| {
                 if anchor == Some(branch) {
@@ -249,15 +250,13 @@ impl OpenLiteralSearch<'_> {
     ) {
         let declared = DeclaredPayloads::of_struct(self.program, binding, fields);
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
-        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
-            .contexts(&self.anchor.certainties(&values), context);
+        let contexts = (declared.positions()).contexts(&self.anchor.certainties(&values), context);
         self.positions(&values, contexts);
     }
 
     fn variant(&mut self, binding: BindingId, values: &[&TypedExpr], context: TypeContext) {
         let declared = DeclaredPayloads::of_variant(self.program, binding);
-        let contexts = GenericPositions::of_fields(declared.generics(), declared.types())
-            .contexts(&self.anchor.certainties(values), context);
+        let contexts = (declared.positions()).contexts(&self.anchor.certainties(values), context);
         self.positions(values, contexts);
     }
 }

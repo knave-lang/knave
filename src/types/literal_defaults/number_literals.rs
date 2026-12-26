@@ -1,26 +1,17 @@
 use crate::core::PrimitiveType;
-use crate::reader::Number;
 use crate::source::Span;
-use crate::types::admissible::Admissible;
-use crate::types::finalizer_sources::FinalizerSources;
 use crate::types::finalizer_state::FinalizerState;
-use crate::types::literal_fit::LiteralFit;
-use crate::types::problems::TypeProblems;
-use crate::types::ty::{GenericId, Type, TypeVar};
+use crate::types::ty::{Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
 use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct NumberLiterals<'s, 'c> {
     state: &'s mut FinalizerState<'c>,
-    sources: FinalizerSources<'c>,
 }
 
 impl<'s, 'c> NumberLiterals<'s, 'c> {
-    pub(in crate::types) fn new(
-        state: &'s mut FinalizerState<'c>,
-        sources: FinalizerSources<'c>,
-    ) -> Self {
-        Self { state, sources }
+    pub(in crate::types) fn new(state: &'s mut FinalizerState<'c>) -> Self {
+        Self { state }
     }
 
     pub(in crate::types) fn holds_open_literal(&self, value: &Type) -> bool {
@@ -63,59 +54,5 @@ impl<'s, 'c> NumberLiterals<'s, 'c> {
             defaulted.is_ok(),
             "a literal variable accepts its default type"
         );
-    }
-
-    pub(in crate::types) fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {
-        match ty {
-            _ if !LiteralFit::is_representable(number.value()) => {
-                let widest = PrimitiveType::F64.names().shown();
-                let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
-                self.state.reports.diagnostics.push(diagnostic);
-            }
-            Type::Generic(generic) if self.state.generics.literal(*generic).is_none() => {
-                self.check_generic_literal(number, *generic, span);
-            }
-            Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
-                let diagnostic =
-                    TypeProblems::out_of_range(number.text(), primitive.names().shown(), span);
-                self.state.reports.diagnostics.push(diagnostic);
-            }
-            _ => {}
-        }
-    }
-
-    fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
-        let display = self.sources.display(self.state.generics);
-        let parameter = display.show(&Type::Generic(generic));
-        let diagnostic = match self
-            .sources
-            .admissible_types(self.state.generics)
-            .of(generic)
-        {
-            Admissible::Unbounded => Some(TypeProblems::literal_of_any_type(
-                number.text(),
-                &parameter,
-                span,
-            )),
-            Admissible::Open(types) | Admissible::Closed(types) => types
-                .iter()
-                .find(|candidate| !LiteralFit::fits(number.value(), candidate))
-                .map(|misfit| {
-                    let names: Vec<String> = types
-                        .iter()
-                        .map(|candidate| display.show(candidate))
-                        .collect();
-                    TypeProblems::literal_misfit(
-                        number.text(),
-                        &parameter,
-                        &display.show(misfit),
-                        &names,
-                        span,
-                    )
-                }),
-        };
-        if let Some(diagnostic) = diagnostic {
-            self.state.reports.diagnostics.push(diagnostic);
-        }
     }
 }

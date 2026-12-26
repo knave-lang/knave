@@ -1,0 +1,135 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(deftrait joined
+  (join (fn (self self) self)))
+
+(impl joined float (join (x y) y))
+
+(impl joined f32 (join (x y) y))
+
+(deftrait fresh (made (fn () self)))
+
+(impl fresh float (made () 1.5))
+
+(impl fresh f32 (made () 1.5))
+
+(def blank
+  (rust "Default::default()" (fn () float)))
+
+(def never
+  (rust "panic!(\"never\")"
+    (where (a) (fn () a))))
+
+(deftrait shape
+  (area (fn ((ref self)) float)))
+
+(defstruct square
+  :side float)
+
+(impl shape square (area (s) (:side s)))
+
+(type gone (where (a) (fn (int) a)))
+
+(defn gone (count)
+  (gone (do (println count) (+ count 1))))
+
+(defn main ()
+  (let (z (blank)
+        n (port))
+    (println (same n z))
+    (println (- n))
+    (println (take n)))
+  (let (n (port)
+        c (fill))
+    (println (same n (:held (assoc c :weight 2))))
+    (println (- n))
+    (println (held-of c))
+    (println (take n)))
+  (let (c (fill))
+    (println (- (:held (assoc c :weight 2))))
+    (println (held-of c)))
+  (let (n (port))
+    (println (- (same n (made))))
+    (println (take n)))
+  (let (n (port)
+        l 2.5
+        s (+ n n))
+    (println (join l n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port))
+    (println (join (take 1.5) n))
+    (println (- n)))
+  (let (n (port)
+        l 2.5)
+    (println (join l n))
+    (println (- n))
+    (println (take n)))
+  (let (n (port)
+        l 2.5
+        s (+ n n))
+    (println (same n (join l 1.5)))
+    (println (- s))
+    (println (take n)))
+  (let (n (port))
+    (println (join n n))
+    (println (take n)))
+  (let (s (let (xs (vec))
+            (push! xs (take 1.5))
+            xs)
+        n (port))
+    (push! s n)
+    (println (- n))
+    (println (len s)))
+  (match (let (z (blank))
+           (println (take z))
+           (some z))
+    ((some q)
+     (let (n (port))
+       (println (same n q))
+       (println (- n))))
+    (none (println 1)))
+  (let (n (port))
+    (if (< 2 1)
+      (println (- (same n (never))))
+      (println (take n))))
+  (let (n (port)
+        m (port))
+    (println (join n m))
+    (println (- m))
+    (println (take n)))
+  (if (< 2 1)
+    (let (o (same (the (box shape)
+                       (box (new square (side 1.5))))
+                  (gone 1)))
+      (println (area o))
+      (println (same (gone 1) (infer 2))))
+    (println 1)))

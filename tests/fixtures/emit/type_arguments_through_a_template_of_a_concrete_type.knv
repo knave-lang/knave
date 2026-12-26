@@ -1,0 +1,216 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type measure
+  (fn ((ref (vec float))) int))
+
+(defn measure (xs) (len xs))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type port-of-zero
+  (where ((a number)) (fn () a)))
+
+(defn port-of-zero () 0)
+
+(def product
+  (rust "{0} * {1}" (fn (float float) float)))
+
+(def square
+  (rust "{0} * {0}" (fn (float) float)))
+
+(def keep
+  (rust "{0}" (fn (float) float)))
+
+(def since
+  (rust "{1} - {0}" (fn (float float) float)))
+
+(def scale
+  (rust "{0} * {1}"
+    (where ((a number))
+      (fn (a float) float))))
+
+(def listed
+  (rust "vec![{0}, {1}]"
+    (fn (float float) (vec float))))
+
+(def repeated
+  (rust "vec![{0}; 2]"
+    (fn (float) (vec float))))
+
+(def magnitudes
+  (rust "vec![{0}.abs()]"
+    (fn (float) (vec float))))
+
+(def below
+  (rust "{0} < {1}" (fn (float float) bool)))
+
+(def paired
+  (rust "({0}, {1})"
+    (fn (float float) (pair float float))))
+
+(def otherwise
+  (rust "{0}.unwrap_or({1})"
+    (fn ((option float) float) float)))
+
+(def pushed
+  (rust "{0}.push({1})"
+    (fn ((mut (vec float)) float) unit)))
+
+(def assigned
+  (rust "*{0} = {1}"
+    (fn ((mut float) float) unit)))
+
+(def picked
+  (rust "{0}[{index 1}]"
+    (fn ((ref (vec float)) int) float)))
+
+(def replaced
+  (rust "{0}[{index 1}] = {2}"
+    (fn ((mut (vec float)) int float) unit)))
+
+(def reached
+  (rust "{0}[{1}]"
+    (fn ((vec float) usize) float)))
+
+(defn main ()
+  (println (keep (port)))
+  (println (< (keep (port)) 1))
+  (println (take (keep (port))))
+  (let (n (port)) (println (keep n)))
+  (let (n (port)
+        s (keep n))
+    (println (take s)))
+  (let (n (port)
+        s (product n 1.5))
+    (println (- s))
+    (println (take n)))
+  (let (n (port))
+    (println (- (product n 1.5)))
+    (println (take n)))
+  (let (n (port)
+        s (square n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        s (since n 1.5))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        s (keep n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        m (port))
+    (println m)
+    (set! m (keep n))
+    (println (- m))
+    (println (take n)))
+  (let (c (fill))
+    (println (- (keep (:held c))))
+    (println (held-of c)))
+  (let (n (port)
+        v ((rust "vec![{0}]"
+             (fn (float) (vec float)))
+           n))
+    (println (- (at v 0)))
+    (println (measure v)))
+  (let (n (port)
+        v ((rust "vec![{0}]"
+             (fn (float) (vec float)))
+           n))
+    (println (- (at v 0)))
+    (println (measure v))
+    (println (take n)))
+  (let (n (port)
+        s ((rust "{0} * {0}" (fn (float) float))
+           n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        s (scale 1.5 n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        v (listed 1.5 n))
+    (println (- (at v 0)))
+    (println (measure v))
+    (println (take n)))
+  (let (n (port)
+        v (repeated n))
+    (println (- (at v 0)))
+    (println (measure v))
+    (println (take n)))
+  (let (n (port))
+    (println (len (repeated n)))
+    (println (take n)))
+  (let (n (port)
+        v (magnitudes n))
+    (println (measure v))
+    (println (take n)))
+  (let (n (port))
+    (println (below 1.5 n))
+    (println (- n))
+    (println (take n)))
+  (let (n (port)
+        p (paired n (take 1.5)))
+    (println (- n))
+    (println (take n)))
+  (let (n (port)
+        s (otherwise (some n) 1.5))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        xs (ports))
+    (pushed (mut xs) n)
+    (println (- n))
+    (println (measure xs)))
+  (let (n (port)
+        m (port))
+    (println m)
+    (assigned (mut m) n)
+    (println (- n))
+    (println (take m)))
+  (let (n (port)
+        xs (ports))
+    (replaced (mut xs) 0 n)
+    (println (- n))
+    (println (measure xs)))
+  (let (xs (ports)
+        s (picked xs 0))
+    (println (- s))
+    (println (measure xs)))
+  (println (reached (vec 1.5 2.5) (port-of-zero)))
+  (let (n (port))
+    (println (same n (product (take 1.5) 2.5)))
+    (println (- n))))

@@ -1,0 +1,156 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 2)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(deftrait fresh (made (fn () self)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(defstruct car
+  :price float
+  :doors int)
+
+(impl fresh car
+  (made ()
+    (new car (price 2.5) (doors 4))))
+
+(type price (fn ((ref car)) float))
+
+(defn price (k) (:price k))
+
+(defstruct (triple a)
+  :left a
+  :right a
+  :count int)
+
+(type cell-of
+  (where (a) (fn (a) (cell a))))
+
+(defn cell-of (x)
+  (new cell (held x) (weight 1)))
+
+(type rows (fn () (vec (vec float))))
+
+(defn rows () (vec (vec 1.5)))
+
+(defn beside-updated-local ()
+  (let (c (fill))
+    (println (held-of (assoc c :held (- (:held c))))))
+  (let (c (fill))
+    (println (held-of (assoc c :held (+ (- (:held c)) 1.5)))))
+  (let (c (fill))
+    (println (held-of (assoc c :held (absolute (:held c))))))
+  (let (c (fill))
+    (println (held-of (assoc c
+                             :held (do (println (- (:held c))) 2.5)))))
+  (let (n (port)
+        c (new cell (held n) (weight 1)))
+    (println (held-of (assoc c :held (- n)))))
+  (let (k (build))
+    (println (price (assoc k :price (+ (:price k) 1.5))))))
+
+(defn beside-settled-local ()
+  (let (c (fill))
+    (println (held-of (assoc c :held (held-of c)))))
+  (let (n (port)
+        c (new cell (held (take 2.5)) (weight 1)))
+    (println (held-of (assoc c :held (same (take n) (- n))))))
+  (let (n (port)
+        c (new cell (held (take 2.5)) (weight 1)))
+    (println (:weight (assoc c :held (same n (- n)))))
+    (println (take n))))
+
+(defn between-updated-fields ()
+  (let (n (port)
+        p (new triple
+            (left 1.5)
+            (right 2.5)
+            (count 1)))
+    (println (:left (assoc p :left (take n) :right (- n)))))
+  (let (n (port)
+        p (new triple
+            (left 1.5)
+            (right 2.5)
+            (count 1)))
+    (println (:left (assoc p :left (- n) :right (take n))))))
+
+(defn beside-updated-value ()
+  (let (n (port))
+    (println (held-of (assoc (cell-of (- n)) :held (take n)))))
+  (let (n (port))
+    (println (held-of (assoc (cell-of (take n)) :held (- n)))))
+  (let (n (port))
+    (println (held-of (assoc (cell-of n) :held (- n))))))
+
+(defn beside-updating-function ()
+  (let (c (fill))
+    (println (held-of (update c :held -))))
+  (let (c (fill))
+    (println (held-of (update c :held (fn (x) (same x (- x))))))))
+
+(defn beside-stored-place ()
+  (let (n (port)
+        xss (rows))
+    (set! (at (at xss 0) (do (println (- n)) 0))
+          (take n))
+    (println (len xss)))
+  (let (n (port)
+        xss (rows))
+    (set! (at (at xss 0)
+              (do (println (take n)) 0))
+          (- n))
+    (println (len xss))))
+
+(defn beside-updated-map-value ()
+  (let (n (port))
+    (println (len (update (hash-map 1 2.5)
+                          1
+                          (fn (x) (take n))
+                          (- n)))))
+  (let (n (port))
+    (println (len (update (hash-map 1 2.5)
+                          1
+                          (fn (x) (- n))
+                          (take n))))))
+
+(defn main ()
+  (beside-updated-local)
+  (beside-settled-local)
+  (between-updated-fields)
+  (beside-updated-value)
+  (beside-updating-function)
+  (beside-stored-place)
+  (beside-updated-map-value))

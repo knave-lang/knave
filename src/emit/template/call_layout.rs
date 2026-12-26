@@ -17,7 +17,7 @@ impl TemplateCallLayout {
         Self {
             binds_arguments: texts
                 .iter()
-                .any(|text| text.binds_arguments(Self::NO_PLACES)),
+                .any(|text| text.argument_order().binds_arguments(Self::NO_PLACES)),
             deferred: DeferredArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
         }
     }

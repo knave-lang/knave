@@ -3,6 +3,7 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
+use super::argument_roles::ArgumentRoles;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
@@ -35,6 +36,7 @@ use super::preceded_code::PrecededCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
+use super::result_only_functions::ResultOnlyParameters;
 use super::result_parameters::ResultParameters;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
@@ -63,9 +65,9 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -151,6 +153,7 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
 
 impl<'a> ExpressionEmitter<'a> {
     const ETA_PARAMETER: &'static str = "argument_";
+    const NUMBER_GUARD_BINDING: &'static str = "number";
     const STRING_GUARD_BINDING: &'static str = "text";
     const BOX_BINDING: &'static str = "inner";
     const COMPARED_OPERANDS: usize = 2;
@@ -805,6 +808,13 @@ impl<'a> ExpressionEmitter<'a> {
         place: PatternPlace<'_>,
     ) -> PatternShape {
         match literal {
+            Literal::Number(number) if matches!(ty, Type::Generic(_)) => {
+                let name = self.locals.temporary(Self::NUMBER_GUARD_BINDING);
+                let copied = place.copied(&name);
+                let value = self.converted_literal(number, ty).text();
+                let comparison = format!("{} == {value}", copied.value());
+                PatternShape::compared(name.clone(), copied.binding(), comparison)
+            }
             Literal::Number(number) => {
                 let code = Code::atom(NumberLiteral::new(number, ty).digits());
                 PatternShape::plain(code)
@@ -814,14 +824,9 @@ impl<'a> ExpressionEmitter<'a> {
                 PatternShape::plain(code)
             }
             Literal::String(text) if matches!(ty, Type::Primitive(PrimitiveType::String)) => {
-                let binding = self.locals.temporary(Self::STRING_GUARD_BINDING);
-                PatternShape {
-                    guard: Code::atom(binding.clone()),
-                    binding: Code::atom(place.hidden(&binding).binding()),
-                    destructure: Code::atom("_"),
-                    guards: vec![Code::atom(format!("{binding} == {text:?}"))],
-                    prologue: Vec::new(),
-                }
+                let name = self.locals.temporary(Self::STRING_GUARD_BINDING);
+                let binding = place.hidden(&name).binding();
+                PatternShape::compared(name.clone(), binding, format!("{name} == {text:?}"))
             }
             Literal::String(text) => {
                 let code = Code::atom(format!("{text:?}"));
@@ -1319,7 +1324,17 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        self.global_paths().value(binding)
+        let path = self.global_paths().value(binding);
+        if !self.expected_types.leaves_instantiation_open(span) {
+            return path;
+        }
+        let types = self.definition_type_arguments(binding, ty);
+        let written = ResultOnlyParameters::of(self.program, self.plan, binding)
+            .and_then(|parameters| parameters.written(&types));
+        match written {
+            Some(arguments) => Code::atom(format!("{}::<{arguments}>", path.text())),
+            None => path,
+        }
     }
 
     fn global_paths(&self) -> GlobalPaths<'a> {
@@ -1610,17 +1625,10 @@ impl<'a> ExpressionEmitter<'a> {
             .template(&template.template)
             .with_literals(&formats);
         let parsed = self.with_fresh_template_binders(resolved);
-        let context = Self::argument_context(arguments);
-        let roles: Vec<ArgumentRole> = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| Self::argument_role(&parsed, position, argument))
-            .collect();
-        let places: Vec<bool> = roles
-            .iter()
-            .map(|role| *role == ArgumentRole::MutPlace)
-            .collect();
-        let compared = self.compares_borrowed_operands(&parsed, &roles);
+        let context = BoundLiteral::shared_argument_context(arguments);
+        let assigned = ArgumentRoles::of(&parsed, arguments);
+        let (roles, places) = (assigned.roles(), assigned.places());
+        let compared = self.compares_borrowed_operands(&parsed, roles);
         let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
                 TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
@@ -1628,7 +1636,7 @@ impl<'a> ExpressionEmitter<'a> {
         let emit = |emitter: &mut Self, argument: &TypedArgument, position: usize| {
             let operand = (&arguments[position], roles[position]);
             let levels = if compared {
-                emitter.depth_above_shallowest(operand, arguments, &roles)
+                emitter.depth_above_shallowest(operand, arguments, roles)
             } else {
                 0
             };
@@ -1636,7 +1644,7 @@ impl<'a> ExpressionEmitter<'a> {
             emitter.argument_at_depth(argument, context, roles[position], levels)
         };
         let positions = 0..arguments.len();
-        let mut codes = if inlined.template().binds_arguments(&places) {
+        let mut codes = if inlined.template().argument_order().binds_arguments(&places) {
             let bind = |position: usize| {
                 self.preceded(&arguments[position], |emitter, value| {
                     emit(emitter, value, position)
@@ -1882,38 +1890,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             UpdateArgument::named(self.locals.temporary(role), code)
         }
-    }
-
-    fn argument_context(arguments: &[TypedArgument]) -> TypeContext {
-        let all_literals = arguments.iter().all(|argument| {
-            matches!(
-                argument.value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Literal(_))
-            )
-        });
-        if all_literals {
-            TypeContext::Unknown
-        } else {
-            TypeContext::Known
-        }
-    }
-
-    fn argument_role(parsed: &Template, position: usize, argument: &TypedArgument) -> ArgumentRole {
-        if let Some(role) = parsed.written_role(position) {
-            role
-        } else if parsed.indexes(position) {
-            ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
-            ArgumentRole::MutPlace
-        } else if parsed.borrows(position) {
-            ArgumentRole::Borrowed
-        } else {
-            ArgumentRole::Ordinary
-        }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

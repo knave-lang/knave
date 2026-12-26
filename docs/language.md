@@ -34,6 +34,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [macros](language/macros.md) | how macros run, `defmacro`, `template`, `defrule` and hygiene |
 | [infer](language/infer.md) | the text that `infer` returns |
 | [literals](language/literals.md) | the type that a number or string literal takes |
+| [type-arguments](language/type-arguments.md) | when a call writes the type argument of a type parameter that only its result names |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
 | [closure-captures](language/closure-captures.md) | what a returned closure moves, copies or borrows |

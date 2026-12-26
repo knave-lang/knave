@@ -1,0 +1,807 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/type_arguments_of_a_read_beside_a_known_type.knv
+---
+fn port<A: crate::rt::Number>() -> A {
+    A::from_literal(80)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Cell<A> {
+    held: A,
+    weight: i64,
+}
+
+fn fill<A: crate::rt::Number>() -> Cell<A> {
+    Cell {
+        held: port(),
+        weight: 1,
+    }
+}
+
+fn take(x: f64) -> f64 {
+    x
+}
+
+fn same<A>(x: A, y: A) -> A {
+    y
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Both<A, B> {
+    first: A,
+    second: B,
+}
+
+fn first_of<A, B>(values: Both<A, B>) -> A {
+    let Both { first, .. } = values;
+    first
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Pair<A> {
+    left: A,
+    right: A,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Span<A> {
+    Between(A, A),
+}
+
+fn width(s: Span<f64>) -> f64 {
+    let Span::Between(start, end) = s;
+    start + end
+}
+
+fn run_between<A>(x: A, f: impl FnOnce() -> A, y: A) -> A {
+    f()
+}
+
+fn settled_by_a_later_part() {
+    {
+        let n = port();
+        println!("{}", same(same(n, 2.5), take(2.5)).abs())
+    }
+    {
+        let n = port();
+        let m = port();
+        println!("{}", -same(same(n, m), take(2.5)));
+        println!("{}{}", -n, -m)
+    }
+    {
+        let n = port();
+        let mut m = port();
+        println!("{}", m);
+        m = ({
+            println!("{}", take(n));
+            n
+        });
+        println!("{}", -m)
+    }
+    {
+        let mut n = port();
+        let mut m = port();
+        println!("{}{}", n, m);
+        m = ({
+            n = 2.5;
+            n
+        });
+        println!("{}", -m)
+    }
+    let c = fill();
+    println!("{}", same(same(c.held, 2.5), take(2.5)).abs())
+}
+
+fn left_open_by_a_later_part() {
+    {
+        let n = port::<f64>();
+        println!("{}", same(n + n, take(2.5)));
+        println!("{}", -n)
+    }
+    {
+        let n = port::<f64>();
+        let m = port::<f64>();
+        println!("{}", -n);
+        let d = Both {
+            first: n,
+            second: m,
+        };
+        println!("{}", same(same(d.first, 2.5), take(2.5)));
+        println!("{}", -d.second);
+        println!("{}", take(d.second))
+    }
+    let n = port::<f64>();
+    let m = port::<f64>();
+    println!("{}", -n);
+    let d = Both {
+        first: n,
+        second: m,
+    };
+    println!("{}", same(same(first_of(d), 2.5), take(2.5)));
+    println!("{}", -m);
+    println!("{}", take(m))
+}
+
+fn in_an_operand_before_a_store() {
+    {
+        let mut n = port::<f64>();
+        println!(
+            "{}",
+            -(n + n
+                + ({
+                    n = 2.5;
+                    n
+                }))
+        );
+        println!("{}", take(n))
+    }
+    {
+        let n = port::<f64>();
+        println!("{}", -(n + same(n, 2.5)))
+    }
+    {
+        let mut n = port::<f64>();
+        let z = n
+            + ({
+                n = 2.5;
+                n
+            });
+        println!("{}", -z)
+    }
+    let n = port();
+    let m = port::<f64>();
+    println!("{}", same(n + same(n, 2.5), m));
+    println!("{}", -m)
+}
+
+fn beside_a_block_that_binds_a_local() {
+    {
+        let n = port();
+        let m = port::<f64>();
+        println!(
+            "{}",
+            same(m, {
+                let t = n;
+                same(t, t)
+            })
+        );
+        println!("{}", -m);
+        println!("{}", take(n))
+    }
+    {
+        let mut n = port::<f64>();
+        println!("{}", n);
+        n = ({
+            let t = n;
+            same(t, t)
+        });
+        println!("{}", -n);
+        println!("{}", take(n))
+    }
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            same(
+                {
+                    let t = take(2.5) + n;
+                    same(t, t)
+                },
+                n
+            )
+        );
+        println!("{}", -n)
+    }
+    let n = port::<f64>();
+    let m = port::<f64>();
+    println!(
+        "{}",
+        -same(m, {
+            println!("{}", 1.5_f64);
+            n + m
+        })
+    );
+    println!("{}{}", take(n), take(m))
+}
+
+fn in_a_settled_operand() {
+    {
+        let n = port();
+        println!("{}", -(same(n, 2.5) + n))
+    }
+    {
+        let n = port();
+        println!("{}", -(n + take(n)))
+    }
+    let n = port();
+    println!("{}", (n < same(n, 2.5)) == (take(1.5) < 2.0))
+}
+
+fn beside_call() {
+    {
+        let n = port::<f64>();
+        println!("{}", same(-n, take(n)))
+    }
+    let n = port();
+    println!("{}", same(take(n), -n))
+}
+
+fn beside_operator() {
+    {
+        let n = port::<f64>();
+        println!("{}", -n + take(n))
+    }
+    let n = port();
+    println!("{}", take(n) + -n)
+}
+
+fn beside_test_and_a_branch() {
+    {
+        let n = port::<f64>();
+        println!("{}", if -n < 1.0 { take(n) } else { 1.5 })
+    }
+    let n = port();
+    println!("{}", if take(n) < 1.0 { -n } else { 1.5 })
+}
+
+fn beside_two_branches() {
+    {
+        let n = port::<f64>();
+        println!("{}", if 1_i64 < 2_i64 { -n } else { take(n) })
+    }
+    let n = port();
+    println!("{}", if 1_i64 < 2_i64 { take(n) } else { -n })
+}
+
+fn beside_arms() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            match 1_i64 {
+                1 => -n,
+                _ => take(n),
+            }
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        match 1_i64 {
+            1 => take(n),
+            _ => -n,
+        }
+    )
+}
+
+fn beside_block() {
+    {
+        let n = port::<f64>();
+        println!("{}", {
+            println!("{}", -n);
+            take(n)
+        })
+    }
+    let n = port();
+    println!("{}", {
+        println!("{}", take(n));
+        -n
+    })
+}
+
+fn beside_struct() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            Pair {
+                left: -n,
+                right: take(n)
+            }
+            .left
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        Pair {
+            left: take(n),
+            right: -n
+        }
+        .left
+    )
+}
+
+fn beside_updated_struct() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            ({
+                let base = Pair {
+                    left: -n,
+                    right: 1.5,
+                };
+                Pair {
+                    left: take(n),
+                    ..base
+                }
+            })
+            .left
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        ({
+            let base = Pair {
+                left: take(n),
+                right: 1.5,
+            };
+            Pair { left: -n, ..base }
+        })
+        .left
+    )
+}
+
+fn beside_vector() {
+    {
+        let n = port::<f64>();
+        println!("{}", crate::rt::length(vec![-n, take(n)].len()))
+    }
+    let n = port();
+    println!("{}", crate::rt::length(vec![take(n), -n].len()))
+}
+
+fn beside_updated_vector() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            ({
+                let mut value = vec![-n];
+                value[0] = take(n);
+                value
+            })[0]
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        ({
+            let mut value = vec![take(n)];
+            value[0] = -n;
+            value
+        })[0]
+    )
+}
+
+fn beside_map() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            crate::rt::length(
+                {
+                    let mut map = std::collections::HashMap::new();
+                    map.insert(1_i64, -n);
+                    map.insert(2, take(n));
+                    map
+                }
+                .len()
+            )
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        crate::rt::length(
+            {
+                let mut map = std::collections::HashMap::new();
+                map.insert(1_i64, take(n));
+                map.insert(2, -n);
+                map
+            }
+            .len()
+        )
+    )
+}
+
+fn beside_updated_map() {
+    {
+        let n = port::<f64>();
+        println!(
+            "{}",
+            crate::rt::length(
+                ({
+                    let mut value = {
+                        let mut map = std::collections::HashMap::new();
+                        map.insert(1, -n);
+                        map
+                    };
+                    value.insert(2, take(n));
+                    value
+                })
+                .len()
+            )
+        )
+    }
+    let n = port();
+    println!(
+        "{}",
+        crate::rt::length(
+            ({
+                let mut value = {
+                    let mut map = std::collections::HashMap::new();
+                    map.insert(1, take(n));
+                    map
+                };
+                value.insert(2, -n);
+                value
+            })
+            .len()
+        )
+    )
+}
+
+fn beside_variant() {
+    {
+        let n = port::<f64>();
+        println!("{}", width(Span::Between(-n, take(n))))
+    }
+    let n = port();
+    println!("{}", width(Span::Between(take(n), -n)))
+}
+
+fn beside_option_and_its_default() {
+    {
+        let n = port::<f64>();
+        println!("{}", Some(-n).unwrap_or(take(n)))
+    }
+    let n = port();
+    println!("{}", Some(take(n)).unwrap_or(-n))
+}
+
+fn beside_recursion() {
+    {
+        let n = port::<f64>();
+        println!("{}", {
+            let mut i: i64 = 0;
+            let mut x: f64 = 1.5;
+            let mut y: f64 = 1.5;
+            loop {
+                if i < 1 {
+                    (i, x, y) = (i + 1, -n, take(n));
+                    continue;
+                } else {
+                    break x + y;
+                }
+            }
+        })
+    }
+    let n = port();
+    println!("{}", {
+        let mut i: i64 = 0;
+        let mut x: f64 = 1.5;
+        let mut y: f64 = 1.5;
+        loop {
+            if i < 1 {
+                (i, x, y) = (i + 1, take(n), -n);
+                continue;
+            } else {
+                break x + y;
+            }
+        }
+    })
+}
+
+fn beside_index_and_a_stored_element() {
+    {
+        let n = port::<f64>();
+        let mut ys = vec![1.5_f64];
+        ys.push(3.5);
+        ys[crate::rt::index({
+            println!("{}", -n);
+            0
+        })] = take(n);
+        println!("{}", ys[0])
+    }
+    let n = port();
+    let mut ys = vec![1.5_f64];
+    ys.push(3.5);
+    ys[crate::rt::index({
+        println!("{}", take(n));
+        0
+    })] = -n;
+    println!("{}", ys[0])
+}
+
+fn beside_printed_values() {
+    {
+        let n = port::<f64>();
+        println!("{}{}", -n, take(n))
+    }
+    let n = port();
+    println!("{}{}", take(n), -n)
+}
+
+fn beside_a_closure_argument() {
+    {
+        let n = port::<f64>();
+        println!("{}", run_between(-n, || take(n), 1.5))
+    }
+    let n = port();
+    println!("{}", run_between(1.5, || -n, take(n)))
+}
+
+fn inside_a_closure_before_a_known_type() {
+    {
+        let n = port::<f64>();
+        let f = || -n;
+        println!("{}{}", f(), take(n))
+    }
+    let n = port();
+    let f = || take(n);
+    println!("{}{}", f(), -n)
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    settled_by_a_later_part();
+    left_open_by_a_later_part();
+    in_an_operand_before_a_store();
+    beside_a_block_that_binds_a_local();
+    in_a_settled_operand();
+    beside_call();
+    beside_operator();
+    beside_test_and_a_branch();
+    beside_two_branches();
+    beside_arms();
+    beside_block();
+    beside_struct();
+    beside_updated_struct();
+    beside_vector();
+    beside_updated_vector();
+    beside_map();
+    beside_updated_map();
+    beside_variant();
+    beside_option_and_its_default();
+    beside_recursion();
+    beside_index_and_a_stored_element();
+    beside_printed_values();
+    beside_a_closure_argument();
+    inside_a_closure_before_a_known_type()
+}
+
+mod rt {
+    use std::ops::{
+        Add, AddAssign, Div, DivAssign, Mul, MulAssign, Rem, RemAssign, Sub, SubAssign,
+    };
+
+    pub trait Number:
+        Copy
+        + PartialOrd
+        + Add<Output = Self>
+        + Sub<Output = Self>
+        + Mul<Output = Self>
+        + Div<Output = Self>
+        + Rem<Output = Self>
+        + AddAssign
+        + SubAssign
+        + MulAssign
+        + DivAssign
+        + RemAssign
+    {
+        fn from_literal(value: i128) -> Self;
+    }
+
+    macro_rules! numbers {
+        ($($number:ty),*) => {
+            $(
+                impl Number for $number {
+                    fn from_literal(value: i128) -> Self {
+                        value as Self
+                    }
+                }
+            )*
+        };
+    }
+
+    numbers!(
+        i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64
+    );
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn index(value: i64) -> usize {
+        match usize::try_from(value) {
+            Ok(index) => index,
+            Err(_) => negative(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn negative(value: i64) -> ! {
+        panic!("attempt to use a negative value as an index or a size: {value}")
+    }
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/type_arguments_of_a_read_beside_a_known_type.knv"]; const ENCODED: &'static str = r"'$#(;#)2'$%$%#)$'&#$2#+0'$#./#,,'$#03#-.'(#26#37'##28#36'$#45#3F$'$&()#3&'$($%#2$'&#()#<3'$%$%#<$'&#()#@5'$%$%#@$'&#$5#F$0'$#/0#G$-'$#01#H$.''#AG$#N$-'$#(-#N$D$'$&$%#M$$'&#$2#P$0'$#./#Q$,'$#/0#R$-''#$0#T$.'$#01#T$?'##34#T$A''#H$I$#Y$-'$#(-#Z$E$'##03#Z$K$$##(3#Z$B'$&$%#X$$'&#()#_$?'##(+#_$>'$%$%#_$$''#48#b$/'##4:#b$.'$#;?#C%<'##@D$#C%B'##E$F$#C%G$'##H$K$#C%I$'##@L$#C%A'##N$R$#C%O$'##S$V$#C%T$'##N$W$#C%N$'##;X$#C%;###;^$#C%1'##,_$#C%('$&()#b$&'%#48#D%/'##4:#D%.'$#48#E%/'##4:#E%.'$#<@#F%5'##AE$#F%;'##F$G$#F%@'##I$J$#F%B'##AK$#F%:'##M$Q$#F%F$'##R$U$#F%K$'##M$V$#F%E$'##<W$#F%4'##;W$#F%1'##,X$#F%('$#>?#G%4'##=?#G%1'##BC$#G%:'##AC$#G%7'##,D$#G%('$(()#D%&'%#48#H%/'##4:#H%.'$#8<#I%/'##8>#I%.'$#;<#J%1'##,=#J%('$#,-#K%.'$#?C$#K%>'##D$E$#K%C$'##?F$#K%='##0G$#K%4'$#01#K%G$'$&0.#K%0##&,.#K%('$#<=#L%4'##;=#L%1'##,>#L%('$,()#H%&'%#8<#M%/'##8>#M%.'$#8<#N%/'##8>#N%.'$#=>#O%1'##@A#O%3'##,B#O%('$#,-#P%.'$#01#P%:'##47#P%<###07#P%4'$#01#P%A'$&0.#P%0##&,.#P%('$#<=#Q%4'##;=#Q%1'##,>#Q%('$,()#M%&'$#04#R%/'##06#R%.'$#7;#S%<'##<@#S%B'##AG$#S%G$'##I$L$#S%Q$'##<M$#S%A'##O$S$#S%W$'##T$W$#S%\$'##O$X$#S%V$'##7Y$#S%;###7_$#S%1'##(`$#S%('$D$$%#a$$''#4?#V%/'##4A#V%.'$#;?#W%2'##@A#W%:'##D$E$#W%<$##@E$#W%7'##G$K$#W%@'##L$O$#W%E$'##G$P$#W%?'##;Q$#W%1'##,R$#W%('$#<=#X%4'##;=#X%1'##,>#X%('$'()#V%&'%#4?#Y%/'##4A#Y%.'$#4?#Z%/'##4A#Z%.'$#<=#[%4'##;=#[%1'##,>#[%('%#78#\%A'$#89#\%L$'$&4-#\%0'$#;?#]%4'##@D$#]%:'##E$L$#]%?'##N$Q$#]%J$'##@R$#]%9'##T$X$#]%P$'##Y$\$#]%U$'##T$]$#]%O$'##;^$#]%3'##,_$#]%*'$#<D$#^%6'##;D$#^%3'##,E$#^%*'$#;?#_%4'##@H$#_%9'##;I$#_%3'##,J$#_%*'$.()#Y%&'$#0;#`%/'##0=#`%.'$#0;#a%/'##0=#a%.'$#89#b%4'##79#b%1'##(:#b%('%#34#C&A'$#45#C&L$'$&0)#C&0'$#7;#D&4'##<@#D&:'##AI$#D&@'##J$K$#D&I$'##AL$#D&?'##N$Q$#D&L$'##<R$#D&9'##T$X$#E&:'##Y$\$#E&?'##T$]$#E&9'##7^$#D&3'##(_$#D&*'$#89#F&6'##79#F&3'##(:#F&*'$#7;#G&4'##<=#G&9'##7>#G&3'##(?#G&*'$?$%#U%$''#8C$#J&/'##8E$#J&.'&#23#K&:'##67#K&<$##27#K&7'%#89#K&I$'##<?#K&K$###8?#K&C$'$#89#K&P$'$&66#K&?$#'17#K&4'$(0,#K&1'#*,-#K&('$#;?#L&2'##@A#L&7'##;B#L&1'##,C$#L&('$.()#J&&'%#4?#M&/'##4A#M&.'$#=>#N&7'##AE$#N&:'##F$G$#N&?'##I$L$#N&A'##AM$#N&9$##<N$#N&4'##;N$#N&1'##,O$#N&('$&()#M&&'%#8C$#O&/'##8E$#O&.'$#45#P&3'%#45#P&?'##8;#P&A###4;#P&9'$#45#P&F$'$&22#P&5$#'42#P&0'$#<=#Q&6'##;=#Q&3'##,>#Q&*'$+()#O&&'$#04#R&/'##06#R&.'$#0;#S&/'##0=#S&.'$#7;#T&2'##<=#T&:'##@D$#T&='##E$F$#T&B'##H$K$#T&D$'##@L$#T&<$##<L$#T&7'##N$O$#T&J$'##7P$#T&1'##(Q$#T&('$#89#U&4'##79#U&1'##(:#U&('$A$%#I&$''#48#X&/'##4:#X&.'$#4?#Y&/'##4A#Y&.'&#04#Z&2'##56#Z&7'$#<=#Z&A'$#48#Z&E$'##9:#Z&J$'##<=#Z&L$'##4>#Z&D$'$&81#Z&9'$'0,#Z&1'#),-#Z&('$#<=#[&4'##;=#[&1'##,>#[&('$#;?#\&2'##@A#\&7'##;B#\&1'##,C$#\&('$/()#X&&'%#8C$#]&/'##8E$#]&.'$#;<#^&1'##,=#^&('$#,-#_&.'$#89#_&8'$#04#_&<'##56#_&A'##89#_&C$'##0:#_&;'$&0.#_&0##&,.#_&('$#<=#`&4'##;=#`&1'##,>#`&('$#;?#a&2'##@A#a&7'##;B#a&1'##,C$#a&('$,()#]&&'%#4?#b&/'##4A#b&.'&#04#C'2'%#@D$#C'C$'##E$H$#C'H$'##@I$#C'B'##L$M$#C'M$$##@M$#C'?'$#8<#C'R$'##=>#C'W$'##@A#C'Y$'##8B#C'Q$'$&45#C'7'%$40#D'7'$*0,#C'1'#,,-#C'('$#<=#E'4'##;=#E'1'##,>#E'('$0()#b&&'$#0;#F'/'##0=#F'.'$#0;#G'/'##0=#G'.'&#-1#H'5'##23#H':'$#?F$#I'O$'##0G$#I'F$'$#01#I'W$'##45#I'Y$$##05#I'T$'$&5-#I':'$'-(#H'4'#',(#H'1'#)()#H'('$#9=#J'2'##>?#J'7'##9@#J'1'##BF$#J';'##G$H$#J'@'##BI$#J':'##(J$#J'('$S$$%#W&$''#48#M'/'##4:#M'.'$#=A#N'8'##BC$#N'='##E$H$#N'?'##=I$#N'7'##L$M$#N'D$$##<N$#N'4'##;N$#N'1'##,O$#N'('$&()#M'&'%#48#O'/'##4:#O'.'$#=>#P'7'##AE$#P':'##F$G$#P'?'##AH$#P'9$##<I$#P'4'##;I$#P'1'##,J$#P'('$&()#O'&'$#04#Q'/'##06#Q'.'$#89#R'7'##<@#R':'##AB#R'?'##D$G$#R'A'##<H$#R'9###7I$#R'4'##N$R$#R'K$'##S$V$#R'P$'##N$W$#R'J$'##Z$]$#R'U$###M$^$#R'G$###7^$#R'1'##(_$#R'('$.$%#L'$''#4?#U'/'##4A#U'.'$#;?#V'2'##AB#V':'##@B#V'7'##D$H$#V'>'##I$J$#V'C$'##D$K$#V'='##;L$#V'1'##,M$#V'('$&()#U'&'$#04#W'/'##06#W'.'$#7;#X'2'##<@#X'8'##AB#X'='##<C$#X'7'##F$G$#X'C$'##E$G$#X'@'##7H$#X'1'##(I$#X'('$*$%#T'$''#4?#['/'##4A#['.'$#<=#\'7'##;=#\'4'##@D$#\';'##E$F$#\'@'##@G$#\':$##;G$#\'1'##,H$#\'('$&()#['&'$#04#]'/'##06#]'.'$#7;#^'5'##<=#^':'##7>#^'4'##BC$#^'@'##AC$#^'=$##7C$#^'1'##(D$#^'('$*$%#Z'$''#4?#a'/'##4A#a'.'$#?@#b';'##>@#b'8'##C$F$#b'>###>F$#b'5'##I$M$#b'B'##N$O$#b'G$'##I$P$#b'A'##Z$]$#b'J$'##;_$#b'1'##,`$#b'('$&()#a'&'$#04#C(/'##06#C(.'$#:>#D(9'##?@#D(>'##:A#D(8'##D$G$#D(A###:G$#D(5'##K$L$#D(G$'##J$L$#D(D$'##V$Y$#D(J$'##7[$#D(1'##(\$#D(('$*$%#`'$''#4?#G(/'##4A#G(.'$#>C$#H(8'##F$K$#H(:###>K$#H(5'##O$P$#H(@'##N$P$#H(='##Z$^$#H(D$'##_$`$#H(I$'##Z$a$#H(C$'##;C%#H(1'##,D%#H(('$&()#G(&'$#04#I(/'##06#I(.'$#:?#J(8'##BG$#J(:###:G$#J(5'##J$N$#J(>'##O$P$#J(C$'##J$Q$#J(='##\$]$#J(I$'##[$]$#J(F$'##7_$#J(1'##(`$#J(('$*$%#F($''#4?#M(/'##4A#M(.'&#6;#N(8'$#:;#N(@'##9;#N(='$#9=#N(H$'##>?#N(M$'##9@#N(G$'%'0,#N(1'#),-#N(('$,()#M(&'$#04#O(/'##06#O(.'&#27#P(8'$#59#P(>'##:;#P(C$'##5<#P(='$#67#P(M$'##57#P(J$'%',(#P(1'#)()#P(('$6$%#L($''#4?#S(/'##4A#S(.'%#@A#T(A'##?A#T(>'##0B#T(5'$#04#T(F$'##56#T(K$'##07#T(E$'$&;-#T(1'#&,.#T(('$)()#S(&'$#04#U(/'##06#U(.'%#;?#V(?'##@A#V(D$'##;B#V(>'##,C$#V(5'$#-.#V(K$'##,.#V(H$'$&7)#V(1'#&(*#V(('$0$%#R($''#4?#Y(/'##4A#Y(.''#;<#Z(K$'##:<#Z(H$'$#;?#Z(W$'##@A#Z(\$'##;B#Z(V$'&(0,#Z(1'#*,-#Z(('$-()#Y(&'$#04#[(/'##06#[(.''#6:#\(I$'##;<#\(N$'##6=#\(H$'$#89#\(\$'##79#\(Y$'&(,(#\(1'#*()#\(('$8$%#X($''#4?#_(/'##4A#_(.'(#?@#`(R$'##>@#`(O$'$#?B#`(]$'$&?5#`(?'%#>B#a(F$'##C$D$#a(K$'##>E$#a(E$'(.0,#`(1'#0,-#`(('$3()#_(&'$#04#b(/'##06#b(.'(#:>#C)P$'##?@#C)U$'##:A#C)O$'$#;>#C)`$'$&;1#C)?'$#>?#D)H$'##=?#D)E$'&+,(#C)1'#-()#C)('$A$%#^($''#4?#G)/'##4A#G).'$#S$T$#H)>'##R$T$#H);'##V$Z$#H)B'##[$\$#H)G$'##V$]$#H)A'##M$^$#H)6'##;E%#H)1'##,F%#H)('$&()#G)&'$#04#I)/'##06#I).'$#N$R$#J)<'##S$T$#J)A'##N$U$#J);'##X$Y$#J)G$'##W$Y$#J)D$'##I$Z$#J)6'##7a$#J)1'##(b$#J)('$*$%#F)$''#4?#M)/'##4A#M).''#J$K$#N)D$'##I$K$#N)A'##D$L$#N)<'$#?C$#N)K$'##D$E$#N)P$'##?F$#N)J$'%'02#N)5%$(0,#N)1'#*,-#N)('$-()#M)&'$#04#O)/'##06#O).''#E$I$#P)B'##J$K$#P)G$'##E$L$#P)A'##@M$#P)<'$#<=#P)P$'##;=#P)M$'%',.#P)5%$(,(#P)1'#*()#P)('$8$%#L)$''#4?#S)/'##4A#S).')#C$H$#T)@'##K$L$#T)E$'##J$L$#T)B'$#C$D$#T)H$'##F$J$#T)K$'##K$L$#T)P$'##F$M$#T)J$'&)44#T)6'%,0,#T)1'#.,-#T)('$1()#S)&'$#04#U)/'##06#U).')#?D$#V)@'##F$J$#V)C$'##K$L$#V)H$'##F$M$#V)B'$#?@#V)K$'##C$D$#V)P$'##BD$#V)M$'&)00#V)6'%,,(#V)1'#.()#V)('$@$%#R)$''#4?#Y)/'##4A#Y).'*#G$H$#Z)G$'##K$L$#Z)L$'##J$L$#Z)I$'%'H$9#Z)='$#E$F$#Z)P$'##H$L$#Z)S$'##M$N$#Z)X$'##H$O$#Z)R$'%+46#Z)6'&/0,#Z)1'#1,-#Z)('$4()#Y)&'$#04#[)/'##06#[).'*#C$D$#\)G$'##F$J$#\)J$'##K$L$#\)O$'##F$M$#\)I$'%'D$5#\)='$#AB#\)S$'##E$F$#\)X$'##D$F$#\)U$'%+02#\)6'&/,(#\)1'#1()#\)('$F$$%#X)$''#4?#_)/'##4A#_).'$#;@#`)2'##P$Q$#`)I$'##O$Q$#`)F$'##S$W$#`)M$'##X$Y$#`)R$'##S$Z$#`)L$'##A[$#`)8'##;\$#`)1'##,]$#`)('$&()#_)&'$#04#a)/'##06#a).'$#7<#b)2'##K$O$#b)G$'##P$Q$#b)L$'##K$R$#b)F$'##U$V$#b)R$'##T$V$#b)O$'##=W$#b)8'##7X$#b)1'##(Y$#b)('$*$%#^)$''#4?#E*/'##4A#E*.'$#AB#F*E$'##@B#F*B'##;C$#F*<'##N$R$#F*J$'##S$T$#F*O$'##N$U$#F*I$###;V$#F*1'##,W$#F*('$&()#E*&'$#04#G*/'##06#G*.'$#<@#H*C$'##AB#H*H$'##<C$#H*B'##7D$#H*<'##P$Q$#H*O$'##O$Q$#H*L$###7R$#H*1'##(S$#H*('$*$%#D*$''#4?#K*/'##4A#K*.'%#AB#L*:'$#AD$#M*:'$#AD$#N*:'%#78#O*:'##;<#O*<###7<#O*7'$#E$F$#P*?'##I$J$#P*A$##E$J$#P*<'##M$N$#P*G$'##L$N$#P*D$'##P$T$#P*K$'##U$V$#P*P$'##P$W$#P*J$'&#>?#Q*8'##BC$#Q*:$##>C$#Q*5'&/;-#L*1'#/,.#L*('$2()#K*&'$#04#R*/'##06#R*.'%#=>#S*:'$#=@#T*:'$#=@#U*:'%#34#V*:'##78#V*<###38#V*7'$#AB#W*?'##E$F$#W*A$##AF$#W*<'##H$L$#W*E$'##M$N$#W*J$'##H$O$#W*D$'##R$S$#W*P$'##Q$S$#W*M$'&#:;#X*8'##>?#X*:$##:?#X*5'&/7)#S*1'#/(*#S*('$B$%#J*$''#4?#[*/'##4A#[*.'$#>E$#\*6'##9F$#\*1'$#,.#]*1'##47#]*4###,8#]**'$#,.#^*4'$#@A#^*G$'##?A#^*D$'##0B#^*;'$#01#^*K$'$&@-#^*7'##26#_*1'##78#_*6'##29#_*0%#&,9#^**'$#;=#`*7%##;@#`*3'##,A#`**'$,()#[*&'$#04#a*/'##06#a*.'$#:A#b*6'##5B#b*1'$#(*#C+1'##03#C+4###(4#C+*'$#(*#D+4'$#;?#D+E$'##@A#D+J$'##;B#D+D$'##,C$#D+;'$#,-#D+N$'$&<)#D+7'##/0#E+3'##.0#E+0%#&(0#D+*'$#79#F+7%##7<#F+3'##(=#F+*'$6$%#Z*$''#4?#I+/'##4A#I+.'$#>?#J+4'##=?#J+1'##AE$#J+8'##F$G$#J+='##AH$#J+7'##,I$#J+('$&()#I+&'$#04#K+/'##06#K+.'$#9=#L+2'##>?#L+7'##9@#L+1'##C$D$#L+='##BD$#L+:'##(E$#L+('$*$%#H+$''#4?#O+/'##4A#O+.'$#;F$#P+2'##H$I$#P+A'##G$I$#P+>'##N$R$#P+L$'##S$T$#P+Q$'##N$U$#P+K$'##K$U$#P+D$'##W$Z$#P+U$'##;[$#P+1'##,\$#P+('$&()#O+&'$#04#Q+/'##06#Q+.'$#7B#R+2'##C$F$#R+>'##L$M$#R+L$'##K$M$#R+I$'##H$M$#R+B'##O$S$#R+Q$'##T$U$#R+V$'##O$V$#R+P$'##7W$#R+1'##(X$#R+('$*$%#N+$''#4?#U+/'##4A#U+.'$#89#V+8'##79#V+5'##49#V+.'$#=>#W+2'##=@#W+1'##BF$#W+6'##G$H$#W+;'##BI$#W+5'##,J$#W+('$'()#U+&'$#04#X+/'##06#X+.'$#37#Y+6'##89#Y+;'##3:#Y+5'##0:#Y+.'$#9:#Z+2'##9<#Z+1'##?@#Z+8'##>@#Z+5'##(A#Z+('$,$%#T+$'(#(?#]+''##(A#]+&'$#(A#^+''##(C$#^+&'$#(D$#_+''##(F$#_+&'$#(I$#`+''##(K$#`+&'$#(<#a+''##(>#a+&'$#(3#b+''##(5#b+&'$#(7#C,''##(9#C,&'$#(@#D,''##(B#D,&'$#(;#E,''##(=#E,&'$#(3#F,''##(5#F,&'$#(4#G,''##(6#G,&'$#(5#H,''##(7#H,&'$#(=#I,''##(?#I,&'$#(5#J,''##(7#J,&'$#(=#K,''##(?#K,&'$#(2#L,''##(4#L,&'$#(:#M,''##(<#M,&'$#(6#N,''##(8#N,&'$#(E$#O,''##(G$#O,&'$#(8#P,''##(:#P,&'$#(I$#Q,''##(K$#Q,&'$#(=#R,''##(?#R,&'$#(A#S,''##(C$#S,&'$#(L$#T,''##(N$#T,&'$>$%#\+$"; }

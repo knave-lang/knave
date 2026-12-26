@@ -80,6 +80,20 @@ impl BinaryOperator {
         matches!(self, Self::And | Self::Or)
     }
 
+    pub fn gives_a_boolean(self) -> bool {
+        matches!(
+            self,
+            Self::Equal
+                | Self::NotEqual
+                | Self::Less
+                | Self::LessOrEqual
+                | Self::Greater
+                | Self::GreaterOrEqual
+                | Self::And
+                | Self::Or
+        )
+    }
+
     pub fn makes_a_range(self) -> bool {
         matches!(self, Self::Range | Self::RangeInclusive)
     }
@@ -179,6 +193,29 @@ mod tests {
             ),
         ] {
             assert_eq!(TokenFixture::read(text), Some((token, length)), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_comparison_and_a_logical_operator_give_a_boolean() {
+        for operator in [
+            BinaryOperator::Equal,
+            BinaryOperator::NotEqual,
+            BinaryOperator::Less,
+            BinaryOperator::LessOrEqual,
+            BinaryOperator::Greater,
+            BinaryOperator::GreaterOrEqual,
+            BinaryOperator::And,
+            BinaryOperator::Or,
+        ] {
+            assert!(operator.gives_a_boolean(), "{operator:?}");
+        }
+        for operator in [
+            BinaryOperator::Add,
+            BinaryOperator::ShiftLeft,
+            BinaryOperator::Range,
+        ] {
+            assert!(!operator.gives_a_boolean(), "{operator:?}");
         }
     }
 

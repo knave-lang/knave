@@ -1,4 +1,4 @@
-use super::ty::Type;
+use super::super::ty::Type;
 use crate::core::PrimitiveType;
 use crate::reader::NumberValue;
 

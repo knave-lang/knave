@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_beside_a_closure_called_in_place.knv
+---
+80
+-80
+80
+80
+-80
+80
+80

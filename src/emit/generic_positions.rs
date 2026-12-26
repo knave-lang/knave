@@ -1,4 +1,5 @@
-use super::type_anchor::{Certainty, TypeAnchor};
+use super::certainty::Certainty;
+use super::signature_slot::SignatureSlot;
 use super::type_context::TypeContext;
 use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
@@ -11,6 +12,10 @@ pub(super) struct GenericPositions {
 }
 
 impl GenericPositions {
+    pub(super) fn new(parameters: Vec<Generics>, result: Generics) -> Self {
+        Self { parameters, result }
+    }
+
     pub(super) fn of_function(generics: &[GenericParam], function: &Type) -> Option<Self> {
         let Type::Function(_, parameters, result) = function else {
             return None;
@@ -43,7 +48,14 @@ impl GenericPositions {
         }
     }
 
-    pub(super) fn of_template(type_expr: &TypeExpr) -> Option<Self> {
+    pub(super) fn of_branches(count: usize) -> Self {
+        Self {
+            parameters: vec![vec![0]; count],
+            result: vec![0],
+        }
+    }
+
+    pub(super) fn of_written_type(type_expr: &TypeExpr) -> Option<Self> {
         let TypeExprKind::Where(binders, body) = type_expr.kind() else {
             return None;
         };
@@ -80,11 +92,15 @@ impl GenericPositions {
     }
 
     fn names_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
-        matches!(type_expr.kind(), TypeExprKind::Named(binding, _) if *binding == variable)
+        Self::is_the_variable(type_expr, variable)
             || type_expr
                 .parts()
                 .into_iter()
                 .any(|part| Self::names_variable(part, variable))
+    }
+
+    fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
+        matches!(type_expr.kind(), TypeExprKind::Named(binding, _) if *binding == variable)
     }
 
     fn linked(parameters: Vec<Generics>, result: Generics, links: &[Generics]) -> Self {
@@ -109,6 +125,15 @@ impl GenericPositions {
             .chain(links[generic].iter().copied())
             .chain(linking)
             .collect()
+    }
+
+    pub(super) fn at(&self, slot: SignatureSlot) -> &[usize] {
+        match slot {
+            SignatureSlot::Parameter(position) => {
+                self.parameters.get(position).map_or(&[], Vec::as_slice)
+            }
+            SignatureSlot::Result => &self.result,
+        }
     }
 
     pub(super) fn contexts(
@@ -147,7 +172,7 @@ impl GenericPositions {
     }
 
     fn anchor(&self, generic: usize, certainties: &[Certainty]) -> Option<usize> {
-        TypeAnchor::among(
+        Certainty::position_of_the_surest(
             self.parameters
                 .iter()
                 .zip(certainties)

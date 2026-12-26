@@ -1,0 +1,185 @@
+(use kernel enum new struct)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type maybe
+  (where ((a number)) (fn () (option a))))
+
+(defn maybe () (some 3))
+
+(type checked
+  (where ((a number))
+    (fn () (result a string))))
+
+(defn checked () (ok 4))
+
+(type convert-to
+  (where ((a number) (b number))
+    (fn (a) b)))
+
+(defn convert-to (x) 9)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type total
+  (fn ((ref (slice float))) float))
+
+(defn total (xs) (sum xs))
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(type make
+  (where ((a clone)) (fn ((fn () a)) a)))
+
+(defn make (f) (f))
+
+(struct (pair a) (left a) (right a))
+
+(enum shape (circle float) dot)
+
+(type settled-by-a-call
+  (fn () (result float string)))
+
+(defn settled-by-a-call ()
+  (let (x (try (checked))) (ok (take x))))
+
+(type open-in-an-operand
+  (fn () (result float string)))
+
+(defn open-in-an-operand ()
+  (let (x (try (checked))) (ok (+ x 1.5))))
+
+(type inside-a-generic
+  (where ((a number display))
+    (fn (a) unit)))
+
+(defn inside-a-generic (x)
+  (println (+ x (port)))
+  (println (same x (port))))
+
+(defn operands ()
+  (println (+ (port) (the u8 5)))
+  (println (- 1.5 (port)))
+  (println (= (the u8 80) (port)))
+  (println (+ 1.5 (convert-to 3)))
+  (println (+ 1.5 (make port)))
+  (println (take (+ (port) (port))))
+  (println (+ (the int 1) (- (port)))))
+
+(defn arguments ()
+  (println (take (port)))
+  (println (take (convert-to 3)))
+  (println (take (make port)))
+  (println (total (empty)))
+  (println (same (port) 2.5))
+  (println (same (port) (the u8 2)))
+  (println (same (the u8 2) (port)))
+  (println (same (keep (port)) (the u8 2)))
+  (println (same (port) 3000000000))
+  (println (take (same (port) (port))))
+  (println (unwrap-or (maybe) 2.5))
+  (println (len (vec (port) 2.5))
+           (len (vec (the u8 1) (port)))))
+
+(defn branches ()
+  (println (if (= 1 2) (port) (the u8 3)))
+  (println (if (= 1 2) (port) (+ (port) 3.5)))
+  (println (match (the int 3)
+             (0 (port))
+             (_ (+ 1 2000000000))))
+  (println (match (maybe)
+             ((some x) (take x))
+             (none 0.0))))
+
+(defn payloads ()
+  (println (:left (new pair (left (port)) (right 2.5))))
+  (println (match (shape/circle (port))
+             ((shape/circle r) r)
+             (shape/dot 0.0)))
+  (println (match shape/dot
+             ((shape/circle r) r)
+             (shape/dot 0.5))))
+
+(defn bindings ()
+  (let (n (port)) (println (take n)))
+  (let (n (port)) (println (+ n 1.5)))
+  (let (n (port))
+    (println n)
+    (println (take n)))
+  (let (n (port)
+        m n)
+    (println (take m)))
+  (let (n (port)
+        m (+ n n))
+    (println (+ (same n m) 1.5)))
+  (let (v (empty))
+    (push! v 2.5)
+    (println (len v)))
+  (let (v (empty))
+    (println (len v))
+    (push! v 2.5))
+  (let (v (empty))
+    (push! v (port))
+    (println (total v)))
+  (let (f port) (println (take (f))))
+  (let (f (fn () (port)))
+    (println (+ 1.5 (f))))
+  (let (m (hash-map "a" (port) "b" 2.5))
+    (println (len m)))
+  (let (m (hash-map "a" 2.5))
+    (println (len (assoc m "b" (port)))))
+  (let (t 1.5)
+    (println t)
+    (set! t (port))
+    (println t)
+    (set! t (+ t (port)))
+    (println t))
+  (let (o (maybe))
+    (println (match o ((some x) (take x)) (none 0.0)))))
+
+(type countdown (fn (int float) float))
+
+(defn countdown (n x)
+  (loop (left n
+         sum x)
+    (if (= left 0)
+      sum
+      (recur (- left 1) (+ (port) 1.5)))))
+
+(defn updates ()
+  (let (m (hash-map "a" 2.5)
+        n (port)
+        grown (assoc m "b" n))
+    (println (len grown)))
+  (let (m (hash-map (the u8 1) 2.5))
+    (println (len (assoc m (port) 3.5)))))
+
+(defn main ()
+  (println (countdown 2 1.0))
+  (println (+ 1.5
+              (loop (n 3)
+                (if (= n 0) (port) (recur (- n 1))))))
+  (updates)
+  (operands)
+  (arguments)
+  (branches)
+  (payloads)
+  (bindings)
+  (inside-a-generic 2.5)
+  (println (ok? (settled-by-a-call))
+           (ok? (open-in-an-operand))))

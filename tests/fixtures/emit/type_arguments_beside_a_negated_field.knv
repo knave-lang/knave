@@ -1,0 +1,29 @@
+(use kernel new)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()" (fn (float) float)))
+
+(defn main ()
+  (let (n (fill))
+    (println (absolute (same (same (:held n) 2.5)
+                             (- (:held n)))))
+    (println (:weight n))))

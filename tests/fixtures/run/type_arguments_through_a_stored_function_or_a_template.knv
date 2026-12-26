@@ -1,0 +1,24 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(defn main ()
+  (let (f port) (println (same (f) 2.5)))
+  (let (f port)
+    (println (take (same (f) (port)))))
+  (let (f (fn () (port)))
+    (println (same (f) (the u8 2))))
+  (println (same (rust "Default::default()" (where (a) a))
+                 (the u8 4)))
+  (println (+ 1.5
+              (same (port)
+                    (rust "Default::default()" (where (a) a))))))

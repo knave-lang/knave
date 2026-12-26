@@ -1,0 +1,211 @@
+(use kernel new)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 2)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(deftrait fresh (made (fn () self)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(defstruct (cell a)
+  :held a
+  :weight int
+  :count int)
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type cell-of
+  (where (a) (fn (a) (cell a))))
+
+(defn cell-of (x)
+  (new cell (held x) (weight 1) (count 1)))
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill () (cell-of (port)))
+
+(type known-cell
+  (fn (float) (cell float)))
+
+(defn known-cell (x) (cell-of x))
+
+(type known-vec
+  (fn (float) (vec float)))
+
+(defn known-vec (x) (vec x))
+
+(type nest
+  (where ((a fresh)) (fn () (cell a))))
+
+(defn nest () (cell-of (made)))
+
+(impl fresh (cell float)
+  (made () (cell-of 2.5)))
+
+(impl fresh (cell (cell float))
+  (made () (cell-of (cell-of 2.5))))
+
+(impl fresh (cell (vec float))
+  (made () (cell-of (vec 2.5))))
+
+(impl fresh (vec float)
+  (made () (vec 2.5)))
+
+(type inner-of
+  (fn ((ref (cell (cell float)))) float))
+
+(defn inner-of (d) (:held (:held d)))
+
+(type first-of
+  (fn ((ref (cell (vec float)))) float))
+
+(defn first-of (d) (at (:held d) 0))
+
+(type takev
+  (fn ((ref (vec float))) int))
+
+(defn takev (xs) (len xs))
+
+(type duplicate
+  (where ((a clone)) (fn ((ref a)) a)))
+
+(defn duplicate (x) (clone x))
+
+(type append!
+  (fn ((mut (vec float)) float (fn () float))
+    float))
+
+(defn append! (xs x f)
+  (do (push! xs x) (f)))
+
+(type insert!
+  (where (a)
+    (fn (a (mut (vec float)) a int) a)))
+
+(defn insert! (x xs y count)
+  (do (push! xs 1.5) y))
+
+(defn in-an-index ()
+  (let (n (port)
+        m (port))
+    (set! n (at (duplicate (vec m n)) 0))
+    (println (take n)))
+  (let (xs (build))
+    (println (take (at (same (build) xs) 0))))
+  (let (n (port)
+        rows (vec (vec n)))
+    (set! (at (at rows 0) 0) (take 2.5))
+    (push! rows (known-vec 1.5))
+    (println (len rows))
+    (println (take n)))
+  (let (d (nest))
+    (println (at (:held d)
+                 (do (println (first-of d)) 0))))
+  (let (n (port))
+    (println (take (at (vec n
+                            (take 2.5)
+                            (do (println (- n)) 2))
+                       0)))
+    (println (take n))))
+
+(defn in-a-new-element ()
+  (let (n (port)
+        m (port))
+    (set! n
+          (at (assoc (vec m (absolute n))
+                     0
+                     (same n 2.5))
+              0))
+    (println n))
+  (let (c (fill))
+    (println (takev (assoc (vec (:held c))
+                           0
+                           (do (println (- (:held c))) 2.5))))
+    (println (held-of c)))
+  (let (d (nest))
+    (println (takev (assoc (duplicate (:held d))
+                           (do (println (first-of d)) 0)
+                           1.5))))
+  (let (n (port))
+    (println (len (same (assoc (vec (port)) 0 n)
+                        (known-vec (- n)))))))
+
+(defn in-an-updated-struct ()
+  (let (d (build))
+    (println (held-of (assoc (:held d) :held (inner-of d)))))
+  (let (n (port))
+    (println (:held (assoc (cell-of 2.5)
+                           :held n
+                           :weight (do (println (- n)) 1)))))
+  (let (c (fill))
+    (println (held-of (assoc (known-cell 1.5)
+                             :held (same (:held c) (- (:held c))))))
+    (println (held-of c))))
+
+(defn in-a-field-of-a-field ()
+  (let (d (nest))
+    (println (unwrap-or (some (:held (:held d)))
+                        (inner-of d)))))
+
+(defn in-a-stored-block ()
+  (let (xs (build))
+    (println (len (do (set! xs (same xs (vec 2.5))) xs)))))
+
+(defn in-a-called-function ()
+  (let (c (fill))
+    (println (len (vec ((fn ()
+                          (do (println (:weight c)) (:held c))))
+                       1.5)))
+    (println (held-of c)))
+  (let (n (port)
+        m (port))
+    (println (- (same 2.5
+                      ((fn () (do (println 1) (same m n)))))))
+    (println (take m))))
+
+(defn in-hoisted-arguments ()
+  (let (c (fill)
+        ys (vec 1.5))
+    (println (take (insert! (same (:held c) (- (:held c)))
+                            (mut ys)
+                            (take 2.5)
+                            (len ys))))
+    (println (held-of c)))
+  (let (n (port)
+        ys (vec 1.5))
+    (println (append! (mut ys) (do (println (len ys)) n)
+               (fn () (- n)))))
+  (let (d (build))
+    (println (append! (mut (:held d)) (first-of d)
+               (fn () 1.5)))
+    (println (first-of d))))
+
+(defn main ()
+  (in-an-index)
+  (in-a-new-element)
+  (in-an-updated-struct)
+  (in-a-field-of-a-field)
+  (in-a-stored-block)
+  (in-a-called-function)
+  (in-hoisted-arguments))

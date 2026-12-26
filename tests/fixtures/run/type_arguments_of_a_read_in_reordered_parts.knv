@@ -1,0 +1,223 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 2)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type takev
+  (fn ((ref (vec float))) int))
+
+(defn takev (xs) (len xs))
+
+(deftrait fresh (made (fn () self)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(defstruct car
+  :price float)
+
+(impl fresh car
+  (made () (new car (price 2.5))))
+
+(type price (fn ((ref car)) float))
+
+(defn price (k) (:price k))
+
+(impl fresh (cell float)
+  (made ()
+    (new cell (held 2.5) (weight 1))))
+
+(impl fresh (vec float)
+  (made () (vec 2.5)))
+
+(defenum (labelled a) (bounds :top a :base a))
+
+(type spread
+  (fn ((labelled float)) float))
+
+(defn spread (s)
+  (match s
+    ((labelled/bounds top base) (- top base))))
+
+(def reversed
+  (rust "({1}, {0}).0"
+    (where (a) (fn (a a) a))))
+
+(def doubled
+  (rust "{0} + {0}"
+    (where ((a number)) (fn (a) a))))
+
+(def fallback
+  (rust "std::iter::once({1}).chain(std::iter::from_fn(|| Some({0}))).take(1).last().unwrap()"
+    (where (a) (fn (a a) a))))
+
+(def greater
+  (rust "{1}.max({0})" (fn (float float) float)))
+
+(def second-of
+  (rust "({0}, {1}).1"
+    (where (a) (fn ((fn () a) a) a))))
+
+(def add-second!
+  (rust "{{ *{0} += {2}; {1} }}"
+    (where ((a number))
+      (fn ((mut a) a a) a))))
+
+(type append!
+  (fn ((mut (vec float)) float (fn () float))
+    float))
+
+(defn append! (xs x f)
+  (do (push! xs x) (f)))
+
+(type insert!
+  (where (a)
+    (fn (a (mut (vec float)) a int) a)))
+
+(defn insert! (x xs y count)
+  (do (push! xs 1.5) y))
+
+(defstruct (actor a)
+  :act (fn (a) a)
+  :size a)
+
+(impl fresh (actor float)
+  (made ()
+    (new actor (act (fn (x) x)) (size 1.5))))
+
+(type size-of
+  (fn ((ref (actor float))) float))
+
+(defn size-of (g) (:size g))
+
+(defn in-labelled-fields ()
+  (let (n (port))
+    (println (spread (labelled/bounds :base (- n) :top (take n)))))
+  (let (n (port))
+    (println (spread (labelled/bounds :base (take n) :top (- n)))))
+  (let (k (build))
+    (println (spread (labelled/bounds :base (:price k) :top (price k))))))
+
+(defn in-a-template-that-binds ()
+  (let (n (port))
+    (println (reversed (- n) (take n))))
+  (let (n (port))
+    (println (reversed (take n) (- n))))
+  (let (n (port))
+    (println (take (doubled (same n (- n))))))
+  (let (n (port))
+    (println (fallback (- n) (take n))))
+  (let (n (port))
+    (println (fallback (take n) (- n))))
+  (let (n (port))
+    (println (greater (- n) (take n))))
+  (let (k (build))
+    (println (reversed (:price k) (price k)))))
+
+(defn in-a-template-that-holds-a-function ()
+  (let (n (port))
+    (println (second-of (fn () (- n)) (take n))))
+  (let (n (port))
+    (println (second-of (fn () (take n)) (- n))))
+  (let (k (build))
+    (println (second-of (fn () (+ (:price k) 1.5))
+                        (price k)))))
+
+(defn in-a-template-that-changes-a-place ()
+  (let (n (port)
+        total 1.5)
+    (println (add-second! (mut total) (take n) (- n)))
+    (println total))
+  (let (n (port)
+        total 1.5)
+    (println (add-second! (mut total) (- n) (take n)))
+    (println total)))
+
+(defn in-hoisted-arguments ()
+  (let (n (port)
+        xs (vec 1.5))
+    (println (append! (mut xs) (do (println (len xs)) (- n))
+               (fn () (take n)))))
+  (let (n (port)
+        xs (vec 1.5))
+    (println (append! (mut xs) (do (println (len xs)) (take n))
+               (fn () (- n)))))
+  (let (n (port)
+        xs (vec 1.5))
+    (println (insert! (- n)
+                      (mut xs)
+                      (take n)
+                      (len xs))))
+  (let (n (port)
+        xs (vec 1.5))
+    (println (insert! (take n)
+                      (mut xs)
+                      (- n)
+                      (len xs))))
+  (let (c (build)
+        xs (vec 1.5))
+    (println (insert! (+ (:held c) 1.5)
+                      (mut xs)
+                      (held-of c)
+                      (len xs)))))
+
+(defn in-a-literal-called-in-place ()
+  (let (n (port))
+    (println ((fn (x y) (same x y)) (- n) (take n))))
+  (let (n (port))
+    (println ((fn (x y) (same x y)) (take n) (- n))))
+  (let (n (port))
+    (println ((fn (x) (+ x (- n))) (take n))))
+  (let (k (build))
+    (println ((fn (x) (+ x (price k))) (:price k)))))
+
+(defn in-a-called-field ()
+  (let (g (build))
+    (println ((:act g) (size-of g)))))
+
+(defn in-branches ()
+  (let (n (port))
+    (println (if (< (take 1.5) 1)
+               (take 1.5)
+               (same n (- n))))
+    (println (take n)))
+  (let (n (port))
+    (println (match 1
+               (4 (take 1.5))
+               (_ (same n (- n)))))
+    (println (take n)))
+  (let (n (port))
+    (println (take (if (< (take 1.5) 1)
+                     (take 1.5)
+                     (same n (- n)))))))
+
+(defn main ()
+  (in-labelled-fields)
+  (in-a-template-that-binds)
+  (in-a-template-that-holds-a-function)
+  (in-a-template-that-changes-a-place)
+  (in-hoisted-arguments)
+  (in-a-literal-called-in-place)
+  (in-a-called-field)
+  (in-branches))

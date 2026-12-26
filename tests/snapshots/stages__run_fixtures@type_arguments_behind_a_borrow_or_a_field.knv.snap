@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_behind_a_borrow_or_a_field.knv
+---
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+1.5
+2.5
+2.5
+2.5
+2.5
+2.5
+2.5
+2.5
+3.5
+2.5
+2.5
+1.5
+2.5
+2.52.5
+1.5
+1.5
+4
+1
+2.52.5
+truetrue

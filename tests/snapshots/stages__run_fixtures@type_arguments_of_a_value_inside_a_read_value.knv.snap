@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_value_inside_a_read_value.knv
+---
+3.5
+2.52.5
+2.52.5
+2.5

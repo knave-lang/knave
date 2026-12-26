@@ -1,0 +1,106 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(deftrait shape
+  (area (fn ((ref self)) float)))
+
+(defstruct square
+  :side float)
+
+(impl shape square (area (s) (:side s)))
+
+(type boxed (fn () (box shape)))
+
+(defn boxed ()
+  (box (new square (side 1.5))))
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(defstruct (actor a)
+  :act (fn (a) a)
+  :size a)
+
+(type fresh-act
+  (where ((a number)) (fn () (actor a))))
+
+(defn fresh-act ()
+  (new actor
+    (act (fn (x) x))
+    (size (port))))
+
+(type run-act
+  (fn ((ref (actor float))) float))
+
+(defn run-act (g) (:size g))
+
+(type boxes (fn () (vec (box shape))))
+
+(defn boxes () (vec (boxed)))
+
+(defn main ()
+  (let (g (fresh-act)
+        n (port))
+    (println ((:act g) n))
+    (println (- n))
+    (println (run-act g)))
+  (let (g (fresh-act)
+        n (port))
+    (println ((:act g) n))
+    (println (run-act g))
+    (println (take n)))
+  (let (g (fresh-act)
+        n (port)
+        s ((:act g) n))
+    (println (- s))
+    (println (run-act g))
+    (println (take n)))
+  (let (f keep
+        n (port))
+    (println (f n))
+    (println (- n))
+    (println (take n)))
+  (let (f (keep keep)
+        n (port))
+    (println (f n))
+    (println (- n))
+    (println (take n)))
+  (let (f take
+        n (port))
+    (println (f n))
+    (println (- n)))
+  (let (f (fn (x) x)
+        n (port))
+    (println (f n))
+    (println (- n))
+    (println (take n)))
+  (let (n (port))
+    (println ((fn (x) x) n))
+    (println (- n))
+    (println (take n)))
+  (let (bs (boxes)
+        f (fn (s x) x)
+        n (port))
+    (println (f (at bs 0) n))
+    (println (- n))
+    (println (take n)))
+  (let (bs (boxes)
+        f (fn (s x) 1)
+        n (port))
+    (println (f (at bs 0) n))
+    (println (- n))
+    (println (take n)))
+  (println (area (boxed))))

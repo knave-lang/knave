@@ -1,0 +1,27 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(defn main ()
+  (let (n (port)
+        m (port))
+    (println m)
+    (set! m (unwrap-or (some (port)) n))
+    (println (take n))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println m)
+    (set! m (at (vec (port) n) 0))
+    (println (take n))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (take m))
+    (set! n (unwrap-or (some (port)) n))
+    (println (take n))))

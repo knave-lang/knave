@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/rustc_error_in_a_macro_argument_of_a_template.knv
+---
+error[E0277]: `Thread` doesn't implement `std::fmt::Display`
+  --> run/rustc_error_in_a_macro_argument_of_a_template.knv:10:33
+   |
+10 | (defn main () (show-two (+ 1 2) (make)))
+   |                                 ^^^^^^ `Thread` cannot be formatted with the default formatter
+   |
+   = note: in format strings you may be able to use `{:?}` (or {:#?} for pretty-print) instead
+   = note: reported by rustc while compiling the generated Rust
+   = help: the trait `std::fmt::Display` is not implemented for `Thread`

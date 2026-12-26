@@ -29,7 +29,7 @@ impl<'p> TraitReceiver<'p> {
         }
     }
 
-    pub(super) fn element(&self, element: &IndexedElement) -> ReceiverSpelling {
+    pub(super) fn spelling_on(&self, element: &IndexedElement) -> ReceiverSpelling {
         let innermost = element.beneath_references();
         if self.is_reached_through_a_box(innermost) {
             ReceiverSpelling::TraitArgument {

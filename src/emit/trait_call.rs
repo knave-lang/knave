@@ -77,7 +77,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         kind: ReceiverKind,
     ) -> ReceiverSpelling {
         if kind == ReceiverKind::Shared && self.writer.indexes_in_place(&receiver.value) {
-            trait_receiver.element(&IndexedElement::read_by(&receiver.value))
+            trait_receiver.spelling_on(&IndexedElement::read_by(&receiver.value))
         } else {
             ReceiverSpelling::Method
         }

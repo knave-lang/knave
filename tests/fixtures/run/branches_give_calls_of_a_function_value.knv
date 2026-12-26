@@ -1,0 +1,36 @@
+(defstruct factory
+  :make (fn (int) (fn () int)))
+
+(defn next () 4)
+
+(defn adder (by) (fn () (+ by 3)))
+
+(defn beside-an-empty-closure (year (make (fn (int) (fn () int))))
+  (println ((if (> year 2000) (make 1) (fn () 5)))))
+
+(defn before-an-empty-closure (year make)
+  (println ((match year
+              (2019 (fn () 5))
+              (_ (make 1))))))
+
+(defn beside-a-named-function (year (made factory))
+  (println ((if (> year 2000) next ((:make made) 1)))))
+
+(defn beside-itself (year (make (fn (int) (fn () int))))
+  (println ((if (> year 2000) (make 1) (make 2)))))
+
+(defn main ()
+  (let (year 2019
+        make adder
+        wrapped (if (> year 2000)
+                  (fn (by) (adder by))
+                  (fn (by) (adder (* by 2)))))
+    (beside-an-empty-closure year
+      (fn (by) (fn () 3)))
+    (before-an-empty-closure 2020
+      (fn (by) (fn () 3)))
+    (beside-a-named-function 1999
+                             (->factory (fn (by) (fn () 3))))
+    (beside-itself year (fn (by) (fn () 3)))
+    (println ((if (> year 2000) (make 1) (adder 2))))
+    (println ((if (> year 2000) (wrapped 1) (adder 2))))))

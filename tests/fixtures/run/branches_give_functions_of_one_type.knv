@@ -1,0 +1,66 @@
+(defstruct counter
+  :next (fn (int) int))
+
+(defenum (either a)
+  (left a)
+  (right a))
+
+(defn next-year ((year int)) (+ year 1))
+
+(defn last-year ((year int)) (- year 1))
+
+(defn picked (flag)
+  (if flag (fn () 1) (fn () 2)))
+
+(defn adder (n) (fn () (+ n 1)))
+
+(defn shown (item)
+  (fn () (println item)))
+
+(defn wrapped ((change (fn (int) int)))
+  (fn (x) (change x)))
+
+(defn stored (flag change)
+  (->counter (if flag change next-year)))
+
+(defn passed (flag make) (if flag make make))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        make (fn () year)
+        later (fn (by) (fn () (+ year by)))
+        named (->counter next-year)
+        both (pair (fn () 3) year)
+        maybe (some (adder 4)))
+    (println ((picked flag))
+             " "
+             ((picked (not flag))))
+    (println ((if flag next-year last-year) year))
+    (println ((if flag next-year (fn (x) (* x 2)))
+              year))
+    (println ((match year
+                (1 next-year)
+                (2 (fn (x) x))
+                (_ last-year))
+              year))
+    (println ((if flag make make)))
+    (println ((if flag (adder 1) (adder 2))))
+    ((if flag (shown "a") (shown "b")))
+    (println ((if flag (wrapped next-year) (wrapped next-year))
+              5))
+    (println ((if flag (later 1) (later 2))))
+    (println ((if flag (:next named) (fn (x) x)) 6))
+    (println ((:next (stored flag last-year)) 7))
+    (println ((passed flag make)))
+    (println ((if flag (first both) (fn () 0))))
+    (println ((match maybe
+                ((some f) f)
+                (none (adder 5)))))
+    (match (if flag (either/left make) (either/right make))
+      ((either/left f) (println (f)))
+      ((either/right f) (println (f))))
+    (println ((loop (round 0)
+                (if (< round 3)
+                  (recur (+ round 1))
+                  (fn () (+ year 1))))))))

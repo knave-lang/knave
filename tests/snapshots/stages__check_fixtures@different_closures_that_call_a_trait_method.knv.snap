@@ -1,0 +1,113 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_that_call_a_trait_method.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:23:3
+   |
+23 | /   (if flag
+24 | |     (fn () (age someone 2019))
+   | |     -------------------------- this closure captures `someone`
+25 | |     (fn () (age someone 2020))))
+   | |_____--------------------------^ one value cannot have the types of both functions
+   |       |
+   |       this closure captures `someone`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:32:15
+   |
+32 |       (println ((if flag
+   |  _______________^
+33 | |                 (fn () (age someone 2019))
+   | |                 -------------------------- this closure captures `someone`
+34 | |                 (fn () (age someone 2020)))))
+   | |_________________--------------------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `someone`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:35:15
+   |
+35 |       (println ((match month
+   |  _______________^
+36 | |                 (3 (fn () (label someone)))
+   | |                    ----------------------- this closure captures `someone`
+37 | |                 (_ (fn () (str "month " month))))))
+   | |____________________----------------------------_^ one value cannot have the types of both functions
+   |                      |
+   |                      this closure captures `month`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:38:15
+   |
+38 |       (println ((if flag
+   |  _______________^
+39 | |                 (fn () (age (->person 1990) year))
+   | |                 ---------------------------------- this closure captures `year`
+40 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:41:15
+   |
+41 |       (println ((if flag
+   |  _______________^
+42 | |                 (fn () (:year (the person (born year))))
+   | |                 ---------------------------------------- this closure captures `year`
+43 | |                 (fn () (+ 1 year)))))
+   | |_________________------------------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:44:11
+   |
+44 |       (show (if flag
+   |  ___________^
+45 | |             (fn () (age someone 2019))
+   | |             -------------------------- this closure captures `someone`
+46 | |             (fn () (+ 1 (age someone 2019)))))
+   | |_____________--------------------------------^ one value cannot have the types of both functions
+   |               |
+   |               this closure captures `someone`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_that_call_a_trait_method.knv:48:16
+   |
+48 |           make (if flag (first held) (fn () 0)))
+   |                ^^^^^^^^^------------^---------^
+   |                |        |            |
+   |                |        |            this closure captures nothing
+   |                |        this closure captures `someone`
+   |                one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

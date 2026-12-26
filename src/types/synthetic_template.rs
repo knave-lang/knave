@@ -80,7 +80,13 @@ impl SyntheticTemplate {
     }
 
     pub fn named(text: &str) -> Option<&'static Self> {
-        Self::ALL.into_iter().find(|template| template.text == text)
+        Self::ALL
+            .into_iter()
+            .find(|template| template.is_written_as(text))
+    }
+
+    pub fn is_written_as(&self, text: &str) -> bool {
+        self.text == text
     }
 
     pub fn text(&self) -> &'static str {

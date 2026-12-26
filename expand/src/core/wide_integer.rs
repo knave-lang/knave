@@ -194,8 +194,11 @@ mod tests {
             IntegerFixture::small(i128::MAX),
             IntegerFixture::largest(),
         ];
-        assert!(ascending.is_sorted());
-        assert!(!ascending.iter().rev().is_sorted());
+        for (left_position, left) in ascending.iter().enumerate() {
+            for (right_position, right) in ascending.iter().enumerate() {
+                assert_eq!(left.cmp(right), left_position.cmp(&right_position));
+            }
+        }
     }
 
     #[test]

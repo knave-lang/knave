@@ -243,9 +243,10 @@ mod tests {
              (def started (both (> (/ 1 0) 0) false))
              (def tested (if (> (/ 1 0) 0) 1 2))
              (def matched (match (/ 1 0) (1 2) (_ 3)))
-             (def written (the u8 (- 0 1)))",
+             (def written (the u8 (- 0 1)))
+             (def stepped (do (local first 1) (local second (/ 1 0)) (+ first second)))",
         );
-        assert_eq!(fixture.problem_count(), 4);
+        assert_eq!(fixture.problem_count(), 5);
     }
 
     #[test]
@@ -277,6 +278,7 @@ mod tests {
             "(match 1 (1 (try given)) (_ 2))",
             "(both true (> (try given) 0))",
             "(leave 1)",
+            "((fn (n) n) (try given))",
             "stop",
         ] {
             let fixture = EvaluationFixture::after(first);

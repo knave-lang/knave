@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/branch_of_returned_closures_borrows_until_its_block_ends.knv
+---
+error[L0518]: `n` changes while `show` still borrows it
+  --> check/branch_of_returned_closures_borrows_until_its_block_ends.knv:10:9
+   |
+ 7 |       (same (fn () n))
+   |                    - `show` borrows `n` here
+...
+10 |   (set! n 5)
+   |         ^ `n` changes here
+   |
+   = note: `show` holds a closure that a function returned, so it borrows `n` until its block ends
+   = help: bind `show` in a block that ends before changing `n`
+   = note: run `knave doc L0518` for an explanation

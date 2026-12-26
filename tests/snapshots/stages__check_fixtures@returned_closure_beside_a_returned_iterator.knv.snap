@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_beside_a_returned_iterator.knv
+---
+error[L0518]: `n` changes while `show` still borrows it
+  --> check/returned_closure_beside_a_returned_iterator.knv:11:9
+   |
+ 9 |   (local show (same (fn () n)))
+   |                            - `show` borrows `n` here
+10 |   (println (show) (second held))
+11 |   (set! n 5)
+   |         ^ `n` changes here
+   |
+   = note: `show` holds a closure that a function returned, so it borrows `n` until its block ends
+   = help: bind `show` in a block that ends before changing `n`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `items` changes while `held` still borrows it
+  --> check/returned_closure_beside_a_returned_iterator.knv:12:10
+   |
+ 8 |   (local held (same-items (iter items)))
+   |                                 ----- `held` borrows `items` here
+...
+12 |   (push! items 4)
+   |          ^^^^^ `items` changes here
+   |
+   = note: `held` holds an iterator that a function returned, so it borrows `items` until its block ends
+   = help: bind `held` in a block that ends before changing `items`
+   = note: run `knave doc L0518` for an explanation

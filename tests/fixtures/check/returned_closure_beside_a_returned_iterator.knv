@@ -1,0 +1,13 @@
+(defn same (f) f)
+
+(defn same-items (items) (pair items 1))
+
+(defn main ()
+  (local n 4)
+  (local items (vec 1 2 3))
+  (local held (same-items (iter items)))
+  (local show (same (fn () n)))
+  (println (show) (second held))
+  (set! n 5)
+  (push! items 4)
+  (println n (len items)))

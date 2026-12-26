@@ -1,0 +1,10 @@
+(def sizer
+  (rust "Some(move || {1}() + {0}.len() as i64)"
+    (fn ((ref (vec int)) (fn () int))
+      (option (fn () int)))))
+
+(defn main ()
+  (local items (vec 1 2))
+  (local size (sizer items (fn () 1)))
+  (push! items 3)
+  (println (some? size) (len items)))

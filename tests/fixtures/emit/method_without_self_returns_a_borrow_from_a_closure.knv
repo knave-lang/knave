@@ -1,0 +1,13 @@
+(deftrait picker
+  (pick
+    (fn ((fn ((ref str)) (ref str)))
+      (ref str))))
+
+(defstruct shop
+  :size int)
+
+(impl picker shop
+  (pick (choose) (choose "ab")))
+
+(defn main ()
+  (println (:size (->shop 1))))

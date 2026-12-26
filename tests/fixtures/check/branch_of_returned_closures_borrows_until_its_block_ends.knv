@@ -1,0 +1,11 @@
+(defn same (f) f)
+
+(defn main ()
+  (local n 4)
+  (local show
+    (if (> n 3)
+      (same (fn () n))
+      (same (fn () n))))
+  (println (show))
+  (set! n 5)
+  (println n))

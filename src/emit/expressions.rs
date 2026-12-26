@@ -209,7 +209,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     pub fn types(&self) -> RustTypes<'a> {
         let types = RustTypes::new(self.program, self.plan, self.types, self.module);
-        self.names.scope(&types)
+        self.names.apply_to(&types)
     }
 
     fn bind_value_parameter(&mut self, param: &TypedBinder) -> String {

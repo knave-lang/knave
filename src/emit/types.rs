@@ -140,7 +140,7 @@ pub struct RustTypes<'a> {
     types: EmittedTypes<'a>,
     module: ModuleId,
     self_names: SelfNames,
-    in_scope: Option<Rc<FreshLifetimes>>,
+    lifetimes_in_scope: Option<Rc<FreshLifetimes>>,
 }
 
 impl<'a> RustTypes<'a> {
@@ -163,19 +163,19 @@ impl<'a> RustTypes<'a> {
             types,
             module,
             self_names: SelfNames::Keyword,
-            in_scope: None,
+            lifetimes_in_scope: None,
         }
     }
 
-    pub fn within(mut self, in_scope: Option<Rc<FreshLifetimes>>) -> Self {
-        self.in_scope = in_scope;
+    pub fn avoiding_lifetimes(mut self, lifetimes_in_scope: Option<Rc<FreshLifetimes>>) -> Self {
+        self.lifetimes_in_scope = lifetimes_in_scope;
         self
     }
 
     pub(super) fn naming_self(&self, self_names: SelfNames) -> Self {
         Self {
             self_names,
-            in_scope: self.in_scope.clone(),
+            lifetimes_in_scope: self.lifetimes_in_scope.clone(),
             ..*self
         }
     }
@@ -591,7 +591,7 @@ impl<'a> RustTypes<'a> {
 
     fn fresh_binder(&self, scope: &LifetimeScope) -> String {
         let mut taken = scope.taken_names();
-        taken.extend(self.in_scope.iter().flat_map(|in_scope| in_scope.taken()));
+        taken.extend((self.lifetimes_in_scope.iter()).flat_map(|lifetimes| lifetimes.taken()));
         FreshLifetimes::unused_name(&taken)
     }
 

@@ -343,7 +343,7 @@ impl<'a> ItemEmitter<'a> {
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(declared.clone()));
         let types = RustTypes::new(self.program, self.plan, self.types, self.program.entry)
-            .within(Some(Rc::clone(&opaque_lifetimes)));
+            .avoiding_lifetimes(Some(Rc::clone(&opaque_lifetimes)));
         let mut rendered = Vec::new();
         if let Some(kind) = method.receiver {
             let receiver_scope = Self::method_parameter_scope(&scope, &lifetimes, 0);

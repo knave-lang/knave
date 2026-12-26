@@ -11,11 +11,14 @@ pub struct BodyNames {
 }
 
 impl BodyNames {
-    pub fn of_item(shared_lifetime: Option<String>, in_scope: &Rc<FreshLifetimes>) -> Self {
+    pub fn of_item(
+        shared_lifetime: Option<String>,
+        lifetimes_in_scope: &Rc<FreshLifetimes>,
+    ) -> Self {
         Self {
             self_names: SelfNames::Keyword,
             shared_lifetime,
-            lifetimes_in_scope: Some(Rc::clone(in_scope)),
+            lifetimes_in_scope: Some(Rc::clone(lifetimes_in_scope)),
         }
     }
 
@@ -30,9 +33,9 @@ impl BodyNames {
         self.shared_lifetime.as_deref()
     }
 
-    pub fn scope<'a>(&self, types: &RustTypes<'a>) -> RustTypes<'a> {
+    pub fn apply_to<'a>(&self, types: &RustTypes<'a>) -> RustTypes<'a> {
         types
             .naming_self(self.self_names)
-            .within(self.lifetimes_in_scope.clone())
+            .avoiding_lifetimes(self.lifetimes_in_scope.clone())
     }
 }

@@ -46,7 +46,11 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
                 stores.extend(callee.stores.iter());
                 stores.extend(self.changed_by(|other| !callee.flow.parameters[other].is_free()));
             }
-            None => stores.extend(self.stored_by_an_unseen_callee(|_| true)),
+            None => {
+                let changed = ChangedLocals::new(self.flows.rules());
+                stores.extend(changed.of_captures(self.call.callee));
+                stores.extend(self.changed_by(|_| true));
+            }
         }
         stores
     }

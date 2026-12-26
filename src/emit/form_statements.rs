@@ -4,7 +4,9 @@ use super::template::call_layout::TemplateCallLayout;
 use super::update_block::UpdateBlock;
 use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{Loan, TemporaryScope};
-use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{
+    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+};
 
 #[derive(Clone, Copy)]
 pub struct FormStatements<'r, 'p> {
@@ -29,6 +31,11 @@ impl<'r, 'p> FormStatements<'r, 'p> {
             TypedExprKind::Call(callee, _) => TypedLambda::inlinable_literal(callee).is_some(),
             _ => false,
         }
+    }
+
+    pub fn may_give_out_a_closure(self, form: &TypedExpr) -> bool {
+        let types = BorrowingTypes::of(self.rules.program());
+        self.end_temporaries(form) && types.may_carry_borrow(&form.ty)
     }
 
     pub fn hold_their_own_owners(self, form: &TypedExpr) -> bool {

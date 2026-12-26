@@ -217,6 +217,10 @@ mod tests {
                 "(local r (pair (peek (ref other)) 1)) (local h (pair g 2)) (set! r h) r",
                 "(local v (vec)) (push! v g) (local w v) w",
                 "(local v (vec)) (local f (fn () (push! v g))) (f) v",
+                "(local v (vec))
+                 (local f (fn ((into (mut (vec (ref file))))) (push! into g)))
+                 (f (mut v))
+                 v",
                 "(local v (vec)) (local w (vec g)) (for-each (iter w) (fn (y) (push! v (deref y)))) v",
                 "(local v (vec)) (if flag (push! v g) (do)) v",
                 "(local v (vec)) (local f (fn (h) (push! v h))) (f g) v",

@@ -2,7 +2,7 @@ use super::owner_rules::OwnerRules;
 use super::store_target::StoreTarget;
 use crate::core::BindingId;
 use crate::types::owners::MentionedLocals;
-use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy)]
 pub struct ChangedLocals<'r, 'p> {
@@ -23,6 +23,16 @@ impl<'r, 'p> ChangedLocals<'r, 'p> {
             _ => true,
         };
         may_change.then_some(StoreTarget::Elsewhere)
+    }
+
+    pub fn of_captures<'e>(self, function: &'e TypedExpr) -> Vec<StoreTarget<'e>> {
+        match PassedCall::of(function) {
+            Some(call) => (call.arguments.iter())
+                .flat_map(|argument| self.of_argument(argument))
+                .chain(self.of_captures(call.callee))
+                .collect(),
+            None => self.of_callee(function).into_iter().collect(),
+        }
     }
 
     pub fn of_argument(self, argument: &TypedArgument) -> Vec<StoreTarget<'_>> {

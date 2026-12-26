@@ -1,12 +1,12 @@
+use super::indexed_element::IndexedElement;
 use super::rust_prelude_methods::RustPreludeMethods;
 use crate::core::BindingId;
-use crate::types::{Borrow, RustDefinedTypes, Type, TypedArgument, TypedProgram};
+use crate::types::{RustDefinedTypes, Type, TypedProgram};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum ReceiverSpelling {
     Method,
-    TraitArgument,
-    ObjectInBox { prefix: &'static str },
+    TraitArgument { prefix: String },
 }
 
 pub(super) struct TraitReceiver<'p> {
@@ -28,19 +28,24 @@ impl<'p> TraitReceiver<'p> {
         }
     }
 
-    pub(super) fn element(&self, argument: &TypedArgument) -> ReceiverSpelling {
-        let element = argument.value.ty.innermost_referent();
-        let types = self.program.declarations.types();
-        if types.boxed_object(element).is_some() && !self.is_implemented_for(element) {
-            return ReceiverSpelling::ObjectInBox {
-                prefix: Self::object_prefix(argument.borrow),
-            };
-        }
-        if self.rust_may_have_the_method(element) {
-            ReceiverSpelling::TraitArgument
+    pub(super) fn element(&self, element: &IndexedElement) -> ReceiverSpelling {
+        let innermost = element.beneath_references();
+        if self.is_reached_through_a_box(innermost) {
+            ReceiverSpelling::TraitArgument {
+                prefix: element.borrow_of_boxed_object(),
+            }
+        } else if self.rust_may_have_the_method(innermost) {
+            ReceiverSpelling::TraitArgument {
+                prefix: element.borrow_beneath_references(),
+            }
         } else {
             ReceiverSpelling::Method
         }
+    }
+
+    fn is_reached_through_a_box(&self, element: &Type) -> bool {
+        let types = self.program.declarations.types();
+        types.boxed_object(element).is_some() && !self.is_implemented_for(element)
     }
 
     fn rust_may_have_the_method(&self, element: &Type) -> bool {
@@ -56,12 +61,5 @@ impl<'p> TraitReceiver<'p> {
             implementation.trait_binding == self.trait_binding
                 && implementation.implementor == *element
         })
-    }
-
-    fn object_prefix(borrow: Borrow) -> &'static str {
-        match borrow {
-            Borrow::Deref(_) | Borrow::Collapse(1) => "&**",
-            _ => "&*",
-        }
     }
 }

@@ -110,6 +110,8 @@ The same holds when the element's type is a type parameter. Rust gives every typ
 
 The project owner extended the exception to the program's own types on 2026-12-26 (decision rm-9e70, option `path-on-shared-name`). A call on a struct or an enum names the trait when the method has the name of a method of a trait that Rust's prelude brings into every file, such as `Into`, `Ord` or `Iterator`. With a trait method `into` that doubles a copy struct of weight 21, `crates[0].into()` runs Rust's `Into::into` and gives 21, where `Doubled::into(&crates[0])` gives 42. The name alone decides, so a struct that does not implement the Rust trait gets the longer form too. The compiler holds the list of names, and a test compares the list with the installed Rust. The rejected list below is a different one: it would say which of Rust's methods borrow, for every type and crate.
 
+A call that names its trait does not dereference its argument as a method call does. The emitter therefore writes the dereferences, through every `ref` and `mut` layer of the element and through the `box` of a boxed trait, so that the trait gets one borrow of the value that implements it. A `(ref (mut string))` element emits `Shaped::size(&**xs[0])`. The type beneath the layers decides whether the call names its trait.
+
 A marked receiver takes its type as an unmarked one does, so `(clone (ref r))` is a `string` for `r : (ref string)` with a `"{&0}.clone()"` template as with a `"{0}.clone()"` one.
 
 ## Rejected options and why

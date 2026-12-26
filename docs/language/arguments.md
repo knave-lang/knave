@@ -26,6 +26,10 @@ On an indexed element whose type comes from Rust, such as a number, text or a ve
 
 An indexed `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*boxes[0])`.
 
+A call that names its trait passes one borrow of the value that implements the trait, so it dereferences every `ref` and `mut` layer of the element, in any order and depth, and then the `box` of a boxed trait: `(size (at xs 0))` emits `Shaped::size(&**xs[0])` for a `(ref (mut string))` element and for a `(mut (box shaped))` one.
+
+The type beneath those layers decides whether the call names its trait, so a `(ref (mut crate))` element still emits `crates[0].size()`.
+
 On an indexed element whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size (at items 0))` emits `Measured::size(&items[0])`.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.

@@ -48,6 +48,7 @@ mod held_closures;
 mod helper_generics;
 mod identifier;
 mod indented_source;
+mod indexed_element;
 mod inlined_lambda;
 mod item_info;
 mod item_kind;

@@ -128,6 +128,10 @@ impl TraitCallWriter for ExpressionEmitter<'_> {
         self.is_borrowed_index_call(value)
     }
 
+    fn indexed_place(&mut self, index: &TypedExpr) -> Code {
+        self.place(index, TypeContext::Unknown)
+    }
+
     fn trait_call_argument(
         &mut self,
         argument: &TypedArgument,

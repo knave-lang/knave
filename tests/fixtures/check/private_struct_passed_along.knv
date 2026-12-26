@@ -1,0 +1,8 @@
+(use private_struct_fields/point describe origin)
+
+(defn twice (point)
+  (describe point)
+  (describe point))
+
+(defn main ()
+  (let (point (origin)) (twice point)))

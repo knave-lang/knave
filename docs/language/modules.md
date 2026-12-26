@@ -33,6 +33,13 @@ Every other borrow of a `static` emits `&*NAME`, because Rust infers a type para
 
 - A name is private to its file until an `(export ...)` lists it. `export` can list imported names, which re-exports them.
 - Exporting a struct makes all its fields public: every module that imports it can read, build and update it, and its emitted Rust fields are `pub`.
+- The fields of a struct that no `export` lists are private to its module, and each field label belongs to the module that wrote it.
+
+  A label that another module wrote is `L0482`, `` the field `:x` of `point` is private to `geometry/point` ``, in a read, in an update by `new`, `assoc` or `update`, in a `set!` and in a `has` bound. An update of several private fields is one error, whose note names the others.
+
+  A label in a macro's template belongs to the macro's module, so an exported macro may read a private struct of its own module. A field that a template declares, in a struct that the macro defines, is also open to the macro's module.
+
+  Another module may still hold a value of the struct and pass it along.
 - Every user module imports the prelude. An explicit `use` shadows a prelude name.
 - Every prelude module imports the kernel.
 - The embedded modules under `prelude/internal/`, such as `prelude/internal/macros` and `prelude/internal/syntax`, are internal to the prelude.

@@ -23,8 +23,10 @@ impl CheckedProgramAssembly {
         mut self,
         modules: Vec<TypedModule>,
         program: &Program,
-        open: OpenRoundEnd,
+        mut open: OpenRoundEnd,
     ) -> CheckRound {
+        let guarded_reads = std::mem::take(&mut open.guarded_reads);
+        (self.owners.declarations.field_traits_mut()).guard(guarded_reads);
         let failure = self.take_failure(open);
         if !FieldReaders::may_exist(&self.owners.declarations)
             && let Some(failure) = failure

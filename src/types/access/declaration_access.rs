@@ -7,16 +7,16 @@ use crate::types::GenericAnswer;
 use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
+use crate::types::fields::{DeclaringStructs, FieldVisibility};
 use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorShapes, MapKeyTraits,
-    MissingTraitReports, OptionShapes, PairParts, PairShapes, PipelineShapes, ReferentCollections,
-    ShallowResolution, SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources,
-    VectorShapes,
+    MissingTraitReports, OptionShapes, PairParts, PairShapes, PipelineShapes, PrivateFields,
+    ReferentCollections, ShallowResolution, SliceShapes, StructBases, StructDeclarations,
+    TraitSatisfaction, TrySources, VectorShapes,
 };
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::prelude_types::PreludeTypes;
 use crate::types::problems::TypeProblems;
-use crate::types::structs::StructDefinition;
 use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
@@ -155,15 +155,14 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
     }
 
     fn structs_with_fields(&self, fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
-        let declares_every_field = |definition: &StructDefinition| {
-            fields
-                .iter()
-                .all(|(label, _)| definition.field(&label.name).is_some())
-        };
-        (self.declarations().types().structs.iter())
-            .filter(|(_, definition)| declares_every_field(definition))
-            .map(|(binding, _)| binding)
-            .collect()
+        let labels: Vec<&FieldLabel> = fields.iter().map(|(label, _)| label).collect();
+        DeclaringStructs::of(self.declarations().types(), &labels).seen()
+    }
+}
+
+impl<C: DeclarationAccess + BindingAccess> PrivateFields for C {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(self.declarations(), self.bindings())
     }
 }
 

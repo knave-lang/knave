@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::bound_links::BoundLinks;
 use super::bounds::{BoundOrigins, HeldBound};
-use super::fields::FieldBoundProblems;
+use super::fields::{FieldBoundProblems, GuardedRead};
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;
 use super::open_reports::OpenReports;
@@ -76,8 +76,15 @@ impl OpenAnnotations {
         OpenRoundEnd {
             missing: self.take_reports(missing, unifier, errors),
             held: std::mem::take(&mut self.held),
+            guarded_reads: self.take_guarded_reads(unifier),
             fixed_later,
         }
+    }
+
+    fn take_guarded_reads(&mut self, unifier: &Unifier) -> Vec<GuardedRead> {
+        (self.reads.take_guarded().into_iter())
+            .map(|read| read.resolved(unifier))
+            .collect()
     }
 
     fn take_reports(

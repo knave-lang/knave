@@ -1,11 +1,9 @@
 mod text;
 
-use super::code_table::diagnostic_codes;
-
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
 
-diagnostic_codes! {
+super::code_table::diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
     UNMATCHED_CLOSE = "L0102",
     UNTERMINATED_STRING = "L0103",
@@ -233,6 +231,7 @@ diagnostic_codes! {
     DESTRUCTOR_OF_ONE_INSTANCE = "L0476",
     DESTRUCTOR_NEEDS_TRAIT = "L0477",
     COPY_WITH_DESTRUCTOR = "L0478",
+    PRIVATE_FIELD = "L0482",
 
     USE_AFTER_MOVE = "L0501",
     NEEDS_OWNERSHIP = "L0503",

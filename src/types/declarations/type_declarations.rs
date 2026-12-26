@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use crate::core::BindingId;
 use crate::types::boxed_payload::BoxedPayload;
 use crate::types::enum_table::EnumTable;
+use crate::types::fields::PrivateStructs;
 use crate::types::mismatch_helps::MismatchHelps;
 use crate::types::rust_types::RustTypeTable;
 use crate::types::structs::StructTable;
@@ -12,6 +13,7 @@ use crate::types::ty::Type;
 #[derive(Default)]
 pub struct TypeDeclarations {
     pub(in crate::types) structs: StructTable,
+    pub(in crate::types) private_structs: PrivateStructs,
     pub(in crate::types) enums: EnumTable,
     pub(in crate::types) rust_types: RustTypeTable,
     pub(in crate::types) box_binding: Option<BindingId>,

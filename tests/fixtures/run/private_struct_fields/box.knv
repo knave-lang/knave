@@ -1,0 +1,19 @@
+(use code list)
+
+(export define-parcel unit-box weight-of width-of)
+
+(defstruct box
+  :width int)
+
+(defmacro unit-box ()
+  (template (->box :width 1)))
+
+(defmacro width-of (value)
+  (list (quote :width) value))
+
+(defmacro define-parcel (name)
+  (template (defstruct (unquote name)
+              :weight int)))
+
+(defmacro weight-of (parcel)
+  (template (:weight (unquote parcel))))

@@ -14,8 +14,8 @@ mod field_copies_modules {
 
     pub(crate) mod goods {
         #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-        pub(crate) struct Product {
-            pub(crate) name: i32,
+        pub struct Product {
+            pub name: i32,
         }
 
         fn make_product(name: i32) -> Product {
@@ -210,4 +210,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_two_modules.knv", "emit/field_copies_modules/goods.knv", "emit/field_copies_modules/shapes.knv"]; const ENCODED: &'static str = r"'&#7F%#(0'##7H%#(/'##(I%#(&'$#7G%#)0'##7I%#)/'##(J%#)&'$($%#'$')#,E$$&/'$#AD$$',''#:>$'&'##0@$&$'$%,-$&$'&#0F%$*''##H%T%$*1'##U%V%$*<'##H%W%$*1'##G%W%$*1'##0X%$*&'$%,-$)$'(#,;%$/'$#6=%%,''#7;%%&'##0=%$$'$%,-%$$'&#06%'=###0B%'8'$%,-%'$'&#06%'=###0B%'8'$%,-%'$'&#0>%*''##@I$%*1'##J$O$%*9'##@P$%*1'##?P$%*1'##0Q$%*&'$%,-%)$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_two_modules.knv", "emit/field_copies_modules/goods.knv", "emit/field_copies_modules/shapes.knv"]; const ENCODED: &'static str = r"'&#7F%#(0'##7H%#(/'##(I%#(&'$#7G%#)0'##7I%#)/'##(J%#)&'$($%#'$')#,>$&/'$#:=$',''#:>$'&'##0@$&$'$%,-$&$'&#0F%$*''##H%T%$*1'##U%V%$*<'##H%W%$*1'##G%W%$*1'##0X%$*&'$%,-$)$'(#,;%$/'$#6=%%,''#7;%%&'##0=%$$'$%,-%$$'&#06%'=###0B%'8'$%,-%'$'&#06%'=###0B%'8'$%,-%'$'&#0>%*''##@I$%*1'##J$O$%*9'##@P$%*1'##?P$%*1'##0Q$%*&'$%,-%)$"; }

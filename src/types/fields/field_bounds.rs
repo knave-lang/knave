@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
+use super::declaring_structs::DeclaringStructs;
 use super::field_owner_problems::FieldOwnerProblems;
+use super::field_visibility::FieldVisibility;
 use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -59,12 +61,21 @@ impl<'c> FieldBounds<'c> {
         label: &FieldLabel,
         span: Span,
     ) -> Diagnostic {
-        let structs = &self.declarations.types().structs;
-        match structs.with_field(&label.name).as_slice() {
-            [] => FieldOwnerProblems::undeclared(label, structs.closest_field(&label.name)),
+        match DeclaringStructs::of(self.declarations.types(), &[label])
+            .seen()
+            .as_slice()
+        {
+            [] => self.no_declaring_struct(label),
             [sole] => problems.sole_declarer_read(label, self.bindings.get(*sole).name(), span),
             _ => problems.unbound_read(label, span),
         }
+    }
+
+    fn no_declaring_struct(&self, label: &FieldLabel) -> Diagnostic {
+        let visibility = FieldVisibility::new(self.declarations, self.bindings);
+        (visibility.refusal_of_hidden_declarer(&[label])).unwrap_or_else(|| {
+            FieldOwnerProblems::undeclared(label, visibility.closest_field(label))
+        })
     }
 
     pub(in crate::types) fn unbound_update(

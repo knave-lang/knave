@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_field_is_not_suggested.knv
+---
+error[L0408]: no struct has a field `:colour`
+ --> check/private_field_is_not_suggested.knv:3:25
+  |
+3 | (defn color-of (value) (:colour value))
+  |                         ^^^^^^^ unknown field
+  |
+  = note: run `knave doc L0408` for an explanation
+
+error[L0408]: `point` has no field `:yy`
+ --> check/private_field_is_not_suggested.knv:5:25
+  |
+5 | (defn main () (println (:yy (origin))))
+  |                         ^^^ unknown field
+  |
+  = note: run `knave doc L0408` for an explanation

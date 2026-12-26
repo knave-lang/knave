@@ -1,0 +1,6 @@
+(use private_struct_fields/pair pair-of)
+(use private_struct_fields/reader both-lefts)
+
+(defn main ()
+  (let (read (fn (value) (both-lefts value)))
+    (println (read (pair-of 1)))))

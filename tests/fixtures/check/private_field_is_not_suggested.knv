@@ -1,0 +1,5 @@
+(use private_struct_fields/point origin)
+
+(defn color-of (value) (:colour value))
+
+(defn main () (println (:yy (origin))))

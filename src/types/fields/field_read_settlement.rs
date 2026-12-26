@@ -241,7 +241,7 @@ impl Tally {
 
     fn record_plans(self, declarations: &mut Declarations) {
         for (binding, plan) in self.plans {
-            declarations.settle_field_trait(binding, plan);
+            declarations.field_traits_mut().settle(binding, plan);
         }
     }
 }

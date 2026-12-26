@@ -3,9 +3,10 @@ use rustc_hash::FxHashMap;
 use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::declarations::GenericDeclarations;
-use super::fields::FieldOwnerProblems;
+use super::fields::WrittenFieldBounds;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
+use super::open_read_facts::OpenReadFacts;
 use super::problems::TypeProblems;
 use super::projection_check::ProjectionCheck;
 use super::trait_arguments::TraitArguments;
@@ -16,8 +17,8 @@ use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
 use crate::core::{
-    BindingArena, BindingId, BindingKind, ClosureKind, FieldLabel, ReferenceKind, TypeBinder,
-    TypeBound, TypeExpr, TypeExprKind,
+    BindingArena, BindingId, BindingKind, ClosureKind, ReferenceKind, TypeBinder, TypeBound,
+    TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
@@ -30,6 +31,7 @@ pub(super) struct WrittenTypeLowering<'l> {
     generics: GenericDeclarations<'l>,
     projection_check: &'l mut ProjectionCheck,
     diagnostics: &'l mut Diagnostics,
+    reads: &'l mut OpenReadFacts,
 }
 
 struct ScopedTypeLowering<'a, 'l> {
@@ -51,6 +53,7 @@ impl<'l> WrittenTypeLowering<'l> {
             generics,
             projection_check: records.projection_check,
             diagnostics: records.diagnostics,
+            reads: records.reads,
         }
     }
 
@@ -82,9 +85,7 @@ impl<'l> WrittenTypeLowering<'l> {
             return Ok(Bound::plain(bound.binding));
         };
         if let Some(field) = &bound.field {
-            let field_traits = &self.declarations.traits().rust_paths().field_traits();
-            let field_trait = (field_traits.bindings().trait_of(&field.name))
-                .ok_or_else(|| self.unregistered_field(field))?;
+            let field_trait = self.field_bounds().trait_of(field)?;
             let written = self.lower_type(argument, scope)?;
             let no_generics = FxHashMap::default();
             let read =
@@ -96,15 +97,8 @@ impl<'l> WrittenTypeLowering<'l> {
         Ok(Bound::with_argument(bound.binding, argument))
     }
 
-    fn unregistered_field(&self, field: &FieldLabel) -> Diagnostic {
-        let structs = &self.declarations.types().structs;
-        match structs.with_field(&field.name).as_slice() {
-            [owner] => {
-                let owner = self.bindings.get(*owner).name();
-                FieldOwnerProblems::unshared_written(field, owner)
-            }
-            _ => FieldOwnerProblems::undeclared_written(field, structs.closest_field(&field.name)),
-        }
+    fn field_bounds(&self) -> WrittenFieldBounds<'l> {
+        WrittenFieldBounds::new(self.declarations, self.bindings)
     }
 
     pub(super) fn lower_binders(
@@ -129,6 +123,8 @@ impl<'l> WrittenTypeLowering<'l> {
             .zip(&mut params)
         {
             let bounds = self.lower_bounds(binder, &scope)?;
+            let guarded = self.field_bounds().guarded_reads(binder, param.id);
+            self.reads.guard(guarded);
             self.generics.redeclare(param, bounds);
         }
         Ok(LoweredBinders {

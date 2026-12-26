@@ -7,6 +7,7 @@ use super::collection_capabilities::{
     TraitRequirements,
 };
 use super::enum_item::EnumItem;
+use super::fields::DefiningModule;
 use super::graph::DefinitionGraph;
 use super::implementation_verdict::ImplementationVerdict;
 use super::impls::ImplItem;
@@ -16,7 +17,9 @@ use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
 use super::{LoweredRows, RustTrait};
-use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, RustTraitDeclaration};
+use crate::core::{
+    BindingId, CoreModule, FieldLabel, Item, ItemKind, RustTraitDeclaration, TypeExpr,
+};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct DeclarationCollection<'c, C> {
@@ -69,7 +72,7 @@ where
                 let collected = if let ItemKind::RustTrait(declaration) = &item.kind {
                     self.collect_rust_trait(declaration, reached)
                 } else {
-                    self.collect_item(module.id, item)
+                    self.collect_item(module, item)
                 };
                 if let Err(diagnostic) = collected {
                     self.context.report(diagnostic);
@@ -125,7 +128,7 @@ where
         self.context.brings_back(required, declared)
     }
 
-    fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
+    fn collect_item(&mut self, module: &CoreModule, item: &Item) -> Result<(), Diagnostic> {
         match &item.kind {
             ItemKind::Def(..) | ItemKind::Signature(..) | ItemKind::Derive(..) => {
                 self.collect_value_item(item);
@@ -146,14 +149,12 @@ where
         }
     }
 
-    fn collect_type_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
+    fn collect_type_item(&mut self, module: &CoreModule, item: &Item) -> Result<(), Diagnostic> {
         let kind = &item.kind;
         if let ItemKind::Struct(binding, params, fields) = kind {
-            let collected = self
-                .context
-                .type_collector()
-                .collect_struct(params, fields)?;
+            let collected = (self.context.type_collector()).collect_struct(params, fields)?;
             self.context.enter_struct(*binding, collected);
+            self.enter_privacy(module, *binding, fields);
             return Ok(());
         }
         if let ItemKind::Enum(binding, binders, variants, rust, definer) = kind {
@@ -185,7 +186,7 @@ where
         ) = kind
         {
             return self.collect_user_trait(UserTrait {
-                module,
+                module: module.id,
                 binding: *binding,
                 rust_name,
                 self_variable: *self_variable,
@@ -195,6 +196,18 @@ where
             });
         }
         Ok(())
+    }
+
+    fn enter_privacy(
+        &mut self,
+        module: &CoreModule,
+        binding: BindingId,
+        fields: &[(FieldLabel, TypeExpr)],
+    ) {
+        if !module.exports().contains(binding) {
+            let private_to = DefiningModule::new(module, fields);
+            self.context.enter_private_struct(binding, private_to);
+        }
     }
 
     fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {

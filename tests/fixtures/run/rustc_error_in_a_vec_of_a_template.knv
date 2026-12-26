@@ -1,0 +1,12 @@
+(defstruct person
+  :name string)
+
+(def name-text
+  (rust "{0}.name.as_str()"
+    (fn ((ref person)) str)))
+
+(defn names ()
+  (let (someone (->person (str "Grace")))
+    (vec (name-text (ref someone)))))
+
+(defn main () (println (count (names))))

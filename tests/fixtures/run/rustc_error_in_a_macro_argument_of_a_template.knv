@@ -1,0 +1,10 @@
+(deftype counter (rust "std::thread::Thread"))
+
+(def make
+  (rust "std::thread::current()" (fn () counter)))
+
+(def show-two
+  (rust "println!(\"{{}} {{}}\", {0}, {1})"
+    (fn (int counter) unit)))
+
+(defn main () (show-two (+ 1 2) (make)))

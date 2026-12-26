@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unbounded_type_parameter_named_as_the_trait_of_an_indexed_string.knv
+---
+4

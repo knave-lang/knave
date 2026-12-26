@@ -80,7 +80,7 @@
     (native now)))
 
 (def elapsed
-  (rust "{0}.elapsed()"
+  (rust "{&0}.elapsed()"
     (fn (instant) duration)
     (native elapsed)))
 

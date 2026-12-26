@@ -1,0 +1,23 @@
+(use type_parameter_named_as_an_imported_trait/shapes ->shelf
+                                                      shelf
+                                                      size)
+
+(type first-size
+  (where (item)
+    (fn ((ref (vec string)) (ref item)) int)))
+
+(defn first-size (names _item)
+  (size (at names 0)))
+
+(deftrait counted
+  (first-count
+    (fn ((ref self) (ref (vec string))) int)))
+
+(impl counted (shelf item)
+  (first-count (_shelf names)
+    (size (at names 0))))
+
+(defn main ()
+  (local names (vec (str "a")))
+  (println (first-size (ref names) (ref 1)))
+  (println (first-count (->shelf :held 1) (ref names))))

@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 
+use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
+use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
@@ -32,6 +34,7 @@ use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
+use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
@@ -45,6 +48,9 @@ use super::tied_let::TiedLet;
 use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
+use super::trait_call::{TraitCall, TraitCallWriter};
+use super::trait_method::TraitMethod;
+use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
@@ -99,7 +105,7 @@ pub struct ExpressionEmitter<'a> {
     unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
-    names: BodyNames,
+    names: BodyNames<'a>,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -119,6 +125,25 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 }
 
+impl TraitCallWriter for ExpressionEmitter<'_> {
+    fn indexes_in_place(&self, value: &TypedExpr) -> bool {
+        self.is_borrowed_index_call(value)
+    }
+
+    fn indexed_place(&mut self, index: &TypedExpr) -> Code {
+        self.place(index, TypeContext::Unknown)
+    }
+
+    fn trait_call_argument(
+        &mut self,
+        argument: &TypedArgument,
+        context: TypeContext,
+        role: ArgumentRole,
+    ) -> Code {
+        self.argument(argument, context, role)
+    }
+}
+
 impl TiedLetWriter for ExpressionEmitter<'_> {
     fn helper_name(&mut self, binder: &TypedBinder) -> String {
         let closure = self.program.bindings.get(binder.binding).name();
@@ -132,7 +157,8 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
     fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
         let name = self.bind_name(binder);
         let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let names = std::mem::replace(&mut self.names, BodyNames::of_nested_function());
+        let nested_names = self.names.of_nested_function();
+        let names = std::mem::replace(&mut self.names, nested_names);
         self.locals.enter();
         let parameters = (lambda.params.iter())
             .map(|param| self.bind_untyped_parameter(param))
@@ -202,7 +228,7 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_names(mut self, names: BodyNames) -> Self {
+    pub fn with_names(mut self, names: BodyNames<'a>) -> Self {
         self.names = names;
         self
     }
@@ -432,7 +458,7 @@ impl<'a> ExpressionEmitter<'a> {
             ReferenceKind::Shared => "&",
             ReferenceKind::Mutable => "&mut ",
         };
-        Self::prefixed(prefix, place)
+        PrefixedCode::of(prefix, place)
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {
@@ -443,7 +469,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => {
                 let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
-                Self::prefixed("*", value)
+                PrefixedCode::of("*", value)
             }
         }
     }
@@ -1305,20 +1331,19 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
-        if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
-            let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = if self.plan.uses_trait(self.module, info.trait_binding) {
-                info.rust_name.to_string()
-            } else {
-                self.plan.trait_path(info.trait_binding, self.module)
-            };
-            return Code::atom(format!("{path}::{name}"));
+        if let Some(method) = TraitMethod::of(self.program, binding) {
+            let path = self.trait_paths().name(method.info());
+            return Code::atom(format!("{path}::{}", method.rust_name()));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
         self.global_paths().value(binding)
+    }
+
+    fn trait_paths(&self) -> TraitPaths<'a> {
+        self.global_paths().traits(self.names.type_parameters())
     }
 
     fn global_paths(&self) -> GlobalPaths<'a> {
@@ -1403,7 +1428,10 @@ impl<'a> ExpressionEmitter<'a> {
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
-            CallForm::TraitMethod(method) => self.trait_method_call(method, arguments),
+            CallForm::TraitMethod(method) => {
+                let (program, paths) = (self.program, self.trait_paths());
+                TraitCall::new(self, paths, method).code(program, arguments)
+            }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
             CallForm::Plain => self.plain_call(call),
@@ -1460,45 +1488,6 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn trait_method_call(&mut self, binding: BindingId, arguments: &[TypedArgument]) -> Code {
-        let methods = self.program.declarations.traits().methods();
-        let info = methods
-            .get(&binding)
-            .expect("a trait method call names a method");
-        let name = NameMangler::value(self.program.bindings.get(binding).name());
-        if info.receiver.is_some() {
-            let (receiver, rest) = arguments
-                .split_first()
-                .expect("a receiver method has a receiver argument");
-            let receiver = self.argument(receiver, TypeContext::Unknown, ArgumentRole::Receiver);
-            let receiver = if receiver.is_atomic() {
-                receiver
-            } else {
-                receiver.parenthesized()
-            };
-            let rest: Vec<Code> = rest
-                .iter()
-                .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-                .collect();
-            let mut call = vec![Code::atom(format!(".{name}("))];
-            call.extend(Self::separated(rest));
-            call.push(Code::atom(")"));
-            return Code::joined_outside_delimiters(
-                vec![receiver, Code::joined(call, Precedence::Atom)],
-                Precedence::Atom,
-            );
-        }
-        let arguments: Vec<Code> = arguments
-            .iter()
-            .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-            .collect();
-        let path = self.plan.trait_path(info.trait_binding, self.module);
-        let mut parts = vec![Code::atom(format!("{path}::{name}("))];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
-    }
-
     fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {
         let reads_field = matches!(
             callee.kind,
@@ -1510,10 +1499,7 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             callee.parenthesized()
         };
-        let mut parts = vec![callee, Code::atom("(")];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
+        ArgumentList::of(arguments).after(callee)
     }
 
     fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
@@ -1777,7 +1763,7 @@ impl<'a> ExpressionEmitter<'a> {
         if levels == 0 {
             return code;
         }
-        Self::prefixed(&"*".repeat(levels), code).spanned(span)
+        PrefixedCode::of(&"*".repeat(levels), code).spanned(span)
     }
 
     fn with_fresh_template_binders(&mut self, template: Template) -> Template {
@@ -1930,7 +1916,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         .spanned(argument.value.span);
         match role.borrow_prefix(argument) {
-            Some(prefix) => Self::prefixed(&prefix, value).spanned(argument.value.span),
+            Some(prefix) => PrefixedCode::of(&prefix, value).spanned(argument.value.span),
             None => value,
         }
     }
@@ -1956,7 +1942,7 @@ impl<'a> ExpressionEmitter<'a> {
         match copied {
             CopiedOut::IndexedPlace { dereferences } => {
                 let element = self.place(value, context).spanned(span);
-                Self::prefixed(&"*".repeat(dereferences), element)
+                PrefixedCode::of(&"*".repeat(dereferences), element)
             }
             CopiedOut::DereferencedPlace(place) => self.place(place, context),
             CopiedOut::CollapsedPlace(place) => self.expr_in(place, context),
@@ -1988,21 +1974,19 @@ impl<'a> ExpressionEmitter<'a> {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code {
+        if let Some(place) = self.global_paths().static_receiver(value, role) {
+            return place;
+        }
         match (&value.kind, role) {
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding, _)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
-            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
             }
             (_, ArgumentRole::IndexReceiver) => self.place(value, context),
-            (_, ArgumentRole::Borrowed | ArgumentRole::Formatted)
-                if self.is_borrowed_index_call(value) =>
-            {
-                self.place(value, context)
-            }
+            (
+                _,
+                ArgumentRole::Borrowed | ArgumentRole::Formatted | ArgumentRole::BorrowedReceiver,
+            ) if self.is_borrowed_index_call(value) => self.place(value, context),
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }
@@ -2012,26 +1996,6 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn is_borrowed_index_call(&self, value: &TypedExpr) -> bool {
         matches!(&value.kind, TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some())
-    }
-
-    fn prefixed(prefix: &str, value: Code) -> Code {
-        let value = if matches!(value.precedence, Precedence::Operator | Precedence::Block) {
-            value.parenthesized()
-        } else {
-            value
-        };
-        Code::joined_outside_delimiters(vec![Code::atom(prefix), value], Precedence::Prefix)
-    }
-
-    fn separated(arguments: Vec<Code>) -> Vec<Code> {
-        let mut parts = Vec::new();
-        for (position, argument) in arguments.into_iter().enumerate() {
-            if position > 0 {
-                parts.push(Code::atom(", "));
-            }
-            parts.push(argument);
-        }
-        parts
     }
 
     fn closure(&mut self, lambda: &TypedLambda, ty: &Type) -> Code {
@@ -2232,7 +2196,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn negated_conditional(&mut self, test: &TypedExpr, branch: &TypedExpr) -> Code {
-        let test = Self::prefixed("!", self.expr(test)).into_head();
+        let test = PrefixedCode::of("!", self.expr(test)).into_head();
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
@@ -2399,12 +2363,7 @@ impl<'a> ExpressionEmitter<'a> {
                 WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
-        let value = self.field_owner(value);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = AtomicCode::of(self.field_owner(value));
         Code::joined_outside_delimiters(
             vec![value, Code::atom(format!(".{}", label.rust_name()))],
             Precedence::Atom,

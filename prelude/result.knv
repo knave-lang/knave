@@ -23,13 +23,13 @@
     (native ok-or)))
 
 (def ok?
-  (rust "{0}.is_ok()"
+  (rust "{&0}.is_ok()"
     (where (a b)
       (fn ((ref (result a b))) bool))
     (native ok?)))
 
 (def err?
-  (rust "{0}.is_err()"
+  (rust "{&0}.is_err()"
     (where (a b)
       (fn ((ref (result a b))) bool))
     (native err?)))

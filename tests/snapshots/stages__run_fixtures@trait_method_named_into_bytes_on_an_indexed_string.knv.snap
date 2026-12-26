@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_into_bytes_on_an_indexed_string.knv
+---
+703

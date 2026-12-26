@@ -285,8 +285,8 @@ impl ParsedTemplate {
         };
         matches!(
             pieces,
-            [Piece::Placeholder { index, access, .. }, Piece::Literal(method), ..]
-                if *index == argument && *access != Access::Borrowed && method.starts_with('.')
+            [Piece::Placeholder { index, .. }, Piece::Literal(method), ..]
+                if *index == argument && method.starts_with('.')
         )
     }
 
@@ -475,7 +475,12 @@ mod tests {
 
     #[test]
     fn receives_an_argument_before_a_method_call() {
-        for text in ["{0}.len()", "*{0}.len()", "crate::rt::length({0}.len())"] {
+        for text in [
+            "{0}.len()",
+            "{&0}.len()",
+            "*{0}.len()",
+            "crate::rt::length({0}.len())",
+        ] {
             let parsed = ParsedTemplate::parse(text).expect("a valid template");
             assert!(parsed.receives(0), "{text}");
             assert!(!parsed.receives(1), "{text}");
@@ -485,7 +490,6 @@ mod tests {
     #[test]
     fn does_not_receive_an_argument_outside_a_leading_method_call() {
         for text in [
-            "{&0}.len()",
             "{1} + {0}.len()",
             "f({1}, {0}.len())",
             "{0} .len()",

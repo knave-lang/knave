@@ -1,0 +1,17 @@
+(defstruct crate
+  :weight int)
+
+(deftrait graded
+  (grade! (fn (self) int)))
+
+(impl graded crate (grade! (c) 999))
+
+(deftrait shaped
+  (grade (fn ((ref self)) int)))
+
+(impl shaped crate
+  (grade (c) (:weight c)))
+
+(defn main ()
+  (local crates (vec (->crate :weight 5)))
+  (println (grade (at crates 0))))

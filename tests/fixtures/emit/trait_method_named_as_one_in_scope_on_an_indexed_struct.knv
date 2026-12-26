@@ -1,0 +1,24 @@
+(use trait_method_named_as_one_in_scope_on_an_indexed_struct/warehouse ->crate
+                                                                       crate
+                                                                       crate-grade
+                                                                       tag)
+
+(use trait_method_named_as_one_in_scope_on_an_indexed_struct/depot first-grade)
+
+(deftrait shaped
+  (grade (fn ((ref self)) int)))
+
+(impl shaped crate
+  (grade (c) (:weight c)))
+
+(type crates (fn () (vec crate)))
+
+(defn crates ()
+  (vec (->crate :weight 5)))
+
+(defn main ()
+  (local stored (crates))
+  (println (tag (at stored 0)))
+  (println (grade (at stored 0)))
+  (println (first-grade))
+  (println (crate-grade)))

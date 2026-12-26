@@ -143,7 +143,7 @@ mod tests {
     }
 
     impl ViewFixture {
-        const VIEW: &str = "{0}.as_str()";
+        const VIEW: &str = "{&0}.as_str()";
         const PAYLOAD_VIEW: &str = "{0}.map(String::as_str)";
 
         fn new(source: &str) -> Self {

@@ -42,7 +42,13 @@ mod tests {
 
     #[test]
     fn a_leading_receiver_named_once_is_autoborrowed() {
-        for text in ["{0}.clone()", "*{0}.len()", "{0}.radius", "{0}.max({1})"] {
+        for text in [
+            "{0}.clone()",
+            "{&0}.clone()",
+            "*{0}.len()",
+            "{0}.radius",
+            "{0}.max({1})",
+        ] {
             assert!(ReceiverFixture::autoborrows(text, 0), "{text}");
         }
     }
@@ -61,7 +67,7 @@ mod tests {
 
     #[test]
     fn an_argument_that_does_not_receive_is_not_autoborrowed() {
-        for text in ["{&0}.len()", "{0}", "f({0})"] {
+        for text in ["{&0}", "{0}", "f({0})"] {
             assert!(!ReceiverFixture::autoborrows(text, 0), "{text}");
         }
     }

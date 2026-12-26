@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_as_an_imported_one_on_an_indexed_struct.knv
+---
+1
+5

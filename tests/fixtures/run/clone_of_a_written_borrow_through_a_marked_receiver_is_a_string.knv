@@ -1,0 +1,12 @@
+(def marked-clone
+  (rust "{&0}.clone()"
+    (where ((a clone)) (fn ((ref a)) a))))
+
+(type owned-label
+  (fn ((ref string)) string))
+
+(defn owned-label (r)
+  (marked-clone (ref r)))
+
+(defn main ()
+  (println (owned-label (str "ana"))))

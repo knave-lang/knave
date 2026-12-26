@@ -100,7 +100,7 @@ impl Expander<'_> {
         &mut self,
         shape: &Shape,
         template: &ClausedTemplate,
-        clauses: &[Form],
+        clauses: &[&Form],
     ) -> Result<Vec<RustClause>, Diagnostic> {
         let pairs = clauses
             .iter()

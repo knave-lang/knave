@@ -331,6 +331,7 @@ mod tests {
                     PassingFixture::span(),
                 ),
                 clauses: Vec::new(),
+                native: None,
                 origin: TextOrigin::Written,
             }))
         }

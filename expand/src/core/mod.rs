@@ -36,6 +36,7 @@ mod module;
 mod module_id;
 mod module_path;
 mod named_types;
+mod native;
 mod number_literal;
 mod operator_shape;
 mod owned_text_literal;
@@ -128,6 +129,7 @@ pub use module::{
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
+pub use native::Native;
 pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;
 pub use owned_text_literal::OwnedTextLiteral;

@@ -101,6 +101,7 @@ mod tests {
                 template: Rc::from(text),
                 type_expr: TypeExpr::new(kind, Span::new(SourceId::new(0), 0..0)),
                 clauses: Vec::new(),
+                native: None,
                 origin: TextOrigin::Written,
             }
         }

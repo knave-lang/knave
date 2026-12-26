@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TextOrigin,
-    TypeExpr, TypeExprKind,
+    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, Native, ReferenceKind,
+    TextOrigin, TypeExpr, TypeExprKind,
 };
 use crate::reader::{Form, Number};
 use crate::source::Span;
@@ -214,6 +214,7 @@ pub struct RustTemplate {
     pub template: Rc<str>,
     pub type_expr: TypeExpr,
     pub clauses: Vec<RustClause>,
+    pub native: Option<Native>,
     pub origin: TextOrigin,
 }
 
@@ -223,6 +224,7 @@ impl RustTemplate {
             template: text.into(),
             type_expr,
             clauses: Vec::new(),
+            native: None,
             origin,
         }
     }

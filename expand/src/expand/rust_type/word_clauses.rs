@@ -14,8 +14,8 @@ impl<'f> WordClauses<'f> {
             kept: fixed.to_vec(),
         };
         for form in stated {
-            match Self::word(form, name) {
-                Some(word) => clauses.written.push(WordClause { form, word }),
+            match WordClause::read(form, name) {
+                Some(clause) => clauses.written.push(clause),
                 None => clauses.kept.push(form.clone()),
             }
         }
@@ -28,13 +28,5 @@ impl<'f> WordClauses<'f> {
 
     pub(super) fn into_kept(self) -> Vec<Form> {
         self.kept
-    }
-
-    fn word(clause: &'f Form, name: &str) -> Option<&'f str> {
-        let [head, word] = clause.as_list()? else {
-            return None;
-        };
-        let head = head.as_symbol()?;
-        (head.name() == name).then_some(word.as_symbol()?.name())
     }
 }

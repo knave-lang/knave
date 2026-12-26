@@ -59,6 +59,7 @@ mod tests {
                         passing: ClausePassing::default(),
                     })
                     .collect(),
+                native: None,
                 origin: TextOrigin::Written,
             }
         }

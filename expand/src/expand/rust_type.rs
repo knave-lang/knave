@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use self::drop_clause::DropClause;
 use self::stated_clauses::StatedClauses;
+pub(super) use self::word_clause::WordClause;
 use super::Expander;
 use super::conversion_problems::ConversionProblems;
 use super::namespace_problems::NamespaceProblems;

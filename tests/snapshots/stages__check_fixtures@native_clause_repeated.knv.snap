@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/native_clause_repeated.knv
+---
+error[L0210]: malformed `rust`
+ --> check/native_clause_repeated.knv:5:5
+  |
+5 |     (native double)))
+  |     ^^^^^^^^^^^^^^^ this does not fit the shape of `rust`
+  |
+  = help: remove it: a `rust` form names one native
+  = note: run `knave doc L0210` for an explanation

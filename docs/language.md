@@ -72,7 +72,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `deref` | `(deref value)` | `*value` | value: expression. |
 | `quote` | `(quote form)` | none | form: data. |
 | `macro` | `(macro (form) body...)`, the value of a `def` | none | form: binder. body: expressions. |
-| `rust` | `(rust "template" type (target "template")...)` | the inlined template | type: type. clauses: a type or a trait's name, and a template. |
+| `rust` | `(rust "template" type (native name)? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes. clauses: a type or a trait's name, and a template. |
 | `recur` | `(recur argument...)` | `loop` | arguments: expressions. |
 | `try` | `(try expression)` | `expression?` | expression: expression. |
 | `infer` | `(infer expression)` | a string literal | expression: expression, checked and never run. |
@@ -1098,6 +1098,17 @@ A `rust` form may list clauses after its type. A clause is `(target "template")`
 ```
 
 Clauses belong to the `rust` kernel form because a macro sees forms and not types, so only the compiler can choose a template by the type that a binder takes at a call. A runtime trait chooses by type too, but its call and its implementations stay in every program that calls it.
+
+A `rust` form may name its native in one `(native name)` clause, anywhere after its type. The native is the operation that the interpreter of [RFC 0063](../rfcs/0063-interpreter.md) will run in place of the template, and the core `RustTemplate` holds its name. The clause belongs to the kernel form because a prelude macro builds many templates at the call, so no definition's name can stand for them. The clause changes no emitted Rust, and `knave expand` does not print it, because a program that holds the printed form could not write it.
+
+```lisp
+(def add
+  (rust "{0} + {1}"
+    (where ((n number)) (fn (n n) n))
+    (native add)))
+```
+
+Only the prelude writes the clause: a clause that a program writes, itself or through a macro, is `L0265`. A second clause is `L0210`. In `(native "template")` the second part is a string, so the clause is an ordinary one whose target is a type named `native`.
 
 A program names a Rust type with the prelude's `deftype` and a Rust trait with the prelude's `deftrait`. Each takes a `(rust "Path")` clause right after the name or the docstring, and other forms may follow the clause. After it, `deftype` takes `(type "template")` clauses and `(format debug)`. `deftrait` takes the types that implement the trait, each a type, a `(with type type)` or a `where` around one, and the clauses `requires`, `includes`, `method`, `structural`, `help` and `associated`. [User-defined traits](#10-user-defined-traits) describes `method` and `help`, and the rest of this section describes the other forms. No type is a string, so a method named `rust` stays a method. After the clause, `deftrait` reads a two-item entry whose second item is a `fn` or `where` type as a method written in the wrong spelling, `L0343`, so a Rust trait cannot list an implementor of that shape, such as `(box (fn (int) int))`.
 

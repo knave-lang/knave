@@ -105,3 +105,82 @@ impl<'r, 'p> LocalRegions<'r, 'p> {
         !(reads.found_from(place, HeldFrom::After(code))).are_none()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LocalRegions;
+    use crate::core::BindingId;
+    use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::test_program::TestProgram;
+    use crate::types::TypedExpr;
+
+    struct RegionFixture {
+        program: TestProgram,
+    }
+
+    impl RegionFixture {
+        const BINDINGS: [(&str, &str); 3] = [
+            ("(let (w (vec first))", ")"),
+            ("((fn ((w (vec (ref string))))", ") (vec first))"),
+            ("(match (pair (vec first) 1) ((pair w _)", "))"),
+        ];
+
+        fn needs_the_first_value(name: &str, body: &str) -> bool {
+            let source = format!(
+                "(type build (fn ((ref string) (ref string)) int))
+                 (defn build (first second) (local k (vec)) {body} (len k))
+                 (def built
+                   (let (text (str \"a\") k (vec) w (vec (ref text)))
+                     (set! w (vec (ref text)))
+                     (push! k w)
+                     (len k)))
+                 (defn main () (println (build (ref (str \"a\")) (ref (str \"b\")))))"
+            );
+            let program = TestProgram::with_inferred_modes(source.leak());
+            let fixture = Self { program };
+            let definition = fixture.program.definition(name);
+            let plan = fixture.program.plan();
+            let rules = OwnerRules::new(fixture.program.program(), &plan, definition);
+            let local = fixture.watched(definition).expect("the body binds w");
+            LocalRegions::new(&rules).need_the_first_value(local)
+        }
+
+        fn watched(&self, expr: &TypedExpr) -> Option<BindingId> {
+            let bindings = &self.program.program().bindings;
+            (expr.binders().into_iter())
+                .map(|binder| binder.binding)
+                .find(|binding| bindings.get(*binding).name() == "w")
+                .or_else(|| (expr.children().into_iter()).find_map(|child| self.watched(child)))
+        }
+
+        fn assert_each_binding(uses: &str, expected: bool) {
+            for (opening, closing) in Self::BINDINGS {
+                let body = format!("{opening} {uses}{closing}");
+                assert_eq!(
+                    Self::needs_the_first_value("build", &body),
+                    expected,
+                    "{body}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_replaced_name_that_a_live_name_stores_needs_its_first_value() {
+        RegionFixture::assert_each_binding("(set! w (vec second)) (push! k w)", true);
+    }
+
+    #[test]
+    fn a_replaced_name_that_only_a_later_value_stores_needs_no_first_value() {
+        let uses = "(set! w (vec second)) (set! k (vec)) (push! k w)";
+        RegionFixture::assert_each_binding(uses, false);
+    }
+
+    #[test]
+    fn a_definition_that_is_no_function_follows_its_names_too() {
+        assert!(RegionFixture::needs_the_first_value(
+            "built",
+            "(push! k (vec (ref first)))"
+        ));
+    }
+}

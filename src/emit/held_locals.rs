@@ -102,3 +102,26 @@ impl IntoIterator for HeldLocals {
         self.by_local.into_iter()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{HeldLocals, HeldValue};
+    use crate::core::BindingId;
+    use crate::ownership::CarriedType;
+
+    #[test]
+    fn a_name_that_carries_nothing_holds_nothing() {
+        let local = BindingId::from_index(0);
+        let held = HeldLocals::from_iter([(local, HeldValue::everywhere(CarriedType::Free))]);
+        assert!(held.is_empty());
+    }
+
+    #[test]
+    fn a_name_holds_what_each_of_its_values_carries() {
+        let local = BindingId::from_index(0);
+        let reference = CarriedType::Reference(Box::new(CarriedType::Free));
+        let values = [CarriedType::Whole, reference].map(HeldValue::everywhere);
+        let held = HeldLocals::from_iter(values.map(|value| (local, value)));
+        assert!(held.of(local) == CarriedType::Whole);
+    }
+}

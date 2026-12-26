@@ -137,6 +137,7 @@ mod tests {
             (def fill! (rust \"{0}.file = {1}\"
               (where ('a) (fn ((mut opened) (ref 'a file)) unit))))
             (defn tap! (kept item) (push! kept item) item)
+            (defn given (item) item)
             (def recount! (rust \"{0}.count = 2\" (fn ((mut opened)) unit)))";
 
         fn new(block: &str) -> Self {
@@ -221,6 +222,10 @@ mod tests {
                  (local f (fn ((into (mut (vec (ref file))))) (push! into g)))
                  (f (mut v))
                  v",
+                "(local v (vec))
+                 ((given (fn ((into (mut (vec (ref file))))) (push! into g))) (mut v))
+                 v",
+                "(local v (vec)) ((given (fn () (push! v g)))) v",
                 "(local v (vec)) (local w (vec g)) (for-each (iter w) (fn (y) (push! v (deref y)))) v",
                 "(local v (vec)) (if flag (push! v g) (do)) v",
                 "(local v (vec)) (local f (fn (h) (push! v h))) (f g) v",
@@ -244,6 +249,12 @@ mod tests {
                 "(println (size g)) \"s\"",
                 "(if (< (size g) 2) \"s\" \"t\")",
                 "(pick g \"s\")",
+                "((given pick) g \"s\")",
+                "(local f (fn ((into (mut (vec (ref file))))) (push! into g)))
+                 (local u (vec))
+                 (f (mut u))
+                 \"s\"",
+                "(((given (fn () (fn (h) (size h))))) g) \"s\"",
                 "(:count (->opened :file g :count 1))",
                 "(local w (vec g)) (println (len w)) \"s\"",
                 "((fn (h) (println (size h))) g) \"s\"",

@@ -101,6 +101,8 @@ mod tests {
               x)
             (defn stored-for-nothing ()
               (local v (vec)) (println (len v)) (local x (put! v (peek (make-file)))) 1)
+            (defn stored-and-replaced ()
+              (local v (vec)) (local x (put! v (peek (make-file)))) (set! v (vec)) (len v))
             (defn stored-and-read-at-once ()
               (local v (vec)) (local x (pair (put! v (peek (make-file))) (len v))) 1)
             (defn stored-in-a-temporary ()
@@ -153,6 +155,7 @@ mod tests {
     fn a_call_that_stores_the_borrow_in_a_name_no_longer_used_releases_the_temporary() {
         for function in [
             "stored-for-nothing",
+            "stored-and-replaced",
             "stored-and-read-at-once",
             "stored-in-a-temporary",
         ] {

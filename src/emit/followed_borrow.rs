@@ -164,6 +164,8 @@ mod tests {
             (defn size-in (f text) text)
             (type file-in (where ('a 'b) (fn ((ref 'a file) (ref 'b str)) (ref 'a file))))
             (defn file-in (f text) f)
+            (def hold (rust \"{{ let kept = {0}; move |into: &mut Vec<_>| into.push(kept) }}\"
+              (where ('a) (fn ((ref 'a file)) (fn ((mut (vec (ref 'a file)))) unit)))))
             (def bound (rust \"{{ let kept = {0}; kept }}\" (where (t) (fn ((ref t)) (ref t)))))";
 
         fn follow(value: &str) -> Place {
@@ -201,6 +203,19 @@ mod tests {
                 assert_eq!(Self::follow(value), expected, "{value}");
             }
         }
+    }
+
+    #[test]
+    fn a_borrow_goes_on_from_a_callee_that_stores_it_in_an_argument() {
+        FollowFixture::assert_each(
+            &[
+                "((hold (peek (make-file))) (mut kept))",
+                "(((fn (g) (fn ((into (mut (vec (ref file))))) (push! into g) 1))
+                   (peek (make-file)))
+                  (mut kept))",
+            ],
+            Place::Lifted,
+        );
     }
 
     #[test]

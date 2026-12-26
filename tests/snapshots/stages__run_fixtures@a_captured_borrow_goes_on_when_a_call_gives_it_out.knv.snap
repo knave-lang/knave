@@ -27,3 +27,5 @@ returned in a pair, local: 7 false
 returned in a pair again, match: 7 false
 returned in an option, loop: 7 false
 returned in an option again, closure: 7 false
+returned by a closure from a template, let: 7 false
+stored by a closure from a template, loop: 1 1 false

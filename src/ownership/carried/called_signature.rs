@@ -159,8 +159,21 @@ impl<'p> CalledSignature<'p> {
 mod tests {
     use super::{CalledSignature, CarriedType};
     use crate::ownership::OwnershipChecker;
-    use crate::ownership::carried::{FollowedArgument, UnknownFunctions};
+    use crate::ownership::carried::{
+        FollowedArgument, FunctionFlow, PassedFunctions, UnknownFunctions,
+    };
     use crate::types::{TypedDefinition, TypedProgramFixture};
+
+    struct ReadingFunctions;
+
+    impl PassedFunctions for ReadingFunctions {
+        fn flow_of(&self, _position: usize, inputs: &[CarriedType]) -> Option<FunctionFlow> {
+            Some(FunctionFlow {
+                result: CarriedType::Free,
+                parameters: vec![CarriedType::Free; inputs.len()],
+            })
+        }
+    }
 
     struct SignatureFixture {
         typed: TypedProgramFixture,
@@ -208,6 +221,27 @@ mod tests {
             FollowedArgument::whole(&signature, position).may_be_stored_in(other)
         }
 
+        fn follow_a_capture<Answer>(
+            written_type: &str,
+            answer: impl FnOnce(FollowedArgument<'_, '_>) -> Answer,
+        ) -> Answer {
+            let fixture = Self::new(&format!("(def called (rust \"{{0}}\" {written_type}))"));
+            let definition = fixture.definition("called");
+            let signature = CalledSignature::of_definition(fixture.typed.program(), definition)
+                .expect("the definition is a function");
+            let captured = (0, &CarriedType::Whole);
+            answer(FollowedArgument::new(
+                &signature,
+                captured,
+                &ReadingFunctions,
+            ))
+        }
+
+        fn may_store_a_capture(parameter: &str) -> bool {
+            let written_type = format!("(fn ((fn () int) {parameter}) unit)");
+            Self::follow_a_capture(&written_type, |capture| capture.may_be_stored_in(1))
+        }
+
         fn result_of(source: &str, carried: &CarriedType) -> CarriedType {
             let fixture = Self::new(source);
             let definition = fixture.definition("called");
@@ -223,6 +257,32 @@ mod tests {
 
         fn untied_by_template(written_type: &str) -> Vec<usize> {
             Self::untied(&format!("(def called (rust \"{{0}}\" {written_type}))"))
+        }
+    }
+
+    #[test]
+    fn a_captured_borrow_is_stored_only_where_a_function_can_be_written() {
+        for (parameter, is_stored) in [
+            ("(mut (vec (fn () int)))", true),
+            ("(ref (cell (fn () int)))", true),
+            ("(ref (vec (fn () int)))", false),
+            ("(mut (vec int))", false),
+        ] {
+            assert_eq!(
+                SignatureFixture::may_store_a_capture(parameter),
+                is_stored,
+                "{parameter}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_iterator_result_may_hold_a_captured_borrow() {
+        for (result, is_free) in [("(iterator int)", false), ("int", true)] {
+            let written_type = format!("(fn ((fn () int)) {result})");
+            let carried =
+                SignatureFixture::follow_a_capture(&written_type, |capture| capture.result());
+            assert_eq!(carried.is_free(), is_free, "{result}");
         }
     }
 

@@ -33,6 +33,17 @@
 
 (defn give-back (f) f)
 
+(def keep-in
+  (rust "{{ let kept = {0}; move || kept }}"
+    (where (t)
+      (fn ((ref t)) (fn () (ref t))))))
+
+(def keep-for
+  (rust "{{ let kept = {0}; move |into: &mut Vec<_>| {{ into.push(kept); into.len() as i64 }} }}"
+    (where ('a)
+      (fn ((ref 'a guard))
+        (fn ((mut (vec (ref 'a guard)))) int)))))
+
 (defn returned-by-a-function (c yes)
   (let (h (run-it ((fn ((g (ref guard))) (fn () g))
                    (peek (lock-it c)))))
@@ -240,6 +251,23 @@
    (run-it ((fn ((g (ref guard))) (fn () (some g)))
             (peek (lock-it c))))))
 
+(defn returned-by-a-closure-from-a-template (c yes)
+  (let (h ((keep-in (peek (lock-it c)))))
+    (println "returned by a closure from a template, let: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-closure-from-a-template (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (loop (h ((keep-for (peek (lock-it c)))
+              (mut kept)))
+      (println "stored by a closure from a template, loop: "
+               h " "
+               (len kept)
+               " "
+               (free? c)))))
+
 (defn main ()
   (returned-by-a-function (new-cell) true)
   (stored-by-a-function (new-cell) true)
@@ -260,4 +288,6 @@
   (returned-in-a-pair (new-cell) true)
   (returned-in-a-pair-again (new-cell) true)
   (returned-in-an-option (new-cell) true)
-  (returned-in-an-option-again (new-cell) true))
+  (returned-in-an-option-again (new-cell) true)
+  (returned-by-a-closure-from-a-template (new-cell) true)
+  (stored-by-a-closure-from-a-template (new-cell) true))

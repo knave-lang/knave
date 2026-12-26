@@ -1,3 +1,6 @@
+mod lint_codes;
+mod project_codes;
+
 use std::borrow::Cow;
 
 use super::code_table::diagnostic_codes;
@@ -6,6 +9,7 @@ use super::code_table::diagnostic_codes;
 pub struct DiagnosticCode(Cow<'static, str>);
 
 diagnostic_codes! {
+    STAGE_CODES:
     UNCLOSED_LIST = "L0101",
     UNMATCHED_CLOSE = "L0102",
     UNTERMINATED_STRING = "L0103",
@@ -261,65 +265,16 @@ diagnostic_codes! {
     RUST_ERROR = "L0604",
     UNTIED_IMPLEMENTOR_BORROW = "L0605",
     UNCAPTURABLE_CHANGED_COPY = "L0606",
-
-    MISSING_PROJECT_FORM = "L0701",
-    EXTRA_PROJECT_FORM = "L0702",
-    MISSING_PROJECT_NAME = "L0703",
-    UNKNOWN_PROJECT_KEY = "L0704",
-    MISSING_PROJECT_VALUE = "L0705",
-    MISMATCHED_PROJECT_VALUE = "L0706",
-    UNKNOWN_PROJECT_SECTION = "L0707",
-    UNEXPECTED_PROJECT_FORM = "L0708",
-    DUPLICATE_PROJECT_ENTRY = "L0709",
-    MALFORMED_DEPENDENCY = "L0710",
-    VERSIONED_LIBRARY = "L0711",
-    LIBRARY_WITHOUT_SOURCE = "L0712",
-    CONFLICTING_LIBRARY_SOURCES = "L0713",
-    GIT_LIBRARY_WITHOUT_REVISION = "L0714",
-    SHORT_REVISION = "L0715",
-    UNVERSIONED_CRATE = "L0716",
-    UNKNOWN_EDITION = "L0717",
-    INVALID_PROJECT_NAME = "L0718",
-    CRATES_UNAVAILABLE_TO_COMMAND = "L0719",
-    RESERVED_LIBRARY_NAME = "L0720",
-    INVALID_LIBRARY_NAME = "L0721",
-    LIBRARY_AT_TWO_SOURCES = "L0722",
-    LIBRARY_WITHOUT_PROJECT_FILE = "L0723",
-    GIT_LIBRARY_UNAVAILABLE = "L0725",
-    CRATE_REQUESTS_CONFLICT = "L0726",
-    INVALID_GIT_REPOSITORY = "L0727",
-    PATH_OUTSIDE_CHECKOUT = "L0728",
-    UNKNOWN_LINT = "L0729",
-    UNKNOWN_LINT_LEVEL = "L0730",
-    LINT_LISTED_TWICE = "L0731",
-    LINT_WITHOUT_LEVEL = "L0732",
-    MALFORMED_LINT_THRESHOLD = "L0733",
-    LINT_LEVEL_NOT_A_SYMBOL = "L0734",
-    LINT_NAME_NOT_A_SYMBOL = "L0735",
-    COMPILER_OLDER_THAN_PROJECT = "L0736",
-    COMPILER_NEWER_THAN_PROJECT = "L0737",
-    UNREAD_LINT_THRESHOLD = "L0738",
-
-    UNUSED_BINDING = "L0801",
-    UNMATCHED_LINK = "L0802",
-    UNREACHABLE_ARM = "L0803",
-    MISSING_BANG = "L0804",
-    RULE_SKIPPED = "L0805",
-    UNUSED_PARAMETER = "L0806",
-    UNREACHABLE_DEFINITION = "L0807",
-    UNUSED_IMPORT = "L0808",
-    NEEDLESS_TYPE = "L0809",
-    TEST_OUTSIDE_TESTS = "L0810",
-    NEEDLESS_DERIVE = "L0811",
-    EXPORTED_FOR_TESTS = "L0812",
-    NESTING_DEPTH = "L0813",
-    FUNCTION_ARGUMENTS = "L0814",
-    MODULE_LINES = "L0815",
-    FUNCTION_LINES = "L0816",
-    FOLDER_MODULES = "L0817",
 }
 
 impl DiagnosticCode {
+    pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
+        [Self::STAGE_CODES, Self::PROJECT_CODES, Self::LINT_CODES]
+            .into_iter()
+            .flatten()
+            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
+    }
+
     pub fn from_text(code: String) -> Self {
         Self(Cow::Owned(code))
     }

@@ -6,6 +6,7 @@ mod counted;
 mod definition_errors;
 mod distinct;
 mod explanation;
+mod explanation_table;
 mod fallback_help;
 mod label;
 mod label_mark;

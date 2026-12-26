@@ -45,7 +45,9 @@ The constructor keeps its type parameter in these cases:
 
 - a second function shares a place with a function in the result of the constructor
 - a written `fn` type reaches that result
-- a parameter holds a borrow, or takes a function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
+- a parameter holds a borrow, or takes a named function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
+
+The last case does not cover a closure that returns a borrow of its parameter. rustc reports that call, as [What the rule does not cover](#what-the-rule-does-not-cover) says.
 
 With `(let (held (->shelf seven 0)) (set! (:item held) eight) ...)`, the constructor emits `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>` and `let mut held: Shelf<fn() -> i64> = make_shelf(seven, 0);`.
 
@@ -63,6 +65,11 @@ rustc checks a later element of another form, such as an `if`, against the type 
 
 A closure that captures has no `fn` type, so rustc reports a second function beside it. rustc also reports such a closure alone in a place whose type the compiler writes, as in `(->shelf (some (fn () n)) 1)`.
 
+A `defn` that borrows a parameter and returns a function in a holder writes the `fn` type of that function in its result, such as `Option<fn() -> i64>`. rustc reports such a `defn` in two cases:
+
+- the function is a closure that captures, as in `(defn later (badge) (some (fn () (:size badge))))`
+- a positional constructor makes the holder, as in `(defn boxed (badge) (println (:size badge)) (->shelf (some (fn () 3)) 1))`
+
 rustc also reports a second function in these shapes:
 
 - a field read in a `vec`, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`, because the emitted `vec` borrows the field
@@ -71,17 +78,33 @@ rustc also reports a second function in these shapes:
 - a function parameter that a `defn` adds to a `vec` parameter, as in `(defn add! (actions action) (push! actions action))`, when every call passes functions, because the parameter is an `impl Fn`
 - a function parameter beside a named function, as in `(defn go (b (f (fn () int))) (println ((if b f seven))))`, because the parameter is an `impl Fn`
 - two named functions that each return a closure, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result is an `impl Fn` of its own
+- two named functions that each return an iterator, as in `(vec (some raised) (some lowered))`, because each result is an `impl Iterator` of its own
 
-A **lending function** is a named function that borrows a parameter and returns a borrow, such as `(defn label-of (badge) (:label badge))`.
+rustc also reports these arguments of a positional constructor, with no second function beside them:
+
+- a named function that returns a closure, alone or in a holder, as in `(->shelf mk 1)` and `(->shelf (some mk) 1)`, because the emitted Rust asks for a function that returns an `fn`
+- a closure that returns a borrow of its parameter, as in `(->shelf (fn ((t (ref str))) t) 0)`, because rustc gives the parameter and the result of the closure different lifetimes
+
+A **lending function** is a named function that borrows a parameter and whose result can hold a borrow. The result is one of these:
+
+- a borrow, or a value that holds one, as in `(defn label-of (badge) (:label badge))`
+- a closure that captures a borrowed parameter, as in `(defn sizer (badge) (fn () (:size badge)))`
+- a closure, when the function also takes a function
+- an iterator, as in `(defn raised (numbers) (map (iter numbers) (fn (number) (+ number 1))))`
+
+A function that returns a closure without such a capture is not a lending function: `(defn size-now (badge) (let (size (:size badge)) (fn () size)))`. The compiler stores it in a closure that takes the parameter by value: `Some(|argument: Badge| size_now(&argument))`.
 
 An enum payload, a branch or a block stores two kinds of function under their own signature, with no closure around them:
 
 - a lending function, because the closure would own the parameter that the result borrows
 - a function that changes a Copy parameter for its caller, because the closure would change a copy
 
-rustc reports two uses of a function that is stored under its own signature:
+rustc reports these cases of a function that is stored under its own signature:
 
 - a call that passes the parameter by value, as in `((unwrap (some label-of)) badge)`
 - a place whose type the compiler writes, such as a loop binding or a parameter of a `defn`
+- a function that borrows a parameter, takes a function and returns a closure, when nothing calls the stored value, because no call says which function it takes
+
+A `let`, an argument or a `vec` of only bare names puts a lending function in a closure that owns the parameter. `knave` refuses it with `L0510` or `L0520`. If the function returns an iterator that its type does not show to hold a borrow, as in `(let (reader raised) ...)`, rustc reports it.
 
 A `let`, an argument or a field refuses with `L0507` a named function whose signature names a lifetime, such as `(type left-of (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))`. A branch and an enum payload take such a function.

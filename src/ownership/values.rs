@@ -1,4 +1,5 @@
 mod lost_change;
+mod released_parameters;
 mod value_site;
 
 use std::rc::Rc;
@@ -20,6 +21,7 @@ use crate::types::{
 };
 
 use lost_change::LostChange;
+use released_parameters::ReleasedParameters;
 use value_site::ValueSite;
 
 pub struct FunctionValueModes<'a> {
@@ -29,6 +31,7 @@ pub struct FunctionValueModes<'a> {
     constructor_fields: ConstructorFields,
     function_values: FunctionValues<'a>,
     adjustments: ParameterAdjustments<'a>,
+    released: ReleasedParameters,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -38,6 +41,7 @@ impl<'a> FunctionValueModes<'a> {
         function_params: &FxHashMap<BindingId, Vec<Type>>,
         copied_reads: &CopiedMutReads,
     ) -> Vec<Diagnostic> {
+        let released = ReleasedParameters::of(program, function_params);
         let mut modules = std::mem::take(&mut program.modules);
         let mut bindings = std::mem::take(&mut program.bindings);
         let constructor_fields = ConstructorFields::of(&modules);
@@ -51,6 +55,7 @@ impl<'a> FunctionValueModes<'a> {
                 CopyRules::new(&program.declarations, &program.generics),
                 program.declarations.types(),
             ),
+            released,
             diagnostics: Vec::new(),
         };
         values.modules(&mut modules);
@@ -341,6 +346,9 @@ impl<'a> FunctionValueModes<'a> {
 
     fn loses_by_a_wrapper(&self, parts: &FunctionParts, adjustments: &[Adjustment]) -> bool {
         parts.may_return_a_borrow(self.program)
+            || self
+                .released
+                .may_leave_a_borrow_in_the_result_of(parts, self.program)
             || self.lost_change(parts.binding, adjustments).is_some()
     }
 

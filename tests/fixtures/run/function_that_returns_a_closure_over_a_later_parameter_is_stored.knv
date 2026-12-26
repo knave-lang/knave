@@ -1,0 +1,10 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defn text-size (badge (text (ref str)))
+  (println (:size badge))
+  (fn () (len text)))
+
+(defn main ()
+  (println (some? (some text-size))))

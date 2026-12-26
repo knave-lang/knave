@@ -121,12 +121,12 @@ impl<'s> SlotFlows<'s> {
 
     pub(super) fn part_reach(&self, declared: &Type, reach: TypeReach) -> PartReach {
         let entry = if self.holds_begun(declared) {
-            reach.after_sibling()
+            TypeReach::AfterSibling
         } else {
             reach
         };
         let value = if self.returns_begun(declared) {
-            entry.after_sibling()
+            TypeReach::AfterSibling
         } else {
             entry
         };

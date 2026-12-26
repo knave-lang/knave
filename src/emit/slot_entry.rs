@@ -11,13 +11,6 @@ pub(super) enum TypeReach {
 }
 
 impl TypeReach {
-    pub(super) fn after_sibling(self) -> Self {
-        match self {
-            Self::Open | Self::Let(_) => Self::AfterSibling,
-            _ => self,
-        }
-    }
-
     pub(super) fn of_a_result(self) -> Self {
         match self {
             Self::AfterSibling => Self::AfterSibling,

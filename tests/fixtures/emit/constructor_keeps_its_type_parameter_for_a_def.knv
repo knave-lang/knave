@@ -6,6 +6,10 @@
   :item a
   :size int)
 
+(defstruct (duo a)
+  :first a
+  :last a)
+
 (defn seven () 7)
 
 (defn eight () 8)
@@ -17,7 +21,12 @@
 
 (def bound (let (action seven) action))
 
+(def makers
+  (->duo (fn () (fn () 1))
+    (fn () (fn () 2))))
+
 (defn main ()
   (println (:size chosen) (bound))
+  (let (_kept (ref makers)) (println 1))
   (match (->local seven 1)
     ((local :item item :size size) (println (item) size))))

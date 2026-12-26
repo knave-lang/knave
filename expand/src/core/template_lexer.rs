@@ -22,6 +22,7 @@ impl TemplateLexer {
     const APOSTROPHE: char = '\'';
     const ESCAPE: char = '\\';
     const RAW_HASH: char = '#';
+    const RAW_WORD_PREFIX: &'static str = "r#";
     const UNICODE_ESCAPE: char = 'u';
     const UNICODE_END: char = '}';
     const LINE_END: char = '\n';
@@ -94,7 +95,7 @@ impl TemplateLexer {
                 Self::spanning(rest, Self::number_length(rest), Lexeme::Number)
             }
             letter if Self::starts_word(letter) => {
-                Self::spanning(rest, Self::alphanumeric_length(rest), Lexeme::Word)
+                Self::spanning(rest, Self::word_length(rest), Lexeme::Word)
             }
             symbol => (Some(Lexeme::Symbol(symbol)), symbol.len_utf8()),
         }
@@ -226,6 +227,16 @@ impl TemplateLexer {
         }
     }
 
+    fn word_length(rest: &str) -> usize {
+        let raw = rest
+            .strip_prefix(Self::RAW_WORD_PREFIX)
+            .filter(|word| word.starts_with(Self::starts_word));
+        match raw {
+            Some(word) => Self::RAW_WORD_PREFIX.len() + Self::alphanumeric_length(word),
+            None => Self::alphanumeric_length(rest),
+        }
+    }
+
     fn alphanumeric_length(text: &str) -> usize {
         text.find(|character: char| !Self::continues_word(character))
             .unwrap_or(text.len())
@@ -320,6 +331,22 @@ mod tests {
                 Lexeme::Symbol('\''),
                 Lexeme::Word("a"),
                 Lexeme::Word("str")
+            ]
+        );
+    }
+
+    #[test]
+    fn reads_a_raw_name_as_one_word() {
+        assert_eq!(
+            LexerFixture::lexed("Feeder::r#move r #a"),
+            [
+                Lexeme::Word("Feeder"),
+                Lexeme::Symbol(':'),
+                Lexeme::Symbol(':'),
+                Lexeme::Word("r#move"),
+                Lexeme::Word("r"),
+                Lexeme::Symbol('#'),
+                Lexeme::Word("a"),
             ]
         );
     }

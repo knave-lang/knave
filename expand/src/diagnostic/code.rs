@@ -189,13 +189,13 @@ diagnostic_codes! {
     UNKEPT_FIELD_BOUND = "L0427",
     TRY_TARGET = "L0428",
     TRY_NOT_RESULT_OR_OPTION = "L0429",
-    TRY_NO_CONVERSION = "L0437",
     AMBIGUOUS_CASE = "L0430",
     UNKNOWN_CASE = "L0431",
     WRONG_PATTERN_COUNT = "L0432",
     NON_EXHAUSTIVE_MATCH = "L0433",
     DERIVE_ON_RUST_TYPE = "L0435",
     CASE_ARM_VALUE = "L0436",
+    TRY_NO_CONVERSION = "L0437",
     ENUM_RUST_TEMPLATE = "L0438",
     RECURSIVELY_USED_TYPE_PARAMETER = "L0439",
     MISSING_BOUND = "L0440",
@@ -268,11 +268,18 @@ diagnostic_codes! {
 }
 
 impl DiagnosticCode {
+    const TABLES: [&'static [(&'static str, &'static str)]; 3] =
+        [Self::STAGE_CODES, Self::PROJECT_CODES, Self::LINT_CODES];
+
     pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-        [Self::STAGE_CODES, Self::PROJECT_CODES, Self::LINT_CODES]
-            .into_iter()
-            .flatten()
-            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
+        Self::TABLES.into_iter().flatten().map(Self::named_entry)
+    }
+
+    pub(super) fn named_by_text(text: &str) -> Option<(&'static str, Self)> {
+        Self::TABLES.into_iter().find_map(|table| {
+            let position = table.binary_search_by_key(&text, |(_, code)| code).ok()?;
+            Some(Self::named_entry(&table[position]))
+        })
     }
 
     pub fn from_text(code: String) -> Self {
@@ -281,5 +288,9 @@ impl DiagnosticCode {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    fn named_entry((constant, code): &(&'static str, &'static str)) -> (&'static str, Self) {
+        (*constant, Self(Cow::Borrowed(*code)))
     }
 }

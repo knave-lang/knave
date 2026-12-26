@@ -36,6 +36,20 @@ mod tests {
     }
 
     #[test]
+    fn a_called_method_names_itself_with_the_impl_that_it_selects() {
+        let typed = TypedProgramFixture::new(
+            "(use kernel trait)
+             (trait weighed (weight (fn (self) int)))
+             (impl weighed int (weight (n) n))
+             (defn main () (local total (weight 1)) (println total))",
+        );
+        let call = typed.last_let_value("main").children();
+        let method = call.first().expect("the call names the method");
+        let named = method.function_value().expect("the method is a function");
+        assert!(matches!(named.selected, Some(ImplSelection::Written(_))));
+    }
+
+    #[test]
     fn a_literal_names_no_function() {
         let typed = TypedProgramFixture::new("(defn main () (local one 1) (println one))");
         assert!(typed.last_let_value("main").function_value().is_none());

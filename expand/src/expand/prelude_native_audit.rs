@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::Expander;
-use crate::core::{CoreModule, Expr, ExprKind, ItemKind, Leaf, ModulePath, Native};
+use crate::core::{CoreModule, Expr, ExprKind, ItemKind, Leaf, ModulePath, Native, RustDrop};
 use crate::modules::{EmbeddedModules, ModuleSources};
 use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
@@ -71,7 +71,7 @@ impl PreludeNativeAudit {
     }
 
     fn is_part_of_a_type_definition(part: &Form) -> bool {
-        Self::is_symbol(part, "bare") || Self::is_headed_by(part, "drop")
+        Self::is_symbol(part, "bare") || Self::is_headed_by(part, RustDrop::CLAUSE)
     }
 
     fn names_a_native(item: &Form) -> bool {

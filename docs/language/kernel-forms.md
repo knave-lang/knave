@@ -27,7 +27,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `deref` | `(deref value)` | `*value` | value: expression. |
 | `quote` | `(quote form)` | none | form: data. |
 | `macro` | `(macro (form) body...)`, the value of a `def` | none | form: binder. body: expressions. |
-| `rust` | `(rust "template" type (native name)? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes. clauses: a type or a trait's name, and a template. |
+| `rust` | `(rust "template" type (native name)? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes, anywhere after the type. clauses: a type or a trait's name, and a template. |
 | `recur` | `(recur argument...)` | `loop` | arguments: expressions. |
 | `try` | `(try expression)` | `expression?` | expression: expression. |
 | `infer` | `(infer expression)` | a string literal | expression: expression, checked and never run. |

@@ -86,7 +86,7 @@ impl RefusalWording {
                 format!("this function changes `{field}` through a `has` bound"),
                 format!("{remedy} to change its fields"),
             ),
-            UseRefusal::MovesOwner => (
+            UseRefusal::MovesOwner(_) => (
                 format!(
                     "this function moves a value that it reads `{field}` from through a `has` bound"
                 ),

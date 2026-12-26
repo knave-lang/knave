@@ -5,6 +5,7 @@ use crate::core::{BindingId, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::copy::CopyRules;
+use crate::types::declarations::GenericDeclarations;
 use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::fields::FieldRead;
 use crate::types::forms::{AnnotationLowering, DeclaredFieldReads};
@@ -22,6 +23,7 @@ pub(in crate::types) trait GenericAccess {
     fn scheme_generics(&self) -> SchemeGenerics<'_>;
     fn written_type_parts(&mut self) -> (WrittenTypeLowering<'_>, WrittenTypeFacts<'_>);
     fn written_schemes(&mut self) -> DefinitionSignatures<'_>;
+    fn generic_declarations(&mut self) -> GenericDeclarations<'_>;
     fn generalization(&mut self, span: Span) -> Generalization<'_>;
 }
 

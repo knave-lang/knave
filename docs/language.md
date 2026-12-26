@@ -18,6 +18,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | --- | --- |
 | [kernel-forms](language/kernel-forms.md) | each kernel form's shape and positions, the kernel's type names, and why the prelude cannot express each one |
 | [prelude-names](language/prelude-names.md) | how a prelude name is chosen, and the names that break a rule |
+| [body-lints](language/body-lints.md) | what `unused-value` and `loop-without-recur` report |
 | [lints](language/lints.md) | `knave lint`, the levels, and what a lint reports |
 | [source-formatting](language/source-formatting.md) | `knave fmt` and its layout |
 | [tests](language/tests.md) | `deftest`, `assert`, `knave test` and doc tests |

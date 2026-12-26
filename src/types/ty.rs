@@ -1,3 +1,6 @@
+mod generic_id;
+mod lifetime;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
@@ -5,8 +8,7 @@ use rustc_hash::FxHashMap;
 use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 
-mod lifetime;
-
+pub use generic_id::GenericId;
 pub use lifetime::Lifetime;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -19,15 +21,6 @@ impl TypeVar {
 
     pub fn index(self) -> usize {
         self.0 as usize
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct GenericId(u32);
-
-impl GenericId {
-    pub fn new(index: usize) -> Self {
-        Self(u32::try_from(index).expect("fewer than 2^32 generic parameters"))
     }
 }
 

@@ -1,0 +1,19 @@
+(defstruct (tree t)
+  :value t
+  :children (vec (tree t)))
+
+(defstruct folder
+  :size int
+  :children (vec folder))
+
+(defn count-all (x)
+  (+ 1
+     (sum (map (iter (:children x)) count-all))))
+
+(defn count-one (v)
+  (count-all (->tree v (vec))))
+
+(defn main ()
+  (println (count-one 1))
+  (println (count-one "a"))
+  (println (count-all (->folder 2 (vec (->folder 3 (vec)))))))

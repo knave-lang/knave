@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value.knv
+---
+warning[L0818]: this value is never used
+ --> lint/unused_value.knv:1:24
+  |
+1 | (defn first-of (x) (do (+ 1 2) x))
+  |                        ^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation

@@ -33,6 +33,10 @@ impl<'c> SignatureNames<'c> {
             .collect()
     }
 
+    pub(super) fn declare(&self, generic: GenericId) -> bool {
+        !self.generics.origins().is_inferred(generic)
+    }
+
     fn signature_of(&self, generic: GenericId) -> Option<Vec<GenericId>> {
         let scheme = (self.schemes.settled())
             .map(|(_, scheme)| scheme)

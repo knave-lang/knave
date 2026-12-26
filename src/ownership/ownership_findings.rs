@@ -3,7 +3,7 @@ use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
 use crate::diagnostic::Diagnostics;
-use crate::types::{InferredCopies, TypedProgram};
+use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
 
 pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
@@ -50,7 +50,9 @@ impl OwnershipFindings {
         mut self,
         program: &mut TypedProgram,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
+        let unreached = Self::refusals_in_unreached_functions(&mut self.refusals, program);
         if self.refusals.has_errors() {
+            self.refusals.extend(unreached);
             self.refusals.extend(self.postponed);
             self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
@@ -62,7 +64,18 @@ impl OwnershipFindings {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,
             part_moves: self.part_moves,
+            in_unreached_functions: unreached,
         })
+    }
+
+    fn refusals_in_unreached_functions(
+        refusals: &mut Diagnostics,
+        program: &TypedProgram,
+    ) -> Diagnostics {
+        if refusals.is_empty() {
+            return Diagnostics::default();
+        }
+        UnreachedBodies::of(program).take_errors_from(refusals)
     }
 
     pub(super) fn waived(self, program: &mut TypedProgram) -> InferredCopies {

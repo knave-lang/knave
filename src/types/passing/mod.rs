@@ -1,5 +1,6 @@
 mod argument_change;
 mod argument_passing;
+mod argument_usage;
 mod callee_passing;
 mod lambda_parameters;
 mod parameter_call_labels;
@@ -20,6 +21,7 @@ mod passing_facts;
 #[cfg(test)]
 mod passing_fixture;
 mod passing_tables;
+mod read_usage;
 mod referent_traits;
 mod shared_arguments;
 mod shared_call;
@@ -34,6 +36,7 @@ mod written_receiver;
 
 pub use argument_change::ArgumentChange;
 pub(super) use argument_passing::ArgumentPassing;
+pub use argument_usage::ArgumentUsage;
 pub(super) use callee_passing::CalleePassing;
 pub(super) use parameter_call_labels::ParameterCallLabels;
 pub(super) use parameter_call_request::ParameterCallRequest;
@@ -53,6 +56,7 @@ pub(super) use passing_facts::PassingFacts;
 #[cfg(test)]
 pub(super) use passing_fixture::PassingFixture;
 pub(super) use passing_tables::PassingTables;
+pub use read_usage::ReadUsage;
 pub(super) use shared_arguments::SharedArguments;
 pub(super) use shared_call::SharedCall;
 pub(super) use shared_group::SharedGroup;

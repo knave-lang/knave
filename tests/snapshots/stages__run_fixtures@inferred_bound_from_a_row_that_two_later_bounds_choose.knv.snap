@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/inferred_bound_from_a_row_that_two_later_bounds_choose.knv
+---
+true
+true

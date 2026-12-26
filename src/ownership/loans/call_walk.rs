@@ -1,5 +1,5 @@
 use super::access::Move;
-use super::argument_passing::{Passing, Receiver, Stays};
+use super::argument_passing::{Passing, Receiver};
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
@@ -73,7 +73,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn passing(&self, position: usize, argument: &TypedArgument) -> &'static dyn Passing {
         if (self.next_pass).is_some_and(|pass| pass.keeps(position)) {
-            return &Stays;
+            return <dyn Passing>::kept(argument, self.walk.rules());
         }
         let receiver = Receiver {
             parameter: self.site.parameter(position),

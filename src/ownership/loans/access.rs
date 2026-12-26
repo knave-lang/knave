@@ -19,7 +19,12 @@ pub struct Move;
 
 pub struct Capture;
 
-pub struct PossibleMove;
+pub struct Possible(&'static dyn Access);
+
+impl Possible {
+    pub const MOVE: Self = Self(&Move);
+    pub const CHANGE: Self = Self(&Change);
+}
 
 pub struct Borrowing;
 
@@ -67,13 +72,13 @@ impl Access for Capture {
     }
 }
 
-impl Access for PossibleMove {
+impl Access for Possible {
     fn verb(&self) -> &'static str {
-        Move.verb()
+        self.0.verb()
     }
 
     fn excludes_shared_loans(&self) -> bool {
-        Move.excludes_shared_loans()
+        self.0.excludes_shared_loans()
     }
 
     fn spares_opaque_results(&self) -> bool {
@@ -81,7 +86,7 @@ impl Access for PossibleMove {
     }
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
-        Move.conflict(wording)
+        self.0.conflict(wording)
     }
 }
 

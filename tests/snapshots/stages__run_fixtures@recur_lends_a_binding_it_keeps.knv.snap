@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recur_lends_a_binding_it_keeps.knv
+---
+gull
+heron
+heron
+heron

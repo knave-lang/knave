@@ -1,4 +1,4 @@
-use super::access::{Access, Borrowing, Move, PossibleMove};
+use super::access::{Access, Borrowing, Move, Possible};
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
@@ -36,7 +36,9 @@ pub struct Moves {
     access: &'static dyn Access,
 }
 
-pub struct Reads;
+pub struct Touches {
+    access: &'static dyn Access,
+}
 
 pub struct Stays;
 
@@ -59,7 +61,17 @@ impl Lends {
 impl Moves {
     const SURELY: Self = Self { access: &Move };
     const POSSIBLY: Self = Self {
-        access: &PossibleMove,
+        access: &Possible::MOVE,
+    };
+}
+
+impl Touches {
+    const READ: Self = Self { access: &Borrowing };
+    const KEPT_VALUE: Self = Self {
+        access: &Possible::MOVE,
+    };
+    const KEPT_REFERENCE: Self = Self {
+        access: &Possible::CHANGE,
     };
 }
 
@@ -81,6 +93,14 @@ impl dyn Passing {
         }
     }
 
+    pub fn kept(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
+        match rules.move_rules().moving(&argument.value.ty) {
+            None => &Stays,
+            Some(_) if argument.value.ty.is_reference() => &Touches::KEPT_REFERENCE,
+            Some(_) => &Touches::KEPT_VALUE,
+        }
+    }
+
     fn unadjusted(
         argument: &TypedArgument,
         target: ValueTarget<'_>,
@@ -94,7 +114,7 @@ impl dyn Passing {
         };
         match (rules.value_uses().by(target), moving) {
             (OperandUse::Untouched, _) => &Stays,
-            (OperandUse::Borrowed, _) => &Reads,
+            (OperandUse::Borrowed, _) => &Touches::READ,
             (OperandUse::PossiblyTaken, _) => &Moves::POSSIBLY,
             (OperandUse::Taken, Moving::Always) => &Moves::SURELY,
             (OperandUse::Taken, Moving::WithItsClosures) => &Holds,
@@ -210,14 +230,14 @@ impl Passing for Moves {
     }
 }
 
-impl Passing for Reads {
+impl Passing for Touches {
     fn takes_the_place(&self) -> bool {
         true
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         if let Some(place) = argument.place() {
-            lender.access(PlaceAccess::new(place, &Borrowing, argument.span()));
+            lender.access(PlaceAccess::new(place, self.access, argument.span()));
         }
         PassedHoldings::kept(argument.copied())
     }

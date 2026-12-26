@@ -1,0 +1,9 @@
+;; The text of `{0}.into_bytes()` does not say whether it moves its operand, so a later use of the borrow is an error.
+(def byte-count
+  (rust "{0}.into_bytes().len() as i64" (fn (string) i64)))
+
+(defn main ()
+  (local name (str "gull"))
+  (local size (fn () (len name)))
+  (println (byte-count name))
+  (println (size)))

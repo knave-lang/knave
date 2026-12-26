@@ -18,6 +18,8 @@ A tail call or `recur` changes each parameter that it gives a new value, unless 
 
 An argument that passes a parameter to itself moves nothing, because the emitted loop assigns only the other parameters. So after `(local f (same (fn () (len v))))`, the tail call `(go (- n 1) v)` is fine, while `(go (- n 1) b a)`, which swaps two parameters, is `L0518` and `L0519` for the one that `f` borrows.
 
+The borrow that a tail call stores in a parameter lasts for the whole function. So a tail call that passes `y` to itself and a borrow of `y` to another parameter, as in `(go (ref y) y)`, is `L0519`, or `L0518` if `y` is a `mut` borrow. In `recur` the same arguments are fine, because a `loop` binds locals.
+
 ## Template operands
 
 A template that writes an operand only as `{&0}` borrows it, so `(= s "abc")` and `(< s t)` move nothing.

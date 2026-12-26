@@ -1,0 +1,10 @@
+;; A `loop` binds locals, so a `recur` can lend a binding that it keeps.
+(defn main ()
+  (local first (str "gull"))
+  (println (loop (shown (ref first)
+                  name (str "heron")
+                  n 2)
+             (println shown)
+             (if (= n 0)
+               name
+               (recur (ref name) name (- n 1))))))

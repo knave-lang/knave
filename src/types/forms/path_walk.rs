@@ -154,7 +154,7 @@ impl<'e> PathWalk<'e> {
 #[cfg(test)]
 mod tests {
     use super::{PlaceType, WalkedPath};
-    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PathStep};
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PathStep, WritingModule};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::collection::Collection;
@@ -214,6 +214,7 @@ mod tests {
                 name: "make".into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             })
         }
 

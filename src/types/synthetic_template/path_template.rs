@@ -68,7 +68,7 @@ impl PathTemplate {
 #[cfg(test)]
 mod tests {
     use super::PathTemplate;
-    use crate::core::{BindingId, FieldLabel, FieldSpelling};
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, WritingModule};
     use crate::source::{SourceId, Span};
     use crate::types::fields::{AccessPath, AccessStep};
 
@@ -80,6 +80,7 @@ mod tests {
                 name: name.into(),
                 span: Span::new(SourceId::new(0), 0..1),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             AccessStep::Field(BindingId::from_index(1), label)
         }

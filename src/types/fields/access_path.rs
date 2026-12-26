@@ -56,7 +56,7 @@ impl AccessPath {
 #[cfg(test)]
 mod tests {
     use super::{AccessPath, AccessStep};
-    use crate::core::{BindingId, FieldLabel, FieldSpelling};
+    use crate::core::{BindingId, FieldLabel, FieldSpelling, WritingModule};
     use crate::source::{SourceId, Span};
 
     struct PathFixture;
@@ -67,6 +67,7 @@ mod tests {
                 name: "scores".into(),
                 span: Span::new(SourceId::new(0), 0..1),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             AccessStep::Field(BindingId::from_index(1), label)
         }

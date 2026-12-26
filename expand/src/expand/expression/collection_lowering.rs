@@ -50,8 +50,8 @@ impl<'e, 'x> CollectionLowering<'e, 'x> {
     }
 
     fn step(&mut self, step: &Form) -> Result<PathStep, Diagnostic> {
-        match Expander::written_field_keyword(step) {
-            Some(field) => Ok(PathStep::Field(Expander::keyword_label(field, step.span()))),
+        match self.expander.field_labels().keyword(step) {
+            Some(label) => Ok(PathStep::Field(label)),
             None => self.expander.lower_expr(step).map(PathStep::Key),
         }
     }

@@ -1,0 +1,42 @@
+use crate::diagnostic::Diagnostics;
+use crate::ownership::{OwnershipVerdict, PostponedErrors};
+use crate::types::TypedProgram;
+
+#[derive(Default)]
+pub(super) struct CarriedErrors {
+    kept_values: PostponedErrors,
+    postponed: PostponedErrors,
+    part_moves: Diagnostics,
+}
+
+impl CarriedErrors {
+    pub(super) fn followed_by(self, verdict: &mut OwnershipVerdict) -> Self {
+        let kept_values = std::mem::take(&mut verdict.kept_values);
+        let postponed = std::mem::take(&mut verdict.postponed);
+        Self {
+            kept_values: self.kept_values.extended_by(kept_values),
+            postponed: self.postponed.confirmed_by(postponed),
+            part_moves: std::mem::take(&mut verdict.part_moves).into_all(),
+        }
+    }
+
+    pub(super) fn joined_to_refusal(self, refusal: Diagnostics) -> Diagnostics {
+        self.kept_values
+            .joined_to(self.postponed.joined_to(refusal))
+    }
+
+    pub(super) fn checked(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        if self.is_empty() {
+            return Ok(typed);
+        }
+        let mut errors = self
+            .kept_values
+            .joined_to(self.postponed.joined_to(typed.warnings));
+        errors.extend(self.part_moves);
+        Err(errors)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.kept_values.is_empty() && self.postponed.is_empty() && self.part_moves.is_empty()
+    }
+}

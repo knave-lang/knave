@@ -402,7 +402,7 @@ impl OwnershipChecker {
         }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         diagnostics.extend(loans.into_iter().collect());
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let closure_arguments = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -411,13 +411,11 @@ impl OwnershipChecker {
             parts: &parts,
         };
         let kept_values = KeptTemporaries::new(tables, &local_borrows).check();
-        let kept_values = kept_values.into_iter().collect::<Diagnostics>();
         let deferred = DeferredTemporaries::new(program).check();
         diagnostics.extend(deferred.into_iter().collect());
-        let postponed = postponed.into_iter().collect::<Diagnostics>();
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
-            .with_kept_values(kept_values.distinct())
-            .with_postponed(postponed.distinct())
+            .with_kept_values(kept_values)
+            .with_postponed(closure_arguments)
             .with_warnings(ChangingFunctionNames::check(program).distinct())
     }
 

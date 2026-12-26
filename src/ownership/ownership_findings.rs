@@ -1,7 +1,7 @@
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{InferredCopies, TypedProgram};
 
 pub(super) struct OwnershipFindings {
@@ -29,19 +29,26 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn with_kept_values(self, kept_values: Diagnostics) -> Self {
+    pub(super) fn with_kept_values(self, found: Vec<Diagnostic>) -> Self {
         Self {
-            kept_values,
+            kept_values: Self::distinct(found),
             ..self
         }
     }
 
-    pub(super) fn with_postponed(self, postponed: Diagnostics) -> Self {
-        Self { postponed, ..self }
+    pub(super) fn with_postponed(self, found: Vec<Diagnostic>) -> Self {
+        Self {
+            postponed: Self::distinct(found),
+            ..self
+        }
     }
 
     pub(super) fn with_warnings(self, warnings: Diagnostics) -> Self {
         Self { warnings, ..self }
+    }
+
+    fn distinct(found: Vec<Diagnostic>) -> Diagnostics {
+        found.into_iter().collect::<Diagnostics>().distinct()
     }
 
     pub(super) fn enforced(

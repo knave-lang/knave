@@ -28,6 +28,7 @@ mod changes;
 mod checks;
 mod closure_arguments;
 mod closure_forms;
+mod closure_marking;
 mod closure_marks;
 mod closure_passes;
 mod closure_results;
@@ -221,10 +222,7 @@ mod written_modes;
 mod written_update;
 mod written_updates;
 
-use rustc_hash::FxHashSet;
-
-use crate::core::BindingId;
-use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::diagnostic::DiagnosticCode;
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, ParameterModes,
@@ -237,7 +235,7 @@ use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
 use closure_forms::ClosureFormChoice;
-use closure_marks::ClosureMarks;
+use closure_marking::ClosureMarking;
 use closure_results::ClosureResults;
 use copied_parameters::CopiedParameters;
 use copied_reads::CopiedMutReads;
@@ -248,6 +246,7 @@ use escaping_lambdas::EscapingLambdas;
 use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
+use kind_mismatch::KindMismatch;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
 use modes::ModeInference;
@@ -261,15 +260,11 @@ use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
-use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
-use stored_definitions::StoredDefinitions;
 use stored_lending::StoredLending;
-use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
-use undivided_values::UndividedValues;
 use values::FunctionValueModes;
 use written_modes::WrittenModes;
 
@@ -372,7 +367,7 @@ impl OwnershipChecker {
         diagnostics.extend(changed_values.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
-        Self::sink_then_mark_closures(program, &destroyed);
+        ClosureMarking::new(&destroyed).after_sinking(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -383,19 +378,13 @@ impl OwnershipChecker {
         program.ownership.stored_lenders = StoredLending::of(program);
         Self::record_regions(program);
         let moving_owners = MovingOwners::new(instantiations, program);
-        let mismatches = report.mismatches.into_iter();
-        mismatches
-            .filter_map(|mismatch| mismatch.explained(program, &moving_owners))
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let mismatches = KindMismatch::explain_each(report.mismatches, program, &moving_owners);
+        diagnostics.extend(mismatches);
         let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
-        let rules = MoveRules {
-            stored_definitions: StoredDefinitions::of(program),
-            undivided: UndividedValues::new(program.declarations.types(), &destroyed),
-            moving_owners: &moving_owners,
-        };
+        let rules = MoveRules::new(program, &destroyed, &moving_owners);
         let definition_moves = DefinitionMoves::new(results, rules);
         let returned_borrows = ReturnedBorrows::new(program, &definitions);
         let owners = OwningParameters::new(program, &functions, &inferred);
@@ -441,14 +430,5 @@ impl OwnershipChecker {
         )
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
-    }
-
-    fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {
-        let mut returned = ReturnedClosures::in_program(program);
-        while let Some(sunk) = SunkClosures::among(&returned, program, destroyed) {
-            sunk.sink(program);
-            returned = ReturnedClosures::in_program(program);
-        }
-        ClosureMarks::of(&returned, program).write(program);
     }
 }

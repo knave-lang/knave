@@ -1,6 +1,6 @@
 use super::moving_owner_problems::MovingOwnerProblems;
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::owners::{HeldOwners, MovingOwners};
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedExpr, TypedModule, TypedProgram};
 
@@ -42,7 +42,17 @@ impl KindMismatches {
 }
 
 impl KindMismatch {
-    pub fn explained(self, program: &TypedProgram, owners: &MovingOwners) -> Option<Diagnostic> {
+    pub fn explain_each(
+        mismatches: Vec<Self>,
+        program: &TypedProgram,
+        owners: &MovingOwners,
+    ) -> Diagnostics {
+        (mismatches.into_iter())
+            .filter_map(|mismatch| mismatch.explained(program, owners))
+            .collect()
+    }
+
+    fn explained(self, program: &TypedProgram, owners: &MovingOwners) -> Option<Diagnostic> {
         let definition = ProgramDefinitions::new(program).find(self.definition)?;
         let readers = program.ownership.field_copies.checked().readers();
         let is_reported =

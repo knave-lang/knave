@@ -1,4 +1,5 @@
 use super::read_kind::ReadKind;
+use crate::source::Span;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WrittenRefusal {
@@ -36,7 +37,7 @@ pub(super) enum ReadRefusal {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UseRefusal {
     Changes(ChangeRefusal),
-    MovesOwner,
+    MovesOwner(Span),
     BorrowLeaves,
     ValueLeaves,
     NameTaken,

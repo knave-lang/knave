@@ -13,31 +13,28 @@ error[L0427]: this function changes `:age` through a `has` bound while it holds 
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
-  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:18:1
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:19:39
    |
-18 | / (defn grow-to-six! (x)
-19 | |   (when (< (:age x) 6) (keep-growing! x)))
-   | |__________________________________________^ this read goes through the `has` bound
-   |
-   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
-   = note: run `knave doc L0427` for an explanation
-
-error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
-  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:21:1
-   |
-21 | / (defn keep-growing! (x)
-22 | |   (add-nap! x)
-23 | |   (grow-to-six! x))
-   | |___________________^ this read goes through the `has` bound
+19 |   (when (< (:age x) 6) (keep-growing! x)))
+   |                                       ^ value moved here
    |
    = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
-  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:25:1
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:23:17
+   |
+23 |   (grow-to-six! x))
+   |                 ^ value moved here
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:25:31
    |
 25 | (defn grow! (x) (grow-to-six! x))
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this read goes through the `has` bound
+   |                               ^ value moved here
    |
    = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation

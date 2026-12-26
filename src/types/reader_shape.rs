@@ -5,6 +5,7 @@ use super::owner_uses::OwnerUses;
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedProgram};
 use super::written_refusal::{ChangeRefusal, ReadRefusal, UseRefusal, WrittenRefusal};
+use crate::source::Span;
 
 pub(super) struct ReaderShape<'p> {
     program: &'p TypedProgram,
@@ -26,8 +27,8 @@ impl<'p> ReaderShape<'p> {
     ) -> Option<WrittenRefusal> {
         if matches!(plan.read, Type::Function(..)) {
             Some(WrittenRefusal::Read(ReadRefusal::Function))
-        } else if !self.passes_owner(reader, plan) {
-            Some(WrittenRefusal::Use(UseRefusal::MovesOwner))
+        } else if let Some(moved) = self.refused_move(reader, plan) {
+            Some(WrittenRefusal::Use(UseRefusal::MovesOwner(moved)))
         } else if let Some(refusal) = self.change_refusal(reader) {
             Some(WrittenRefusal::Use(UseRefusal::Changes(refusal)))
         } else if self.escapes(reader, plan) {
@@ -62,15 +63,14 @@ impl<'p> ReaderShape<'p> {
         }
     }
 
-    fn passes_owner(&self, reader: &FieldReader, plan: &FieldTraitPlan) -> bool {
-        reader.inferred_at.is_inferred()
-            || self.copies_owner(plan)
-            || !self.uses_owner_by_value(reader)
-    }
-
-    fn uses_owner_by_value(&self, reader: &FieldReader) -> bool {
-        let definition = self.definition(reader);
-        definition.is_some_and(|definition| OwnerUses::new(reader).take_owner_by_value(definition))
+    fn refused_move(&self, reader: &FieldReader, plan: &FieldTraitPlan) -> Option<Span> {
+        let may_move = reader.inferred_at.is_inferred() || self.copies_owner(plan);
+        if may_move {
+            None
+        } else {
+            OwnerUses::new(&self.program.template_borrows, &self.copy)
+                .first_move(reader, self.definition(reader)?)
+        }
     }
 
     pub(super) fn change_refusal(&self, reader: &FieldReader) -> Option<ChangeRefusal> {

@@ -83,7 +83,7 @@ impl RefusalWording {
         let remedy = self.remedy;
         match refusal {
             UseRefusal::Changes(change) => self.change_wording(change, field),
-            UseRefusal::MovesOwner => (
+            UseRefusal::MovesOwner(_) => (
                 format!(
                     "this function moves a value that it reads `{field}` from through a `has` bound"
                 ),

@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/two_live_closures_change_one_vector.knv
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0499 in `main`
 CompiledDebug: rejected: L0518 in `main`
+Interpreted: rejected: L0518 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/borrow_of_a_constant_sum.knv
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "3\n", stderr ""
+Interpreted: ran: Code(0), stdout "3\n", stderr ""
 NeedlessTypeProbe: accepted

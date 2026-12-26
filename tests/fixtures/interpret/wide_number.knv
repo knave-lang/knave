@@ -1,0 +1,3 @@
+(defn main ()
+  (local n (the u128 3))
+  (println "n"))

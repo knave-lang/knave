@@ -10,6 +10,8 @@ mod fixture_queue;
 mod formatting;
 mod headers;
 mod held_panic;
+mod interpretation;
+mod interpreted_runs;
 mod language_rules;
 mod lint_fixture;
 mod noting_program;
@@ -56,6 +58,7 @@ use rustc_hash::FxHashMap;
 
 use built_program::BuiltProgram;
 use child_input::ChildInput;
+use interpretation::Interpretation;
 
 pub use agreement::AgreementReport;
 pub use explanation_examples::{ExampleDiagnostic, ExplanationExamples};
@@ -63,6 +66,7 @@ pub use fixture_glob::FixtureGlob;
 pub use fixture_queue::FixtureQueue;
 pub use formatting::{FormatFailures, ShapeLookup};
 pub use headers::HeaderAgreement;
+pub use interpreted_runs::InterpretedRuns;
 pub use language_rules::{GuidePage, LanguageRules};
 pub use lint_fixture::LintFixture;
 pub use noting_program::NotingProgram;
@@ -219,6 +223,13 @@ impl Fixture {
             return None;
         };
         Some((bindings.get(*binding).name().to_string(), text.to_string()))
+    }
+
+    pub fn interpret_report(mut self) -> String {
+        let interpreted = self.checked().and_then(|program| {
+            Interpretation::new(&self.sources, self.entry_span()).report(&program)
+        });
+        interpreted.unwrap_or_else(|diagnostics| self.render(&diagnostics))
     }
 
     fn check_report(mut self) -> String {

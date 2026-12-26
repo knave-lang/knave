@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_try_converts_an_error.knv
+---
+ok 12
+negative below
+raised below

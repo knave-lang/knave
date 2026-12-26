@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/named_reorder_borrows_a_block_local.knv
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "a|a\n", stderr ""
+Interpreted: unsupported: L0607 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

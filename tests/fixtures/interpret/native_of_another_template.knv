@@ -1,0 +1,11 @@
+(use code list module-symbol symbol)
+
+(def shout
+  (macro (_)
+    (list (quote rust)
+          "\"loud\".to_uppercase()"
+          (quote (fn () string))
+          (list (symbol (module-symbol (quote prelude/text)) "native")
+                (quote string-literal)))))
+
+(defn main () (println ((shout))))

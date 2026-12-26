@@ -11,6 +11,7 @@ use super::entry_argument::EntryArgument;
 use super::exit_status::ExitStatus;
 use super::expand::ExpandCommand;
 use super::fmt::FmtCommand;
+use super::interpret::InterpretCommand;
 use super::lint::LintCommand;
 use super::lint_arguments::LintArguments;
 use super::terminal::Terminal;
@@ -39,6 +40,11 @@ pub enum InspectionCommand {
     },
     #[command(about = "Print the Rust code generated for a program")]
     Emit(EmitArguments),
+    #[command(hide = true, about = "Run a program in the interpreter")]
+    Interpret {
+        #[command(flatten)]
+        entry: EntryArgument,
+    },
     #[command(about = "Lay out source files in place, or standard input given `-`")]
     Fmt {
         #[arg(help = "The files and directories to lay out [default: the project's root]")]
@@ -63,6 +69,7 @@ impl InspectionCommand {
             Self::Lint(arguments) => LintCommand::new(arguments).run(terminal),
             Self::Expand { entry } => ExpandCommand::new(entry).run(terminal),
             Self::Emit(arguments) => arguments.run(terminal),
+            Self::Interpret { entry } => InterpretCommand::new(entry).run(terminal),
             Self::Fmt {
                 paths,
                 check,

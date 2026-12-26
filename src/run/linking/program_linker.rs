@@ -1,0 +1,62 @@
+use super::body_linker::BodyLinker;
+use super::links::{Global, Links, PendingDefinition};
+use crate::diagnostic::Diagnostic;
+use crate::run::node::LinkedProgram;
+use crate::run::problems::{RunProblems, UninterpretedForm};
+use crate::source::Span;
+use crate::types::{Type, TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};
+
+pub struct ProgramLinker<'p> {
+    program: &'p TypedProgram,
+    links: Links<'p>,
+}
+
+impl<'p> ProgramLinker<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            links: Links::new(program),
+        }
+    }
+
+    pub fn link(mut self, entry_file: Span) -> Result<LinkedProgram, Diagnostic> {
+        let entry = self.entry(entry_file)?;
+        while let Some(pending) = self.links.next_pending() {
+            self.link_definition(&pending)?;
+        }
+        Ok(self.links.into_program(entry))
+    }
+
+    fn entry(&mut self, entry_file: Span) -> Result<usize, Diagnostic> {
+        let main = self.program.ownership.reach.required_main(entry_file)?;
+        let Some(Global::Function(function)) = self.links.global(main, entry_file) else {
+            unreachable!("the reached `main` is a function")
+        };
+        Ok(function)
+    }
+
+    fn check_result(&self, main: &TypedDefinition) -> Result<(), Diagnostic> {
+        match &main.value.ty {
+            Type::Function(_, _, result) if **result == Type::unit() => Ok(()),
+            _ => Err(RunProblems::uninterpreted(
+                UninterpretedForm::MainResult,
+                main.span,
+            )),
+        }
+    }
+
+    fn link_definition(&mut self, pending: &PendingDefinition<'p>) -> Result<(), Diagnostic> {
+        let definition = pending.definition;
+        if self.program.entry_function == Some(definition.binding) {
+            self.check_result(definition)?;
+        }
+        let linker = BodyLinker::new(self.program, &mut self.links, pending.sites);
+        let linked = match &definition.value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(_)) => return Ok(()),
+            TypedExprKind::Fn(lambda) => linker.function(definition, lambda)?,
+            _ => linker.constant(&definition.value)?,
+        };
+        self.links.link(&pending.global, linked);
+        Ok(())
+    }
+}

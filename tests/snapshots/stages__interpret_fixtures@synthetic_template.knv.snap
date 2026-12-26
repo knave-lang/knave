@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/synthetic_template.knv
+---
+error[L0607]: the interpreter cannot run this operation on a collection or a text
+ --> interpret/synthetic_template.knv:4:24
+  |
+4 | (defn add-one! (items) (push! items 1))
+  |                        ^^^^^^^^^^^^^^^ the program reaches it here
+  |
+  = help: compile the program instead, with `knave run`
+  = note: run `knave doc L0607` for an explanation

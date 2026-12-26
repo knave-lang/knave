@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/read_argument_aliased_with_a_changed_one.knv
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0502 in `main`
 CompiledDebug: rejected: L0518 in `main`
+Interpreted: rejected: L0518 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

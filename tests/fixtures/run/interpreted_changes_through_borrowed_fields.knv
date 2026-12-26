@@ -1,0 +1,45 @@
+(defstruct counter
+  :count int
+  :label string)
+
+(defstruct pair-of-counters
+  :left counter
+  :right counter)
+
+(defn bump! ((c (mut counter)))
+  (set! (:count c) (+ (:count c) 1)))
+
+(defn bump-both! ((p (mut pair-of-counters)))
+  (bump! (mut (:left p)))
+  (bump! (mut (:right p)))
+  (set! (:label (:left p))
+        (str "changed")))
+
+(defn add! ((n (mut int)) by)
+  (set! n (+ (deref n) by)))
+
+(defn count-down! ((n (mut int)))
+  (if (< 0 (deref n))
+    (do
+      (set! n (- (deref n) 1))
+      (count-down! n))
+    (println "done")))
+
+(defn main ()
+  (local both
+    (->pair-of-counters (->counter 1 (str "a"))
+                        (->counter 5 (str "b"))))
+  (bump-both! (mut both))
+  (println (:count (:left both))
+           (:label (:left both))
+           (:count (:right both))
+           (:label (:right both)))
+  (local total 1)
+  (add! (mut total) 4)
+  (set! total (+ total 10))
+  (println total)
+  (count-down! (mut total))
+  (println total)
+  (match both
+    ((pair-of-counters left right)
+     (println (:count left) (:count right)))))

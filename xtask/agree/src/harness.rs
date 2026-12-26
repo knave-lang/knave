@@ -9,6 +9,8 @@ use crate::compiled_debug::CompiledDebug;
 use crate::false_ownership_error::FalseOwnershipError;
 use crate::finding::Finding;
 use crate::finding_probe::FindingProbe;
+use crate::interpreted::Interpreted;
+use crate::interpreter_disagrees::InterpreterDisagrees;
 use crate::job_slots::JobSlots;
 use crate::judgement::Judgement;
 use crate::knave_compiler::KnaveCompiler;
@@ -33,11 +35,13 @@ impl Harness {
                 Box::new(Checker::new(compiler.clone())),
                 Box::new(CheckerWithoutOwnership::new(compiler.clone())),
                 Box::new(CompiledDebug::new(compiler.clone())),
+                Box::new(Interpreted::new(compiler.clone())),
                 Box::new(NeedlessTypeProbe::new(compiler)),
             ],
             oracles: vec![
                 Box::new(CheckAcceptsRustcRejects),
                 Box::new(FalseOwnershipError),
+                Box::new(InterpreterDisagrees),
                 Box::new(WithheldNeedlessType),
             ],
             slots: JobSlots::new(jobs),
@@ -140,6 +144,7 @@ mod tests {
             [
                 "CheckAcceptsRustcRejects",
                 "FalseOwnershipError",
+                "InterpreterDisagrees",
                 "WithheldNeedlessType"
             ]
         );
@@ -162,7 +167,7 @@ mod tests {
         assert_eq!(
             refusal.as_deref(),
             Some(
-                "no oracle is named `Telepathy`; the oracles are CheckAcceptsRustcRejects, FalseOwnershipError, WithheldNeedlessType"
+                "no oracle is named `Telepathy`; the oracles are CheckAcceptsRustcRejects, FalseOwnershipError, InterpreterDisagrees, WithheldNeedlessType"
             )
         );
     }

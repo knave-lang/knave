@@ -27,9 +27,40 @@ impl FixtureList {
             .to_string_lossy()
             .to_string();
         let mut program = SubjectProgram::of_entry(name, file_name, text);
+        program.files.extend(Self::modules(path));
         program.arguments = Self::arguments(path);
         program.stdin = fs::read(path.with_extension(Self::STDIN_EXTENSION)).unwrap_or_default();
         program
+    }
+
+    fn modules(path: &Path) -> Vec<(PathBuf, String)> {
+        let directory = path.parent().unwrap_or(Path::new(""));
+        (Self::entries(directory).into_iter())
+            .filter(|entry| entry.is_dir())
+            .flat_map(|folder| Self::sources_under(&folder))
+            .filter_map(|source| {
+                let name = source.strip_prefix(directory).ok()?.to_path_buf();
+                Some((name, fs::read_to_string(&source).ok()?))
+            })
+            .collect()
+    }
+
+    fn sources_under(folder: &Path) -> Vec<PathBuf> {
+        (Self::entries(folder).into_iter())
+            .flat_map(|entry| {
+                if entry.is_dir() {
+                    Self::sources_under(&entry)
+                } else {
+                    vec![entry]
+                }
+            })
+            .collect()
+    }
+
+    fn entries(folder: &Path) -> Vec<PathBuf> {
+        (fs::read_dir(folder).into_iter().flatten().flatten())
+            .map(|entry| entry.path())
+            .collect()
     }
 
     fn arguments(path: &Path) -> Vec<String> {

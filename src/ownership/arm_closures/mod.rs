@@ -21,5 +21,6 @@ mod shape_bindings;
 mod shape_pair;
 mod shape_walk;
 mod template_call;
+mod type_argument;
 
 pub use choices::ArmClosures;

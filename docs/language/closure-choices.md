@@ -163,6 +163,7 @@ The check stays silent for each of these:
 - a choice of a closure whose only outer value goes to such an argument, as in `(if flag (fn () (seven year)) (fn () 6))` with `(def seven (rust "7" (where (a) (fn (a) int))))`
 - a choice of a function that comes out of a call of the template, alone or in a value that holds it, as in `(if flag (emptied (some f)) (some g))` with `(def emptied (rust "{0}.and(None)" (where (a) (fn ((option a)) (option a)))))`
 - a choice of values of a type whose Rust the program writes, as in `(if flag (mark f) (mark g))` with `(deftype (tag a) (rust "i64 /* {0} */"))` and a function `mark` that returns a `(tag a)`
+- a choice of two calls of one function that returns a closure, where the calls differ only in such a type, as in `(if flag (keep (to-meters 1)) (keep 2))` with `(deftype meters (rust "i64"))`
 
 Where Rust cannot join the two functions, rustc reports `E0308`.
 

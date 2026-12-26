@@ -110,7 +110,7 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         });
         ClosureIdentity::Returned(Rc::new(ReturnedClosure::new(
             definition.binding,
-            InstantiatedCall::new(definition, instantiated).type_arguments(),
+            InstantiatedCall::new(definition, instantiated).type_arguments(self.user_rust()),
             functions.collect(),
         )))
     }

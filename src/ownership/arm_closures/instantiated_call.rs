@@ -1,5 +1,7 @@
 use rustc_hash::FxHashMap;
 
+use super::type_argument::TypeArgument;
+use crate::ownership::regions::UserRust;
 use crate::types::{GenericId, SchemeBindings, Type, TypedDefinition};
 
 pub struct InstantiatedCall<'c> {
@@ -15,12 +17,11 @@ impl<'c> InstantiatedCall<'c> {
         }
     }
 
-    pub fn type_arguments(&self) -> FxHashMap<GenericId, Type> {
+    pub fn type_arguments(&self, user_rust: UserRust<'_>) -> FxHashMap<GenericId, TypeArgument> {
         (SchemeBindings::new(self.definition)
             .by_generic(&self.with_emitted_parameters())
             .into_iter())
-        .filter(|(_, argument)| !argument.holds_function())
-        .map(|(generic, argument)| (generic, argument.without_written_lifetimes()))
+        .map(|(generic, argument)| (generic, TypeArgument::of(&argument, user_rust)))
         .collect()
     }
 

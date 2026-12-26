@@ -1,18 +1,19 @@
 use rustc_hash::FxHashMap;
 
+use super::type_argument::TypeArgument;
 use crate::core::BindingId;
-use crate::types::{GenericId, Type};
+use crate::types::GenericId;
 
 pub struct ReturnedClosure<Function> {
     function: BindingId,
-    type_arguments: FxHashMap<GenericId, Type>,
+    type_arguments: FxHashMap<GenericId, TypeArgument>,
     passed: Vec<Option<Function>>,
 }
 
 impl<Function> ReturnedClosure<Function> {
     pub fn new(
         function: BindingId,
-        type_arguments: FxHashMap<GenericId, Type>,
+        type_arguments: FxHashMap<GenericId, TypeArgument>,
         passed: Vec<Option<Function>>,
     ) -> Self {
         Self {
@@ -32,9 +33,16 @@ impl<Function> ReturnedClosure<Function> {
         mut conflict: impl FnMut(&Function, &Function) -> bool,
     ) -> bool {
         self.function != other.function
-            || self.type_arguments != other.type_arguments
+            || self.has_another_type_argument_than(other)
             || (self.passed.iter().zip(&other.passed))
                 .filter_map(|(passed, other)| passed.as_ref().zip(other.as_ref()))
                 .any(|(passed, other)| conflict(passed, other))
+    }
+
+    fn has_another_type_argument_than(&self, other: &Self) -> bool {
+        self.type_arguments.iter().any(|(generic, argument)| {
+            (other.type_arguments.get(generic))
+                .is_some_and(|other| argument.surely_differs_from(other))
+        })
     }
 }

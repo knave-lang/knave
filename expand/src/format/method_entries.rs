@@ -42,7 +42,7 @@ impl MethodEntries {
     fn is_method(entry: &Entry, shapes: &ShapeCatalog) -> bool {
         entry.node.as_list().is_some_and(|list| {
             let unshaped_name = list
-                .head_name()
+                .form_name()
                 .is_some_and(|name| shapes.of(name).is_none());
             let signature_is_list = list
                 .entries
@@ -79,7 +79,7 @@ mod tests {
         fn methods(&self, text: &str) -> MethodEntries {
             let tree = SyntaxTree::build(text);
             let list = tree.entries[0].node.as_list().expect("the text is a list");
-            let shape = list.head_name().and_then(|name| self.shapes.of(name));
+            let shape = list.form_name().and_then(|name| self.shapes.of(name));
             MethodEntries::of(list, shape, &self.shapes)
         }
 

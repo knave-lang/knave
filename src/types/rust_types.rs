@@ -4,7 +4,6 @@ mod rust_defined_types;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use super::collection_kind::CollectionKind;
 use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
@@ -132,8 +131,8 @@ impl RustTypeTable {
             .is_some_and(|rust_type| rust_type.unsized_parameters.contains(&position))
     }
 
-    pub fn map_kind(&self, binding: BindingId) -> Option<CollectionKind> {
-        self.maps.kind(binding)
+    pub fn maps(&self) -> &PreludeMaps {
+        &self.maps
     }
 
     pub fn is_iterator(&self, binding: BindingId) -> bool {

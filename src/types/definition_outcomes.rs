@@ -5,7 +5,7 @@ use rustc_hash::FxHashSet;
 use super::dependency_graph::DependencyGraph;
 use crate::core::BindingId;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct DefinitionOutcomes {
     failed: FxHashSet<BindingId>,
     after_errors: FxHashSet<BindingId>,

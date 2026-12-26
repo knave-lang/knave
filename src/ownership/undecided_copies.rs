@@ -30,7 +30,7 @@ impl<'a> UndecidedCopies<'a> {
         rust_types.is_vector(named)
             || rust_types.is_box(named)
             || rust_types.is_iterator(named)
-            || rust_types.map_kind(named).is_some()
+            || rust_types.maps().kind(named).is_some()
     }
 
     fn copies_with_its_parts(&self, whole: &Type) -> bool {

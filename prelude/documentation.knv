@@ -1,11 +1,12 @@
 (use code bool-not closest-name concat empty? expand-call
           first language-name list module-definitions
           module-exports module-symbol nth number-add
-          number-sub read-form rest same-binding?
+          number-gt number-sub read-form rest same-binding?
           sorted-names string string-contains? string-drop
-          string-length string-lines string-strip-suffix
-          string-trim-end string-trim-start string? symbol
-          symbol-name symbol? take value-eq warn)
+          string-length string-lines string-strip-prefix
+          string-strip-suffix string-trim-end
+          string-trim-start string? symbol symbol-name
+          symbol? take value-eq warn)
 
 (use prelude/internal/code require-module)
 
@@ -154,9 +155,12 @@
 (def linked-definitions
   (fn (linked) (nth linked 2)))
 
+(def linked-kind
+  (fn (linked) (nth linked 3)))
+
 (def linked-written?
   (fn (linked)
-    (value-eq (nth linked 3) (quote written))))
+    (value-eq (linked-kind linked) (quote written))))
 
 (def without-prelude
   (fn (paths)
@@ -415,11 +419,10 @@
                                                 linked
                                                 (first terms)
                                                 (list exported defined))))
-                     (rest names)
+                     names
                      (rest terms)
                      (rest marks)
-                     (past-head exported exports)
-                     (past-head defined definitions))
+                     exports definitions)
               (recur marked
                      (rest names)
                      terms marks
@@ -689,8 +692,39 @@
 
 (def link-table
   (fn (page texts)
-    (local terms (link-terms page texts))
-    (paired-terms terms (homes-of page terms))))
+    (local rows (resolved-links page (link-terms page texts)))
+    (local matched?
+      (fn (row)
+        (bool-not (empty? (link-targets row)))))
+    (concat (items-where matched? rows)
+            (advised-links page
+                           (map-list (items-where (fn (row)
+                                                    (bool-not (matched? row)))
+                                                  rows)
+                                     link-term)))))
+
+(def link-term (fn (row) (first row)))
+
+(def link-targets
+  (fn (row) (nth row 1)))
+
+(def link-advice (fn (row) (nth row 2)))
+
+(def resolved-links
+  (fn (page terms)
+    (local paths (items-where path-out-of-scope? terms))
+    (local by-module
+      (map-list (page-links page)
+        (fn (linked) (module-qualified-exports linked paths))))
+    (local qualified (joined-lists by-module))
+    (local homed
+      (homed-terms page (with-exports-by-name terms by-module)))
+    (map-list terms
+      (fn (term)
+        (list term
+              (homed-targets homed
+                             (concat (list term)
+                                     (longest-export qualified term))))))))
 
 (def link-terms
   (fn (page texts)
@@ -698,34 +732,179 @@
     (sorted-names (map-list (link-names texts)
                     (fn (name) (symbol module name))))))
 
-(def link-home
+(def path-out-of-scope?
+  (fn (term)
+    (if (holds-path? term)
+      (bool-not (in-scope? term))
+      false)))
+
+(def holds-path?
+  (fn (term)
+    (string-contains? (symbol-name term) "/")))
+
+(def in-scope?
+  (fn (term)
+    (bool-not (same-binding? term
+                             (symbol (quote unbound) (symbol-name term))))))
+
+(def module-qualified-exports
+  (fn (linked terms)
+    (local prefix (link-prefix linked))
+    (joined-lists (map-list terms
+                    (fn (term)
+                      (map-list (exports-below linked prefix term)
+                        (fn (export) (list term export))))))))
+
+(def link-prefix
+  (fn (linked)
+    (string (linked-path linked) "/")))
+
+(def exports-below
+  (fn (linked prefix term)
+    (local name (name-below prefix term))
+    (if (empty? name)
+      name
+      (first-named (linked-exports linked) (first name)))))
+
+(def name-below
+  (fn (prefix term)
+    (local written (symbol-name term))
+    (local name (string-strip-prefix written prefix))
+    (if (value-eq name written)
+      (list)
+      (list name))))
+
+(def first-named
+  (fn (terms name)
+    (if (empty? terms)
+      terms
+      (if (value-eq (symbol-name (first terms)) name)
+        (take terms 1)
+        (recur (rest terms) name)))))
+
+(def qualified-written
+  (fn (qualified) (first qualified)))
+
+(def qualified-export
+  (fn (qualified) (nth qualified 1)))
+
+(def longest-export
+  (fn (qualified term)
+    (local longest-of
+      (fn (longest qualified)
+        (if (empty? qualified)
+          longest
+          (recur (if (same-name? (qualified-written (first qualified)) term)
+                   (longer-path longest (qualified-export (first qualified)))
+                   longest)
+                 (rest qualified)))))
+    (longest-of (list) qualified)))
+
+(def longer-path
+  (fn (longest export)
+    (if (empty? longest)
+      (list export)
+      (if (number-gt (name-length (first longest))
+                     (name-length export))
+        (list export)
+        longest))))
+
+(def name-length
+  (fn (term)
+    (string-length (symbol-name term))))
+
+(def homed-terms
+  (fn (page terms)
+    (items-where (fn (paired)
+                   (bool-not (empty? (paired-home paired))))
+                 (paired-terms terms (homes-of page terms)))))
+
+(def with-exports-by-name
+  (fn (terms by-module)
+    (if (empty? by-module)
+      terms
+      (recur (merged-by-name terms
+                             (map-list (first by-module) qualified-export))
+             (rest by-module)))))
+
+(def merged-by-name
+  (fn (left right)
+    (local merged-of
+      (fn (merged names left right)
+        (if (empty? names)
+          merged
+          (do
+            (local from-left (named-head left (first names)))
+            (local from-right (named-head right (first names)))
+            (local heads (concat from-left from-right))
+            (recur (concat merged heads)
+                   (if (empty? heads) (rest names) names)
+                   (past-head from-left left)
+                   (past-head from-right right))))))
+    (if (empty? right)
+      left
+      (merged-of (list)
+                 (sorted-names (concat left right))
+                 left right))))
+
+(def joined-lists
+  (fn (lists)
+    (local joined-of
+      (fn (joined lists)
+        (if (empty? lists)
+          joined
+          (recur (concat joined (first lists))
+                 (rest lists)))))
+    (joined-of (list) lists)))
+
+(def homed-targets
+  (fn (homed terms)
+    (joined-lists (map-list terms
+                    (fn (term) (homed-as homed term))))))
+
+(def homed-as
+  (fn (homed term)
+    (items-where (fn (paired)
+                   (if (same-name? (paired-term paired) term)
+                     (same-binding? (paired-term paired) term)
+                     false))
+                 homed)))
+
+(def link-named
   (fn (links name)
-    (if (empty? links)
-      links
-      (if (value-eq (symbol-name (paired-term (first links)))
-                    name)
-        (paired-home (first links))
-        (recur (rest links) name)))))
+    (if (value-eq (symbol-name (link-term (first links)))
+                  name)
+      (first links)
+      (recur (rest links) name))))
 
 (def bracket-link
   (fn (page links spot name)
-    (local home (link-home links name))
-    (if (empty? home)
-      (unmatched-link page spot name)
+    (local link (link-named links name))
+    (if (empty? (link-targets link))
+      (unmatched-link spot name (link-advice link))
       (string "[" name "]("
-              (term-target page (first home) name)
+              (target-address page (first (link-targets link)))
               ")"))))
 
-(document (unmatched-link page spot name)
+(def target-address
+  (fn (page target)
+    (term-target page
+                 (first (paired-home target))
+                 (symbol-name (paired-term target)))))
+
+(document (unmatched-link spot name advice)
   "Reports a bracketed name in a docstring that `knave doc --write` cannot
   link to any term.
 
   `knave doc --write` reads a name between brackets in a docstring that a
   page shows, the module's own or that of a name the module exports, as a
-  link to a term in the scope of the page's module. This warning reports a
-  name that resolves to no term of a module that the command lists, with the
-  closest term name when one is near. The command still writes the page,
-  keeps the brackets as written, and exits with status 0.
+  link to a term in the scope of the page's module. A link to a term outside
+  that scope writes the module path, `/` and the name, such as
+  `[geometry/area/size]`. This warning reports a name that resolves to no
+  term that a module of the command exports. It suggests the module path when
+  another module exports the name, or else a close name that links, when one
+  is near. The command still writes the page, keeps the brackets as written,
+  and exits with status 0.
 
   A macro may report the same warning, with `warn` and
   `(quote (:code unmatched-link))`. Then every command that checks the
@@ -771,6 +950,30 @@
   (defn main () (println (shelf-count)))
   ```
 
+  Or write the module path of a term that the module does not import:
+
+  ```
+  ;; knave doc --write
+  ;; project.knv
+  (defproject shelf)
+
+  ;; src/library.knv
+  (export shelf-total)
+
+  (defn shelf-total ()
+    \"Counts every shelf.\"
+    9)
+
+  ;; src/main.knv
+  (export shelf-count)
+
+  (defn shelf-count ()
+    \"Counts the shelves, as [library/shelf-total] does.\"
+    3)
+
+  (defn main () (println (shelf-count)))
+  ```
+
   Or put the brackets inside backticks, to show them as code:
 
   ```
@@ -789,28 +992,268 @@
   ```")
 
 (def unmatched-link
-  (fn (page spot name)
+  (fn (spot name advice)
     (local source (spot-source spot))
     (local named (name-form spot source name))
     (if (empty? named)
-      (warn-unmatched name source (list))
-      (warn-unmatched name
-                      (first named)
-                      (closest-name (first named) (link-candidates page))))
+      (warn-unmatched name source unknown-name-advice)
+      (warn-unmatched name (first named) advice))
     (bracketed name)))
 
 (def warn-unmatched
-  (fn (name form closest)
+  (fn (name form advice)
     (warn (string "`" name
                   "` names no term that this page can link to")
       form
-      (if (empty? closest)
-        "write the name of a term in the module's scope, or put the brackets inside backticks"
-        "a term with a similar name exists")
+      (first advice)
       (concat (quote (:code unmatched-link :label "no term to link to"))
-              (if (empty? closest)
-                closest
-                (list (quote :suggest) (first closest)))))))
+              (if (empty? (rest advice))
+                (list)
+                (list (quote :suggest) (nth advice 1)))))))
+
+(def unknown-name-advice
+  (list "write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks"))
+
+(def advised-links
+  (fn (page terms)
+    (if (empty? terms)
+      terms
+      (do
+        (local hidden (hidden-spellings page))
+        (local reachable (page-without page hidden))
+        (local suggested
+          (suggested-links (page-links reachable)
+                           (linking-exports page reachable hidden)
+                           terms))
+        (local spellings
+          (linking-spellings page reachable
+                             (sorted-names (joined-lists
+                                             (map-list suggested suggestion)))))
+        (map-list suggested
+          (fn (row)
+            (list (suggested-term row)
+                  (list)
+                  (concat (list (suggestion-help row))
+                          (map-list (suggestion row)
+                            (fn (term) (spelling-of spellings term)))))))))))
+
+(def hidden-spellings
+  (fn (page)
+    (local scoped
+      (sorted-names (joined-lists (map-list (page-links page)
+                                    (fn (linked)
+                                      (spellings-in-scope page linked))))))
+    (if (empty? scoped)
+      scoped
+      (map-list (items-where (fn (paired)
+                               (empty? (paired-home paired)))
+                             (paired-terms scoped (homes-of page scoped)))
+                paired-term))))
+
+(def spellings-in-scope
+  (fn (page linked)
+    (items-where in-scope?
+                 (map-list (linked-exports linked)
+                   (fn (export)
+                     (scoped-term page (qualified-spelling linked export)))))))
+
+(def page-without
+  (fn (page hidden)
+    (if (empty? hidden)
+      page
+      (list (page-path page)
+            (map-list (page-links page)
+              (fn (linked) (linked-without linked hidden)))
+            (page-types page)))))
+
+(def linked-without
+  (fn (linked hidden)
+    (local reachable?
+      (fn (term)
+        (empty? (first-named hidden
+                             (symbol-name (qualified-spelling linked term))))))
+    (list (linked-path linked)
+          (items-where reachable? (linked-exports linked))
+          (items-where reachable? (linked-definitions linked))
+          (linked-kind linked))))
+
+(def linking-exports
+  (fn (page reachable hidden)
+    (sorted-names (concat (exports-of (page-links reachable))
+                          (bare-exports page hidden)))))
+
+(def exports-of
+  (fn (links)
+    (joined-lists (map-list links linked-exports))))
+
+(def bare-exports
+  (fn (page hidden)
+    (if (empty? hidden)
+      hidden
+      (map-list (homed-terms page
+                             (sorted-names (hidden-exports page hidden)))
+                paired-term))))
+
+(def hidden-exports
+  (fn (page hidden)
+    (map-list (joined-lists (map-list (page-links page)
+                              (fn (linked)
+                                (module-qualified-exports linked hidden))))
+              (fn (qualified)
+                (scoped-term page (qualified-export qualified))))))
+
+(def suggested-links
+  (fn (links exported terms)
+    (local exact (names-in-both terms exported))
+    (local endings (exported-endings terms exported))
+    (map-list terms
+      (fn (term)
+        (local found (first-named exact (symbol-name term)))
+        (if (empty? found)
+          (close-suggestion term
+                            (close-spelling links exported endings term))
+          (list term
+                "a link to a term of another module takes the module path"
+                found))))))
+
+(def exported-endings
+  (fn (terms exported)
+    (local endings (joined-lists (map-list terms path-endings)))
+    (names-in-both (sorted-names endings) exported)))
+
+(def path-endings
+  (fn (term)
+    (local endings-of
+      (fn (endings remaining)
+        (if (value-eq remaining "")
+          endings
+          (do
+            (local after (string-drop remaining 1))
+            (recur (if (value-eq (first-character remaining) "/")
+                     (concat endings (list (symbol term after)))
+                     endings)
+                   after)))))
+    (if (holds-path? term)
+      (endings-of (list) (symbol-name term))
+      (list))))
+
+(def close-suggestion
+  (fn (term spelling)
+    (if (empty? spelling)
+      (list term (first unknown-name-advice) (list))
+      (list term "a term with a similar name exists" spelling))))
+
+(def suggested-term
+  (fn (suggested) (first suggested)))
+
+(def suggestion-help
+  (fn (suggested) (nth suggested 1)))
+
+(def suggestion
+  (fn (suggested) (nth suggested 2)))
+
+(def names-in-both
+  (fn (terms exported)
+    (local both-of
+      (fn (both names terms exported)
+        (if (empty? names)
+          both
+          (do
+            (local term (named-head terms (first names)))
+            (local export (named-head exported (first names)))
+            (recur (if (empty? term) both (concat both export))
+                   (rest names)
+                   (past-head term terms)
+                   (past-head export exported))))))
+    (both-of (list)
+             (sorted-names (concat terms exported))
+             terms exported)))
+
+(def linking-spellings
+  (fn (page reachable terms)
+    (local scoped
+      (map-list terms
+        (fn (term) (scoped-term page term))))
+    (local spellings-of
+      (fn (rows terms scoped-homes homes)
+        (if (empty? terms)
+          rows
+          (recur (concat rows
+                         (list (list (first terms)
+                                     (linking-spelling (first terms)
+                                                       (first scoped-homes)
+                                                       (first homes)))))
+                 (rest terms)
+                 (rest scoped-homes)
+                 (rest homes)))))
+    (spellings-of (list)
+                  terms
+                  (homes-of page scoped)
+                  (homes-of reachable terms))))
+
+(def spelling-of
+  (fn (spellings term)
+    (if (same-name? (spelled-term (first spellings)) term)
+      (term-spelling (first spellings))
+      (recur (rest spellings) term))))
+
+(def spelled-term
+  (fn (spelled) (first spelled)))
+
+(def term-spelling
+  (fn (spelled) (nth spelled 1)))
+
+(def scoped-term
+  (fn (page term)
+    (symbol (module-symbol (page-path page))
+            (symbol-name term))))
+
+(def linking-spelling
+  (fn (term scoped-home home)
+    (if (empty? home)
+      term
+      (if (empty? scoped-home)
+        (qualified-spelling (first home) term)
+        term))))
+
+(def close-spelling
+  (fn (links exported endings named)
+    (local qualified
+      (closest-name named
+                    (close-qualified-names links endings named)))
+    (if (empty? qualified)
+      (closest-name named exported)
+      qualified)))
+
+(def close-qualified-names
+  (fn (links endings named)
+    (local kept-names
+      (names-in-both (sorted-names (path-endings named)) endings))
+    (if (holds-path? named)
+      (joined-lists (map-list links
+                      (fn (linked) (close-names-in linked kept-names named))))
+      (list))))
+
+(def close-names-in
+  (fn (linked kept-names named)
+    (local name (name-below (link-prefix linked) named))
+    (map-list (if (empty? name)
+                (exports-named linked kept-names)
+                (closest-name (symbol named (first name))
+                              (linked-exports linked)))
+              (fn (term) (qualified-spelling linked term)))))
+
+(def exports-named
+  (fn (linked names)
+    (joined-lists (map-list names
+                    (fn (name)
+                      (first-named (linked-exports linked)
+                                   (symbol-name name)))))))
+
+(def qualified-spelling
+  (fn (linked term)
+    (symbol term
+            (string (link-prefix linked) (symbol-name term)))))
 
 (def bracketed
   (fn (name) (string "[" name "]")))
@@ -832,22 +1275,6 @@
       (if (symbol? (first read))
         (value-eq (symbol-name (first read)) name)
         false))))
-
-(def link-candidates
-  (fn (page)
-    (local candidates-of
-      (fn (names links)
-        (if (empty? links)
-          names
-          (recur (concat names (linked-names page (first links)))
-                 (rest links)))))
-    (candidates-of (list) (page-links page))))
-
-(def linked-names
-  (fn (page linked)
-    (if (value-eq (linked-path linked) (page-path page))
-      (concat (linked-exports linked) (linked-definitions linked))
-      (linked-exports linked))))
 
 (def spot-source
   (fn (spot)

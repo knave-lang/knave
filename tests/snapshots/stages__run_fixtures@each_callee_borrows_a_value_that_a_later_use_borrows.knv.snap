@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/each_callee_borrows_a_value_that_a_later_use_borrows.knv
+---
+2
+2
+2
+2
+2
+2
+2
+2
+2
+2
+2
+2
+2
+2
+3
+2
+2
+2
+2
+2
+true
+2
+2
+2
+2
+2
+7
+2

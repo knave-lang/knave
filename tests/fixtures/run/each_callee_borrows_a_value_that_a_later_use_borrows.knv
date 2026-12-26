@@ -1,0 +1,144 @@
+(deftrait feeder
+  (feed
+    (fn ((ref self) (ref (vec int))) int)))
+
+(deftrait maker
+  (make
+    (fn ((ref (vec int)) self) int)))
+
+(defstruct cat
+  :age int)
+
+(impl feeder cat
+  (feed (self s) (len s)))
+
+(impl maker cat (make (s c) (:age c)))
+
+(defstruct bowl
+  :food (ref (vec int)))
+
+(defenum meal
+  (served (ref (vec int)))
+  none-left)
+
+(defn eat ((s (ref (vec int)))) (len s))
+
+(def counted
+  (rust "{0}.len() as i64"
+    (fn ((ref (vec int))) i64)))
+
+(def looped
+  (rust "loop {{ break {0}.len() as i64; }}"
+    (fn ((ref (vec int))) i64)))
+
+(def ignored
+  (rust "7" (fn ((vec int)) i64)))
+
+(defn into-a-function ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (eat (ref s)))
+  (println (len r)))
+
+(defn into-a-local-closure ()
+  (local s (vec 1 2))
+  (local f
+    (fn ((t (ref (vec int)))) (eat t)))
+  (local r (ref s))
+  (println (f (ref s)))
+  (println (len r)))
+
+(defn into-a-closure-parameter ((f (fn-mut ((ref (vec int))) int)))
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (f (ref s)))
+  (println (len r)))
+
+(defn into-a-struct ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (len (:food (->bowl (ref s)))))
+  (println (len r)))
+
+(defn into-an-enum ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (match (meal/served (ref s))
+             ((served t) (len t))
+             (none-left 0)))
+  (println (len r)))
+
+(defn into-a-method ()
+  (local s (vec 1 2))
+  (local c (->cat 3))
+  (local r (ref s))
+  (println (feed c (ref s)))
+  (println (len r)))
+
+(type through-a-bound
+  (where ((a feeder)) (fn (a) unit)))
+
+(defn through-a-bound (c)
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (feed c (ref s)))
+  (println (len r)))
+
+(defn into-a-method-without-a-receiver ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (make (ref s) (->cat 3)))
+  (println (len r)))
+
+(defn into-a-trait-object ()
+  (local s (vec 1 2))
+  (local (o (box feeder)) (box (->cat 3)))
+  (local r (ref s))
+  (println (feed o (ref s)))
+  (println (len r)))
+
+(defn into-a-prelude-template ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (len s))
+  (println (len r)))
+
+(defn into-a-comparison ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (= s s))
+  (println (len r)))
+
+(defn into-a-template ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (counted (ref s)))
+  (println (len r)))
+
+(defn into-a-text-the-compiler-does-not-read ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (looped (ref s)))
+  (println (len r)))
+
+(defn into-a-text-that-leaves-it-out ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (ignored s))
+  (println (len r)))
+
+(defn main ()
+  (into-a-function)
+  (into-a-local-closure)
+  (into-a-closure-parameter (fn (t) (eat t)))
+  (into-a-struct)
+  (into-an-enum)
+  (into-a-method)
+  (through-a-bound (->cat 3))
+  (into-a-method-without-a-receiver)
+  (into-a-trait-object)
+  (into-a-prelude-template)
+  (into-a-comparison)
+  (into-a-template)
+  (into-a-text-the-compiler-does-not-read)
+  (into-a-text-that-leaves-it-out))

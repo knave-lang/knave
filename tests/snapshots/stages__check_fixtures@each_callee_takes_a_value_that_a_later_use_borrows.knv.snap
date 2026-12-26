@@ -1,0 +1,187 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/each_callee_takes_a_value_that_a_later_use_borrows.knv
+---
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:40:17
+   |
+39 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+40 |   (println (eat s))
+   |                 ^ `s` moves here
+41 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:47:15
+   |
+46 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+47 |   (println (f s))
+   |               ^ `s` moves here
+48 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:53:15
+   |
+52 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+53 |   (println (f s))
+   |               ^ `s` moves here
+54 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:59:32
+   |
+58 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+59 |   (println (len (:food (->bowl s))))
+   |                                ^ `s` moves here
+60 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:65:32
+   |
+64 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+65 |   (println (match (meal/served s)
+   |                                ^ `s` moves here
+...
+68 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:74:20
+   |
+73 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+74 |   (println (feed c s))
+   |                    ^ `s` moves here
+75 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:83:20
+   |
+82 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+83 |   (println (feed c s))
+   |                    ^ `s` moves here
+84 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:89:18
+   |
+88 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+89 |   (println (make s (->cat 3)))
+   |                  ^ `s` moves here
+90 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:96:20
+   |
+95 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+96 |   (println (feed o s))
+   |                    ^ `s` moves here
+97 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+   --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:102:22
+    |
+101 |   (local r (ref s))
+    |                 - `r` borrows `s` here
+102 |   (println (len (vec s)))
+    |                      ^ `s` moves here
+103 |   (println (len r)))
+    |                 - `r` is used here, after the move
+    |
+    = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+   --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:109:16
+    |
+108 |   (local r (ref s))
+    |                 - `r` borrows `s` here
+109 |   (push! names s)
+    |                ^ `s` moves here
+110 |   (println (len r)))
+    |                 - `r` is used here, after the move
+    |
+    = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+   --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:115:18
+    |
+114 |   (local r (ref s))
+    |                 - `r` borrows `s` here
+115 |   (println (held s))
+    |                  ^ `s` moves here
+116 |   (println (len r)))
+    |                 - `r` is used here, after the move
+    |
+    = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+   --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:121:12
+    |
+120 |   (local r (ref s))
+    |                 - `r` borrows `s` here
+121 |   (dropped s)
+    |            ^ `s` moves here
+122 |   (println (len r)))
+    |                 - `r` is used here, after the move
+    |
+    = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+   --> check/each_callee_takes_a_value_that_a_later_use_borrows.knv:127:20
+    |
+126 |   (local r (ref s))
+    |                 - `r` borrows `s` here
+127 |   (println (looped s))
+    |                    ^ `s` moves here
+128 |   (println (len r)))
+    |                 - `r` is used here, after the move
+    |
+    = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+    = note: run `knave doc L0519` for an explanation

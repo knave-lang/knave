@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/capture-mode/returned_closure_copies_its_captures.knv
+---
+1:20 closure: captures by move

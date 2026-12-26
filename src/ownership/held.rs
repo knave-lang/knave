@@ -75,7 +75,9 @@ impl RustTemplates {
     fn is_template(&self, callee: &TypedExpr) -> bool {
         match callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => true,
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.bindings.contains(&function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.bindings.contains(&function)
+            }
             _ => false,
         }
     }

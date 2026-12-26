@@ -14,7 +14,7 @@ impl<'p> TraitUseSearch<'p> {
 
     pub fn collect(&self, expr: &TypedExpr, uses: &mut BTreeSet<BindingId>) {
         if let TypedExprKind::Call(callee, _) = &expr.kind
-            && let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
+            && let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind
             && let Some(info) = self.program.declarations.traits().methods().get(binding)
             && info.receiver.is_some()
         {

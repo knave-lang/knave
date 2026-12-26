@@ -7,9 +7,9 @@ pub struct Change {
 
 impl Change {
     pub const HUNDREDTHS_PER_PERCENT: u64 = 100;
+    pub const WHOLE_PERCENT: u64 = 100;
 
     const PERCENT: f64 = 100.0;
-    const WHOLE_PERCENT: u64 = 100;
     const WHOLE_HUNDREDTHS_OF_PERCENT: u64 = Self::WHOLE_PERCENT * Self::HUNDREDTHS_PER_PERCENT;
 
     pub fn new(before: u64, after: u64) -> Self {

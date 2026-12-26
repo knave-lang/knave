@@ -299,7 +299,7 @@ mod tests {
             let names_it = |function: &TypedExpr| {
                 matches!(
                     &function.kind,
-                    TypedExprKind::Leaf(TypedLeaf::Global(binding))
+                    TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
                         if program.bindings.get(*binding).name() == "marked"
                 )
             };

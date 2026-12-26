@@ -1,0 +1,21 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(defstruct (labeled a)
+  :value a)
+
+(impl shape int (area (n) n))
+
+(impl shape square
+  (area (s) (* (:side s) (:side s))))
+
+(impl shape (labeled a)
+  (area (l) (area (:value l))))
+
+(defn main ()
+  (println (area 3))
+  (println (area (->square :side 2)))
+  (println (area (->labeled :value (->square :side 2)))))

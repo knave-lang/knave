@@ -117,7 +117,7 @@ impl ChangedValues {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument], enclosing: BindingId) {
         let recursive = matches!(
             callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) if binding == enclosing
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) if binding == enclosing
         );
         self.arguments(arguments, enclosing, recursive);
         self.expr(callee, enclosing);

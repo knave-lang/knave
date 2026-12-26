@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/impl_that_rust_holds.knv
+---
+5:27 write-form: impl of Rust
+12:6 write-form: impl show secret

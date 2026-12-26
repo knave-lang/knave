@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/capture-mode/closure_nested_in_a_returned_closure.knv
+---
+2:3 closure: captures by move
+4:16 closure: captures by use

@@ -26,7 +26,7 @@ impl<'a> GlobalPaths<'a> {
 
     pub(super) fn static_receiver(&self, value: &TypedExpr, role: ArgumentRole) -> Option<Code> {
         match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) if role.dereferences_a_static() => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) if role.dereferences_a_static() => {
                 self.static_place(binding)
             }
             _ => None,

@@ -21,7 +21,9 @@ impl<'a> FunctionValues<'a> {
     }
 
     pub(super) fn recognize(&self, value: &TypedExpr) -> Option<FunctionValue> {
-        let (binding, Type::Function(_, used, result)) = value.function_value()? else {
+        let named = value.function_value()?;
+        let binding = named.binding;
+        let Type::Function(_, used, result) = named.ty else {
             return None;
         };
         if self.is_template(value) {

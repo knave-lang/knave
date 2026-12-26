@@ -4,7 +4,7 @@ use super::{
 use crate::core::{BindingId, RustTemplate};
 use crate::source::Span;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::typed::{TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct NeededInstance {
     pub(super) instance: Instance,
@@ -41,7 +41,7 @@ impl<'p> NeededInstances<'p> {
             return Vec::new();
         };
         if let Some(method) = self.implementations.declared_method(binding) {
-            let compiled = self.of_method(&method, definition, need.ty());
+            let compiled = self.of_method(&method, need.ty());
             return Self::at(need.site(), compiled.into_iter().collect());
         }
         match &definition.value.kind {
@@ -50,15 +50,10 @@ impl<'p> NeededInstances<'p> {
         }
     }
 
-    fn of_method(
-        &self,
-        method: &DeclaredMethod<'_>,
-        definition: &TypedDefinition,
-        called: &Type,
-    ) -> Option<Instance> {
-        let implementor = method.implementor(definition, called)?;
+    fn of_method(&self, method: &DeclaredMethod<'_>, called: &Type) -> Option<Instance> {
+        let implementor = method.implementor(called)?;
         let implementations = self.implementations;
-        let selected = implementations.selected(method.trait_binding(), &implementor)?;
+        let selected = implementations.selected(method.trait_binding(), implementor)?;
         selected.compiled(method.declaration())
     }
 

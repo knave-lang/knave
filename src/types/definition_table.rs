@@ -68,7 +68,7 @@ impl<'p> DefinitionTable<'p> {
 
     pub fn called_global(callee: &TypedExpr) -> Option<BindingId> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => Some(function),
             _ => None,
         }
     }

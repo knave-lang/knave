@@ -1,0 +1,11 @@
+(deftrait picker
+  (pick
+    (fn ((fn ((ref str)) (ref str)) self)
+      (ref str))))
+
+(impl picker int
+  (pick (choose size)
+    (choose (if (> size 1) "ab" "a"))))
+
+(defn main ()
+  (println (pick (fn (text) text) 2)))

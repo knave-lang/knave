@@ -100,6 +100,12 @@
   (let (k (build))
     (println (larger (:price k) (price k)))))
 
+(defn read-through-a-template-called-in-place ()
+  (let (k (build))
+    (println (unwrap-or (some (:price ((rust "{0}" (where (a) (fn (a) a)))
+                                       (ref k))))
+                        (price k)))))
+
 (defn read-by-an-index ()
   (let (xs (build))
     (println (same (at xs 0)
@@ -150,6 +156,7 @@
   (read-by-a-field)
   (read-before-a-known-value)
   (read-by-a-method)
+  (read-through-a-template-called-in-place)
   (read-by-an-index)
   (read-by-a-match)
   (behind-a-lent-reference)

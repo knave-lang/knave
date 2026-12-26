@@ -429,9 +429,6 @@ impl OwnershipChecker {
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {
         program.ownership.mutable_function_bindings = report.mutable_bindings;
-        report
-            .diagnostics
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        diagnostics.extend(report.diagnostics.into_iter().collect());
     }
 }

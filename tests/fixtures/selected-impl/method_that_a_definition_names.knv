@@ -1,0 +1,11 @@
+(use kernel trait)
+
+(trait weighed (weight (fn (self) int)))
+
+(impl weighed int (weight (n) n))
+
+(type heft (fn (int) int))
+
+(def heft weight)
+
+(defn main () (println (heft 1)))

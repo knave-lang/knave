@@ -46,7 +46,7 @@ impl<'p> CallScope<'p> {
         instantiated: &Type,
     ) -> Rc<Self> {
         let generics =
-            SchemeBindings::new(function).by_generic(&self.in_reader_types(instantiated));
+            SchemeBindings::new(&function.scheme).by_generic(&self.in_reader_types(instantiated));
         Rc::new(Self {
             bindings: Rc::new(LocalBindings::in_function(function)),
             generics,

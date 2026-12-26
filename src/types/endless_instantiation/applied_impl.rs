@@ -1,40 +1,22 @@
 use super::{ImplSource, Instance};
 use crate::core::BindingId;
-use crate::types::obligations::{Implementor, ImplementorMatch, PatternMatch};
-use crate::types::ty::{Scheme, Type};
+use crate::types::ty::Type;
 use crate::types::typed_trait::TypedTrait;
 use crate::types::typed_trait_method::TypedTraitMethod;
 
-pub(super) struct SelectedImpl<'p> {
+pub(super) struct AppliedImpl<'p> {
     source: ImplSource<'p>,
     arguments: Vec<Type>,
     implementor: Type,
 }
 
-impl<'p> SelectedImpl<'p> {
-    pub(super) fn of(source: ImplSource<'p>, implementor: &Type) -> Option<Self> {
-        let implementation = source.implementation;
-        if !implementation.implementor.shares_head_with(implementor) {
-            return None;
-        }
-        let row = Implementor {
-            scheme: Scheme {
-                lifetimes: Vec::new(),
-                params: implementation.params.clone(),
-                body: implementation.implementor.clone(),
-            },
-            argument: None,
-        };
-        let fit = ImplementorMatch::match_pattern(&row, &row.scheme.body, implementor);
-        let PatternMatch::Matched(mut bound) = fit else {
-            return None;
-        };
-        let params = implementation.params.iter();
-        Some(Self {
+impl<'p> AppliedImpl<'p> {
+    pub(super) fn new(source: ImplSource<'p>, arguments: Vec<Type>, implementor: Type) -> Self {
+        Self {
             source,
-            arguments: params.map_while(|param| bound.remove(&param.id)).collect(),
-            implementor: implementor.clone(),
-        })
+            arguments,
+            implementor,
+        }
     }
 
     pub(super) fn declaring(&self) -> Option<&'p TypedTrait> {

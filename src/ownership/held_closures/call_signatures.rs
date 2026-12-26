@@ -41,7 +41,7 @@ impl<'a> CallSignatures<'a> {
 
     pub(in crate::ownership) fn signature(&self, callee: &TypedExpr) -> Option<Cow<'_, Type>> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.declared.get(function).map(Cow::Borrowed)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {

@@ -1,3 +1,4 @@
+use super::capture_mode::CaptureMode;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ClosureKind;
@@ -7,7 +8,7 @@ pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
     pub kind_when_taken: ClosureKind,
     pub changed_capture: Option<(BindingId, Span)>,
-    pub is_move: bool,
+    pub capture_mode: CaptureMode,
     captures: Option<Box<CaptureFacts>>,
 }
 
@@ -18,6 +19,10 @@ pub struct CaptureFacts {
 }
 
 impl ClosureFacts {
+    pub fn is_move(&self) -> bool {
+        self.capture_mode == CaptureMode::ByMove
+    }
+
     pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {
         self.moved_captures.first().copied()
     }

@@ -115,7 +115,7 @@ impl<'p> YieldedClosures<'p> {
 
     fn signature_of(&self, callee: &'p TypedExpr) -> Option<&'p Type> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 let function = ProgramDefinitions::new(self.program).find(*function)?;
                 Some(&function.scheme.body)
             }
@@ -160,7 +160,7 @@ impl<'p> YieldedClosures<'p> {
 
     fn called_by(&self, callee: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
         match &callee.value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 (self.definition_called(*function, callee).into_iter()).collect()
             }
             _ => self.first_closures(callee, usize::MAX),

@@ -43,7 +43,7 @@ impl<'p> GroupPath<'p> {
     }
 
     fn uses(expr: &TypedExpr, function: BindingId) -> bool {
-        (expr.function_value()).is_some_and(|(used, _)| used == function)
+        (expr.function_value()).is_some_and(|named| named.binding == function)
             || (expr.children().into_iter()).any(|child| Self::uses(child, function))
     }
 }

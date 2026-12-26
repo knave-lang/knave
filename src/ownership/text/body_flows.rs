@@ -187,7 +187,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
                 self.context
                     .read(&owner, TextRead::of(expr, Transfer::Move))
             }
-            TypedLeaf::Global(binding) => GlobalReads::new(&mut self.context, expr).value(*binding),
+            TypedLeaf::Global(name, _) => GlobalReads::new(&mut self.context, expr).value(*name),
             _ => TextValue::default(),
         }
     }
@@ -215,7 +215,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
 
     fn wrapped_function(&mut self, wrapped: &WrappedFunction, wrapper: &TypedExpr) -> TextValue {
         let function = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding, wrapped.selected)),
             ty: wrapped.ty.clone(),
             span: wrapper.span,
         };

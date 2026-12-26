@@ -11,4 +11,5 @@ input_file: tests/fixtures/check/field_change_in_a_group_of_three.knv
 (type grow! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a) int) unit)))
 (type sleep! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a) int) unit)))
 (type spend-day! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a)) unit)))
+(type tuck-in! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a)) unit)))
 (type main (fn () unit))

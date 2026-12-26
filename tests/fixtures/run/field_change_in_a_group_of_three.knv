@@ -19,10 +19,14 @@
 
 (defn spend-day! (x) (play! x 2))
 
+(defn tuck-in! (x) (sleep! x 1))
+
 (defn main ()
   (let (c (->cat 1 (vec))
         d (->dog 4 (vec 9)))
     (spend-day! c)
     (spend-day! d)
+    (tuck-in! c)
+    (tuck-in! d)
     (prn (:age c) (:naps c))
     (prn (:age d) (:naps d))))

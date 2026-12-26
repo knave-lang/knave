@@ -6,7 +6,8 @@ use crate::ownership::regions::{BorrowCarriers, ResultHeldParameters};
 use crate::types::{DefinitionTable, Pipelines, Type, TypedDefinition, TypedLambda, TypedProgram};
 
 pub(super) struct ReleasedParameters {
-    by_function: FxHashMap<BindingId, FxHashSet<usize>>,
+    by_closure_maker: FxHashMap<BindingId, FxHashSet<usize>>,
+    returning_no_closure: FxHashSet<BindingId>,
 }
 
 impl ReleasedParameters {
@@ -14,35 +15,42 @@ impl ReleasedParameters {
         program: &TypedProgram,
         function_params: &FxHashMap<BindingId, Vec<Type>>,
     ) -> Self {
-        let releasing = Self::releasing(program, function_params);
-        let by_function = if releasing.is_empty() {
-            FxHashMap::default()
-        } else {
-            Self::released_by_each(program, releasing)
-        };
-        Self { by_function }
+        let pipelines = Pipelines::new(program.declarations.types().rust_types());
+        let (closure_makers, others): (Vec<_>, Vec<_>) = (program.modules.iter())
+            .flat_map(|module| &module.definitions)
+            .filter_map(|definition| Some((definition, Self::result_of(definition)?)))
+            .partition(|(_, result)| pipelines.may_hold_a_closure(result));
+        let releasing = (closure_makers.into_iter())
+            .filter(|(maker, result)| {
+                (function_params.get(&maker.binding))
+                    .is_some_and(|parameters| Self::may_release(pipelines, parameters, result))
+            })
+            .map(|(maker, _)| maker)
+            .collect();
+        Self {
+            by_closure_maker: Self::released_by_each(program, releasing),
+            returning_no_closure: others.iter().map(|(other, _)| other.binding).collect(),
+        }
     }
 
-    fn releasing<'p>(
-        program: &'p TypedProgram,
-        function_params: &FxHashMap<BindingId, Vec<Type>>,
-    ) -> Vec<&'p TypedDefinition> {
-        let pipelines = Pipelines::new(program.declarations.types().rust_types());
-        let releases = |definition: &&TypedDefinition| {
-            (function_params.get(&definition.binding)).is_some_and(|parameters| {
-                Self::may_release(pipelines, parameters, &definition.value.ty)
-            })
-        };
-        (program.modules.iter())
-            .flat_map(|module| &module.definitions)
-            .filter(releases)
-            .collect()
+    fn result_of(definition: &TypedDefinition) -> Option<&Type> {
+        match &definition.value.ty {
+            Type::Function(_, _, result) => Some(result),
+            _ => None,
+        }
+    }
+
+    fn may_release(pipelines: Pipelines, parameters: &[Type], result: &Type) -> bool {
+        !pipelines.holds_an_iterator(result) && !pipelines.has_an_impl_parameter(parameters)
     }
 
     fn released_by_each(
         program: &TypedProgram,
         releasing: Vec<&TypedDefinition>,
     ) -> FxHashMap<BindingId, FxHashSet<usize>> {
+        if releasing.is_empty() {
+            return FxHashMap::default();
+        }
         let definitions = DefinitionTable::of(program);
         let carriers = BorrowCarriers::closures_and_their_holders(program);
         let held = ResultHeldParameters::new(carriers, &definitions);
@@ -50,15 +58,6 @@ impl ReleasedParameters {
             .filter_map(TypedDefinition::with_lambda)
             .map(|(definition, lambda)| (definition.binding, Self::released_by(&held, lambda)))
             .collect()
-    }
-
-    fn may_release(pipelines: Pipelines, parameters: &[Type], function: &Type) -> bool {
-        let Type::Function(_, _, result) = function else {
-            return false;
-        };
-        pipelines.may_hold_a_closure(result)
-            && !pipelines.holds_an_iterator(result)
-            && !pipelines.has_an_impl_parameter(parameters)
     }
 
     fn released_by(held: &ResultHeldParameters, lambda: &TypedLambda) -> FxHashSet<usize> {
@@ -82,8 +81,8 @@ impl ReleasedParameters {
     }
 
     fn releases(&self, function: BindingId, position: usize) -> bool {
-        self.by_function
-            .get(&function)
-            .is_some_and(|released| released.contains(&position))
+        self.returning_no_closure.contains(&function)
+            || (self.by_closure_maker.get(&function))
+                .is_some_and(|released| released.contains(&position))
     }
 }

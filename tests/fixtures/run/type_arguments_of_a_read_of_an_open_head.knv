@@ -101,10 +101,9 @@
     (println (larger (:price k) (price k)))))
 
 (defn read-through-a-template-called-in-place ()
-  (let (k (build))
-    (println (unwrap-or (some (:price ((rust "{0}" (where (a) (fn (a) a)))
-                                       (ref k))))
-                        (price k)))))
+  (let (o (build))
+    (println (unwrap-or ((rust "{0}" (where (a) (fn (a) a))) o)
+                        (opt o)))))
 
 (defn read-by-an-index ()
   (let (xs (build))

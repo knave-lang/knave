@@ -67,9 +67,7 @@ impl<'r> PooledReads<'r> {
     fn open_reads(&self, reader: &FieldReader) -> SurveyedReads {
         if self.receives_a_read(reader) {
             SurveyedReads::ReadFromOwner
-        } else if ReachingStructs::new(self.report)
-            .include_open_argument(reader.binding, reader.owner)
-        {
+        } else if ReachingStructs::new(self.report).include_open_argument(reader.owner) {
             SurveyedReads::OpenStruct
         } else {
             SurveyedReads::NoStruct
@@ -77,8 +75,7 @@ impl<'r> PooledReads<'r> {
     }
 
     fn receives_a_read(&self, reader: &FieldReader) -> bool {
-        let callers =
-            ReachingStructs::new(self.report).generic_callers(reader.binding, reader.owner);
+        let callers = ReachingStructs::new(self.report).generic_callers(reader.owner);
         (callers.iter()).any(|caller| self.read_generics.contains(caller))
     }
 }

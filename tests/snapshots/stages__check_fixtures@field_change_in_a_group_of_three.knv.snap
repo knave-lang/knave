@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_in_a_group_of_three.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (int (vec int)) cat))
+(type ->dog (fn (int (vec int)) dog))
+(type play! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a) int) unit)))
+(type grow! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a) int) unit)))
+(type sleep! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a) int) unit)))
+(type spend-day! (where ((a (has :age int) (has :naps (ref (vec int))))) (fn ((mut a)) unit)))
+(type main (fn () unit))

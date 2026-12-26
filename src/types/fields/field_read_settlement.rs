@@ -79,7 +79,6 @@ impl<'r> FieldReadSettlement<'r> {
         if let Err(refusal) = planned {
             let refusals = self.refusals(program, &reader, refusal);
             let passed = refusal.passed_cause().map(|cause| RefusedRead {
-                function: reader.binding,
                 owner: reader.owner,
                 field_trait: reader.trait_binding,
                 cause,

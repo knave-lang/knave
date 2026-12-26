@@ -1,0 +1,28 @@
+(defstruct cat
+  :age int
+  :naps (vec int))
+
+(defstruct dog
+  :age int
+  :naps (vec int))
+
+(defn play! (x rounds)
+  (when (> rounds 0) (grow! x rounds)))
+
+(defn grow! (x rounds)
+  (set! (:age x) (+ (:age x) 1))
+  (sleep! x rounds))
+
+(defn sleep! (x rounds)
+  (push! (:naps x) rounds)
+  (play! x (- rounds 1)))
+
+(defn spend-day! (x) (play! x 2))
+
+(defn main ()
+  (let (c (->cat 1 (vec))
+        d (->dog 4 (vec 9)))
+    (spend-day! c)
+    (spend-day! d)
+    (prn (:age c) (:naps c))
+    (prn (:age d) (:naps d))))

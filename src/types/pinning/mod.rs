@@ -1,3 +1,4 @@
+mod generic_functions;
 #[allow(clippy::module_inception)]
 mod pinning;
 mod undecided_generics;

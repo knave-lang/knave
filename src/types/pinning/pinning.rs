@@ -1,7 +1,9 @@
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::generic_functions::GenericFunctions;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
@@ -15,6 +17,7 @@ use crate::types::written_signatures::WrittenSignatures;
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
+    functions: OnceCell<GenericFunctions>,
 }
 
 impl InstantiationReport {
@@ -27,6 +30,7 @@ impl InstantiationReport {
         Self {
             entries,
             substitutions,
+            functions: OnceCell::new(),
         }
     }
 
@@ -51,12 +55,21 @@ impl InstantiationReport {
             .collect()
     }
 
-    pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.sited_uses(generic))
+    pub fn sited_uses_of(&self, generic: GenericId) -> Vec<SitedUse> {
+        (self.entries_sharing(generic))
+            .flat_map(|entry| entry.sited_uses(generic))
+            .collect()
     }
 
-    pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
+    pub fn passed_types_of(&self, generic: GenericId) -> Vec<SitedUse> {
+        (self.entries_sharing(generic))
+            .flat_map(|entry| entry.passed_types(generic))
+            .collect()
+    }
+
+    fn entries_sharing(&self, generic: GenericId) -> impl Iterator<Item = &FunctionUses> {
+        let functions = (self.functions).get_or_init(|| GenericFunctions::of(&self.entries));
+        (functions.sharing(generic)).filter_map(|function| self.entries.get(&function))
     }
 
     fn entries(

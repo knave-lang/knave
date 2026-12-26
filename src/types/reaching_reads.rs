@@ -22,7 +22,7 @@ impl<'r> ReachingReads<'r> {
     pub(super) fn of(&self, reader: &FieldReader) -> Result<ReachingReadSet, WrittenRefusal> {
         let open_struct = WrittenRefusal::Read(ReadRefusal::OpenStruct);
         let structs = ReachingStructs::new(self.report)
-            .of(reader.binding, reader.owner)
+            .of(reader.owner)
             .ok_or(open_struct)?;
         let declarations = &self.program.declarations;
         let reads = OpenRead::new(CopyRules::new(declarations, &self.program.generics));

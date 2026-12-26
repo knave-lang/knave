@@ -1,0 +1,33 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(type add-one!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn add-one! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn grow-to-six! (x)
+  (when (< (:age x) 6) (keep-growing! x)))
+
+(defn keep-growing! (x)
+  (add-one! x)
+  (grow-to-six! x))
+
+(type grow!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grow! (x) (grow-to-six! x))
+
+(defn main ()
+  (let (c (->cat 1)
+        d (->dog 4))
+    (grow! c)
+    (grow! d)
+    (println (:age c))
+    (println (:age d))))

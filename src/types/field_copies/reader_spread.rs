@@ -95,14 +95,14 @@ impl<'r> ReaderSpread<'r> {
 
     fn link_each_caller(
         &mut self,
-        uses_of: impl Fn(&InstantiationReport, BindingId, GenericId) -> Vec<SitedUse>,
+        uses_of: impl Fn(&InstantiationReport, GenericId) -> Vec<SitedUse>,
         link: impl Fn(&mut Self, OwnerKey, OwnerKey),
     ) {
         let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
         let mut linked = FxHashSet::default();
         while let Some(passed) = pending.pop() {
             if linked.insert(passed) {
-                let callers = Self::generic_callers(uses_of(self.report, passed.0, passed.1));
+                let callers = Self::generic_callers(uses_of(self.report, passed.1));
                 for caller in &callers {
                     link(self, passed, *caller);
                 }

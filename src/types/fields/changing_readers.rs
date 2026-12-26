@@ -42,9 +42,7 @@ impl ChangingReaders {
     }
 
     fn record(&mut self, report: &InstantiationReport, reader: &FieldReader, change: Span) {
-        let callers = ReachingStructs::new(report).passing_callers(reader.binding, reader.owner);
-        let owners = callers.into_iter().map(|(_, owner)| owner);
-        for owner in owners.chain([reader.owner]) {
+        for owner in ReachingStructs::new(report).passing_owners(reader.owner) {
             (self.changes)
                 .entry((owner, reader.trait_binding))
                 .or_insert(change);

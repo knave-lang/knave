@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_in_a_group_of_three.knv
+---
+3 (vec 2 1)
+6 (vec 9 2 1)

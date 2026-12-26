@@ -22,7 +22,7 @@ error[L0201]: cannot find `sum_of!` in this scope
 28 |   (println (sum_of! (vec 1)))
    |             ^^^^^^^ not found in this scope
    |
-help: to add up prices, knave uses `total`, which Rust calls `sum_of!`
+help: to add up prices, knave uses `total`, which Rust calls `sum-of`
    |
 28 -   (println (sum_of! (vec 1)))
 28 +   (println (total (vec 1)))
@@ -35,7 +35,7 @@ error[L0201]: cannot find `Wide::new` in this scope
 29 |   (println (Wide::new (vec 1)))
    |             ^^^^^^^^^ not found in this scope
    |
-help: to add up prices, knave uses `total`, which Rust calls `Wide::new`
+help: to add up prices, knave uses `total`, which Rust calls `Wide/new`
    |
 29 -   (println (Wide::new (vec 1)))
 29 +   (println (total (vec 1)))
@@ -61,7 +61,7 @@ error[L0201]: cannot find `py_sum` in this scope
 31 |   (println (py_sum (vec 1)))
    |             ^^^^^^ not found in this scope
    |
-help: to add up prices, knave uses `total`, which Python calls `py_sum`
+help: to add up prices, knave uses `total`, which Python calls `py-sum`
    |
 31 -   (println (py_sum (vec 1)))
 31 +   (println (total (vec 1)))

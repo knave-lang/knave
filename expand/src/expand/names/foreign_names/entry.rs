@@ -47,6 +47,10 @@ impl ForeignEntry {
         })
     }
 
+    pub(super) fn stated_name(&self) -> Rc<str> {
+        self.name.shared_name()
+    }
+
     pub(super) fn is_spelled(&self, written: &str) -> bool {
         self.name.name() == Self::separated(written)
     }

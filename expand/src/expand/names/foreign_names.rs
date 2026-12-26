@@ -54,7 +54,7 @@ impl<'t> ForeignNames<'t> {
             }
         }
         let terms = terms.into_iter().map(|(_, term)| term).collect();
-        ForeignNameHint::new(unknown.shared_name(), terms)
+        ForeignNameHint::new(terms)
     }
 
     fn entries_written_as(&self, written: &str) -> Vec<ForeignEntry> {

@@ -22,7 +22,7 @@ error[L0201]: cannot find `into_iter` in this scope
 3 |   (println into_iter)
   |            ^^^^^^^^^ not found in this scope
   |
-help: knave calls Rust's `into_iter` `iter`
+help: knave calls Rust's `into-iter` `iter`
   |
 3 -   (println into_iter)
 3 +   (println iter)
@@ -48,7 +48,7 @@ error[L0201]: cannot find `push-str!` in this scope
 5 |   (println push-str!)
   |            ^^^^^^^^^ not found in this scope
   |
-help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push-str!`
+help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push-str`
   |
 5 -   (println push-str!)
 5 +   (println push!)
@@ -61,7 +61,7 @@ error[L0201]: cannot find `push_str` in this scope
 6 |   (println push_str)
   |            ^^^^^^^^ not found in this scope
   |
-help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push_str`
+help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push-str`
   |
 6 -   (println push_str)
 6 +   (println push!)
@@ -86,7 +86,7 @@ error[L0201]: cannot find `to_string` in this scope
 8 |   (println to_string)
   |            ^^^^^^^^^ not found in this scope
   |
-help: to build a string, knave uses `str`, which Rust calls `to_string`
+help: to build a string, knave uses `str`, which Rust calls `to-string`
   |
 8 -   (println to_string)
 8 +   (println str)
@@ -112,7 +112,7 @@ error[L0201]: cannot find `String::from` in this scope
 10 |   (println String::from)
    |            ^^^^^^^^^^^^ not found in this scope
    |
-help: to build a string, knave uses `str`, which Rust calls `String::from`
+help: to build a string, knave uses `str`, which Rust calls `String/from`
    |
 10 -   (println String::from)
 10 +   (println str)
@@ -216,7 +216,7 @@ error[L0201]: cannot find `sort_by!` in this scope
 19 |   (println sort_by!)
    |            ^^^^^^^^ not found in this scope
    |
-   = help: knave has no `sort_by!`, which Rust uses: `sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`
+   = help: knave has no `sort-by`, which Rust uses: `sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `then_some` in this scope
@@ -225,7 +225,7 @@ error[L0201]: cannot find `then_some` in this scope
 20 |   (println then_some)
    |            ^^^^^^^^^ not found in this scope
    |
-   = help: knave has no `then_some`, which Rust uses: `then-some` chains an `option`; for a `bool`, write `(if flag (some value) none)`
+   = help: knave's `then-some` differs from Rust's: `then-some` chains an `option`; for a `bool`, write `(if flag (some value) none)`
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `read_line` in this scope
@@ -234,7 +234,7 @@ error[L0201]: cannot find `read_line` in this scope
 21 |   (println read_line)
    |            ^^^^^^^^^ not found in this scope
    |
-   = help: knave has no `read_line`, which Rust uses: `read-line` takes no buffer and returns the line as `(result (option string) io-error)`
+   = help: knave's `read-line` differs from Rust's: `read-line` takes no buffer and returns the line as `(result (option string) io-error)`
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `is-digit` in this scope
@@ -252,7 +252,7 @@ error[L0201]: cannot find `is_digit` in this scope
 23 |   (println is_digit)
    |            ^^^^^^^^ not found in this scope
    |
-   = help: knave has no `is_digit`, which Rust uses: `digit?` tests an ASCII digit and takes no radix: write `(digit? c)`
+   = help: knave has no `is-digit`, which Rust uses: `digit?` tests an ASCII digit and takes no radix: write `(digit? c)`
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `==` in this scope

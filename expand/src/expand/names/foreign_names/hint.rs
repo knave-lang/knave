@@ -7,6 +7,7 @@ use crate::source::Span;
 
 pub(super) struct ForeignTerm {
     name: Rc<str>,
+    foreign_name: Rc<str>,
     advice: ForeignAdvice,
     languages: Vec<Rc<str>>,
 }
@@ -15,6 +16,7 @@ impl ForeignTerm {
     pub(super) fn of(entry: ForeignEntry) -> Self {
         Self {
             name: entry.term.shared_name(),
+            foreign_name: entry.stated_name(),
             advice: entry.advice,
             languages: vec![entry.language],
         }
@@ -24,6 +26,10 @@ impl ForeignTerm {
         if !self.languages.contains(&language) {
             self.languages.push(language);
         }
+    }
+
+    fn shares_its_name(&self) -> bool {
+        self.name == self.foreign_name
     }
 
     fn listed_languages(&self) -> String {
@@ -58,17 +64,15 @@ impl ForeignTerm {
 }
 
 pub(super) struct ForeignNameHint {
-    unknown: Rc<str>,
     first: ForeignTerm,
     others: Vec<ForeignTerm>,
 }
 
 impl ForeignNameHint {
-    pub(super) fn new(unknown: Rc<str>, mut terms: Vec<ForeignTerm>) -> Option<Self> {
+    pub(super) fn new(mut terms: Vec<ForeignTerm>) -> Option<Self> {
         terms.sort_by(|left, right| left.name.cmp(&right.name));
         let mut terms = terms.into_iter();
         Some(Self {
-            unknown,
             first: terms.next()?,
             others: terms.collect(),
         })
@@ -83,20 +87,24 @@ impl ForeignNameHint {
                 self.renaming(purpose.as_deref()),
                 Suggestion::new(unknown, self.first.name.to_string()),
             ),
+            ForeignAdvice::Help(help) if self.first.shares_its_name() => {
+                diagnostic.with_help(self.difference(help))
+            }
             ForeignAdvice::Help(help) => diagnostic.with_help(self.absence(help)),
         }
     }
 
     fn renaming(&self, purpose: Option<&str>) -> String {
-        let (language, unknown, name) = (Language::NAME, &self.unknown, &self.first.name);
+        let (language, foreign, name) =
+            (Language::NAME, &self.first.foreign_name, &self.first.name);
         match purpose {
             Some(purpose) => format!(
-                "to {purpose}, {language} uses `{name}`, which {} {} `{unknown}`",
+                "to {purpose}, {language} uses `{name}`, which {} {} `{foreign}`",
                 self.first.listed_languages(),
                 self.first.verb("calls", "call"),
             ),
             None => format!(
-                "{language} calls {} `{unknown}` `{name}`",
+                "{language} calls {} `{foreign}` `{name}`",
                 self.first.owning_languages(),
             ),
         }
@@ -106,9 +114,18 @@ impl ForeignNameHint {
         format!(
             "{} has no `{}`, which {} {}: {help}",
             Language::NAME,
-            self.unknown,
+            self.first.foreign_name,
             self.first.listed_languages(),
             self.first.verb("uses", "use"),
+        )
+    }
+
+    fn difference(&self, help: &str) -> String {
+        format!(
+            "{}'s `{}` differs from {}: {help}",
+            Language::NAME,
+            self.first.name,
+            self.first.owning_languages(),
         )
     }
 
@@ -119,7 +136,7 @@ impl ForeignNameHint {
         format!(
             "{} has more than one name for `{}`: {}",
             Language::NAME,
-            self.unknown,
+            self.first.foreign_name,
             ForeignTerm::listed(choices),
         )
     }

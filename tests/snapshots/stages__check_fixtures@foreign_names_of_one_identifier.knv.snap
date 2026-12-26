@@ -9,7 +9,7 @@ error[L0201]: cannot find `is_huge` in this scope
 14 |   (println (is_huge 1))
    |             ^^^^^^^ not found in this scope
    |
-help: to test a width, knave uses `wide?`, which Rust calls `is_huge`
+help: to test a width, knave uses `wide?`, which Rust calls `is-huge`
    |
 14 -   (println (is_huge 1))
 14 +   (println (wide? 1))

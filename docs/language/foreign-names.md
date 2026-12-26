@@ -54,6 +54,10 @@ A stated name counts only when the term's own name, written where the unknown na
 
 One help names every language that shares the name and the term, in the order that the forms state them.
 
+The help writes the foreign name as the form states it, so `push_str!` gets "which Rust calls `push-str`". The error's title keeps the name that the program wrote.
+
+If the stated name is also the term's own name, a `:help` says that the two differ, so `read_line` gets "knave's `read-line` differs from Rust's".
+
 When the name fits several terms, the help lists each term with its languages, in name order, and shows no replacement.
 
 The compiler reads the notes and states no foreign name of its own.

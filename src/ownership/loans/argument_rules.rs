@@ -1,3 +1,4 @@
+use super::copied_out_of::CopiedOutOf;
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
 use crate::types::TypedExpr;
@@ -16,7 +17,7 @@ pub trait ArgumentRules {
 
     fn copied_out_of(
         &self,
-        _references: usize,
+        _copied: CopiedOutOf,
         held: Holdings,
         _changes: &mut LayerChanges<'_>,
     ) -> Holdings {

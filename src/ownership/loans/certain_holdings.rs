@@ -89,7 +89,10 @@ impl HoldingRules for CertainHoldings<'_> {
         let read = Walked::holding(read.end, held);
         match borrowed.lending() {
             Some(lending) => walk.lend_after(read, lending),
-            None => read,
+            None => {
+                let lender = walk.builder().lender(read.end);
+                read.beside_a_loan_of(borrowed.value, lender)
+            }
         }
     }
 
@@ -123,7 +126,10 @@ impl HoldingRules for CertainHoldings<'_> {
                 let within = Walked::holding(walked.end, walked.held.within());
                 walk.lend_after(within, Lending::new(place, shared, span))
             }
-            None => walked,
+            None => {
+                let lender = walk.builder().lender(walked.end);
+                walked.beside_a_loan_of(LoanPlace::field_nearest_the_root(read), lender)
+            }
         }
     }
 

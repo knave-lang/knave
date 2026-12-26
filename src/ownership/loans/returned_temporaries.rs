@@ -1,7 +1,7 @@
+use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
 use super::checked_body::CheckedBody;
 use super::layer_marks::LayerMarks;
-use super::recorded_loan::RecordedLoan;
 use super::walk_rules::WalkRules;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::promoted_constants::PromotedConstants;
@@ -12,18 +12,17 @@ pub struct ReturnedTemporaries<'c> {
 }
 
 impl ReturnedTemporaries<'_> {
-    pub fn of(&self, body: &CheckedBody<'_>) -> Vec<DroppedValue> {
-        if !self.can_hold_a_borrow_in_the_result_of(body) {
+    pub fn of(&self, body: &CheckedBody<'_>, recorded: &BodyFacts<'_>) -> Vec<DroppedValue> {
+        let temporaries = body.dropped_temporaries(self.constants);
+        let drops_a_temporary =
+            (recorded.temporaries()).any(|value| temporaries.lent_to_a_call(value).is_some());
+        if !drops_a_temporary || !self.can_hold_a_borrow_in_the_result_of(body) {
             return Vec::new();
         }
         let facts = BodyWalk::new(&self.rules).walk(body.lambda());
-        let temporaries = body.dropped_temporaries(self.constants);
         (facts.origins().escapes().into_iter())
             .filter(|(layer, _)| LayerMarks::from(*layer).return_a_temporary())
-            .filter_map(|(_, loan)| match loan {
-                RecordedLoan::Temporary(value) => temporaries.lent_to_a_call(value),
-                RecordedLoan::Place(_) | RecordedLoan::Probe(_) => None,
-            })
+            .filter_map(|(_, loan)| temporaries.lent_to_a_call(loan.of_temporary()?))
             .collect()
     }
 

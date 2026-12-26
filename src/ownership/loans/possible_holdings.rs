@@ -112,12 +112,11 @@ impl HoldingRules for PossibleHoldings {
         value: &'w TypedExpr,
         walked: Walked,
     ) -> Walked {
-        let copied = walk.rules().coercions().references_copied_away_by(value);
-        if copied == Some(0) {
+        let references = walk.rules().coercions().references_copied_away_by(value);
+        let Some(copied) = CopiedOutOf::possibly(references) else {
             return walked;
-        }
-        let references = copied.unwrap_or_default();
-        let held = self.copied_out_of(references, walked.held, walk.builder().changes());
+        };
+        let held = self.copied_out_of(copied, walked.held, walk.builder().changes());
         Walked::holding(walked.end, held)
     }
 
@@ -146,10 +145,10 @@ impl ArgumentRules for PossibleHoldings {
 
     fn copied_out_of(
         &self,
-        references: usize,
+        copied: CopiedOutOf,
         held: Holdings,
         changes: &mut LayerChanges<'_>,
     ) -> Holdings {
-        ChangedHoldings::new(held, changes).by(CopiedOutOf { references })
+        ChangedHoldings::new(held, changes).by(copied)
     }
 }

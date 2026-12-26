@@ -24,7 +24,9 @@ impl FunctionCheck<'_> {
         report.conflicts.extend(self.conflicts(&facts));
         let escaping = EscapingLoans::new(&facts, body.owned_values());
         report.conflicts.extend(escaping.diagnostics(self.labeled));
-        report.escaped_temporaries.extend(self.temporaries.of(body));
+        report
+            .escaped_temporaries
+            .extend(self.temporaries.of(body, &facts));
         for closure in facts.closures() {
             self.check(&body.closure(closure.lambda()), report);
         }

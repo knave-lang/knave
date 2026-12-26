@@ -7,6 +7,17 @@ pub struct CopiedOutOf {
     pub references: usize,
 }
 
+impl CopiedOutOf {
+    pub fn possibly(references: Option<usize>) -> Option<Self> {
+        match references {
+            Some(0) => None,
+            _ => Some(Self {
+                references: references.unwrap_or_default(),
+            }),
+        }
+    }
+}
+
 impl LayerChange for CopiedOutOf {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         let collapsed = layer.collapsed(self.references);
@@ -35,6 +46,14 @@ mod tests {
             let layer = LoanLayer::from(LoanDepth::at(depth));
             CopiedOutOf { references }.change(layer, &LoanShapes::new(&program))
         }
+    }
+
+    #[test]
+    fn an_unknown_number_of_references_may_be_copied_out_of() {
+        let possible = |references| CopiedOutOf::possibly(references).map(|it| it.references);
+        assert_eq!(possible(None), Some(0));
+        assert_eq!(possible(Some(0)), None);
+        assert_eq!(possible(Some(2)), Some(2));
     }
 
     #[test]

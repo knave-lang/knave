@@ -233,6 +233,7 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
@@ -303,6 +304,26 @@ mod tests {
             passed.values().next().is_some()
         }
 
+        fn returns_a_lent_temporary(&self, passed: Type, parameter: Type) -> bool {
+            let mut argument = TypedArgument {
+                value: self.source.bound("n").clone(),
+                borrow: Borrow::Passthrough,
+            };
+            argument.value.ty = passed;
+            let rules = LoanRules::of(self.source.program());
+            let adjusted = AdjustedArgument::new(&argument, Some(&parameter), &rules);
+            let mut graph = ControlFlowGraph::default();
+            let mut loans = LoanTable::default();
+            let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+            let held = Holdings::default();
+            let lent = adjusted.passing.pass(
+                PassedArgument::new(adjusted.passed, held, &PossibleHoldings),
+                &mut lender,
+            );
+            (lent.into_parts().lent.loans())
+                .any(|(layer, _)| LayerMarks::from(layer).return_a_temporary())
+        }
+
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
             let rules = LoanRules::of(self.source.program());
@@ -355,6 +376,17 @@ mod tests {
         assert!(shared.takes_the_place && shared.passes_a_loan);
         assert_eq!(shared.accesses, ["borrow `v`"]);
         assert_eq!(changed.accesses, ["change `v`"]);
+    }
+
+    #[test]
+    fn a_loan_is_marked_when_its_parameter_may_copy_a_reference_out_of_it() {
+        let fixture = PassingFixture::new();
+        let nested = |depth| (0..depth).fold(Type::unit(), |ty, _| Type::shared(ty));
+        let returned =
+            |passed, taken| fixture.returns_a_lent_temporary(nested(passed), nested(taken));
+        assert!(!returned(2, 1));
+        assert!(returned(2, 2));
+        assert!(returned(1, 1));
     }
 
     #[test]

@@ -16,6 +16,7 @@ use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
+use crate::types::TypedExpr;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable<'b>,
@@ -50,6 +51,10 @@ impl<'w> BodyFacts<'w> {
             closures,
             ..self
         }
+    }
+
+    pub fn temporaries(&self) -> impl Iterator<Item = &TypedExpr> + '_ {
+        self.loans.temporaries()
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {

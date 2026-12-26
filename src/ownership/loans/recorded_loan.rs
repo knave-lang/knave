@@ -23,4 +23,11 @@ impl RecordedLoan<'_> {
             Self::Temporary(_) | Self::Probe(_) => None,
         }
     }
+
+    pub fn of_temporary(&self) -> Option<&TypedExpr> {
+        match self {
+            Self::Temporary(value) => Some(value),
+            Self::Place(_) | Self::Probe(_) => None,
+        }
+    }
 }

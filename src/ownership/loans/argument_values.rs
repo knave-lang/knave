@@ -1,6 +1,7 @@
 use super::adjusted_argument::AdjustedArgument;
 use super::argument_passing::PassedArgument;
 use super::argument_rules::ArgumentRules;
+use super::copied_out_of::CopiedOutOf;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
@@ -58,11 +59,10 @@ impl<'w> ArgumentValues<'w> {
         held: Holdings,
         changes: &mut LayerChanges<'_>,
     ) -> Holdings {
-        if !argument.passed.may_copy_a_reference() {
-            return held;
+        match CopiedOutOf::possibly(argument.passed.copied_references) {
+            Some(copied) => self.rules.copied_out_of(copied, held, changes),
+            None => held,
         }
-        let references = argument.passed.copied_references.unwrap_or_default();
-        self.rules.copied_out_of(references, held, changes)
     }
 
     pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_, 'w>) -> Vec<PassedHoldings> {

@@ -26,7 +26,7 @@ impl<'p> OwnerRules<'p> {
             plan,
             plain_drop: OnceCell::new(),
             held_borrows: OnceCell::new(),
-            locals: LocalFacts::new(program, definition),
+            locals: LocalFacts::new(program, plan, definition),
             signatures: CalleeSignatures::new(program, plan),
         }
     }

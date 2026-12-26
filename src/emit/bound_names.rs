@@ -1,5 +1,6 @@
 use super::borrow_reach::BorrowReach;
 use super::followed_borrow::FollowedBorrow;
+use super::local_regions::LocalRegions;
 use super::owner_rules::OwnerRules;
 use super::pattern_reach::PatternReach;
 use crate::ownership::CarriedType;
@@ -85,6 +86,7 @@ impl<'p> BoundNames<'_, 'p> {
     fn ends_its_borrow(rules: &OwnerRules<'_>, binder: &TypedBinder) -> bool {
         let held = rules.held_borrows();
         !held.may_hold(&binder.ty)
-            || !rules.locals().is_used(binder.binding) && !held.drop_may_read(&binder.ty)
+            || !LocalRegions::new(rules).need_the_first_value(binder.binding)
+                && !held.drop_may_read(&binder.ty)
     }
 }

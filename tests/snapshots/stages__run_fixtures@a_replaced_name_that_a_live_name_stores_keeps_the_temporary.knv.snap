@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_replaced_name_that_a_live_name_stores_keeps_the_temporary.knv
+---
+stored: 1 false
+stored in a replaced name: 1 false
+stored before the name: 0 true
+stored after the name: 1 true
+given out by a passed closure: 0 false

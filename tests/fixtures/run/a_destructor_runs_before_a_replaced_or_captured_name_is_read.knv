@@ -1,0 +1,72 @@
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(type run-it
+  (where (b) (fn ((fn () b)) b)))
+
+(defn run-it (f) (f))
+
+(defn replaced-in-a-match ()
+  (let-match ((pair h k) (pair (vec (peek (->loud :name (str "match"))))
+                               2))
+    (set! h (vec))
+    (println "body " (len h) k)))
+
+(defn replaced-at-a-loop-start ()
+  (loop (h (vec (peek (->loud :name (str "loop")))))
+    (set! h (vec))
+    (println "body " (len h))))
+
+(defn replaced-in-a-called-closure ()
+  ((fn (h)
+     (set! h (vec))
+     (println "body " (len h)))
+   (vec (peek (->loud :name (str "closure"))))))
+
+(defn read-before-the-replacement ()
+  (loop (h (vec (peek (->loud :name (str "read")))))
+    (println "first " (len h))
+    (set! h (vec))
+    (println "body " (len h))))
+
+(defn captured-and-given-out ()
+  (let (x (unwrap-or-else (the (option (ref loud)) none)
+                          ((fn (l) (fn () l))
+                           (peek (->loud :name (str "given out"))))))
+    (println "body " (:name x))))
+
+(defn captured-in-a-borrow ()
+  (let (x (run-it ((fn (l) (fn () l))
+                   (ref (->loud :name (str "borrowed"))))))
+    (println "body " (:name x))))
+
+(defn captured-after-another-form ()
+  (let (x (do
+            (println "before")
+            (run-it ((fn (l) (fn () l))
+                     (peek (->loud :name (str "after a form")))))))
+    (println "body " (:name x))))
+
+(defn captured-and-read ()
+  (let (x (run-it ((fn ((l (ref loud)))
+                     (fn () (println "read " (:name l)) 1))
+                   (peek (->loud :name (str "only read"))))))
+    (println "body " x)))
+
+(defn main ()
+  (replaced-in-a-match)
+  (replaced-at-a-loop-start)
+  (replaced-in-a-called-closure)
+  (read-before-the-replacement)
+  (captured-and-given-out)
+  (captured-in-a-borrow)
+  (captured-after-another-form)
+  (captured-and-read))

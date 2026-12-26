@@ -1,13 +1,14 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::typed::AssignmentPath;
 use crate::types::{
     TypedArgument, TypedAssignment, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    WholeWrite,
 };
 
 pub struct LocalUses {
     used: FxHashSet<BindingId>,
+    replaced: FxHashSet<BindingId>,
 }
 
 impl LocalUses {
@@ -17,17 +18,25 @@ impl LocalUses {
             TypedExprKind::Fn(lambda) => search.body(lambda),
             _ => search.expr(definition),
         }
-        Self { used: search.used }
+        Self {
+            used: search.used,
+            replaced: search.replaced,
+        }
     }
 
     pub fn uses(&self, binding: BindingId) -> bool {
         self.used.contains(&binding)
+    }
+
+    pub fn replace(&self, binding: BindingId) -> bool {
+        self.replaced.contains(&binding)
     }
 }
 
 #[derive(Default)]
 struct UseSearch<'e> {
     used: FxHashSet<BindingId>,
+    replaced: FxHashSet<BindingId>,
     parameters: &'e [TypedBinder],
     closure_locals: Option<FxHashSet<BindingId>>,
 }
@@ -62,8 +71,10 @@ impl<'e> UseSearch<'e> {
                 self.body(lambda);
             }
             TypedExprKind::Recur(arguments) => self.recurrence(arguments),
-            TypedExprKind::Assign(assignment) if self.replaces_a_local(assignment) => {
-                self.expr(&assignment.value().value);
+            TypedExprKind::Assign(assignment)
+                if let Some(local) = WholeWrite::of(assignment).and_then(|write| write.local()) =>
+            {
+                self.replacement(local, assignment);
             }
             _ => expr
                 .children()
@@ -94,13 +105,16 @@ impl<'e> UseSearch<'e> {
         }
     }
 
-    fn replaces_a_local(&self, assignment: &TypedAssignment) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Local(place)) = &assignment.place().value.kind else {
-            return false;
-        };
-        let captures_the_local =
-            (self.closure_locals.as_ref()).is_some_and(|locals| !locals.contains(place));
-        matches!(assignment.path, AssignmentPath::Whole) && !captures_the_local
+    fn replacement(&mut self, local: BindingId, assignment: &'e TypedAssignment) {
+        self.replaced.insert(local);
+        if self.captures(local) {
+            self.used.insert(local);
+        }
+        self.expr(&assignment.value().value);
+    }
+
+    fn captures(&self, local: BindingId) -> bool {
+        (self.closure_locals.as_ref()).is_some_and(|locals| !locals.contains(&local))
     }
 }
 
@@ -122,12 +136,19 @@ mod tests {
         }
 
         fn uses(body: &str) -> bool {
-            let fixture = Self::new(body);
-            let definition = fixture.typed.definition_value("main");
-            let watched = fixture
-                .binding_named(definition)
-                .expect("the body binds watched");
-            LocalUses::of(definition).uses(watched)
+            let (uses, watched) = Self::new(body).found();
+            uses.uses(watched)
+        }
+
+        fn replaces(body: &str) -> bool {
+            let (uses, watched) = Self::new(body).found();
+            uses.replace(watched)
+        }
+
+        fn found(&self) -> (LocalUses, BindingId) {
+            let definition = self.typed.definition_value("main");
+            let watched = (self.binding_named(definition)).expect("the body binds watched");
+            (LocalUses::of(definition), watched)
         }
 
         fn binding_named(&self, expr: &TypedExpr) -> Option<BindingId> {
@@ -140,6 +161,17 @@ mod tests {
                     let mut children = expr.children().into_iter();
                     children.find_map(|child| self.binding_named(child))
                 })
+        }
+    }
+
+    #[test]
+    fn only_a_whole_replacement_replaces_a_local() {
+        for (body, replaces) in [
+            ("(let (watched (vec 1)) (set! watched (vec 2)))", true),
+            ("(let (watched (vec 1)) (push! watched 2))", false),
+            ("(let (watched (vec 1)) (println (len watched)))", false),
+        ] {
+            assert_eq!(UsesFixture::replaces(body), replaces, "{body}");
         }
     }
 

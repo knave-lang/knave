@@ -2,7 +2,7 @@ use super::borrow_flows::{BorrowFlows, BoundValue};
 use super::carried_step::CarriedStep;
 use super::followed_call::FollowedCall;
 use super::function_flows::FunctionFlows;
-use super::held_locals::HeldLocals;
+use super::held_locals::{HeldLocals, HeldValue};
 use super::passed_borrow::PassedBorrow;
 use super::pattern_reach::PatternReach;
 use super::store_target::StoreTarget;
@@ -93,7 +93,7 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
             return CarriedType::Free;
         }
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.held.of(*local),
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.held.read_at(*local, expr),
             TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => CarriedType::Free,
             TypedExprKind::Fn(_) => self.captured_by(expr),
             TypedExprKind::Control(control) => {
@@ -154,7 +154,7 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
 
     fn bind(&mut self, binder: &TypedBinder, carried: CarriedType) {
         if !carried.is_free() {
-            let value = carried;
+            let value = HeldValue::everywhere(carried);
             self.held.extend([(binder.binding, value)]);
         }
     }
@@ -196,11 +196,11 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
     fn store(&mut self, target: StoreTarget<'_>) {
         let is_kept_inside = match target {
             StoreTarget::Local(local, _) => {
-                self.held.extend([(local, CarriedType::Whole)]);
+                self.held.extend([(local, HeldValue::anywhere())]);
                 false
             }
             StoreTarget::Through(reference) => {
-                self.held.extend([(reference, CarriedType::Whole)]);
+                self.held.extend([(reference, HeldValue::anywhere())]);
                 self.flows.parameters.contains(&reference)
             }
             StoreTarget::Elsewhere => false,

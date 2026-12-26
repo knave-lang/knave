@@ -2,6 +2,7 @@ use super::closure_search::ClosureSearch;
 use super::followed_call::FollowedCall;
 use super::held_locals::HeldBorrow;
 use super::kept_stores::KeptStores;
+use super::local_regions::LocalRegions;
 use super::owner_rules::OwnerRules;
 use super::path_step::PathStep;
 use crate::types::TypedExpr;
@@ -34,7 +35,7 @@ impl<'r, 'p> StoredBorrow<'r, 'p> {
             None => followed.stores_of_callee(),
         };
         let statement = path[Self::statement_start(path, start)];
-        targets.kept_after(self.rules, statement)
+        LocalRegions::new(self.rules).kept_after(&targets, statement)
     }
 
     fn statement_start(path: &[&TypedExpr], start: usize) -> usize {

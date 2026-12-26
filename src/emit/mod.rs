@@ -93,6 +93,8 @@ mod literal;
 mod literal_generics;
 mod local_facts;
 mod local_holds;
+mod local_reads;
+mod local_regions;
 mod locals;
 mod loop_exit;
 mod macro_call;

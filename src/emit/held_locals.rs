@@ -1,6 +1,10 @@
 mod held_borrow;
+mod held_reads;
+mod held_value;
 
 pub use held_borrow::HeldBorrow;
+pub use held_reads::HeldReads;
+pub use held_value::HeldValue;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -11,7 +15,7 @@ use crate::types::{TypedExpr, TypedLambda};
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct HeldLocals {
-    by_local: FxHashMap<BindingId, CarriedType>,
+    by_local: FxHashMap<BindingId, HeldValue>,
     lent: Option<BindingId>,
 }
 
@@ -47,32 +51,43 @@ impl HeldLocals {
 
     pub fn are_mentioned_in(&self, code: &TypedExpr) -> bool {
         (MentionedLocals::of(code).into_iter())
-            .any(|(local, _)| self.lent == Some(local) || !self.of(local).is_free())
+            .any(|(local, mention)| self.are_read_at(local, mention))
+    }
+
+    fn are_read_at(&self, local: BindingId, mention: &TypedExpr) -> bool {
+        self.lent == Some(local) || !self.read_at(local, mention).is_free()
+    }
+
+    pub fn read_at(&self, local: BindingId, mention: &TypedExpr) -> CarriedType {
+        (self.by_local.get(&local))
+            .filter(|held| held.reads.include(mention))
+            .map_or(CarriedType::Free, |held| held.carried.clone())
     }
 
     pub fn of(&self, local: BindingId) -> CarriedType {
-        self.by_local
-            .get(&local)
-            .cloned()
-            .unwrap_or(CarriedType::Free)
+        (self.by_local.get(&local)).map_or(CarriedType::Free, |held| held.carried.clone())
     }
 
-    fn add(&mut self, local: BindingId, carried: CarriedType) {
-        if !carried.is_free() {
-            let known = self.of(local);
-            self.by_local.insert(local, known.merged(carried));
+    fn add(&mut self, local: BindingId, held: HeldValue) {
+        if held.carried.is_free() {
+            return;
         }
+        let held = match self.by_local.get(&local) {
+            Some(known) => known.joined(held),
+            None => held,
+        };
+        self.by_local.insert(local, held);
     }
 }
 
-impl Extend<(BindingId, CarriedType)> for HeldLocals {
-    fn extend<T: IntoIterator<Item = (BindingId, CarriedType)>>(&mut self, values: T) {
-        (values.into_iter()).for_each(|(local, carried)| self.add(local, carried));
+impl Extend<(BindingId, HeldValue)> for HeldLocals {
+    fn extend<T: IntoIterator<Item = (BindingId, HeldValue)>>(&mut self, values: T) {
+        (values.into_iter()).for_each(|(local, held)| self.add(local, held));
     }
 }
 
-impl FromIterator<(BindingId, CarriedType)> for HeldLocals {
-    fn from_iter<T: IntoIterator<Item = (BindingId, CarriedType)>>(values: T) -> Self {
+impl FromIterator<(BindingId, HeldValue)> for HeldLocals {
+    fn from_iter<T: IntoIterator<Item = (BindingId, HeldValue)>>(values: T) -> Self {
         let mut held = Self::default();
         held.extend(values);
         held
@@ -80,8 +95,8 @@ impl FromIterator<(BindingId, CarriedType)> for HeldLocals {
 }
 
 impl IntoIterator for HeldLocals {
-    type Item = (BindingId, CarriedType);
-    type IntoIter = std::collections::hash_map::IntoIter<BindingId, CarriedType>;
+    type Item = (BindingId, HeldValue);
+    type IntoIter = std::collections::hash_map::IntoIter<BindingId, HeldValue>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.by_local.into_iter()

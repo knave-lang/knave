@@ -28,6 +28,15 @@ impl<'e> BorrowFlows<'e> {
         search.found
     }
 
+    pub fn within_definition(definition: &'e TypedExpr) -> Self {
+        if let TypedExprKind::Fn(lambda) = &definition.kind {
+            return Self::within_called(lambda);
+        }
+        let mut search = FlowSearch::default();
+        search.expr(definition);
+        search.found
+    }
+
     pub fn within_closure(lambda: &'e TypedLambda) -> Self {
         let mut found = Self::within_called(lambda);
         let parameters = lambda.params.iter().map(|parameter| parameter.binding);

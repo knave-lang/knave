@@ -1,8 +1,9 @@
 use super::borrow_flows::BorrowFlows;
 use super::carried_locals::CarriedLocals;
 use super::closure_search::ClosureSearch;
-use super::held_locals::HeldLocals;
+use super::held_locals::{HeldLocals, HeldValue};
 use super::kept_stores::KeptStores;
+use super::local_regions::LocalRegions;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::ownership::CarriedType;
@@ -74,7 +75,10 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
     }
 
     pub fn follow(&self, names: Vec<(&TypedBinder, CarriedType)>) -> ReachedPlaces {
-        let starts = names.into_iter().map(|(name, part)| (name.binding, part));
+        let regions = LocalRegions::new(self.rules);
+        let starts = names
+            .into_iter()
+            .map(|(name, part)| (name.binding, regions.first_value(name.binding, part)));
         self.places_from(starts.collect())
     }
 
@@ -84,7 +88,7 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
         let tail = self.block.tail();
         ReachedPlaces {
             value: tail.map_or(CarriedType::Free, |tail| locals.of(tail)),
-            stores: locals.stores().kept_after(self.rules, self.form),
+            stores: LocalRegions::new(self.rules).kept_after(locals.stores(), self.form),
             held: locals.into_held(),
         }
     }
@@ -99,7 +103,7 @@ impl<'b, 'p> BorrowReach<'b, 'p> {
     pub fn is_private(&self, local: BindingId) -> bool {
         self.flows.locals.contains(&local)
             && self
-                .places_from(HeldLocals::from_iter([(local, CarriedType::Whole)]))
+                .places_from(HeldLocals::from_iter([(local, HeldValue::anywhere())]))
                 .stay_inside()
     }
 }

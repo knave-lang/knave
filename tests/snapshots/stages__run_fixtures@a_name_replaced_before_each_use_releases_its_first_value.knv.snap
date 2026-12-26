@@ -1,0 +1,78 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_name_replaced_before_each_use_releases_its_first_value.knv
+---
+0
+read, let: true
+0
+read in a branch, local: true
+1
+0
+0
+read in a loop, match: true
+0
+read in a closure, loop: true
+set, closure: true
+1
+0
+set in both branches, match: true
+0
+set in both branches at a loop start, loop: true
+0
+set in both branches of a called closure, closure: true
+0
+set in each arm, loop: true
+0
+set in a loop, closure: true
+1
+0
+set in a called closure, let: true
+0
+set twice, local: true
+30
+set of a field, let: true
+1
+3
+set of a field in a branch, match: true
+1
+set of a field in a loop, loop: true
+3
+set of a field in a closure, closure: true
+1
+push, local: true
+1
+1
+push in a branch, match: true
+2
+push in a loop, loop: true
+1
+push in a closure, closure: true
+0
+capture in a branch, let: true
+0
+1
+capture in a loop, local: true
+1
+0
+capture in a closure, match: true
+00
+10
+recur past the name, loop: true
+1
+recur in a branch, closure: true
+1
+1
+recur in a loop, let: true
+1
+recur in a closure, local: true
+1
+3
+shadow, match: true
+3
+shadow in a branch, loop: true
+0
+1
+shadow in a loop, closure: true
+3
+shadow in a closure, let: true

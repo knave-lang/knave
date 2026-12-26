@@ -32,7 +32,7 @@ Borrowing shows only where no compiler could keep a value alive without copying 
 
 ## When a temporary is released
 
-The compiler releases a temporary that does something when dropped only when each name that the form binds either has a type that holds no borrow, or is never used and its own drop cannot read the borrow.
+The compiler releases a temporary that does something when dropped only when each name that the form binds either has a type that holds no borrow, or has no use that its first value can reach and has a drop that cannot read the borrow.
 
 A call can also store the borrow in another name, as `(push-view! v (peek (lock-it c)))` does when `push-view!` pushes its second argument to `v`. The temporary then stays while `v` is in use, even when nothing uses the call's result.
 
@@ -49,6 +49,12 @@ With `(type split (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (pair (ref 'a
 A `match` of several arms lends the borrow to its result only when some arm's value can hold it, so a `match` whose arms return text literals releases the temporary that it reads.
 
 A replacement of the whole name with `set!`, and a `recur` that passes a `loop` binder on unchanged, are not uses.
+
+A use that a replacement of the whole name precedes on every path reads another value. So `(let-match ((pair h k) (pair (vec (peek (lock-it c))) 2)) (set! h (vec)) (println (len h) k))` releases the lock before the body.
+
+These uses still count: a read after a `set!` in one branch only, a read that a loop can run before the `set!`, a read in the new value itself, and a closure that captures the name before the `set!`. A `set!` of one field replaces only that field, so it is a use of the name.
+
+When a later value of the name is stored in a name that is already in use, as `(push! v h)` does after the `set!`, Rust gives both values one lifetime, so the temporary stays. The same holds for a parameter that a passed closure replaces and returns.
 
 An argument that a call's signature certainly leaves out of its result lends nothing to the result, as the first argument of `(type pick (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (ref 'b str))))`.
 

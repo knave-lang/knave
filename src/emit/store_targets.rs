@@ -1,10 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::kept_stores::KeptStores;
-use super::owner_rules::OwnerRules;
 use super::store_target::StoreTarget;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr};
+use crate::types::Type;
 
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct StoreTargets {
@@ -30,14 +28,6 @@ impl StoreTargets {
         let locals = (self.locals.iter()).map(|(local, ty)| StoreTarget::Local(*local, ty));
         let references = (self.references.iter()).map(|local| StoreTarget::Through(*local));
         (locals.chain(references)).chain(self.reach_elsewhere.then_some(StoreTarget::Elsewhere))
-    }
-
-    pub fn kept_after(&self, rules: &OwnerRules<'_>, code: &TypedExpr) -> KeptStores {
-        let mut kept = KeptStores::default();
-        (self.iter())
-            .filter(|target| target.is_kept_after(rules, code))
-            .for_each(|target| kept.add(target));
-        kept
     }
 }
 

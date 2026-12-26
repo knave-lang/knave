@@ -1,7 +1,7 @@
 use super::chosen_flow::ChosenFlow;
 use super::closure_flows::ClosureFlows;
 use super::function_choices::{FunctionChoices, KnownFunction};
-use super::held_locals::HeldLocals;
+use super::held_locals::{HeldLocals, HeldValue};
 use super::owner_rules::OwnerRules;
 use super::store_targets::StoreTargets;
 use crate::ownership::{
@@ -97,7 +97,7 @@ impl<'r, 'p> FunctionFlows<'r, 'p> {
     pub fn through_closure(self, lambda: &TypedLambda, inputs: &[CarriedType]) -> ChosenFlow {
         let parameters = (lambda.params.iter().zip(inputs)).map(|(parameter, carried)| {
             let local = parameter.binding;
-            (local, carried.clone())
+            (local, HeldValue::everywhere(carried.clone()))
         });
         let mut held = self.held.cloned().unwrap_or_default();
         held.extend(parameters);

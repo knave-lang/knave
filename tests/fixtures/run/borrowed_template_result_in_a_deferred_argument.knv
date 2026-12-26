@@ -76,6 +76,10 @@
   (rust "{{ for _ in 0..2 {{ *{0} += std::cmp::max({1}, {1}).len(); }} }}"
     (fn ((mut usize) (ref str)) unit)))
 
+(def twice-the-length-in-a-loop
+  (rust "{{ let mut total = 0; for _ in 0..2 {{ total += {0}.len() + {0}.len(); }} total }}"
+    (fn ((ref str)) usize)))
+
 (type announced (fn ((ref str)) string))
 
 (defn announced (text)
@@ -146,6 +150,10 @@
 (defn beside-an-argument-the-result-does-not-borrow ()
   (println (length-beside-an-owner (first-of "h" (as-str (announced "ii"))))))
 
+(defn bound-once-before-a-loop ()
+  (println (twice-the-length-in-a-loop (longer (as-str (announced "once"))
+                                               "z"))))
+
 (defn main ()
   (in-loops)
   (in-closures)
@@ -158,4 +166,5 @@
   (twice-in-a-loop-that-changes-a-place)
   (twice-in-one-expression)
   (in-longer-bodies)
-  (beside-an-argument-the-result-does-not-borrow))
+  (beside-an-argument-the-result-does-not-borrow)
+  (bound-once-before-a-loop))

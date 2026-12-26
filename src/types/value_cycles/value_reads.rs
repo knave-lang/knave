@@ -82,7 +82,7 @@ impl ValueReads {
 
     fn parts_that_run(value: &Expr) -> Vec<&Expr> {
         match value.kind() {
-            ExprKind::Fn(_) => Vec::new(),
+            ExprKind::Fn(_) | ExprKind::Infer(_) => Vec::new(),
             ExprKind::Call(callee, _) => {
                 let mut parts = value.children();
                 parts.extend(Self::function_literal(callee).map_or(Vec::new(), Expr::children));

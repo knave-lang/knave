@@ -219,9 +219,6 @@ mod written_modes;
 mod written_update;
 mod written_updates;
 
-use rustc_hash::FxHashSet;
-
-use crate::core::BindingId;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
@@ -258,12 +255,10 @@ use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
-use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
 use stored_lending::StoredLending;
-use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
@@ -365,7 +360,7 @@ impl OwnershipChecker {
         diagnostics.extend(changed_values.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
-        Self::sink_then_mark_closures(program, &destroyed);
+        ClosureMarks::sink_then_mark(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -422,15 +417,6 @@ impl OwnershipChecker {
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
             .with_postponed(postponed.distinct())
             .with_warnings(ChangingFunctionNames::check(program).distinct())
-    }
-
-    fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {
-        let mut returned = ReturnedClosures::in_program(program);
-        while let Some(sunk) = SunkClosures::among(&returned, program, destroyed) {
-            sunk.sink(program);
-            returned = ReturnedClosures::in_program(program);
-        }
-        ClosureMarks::of(&returned, program).write(program);
     }
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {

@@ -33,3 +33,5 @@ input_file: tests/fixtures/run/copied_closure_moves_beside_a_closure_that_borrow
 3
 17
 17
+18
+18

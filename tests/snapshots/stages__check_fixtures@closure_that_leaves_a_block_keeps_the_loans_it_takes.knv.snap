@@ -84,3 +84,29 @@ error[L0518]: `p` changes while `g` still borrows it
    |
    = help: finish using `g` before changing `p`, or copy what you need out of `p` first
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:59:9
+   |
+58 |     (let (r (ref p)) (fn () (:age r))))
+   |                  - `g` borrows `p` here
+59 |   (set! p (->person :name (str "b") :age 2))
+   |         ^ `p` changes here
+60 |   (println (g))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `p`, or copy what you need out of `p` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:69:10
+   |
+68 |       (match p ((pair a _) (+ a (len v))))))
+   |                                      - `g` borrows `v` here
+69 |   (push! v 2)
+   |          ^ `v` changes here
+70 |   (println (g)))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation

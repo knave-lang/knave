@@ -106,3 +106,29 @@ error[L0519]: `a` moves while `g` still borrows it
    = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
    = help: bind `g` in a block that ends before moving `a`
    = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `held` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:64:3
+   |
+62 |   (local g (same (fn () ((first held)))))
+   |                          ------------ `g` borrows `held.0` here
+63 |   (println (g))
+64 |   held)
+   |   ^^^^ `held` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `held.0` until its block ends
+   = help: bind `g` in a block that ends before moving `held`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:71:19
+   |
+69 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+70 |   (println (g))
+71 |   (println ((same a))))
+   |                   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation

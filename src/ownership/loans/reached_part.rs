@@ -81,9 +81,6 @@ impl<'r, 'l> ReachedParts<'r, 'l> {
         captured: CapturedValue<'l>,
         include: impl Fn(PartReading) -> bool,
     ) -> Vec<ReachedPart<'l>> {
-        if captured.ty.is_reference() {
-            return vec![self.part(captured.place, captured.ty)];
-        }
         match self.used.extent {
             CapturedExtent::Whole => vec![self.part(captured.place, captured.ty)],
             CapturedExtent::Updated(fields) => (self.rules.update_bases())
@@ -109,7 +106,8 @@ impl<'r, 'l> ReachedParts<'r, 'l> {
     }
 
     fn with_its_undivided_owner(&self, part: ReachedPart<'l>) -> ReachedPart<'l> {
-        let within = &part.place.path().fields()[self.used.place.path().fields().len()..];
+        let used = self.used.place.path().fields().len();
+        let within = (part.place.path().fields().get(used..)).unwrap_or_default();
         match self.rules.undivided_depth(self.used.read, within) {
             Some(depth) => ReachedPart {
                 place: part.place.at(part.place.path().around(depth)),

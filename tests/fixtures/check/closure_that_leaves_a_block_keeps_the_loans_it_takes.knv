@@ -52,10 +52,29 @@
   (println (g))
   (println (:age p)))
 
+(defn number-of-a-borrowed-struct ()
+  (local p (->person :name (str "a") :age 1))
+  (local g
+    (let (r (ref p)) (fn () (:age r))))
+  (set! p (->person :name (str "b") :age 2))
+  (println (g))
+  (println (:age p)))
+
+(defn vector-in-an-arm ()
+  (local p (pair 1 2))
+  (local v (vec 1))
+  (local g
+    (fn ()
+      (match p ((pair a _) (+ a (len v))))))
+  (push! v 2)
+  (println (g)))
+
 (defn main ()
   (number-changes)
   (text-moves)
   (borrow-in-a-pair)
   (borrowed-pair-matched)
   (borrowed-pair-matched-in-place)
-  (field-of-a-borrowed-struct))
+  (field-of-a-borrowed-struct)
+  (number-of-a-borrowed-struct)
+  (vector-in-an-arm))

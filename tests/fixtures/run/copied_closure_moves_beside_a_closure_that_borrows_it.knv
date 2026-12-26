@@ -110,6 +110,13 @@
   (println (g))
   a)
 
+(defn passed-on ()
+  (local n 18)
+  (local a (fn () n))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println ((same a))))
+
 (defn main ()
   (println ((from-a-function 3)))
   (println ((without-captures)))
@@ -125,4 +132,5 @@
   (println ((from-a-closure-with-locals 14)))
   (println ((from-a-matched-parameter (pair inc 15)) 1))
   (println ((with-its-own-text)))
-  (println ((read-from-a-pair 17))))
+  (println ((read-from-a-pair 17)))
+  (passed-on))

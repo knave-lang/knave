@@ -55,6 +55,21 @@
   (println (g))
   a)
 
+(defn beside-one-that-owns (n)
+  (local held
+    (pair (fn () n)
+          (let (s (str "a")) (fn () (len s)))))
+  (local g (same (fn () ((first held)))))
+  (println (g))
+  held)
+
+(defn passed-on ()
+  (local a
+    (let (s (str "xy")) (fn () (len s))))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println ((same a))))
+
 (defn main ()
   (println ((owns-a-text))
            ((changes-a-local)))
@@ -64,4 +79,6 @@
   (println ((first (holds-a-text 1))))
   (println ((is-a-parameter (fn (x) (+ x k))) 3))
   (println ((comes-from-a-local-closure))
-           ((has-a-second-name))))
+           ((has-a-second-name)))
+  (println ((first (beside-one-that-owns 1))))
+  (passed-on))

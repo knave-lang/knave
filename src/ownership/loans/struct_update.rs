@@ -35,7 +35,7 @@ impl<'w> StructUpdate<'w> {
     }
 
     pub fn moved_fields(&self, rules: &MoveRules<'_>) -> Vec<MovedPart> {
-        let Some(base) = LoanPlace::of(self.base).filter(|_| !self.base.ty.is_reference()) else {
+        let Some(base) = LoanPlace::of(self.base) else {
             return Vec::new();
         };
         (rules.update_bases())

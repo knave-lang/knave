@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_borrows_a_text_view_of_a_local.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_closure_borrows_a_text_view_of_a_local.knv:6:5
+  |
+6 |     (copier (as-str kept))))
+  |     ^^^^^^^^-------------^
+  |     |       |
+  |     |       this temporary value is dropped when the function returns
+  |     this borrows a temporary value
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0510` for an explanation

@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_calls_a_trait_method_borrows_its_receiver.knv
+---
+error[L0518]: `c.age` changes while `g` still borrows it
+  --> check/closure_that_calls_a_trait_method_borrows_its_receiver.knv:36:9
+   |
+35 |   (local g (fn () (weigh c)))
+   |                          - `g` borrows `c` here
+36 |   (set! (:age c) 4)
+   |         ^^^^^^^^ `c.age` changes here
+37 |   (println (g)))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `c.age`, or copy what you need out of `c` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` changes while `g` still borrows it
+  --> check/closure_that_calls_a_trait_method_borrows_its_receiver.knv:42:12
+   |
+41 |   (local g (fn () (weigh c)))
+   |                          - `g` borrows `c` here
+42 |   (rename! c (str "ada"))
+   |            ^ `c` changes here
+43 |   (println (g)))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `c`, or copy what you need out of `c` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `c` moves while `g` still borrows it
+  --> check/closure_that_calls_a_trait_method_borrows_its_receiver.knv:48:16
+   |
+47 |   (local g (fn () (weigh c)))
+   |                          - `g` borrows `c` here
+48 |   (local other c)
+   |                ^ `c` moves here
+49 |   (println (g) (:age other)))
+   |             - `g` is used here, after the move
+   |
+   = help: finish using `g` before moving `c`, or copy what you need out of `c` first
+   = note: run `knave doc L0519` for an explanation

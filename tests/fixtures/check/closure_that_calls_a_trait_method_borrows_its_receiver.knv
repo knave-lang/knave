@@ -1,0 +1,54 @@
+(deftrait feeder
+  (feed (fn ((ref self) string) int))
+
+  (weigh (fn ((ref self)) int))
+
+  (rename!
+    (fn ((mut self) string) unit))
+
+  (move (fn ((ref self) string) int))
+
+  (eat (fn (self) int)))
+
+(defstruct cat
+  :name string
+  :age int)
+
+(impl feeder cat
+  (feed (self s) (len s))
+
+  (weigh (self) (:age self))
+
+  (rename! (self s) (set! (:name self) s))
+
+  (move (self s) (len s))
+
+  (eat (self) (len (:name self))))
+
+(defn same (f) f)
+
+(def gone
+  (rust "std::mem::drop" (fn (string) unit)))
+
+(defn field-changes ()
+  (local c (->cat (str "tom") 3))
+  (local g (fn () (weigh c)))
+  (set! (:age c) 4)
+  (println (g)))
+
+(defn changing-method ()
+  (local c (->cat (str "tom") 3))
+  (local g (fn () (weigh c)))
+  (rename! c (str "ada"))
+  (println (g)))
+
+(defn receiver-moves ()
+  (local c (->cat (str "tom") 3))
+  (local g (fn () (weigh c)))
+  (local other c)
+  (println (g) (:age other)))
+
+(defn main ()
+  (field-changes)
+  (changing-method)
+  (receiver-moves))

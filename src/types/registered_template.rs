@@ -4,14 +4,14 @@ use std::rc::Rc;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
-use crate::core::{OperandUse, ParsedTemplate};
+use crate::core::{OperandUse, OperandUses, ParsedTemplate};
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
     author: TemplateAuthor,
     ties: Option<TemplateTies>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
-    operand_uses: OnceCell<Vec<OperandUse>>,
+    operand_uses: OnceCell<OperandUses>,
 }
 
 impl RegisteredTemplate {
@@ -62,8 +62,9 @@ impl RegisteredTemplate {
     }
 
     fn written_use(&self, parsed: &ParsedTemplate, position: usize) -> OperandUse {
-        let uses = (self.operand_uses).get_or_init(|| OperandUse::of_each(parsed));
-        uses.get(position).copied().unwrap_or(OperandUse::Untouched)
+        self.operand_uses
+            .get_or_init(|| OperandUses::of(parsed))
+            .at(position)
     }
 
     #[cfg(test)]

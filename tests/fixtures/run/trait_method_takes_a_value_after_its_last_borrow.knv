@@ -1,0 +1,81 @@
+(deftrait feeder
+  (feed (fn ((ref self) string) int))
+
+  (weigh (fn ((ref self)) int))
+
+  (rename!
+    (fn ((mut self) string) unit))
+
+  (move (fn ((ref self) string) int))
+
+  (eat (fn (self) int)))
+
+(defstruct cat
+  :name string
+  :age int)
+
+(impl feeder cat
+  (feed (self s) (len s))
+
+  (weigh (self) (:age self))
+
+  (rename! (self s) (set! (:name self) s))
+
+  (move (self s) (len s))
+
+  (eat (self) (len (:name self))))
+
+(defn same (f) f)
+
+(defn by-value-argument ()
+  (local c (->cat (str "tom") 3))
+  (local s (str "fish"))
+  (local r (ref s))
+  (println (len r))
+  (println (feed c s)))
+
+(defn method-named-by-a-rust-keyword ()
+  (local c (->cat (str "tom") 3))
+  (local s (str "fish"))
+  (local r (ref s))
+  (println (len r))
+  (println (move c s)))
+
+(defn by-value-self ()
+  (local c (->cat (str "tom") 3))
+  (local g (fn () (len (:name c))))
+  (println (g))
+  (println (eat c)))
+
+(defn returned-closure ()
+  (local c (->cat (str "tom") 3))
+  (local s (str "fish"))
+  (let (g (same (fn () (len s))))
+    (println (g)))
+  (println (feed c s)))
+
+(type through-a-bound
+  (where ((a feeder)) (fn (a) unit)))
+
+(defn through-a-bound (c)
+  (local s (str "fish"))
+  (local r (ref s))
+  (println (len r))
+  (println (feed c s)))
+
+(defn closure-over-the-receiver ()
+  (local c (->cat (str "tom") 3))
+  (local g (fn () (weigh c)))
+  (println (g))
+  (set! (:age c) 4)
+  (rename! c (str "ada"))
+  (local other c)
+  (println (:age other) (:name other)))
+
+(defn main ()
+  (by-value-argument)
+  (method-named-by-a-rust-keyword)
+  (by-value-self)
+  (returned-closure)
+  (through-a-bound (->cat (str "tom") 3))
+  (closure-over-the-receiver))

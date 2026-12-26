@@ -1,0 +1,69 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/trait_method_takes_what_a_later_use_borrows.knv
+---
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:37:20
+   |
+36 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+37 |   (println (feed c s))
+   |                    ^ `s` moves here
+38 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:44:20
+   |
+43 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+44 |   (println (move c s))
+   |                    ^ `s` moves here
+45 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `c` moves while `g` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:50:17
+   |
+49 |   (local g (fn () (len (:name c))))
+   |                        --------- `g` borrows `c.name` here
+50 |   (println (eat c))
+   |                 ^ `c` moves here
+51 |   (println (g)))
+   |             - `g` is used here, after the move
+   |
+   = help: finish using `g` before moving `c`, or copy what you need out of `c.name` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:66:20
+   |
+65 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+66 |   (println (feed c s))
+   |                    ^ `s` moves here
+67 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `r` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:72:9
+   |
+71 |   (local r (ref s))
+   |                 - `r` borrows `s` here
+72 |   (gone s)
+   |         ^ `s` moves here
+73 |   (println (len r)))
+   |                 - `r` is used here, after the move
+   |
+   = help: finish using `r` before moving `s`, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation

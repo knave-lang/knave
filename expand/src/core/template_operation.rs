@@ -52,6 +52,10 @@ impl<'t> TemplateOperation<'t> {
         self.expression.as_ref().map_err(|unsupported| *unsupported)
     }
 
+    pub fn is_path(&self) -> bool {
+        matches!(self.expression, Ok(TemplateExpression::Path(_)))
+    }
+
     pub fn calls(&self) -> bool {
         self.expression
             .as_ref()

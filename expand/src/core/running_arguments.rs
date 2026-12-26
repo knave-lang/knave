@@ -17,9 +17,7 @@ impl RunningArguments {
     }
 
     fn collect(&mut self, expression: &TemplateExpression) {
-        if let TemplateExpression::Placeholder(position) = expression
-            && !self.positions.contains(position)
-        {
+        if let TemplateExpression::Placeholder(position) = expression {
             self.positions.push(*position);
         }
         for part in Self::parts_that_always_run(expression) {
@@ -52,7 +50,7 @@ mod tests {
         for (text, positions) in [
             ("{0} + {1}", vec![0, 1]),
             ("max({1}, {0})", vec![1, 0]),
-            ("{0} + {1} * {0}", vec![0, 1]),
+            ("{0} + {1} * {0}", vec![0, 1, 0]),
             ("{0} = {1}", vec![1, 0]),
             ("{0} && {1}", vec![0]),
             ("{0} || {1}", vec![0]),

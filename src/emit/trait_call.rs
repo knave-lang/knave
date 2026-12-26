@@ -67,7 +67,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
             ReceiverSpelling::TraitArgument { prefix } => {
                 let element = self.writer.indexed_place(&receiver.value);
                 let borrowed = PrefixedCode::of(&prefix, element).spanned(receiver.value.span);
-                let path = self.paths.name(method);
+                let path = self.paths.unhidden_name(method);
                 self.applied(format!("{path}::{name}"), vec![borrowed], rest)
             }
         }

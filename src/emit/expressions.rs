@@ -49,6 +49,7 @@ use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::trait_call::{TraitCall, TraitCallWriter};
+use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
@@ -103,7 +104,7 @@ pub struct ExpressionEmitter<'a> {
     unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
-    names: BodyNames,
+    names: BodyNames<'a>,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -155,7 +156,8 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
     fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
         let name = self.bind_name(binder);
         let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let names = std::mem::replace(&mut self.names, BodyNames::of_nested_function());
+        let nested_names = self.names.of_nested_function();
+        let names = std::mem::replace(&mut self.names, nested_names);
         self.locals.enter();
         let parameters = (lambda.params.iter())
             .map(|param| self.bind_untyped_parameter(param))
@@ -225,7 +227,7 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_names(mut self, names: BodyNames) -> Self {
+    pub fn with_names(mut self, names: BodyNames<'a>) -> Self {
         self.names = names;
         self
     }
@@ -1331,7 +1333,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
         if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
             let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = self.global_paths().traits().name(info);
+            let path = self.trait_paths().name(info);
             return Code::atom(format!("{path}::{name}"));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
@@ -1339,6 +1341,10 @@ impl<'a> ExpressionEmitter<'a> {
             return self.rust_value(&template, ty, types, span);
         }
         self.global_paths().value(binding)
+    }
+
+    fn trait_paths(&self) -> TraitPaths<'a> {
+        self.global_paths().traits(self.names.type_parameters())
     }
 
     fn global_paths(&self) -> GlobalPaths<'a> {
@@ -1424,7 +1430,7 @@ impl<'a> ExpressionEmitter<'a> {
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
-                let (program, paths) = (self.program, self.global_paths().traits());
+                let (program, paths) = (self.program, self.trait_paths());
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),

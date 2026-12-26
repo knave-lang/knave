@@ -1,0 +1,23 @@
+(deftrait item
+  (size (fn ((ref self)) int)))
+
+(impl item string (size (_name) 4))
+
+(type hidden-size
+  (where (item)
+    (fn ((ref (vec string)) (ref item)) int)))
+
+(defn hidden-size (names _item)
+  (size (at names 0)))
+
+(type shown-size
+  (where (a)
+    (fn ((ref (vec string)) (ref a)) int)))
+
+(defn shown-size (names _item)
+  (size (at names 0)))
+
+(defn main ()
+  (local names (vec (str "a")))
+  (println (hidden-size (ref names) (ref 1)))
+  (println (shown-size (ref names) (ref 1))))

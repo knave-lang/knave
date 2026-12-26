@@ -1,0 +1,15 @@
+(deftrait item
+  (size (fn ((ref self)) int)))
+
+(impl item string (size (_name) 4))
+
+(type first-size
+  (where (item)
+    (fn ((ref (vec string)) (ref item)) int)))
+
+(defn first-size (names _item)
+  (size (at names 0)))
+
+(defn main ()
+  (println (first-size (ref (vec (str "a")))
+                       (ref 1))))

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_parameter_named_as_a_trait_outside_a_nested_function.knv
+---
+4
+4
+4
+2
+4

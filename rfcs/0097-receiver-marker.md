@@ -114,6 +114,8 @@ The same fault exists between two traits of the program, so the exception covers
 
 A call that names its trait does not dereference its argument as a method call does. The emitter therefore writes the dereferences, through every `ref` and `mut` layer of the element and through the `box` of a boxed trait, so that the trait gets one borrow of the value that implements it. A `(ref (mut string))` element emits `Shaped::size(&**xs[0])`. The type beneath the layers decides whether the call names its trait.
 
+A type parameter can have the Rust name of the trait, and inside its function the bare name then means the parameter. In `fn f<Item>(names: &[String])`, rustc refuses `Item::size(&names[0])`. The call then writes `self::Item::size(&names[0])`, which reaches a trait that the module defines and one that it imports with `use` (ruling rm-252a). Where no type parameter has the name, the path stays short.
+
 A marked receiver takes its type as an unmarked one does, so `(clone (ref r))` is a `string` for `r : (ref string)` with a `"{&0}.clone()"` template as with a `"{0}.clone()"` one.
 
 ## Rejected options and why

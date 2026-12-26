@@ -3,6 +3,7 @@ use super::fragment::{Code, Precedence};
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
 use super::trait_paths::TraitPaths;
+use super::type_parameters::TypeParameters;
 use crate::core::{BindingId, ModuleId};
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -34,8 +35,8 @@ impl<'a> GlobalPaths<'a> {
         }
     }
 
-    pub(super) fn traits(&self) -> TraitPaths<'a> {
-        TraitPaths::new(self.plan, self.module)
+    pub(super) fn traits(&self, type_parameters: TypeParameters<'a>) -> TraitPaths<'a> {
+        TraitPaths::new(self.plan, self.module, type_parameters)
     }
 
     pub(super) fn static_place(&self, binding: BindingId) -> Option<Code> {

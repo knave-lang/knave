@@ -464,9 +464,8 @@ impl<'a> ExpressionEmitter<'a> {
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
-            type_expr: template.type_expr.clone(),
             clauses: Vec::new(),
-            origin: template.origin,
+            ..RustTemplate::clone(&template)
         })
     }
 

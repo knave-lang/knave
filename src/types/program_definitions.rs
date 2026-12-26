@@ -17,6 +17,11 @@ impl<'p> ProgramDefinitions<'p> {
         (self.program.modules.iter()).flat_map(|module| &module.definitions)
     }
 
+    pub fn reached(&self) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {
+        let unreached = &self.program.ownership.reach.unreached;
+        (self.iter()).filter(|definition| !unreached.include(definition.binding))
+    }
+
     pub fn judged(&self) -> impl Iterator<Item = &'p TypedDefinition> + use<'p> {
         self.judged_in(&self.program.modules)
     }

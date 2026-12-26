@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_open_argument_that_one_call_fixes.knv
+---
+1
+2
+b

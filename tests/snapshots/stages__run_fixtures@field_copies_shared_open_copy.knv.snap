@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_shared_open_copy.knv
+---
+1
+k
+5
+p
+jaws

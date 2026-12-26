@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_unfixed_argument_beside_unreached_caller.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_copies_unfixed_argument_beside_unreached_caller.knv:14:20
+   |
+14 |   (describe (->box none)))
+   |                    ^^^^ cannot infer the type `(option _)` of this value
+   |
+help: write the type with `the`, and replace each `_` with a type
+   |
+14 |   (describe (->box (the (option _) none))))
+   |                    +++++++++++++++     +
+   = note: run `knave doc L0407` for an explanation

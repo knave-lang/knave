@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_case_generic_struct_two_insts.knv
+---
+true
+true
+false

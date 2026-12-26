@@ -1,0 +1,8 @@
+(type shout (fn ((ref str)) unit))
+
+(defn shout (word) (println word))
+
+(defn from-pair ()
+  (local labels
+    (pair (str "x") (str "y")))
+  (shout (first labels)))

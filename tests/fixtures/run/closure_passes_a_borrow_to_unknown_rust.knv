@@ -1,0 +1,45 @@
+(use code list)
+
+(deftype type-name (rust "std::any::TypeId"))
+
+(deftrait keepable
+  (rust "std::any::Any")
+  (method type-id
+    (fn ((ref self)) type-name))
+  i64
+  (ref str))
+
+(type keep-it
+  (where ((a keepable)) (fn (a) unit)))
+
+(defn keep-it (kept) (println "kept"))
+
+(defmacro box-it (value)
+  (list (list (quote rust)
+              "{{ let kept: Box<dyn std::fmt::Debug> = Box::new({0}); println!(\"{{:?}}\", kept) }}"
+              (quote (where ((a debug)) (fn (a) unit))))
+        value))
+
+(defn main ()
+  (local own (str "z"))
+  (local through-a-bound
+    (fn ((s (ref str))) (keep-it s) s))
+  (match (pair "ab" (as-str own))
+    ((pair a b) (println b) (println (through-a-bound a))))
+  (local through-a-method
+    (fn ((s (ref str)))
+      (local _name
+        (the type-name (type-id (ref s))))
+      s))
+  (match (pair "gh" (as-str own))
+    ((pair a b) (println b) (println (through-a-method a))))
+  (local through-a-macro
+    (fn ((s (ref str))) (box-it s) s))
+  (match (pair "cd" (as-str own))
+    ((pair a b) (println b) (println (through-a-macro a))))
+  (local through-a-threaded-macro
+    (fn ((s (ref str))) (-> s (box-it)) s))
+  (match (pair "ef" (as-str own))
+    ((pair a b)
+     (println b)
+     (println (through-a-threaded-macro a)))))

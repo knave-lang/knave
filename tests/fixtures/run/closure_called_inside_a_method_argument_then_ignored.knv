@@ -1,0 +1,28 @@
+(use kernel trait)
+
+(defn drop-it (c) 1)
+
+(trait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :n int)
+
+(impl keeper shop
+  (hold (self action)
+    (+ (:n self) (action))))
+
+(defn both (q)
+  (println (hold (->shop 3) (fn () (q))))
+  (drop-it q))
+
+(defn both-by-name (q)
+  (let (called (fn () (q)))
+    (println (hold (->shop 4) called))
+    (drop-it q)))
+
+(defn main ()
+  (local v (vec 1))
+  (println (both (fn () (len v))))
+  (println (both-by-name (fn () (len v)))))

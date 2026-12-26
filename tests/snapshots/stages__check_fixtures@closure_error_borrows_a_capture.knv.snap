@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_error_borrows_a_capture.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `in-a-statement`
+  --> check/closure_error_borrows_a_capture.knv:16:26
+   |
+ 6 |   (local years (vec 2019 2021))
+   |          ----- this local is dropped when the function returns
+ 7 |   (local in-a-statement
+ 8 |     (fn ((items (ref (vec i64))))
+   |          ----------------------- `in-a-statement` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+16 |   (match (in-a-statement (ref years))
+   |                          ^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `in-a-statement` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `in-the-tail`
+  --> check/closure_error_borrows_a_capture.knv:19:23
+   |
+ 6 |   (local years (vec 2019 2021))
+   |          ----- this local is dropped when the function returns
+...
+14 |     (fn ((items (ref (vec i64))))
+   |          ----------------------- `in-the-tail` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+19 |   (match (in-the-tail (ref years))
+   |                       ^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `in-the-tail` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

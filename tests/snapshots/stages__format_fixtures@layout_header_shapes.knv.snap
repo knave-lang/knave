@@ -1,8 +1,10 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/format/layout_header_shapes.knv
 ---
+(use kernel enum rust-trait)
+
 (def limit (+ (base-limit) (extra-allowance) (seasonal-bonus)))
 (def describe (fn (n) (if (< n 0) "negative" (str "count " n))))
 (defn area (shape) (match shape ((circle radius) (* pi radius radius)) ((square side) (* side side))))
@@ -13,6 +15,8 @@ input_file: tests/fixtures/format/layout_header_shapes.knv
       (* 2 x))
 
 ---
+(use kernel enum rust-trait)
+
 (def limit
   (+ (base-limit)
      (extra-allowance)

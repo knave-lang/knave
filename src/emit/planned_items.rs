@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::item_info::ItemInfo;
 use super::module_items::ModuleItems;
 use crate::core::{BindingId, ModuleId};
+use crate::types::PlacedCopies;
 
 #[derive(Default)]
 pub struct PlannedItems {
@@ -15,9 +16,10 @@ impl PlannedItems {
         self.by_binding.insert(binding, info);
     }
 
-    pub fn group_by_module(&mut self) {
+    pub fn group_by_module(&mut self, copies: &PlacedCopies) {
         self.by_module = ModuleItems::of(
             (self.by_binding.iter()).map(|(binding, info)| (*binding, info.module)),
+            copies,
         );
     }
 

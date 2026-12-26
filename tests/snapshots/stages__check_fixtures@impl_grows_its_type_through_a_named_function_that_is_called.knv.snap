@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_named_function_that_is_called.knv
 ---
 error[L0473]: this call needs `show-it` for infinitely many types
-  --> check/impl_grows_its_type_through_a_named_function_that_is_called.knv:14:13
+  --> check/impl_grows_its_type_through_a_named_function_that_is_called.knv:16:13
    |
- 8 | (defn show-it (value) (shown value))
+10 | (defn show-it (value) (shown value))
    |                       ------------- this leads back to that call
 ...
-14 |     (use-it show-it (->tag (:value t) 1))))
+16 |     (use-it show-it (->tag (:value t) 1))))
    |             ^^^^^^^ the type grows each time this code runs
    |
    = note: `show-it` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end

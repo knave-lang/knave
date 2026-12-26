@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn a_trait_with_an_implementor_written_with_with_takes_an_argument() {
         let fixture = RecordedTraitFixture::record(
-            "(rust-trait comparable \"PartialEq\"\n  i64\n  (with i64 i64))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+            "(use kernel rust-trait)\n(rust-trait comparable \"PartialEq\"\n  i64\n  (with i64 i64))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
         );
         assert!(fixture.takes_argument("comparable"));
     }
@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn a_trait_with_a_where_implementor_written_with_with_takes_an_argument() {
         let fixture = RecordedTraitFixture::record(
-            "(rust-trait comparable \"PartialEq\"\n  i64\n  (where ((a (comparable b)) b)\n    (with (ref a) (ref b))))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
+            "(use kernel rust-trait)\n(rust-trait comparable \"PartialEq\"\n  i64\n  (where ((a (comparable b)) b)\n    (with (ref a) (ref b))))\n\n(def same?\n  (rust \"{&0} == {&1}\"\n    (where ((a (comparable b)) b)\n      (fn (a b) bool))))\n",
         );
         assert!(fixture.takes_argument("comparable"));
     }
@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn a_trait_with_no_implementor_written_with_with_takes_no_argument() {
         let fixture = RecordedTraitFixture::record(
-            "(rust-trait shown \"Display\"\n  i64\n  (where ((a shown)) (ref a)))\n\n(def show\n  (rust \"{0}\"\n    (where ((a shown))\n      (fn (a) string))))\n",
+            "(use kernel rust-trait)\n(rust-trait shown \"Display\"\n  i64\n  (where ((a shown)) (ref a)))\n\n(def show\n  (rust \"{0}\"\n    (where ((a shown))\n      (fn (a) string))))\n",
         );
         assert!(!fixture.takes_argument("shown"));
     }

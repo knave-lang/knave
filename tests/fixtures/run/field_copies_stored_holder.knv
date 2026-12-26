@@ -1,0 +1,35 @@
+(defstruct user
+  :name str)
+
+(defstruct pilot
+  :name int)
+
+(defstruct car
+  :owner user)
+
+(defstruct boat
+  :owner pilot)
+
+(defn owner-of (x) (:owner x))
+
+(defn owner-name (x)
+  (local owner (:owner x))
+  (:name owner))
+
+(defn pick ()
+  (local c (->car (->user "ana")))
+  (owner-of c))
+
+(defn pick-name ()
+  (local c (->car (->user "bo")))
+  (owner-name c))
+
+(defn from-a-temporary (s)
+  (owner-of (->car (->user s))))
+
+(defn main ()
+  (println (:name (pick)))
+  (println (pick-name))
+  (println (:name (from-a-temporary "cy")))
+  (println (:name (owner-of (->boat (->pilot 3)))))
+  (println (owner-name (->boat (->pilot 4)))))

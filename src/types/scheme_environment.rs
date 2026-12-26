@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::bounds::ImpliedBounds;
-use super::component_types::ComponentTypes;
+use super::component::ComponentTypes;
 use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::schemes::Schemes;

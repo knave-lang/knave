@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_of_a_parameter_in_an_uncalled_function_that_an_operator_reads.knv
+---
+Leaf

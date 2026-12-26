@@ -9,6 +9,7 @@ use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::types::declarations::Declarations;
+use crate::types::field_copies::CopyPlacement;
 use crate::types::inherited_refusals::InheritedRefusals;
 use crate::types::pinning::InstantiationReport;
 use crate::types::problems::InferredBoundProblems;
@@ -46,6 +47,7 @@ impl<'r> FieldReadSettlement<'r> {
     }
 
     pub fn settle(&self, program: &mut TypedProgram) -> Result<(), Diagnostics> {
+        CopyPlacement::new(program).place();
         let readers = Self::readers(program);
         if readers.is_empty() {
             return Ok(());
@@ -95,7 +97,10 @@ impl<'r> FieldReadSettlement<'r> {
         let readers = FieldReaders::of(program).into_iter();
         let reached_or_written =
             |reader: &FieldReader| !reader.inferred_at.is_inferred() || reader.read.is_concrete();
-        readers.filter(reached_or_written).collect()
+        readers
+            .filter(reached_or_written)
+            .filter(|reader| !program.ownership.field_copies.is_copied(reader.binding))
+            .collect()
     }
 
     fn plan(

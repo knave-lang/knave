@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::bounds::BoundOrigin;
@@ -36,15 +34,17 @@ impl<'c> OpenFieldReads<'c> {
         Some(self.open(owner, binding, label))
     }
 
-    pub(in crate::types) fn candidates(&self, label: &FieldLabel) -> Vec<BindingId> {
-        match self.pinned_owner(label.span) {
-            Some(owner) => vec![owner],
-            None => self.declarations.types().structs.with_field(&label.name),
-        }
+    pub(in crate::types) fn only_owner(&self, label: &FieldLabel) -> Option<BindingId> {
+        self.pinned_owner(label.span)
+            .or_else(|| self.sole_declarer(label))
     }
 
-    pub(in crate::types) fn request(&mut self, field: &Rc<str>) {
-        self.reads.request(field);
+    fn sole_declarer(&self, label: &FieldLabel) -> Option<BindingId> {
+        let structs = &self.declarations.types().structs;
+        match structs.with_field(&label.name).as_slice() {
+            [declarer] => Some(*declarer),
+            _ => None,
+        }
     }
 
     fn open_owner(&self, owner: &Type, label: &FieldLabel) -> Option<TypeVar> {

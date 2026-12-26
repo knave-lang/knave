@@ -1,0 +1,12 @@
+(defstruct film
+  :size int)
+
+(defstruct book
+  :size u8)
+
+(defn sizes (x y)
+  (vec (:size x) (:size y) "s"))
+
+(defn main ()
+  (println (sizes (->film 1) (->film 2)))
+  (println (sizes (->book 3) (->book 4))))

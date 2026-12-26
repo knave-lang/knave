@@ -1,0 +1,5 @@
+(defn main ()
+  (local name (some (str "Civic")))
+  (local g
+    (unwrap (some (fn () (match name (none 1) (_ 2))))))
+  (println (+ (g) (g))))

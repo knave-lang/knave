@@ -1,142 +1,142 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/structural_clause_errors.knv
 ---
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
- --> expand/structural_clause_errors.knv:6:3
+ --> expand/structural_clause_errors.knv:8:3
   |
-6 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+8 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause fills the body of one method
   |
   = help: declare one `(method name (fn ((ref self) ...) result))` in this `rust-trait`
   = note: run `knave doc L0248` for an explanation
 
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
-  --> expand/structural_clause_errors.knv:12:3
+  --> expand/structural_clause_errors.knv:14:3
    |
-12 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+14 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause fills the body of one method
    |
    = help: declare one `(method name (fn ((ref self) ...) result))` in this `rust-trait`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
-  --> expand/structural_clause_errors.knv:17:3
+  --> expand/structural_clause_errors.knv:19:3
    |
-17 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+19 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause fills the body of one method
    |
    = help: declare one `(method name (fn ((ref self) ...) result))` in this `rust-trait`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `cl` binds `std::clone::Clone`, which `derive` already writes
-  --> expand/structural_clause_errors.knv:22:3
+  --> expand/structural_clause_errors.knv:24:3
    |
-22 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+24 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ every struct would get both the derive and this impl
    |
    = help: keep the clause off this `rust-trait`, or bind a trait that `derive` does not write
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `num2` binds `crate::rt::Number`, which `number` already binds
-  --> expand/structural_clause_errors.knv:27:3
+  --> expand/structural_clause_errors.knv:29:3
    |
-27 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+29 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the two traits would infer two impls of one Rust trait
    |
    = help: keep the clause off this `rust-trait`, or give it a Rust trait that no other trait binds
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:bare` is missing from this `structural` clause
-  --> expand/structural_clause_errors.knv:32:3
+  --> expand/structural_clause_errors.knv:34:3
    |
-32 |   (structural :struct "" :field "" :case "" :part ""))
+34 |   (structural :struct "" :field "" :case "" :part ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause has no `:bare`
    |
    = help: add `:bare` and its template string
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:other` is not a key of a `structural` clause
-  --> expand/structural_clause_errors.knv:42:15
+  --> expand/structural_clause_errors.knv:44:15
    |
-42 |               :other ""))
+44 |               :other ""))
    |               ^^^^^^ expected a key here
    |
    = help: a `structural` clause takes `:struct`, `:field`, `:case`, `:part`, `:bare`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `"text"` is not a key of a `structural` clause
-  --> expand/structural_clause_errors.knv:47:15
+  --> expand/structural_clause_errors.knv:49:15
    |
-47 |   (structural "text"
+49 |   (structural "text"
    |               ^^^^^^ expected a key here
    |
    = help: a `structural` clause takes `:struct`, `:field`, `:case`, `:part`, `:bare`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:field` appears twice in this `structural` clause
-  --> expand/structural_clause_errors.knv:59:15
+  --> expand/structural_clause_errors.knv:61:15
    |
-58 |               :field ""
+60 |               :field ""
    |               ------ first given here
-59 |               :field ""
+61 |               :field ""
    |               ^^^^^^ repeated here
    |
    = help: remove one of the two `:field` templates
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:bare` has no template string after it
-  --> expand/structural_clause_errors.knv:67:54
+  --> expand/structural_clause_errors.knv:69:54
    |
-67 |   (structural :struct "" :field "" :case "" :part "" :bare))
+69 |   (structural :struct "" :field "" :case "" :part "" :bare))
    |                                                      ^^^^^ expected a string after this key
    |
    = help: write the Rust text after the key, as in `:bare "..."`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:bare` has no template string after it
-  --> expand/structural_clause_errors.knv:76:15
+  --> expand/structural_clause_errors.knv:78:15
    |
-76 |               :bare written))
+78 |               :bare written))
    |               ^^^^^ expected a string after this key
    |
    = help: write the Rust text after the key, as in `:bare "..."`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:part` cannot fill `{field}`
-  --> expand/structural_clause_errors.knv:84:21
+  --> expand/structural_clause_errors.knv:86:21
    |
-84 |               :part ".part({field})"
+86 |               :part ".part({field})"
    |                     ^^^^^^^^^^^^^^^^ this template holds `{field}`
    |
    = help: `:part` takes `{value}`, and `{{` or `}}` for a literal brace
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:bare` cannot fill `{2}`
-  --> expand/structural_clause_errors.knv:94:21
+  --> expand/structural_clause_errors.knv:96:21
    |
-94 |               :bare "{2}"))
+96 |               :bare "{2}"))
    |                     ^^^^^ this template holds `{2}`
    |
    = help: `:bare` takes `{0}`, `{1}`, `{name}`, and `{{` or `}}` for a literal brace
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `:struct` cannot fill `{name`
-  --> expand/structural_clause_errors.knv:99:23
-   |
-99 |   (structural :struct "{name"
-   |                       ^^^^^^^ this template holds `{name`
-   |
-   = help: `:struct` takes `{0}`, `{1}`, `{name}`, `{parts}`, and `{{` or `}}` for a literal brace
-   = note: run `knave doc L0248` for an explanation
+   --> expand/structural_clause_errors.knv:101:23
+    |
+101 |   (structural :struct "{name"
+    |                       ^^^^^^^ this template holds `{name`
+    |
+    = help: `:struct` takes `{0}`, `{1}`, `{name}`, `{parts}`, and `{{` or `}}` for a literal brace
+    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: this `rust-trait` has a second `structural` clause
-   --> expand/structural_clause_errors.knv:109:3
+   --> expand/structural_clause_errors.knv:111:3
     |
-108 |   (structural :struct "" :field "" :case "" :part "" :bare "")
+110 |   (structural :struct "" :field "" :case "" :part "" :bare "")
     |   ------------------------------------------------------------ first clause
-109 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+111 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ second clause
     |
     = help: merge the two clauses into one

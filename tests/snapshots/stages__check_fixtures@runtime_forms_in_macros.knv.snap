@@ -4,34 +4,34 @@ expression: report
 input_file: tests/fixtures/check/runtime_forms_in_macros.knv
 ---
 error[L0316]: structs only exist at runtime
- --> check/runtime_forms_in_macros.knv:8:17
-  |
-8 |   (macro (form) (new point (x 1) (y 2))))
-  |                 ^^^^^^^^^^^^^^^^^^^^^^^ used at compile time here
-  |
-  = note: run `knave doc L0316` for an explanation
+  --> check/runtime_forms_in_macros.knv:10:17
+   |
+10 |   (macro (form) (new point (x 1) (y 2))))
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^ used at compile time here
+   |
+   = note: run `knave doc L0316` for an explanation
 
 error[L0316]: `try` forms only exist at runtime
-  --> check/runtime_forms_in_macros.knv:10:29
+  --> check/runtime_forms_in_macros.knv:12:29
    |
-10 | (def try-form (macro (form) (try form)))
+12 | (def try-form (macro (form) (try form)))
    |                             ^^^^^^^^^^ used at compile time here
    |
    = note: run `knave doc L0316` for an explanation
 
 error[L0319]: this Rust code belongs to the program, so macro code cannot run it
-  --> check/runtime_forms_in_macros.knv:13:17
+  --> check/runtime_forms_in_macros.knv:15:17
    |
-13 |   (macro (form) (rust "1" i64)))
+15 |   (macro (form) (rust "1" i64)))
    |                 ^^^^^^^^^^^^^^ macro code runs this
    |
    = help: to compute this in the program, return it as code from the macro, for example with `quote`
    = note: run `knave doc L0319` for an explanation
 
 error[L0317]: a `match` only exists at runtime
-  --> check/runtime_forms_in_macros.knv:17:5
+  --> check/runtime_forms_in_macros.knv:19:5
    |
-17 |     (match form ((on) 1) (off 0))))
+19 |     (match form ((on) 1) (off 0))))
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ used at compile time here
    |
    = note: run `knave doc L0317` for an explanation

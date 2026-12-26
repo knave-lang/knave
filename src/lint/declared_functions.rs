@@ -91,10 +91,7 @@ impl<'p> DeclaredFunctions<'p> {
     }
 
     fn is_written(&self, item: &Item) -> bool {
-        self.program
-            .call_origins
-            .introducing_macro(item.span)
-            .is_none()
+        !self.program.call_origins.is_macro_call(item.span)
     }
 
     fn is_type_form(module: &CoreModule, item: &Item) -> bool {

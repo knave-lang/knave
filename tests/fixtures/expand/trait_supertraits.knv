@@ -1,3 +1,5 @@
+(use kernel field struct)
+
 (deftrait (shape (display))
   (area (fn ((ref self)) f64)))
 

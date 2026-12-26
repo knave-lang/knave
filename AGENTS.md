@@ -46,7 +46,7 @@ This file and the reference files it names are the living reference for working 
 
 - Before you add a feature to the compiler, write the feature as a prelude macro or a prelude function.
 - If the prelude can express a feature, NEVER add a kernel form for it.
-- If you add a kernel form, record why the prelude cannot express it in `docs/language.md`.
+- If you add a kernel form, record why the prelude cannot express it in `docs/language/kernel-forms.md`.
 - The compiler reads, checks, reports and emits. Every other feature belongs in the prelude.
 - NEVER make the compiler depend on how the prelude implements a form. To learn what a macro does, expand it.
 - NEVER restate in Rust a name or a fact that the prelude states, such as a trait's name. Read it from the prelude's bindings.
@@ -93,7 +93,7 @@ The exceptions are:
 ### Object-oriented Rust
 
 - Put behavior in `impl` blocks. Inject dependencies through constructors.
-- Build each object that holds a reference to a field of `TypeChecker` only in a factory method in `src/types/checker.rs`.
+- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `src/types/checker.rs` or in an impl of `TypingSession` under `src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
 - If a new method would bring a type near a limit in `xtask/src/design.rs`, extract an object first.
 - A type that carries behavior keeps its fields private.
 - A type of the core IR, the typed IR, or another plain data structure MAY expose public fields.
@@ -124,17 +124,17 @@ The exceptions are:
 ### Tests
 
 - If a change adds a behavior or a diagnostic, add a fixture under `tests/fixtures/<stage>/`.
-- If a change alters a CLI command's arguments, exit codes or written files, add a test to `tests/cli.rs`.
+- If a change alters a CLI command's arguments, exit codes or written files, add a test to the command's module under `tests/cli/`.
 - A regression test is a test that fails without the fix it covers.
 - If a change fixes a bug, add a regression test.
-- A regression test MAY be a fixture, a `tests/cli.rs` test, or a unit test.
+- A regression test MAY be a fixture, a `tests/cli/` test, or a unit test.
 - Before you commit a fix, revert the fix alone and run its regression test. If the test passes, change the test until it fails without the fix.
 - You MAY run `gh workflow run new-tests.yml -f pull_request=<number>` to learn which of a pull request's tests fail on its merge base. `gh run view <run id>` shows the result.
 - That workflow does not replace the revert: a test that pins existing behavior passes on the merge base, and the workflow skips unit tests.
 - A test MUST reach every condition and match arm that a change adds.
 - Before you merge, test the pull request's mutants on GitHub's runners:
   1. Write a manifest with one mutant per new condition, negated, and one per new match arm, emptied.
-  2. Dispatch and watch the run, per the Mutants section of `docs/pull-requests.md`.
+  2. When the Mutants section of `docs/pull-requests.md` says to, dispatch and watch the run.
   3. Act on each verdict, per that section's verdict table. The run fails on a `missed`, `unapplied` or `invalid` verdict. For each `missed` mutant, add a test that fails on it, or show that the mutant does not change behavior.
 - A slow input is an input that runs longer than one second in a debug build.
 - If a bug shows only on a slow input, unit-test the structure that caused the bug.
@@ -151,9 +151,11 @@ The exceptions are:
 - If a change adds or grows a corpus entry, build the compiler with `cargo build --profile local`.
 - Then time the entry's emission with `bash -c 'time cargo run --profile local --quiet -- emit <entry> > /dev/null'`.
 - If that emission takes more than one second, shrink the entry.
-- NEVER lower `MINIMUM_LINE_COVERAGE` or raise `MAXIMUM_CRAP` in `xtask/src/gate.rs` without the project owner's approval.
-- NEVER raise `MAXIMUM_PRODUCTION_LINES` in `xtask/src/production_lines.rs` without the project owner's approval.
-- NEVER raise a limit in `xtask/src/design.rs` without the project owner's approval.
+- A quality limit is a numeric constant in the non-test code of `xtask/src/` whose name starts with `MAXIMUM_` or `MINIMUM_`. `MAXIMUM_PRODUCTION_LINES`, `MAXIMUM_TEST_LINES` and the limits of `LanguageRulesCensus` are quality limits.
+- You MAY move a quality limit to another file of `xtask/src/` at the same value.
+- NEVER raise a maximum, lower a minimum, or remove or rename a quality limit without the project owner's approval. `cargo xtask prepush` and CI refuse the change unless a commit carries a `Limit-Raised: <constant name>` trailer.
+- NEVER define a quality limit more than once. `cargo xtask prepush` and CI refuse the repeat, and no trailer accepts it.
+- NEVER add a `Limit-Raised:` trailer. Only the project owner adds one.
 - NEVER add a `Rise-Accepted:` trailer without the project owner's approval.
 - NEVER hide code from `cargo xtask coverage`, such as by moving branches into a macro: the gate cannot see inside a macro.
 
@@ -174,7 +176,7 @@ The exceptions are:
 ### Commits
 
 - Make each commit one logical change.
-- Each commit MUST build. The `commit builds` job in CI checks every commit of a ready pull request.
+- Each commit MUST build. The `commit builds` job in CI checks each commit of a ready pull request, as `docs/pull-requests.md` says.
 - Commit only the paths of that change: name the paths in `git commit`, because the index can hold other staged files.
 
 ## Commands
@@ -212,7 +214,7 @@ cargo test <narrowest test>
 
 **A CLI run is a run of `cargo test --test cli`. A heavy test run is a heavy stage test, or a CLI run that names no test with `--exact`.**
 
-**Run each heavy test run on the `Heavy tests` workflow, as `docs/pull-requests.md` says.** Run every light stage test and every CLI test named with `--exact` locally. NEVER loop over test filters in the shell: dispatch one run per filter.
+**If the pull request is a draft or does not exist yet, run each heavy test run on the `Heavy tests` workflow, as `docs/pull-requests.md` says.** If the pull request is ready, read the result from CI, with the one exception that file names. Run every light stage test and every CLI test named with `--exact` locally. NEVER loop over test filters in the shell: dispatch one run per filter.
 
 **Off GitHub Actions, the test harness fails each heavy test before the test runs any fixture.**
 
@@ -224,7 +226,7 @@ cargo test <narrowest test>
 
 **NEVER prefix a command with `nix develop -c`.** In a dirty worktree, the prefix evaluates the flake again and copies the tracked files into `/nix/store`.
 
-**Replace `<narrowest test>` with the narrowest row of this table that covers the change:**
+**Replace `<narrowest test>` with the narrowest row of this table that covers the change.** If the pull request is ready, replace a row that names the `Heavy tests` workflow with the CI job that gives its answer, per `docs/pull-requests.md`.
 
 | The change touches | `<narrowest test>` |
 | --- | --- |
@@ -238,20 +240,21 @@ cargo test <narrowest test>
 | a corpus entry | `--test stages corpus_fixtures` |
 | the harness of RFC 0065, or a known shape under `tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |
 | the program generator or `cargo xtask agree` | `-p knave-agree`, then `cargo build --bin knave` and `cargo xtask agree`, which runs seeds 0 to 19 and compares their findings with the recorded list |
-| a CLI command | `--test cli <test name> -- --exact` |
-| every test of `tests/cli.rs` | the `Heavy tests` workflow with `target=cli` |
+| a CLI command | `--test cli <full test name> -- --exact`, with the test's modules in the name, such as `run::program::run_prints_the_program_output` |
+| every test of `tests/cli/` | the `Heavy tests` workflow with `target=cli` |
 | a diagnostic code | `--test diagnostic_codes --test diagnostic_snapshots` |
-| a page of `docs/reference/` or its checks | `--test stages reference_` |
+| `docs/language.md`, a file of `docs/language/`, a page of `docs/reference/`, or their checks | `--test stages reference_` |
 | the agent skill under `skills/` or its checks | `--test stages skill_` |
 | `xtask/` | `-p xtask` |
+| `.github/ci/choose-commits.sh` or its tests | `bash .github/ci/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/macos/` | `bash .github/macos/test.sh` in place of `cargo test <narrowest test>` |
 | `.github/release/` | `bash .github/release/test.sh` in place of `cargo test <narrowest test>` |
 | the issue reports of `.github/mutation/` | `bash .github/mutation/test.sh` in place of `cargo test <narrowest test>` |
-| `.github/issues/` or `.github/testing/` | `bash .github/macos/test.sh`, `bash .github/mutation/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
+| `.github/issues/` or `.github/testing/` | `bash .github/ci/test.sh`, `bash .github/macos/test.sh`, `bash .github/mutation/test.sh`, then `bash .github/release/test.sh`, in place of `cargo test <narrowest test>` |
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
-**If a change touches a Rust file under `src/`, `expand/src/` or `xtask/src/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If either command fails, do what its message says for each item it names.
+**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
 **If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 
@@ -285,7 +288,7 @@ cargo test <narrowest test>
 
 | Reference file | Read the file before you |
 | --- | --- |
-| `docs/language.md` | change the language or the Rust it emits |
+| `docs/language.md` | change the language or the Rust it emits. Then read each file whose row in that index covers the change |
 | `docs/diagnostics.md` | add or change an error or a warning |
 | `docs/reference/README.md` | add a page to the language reference |
 | `docs/reference/bindings.md` | change `let`, `set!` or `def`, or what they print |

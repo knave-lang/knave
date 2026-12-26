@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uncalled_caller_of_result.knv
+---
+1.5

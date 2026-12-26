@@ -1,20 +1,22 @@
 use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
+use super::field_copies::FieldCopies;
 use super::fields::FieldReaders;
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
-use super::round_failure::RoundFailure;
+use super::settlement::RoundFailure;
 use super::typed::{TypedModule, TypedProgram};
 use crate::expand::Program;
 
 pub(super) struct CheckedProgramAssembly {
     owners: CheckedProgramOwners,
+    copies: FieldCopies,
 }
 
 impl CheckedProgramAssembly {
-    pub(super) fn new(owners: CheckedProgramOwners) -> Self {
-        Self { owners }
+    pub(super) fn new(owners: CheckedProgramOwners, copies: FieldCopies) -> Self {
+        Self { owners, copies }
     }
 
     pub(super) fn assemble(
@@ -53,7 +55,7 @@ impl CheckedProgramAssembly {
             entry: program.entry.module,
             entry_function: program.entry.function,
             bindings: owners.bindings,
-            macro_field_reads: owners.records.macro_field_reads,
+            macros: owners.records.macros,
             declarations: owners.declarations,
             structural_uses: owners.records.structural_uses,
             associated_generics: generics.associated_types,
@@ -64,7 +66,10 @@ impl CheckedProgramAssembly {
             template_borrows: owners.records.template_borrows,
             template_clauses: owners.records.template_clauses,
             pending_mode_checks: owners.deferred.mode_checks,
-            ownership: OwnershipFacts::default(),
+            ownership: OwnershipFacts {
+                field_copies: self.copies,
+                ..OwnershipFacts::default()
+            },
             literal_generics: generics.literals,
             unnameable_types: owners.records.unnameable_types,
             closure_types: owners.records.closure_types,

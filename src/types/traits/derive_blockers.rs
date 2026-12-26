@@ -96,6 +96,7 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
+        (use kernel enum rust-trait rust-type struct)
         (struct ticket (id u32) (owner string))
         (struct (holder a) (value a))
         (struct locker (opener (fn () i64)))

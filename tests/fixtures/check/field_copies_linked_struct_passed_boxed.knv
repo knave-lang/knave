@@ -1,0 +1,17 @@
+(defstruct cat
+  :age int
+  :next (option (box cat)))
+
+(defstruct dog
+  :age u8
+  :next (option (box dog)))
+
+(defn show-ages (x)
+  (println (:age x))
+  (match (:next x)
+    ((some next) (show-ages next))
+    (none (println "end"))))
+
+(defn main ()
+  (show-ages (->cat 1 (some (box (->cat 2 none)))))
+  (show-ages (->dog 3 (some (box (->dog 4 none))))))

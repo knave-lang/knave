@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct grid-cell
   :row i64
   :column i64)

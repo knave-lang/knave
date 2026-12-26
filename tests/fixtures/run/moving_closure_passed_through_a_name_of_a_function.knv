@@ -1,0 +1,9 @@
+(defn once (action) (action))
+
+(defn total (items)
+  (let (gone items) (len gone)))
+
+(defn main ()
+  (local items (vec 1 2 3))
+  (let (alias once)
+    (println (alias (fn () (total items))))))

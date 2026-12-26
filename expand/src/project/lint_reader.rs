@@ -1,9 +1,10 @@
 use std::rc::Rc;
 
-use super::lint_level::LintLevel;
 use super::lint_level_problems::LintLevelProblems;
 use super::lint_name_problems::LintNameProblems;
 use super::lint_table::LintTable;
+use super::named_lint::NamedLint;
+use super::rule_setting_reader::RuleSettingReader;
 use super::vocabulary::ProjectVocabulary;
 use crate::diagnostic::{CodeStage, DiagnosticCode, Diagnostics};
 use crate::reader::{Form, FormKind};
@@ -38,7 +39,12 @@ impl<'p> LintReader<'p> {
         if parts.is_empty() {
             return self.without_level(entry);
         }
-        let Some(level) = self.level_of(parts) else {
+        let lint = NamedLint {
+            code: &code,
+            name: written,
+        };
+        let reader = RuleSettingReader::new(self.vocabulary.lints(), self.problems, lint);
+        let Some(setting) = reader.read(parts) else {
             return;
         };
         match table.span_of(&code) {
@@ -46,7 +52,7 @@ impl<'p> LintReader<'p> {
                 self.problems
                     .push(LintNameProblems::listed_twice(written, name.span(), first))
             }
-            None => table.add(code, level, name.span()),
+            None => table.add(code, setting, name.span()),
         }
     }
 
@@ -96,58 +102,6 @@ impl<'p> LintReader<'p> {
             .map(|name| &**name)
     }
 
-    fn level_of(&mut self, parts: &[Form]) -> Option<LintLevel> {
-        let mut found: Option<(LintLevel, Span)> = None;
-        for part in parts {
-            let Some(level) = self.part_level(part) else {
-                continue;
-            };
-            match found {
-                Some((_, first)) => self
-                    .problems
-                    .push(LintLevelProblems::two_levels(part.span(), first)),
-                None => found = Some((level, part.span())),
-            }
-        }
-        found.map(|(level, _)| level)
-    }
-
-    fn part_level(&mut self, part: &Form) -> Option<LintLevel> {
-        match part.kind() {
-            FormKind::Symbol(symbol) => self.level_named(symbol.name(), part.span()),
-            FormKind::Number(_) => {
-                self.problems
-                    .push(LintLevelProblems::threshold(part.span()));
-                None
-            }
-            FormKind::String(_) | FormKind::List(_) => {
-                self.report_level_not_a_symbol(part);
-                None
-            }
-        }
-    }
-
-    fn level_named(&mut self, word: &str, span: Span) -> Option<LintLevel> {
-        let level = self.vocabulary.lints().level_named(word);
-        if level.is_none() {
-            let levels = self.vocabulary.lints().level_words();
-            self.problems
-                .push(LintLevelProblems::unknown_level(word, span, &levels));
-        }
-        level
-    }
-
-    fn report_level_not_a_symbol(&mut self, part: &Form) {
-        let written = Self::string_of(part)
-            .filter(|word| self.vocabulary.lints().level_named(word).is_some());
-        let levels = self.vocabulary.lints().level_words();
-        self.problems.push(LintLevelProblems::level_not_a_symbol(
-            part.span(),
-            written,
-            &levels,
-        ));
-    }
-
     fn without_level(&mut self, entry: &Form) {
         let levels = self.vocabulary.lints().level_words();
         self.problems
@@ -166,13 +120,47 @@ impl<'p> LintReader<'p> {
 mod tests {
     use crate::diagnostic::{DiagnosticCode, Diagnostics};
     use crate::project::project_fixture::ProjectFixture;
-    use crate::project::{LintLevel, Project};
+    use crate::project::{LintLevel, LintThreshold, Project, RuleSetting};
 
     struct LintsFixture;
 
     impl LintsFixture {
         fn read(entries: &str) -> Result<Project, Diagnostics> {
             ProjectFixture::read(&format!("(defproject demo (lints {entries}))\n"))
+        }
+
+        fn settings(project: &Project) -> Vec<RuleSetting> {
+            project
+                .lints
+                .settings()
+                .map(|(_, setting)| setting)
+                .collect()
+        }
+
+        fn threshold(entries: &str) -> (LintLevel, Option<u32>) {
+            let project = Self::read(entries).expect("the section reads");
+            let setting = Self::settings(&project)[0];
+            (setting.level, setting.threshold.map(LintThreshold::count))
+        }
+
+        fn suggested_edit(entries: &str) -> (usize, String) {
+            let problems = Self::read(entries).expect_err("the section is refused");
+            let suggestion = problems.in_source_order()[0].helps()[0]
+                .suggestion()
+                .expect("the help is an edit");
+            let edit = &suggestion.edits()[0];
+            let entries_start = "(defproject demo (lints ".len();
+            (
+                edit.span().range().start - entries_start,
+                edit.replacement().to_string(),
+            )
+        }
+
+        fn help(entries: &str) -> String {
+            let problems = Self::read(entries).expect_err("the section is refused");
+            problems.in_source_order()[0].helps()[0]
+                .message()
+                .to_string()
         }
 
         fn codes(entries: &str) -> Vec<String> {
@@ -192,8 +180,8 @@ mod tests {
             .expect("the section reads");
         let levels: Vec<(String, LintLevel)> = project
             .lints
-            .levels()
-            .map(|(code, level)| (code.as_str().to_string(), level))
+            .settings()
+            .map(|(code, setting)| (code.as_str().to_string(), setting.level))
             .collect();
         assert_eq!(
             levels,
@@ -213,7 +201,10 @@ mod tests {
     #[test]
     fn a_warned_entry_takes_the_warn_level() {
         let project = LintsFixture::read("(unused-binding warn)").expect("the section reads");
-        let levels: Vec<LintLevel> = project.lints.levels().map(|(_, level)| level).collect();
+        let levels: Vec<LintLevel> = LintsFixture::settings(&project)
+            .into_iter()
+            .map(|setting| setting.level)
+            .collect();
         assert_eq!(levels, [LintLevel::Warn]);
     }
 
@@ -290,10 +281,136 @@ mod tests {
     }
 
     #[test]
-    fn a_threshold_fails() {
+    fn a_threshold_of_a_rule_that_takes_none_fails() {
+        for entry in ["(unused-binding 3)", "(unused-binding warn 3)"] {
+            assert_eq!(
+                LintsFixture::codes(entry),
+                [DiagnosticCode::UNREAD_LINT_THRESHOLD.as_str()]
+            );
+        }
+    }
+
+    #[test]
+    fn the_help_for_a_rule_that_takes_no_threshold_shows_the_written_level() {
+        for (entry, level) in [
+            ("(unused-binding deny 3)", "deny"),
+            ("(unused-binding 3 deny)", "deny"),
+            ("(unused-binding allow 3)", "allow"),
+            ("(unused-binding warn 3)", "warn"),
+        ] {
+            assert_eq!(
+                LintsFixture::help(entry),
+                format!("give the lint a level alone, as in `(unused-binding {level})`"),
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_help_for_a_rule_that_takes_no_threshold_shows_warn_beside_no_level() {
         assert_eq!(
-            LintsFixture::codes("(unused-binding 3)"),
-            [DiagnosticCode::LINT_THRESHOLD.as_str()]
+            LintsFixture::help("(unused-binding 3)"),
+            "give the lint a level alone, as in `(unused-binding warn)`"
+        );
+    }
+
+    #[test]
+    fn a_threshold_beside_a_level_is_read() {
+        for entry in ["(needless-type warn 20)", "(needless-type 20 warn)"] {
+            assert_eq!(
+                LintsFixture::threshold(entry),
+                (LintLevel::Warn, Some(20)),
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_level_alone_writes_no_threshold() {
+        assert_eq!(
+            LintsFixture::threshold("(needless-type warn)"),
+            (LintLevel::Warn, None)
+        );
+    }
+
+    #[test]
+    fn a_threshold_alone_keeps_the_default_level() {
+        assert_eq!(
+            LintsFixture::threshold("(unreachable-arm 4)"),
+            (LintLevel::Deny, Some(4))
+        );
+    }
+
+    #[test]
+    fn a_threshold_of_a_rule_at_allow_fails() {
+        for entry in [
+            "(needless-type 20)",
+            "(needless-type allow 20)",
+            "(unreachable-arm allow 4)",
+        ] {
+            assert_eq!(
+                LintsFixture::codes(entry),
+                [DiagnosticCode::UNREAD_LINT_THRESHOLD.as_str()],
+                "{entry}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_threshold_alone_at_allow_is_offered_the_warn_level_before_it() {
+        assert_eq!(
+            LintsFixture::suggested_edit("(needless-type 20)"),
+            ("(needless-type ".len(), "warn ".to_string())
+        );
+    }
+
+    #[test]
+    fn a_threshold_beside_allow_is_offered_the_warn_level_in_its_place() {
+        assert_eq!(
+            LintsFixture::suggested_edit("(needless-type 20 allow)"),
+            ("(needless-type 20 ".len(), "warn".to_string())
+        );
+    }
+
+    #[test]
+    fn a_malformed_threshold_fails() {
+        for number in ["-3", "1.5", "4294967296"] {
+            assert_eq!(
+                LintsFixture::codes(&format!("(needless-type warn {number})")),
+                [DiagnosticCode::MALFORMED_LINT_THRESHOLD.as_str()],
+                "{number}"
+            );
+        }
+    }
+
+    #[test]
+    fn two_thresholds_in_one_entry_fail() {
+        assert_eq!(
+            LintsFixture::codes("(needless-type warn 3 4)"),
+            [DiagnosticCode::DUPLICATE_PROJECT_ENTRY.as_str()]
+        );
+    }
+
+    #[test]
+    fn a_threshold_beside_a_refused_level_reports_the_level_alone() {
+        assert_eq!(
+            LintsFixture::codes("(needless-type hush 20)"),
+            [DiagnosticCode::UNKNOWN_LINT_LEVEL.as_str()]
+        );
+        assert_eq!(
+            LintsFixture::codes("(needless-type \"warn\" 20)"),
+            [DiagnosticCode::LINT_LEVEL_NOT_A_SYMBOL.as_str()]
+        );
+    }
+
+    #[test]
+    fn a_refused_level_after_a_level_keeps_the_threshold_read() {
+        assert_eq!(
+            LintsFixture::codes("(needless-type allow hush 20)"),
+            [
+                DiagnosticCode::UNKNOWN_LINT_LEVEL.as_str(),
+                DiagnosticCode::UNREAD_LINT_THRESHOLD.as_str()
+            ]
         );
     }
 

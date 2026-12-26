@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (export holder picker)
 
 (struct holder (name string))

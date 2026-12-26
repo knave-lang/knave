@@ -1,0 +1,25 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn title-of (x) (clone (:title x)))
+
+(type on-film
+  (fn ((fn ((ref film)) string)) string))
+
+(defn on-film (f)
+  (f (ref (->film (str "a")))))
+
+(type on-book
+  (fn ((fn ((ref book)) int)) int))
+
+(defn on-book (f) (f (ref (->book 1))))
+
+(defmacro both (f)
+  (template (do
+              (println (on-film (unquote f)))
+              (println (on-book (unquote f))))))
+
+(defn main () (both title-of))

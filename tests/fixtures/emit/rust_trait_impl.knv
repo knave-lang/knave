@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct point)
 
 (derive point clone)

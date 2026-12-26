@@ -76,7 +76,7 @@ mod tests {
     }
 
     impl CheckingFixture {
-        const TWO_WARNINGS: &str = "(enum shape (circle f64) point)\n\n(defn area (s)\n  (match s (_ 0.0) (point 1.0)))\n\n(defn add-one (items) (push! items 1))\n";
+        const TWO_WARNINGS: &str = "(defenum shape (circle f64) point)\n\n(defn area (s)\n  (match s (_ 0.0) (point 1.0)))\n\n(defn add-one (items) (push! items 1))\n";
 
         const MOVED_THEN_READ: &str =
             "(defn main ()\n  (local v (vec 1))\n  (local w v)\n  (println (len v) (len w)))\n";

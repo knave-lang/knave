@@ -67,7 +67,9 @@ impl<'p> GenericConstructors<'p> {
 
     fn constructs(&self, value: &TypedExpr) -> bool {
         (Subtree::of(value).into_iter()).any(|part| match part.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.pinned.contains_key(&function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.pinned.contains_key(&function)
+            }
             _ => false,
         })
     }

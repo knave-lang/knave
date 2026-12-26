@@ -120,7 +120,7 @@ impl<'a> FunctionUseSearch<'a> {
         }
         for (position, argument) in arguments.iter().enumerate() {
             match (&callee.kind, self.position(&argument.value)) {
-                (TypedExprKind::Leaf(TypedLeaf::Global(callee)), Some(function)) => {
+                (TypedExprKind::Leaf(TypedLeaf::Global(callee, _)), Some(function)) => {
                     self.lend_arguments(function, arguments);
                     self.uses[function].passes.push(PassedFunction {
                         callee: *callee,

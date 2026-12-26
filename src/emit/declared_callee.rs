@@ -15,7 +15,7 @@ impl<'a> DeclaredCallee<'a> {
         callee: &TypedExpr,
     ) -> Option<Self> {
         let signature = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 Cow::Borrowed(&plan.definition(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {

@@ -256,7 +256,7 @@ impl<'a> FunctionValueModes<'a> {
             return None;
         };
         let used = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.function_values.used_params(*binding, parameters)
             }
             _ => None,

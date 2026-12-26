@@ -27,7 +27,7 @@ impl<'a> CalleeSlots<'a> {
 
     pub(super) fn held_by_name(&self, name: &TypedExpr, unnamed: usize) -> SlotType {
         match &name.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function))
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _))
                 if !self.program.template_borrows.is_template(name) =>
             {
                 self.held_by_definition(*function)
@@ -85,12 +85,12 @@ impl<'a> CalleeSlots<'a> {
         mut shapes: SlotShapes<'_>,
     ) -> Option<SlotSignature> {
         let hidden = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function))
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _))
                 if GlobalPaths::is_static(self.plan, function) =>
             {
                 return Self::pointer_signature(&callee.ty, &mut shapes);
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.hidden_parts(function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => self.hidden_parts(function),
             _ => HiddenParts::default(),
         };
         let declared = DeclaredCallee::of(self.program, self.plan, callee)?;

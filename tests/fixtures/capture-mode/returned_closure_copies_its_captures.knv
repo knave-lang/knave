@@ -1,0 +1,5 @@
+(defn adder (base) (fn (n) (+ n base)))
+
+(defn main ()
+  (local add (adder 1))
+  (println (add 2)))

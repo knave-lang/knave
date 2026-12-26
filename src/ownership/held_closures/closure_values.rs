@@ -56,7 +56,7 @@ impl<'k> ClosureValues<'k> {
             }
             TypedExprKind::Try { value, .. } => GivenKinds::always(self.tried_kind(value)),
             TypedExprKind::Leaf(
-                TypedLeaf::Global(_) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
+                TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
             )
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
@@ -82,7 +82,7 @@ impl<'k> ClosureValues<'k> {
                 HeldValues { closures: *self }.raise_from_call(&mut result, callee, arguments);
                 GivenKinds::always(HeldClosureKinds::outermost(&result))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 GivenKinds::always(self.found.results.kind(*function))
             }
             _ => self
@@ -251,7 +251,7 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_call(&self, held: &mut Type, callee: &TypedExpr, arguments: &[TypedArgument]) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
+        if let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind
             && let Some(result) = self.closures.found.results.get(*function)
         {
             HeldClosureKinds::of(result).raise_in(held);

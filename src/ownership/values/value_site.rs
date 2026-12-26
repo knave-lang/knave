@@ -18,7 +18,7 @@ impl ValueSite {
         position: usize,
     ) -> Self {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 (constructors.stored_at(function, position)).map_or(Self::Argument, Self::Field)
             }
             _ => Self::Argument,

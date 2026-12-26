@@ -1,10 +1,13 @@
 use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{ClosureKind, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    ClosureKind, ImplSelection, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 pub(super) struct FunctionParts {
     pub(super) binding: BindingId,
+    pub(super) selected: Option<ImplSelection>,
     pub(super) parameters: Vec<Type>,
     pub(super) result: Type,
 }
@@ -13,6 +16,7 @@ impl FunctionParts {
     fn without_written_lifetimes(self) -> Self {
         Self {
             binding: self.binding,
+            selected: self.selected,
             parameters: (self.parameters.iter())
                 .map(Type::without_written_lifetimes)
                 .collect(),
@@ -30,7 +34,7 @@ impl FunctionParts {
 
     pub(super) fn value(&self, span: Span) -> TypedExpr {
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(self.binding)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(self.binding, self.selected)),
             ty: self.ty(),
             span,
         }

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/method_that_a_definition_names.knv
+---
+9:11 weight: impl weighed int

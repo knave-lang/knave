@@ -10,7 +10,7 @@ pub struct CalledFunction<'p, 'e> {
 impl CalledFunction<'_, '_> {
     pub fn global(callee: &TypedExpr) -> Option<BindingId> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => Some(function),
             _ => None,
         }
     }

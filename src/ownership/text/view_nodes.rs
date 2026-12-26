@@ -52,7 +52,7 @@ struct CalleeKey(BindingId);
 impl CalleeKey {
     fn of(callee: &TypedExpr) -> Option<Self> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(Self(*binding)),
             _ => None,
         }
     }

@@ -1,14 +1,14 @@
 use rustc_hash::FxHashMap;
 
-use super::bounds::ImplBoundSeeds;
 use super::impl_position::ImplPosition;
-use super::structural_uses::ImplBoundUse;
-use super::ty::{Bound, GenericParam};
-use super::typed_trait_impl::TypedTraitImpl;
-use super::unifier::Unifier;
 use crate::core::BindingId;
+use crate::types::bounds::ImplBoundSeeds;
+use crate::types::structural_uses::ImplBoundUse;
+use crate::types::ty::{Bound, GenericParam};
+use crate::types::typed_trait_impl::TypedTraitImpl;
+use crate::types::unifier::Unifier;
 
-pub(super) struct ImplAbsorption {
+pub(in crate::types) struct ImplAbsorption {
     impl_of_method: FxHashMap<BindingId, ImplPosition>,
     unchecked_methods: Vec<usize>,
     grown: Vec<ImplPosition>,
@@ -17,7 +17,7 @@ pub(super) struct ImplAbsorption {
 }
 
 impl ImplAbsorption {
-    pub(super) fn new(impls: &[TypedTraitImpl]) -> Self {
+    pub(in crate::types) fn new(impls: &[TypedTraitImpl]) -> Self {
         let impl_of_method = ImplPosition::all(impls.len())
             .flat_map(|position| {
                 let methods = &impls[position.index()].methods;
@@ -36,14 +36,14 @@ impl ImplAbsorption {
         }
     }
 
-    pub(super) fn finish_methods(&mut self, members: &[BindingId]) -> Vec<ImplPosition> {
+    pub(in crate::types) fn finish_methods(&mut self, members: &[BindingId]) -> Vec<ImplPosition> {
         members
             .iter()
             .filter_map(|member| self.finish_method(*member))
             .collect()
     }
 
-    pub(super) fn every_impl(&self) -> Vec<ImplPosition> {
+    pub(in crate::types) fn every_impl(&self) -> Vec<ImplPosition> {
         ImplPosition::all(self.unchecked_methods.len()).collect()
     }
 
@@ -54,7 +54,7 @@ impl ImplAbsorption {
         (*unchecked == 0).then_some(position)
     }
 
-    pub(super) fn record(
+    pub(in crate::types) fn record(
         &mut self,
         position: ImplPosition,
         params: &[GenericParam],
@@ -66,7 +66,7 @@ impl ImplAbsorption {
         self.seeds.record(position, params, absorbed);
     }
 
-    pub(super) fn settle(
+    pub(in crate::types) fn settle(
         &mut self,
         uses: &[ImplBoundUse],
         unifier: &Unifier,
@@ -78,7 +78,7 @@ impl ImplAbsorption {
             .any(|position| Self::was_selected(&impls[position.index()], uses, unifier));
     }
 
-    pub(super) fn into_rerun(self) -> Option<ImplBoundSeeds> {
+    pub(in crate::types) fn into_rerun(self) -> Option<ImplBoundSeeds> {
         self.reruns.then_some(self.seeds)
     }
 

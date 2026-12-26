@@ -60,3 +60,46 @@ impl<'c, 'p> TemplateCall<'c, 'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TemplateCall;
+    use crate::core::BindingId;
+    use crate::ownership::arm_closures::closure_identity::ClosureIdentity;
+    use crate::ownership::arm_closures::closure_shape::ClosureShape;
+    use crate::types::{ClosureKind, GenericId, Type};
+
+    struct SameTypeTwice;
+
+    impl SameTypeTwice {
+        fn holds_a_known_function(passed: [ClosureShape<'static>; 2]) -> bool {
+            let generic = Type::Generic(GenericId::new(0));
+            let parameters = vec![generic.clone(), generic.clone()];
+            let template = Type::Function(ClosureKind::Fn, parameters, Box::new(generic));
+            TemplateCall::new(&template, &passed).result().is_known()
+        }
+
+        fn function(index: u32) -> ClosureShape<'static> {
+            ClosureShape::Function(ClosureIdentity::Parameter(BindingId::from_index(index)))
+        }
+    }
+
+    #[test]
+    fn a_result_holds_the_function_that_each_argument_of_its_type_holds() {
+        let [first, same] = [1, 1].map(SameTypeTwice::function);
+        assert!(SameTypeTwice::holds_a_known_function([first, same]));
+    }
+
+    #[test]
+    fn a_result_holds_no_function_that_only_one_argument_of_its_type_holds() {
+        let [first, other] = [1, 2].map(SameTypeTwice::function);
+        assert!(!SameTypeTwice::holds_a_known_function([
+            first.clone(),
+            other
+        ]));
+        assert!(!SameTypeTwice::holds_a_known_function([
+            first,
+            ClosureShape::Unknown
+        ]));
+    }
+}

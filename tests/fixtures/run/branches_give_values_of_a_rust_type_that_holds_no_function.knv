@@ -1,0 +1,38 @@
+(deftype (tag a) (rust "i64 /* {0} */"))
+
+(def tagged
+  (rust "(std::mem::size_of_val(&{0}) as i64)"
+    (where (a) (fn (a) (tag a)))))
+
+(def untag
+  (rust "{0}"
+    (where (a) (fn ((tag a)) int))))
+
+(defenum (couple a b)
+  (rust "({0}, i64 /* {1} */)")
+  (of a b))
+
+(def coupled
+  (rust "({0}, 7)"
+    (where (a b) (fn (a b) (couple a b)))))
+
+(defn mark (x) (tagged x))
+
+(defn marked (x) (coupled 1 x))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (println (untag (if flag
+                      (tagged (fn () year))
+                      (tagged (fn () (+ 1 year))))))
+    (println (untag (match flag
+                      (true (mark (fn () year)))
+                      (_ (mark (fn () (+ 1 year)))))))
+    (println (some? (if flag
+                      (some (mark (fn () year)))
+                      (some (mark (fn () (+ 1 year)))))))
+    (println (match (if flag
+                      (marked (fn () year))
+                      (marked (fn () (+ 1 year))))
+               ((couple/of kept _) kept)))))

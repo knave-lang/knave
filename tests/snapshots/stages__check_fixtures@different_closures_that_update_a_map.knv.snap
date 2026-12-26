@@ -30,10 +30,10 @@ error[L0523]: the arms give functions of different types
    |  ____________________^
 13 | |                      (3 (fn () (update (hash-map 1 2) 1 (fn (old) 3) year)))
    | |                         --------------------------------------------------- this closure captures `year`
-14 | |                      (_ (fn () (hash-map month 2)))))))
-   | |_________________________--------------------------_^ one value cannot have the types of both functions
+14 | |                      (_ (fn () (hash-map 1 2)))))))
+   | |_________________________----------------------_^ one value cannot have the types of both functions
    |                           |
-   |                           this closure has another type than the other function
+   |                           this closure captures nothing
    |
    = note: a closure that captures a value has a type of its own
    = help: make the choice inside one closure, so that the arms give results instead of functions
@@ -67,7 +67,7 @@ error[L0523]: the branches give functions of different types
    |  ______________________^
 25 | |                        (fn () (update scores 1 (fn (old) 3) 1))
    | |                        ---------------------------------------- this closure captures `scores`
-26 | |                        (fn () (hash-map 1 2)))))))))
+26 | |                        (fn () (hash-map 1 2)))))))
    | |________________________----------------------^ one value cannot have the types of both functions
    |                          |
    |                          this closure captures nothing

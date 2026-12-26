@@ -12,23 +12,6 @@
   :x int
   :y int)
 
-(def same
-  (rust "std::convert::identity"
-    (where (a) (fn (a) a))))
-
-(def larger
-  (rust "std::cmp::max({0}, {1})"
-    (where ((a ord)) (fn (a a) a))
-    (i64 "std::cmp::max({1}, {0})")))
-
-(def rebound
-  (rust "{{ let item = 5; let _ = {0}; item }}"
-    (where (a) (fn (a) int))))
-
-(def applied
-  (rust "{0}({1})"
-    (fn ((fn (int) int) int) int)))
-
 (defn add-to! (by (items (mut (vec int))))
   (push! items by)
   by)
@@ -48,14 +31,9 @@
                 (fn () (the usize 6)))))
     (println (worth-more year flag))
     (println ((if flag
-                (fn () (same year))
+                (fn () (identity year))
                 (fn () (+ 1 year)))))
-    (println ((if flag
-                (fn () (larger year 1))
-                (fn () 6))))
-    (println ((if flag
-                (fn () (rebound year))
-                (fn () (+ 1 year)))))
+    (println ((if flag (fn () (max year 1)) (fn () 6))))
     (println ((if flag
                 (fn () ((fn (x) 5) year))
                 (fn () 6))))
@@ -82,9 +60,6 @@
                   (add-to! (+ (len items) year)
                            (mut items)))
                 (fn () 6))))
-    (println (applied (fn (k)
-                        ((if flag (fn () (+ k 1)) (fn () 6))))
-                      1))
-    (println (applied (fn (k)
-                        ((if flag (fn () (larger k 1)) (fn () 6))))
-                      1))))
+    (println (len (collect (map (iter (vec 1))
+                             (fn (k)
+                               ((if flag (fn () (+ k 1)) (fn () 6))))))))))

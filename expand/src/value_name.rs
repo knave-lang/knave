@@ -16,14 +16,6 @@ impl ValueName {
     pub(crate) const NON_RAW_KEYWORDS: [&str; 4] = ["self", "Self", "super", "crate"];
     const WORD_SEPARATOR: char = '_';
 
-    pub(crate) fn is_keyword(word: &str) -> bool {
-        Self::NON_RAW_KEYWORDS.contains(&word) || Self::is_raw_keyword(word)
-    }
-
-    fn is_raw_keyword(word: &str) -> bool {
-        Self::STRICT_KEYWORDS.contains(&word) || Self::RESERVED_KEYWORDS.contains(&word)
-    }
-
     pub fn new(words: String) -> Self {
         Self { unguarded: words }
     }
@@ -36,7 +28,9 @@ impl ValueName {
         let name = self.unguarded;
         if Self::NON_RAW_KEYWORDS.contains(&name.as_str()) {
             format!("{name}_")
-        } else if Self::is_raw_keyword(&name) {
+        } else if Self::STRICT_KEYWORDS.contains(&name.as_str())
+            || Self::RESERVED_KEYWORDS.contains(&name.as_str())
+        {
             format!("r#{name}")
         } else {
             name

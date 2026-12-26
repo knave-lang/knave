@@ -1,29 +1,10 @@
-(def run
-  (rust "{0}()" (fn ((fn () int)) int)))
-
-(def beside-one
-  (rust "({0}, 1)"
-    (where (a) (fn (a) (pair a int)))))
-
-(defenum (couple a b)
-  (rust "({0}, {1})")
-  (of a b))
-
 (defn main ()
   (let (year 2019
         flag (> year 2000))
-    (println (run (if flag
-                    (fn () year)
-                    (fn () (+ 1 year)))))
-    (println (run (match flag
-                    (true (fn () year))
-                    (_ (fn () 6)))))
-    (println (second (beside-one (if flag (fn () year) (fn () 6)))))
-    (println ((rust "1 + {0}()"
-                (fn ((fn () int)) int))
-              (if flag (fn () year) (fn () 6))))
+    (println ((if flag (fn () year) (fn () 6))))
     (println (len (vec (if flag (fn () year) (fn () 6)))))
-    (println (some? (some (if flag (fn () year) (fn () 6)))))
-    (println (match (couple/of 1
-                               (if flag (fn () year) (fn () 6)))
-               ((couple/of kept _) kept)))))
+    (println (some? (some (match flag
+                            (true (fn () year))
+                            (_ (fn () 6))))))
+    (println (second (pair (if flag (fn () year) (fn () 6))
+                           1)))))

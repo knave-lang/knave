@@ -1,12 +1,12 @@
-use super::emitted_argument::{Emission, EmittedArgument};
-use super::filled_template::FilledTemplate;
-use crate::core::{BindingId, BindingKind, ParsedTemplate, VariantInfo};
+use crate::core::{BindingId, BindingKind, ParsedTemplate, TemplateCode, VariantInfo};
 use crate::ownership::block_calls::TraitMethodCallee;
+use crate::ownership::regions::UserRust;
 use crate::types::{ClauseChoice, PassedCall, SyntheticTemplate, TypedExpr, TypedProgram};
 
 pub struct EmittedTemplates<'p> {
     program: &'p TypedProgram,
     clauses: ClauseChoice<'p>,
+    user_rust: UserRust<'p>,
 }
 
 impl<'p> EmittedTemplates<'p> {
@@ -14,67 +14,54 @@ impl<'p> EmittedTemplates<'p> {
         Self {
             program,
             clauses: ClauseChoice::new(program),
+            user_rust: UserRust::of(program),
         }
     }
 
-    pub fn arguments_of_call<'e>(&self, call: PassedCall<'e>) -> Vec<EmittedArgument<'e>> {
-        let values: Vec<&TypedExpr> = call
-            .arguments
-            .iter()
-            .map(|argument| &argument.value)
-            .collect();
-        self.written_by_template(call.callee, &values)
-            .unwrap_or_else(|| Self::written_by_the_emitter(&values))
+    pub fn surely_emitted_arguments<'e>(&self, call: PassedCall<'e>) -> Vec<Option<&'e TypedExpr>> {
+        let values = call.arguments.iter().map(|argument| &argument.value);
+        if TraitMethodCallee::method(self.program, call.callee).is_some() {
+            return values.map(Some).collect();
+        }
+        if self.user_rust.implements(call.callee) {
+            return values.map(|_| None).collect();
+        }
+        (self.clauses)
+            .read_selected_template(call.callee, None, |template| {
+                (!SyntheticTemplate::MAP_UPDATE.is_written_as(template.text()))
+                    .then(|| Self::surely_written(template, values.clone()))
+            })
+            .unwrap_or_else(|| values.map(Some).collect())
     }
 
-    pub fn payloads_of_variant<'e>(
+    pub fn surely_emitted_payloads<'e>(
         &self,
         variant: BindingId,
         payloads: &'e [TypedExpr],
-    ) -> Vec<EmittedArgument<'e>> {
-        let values: Vec<&TypedExpr> = payloads.iter().collect();
-        match self.template_of_variant(variant) {
-            Some(template) => Self::written_by(template, &values),
-            None => Self::written_by_the_emitter(&values),
-        }
-    }
-
-    fn written_by_template<'e>(
-        &self,
-        callee: &TypedExpr,
-        values: &[&'e TypedExpr],
-    ) -> Option<Vec<EmittedArgument<'e>>> {
-        if TraitMethodCallee::method(self.program, callee).is_some() {
-            return None;
-        }
-        (self.clauses).read_selected_template(callee, None, |template| {
-            (!SyntheticTemplate::MAP_UPDATE.is_written_as(template.text()))
-                .then(|| Self::written_by(template, values))
-        })
-    }
-
-    fn written_by<'e>(
-        template: &ParsedTemplate,
-        values: &[&'e TypedExpr],
-    ) -> Vec<EmittedArgument<'e>> {
-        let filled = FilledTemplate::new(template);
-        (values.iter().enumerate())
-            .map(|(position, value)| EmittedArgument::new(value, filled.emission_of(position)))
-            .collect()
-    }
-
-    fn written_by_the_emitter<'e>(values: &[&'e TypedExpr]) -> Vec<EmittedArgument<'e>> {
-        (values.iter())
-            .map(|value| EmittedArgument::new(value, Emission::Certain))
-            .collect()
-    }
-
-    fn template_of_variant(&self, variant: BindingId) -> Option<&'p ParsedTemplate> {
+    ) -> Vec<Option<&'e TypedExpr>> {
         let BindingKind::Variant(_, VariantInfo { owner, .. }) =
             self.program.bindings.get(variant).kind()
         else {
-            return None;
+            return Vec::new();
         };
+        match self.template_of_enum(owner) {
+            Some(_) if self.user_rust.names_type(owner) => vec![None; payloads.len()],
+            Some(template) => Self::surely_written(template, payloads.iter()),
+            None => payloads.iter().map(Some).collect(),
+        }
+    }
+
+    fn surely_written<'e>(
+        template: &ParsedTemplate,
+        values: impl Iterator<Item = &'e TypedExpr>,
+    ) -> Vec<Option<&'e TypedExpr>> {
+        let code = TemplateCode::of(template);
+        (values.enumerate())
+            .map(|(position, value)| code.surely_writes(position).then_some(value))
+            .collect()
+    }
+
+    fn template_of_enum(&self, owner: BindingId) -> Option<&'p ParsedTemplate> {
         let rust = (self.program.declarations.types().enums().get(owner)?.rust).as_ref()?;
         rust.template_clause.then_some(&*rust.template)
     }

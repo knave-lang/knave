@@ -1,4 +1,3 @@
-use super::lexeme::Lexeme;
 use super::placeholder_order::PlaceholderOrder;
 use super::template::ParsedTemplate;
 use super::template_code::TemplateCode;
@@ -6,25 +5,16 @@ use super::template_code::TemplateCode;
 pub(super) struct TemplateTemporaries;
 
 impl TemplateTemporaries {
-    const BLOCK: Lexeme<'static> = Lexeme::Symbol('{');
-    const CLOSURE_BAR: Lexeme<'static> = Lexeme::Symbol('|');
-
     pub(super) fn last_in(text: &str) -> bool {
         ParsedTemplate::parse(text).is_ok_and(|parsed| {
             Self::are_written_once_in_order(&parsed)
-                && Self::are_kept_by(&TemplateCode::of(&parsed))
+                && TemplateCode::of(&parsed).keeps_each_argument()
         })
     }
 
     fn are_written_once_in_order(parsed: &ParsedTemplate) -> bool {
         let places_them = parsed.placeholders().next().is_some() || parsed.is_path();
         places_them && !PlaceholderOrder::of(parsed).repeats_or_reorders_arguments()
-    }
-
-    fn are_kept_by(code: &TemplateCode) -> bool {
-        !code.contains(Self::BLOCK)
-            && !code.contains(Self::CLOSURE_BAR)
-            && !code.calls_another_macro()
     }
 }
 

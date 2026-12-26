@@ -11,7 +11,7 @@
                      (fn () (hash-map 1 2))))))
     (println (len ((match month
                      (3 (fn () (update (hash-map 1 2) 1 (fn (old) 3) year)))
-                     (_ (fn () (hash-map month 2)))))))
+                     (_ (fn () (hash-map 1 2)))))))
     (println (len ((if flag
                      (fn ()
                        (update (hash-map 1 2)
@@ -23,4 +23,9 @@
     (println (len (let (scores (hash-map 1 2))
                     ((if flag
                        (fn () (update scores 1 (fn (old) 3) 1))
-                       (fn () (hash-map 1 2)))))))))
+                       (fn () (hash-map 1 2)))))))
+    (println (len (hash-map 1
+                            (if flag (fn () year) (fn () 6)))))
+    (println (len ((if flag
+                     (fn () (hash-map year 2))
+                     (fn () (hash-map 1 2))))))))

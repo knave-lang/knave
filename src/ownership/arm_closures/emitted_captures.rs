@@ -1,8 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::emitted_argument::{Emission, EmittedArgument};
+use super::closure_literal::ClosureLiteral;
 use super::emitted_templates::EmittedTemplates;
-use super::literal_capture::LiteralCapture;
 use crate::core::BindingId;
 use crate::ownership::subtree::Subtree;
 use crate::types::{PassedCall, TiedClosure, TypedBinder, TypedExpr, TypedExprKind, TypedProgram};
@@ -30,41 +29,28 @@ impl<'p> EmittedCaptures<'p> {
         }
     }
 
-    pub fn of(&self, closure: &TypedExpr) -> LiteralCapture {
-        if let Some(local) = self.first_captured_local(closure, Emission::Certain) {
-            return LiteralCapture::Local(local);
-        }
-        match self.first_captured_local(closure, Emission::Possible) {
-            Some(_) => LiteralCapture::Unsettled,
-            None => LiteralCapture::Nothing,
-        }
+    pub fn settled_literal(&self, closure: &'p TypedExpr) -> Option<ClosureLiteral<'p>> {
+        let emitted = Subtree::reached(closure, |expr| self.surely_emitted_children(expr));
+        let captured = self.first_captured_local(&emitted);
+        let is_settled =
+            captured.is_some() || self.first_captured_local(&Subtree::of(closure)).is_none();
+        is_settled.then(|| ClosureLiteral::new(closure, captured))
     }
 
-    fn first_captured_local(&self, closure: &TypedExpr, emission: Emission) -> Option<BindingId> {
-        let emitted = Subtree::reached(closure, |expr| self.emitted_children(expr, emission));
-        Subtree::outer_locals(&emitted).find(|local| !self.nested_functions.contains(local))
+    fn first_captured_local(&self, expressions: &[&TypedExpr]) -> Option<BindingId> {
+        Subtree::outer_locals(expressions).find(|local| !self.nested_functions.contains(local))
     }
 
-    fn emitted_children<'e>(&self, expr: &'e TypedExpr, emission: Emission) -> Vec<&'e TypedExpr> {
+    fn surely_emitted_children<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
         if let TypedExprKind::Variant(variant, payloads, _) = &expr.kind {
-            let payloads = self.templates.payloads_of_variant(*variant, payloads);
-            return Self::emitted_at_least(emission, &payloads).collect();
+            let emitted = self.templates.surely_emitted_payloads(*variant, payloads);
+            return emitted.into_iter().flatten().collect();
         }
         match PassedCall::of(expr) {
             Some(call) => std::iter::once(call.callee)
-                .chain(Self::emitted_at_least(
-                    emission,
-                    &self.templates.arguments_of_call(call),
-                ))
+                .chain((self.templates.surely_emitted_arguments(call).into_iter()).flatten())
                 .collect(),
             None => expr.children(),
         }
-    }
-
-    fn emitted_at_least<'e>(
-        emission: Emission,
-        arguments: &[EmittedArgument<'e>],
-    ) -> impl Iterator<Item = &'e TypedExpr> {
-        (arguments.iter()).filter_map(move |argument| argument.emitted_at_least(emission))
     }
 }

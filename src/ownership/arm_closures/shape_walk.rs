@@ -2,9 +2,7 @@ use super::arm_conflict::ArmConflict;
 use super::arm_shapes::ArmShapes;
 use super::called_shapes::CalledShapes;
 use super::closure_identity::ClosureIdentity;
-use super::closure_literal::ClosureLiteral;
 use super::closure_shape::ClosureShape;
-use super::emitted_argument::{Emission, EmittedArgument};
 use super::emitted_captures::EmittedCaptures;
 use super::emitted_templates::EmittedTemplates;
 use super::holder_shapes::HolderShapes;
@@ -12,6 +10,7 @@ use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
+use crate::ownership::regions::UserRust;
 use crate::types::{
     AssignmentPath, FieldOrder, PassedCall, Type, TypedArgument, TypedAssignment, TypedBinder,
     TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
@@ -19,6 +18,7 @@ use crate::types::{
 };
 
 pub struct ShapeWalk<'p, 'd> {
+    user_rust: UserRust<'p>,
     parameters: &'d ParameterShapes<'p>,
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
@@ -37,6 +37,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         called: CalledShapes<'p, 'd>,
     ) -> Self {
         Self {
+            user_rust: UserRust::of(program),
             parameters,
             called,
             holders: HolderShapes::new(program),
@@ -94,7 +95,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     }
 
     fn expr(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {
-        match &expr.kind {
+        let shape = match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &expr.ty),
             TypedExprKind::Fn(lambda) => self.literal(expr, lambda),
             TypedExprKind::Call(callee, arguments) => self.call(expr, callee, arguments),
@@ -103,7 +104,8 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             | TypedExprKind::Deref(inner) => self.expr(inner),
             TypedExprKind::Control(control) => self.control(expr, control),
             _ => self.holder(expr),
-        }
+        };
+        shape.settled(self.user_rust)
     }
 
     fn holder(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {
@@ -149,14 +151,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         ClosureShape::Unknown
     }
 
-    fn surely_emitted(&mut self, arguments: &[EmittedArgument<'p>]) -> Vec<ClosureShape<'p>> {
-        (arguments.iter())
-            .map(
-                |argument| match argument.emitted_at_least(Emission::Certain) {
-                    Some(value) => self.expr(value),
-                    None => ClosureShape::Unknown,
-                },
-            )
+    fn passed(&mut self, emitted: Vec<Option<&'p TypedExpr>>) -> Vec<ClosureShape<'p>> {
+        (emitted.into_iter())
+            .map(|value| value.map_or(ClosureShape::Unknown, |value| self.expr(value)))
             .collect()
     }
 
@@ -187,8 +184,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         }
         let result = self.enter(lambda);
         self.lambda_results.record(lambda, result);
-        let literal = ClosureLiteral::new(expr, self.captures.of(expr));
-        ClosureShape::Function(ClosureIdentity::Literal(literal))
+        (self.captures.settled_literal(expr)).map_or(ClosureShape::Unknown, |literal| {
+            ClosureShape::Function(ClosureIdentity::Literal(literal))
+        })
     }
 
     fn call(
@@ -198,7 +196,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         arguments: &'p [TypedArgument],
     ) -> ClosureShape<'p> {
         let call_arguments = PassedCall { callee, arguments };
-        let passed = self.surely_emitted(&self.templates.arguments_of_call(call_arguments));
+        let passed = self.passed(self.templates.surely_emitted_arguments(call_arguments));
         if let TypedExprKind::Fn(entered) = &callee.kind {
             for (parameter, shape) in entered.params.iter().zip(passed) {
                 self.locals.bind(parameter, shape);
@@ -282,7 +280,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         payloads: &'p [TypedExpr],
         order: &FieldOrder,
     ) -> ClosureShape<'p> {
-        let held = self.surely_emitted(&self.templates.payloads_of_variant(variant, payloads));
+        let held = self.passed(self.templates.surely_emitted_payloads(variant, payloads));
         let held = (held.into_iter().enumerate())
             .map(|(written, shape)| (order.field_of(written), shape))
             .collect();

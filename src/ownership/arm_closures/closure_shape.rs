@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::closure_identity::ClosureIdentity;
 use crate::core::{BindingId, PairPosition};
+use crate::ownership::regions::UserRust;
 
 #[derive(Clone)]
 pub enum ClosureShape<'p> {
@@ -16,6 +17,17 @@ impl<'p> ClosureShape<'p> {
             Self::Holder(owner, parts.into())
         } else {
             Self::Unknown
+        }
+    }
+
+    pub fn settled(self, user_rust: UserRust<'_>) -> Self {
+        match self {
+            Self::Holder(owner, _) if user_rust.names_type(owner) => Self::Unknown,
+            Self::Holder(owner, parts) => {
+                let parts = parts.iter().map(|part| part.clone().settled(user_rust));
+                Self::holder(owner, parts.collect())
+            }
+            shape => shape,
         }
     }
 

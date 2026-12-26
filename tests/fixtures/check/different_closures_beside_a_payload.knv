@@ -1,7 +1,3 @@
-(defenum (couple a b)
-  (rust "({0}, {1})")
-  (of a b))
-
 (defenum shape
   (circle int)
   point)
@@ -9,14 +5,9 @@
 (defn main ()
   (let (year 2019
         flag (> year 2000)
-        pair-up (if flag
-                  (fn () (couple/of 1 year))
-                  (fn () (couple/of 2 3)))
         draw (if flag
                (fn () (shape/circle year))
                (fn () shape/point)))
-    (match (pair-up)
-      ((couple/of left right) (println (+ left right))))
     (match (draw)
       ((shape/circle size) (println size))
       (shape/point (println 0)))))

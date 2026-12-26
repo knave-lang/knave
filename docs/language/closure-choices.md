@@ -18,13 +18,7 @@ A closure that captures a value has a type of its own, even beside a closure wit
 
 A named function, or a closure that captures nothing, can become a `fn` pointer with the parameter types and the result type of its emitted Rust.
 
-A closure captures no value for an argument that a `rust` template leaves out of the emitted Rust, so with `(def seven (rust "7" (where (a) (fn (a) int))))`, the closure `(fn () (seven year))` captures nothing.
-
-The same holds for an argument that a template writes only inside a comment or a string.
-
-The emitted Rust holds no choice for a choice inside such an argument, so `(seven (if flag (fn () year) (fn () (+ 1 year))))` compiles.
-
-A call of a trait method leaves out no argument, so with `(deftrait aged (age (fn ((ref self)) int)))`, the closure `(fn () (age year))` captures `year`.
+A call of a trait method passes each argument on, so with `(deftrait aged (age (fn ((ref self)) int)))`, the closure `(fn () (age year))` captures `year`.
 
 A closure captures nothing for the name of a `let` closure that emits as [a function beside its uses](closure-results.md#the-function-beside-its-uses), because the emitted Rust calls a function there.
 
@@ -157,6 +151,23 @@ It can also follow a function that `try` takes out, that `assoc` keeps in a stru
 
 It can follow a `set!` or a `recur` that comes after the choice, because the local has one type.
 
+## Rust that the program writes
+
+The check does not read the text of a `rust` template that the program writes, so the check is certain of nothing that the template does with an argument.
+
+The rule is the same for a template that a `def` names and for an inline template.
+
+The check stays silent for each of these:
+
+- a choice inside an argument of the template, as in `(run (if flag (fn () year) (fn () 6)))` with `(def run (rust "{0}()" (fn ((fn () int)) int)))`
+- a choice of a closure whose only outer value goes to such an argument, as in `(if flag (fn () (seven year)) (fn () 6))` with `(def seven (rust "7" (where (a) (fn (a) int))))`
+- a choice of a function that comes out of a call of the template, alone or in a value that holds it, as in `(if flag (emptied (some f)) (some g))` with `(def emptied (rust "{0}.and(None)" (where (a) (fn ((option a)) (option a)))))`
+- a choice of values of a type whose Rust the program writes, as in `(if flag (mark f) (mark g))` with `(deftype (tag a) (rust "i64 /* {0} */"))` and a function `mark` that returns a `(tag a)`
+
+Where Rust cannot join the two functions, rustc reports `E0308`.
+
+A closure that also uses an outer value elsewhere captures that value, so `(if flag (fn () (+ (seven year) year)) (fn () 6))` is `L0523`.
+
 ## Choices that the check does not report
 
 The cases that follow are examples, not the full set.
@@ -167,13 +178,9 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - a call of a function inside its own body that is not the last thing that the body does, when the compiler emits a parameter of the function as a reference, as in `(defn acc (n x) (let (r (if (= n 0) (fn () n) (acc (- n 1) x))) (println (len x)) r))`, which is `E0792`
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`
-- a choice inside an argument, or a closure whose only outer value goes to an argument, that a `rust` template leaves out while it writes another argument twice or out of order, as in `(if flag (fn () (doubled (+ 1 2) year)) (fn () 6))` with `(def doubled (rust "{0} + {0}" (where (a) (fn (int a) int))))`
-- a choice inside an argument of a `rust` template that has a block, a closure, an attribute, or a macro other than `vec!` and the standard formatting macros, as in `(held (if flag (fn () year) (fn () 6)))` with `(def held (rust "{{ let f = {0}; f() }}" (fn ((fn () int)) int)))`
-- a closure whose only outer value goes to an argument of such a template, as in `(if flag (fn () (known year)) (fn () 6))` with `(def known (rust "matches!({0}, _) as i64" (where (a) (fn (a) int))))`
-- such a choice or closure where the template writes the argument as a part of a name or a type, because the check is certain only of an argument that stands as a value
 - a choice inside an argument of `hash-map` or `sorted-map`, or a closure whose only outer value goes to one, as in `(hash-map 1 (if flag (fn () year) (fn () 6)))`, because each expands to a template with a block
 - two iterators whose closures differ
-- a function that comes out of a `vec`, or out of a call of an inline `rust` template, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and in `(if flag (first ((rust "({0}, 1)" (where (a) (fn (a) (pair a int)))) f)) g)` with `f` and `g` two closures that capture
+- a function that comes out of a `vec`, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value
 - two values such as `(some (fn () 1))` and `(some (fn () 2))` that hold different named functions or closures that capture nothing, because a written type can still make those one type
 - such a value beside one from a call that takes a borrow or from a call of a function value

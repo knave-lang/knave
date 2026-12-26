@@ -1,6 +1,6 @@
 use super::arm_conflict::ArmConflict;
 use super::closure_identity::ClosureIdentity;
-use super::literal_capture::LiteralCapture;
+use super::closure_literal::ClosureLiteral;
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::types::{TypedControl, TypedExprKind};
@@ -50,7 +50,8 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::BorrowedFunction => {
                 Some("a borrow of a function has another type than the function")
             }
-            ClosureIdentity::Literal(literal) => (literal.capture().local())
+            ClosureIdentity::Literal(literal) => literal
+                .captured()
                 .map(|_| "a closure that captures a value has a type of its own"),
             ClosureIdentity::Parameter(_) => {
                 Some("each function parameter has a type of its own, which the caller chooses")
@@ -72,7 +73,7 @@ impl<'p> ArmClosureProblems<'p> {
             ClosureIdentity::BorrowedFunction => {
                 "this function is borrowed from a parameter".to_owned()
             }
-            ClosureIdentity::Literal(literal) => self.literal(literal.capture()),
+            ClosureIdentity::Literal(literal) => self.literal(literal),
             ClosureIdentity::Parameter(parameter) => {
                 format!("the caller chooses the type of `{}`", self.name(*parameter))
             }
@@ -89,13 +90,10 @@ impl<'p> ArmClosureProblems<'p> {
         }
     }
 
-    fn literal(&self, capture: LiteralCapture) -> String {
-        match capture {
-            LiteralCapture::Nothing => "this closure captures nothing".to_owned(),
-            LiteralCapture::Local(local) => format!("this closure captures `{}`", self.name(local)),
-            LiteralCapture::Unsettled => {
-                "this closure has another type than the other function".to_owned()
-            }
+    fn literal(&self, literal: &ClosureLiteral<'_>) -> String {
+        match literal.captured() {
+            Some(local) => format!("this closure captures `{}`", self.name(local)),
+            None => "this closure captures nothing".to_owned(),
         }
     }
 

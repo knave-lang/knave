@@ -31,7 +31,7 @@ impl ClosureIdentity<'_> {
     pub fn becomes_a_pointer(&self) -> bool {
         match self {
             Self::PlainFunction | Self::NamedFunction(_) | Self::FunctionPointer => true,
-            Self::Literal(literal) => literal.capture().local().is_none(),
+            Self::Literal(literal) => literal.captured().is_none(),
             Self::BorrowedFunction
             | Self::Parameter(_)
             | Self::ClosureParameter(_)

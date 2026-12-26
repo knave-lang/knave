@@ -1,26 +1,26 @@
 use std::ptr;
 
-use super::literal_capture::LiteralCapture;
+use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::TypedExpr;
 
 #[derive(Clone, Copy)]
 pub struct ClosureLiteral<'p> {
     closure: &'p TypedExpr,
-    capture: LiteralCapture,
+    captured: Option<BindingId>,
 }
 
 impl<'p> ClosureLiteral<'p> {
-    pub fn new(closure: &'p TypedExpr, capture: LiteralCapture) -> Self {
-        Self { closure, capture }
+    pub fn new(closure: &'p TypedExpr, captured: Option<BindingId>) -> Self {
+        Self { closure, captured }
     }
 
     pub fn closure(&self) -> &'p TypedExpr {
         self.closure
     }
 
-    pub fn capture(&self) -> LiteralCapture {
-        self.capture
+    pub fn captured(&self) -> Option<BindingId> {
+        self.captured
     }
 
     pub fn span(&self) -> Span {

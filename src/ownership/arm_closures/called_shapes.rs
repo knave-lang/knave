@@ -9,6 +9,7 @@ use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use super::template_call::TemplateCall;
 use crate::ownership::closure_results::ClosureResults;
+use crate::ownership::regions::UserRust;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct CalledShapes<'p, 'd> {
@@ -70,6 +71,9 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             return ClosureShape::Unknown;
         };
+        if self.user_rust().writes_the_value_of(definition) {
+            return ClosureShape::Unknown;
+        }
         let returned = ClosureShape::Function(self.returned(definition, instantiated, passed));
         if self.results.is_made_by(definition.binding) {
             return returned;
@@ -109,6 +113,10 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             InstantiatedCall::new(definition, instantiated).type_arguments(),
             functions.collect(),
         )))
+    }
+
+    fn user_rust(&self) -> UserRust<'d> {
+        UserRust::of(self.results.program())
     }
 
     fn keeps_type_of(&self, definition: &TypedDefinition, position: usize) -> bool {

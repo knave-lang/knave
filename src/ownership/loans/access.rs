@@ -10,6 +10,9 @@ pub trait Access {
     fn spares_opaque_results(&self) -> bool {
         false
     }
+    fn is_a_capture(&self) -> bool {
+        false
+    }
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -59,6 +62,10 @@ impl Access for Capture {
     }
 
     fn excludes_shared_loans(&self) -> bool {
+        true
+    }
+
+    fn is_a_capture(&self) -> bool {
         true
     }
 

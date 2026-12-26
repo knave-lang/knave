@@ -1,0 +1,15 @@
+;; A returned closure that reads a field of a changed parameter is reported once, even while a borrow of the field lives.
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn namer! (b)
+  (set! (:crew b) 2)
+  (local name (ref (:name b)))
+  (local size (fn () (len (:name b))))
+  (println name)
+  size)
+
+(defn main ()
+  (local b (->boat :name (str "gull") :crew 1))
+  (println ((namer! b))))

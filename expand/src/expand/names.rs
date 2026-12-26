@@ -53,7 +53,11 @@ impl Expander<'_> {
         kind: BindingKind,
         context: Option<&DefinitionContext>,
     ) -> Result<BindingId, Diagnostic> {
-        self.define(binder, namespace, kind, self.phase, context)
+        let binding = self.define(binder, namespace, kind, self.phase, context)?;
+        if kind == BindingKind::Local {
+            self.note_origin(binding, binder);
+        }
+        Ok(binding)
     }
 
     pub(super) fn define_global(
@@ -65,7 +69,10 @@ impl Expander<'_> {
     ) -> Result<BindingId, Diagnostic> {
         self.note_bound(binder, namespace);
         let binding = self.define(binder, namespace, kind, Phase::Runtime, Some(context))?;
-        self.note_global(binding, binder);
+        self.note_origin(binding, binder);
+        if matches!(kind, BindingKind::Macro(_)) {
+            self.tables.global_macros.push((binding, binder.clone()));
+        }
         Ok(binding)
     }
 

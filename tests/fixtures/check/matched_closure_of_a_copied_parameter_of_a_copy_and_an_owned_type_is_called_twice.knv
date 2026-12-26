@@ -1,0 +1,8 @@
+(defn show (name)
+  (match (some (fn () name))
+    ((some current) (println (current)) (println (current)))
+    (none (println name))))
+
+(defn main ()
+  (show 1)
+  (show (str "Leaf")))

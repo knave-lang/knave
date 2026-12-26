@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftrait shape (area (fn (self) f64)))
 
 (struct circle (radius f64))

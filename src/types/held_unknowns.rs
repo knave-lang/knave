@@ -35,3 +35,68 @@ impl HeldUnknowns {
         self.held
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::HeldUnknowns;
+    use crate::core::BindingId;
+    use crate::types::ty::{Type, TypeVar};
+
+    struct UnknownsFixture;
+
+    impl UnknownsFixture {
+        const OPTION: BindingId = BindingId::from_index(0);
+
+        fn unknown() -> Type {
+            Type::Var(TypeVar::new(0))
+        }
+
+        fn option_of(value: Type) -> Type {
+            Type::Named(Self::OPTION, vec![value])
+        }
+
+        fn held_by_value(values: &[Type]) -> Vec<Type> {
+            let mut held = HeldUnknowns::default();
+            for value in values {
+                held.add_held_by_value(value);
+            }
+            held.into_types()
+        }
+
+        fn held_behind_reference(value: &Type) -> Vec<Type> {
+            let mut held = HeldUnknowns::default();
+            held.add_held_behind_reference(value);
+            held.into_types()
+        }
+    }
+
+    #[test]
+    fn an_unknown_held_twice_is_recorded_once() {
+        let unknown = UnknownsFixture::unknown();
+        let held = UnknownsFixture::held_by_value(&[unknown.clone(), unknown.clone()]);
+        assert_eq!(held, [unknown]);
+    }
+
+    #[test]
+    fn a_borrowed_option_holds_its_unknown() {
+        let unknown = UnknownsFixture::unknown();
+        let borrowed = Type::shared(UnknownsFixture::option_of(unknown.clone()));
+        assert_eq!(UnknownsFixture::held_by_value(&[borrowed]), [unknown]);
+    }
+
+    #[test]
+    fn only_what_a_rewritten_reference_stores_is_held_behind_it() {
+        let unknown = UnknownsFixture::unknown();
+        assert!(UnknownsFixture::held_behind_reference(&unknown).is_empty());
+        let stored = UnknownsFixture::option_of(unknown.clone());
+        assert_eq!(UnknownsFixture::held_behind_reference(&stored), [unknown]);
+    }
+
+    #[test]
+    fn unknowns_are_empty_until_one_is_held() {
+        let mut held = HeldUnknowns::default();
+        assert!(held.is_empty());
+        held.add_held_by_value(&UnknownsFixture::unknown());
+        assert!(!held.is_empty());
+    }
+}

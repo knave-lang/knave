@@ -126,7 +126,8 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::implementation_verdict::ImplementationVerdict;
 
-    const SOURCE: &str = "(trait numbered (number (fn ((ref self)) i64)))\n\
+    const SOURCE: &str = "(use kernel trait)\n\
+                          (trait numbered (number (fn ((ref self)) i64)))\n\
                           (trait viewed (view (fn ((ref self)) i64)))\n\
                           (trait consumed (take (fn (self) i64)))\n\
                           (impl numbered i64 (number (n) 1))\n\

@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 
+use super::baseline_role::BaselineRole;
 use super::change::Change;
-use super::counter_gate::CounterGate;
 use super::gated_counters::GatedCounters;
 use super::growth_policy::GrowthPolicy;
-use super::growth_policy::growth_gate::GrowthGate;
+use super::growth_policy::counter_gate::CounterGate;
 use super::results::ResultSet;
 use super::table::{GroupedCount, MarkdownTable};
 
@@ -25,18 +25,19 @@ impl<'a> CounterComparison<'a> {
         }
     }
 
-    pub fn report(&self) -> String {
-        format!("{}{}", self.rise_report(), self.every_counter())
+    pub fn report(&self, role: BaselineRole) -> String {
+        format!("{}{}", self.rise_report(role), self.every_counter())
     }
 
-    fn rise_report(&self) -> String {
-        if !self.gate.baseline_has_counters() {
-            return CounterGate::NO_BASELINE_COUNTERS.to_string();
+    fn rise_report(&self, role: BaselineRole) -> String {
+        if let Some(reason) = self.gate.unchecked_reason() {
+            return role.no_counters(reason).to_string();
         }
-        if let Some(missing) = self.gate.missing().first() {
-            return format!("The check fails: {missing}.\n");
+        let missing = self.gate.missing();
+        if !missing.is_empty() {
+            return role.missing_counters(&missing);
         }
-        let notes = self.gate.notes();
+        let notes = self.gate.notes(role);
         if notes.is_empty() {
             return format!(
                 "No program's {} rose more than {}.\n",
@@ -160,7 +161,12 @@ mod tests {
 
         fn report(baseline: &ResultSet, candidate: &ResultSet, accepted: &[&str]) -> String {
             let accepted = accepted.iter().map(|program| program.to_string()).collect();
-            CounterComparison::new(baseline, candidate, accepted).report()
+            CounterComparison::new(baseline, candidate, accepted).report(BaselineRole::Gated)
+        }
+
+        fn informational_report(baseline: &ResultSet, candidate: &ResultSet) -> String {
+            CounterComparison::new(baseline, candidate, Vec::new())
+                .report(BaselineRole::Informational)
         }
     }
 
@@ -250,9 +256,11 @@ mod tests {
     }
 
     #[test]
-    fn names_a_gated_counter_that_the_candidate_lacks() {
-        let before =
-            CounterComparisonFixture::results(&[("warehouse", "allocator.allocated_bytes", 1_000)]);
+    fn names_each_gated_counter_that_the_candidate_lacks() {
+        let before = CounterComparisonFixture::results(&[
+            ("warehouse", "allocator.allocated_bytes", 1_000),
+            ("warehouse", "allocator.allocations", 4),
+        ]);
         let after = ResultSet::new(vec![ProgramResult {
             program: "warehouse".to_string(),
             measurement: None,
@@ -260,9 +268,36 @@ mod tests {
         }]);
         let report = CounterComparisonFixture::report(&before, &after, &[]);
         assert!(report.starts_with(
-            "The check fails: the candidate has no `allocator.allocated_bytes` for `warehouse`, \
-             so its growth cannot be checked.\n"
+            "The check fails:\n\n\
+             - the candidate has no `allocator.allocated_bytes` for `warehouse`, so its growth \
+             cannot be checked\n\
+             - the candidate has no `allocator.allocations` for `warehouse`, so its growth cannot \
+             be checked\n"
         ));
         assert!(!report.contains("rose"), "{report}");
+    }
+
+    #[test]
+    fn a_counter_missing_since_the_accepted_baseline_fails_no_check() {
+        let before =
+            CounterComparisonFixture::results(&[("warehouse", "allocator.allocations", 4)]);
+        let after =
+            CounterComparisonFixture::results(&[("warehouse", "emit.emitted_expressions", 20)]);
+        let report = CounterComparisonFixture::informational_report(&before, &after);
+        assert!(
+            report.starts_with(
+                "The comparison is incomplete:\n\n- `warehouse` `allocator.allocations`: missing after\n"
+            ),
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn says_that_an_accepted_baseline_without_counters_is_not_compared() {
+        let empty = ResultSet::new(vec![]);
+        assert_eq!(
+            CounterComparisonFixture::informational_report(&empty, &empty),
+            "The accepted baseline has no counters, so no counter is compared with it.\n"
+        );
     }
 }

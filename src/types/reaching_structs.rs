@@ -33,6 +33,12 @@ impl<'r> ReachingStructs<'r> {
         (!self.reached_by_other).then_some(self.structs)
     }
 
+    pub(super) fn include_open_argument(mut self, binding: BindingId, generic: GenericId) -> bool {
+        self.walk(binding, generic);
+        let mut arguments = self.structs.iter().flat_map(|(_, arguments)| arguments);
+        !arguments.all(Type::is_concrete)
+    }
+
     pub(super) fn generic_callers(
         mut self,
         binding: BindingId,

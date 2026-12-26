@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_late_label.knv
+---
+b 5
+2 6
+r s
+r true

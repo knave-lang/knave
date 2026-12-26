@@ -9,7 +9,8 @@ use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
     DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
-    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedLambda, TypedProgram,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -21,7 +22,14 @@ pub struct ResultTies<'p> {
 
 impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
-        match self.called_function(call.callee) {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
+            return self.closure_ties(closure);
+        }
+        match self
+            .definitions
+            .called_definition(call.callee)
+            .and_then(TypedDefinition::with_lambda)
+        {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
@@ -46,9 +54,18 @@ impl<'p> ResultTies<'p> {
     }
 
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
-        let (definition, lambda) = self.called_function(callee)?;
+        let (definition, lambda) = self
+            .definitions
+            .called_definition(callee)
+            .and_then(TypedDefinition::with_lambda)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
+    }
+
+    fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
+        let forms = self.regions().closure_forms();
+        let lent = forms.lent_positions.get(&closure)?;
+        Some(TemplateTies::new(lent, &[]))
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
@@ -78,19 +95,11 @@ impl<'p> ResultTies<'p> {
             .then_some(parameters.as_slice())
     }
 
-    fn called_function(
-        &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definitions.called_definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
-    }
-
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
         if let Some(known) = self.ties_by_function.borrow().get(&definition.binding) {
             return known.clone();
         }
-        let ties = self.function_ties(definition, lambda);
+        let ties = self.beneath_stored_lenders(definition, self.function_ties(definition, lambda));
         self.ties_by_function
             .borrow_mut()
             .insert(definition.binding, ties.clone());
@@ -108,6 +117,24 @@ impl<'p> ResultTies<'p> {
         let mut lent = self.signature_lent(lambda, result);
         lent.extend(self.sharing_positions(lambda, result));
         Self::without_partial_ties(lambda, result, lent)
+    }
+
+    fn beneath_stored_lenders(
+        &self,
+        definition: &TypedDefinition,
+        ties: TemplateTies,
+    ) -> TemplateTies {
+        let Type::Function(_, parameters, _) = &definition.value.ty else {
+            return ties;
+        };
+        let lenders = &self.program.ownership.stored_lenders;
+        let (stored, lent): (Vec<usize>, Vec<usize>) = (0..parameters.len())
+            .filter(|position| ties.tie_at(*position).is_some())
+            .partition(|position| lenders.include(definition.binding, *position));
+        if stored.is_empty() {
+            return ties;
+        }
+        TemplateTies::new(&lent, &[]) | TemplateTies::holding(parameters, stored)
     }
 
     fn written_result(definition: &TypedDefinition) -> Option<&Type> {

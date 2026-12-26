@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/project/lints_threshold_malformed.knv
+---
+error[L0733]: the threshold of `folder-modules` is not a whole number in range
+ --> project/lints_threshold_malformed.knv:1:49
+  |
+1 | (defproject browser (lints (folder-modules warn -3)))
+  |                                                 ^^ not a threshold
+  |
+  = help: write a whole number from 0 to 4294967295
+  = note: run `knave doc L0733` for an explanation

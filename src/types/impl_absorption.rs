@@ -109,6 +109,7 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait pair-check
           (first-check (fn ((ref self)) bool))
           (second-check (fn ((ref self)) bool)))
@@ -159,5 +160,13 @@ mod tests {
             .map(|method| !absorption.finish_methods(&[method]).is_empty())
             .collect();
         assert_eq!(finished, vec![false, true]);
+    }
+
+    #[test]
+    fn every_impl_of_the_program_is_listed() {
+        let fixture = AbsorptionFixture::new();
+        let impls = fixture.declarations.traits().impls().len();
+        assert!(impls > 0);
+        assert_eq!(fixture.absorption().every_impl().len(), impls);
     }
 }

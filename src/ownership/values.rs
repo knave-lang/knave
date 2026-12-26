@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::constructor_fields::ConstructorFields;
 use super::copied_reads::{ChangedCopy, CopiedMutReads};
 use super::function_values::FunctionValues;
 use super::parameter_adjustments::{Adjustment, ParameterAdjustments};
@@ -43,7 +44,7 @@ pub struct FunctionValueModes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     structs: &'a StructTable,
     copied_reads: &'a CopiedMutReads,
-    constructor_fields: FxHashMap<BindingId, Vec<Option<Rc<str>>>>,
+    constructor_fields: ConstructorFields,
     function_values: FunctionValues<'a>,
     adjustments: ParameterAdjustments<'a>,
     diagnostics: Vec<Diagnostic>,
@@ -59,7 +60,7 @@ impl<'a> FunctionValueModes<'a> {
             CopyRules::new(&program.declarations, &program.generics),
             program.declarations.types().rust_types(),
         );
-        let constructor_fields = Self::constructor_fields(program);
+        let constructor_fields = ConstructorFields::of(program);
         let mut values = Self {
             bindings: &mut program.bindings,
             generics: &program.generics,
@@ -70,48 +71,16 @@ impl<'a> FunctionValueModes<'a> {
             adjustments,
             diagnostics: Vec::new(),
         };
+        let replaced = program.ownership.field_copies.checked().readers();
         for definition in program
             .modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
+            .filter(|definition| !replaced.contains(&definition.binding))
         {
             values.definition(definition);
         }
         values.diagnostics
-    }
-
-    fn constructor_fields(program: &TypedProgram) -> FxHashMap<BindingId, Vec<Option<Rc<str>>>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-                    return None;
-                };
-                let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
-                    return None;
-                };
-                let TypedExprKind::Struct(TypedStructExpr::New(_, fields)) = &built.kind else {
-                    return None;
-                };
-                let names = lambda
-                    .params
-                    .iter()
-                    .map(|param| Self::field_holding(fields, param.binding))
-                    .collect();
-                Some((definition.binding, names))
-            })
-            .collect()
-    }
-
-    fn field_holding(fields: &[(FieldLabel, TypedExpr)], param: BindingId) -> Option<Rc<str>> {
-        fields
-            .iter()
-            .find(|(_, value)| {
-                matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if binding == param)
-            })
-            .map(|(label, _)| Rc::clone(&label.name))
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {

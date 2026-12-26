@@ -1,0 +1,20 @@
+(defn twice (f) (+ (f) (f)))
+
+(defn matched (n action)
+  (if (= n 0)
+    (action)
+    (match (pair action 1)
+      ((pair g k) (+ (g) (g) k)))))
+
+(defn passed (n action)
+  (if (= n 0)
+    (action)
+    (twice (first (pair action 1)))))
+
+(defn eat (v) (let (w v) (len w)))
+
+(defn main ()
+  (local v (vec 1))
+  (local u (vec 1))
+  (println (matched 0 (fn () (eat v))))
+  (println (passed 0 (fn () (eat u)))))

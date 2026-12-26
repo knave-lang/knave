@@ -153,37 +153,10 @@ mod tests {
 
     use super::SourceOperations;
     use crate::interpret::arguments::{Arguments, BuiltinSite};
-    use crate::interpret::{SourceQueries, StepBudget, Value, WorkMeter};
-    use crate::modules::ProjectFolder;
+    use crate::interpret::builtins::known_sources::KnownSources;
+    use crate::interpret::{StepBudget, Value, WorkMeter};
     use crate::reader::{Form, FormKind, Symbol};
     use crate::source::{SourceId, Span};
-
-    struct KnownOrigin {
-        introducing: Option<Rc<str>>,
-    }
-
-    impl SourceQueries for KnownOrigin {
-        fn form_location(&self, _form: &Form) -> String {
-            String::new()
-        }
-
-        fn project_folders(&self, _form: &Form) -> Vec<ProjectFolder> {
-            Vec::new()
-        }
-
-        fn introducing_macro(&self, _form: &Form) -> Option<Rc<str>> {
-            self.introducing.clone()
-        }
-
-        fn read_literal_form(
-            &self,
-            _literal: Span,
-            _value: &str,
-            _character: usize,
-        ) -> Option<(Form, usize)> {
-            None
-        }
-    }
 
     struct SourcesFixture {
         span: Span,
@@ -206,8 +179,9 @@ mod tests {
                 span: self.span,
             };
             let arguments = Arguments::new(site, vec![Value::Form(binder)], &self.meter);
-            let sources = KnownOrigin {
+            let sources = KnownSources {
                 introducing: introducing.map(Rc::from),
+                ..KnownSources::default()
             };
             match SourceOperations::new(&arguments, self.span).introducing_macro(&sources) {
                 Ok(Value::Form(names)) => names.to_string(),

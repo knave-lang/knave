@@ -1,0 +1,89 @@
+(defstruct two
+  :a (ref str)
+  :b (ref str))
+
+(defstruct (counted a b)
+  :a a
+  :b b
+  :n i64)
+
+(type count-to!
+  (where (a b)
+    (fn ((mut (counted a b)) i64) unit)))
+
+(defn count-to! (changed n)
+  (set! (:n changed) n))
+
+(type number
+  (where ((a copy) b)
+    (fn (a b) (pair (pair a b) a))))
+
+(defn number (text turn)
+  (pair (pair text turn) text))
+
+(type longer
+  (where ('a)
+    (fn ((ref 'a str) (ref 'a str))
+      (ref 'a str))))
+
+(defn longer (left right)
+  (if (> (len left) (len right))
+    left right))
+
+(defn main ()
+  (local own (str "n"))
+  (local from-a-match
+    (fn ((s (ref str))) s))
+  (match (pair (as-str own) (trim (as-str own)))
+    ((pair a b) (println (from-a-match a) b)))
+  (local from-first
+    (fn ((s (ref str))) s))
+  (local both
+    (pair (as-str own) (trim (as-str own))))
+  (println (from-first (first both)))
+  (local from-a-pair-in-a-pair
+    (fn ((s (ref str))) (split s ",")))
+  (local nested (pair both (as-str own)))
+  (println (count (from-a-pair-in-a-pair (first (first nested)))))
+  (local from-a-struct
+    (fn ((s (ref str))) s))
+  (println (from-a-struct (:a (->two "lit" (as-str own)))))
+  (local from-a-joined-part
+    (fn ((s (ref str))) s))
+  (println (from-a-joined-part (first (pair (longer "lit" (as-str own))
+                                            (as-str own)))))
+  (local from-either-value
+    (fn ((s (ref str))) s))
+  (println (from-either-value (if (empty? own) "lit" (as-str own))))
+  (local from-a-loop
+    (fn ((s (ref str))) s))
+  (println (loop ((left (pair (ref str) (ref str))) both
+                  turn 0)
+             (if (< turn 1)
+               (recur left (+ turn 1))
+               (from-a-loop (first left)))))
+  (local from-beside-a-number
+    (fn ((s (ref str))) s))
+  (local numbered
+    (pair (pair (as-str own) 1)
+          (as-str own)))
+  (println (from-beside-a-number (first (first numbered))))
+  (local from-a-numbering-call
+    (fn ((s (ref str))) s))
+  (println (from-a-numbering-call (first (first (number (as-str own) 1)))))
+  (local from-an-update
+    (fn ((s (ref str))) s))
+  (local counted
+    (->counted (as-str own) (as-str own) 1))
+  (println (from-an-update (:a (assoc counted :n 2))))
+  (local from-a-changed-struct
+    (fn ((s (ref str))) s))
+  (local changed
+    (->counted (as-str own) (as-str own) 1))
+  (count-to! (mut changed) 3)
+  (println (from-a-changed-struct (:a changed))
+           (:n changed))
+  (local from-one-local-twice
+    (fn ((s (ref str))) s))
+  (local text (as-str own))
+  (println (from-one-local-twice (first (pair text text)))))

@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (trait sized
   (size-of (fn ((ref self)) int)))
 

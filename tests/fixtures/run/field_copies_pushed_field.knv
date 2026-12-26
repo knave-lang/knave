@@ -1,0 +1,33 @@
+(defstruct film
+  :title string
+  :tags (vec string))
+
+(defstruct book
+  :title int
+  :tags (vec int))
+
+(defn film-of ()
+  (->film (str "a") (vec (str "t"))))
+
+(defn book-of () (->book 4 (vec 1 2)))
+
+(defn add-title! (titles x)
+  (push! titles (clone (:title x))))
+
+(defn add-tags! (lists x)
+  (push! lists (clone (:tags x))))
+
+(defn main ()
+  (local f (film-of))
+  (local b (book-of))
+  (local names (vec))
+  (local numbers (vec))
+  (add-title! names f)
+  (add-title! names f)
+  (add-title! numbers b)
+  (println (len names) (len numbers))
+  (local words (vec))
+  (local counts (vec))
+  (add-tags! words f)
+  (add-tags! counts b)
+  (println (len words) (len counts)))

@@ -1,0 +1,66 @@
+(type text-length (fn ((ref str)) int))
+
+(defn text-length (text) (len text))
+
+(defstruct tag
+  :text (option str))
+
+(defstruct note
+  :text (option string))
+
+(defstruct lid
+  :size int
+  :label str)
+
+(defstruct cup
+  :size u8
+  :label string)
+
+(defstruct jar
+  :top lid)
+
+(defstruct mug
+  :top cup)
+
+(defn tagged? (x) (some? (:text x)))
+
+(defn text-of (x) (:text x))
+
+(defn show-tagged (x)
+  (println (tagged? x))
+  (println (tagged? x))
+  (prn (text-of x)))
+
+(defn top-of (x) (:top x))
+
+(defn top-size (x) (:size (:top x)))
+
+(defn show-top (x)
+  (println (top-size x))
+  (println (:size (top-of x)))
+  (top-size x))
+
+(defn label-copy (x) (clone (:label x)))
+
+(defn label-length (x)
+  (text-length (:label x)))
+
+(defn size-of (x) (:size x))
+
+(defn show-label (x)
+  (println (str (label-copy x) "!"))
+  (println (size-of x))
+  (println (label-length x))
+  (println (str (label-copy x) "?"))
+  (label-length x))
+
+(defn main ()
+  (println (infer show-tagged))
+  (println (infer show-top))
+  (println (infer show-label))
+  (show-tagged (->tag (some "ana")))
+  (show-tagged (->note (some (str "bo"))))
+  (println (show-top (->jar (->lid 1 "a"))))
+  (println (show-top (->mug (->cup 2 (str "b")))))
+  (println (show-label (->lid 3 "cat")))
+  (println (show-label (->cup 4 (str "bird")))))

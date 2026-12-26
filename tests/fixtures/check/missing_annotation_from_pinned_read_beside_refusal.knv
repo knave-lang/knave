@@ -1,22 +1,23 @@
 (defstruct book
   :items (vec int)
-  :age int)
+  :ages (vec int))
 
 (defstruct sack
   :items (vec int)
-  :age string)
+  :ages (vec string))
 
 (defn first-item (x) (first (:items x)))
 
-(defn age (x) (:age x))
+(defn age (xs)
+  (first (:ages (at xs 0))))
 
 (defn search ()
   (local seen (vec))
   (push! seen
-         (first-item (->book (vec 3) 1)))
+         (first-item (->book (vec 3) (vec 1))))
   (println (len seen)))
 
 (defn main ()
   (search)
-  (prn (age (->book (vec 3) 1)))
-  (prn (age (->sack (vec 4) (str "c")))))
+  (prn (age (vec (ref (->book (vec 3) (vec 1))))))
+  (prn (age (vec (ref (->sack (vec 4) (vec (str "c"))))))))

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_generic_struct.knv
+---
+5
+x
+f
+7
+8

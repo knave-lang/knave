@@ -1,0 +1,9 @@
+(defn work (f n)
+  (if (= n 0)
+    (f)
+    (let (v (fn (q) (work q (- n 1))))
+      (v f))))
+
+(defn main ()
+  (local k 0)
+  (println (work (fn () (set! k (+ k 1)) k) 2)))

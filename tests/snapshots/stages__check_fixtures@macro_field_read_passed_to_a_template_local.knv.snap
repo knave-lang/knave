@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/macro_field_read_passed_to_a_template_local.knv
+---
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/macro_field_read_passed_to_a_template_local.knv:24:37
+   |
+24 |     (prn (keep-sizes (read-field it :sizes)))
+   |                                     ^^^^^^ `read-field` passes this field as a borrow
+   |
+   = help: `read-field` passes `:sizes` as a `(ref (vec int))`; annotate the parameter as `(ref (vec int))` and clone it before the owning call
+   = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/macro_field_read_passed_to_a_template_local.knv:25:36
+   |
+25 |     (prn (keep-name (read-field it :name)))))
+   |                                    ^^^^^ `read-field` passes this field as a borrow
+   |
+   = help: `read-field` passes `:name` as a `(ref (own str))`; annotate the parameter as `(ref (own str))` and clone it before the owning call
+   = note: run `knave doc L0503` for an explanation

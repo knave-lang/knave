@@ -26,6 +26,7 @@ pub struct ModuleTable<'p> {
 impl<'p> ModuleTable<'p> {
     const MACRO_ONLY: &'static str = "macro";
     const MODULE_READ: &'static str = "module-read";
+    const REBUILT: &'static str = "rebuilt";
     const MACRO_CALL: &'static str = "macro-call";
     const MEMBERS: &'static str = "members";
     const USED_IN_MODULE: &'static str = "used-in-module";
@@ -38,12 +39,14 @@ impl<'p> ModuleTable<'p> {
         }
     }
 
-    pub fn target(&self, linted: &LintedModule) -> Result<Option<RuleTarget>, Diagnostic> {
+    pub fn target(
+        &self,
+        linted: &LintedModule,
+        written: Vec<Form>,
+    ) -> Result<RuleTarget, Diagnostic> {
         let module = linted.module();
         let recorded = module.lint_facts.imports();
-        let Some(span) = module.first_form() else {
-            return Ok(None);
-        };
+        let span = linted.span();
         let definitions = self
             .findings
             .reach
@@ -57,13 +60,14 @@ impl<'p> ModuleTable<'p> {
             SpannedForms::list(imports, span),
             SpannedForms::list(NoteForms::of(module, span), span),
             SpannedForms::list(self.test_only_exports(module, span), span),
+            SpannedForms::list(written, span),
         ];
         let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
-        Ok(Some(RuleTarget::for_module(
+        Ok(RuleTarget::for_module(
             table,
             module.path.as_str().into(),
             span,
-        )))
+        ))
     }
 
     fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {
@@ -121,6 +125,9 @@ impl<'p> ModuleTable<'p> {
         }
         if import.provenance == Provenance::ThroughMacroCall {
             parts.push(SpannedForms::symbol(Self::MACRO_CALL, span));
+        }
+        if self.program.call_origins.is_macro_call(span) {
+            parts.push(SpannedForms::symbol(Self::REBUILT, span));
         }
         SpannedForms::list(parts, span)
     }

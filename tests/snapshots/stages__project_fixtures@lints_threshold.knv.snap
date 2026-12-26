@@ -1,13 +1,47 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/project/lints_threshold.knv
 ---
-error[L0733]: no rule takes a threshold yet
- --> project/lints_threshold.knv:1:44
-  |
-1 | (defproject browser (lints (unused-binding 20)))
-  |                                            ^^ a threshold
-  |
-  = help: remove the number, and give the lint a level
-  = note: run `knave doc L0733` for an explanation
+Project {
+    name: "browser",
+    version: "0.1.0",
+    modules: ProjectModules {
+        entry: Default(
+            "src/main.knv",
+        ),
+        library_root: Default(
+            "src/lib.knv",
+        ),
+    },
+    edition: 2026,
+    compiler_version: None,
+    libraries: [],
+    dependencies: [],
+    dev_dependencies: [],
+    lints: LintTable {
+        entries: [
+            LintEntry {
+                code: DiagnosticCode(
+                    "L0817",
+                ),
+                setting: RuleSetting {
+                    level: Warn,
+                    threshold: Some(
+                        LintThreshold(
+                            20,
+                        ),
+                    ),
+                },
+                span: Span {
+                    source: SourceId(
+                        0,
+                    ),
+                    start: 28,
+                    end: 42,
+                },
+            },
+        ],
+    },
+    exported_tasks: Unwritten,
+}

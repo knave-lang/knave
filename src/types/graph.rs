@@ -6,7 +6,6 @@ use super::check_order::CheckOrder;
 use super::conditionally_checked::ConditionallyChecked;
 use super::deferred_definitions::DeferredDefinitions;
 use super::dependency_graph::DependencyGraph;
-use super::fields::WrittenFieldBounds;
 use super::prelude_maps::PreludeMaps;
 use super::reached_traits::ReachedTraits;
 use super::traits::TraitReach;
@@ -32,7 +31,6 @@ pub struct ProgramReach {
     unreached: Rc<FxHashSet<BindingId>>,
     traits: ReachedTraits,
     written: WrittenBodies,
-    field_bounds: FxHashSet<Rc<str>>,
     maps: PreludeMaps,
 }
 
@@ -49,12 +47,8 @@ impl ProgramReach {
         &self.written
     }
 
-    pub fn field_bounds(&self) -> &FxHashSet<Rc<str>> {
-        &self.field_bounds
-    }
-
-    pub fn maps(&self) -> PreludeMaps {
-        self.maps
+    pub fn maps(&self) -> &PreludeMaps {
+        &self.maps
     }
 }
 
@@ -75,8 +69,7 @@ impl<'p> DefinitionGraph<'p> {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         let maps = PreludeMaps::of(program);
-        let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
-        let field_bounds = WrittenFieldBounds::of(&program.modules, walked.values());
+        let reached_traits = TraitReach::of(&program.modules, &maps, walked.values());
         let mut definitions = Vec::with_capacity(Self::item_count(program));
         definitions.extend(
             Self::definitions_in(program)
@@ -100,7 +93,6 @@ impl<'p> DefinitionGraph<'p> {
                 unreached: Rc::new(unreached),
                 traits: reached_traits,
                 written,
-                field_bounds,
                 maps,
             },
         }
@@ -292,7 +284,8 @@ mod tests {
 
     #[test]
     fn an_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const ARM_NAMES_SUM: &str = "(enum total sum)
+        const ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (defn main ()
               (match total/sum
                 (sum (sum (vec 1 2)))))";
@@ -301,7 +294,8 @@ mod tests {
 
     #[test]
     fn an_arm_that_leaves_an_outer_name_unread_reaches_nothing() {
-        const ARM_LEAVES_SUM_UNREAD: &str = "(enum total sum)
+        const ARM_LEAVES_SUM_UNREAD: &str = "(use kernel enum)
+            (enum total sum)
             (defn main ()
               (match total/sum
                 (sum (println 1))))";
@@ -310,7 +304,8 @@ mod tests {
 
     #[test]
     fn a_labeled_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const LABELED_ARM_NAMES_SUM: &str = "(enum total sum)
+        const LABELED_ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (defstruct holder :inner total)
             (defn main ()
               (match (->holder :inner total/sum)
@@ -320,7 +315,8 @@ mod tests {
 
     #[test]
     fn a_nested_arm_that_reads_an_outer_name_reaches_that_prelude_function() {
-        const NESTED_ARM_NAMES_SUM: &str = "(enum total sum)
+        const NESTED_ARM_NAMES_SUM: &str = "(use kernel enum)
+            (enum total sum)
             (enum wrapped (holds total))
             (defn main ()
               (match (wrapped/holds total/sum)
@@ -399,6 +395,7 @@ mod tests {
 
     impl ImplOrderFixture {
         const SOURCE: &str = "
+            (use kernel trait)
             (trait probe (probe (fn ((ref self)) bool)))
             (defn early (items) (probe items))
             (impl probe (vec a) (probe (items) (= (len items) 0)))

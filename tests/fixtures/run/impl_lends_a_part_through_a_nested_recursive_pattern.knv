@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct (tag a)
   :value (chain a)
   :depth int)

@@ -1,7 +1,7 @@
 use super::form_fixtures::FormFixtures;
 use super::{
     BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
-    FunctionValues, GuidedChildTyping, IteratedArguments, ParameterSharing, PlaceReads,
+    ExpectedChildTyping, FunctionValues, IteratedArguments, ParameterSharing, PlaceReads,
     ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
 };
 use crate::core::{Expr, Lambda, Literal};
@@ -81,7 +81,7 @@ impl ChildTyping for ArgumentListFixture {
     }
 }
 
-impl GuidedChildTyping for ArgumentListFixture {
+impl ExpectedChildTyping for ArgumentListFixture {
     fn type_child_guided_by(
         &mut self,
         _child: &Expr,
@@ -89,6 +89,14 @@ impl GuidedChildTyping for ArgumentListFixture {
     ) -> Result<TypedExpr, Diagnostic> {
         self.guiding_types.push(expectation.expected.clone());
         Ok(Self::typed_argument())
+    }
+
+    fn type_child_against(
+        &mut self,
+        _child: &Expr,
+        _expectation: Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        unreachable!("an argument list fits no argument itself")
     }
 }
 

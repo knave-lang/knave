@@ -59,7 +59,7 @@ impl<'t> ReachedRules<'t> {
                 .span()
                 .expect("the lint module writes the name of each entry"),
         };
-        entries.bindings().map(read).into()
+        entries.bindings().map(read).collect()
     }
 
     fn reach_from(&mut self, mut pending: Vec<GlobalRead>) -> Result<(), UndefinedRead> {

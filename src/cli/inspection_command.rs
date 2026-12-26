@@ -12,7 +12,7 @@ use super::exit_status::ExitStatus;
 use super::expand::ExpandCommand;
 use super::fmt::FmtCommand;
 use super::lint::LintCommand;
-use super::lint_path::LintPath;
+use super::lint_arguments::LintArguments;
 use super::terminal::Terminal;
 use super::types::TypesCommand;
 
@@ -31,10 +31,7 @@ pub enum InspectionCommand {
     )]
     Doc(DocArguments),
     #[command(about = "Check a program, then print the warnings of the lint rules")]
-    Lint {
-        #[command(flatten)]
-        path: LintPath,
-    },
+    Lint(LintArguments),
     #[command(about = "Print a program as kernel forms after macro expansion")]
     Expand {
         #[command(flatten)]
@@ -63,7 +60,7 @@ impl InspectionCommand {
             Self::Check(arguments) => arguments.run(terminal),
             Self::Types { entry } => TypesCommand::new(entry).run(terminal),
             Self::Doc(arguments) => arguments.run(terminal),
-            Self::Lint { path } => LintCommand::new(path).run(terminal),
+            Self::Lint(arguments) => LintCommand::new(arguments).run(terminal),
             Self::Expand { entry } => ExpandCommand::new(entry).run(terminal),
             Self::Emit(arguments) => arguments.run(terminal),
             Self::Fmt {

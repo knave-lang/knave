@@ -225,7 +225,7 @@ impl<'a> OwnershipNeeds<'a> {
         if matches!(site, PassingSite::Recur { .. }) || site.span() == value.span {
             return None;
         }
-        let macro_name = self.program.macro_field_reads.get(&value.span)?;
+        let macro_name = self.program.macros.field_reader(value.span)?;
         Some(MacroFieldRead {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),
@@ -236,7 +236,7 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {
-        let functions = WrittenFunctions::new(&self.program.bindings);
+        let functions = WrittenFunctions::new(self.program);
         match site {
             PassingSite::Call(callee) => NamedCallee::of(callee)
                 .and_then(|function| functions.name(function))

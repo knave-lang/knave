@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_around_a_once_called_pass_is_called_twice.knv
+---
+22

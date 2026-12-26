@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (deftype (wrapped item) (rust "Wrapper<{0}>"))
 
 (def wrap-new

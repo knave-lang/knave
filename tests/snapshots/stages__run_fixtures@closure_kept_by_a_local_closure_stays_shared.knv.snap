@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kept_by_a_local_closure_stays_shared.knv
+---
+2
+22

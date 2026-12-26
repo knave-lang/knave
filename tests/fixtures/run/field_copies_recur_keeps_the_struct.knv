@@ -1,0 +1,23 @@
+(defstruct cat
+  :tag str
+  :n int)
+
+(defstruct dog
+  :tag str
+  :n u8)
+
+(defn last-tag (x k)
+  (println (:n x))
+  (if (= k 0) (:tag x) (recur x (- k 1))))
+
+(defn tag-of-a-cat ()
+  (local x (->cat "a" 1))
+  (last-tag x 1))
+
+(defn tag-of-a-dog ()
+  (local x (->dog "b" 2))
+  (last-tag x 1))
+
+(defn main ()
+  (println (tag-of-a-cat))
+  (println (tag-of-a-dog)))

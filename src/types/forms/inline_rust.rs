@@ -25,7 +25,8 @@ impl<C: TemplateSchemes + SchemeInstantiation> ExpressionForm<C> for InlineRust<
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let scheme = context.lower_template(self.template)?;
-        context.register_inline(&self.template.template, &scheme);
+        context.register_inline(self.template, &scheme);
+        context.record_inline_template(self.span);
         Ok(TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Rust(self.template.clone())),
             ty: context.instantiate(&scheme),
@@ -41,6 +42,7 @@ mod tests {
     use super::InlineRust;
     use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::diagnostic::Diagnostic;
+    use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpressionForm, SchemeInstantiation, TemplateSchemes};
     use crate::types::ty::{Scheme, Type};
@@ -48,6 +50,7 @@ mod tests {
     #[derive(Default)]
     struct TemplateFixture {
         registered: Vec<Rc<str>>,
+        recorded: Vec<Span>,
     }
 
     impl TemplateFixture {
@@ -81,8 +84,12 @@ mod tests {
             Ok(Scheme::monomorphic(Type::Primitive(PrimitiveType::I64)))
         }
 
-        fn register_inline(&mut self, text: &Rc<str>, _scheme: &Scheme) {
-            self.registered.push(text.clone());
+        fn register_inline(&mut self, template: &Rc<RustTemplate>, _scheme: &Scheme) {
+            self.registered.push(template.template.clone());
+        }
+
+        fn record_inline_template(&mut self, span: Span) {
+            self.recorded.push(span);
         }
     }
 
@@ -97,6 +104,13 @@ mod tests {
         let mut fixture = TemplateFixture::default();
         fixture.type_template();
         assert_eq!(fixture.registered, [Rc::from("1")]);
+    }
+
+    #[test]
+    fn an_inline_template_is_recorded_at_its_span() {
+        let mut fixture = TemplateFixture::default();
+        fixture.type_template();
+        assert_eq!(fixture.recorded, [FormFixtures::span()]);
     }
 
     #[test]

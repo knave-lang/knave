@@ -1,0 +1,51 @@
+use rustc_hash::FxHashMap;
+
+use super::copy_key::CopyKey;
+use super::copy_site::CopySite;
+
+type TakenCopies = Vec<Option<CopyKey>>;
+
+#[derive(Clone, Default)]
+pub(in crate::types) struct SiteCopies {
+    by_site: FxHashMap<CopySite, TakenCopies>,
+}
+
+impl SiteCopies {
+    pub(super) fn record(&mut self, site: CopySite, copy: Option<CopyKey>) {
+        self.by_site.entry(site).or_default().push(copy);
+    }
+
+    pub(super) fn taken_at(&self, site: &CopySite, reading: usize) -> Option<&CopyKey> {
+        self.by_site.get(site)?.get(reading)?.as_ref()
+    }
+
+    pub(super) fn calls(&self, caller: &CopyKey, called: &CopyKey) -> bool {
+        (self.taken()).any(|(site, _, key)| site.caller.as_ref() == Some(caller) && key == called)
+    }
+
+    pub(super) fn extends(&self, known: &Self) -> bool {
+        (self.taken()).any(|(site, reading, _)| known.taken_at(site, reading).is_none())
+    }
+
+    pub(super) fn complete(&mut self, found: Self) {
+        for (site, copies) in found.by_site {
+            Self::fill(self.by_site.entry(site).or_default(), copies);
+        }
+    }
+
+    fn fill(taken: &mut TakenCopies, found: TakenCopies) {
+        taken.resize(taken.len().max(found.len()), None);
+        for (copy, found) in taken.iter_mut().zip(found) {
+            if copy.is_none() {
+                *copy = found;
+            }
+        }
+    }
+
+    fn taken(&self) -> impl Iterator<Item = (&CopySite, usize, &CopyKey)> {
+        self.by_site.iter().flat_map(|(site, copies)| {
+            (copies.iter().enumerate())
+                .filter_map(move |(reading, copy)| Some((site, reading, copy.as_ref()?)))
+        })
+    }
+}

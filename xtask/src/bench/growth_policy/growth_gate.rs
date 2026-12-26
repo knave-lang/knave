@@ -1,65 +1,84 @@
-use super::GrowthPolicy;
+use std::marker::PhantomData;
+
 use super::accepted_programs::AcceptedPrograms;
+use super::growth_subjects::GrowthSubjects;
+use crate::bench::baseline_role::BaselineRole;
 use crate::bench::growth_change::GrowthChange;
+use crate::bench::growth_finding::GrowthFinding;
 use crate::bench::missing_subject::MissingSubject;
 use crate::bench::results::{ProgramResult, ResultSet};
 use crate::failure::TaskFailure;
 
-pub trait GrowthGate<'a> {
-    const POLICY: &'static GrowthPolicy;
+pub struct GrowthGate<'a, S> {
+    baseline: &'a ResultSet,
+    candidate: &'a ResultSet,
+    accepted: AcceptedPrograms,
+    subjects: PhantomData<S>,
+}
 
-    fn compared_results(&self) -> [&'a ResultSet; 2];
-
-    fn accepted(&self) -> &AcceptedPrograms;
-
-    fn changes_of(
-        &self,
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Vec<GrowthChange<'a>>;
-
-    fn missing_of(
-        &self,
-        baseline: &'a ProgramResult,
-        candidate: &'a ProgramResult,
-    ) -> Vec<MissingSubject<'a>>;
-
-    fn check(&self) -> Result<String, TaskFailure> {
-        self.accepted().verdict(&self.missing(), &self.rises())
+impl<'a, S: GrowthSubjects> GrowthGate<'a, S> {
+    pub fn new(baseline: &'a ResultSet, candidate: &'a ResultSet, accepted: Vec<String>) -> Self {
+        Self {
+            baseline,
+            candidate,
+            accepted: AcceptedPrograms::new(S::POLICY, accepted),
+            subjects: PhantomData,
+        }
     }
 
-    fn notes(&self) -> Vec<String> {
-        let accepted = self.accepted();
-        let missing = self
-            .missing()
-            .into_iter()
-            .map(|missing| accepted.note(&missing));
-        let rises = self.rises().into_iter().map(|rise| accepted.note(&rise));
+    pub fn check(&self) -> Result<String, TaskFailure> {
+        match self.unchecked_reason() {
+            Some(reason) => Ok(reason.to_string()),
+            None => self.accepted.verdict(&self.missing(), &self.rises()),
+        }
+    }
+
+    pub fn unchecked_reason(&self) -> Option<&'static str> {
+        S::unchecked_reason(self.baseline)
+    }
+
+    pub fn notes(&self, role: BaselineRole) -> Vec<String> {
+        self.findings()
+            .iter()
+            .map(|finding| match role {
+                BaselineRole::Gated => self.accepted.note(finding.as_ref()),
+                BaselineRole::Informational => finding.describe(),
+            })
+            .collect()
+    }
+
+    pub fn rises(&self) -> Vec<GrowthChange<'a>> {
+        let changes = self
+            .baseline_programs()
+            .filter_map(|(baseline, candidate)| Some(S::changes_of(baseline, candidate?)))
+            .flatten()
+            .collect();
+        S::POLICY.rises_among(changes)
+    }
+
+    pub fn missing(&self) -> Vec<MissingSubject<'a>> {
+        self.baseline_programs()
+            .flat_map(|(baseline, candidate)| S::missing_of(baseline, candidate))
+            .collect()
+    }
+
+    fn findings(&self) -> Vec<Box<dyn GrowthFinding + 'a>> {
+        let missing = self.missing().into_iter().map(Self::boxed);
+        let rises = self.rises().into_iter().map(Self::boxed);
         missing.chain(rises).collect()
     }
 
-    fn rises(&self) -> Vec<GrowthChange<'a>> {
-        let changes = self
-            .program_pairs()
-            .into_iter()
-            .flat_map(|(baseline, candidate)| self.changes_of(baseline, candidate))
-            .collect();
-        Self::POLICY.rises_among(changes)
+    fn boxed(finding: impl GrowthFinding + 'a) -> Box<dyn GrowthFinding + 'a> {
+        Box::new(finding)
     }
 
-    fn missing(&self) -> Vec<MissingSubject<'a>> {
-        self.program_pairs()
-            .into_iter()
-            .flat_map(|(baseline, candidate)| self.missing_of(baseline, candidate))
-            .collect()
-    }
-
-    fn program_pairs(&self) -> Vec<(&'a ProgramResult, &'a ProgramResult)> {
-        let [baseline, candidate] = self.compared_results();
-        candidate
+    fn baseline_programs(
+        &self,
+    ) -> impl Iterator<Item = (&'a ProgramResult, Option<&'a ProgramResult>)> {
+        let candidate = self.candidate;
+        self.baseline
             .programs()
             .iter()
-            .filter_map(|candidate| Some((baseline.find(&candidate.program)?, candidate)))
-            .collect()
+            .map(|baseline| (baseline, candidate.find(&baseline.program)))
     }
 }

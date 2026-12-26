@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct car
   :make str
   :year int)
@@ -32,20 +34,23 @@
       (show (fn () (:label self)))))
 
   (built (self)
-    (let (show (fn (make) (make)))
-      (show (fn () (->car (:label self) 2019)))))
+    (let (show (fn (make) (println (:year (make)))))
+      (show (fn () (->car (:label self) 2019)))
+      (->car (:label self) 2019)))
 
   (named (label)
-    (let (show (fn (make) (make)))
-      (show (fn () (->car label 2019))))))
+    (let (show (fn (make) (println (:year (make)))))
+      (show (fn () (->car label 2019)))
+      (->car label 2019))))
 
 (defn unshared (name)
   (let (show (fn (make) (:year (make))))
     (show (fn () (->car name 2019)))))
 
 (defn elided-in-the-result (name)
-  (let (show (fn (make) (make)))
-    (show (fn () (->car name 2019)))))
+  (let (show (fn (make) (println (:year (make)))))
+    (show (fn () (->car name 2019)))
+    (->car name 2019)))
 
 (defn beside-shared-parameters (left right flag other)
   (let (show (fn (make) (:year (make))))

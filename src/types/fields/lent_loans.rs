@@ -2,6 +2,7 @@ use super::changed_owner::ChangedOwner;
 use super::held_loans::HeldLoans;
 use super::loan_types::LoanTypes;
 use crate::core::ReferenceKind;
+use crate::types::borrow_rules::BorrowRules;
 use crate::types::passing::PassedCall;
 use crate::types::typed::{
     Borrow, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedStructExpr,
@@ -52,6 +53,10 @@ impl<'l> LentLoans<'l> {
         match argument.borrow {
             Borrow::Shared => self.lent_as(ReferenceKind::Shared, &argument.value),
             Borrow::Mutable => self.lent_as(ReferenceKind::Mutable, &argument.value),
+            Borrow::Deref(levels) => (self.types)
+                .may_hold(&BorrowRules::without_references(&argument.value.ty, levels))
+                .then(|| self.lent_by_able(&argument.value))
+                .flatten(),
             _ => self.lent_by(&argument.value),
         }
     }

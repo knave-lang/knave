@@ -67,7 +67,7 @@ impl<'r> CopyingReaders<'r> {
             .filter(|found| {
                 found.differs()
                     || found.disagrees_with(&surveyed)
-                    || found.may_choose() && shapes.change_refusal(found.reader()).is_some()
+                    || found.cannot_share_its_change(&surveyed, &shapes)
             })
             .collect();
         let starts = (differing.iter())

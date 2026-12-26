@@ -1,4 +1,5 @@
 use crate::types::fields::{FieldRead, FieldReader};
+use crate::types::reader_shape::ReaderShape;
 
 pub(super) struct SurveyedReader<'r> {
     reader: &'r FieldReader,
@@ -68,7 +69,24 @@ impl<'r> SurveyedReader<'r> {
         }
     }
 
-    pub(super) fn may_choose(&self) -> bool {
+    pub(super) fn cannot_share_its_change(
+        &self,
+        surveyed: &[SurveyedReader],
+        shapes: &ReaderShape,
+    ) -> bool {
+        let settles_in_the_function = |other: &SurveyedReader| {
+            other.reader.binding == self.reader.binding && other.is_settling()
+        };
+        self.may_choose()
+            && !surveyed.iter().any(settles_in_the_function)
+            && shapes.change_refusal(self.reader).is_some()
+    }
+
+    fn is_settling(&self) -> bool {
+        self.agreed().is_some() && self.reader.inferred_at.unsettled_spans().next().is_some()
+    }
+
+    fn may_choose(&self) -> bool {
         !self.pinned && !self.is_written()
     }
 

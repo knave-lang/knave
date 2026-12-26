@@ -84,7 +84,7 @@ So the result of `(fn ((ref self) (ref guard)) (ref str))` borrows only from `se
 
 A part whose type is a type parameter lends nothing to a part whose type writes its own borrow. So reading `:text` of a `(defstruct (note a) :item a :text (ref str))` releases a lock that `:item` holds.
 
-A function that a local name holds, or that a call, a field or a pattern gives, has no signature that the compiler reads. So a call of it, or a call that passes it, lends every argument.
+A function that a local name holds, or that a call, a field or a pattern gives, has no signature that the compiler reads. The one exception is a call that gives back a function that it takes, such as `(give-back pick)`. So a call of any other such function, or a call that passes it, lends every argument.
 
 A loop that starts with such a call, and takes the same lock in its body, waits forever. To release the lock first, write the closure in the call, or name the function with `defn`.
 

@@ -1,4 +1,5 @@
 use super::DiagnosticCode;
+use super::constant_name::ConstantName;
 use super::written_explanations::written_explanations;
 use crate::language::Language;
 
@@ -304,8 +305,6 @@ pub struct Explanation {
 
 impl Explanation {
     pub const LOOKUP_COMMAND: &str = "doc";
-    const CONSTANT_WORD_SEPARATOR: char = '_';
-    const DISPLAY_WORD_SEPARATOR: &str = " ";
 
     pub fn of_code(code: &str) -> Option<Self> {
         DiagnosticCode::named_by_text(code).map(|(constant, code)| Self { code, constant })
@@ -333,9 +332,7 @@ impl Explanation {
     }
 
     pub fn display_name(&self) -> String {
-        self.constant
-            .replace(Self::CONSTANT_WORD_SEPARATOR, Self::DISPLAY_WORD_SEPARATOR)
-            .to_lowercase()
+        ConstantName::new(self.constant).in_words()
     }
 
     pub fn text(&self) -> Option<&'static str> {

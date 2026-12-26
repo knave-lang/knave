@@ -185,13 +185,13 @@ diagnostic_codes! {
     UNKEPT_FIELD_BOUND = "L0427",
     TRY_TARGET = "L0428",
     TRY_NOT_RESULT_OR_OPTION = "L0429",
-    TRY_NO_CONVERSION = "L0437",
     AMBIGUOUS_CASE = "L0430",
     UNKNOWN_CASE = "L0431",
     WRONG_PATTERN_COUNT = "L0432",
     NON_EXHAUSTIVE_MATCH = "L0433",
     DERIVE_ON_RUST_TYPE = "L0435",
     CASE_ARM_VALUE = "L0436",
+    TRY_NO_CONVERSION = "L0437",
     ENUM_RUST_TEMPLATE = "L0438",
     RECURSIVELY_USED_TYPE_PARAMETER = "L0439",
     MISSING_BOUND = "L0440",
@@ -320,5 +320,25 @@ impl DiagnosticCode {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DiagnosticCode;
+
+    #[test]
+    fn the_table_lists_each_code_after_the_one_below_it() {
+        let codes: Vec<DiagnosticCode> = DiagnosticCode::named().map(|(_, code)| code).collect();
+        assert!(codes.is_sorted_by(|lower, higher| lower.as_str() < higher.as_str()));
+    }
+
+    #[test]
+    fn a_code_is_found_with_its_constant() {
+        assert!(
+            DiagnosticCode::named().all(|entry| {
+                DiagnosticCode::named_by(entry.1.as_str()).as_ref() == Some(&entry)
+            })
+        );
     }
 }

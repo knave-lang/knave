@@ -314,7 +314,7 @@ impl Explanation {
     const DISPLAY_WORD_SEPARATOR: &str = " ";
 
     pub fn of_code(code: &str) -> Option<Self> {
-        Self::all().find(|explanation| explanation.code.as_str() == code)
+        DiagnosticCode::named_by(code).map(Self::of_named)
     }
 
     pub fn pointer_to(code: &DiagnosticCode) -> Option<String> {
@@ -331,7 +331,11 @@ impl Explanation {
     }
 
     pub fn all() -> impl Iterator<Item = Self> {
-        DiagnosticCode::named().map(|(constant, code)| Self { code, constant })
+        DiagnosticCode::named().map(Self::of_named)
+    }
+
+    fn of_named((constant, code): (&'static str, DiagnosticCode)) -> Self {
+        Self { code, constant }
     }
 
     pub fn code(&self) -> &DiagnosticCode {

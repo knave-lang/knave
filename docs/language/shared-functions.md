@@ -71,20 +71,23 @@ A `defn` that borrows a parameter and returns a function in a holder writes the 
 - the function is a closure that captures, as in `(defn later (badge) (some (fn () (:size badge))))`
 - a positional constructor makes the holder, as in `(defn boxed (badge) (println (:size badge)) (->shelf (some (fn () 3)) 1))`
 
-rustc also reports a second function in these shapes:
+rustc also reports a second function in these cases:
 
-- a field read in a `vec`, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`, because the emitted `vec` borrows the field
-- a second function beside the result of a `defn` that returns a function or a holder of one, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`
-- a `recur` that passes a named function to a function parameter of a `defn`, as in `(defn spin (action turns) (if (= turns 0) (action) (recur seven (- turns 1))))`, because the parameter is an `impl Fn`
-- a function parameter that a `defn` adds to a `vec` parameter, as in `(defn add! (actions action) (push! actions action))`, when every call passes functions, because the parameter is an `impl Fn`
-- a function parameter beside a named function, as in `(defn go (b (f (fn () int))) (println ((if b f seven))))`, because the parameter is an `impl Fn`
-- two named functions that each return a closure, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result is an `impl Fn` of its own
-- two named functions that each return an iterator, as in `(vec (some raised) (some lowered))`, because each result is an `impl Iterator` of its own
+- **A function parameter of a `defn` beside any other function**, when every call passes functions, because each such parameter is an `impl Fn` of its own. The other function is a second parameter, a named function or a closure: `(defn both (x y) (vec x y))` fails for `(both seven eight)` and for `(both seven seven)`.
+- **A named function that `recur` passes to a function parameter of a `defn`**, and a function parameter that a `defn` adds to a `vec` parameter with `push!`, for the same reason.
+- **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, because the emitted Rust borrows the read function: `(let (x (->shelf seven 1)) (vec (:item x) eight))`. A `push!` of the second function to that `vec` fails too.
+- **The result of a `defn` that returns a function or a holder of one**, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`.
+- **Two named functions that each return a closure or an iterator**, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result is an `impl` type of its own.
 
-rustc also reports these arguments of a positional constructor, with no second function beside them:
+rustc also reports these functions with no second function beside them:
 
-- a named function that returns a closure, alone or in a holder, as in `(->shelf mk 1)` and `(->shelf (some mk) 1)`, because the emitted Rust asks for a function that returns an `fn`
-- a closure that returns a borrow of its parameter, as in `(->shelf (fn ((t (ref str))) t) 0)`, because rustc gives the parameter and the result of the closure different lifetimes
+- **A function that returns a closure or an iterator, in a place whose type the compiler writes**, because the written type does not name the `impl` result: `(loop (held (some mk) turns 0) (if (= turns 1) (some? held) (recur held (+ turns 1))))`. The two paragraphs after this list name the places.
+- **A function parameter whose function returns a borrow, in the result of a `defn`**, as in `(defn keep (action) (some action))` with `(keep first-name)`, because the emitted result names no lifetime of the parameter.
+- **A closure that returns a borrow of its parameter, as an argument of a positional constructor**, as in `(->shelf (fn ((t (ref str))) t) 0)`, because rustc gives the parameter and the result of the closure different lifetimes.
+
+For a function that returns an iterator, the place is a loop binding or a `def`.
+
+For a function that returns a closure, the place is also a parameter of a `defn`, the result of a `defn` or an argument of a positional constructor.
 
 A **lending function** is a named function that borrows a parameter and whose result can hold a borrow. The result is one of these:
 

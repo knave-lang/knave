@@ -1440,6 +1440,13 @@ mod tests {
                   ((some run) (run))
                   (none 0))))
               (+ (hold) (open)))";
+        const ALIASED_CLOSURE: &str = "
+            (defn main ()
+              (local start (fn ()
+                (local twice (fn (action) (action) (action)))
+                (local again twice)
+                (again (fn () (println 1)))))
+              (start))";
 
         fn new() -> Self {
             Self::of(Self::NESTED_CLOSURES)
@@ -1458,6 +1465,10 @@ mod tests {
 
         fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
             kinds.analyze_lambda(self.source.lambda(name))
+        }
+
+        fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
+            kinds.value_parameters_of(self.source.bound(name))
         }
 
         fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
@@ -1516,6 +1527,16 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "open");
         assert!(!fixture.has_reusable_report(&kinds, "open"));
+    }
+
+    #[test]
+    fn an_alias_of_a_closure_has_the_parameters_of_the_closure() {
+        let fixture = KindsFixture::of(KindsFixture::ALIASED_CLOSURE);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "start");
+        let parameters = fixture.parameters(&kinds, "twice");
+        assert!(parameters.is_some());
+        assert_eq!(fixture.parameters(&kinds, "again"), parameters);
     }
 
     #[test]

@@ -4,12 +4,12 @@ use super::ConstantFailure;
 use super::ConstantInteger;
 use super::ConstantIntegers;
 use super::EarlyExits;
+use super::HeldValue;
 use super::IntegerType;
 use crate::core::{ArithmeticOperation, OperatorShape, WideInteger};
 use crate::types::literal_primitives::LiteralPrimitives;
 use crate::types::typed::{
-    TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub(super) struct ValueEvaluation<'e> {
@@ -92,7 +92,7 @@ impl<'e> ValueEvaluation<'e> {
 
     fn evaluate_control(&mut self, expr: &TypedExpr, control: &TypedControl) -> ConstantInteger {
         match control {
-            TypedControl::Block(block) => match Self::held_value(expr, block) {
+            TypedControl::Block(block) => match HeldValue::of(expr) {
                 Some(value) => self.evaluate(value),
                 None => self.evaluate_in_order(block.expressions()),
             },
@@ -110,36 +110,15 @@ impl<'e> ValueEvaluation<'e> {
         }
     }
 
-    fn held_value<'p>(expr: &'p TypedExpr, block: &'p TypedBlock) -> Option<&'p TypedExpr> {
-        expr.let_block_value().or_else(|| Self::only_value(block))
-    }
-
-    fn only_value(block: &TypedBlock) -> Option<&TypedExpr> {
-        match block.items.as_slice() {
-            [TypedBodyItem::Expr(value)] => Some(value),
-            _ => None,
-        }
-    }
-
     fn evaluate_call(
         &mut self,
         call: &TypedExpr,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> ConstantInteger {
-        match Self::function_literal(callee) {
+        match HeldValue::called_literal(callee) {
             Some(lambda) => self.evaluate_literal_call(lambda, arguments),
             None => self.evaluate_operation(call, callee, arguments),
-        }
-    }
-
-    fn function_literal(callee: &TypedExpr) -> Option<&TypedLambda> {
-        match &callee.kind {
-            TypedExprKind::Fn(lambda) => Some(lambda),
-            TypedExprKind::Control(TypedControl::Block(block)) => {
-                Self::held_value(callee, block).and_then(Self::function_literal)
-            }
-            _ => None,
         }
     }
 
@@ -152,7 +131,7 @@ impl<'e> ValueEvaluation<'e> {
         if self.may_have_exited {
             return passed;
         }
-        let result = match Self::only_value(&lambda.body) {
+        let result = match HeldValue::of_body(&lambda.body) {
             Some(value) => self.evaluate(value),
             None => self.evaluate_in_order(lambda.body.expressions()),
         };

@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::ConstantIntegers;
 use super::ConstantProblems;
+use super::HeldValue;
 use super::ValueEvaluation;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
@@ -72,11 +73,22 @@ impl<'p> ConstantEvaluation<'p> {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(read, _)) => steps.push(Step::Begin(*read)),
             TypedExprKind::Fn(_) => {}
-            _ => value
-                .children()
-                .into_iter()
-                .for_each(|child| Self::push_reads(child, steps)),
+            TypedExprKind::Call(callee, _) => {
+                Self::push_reads_of_parts(value, steps);
+                HeldValue::called_literal(callee)
+                    .into_iter()
+                    .flat_map(|lambda| lambda.body.expressions())
+                    .for_each(|expr| Self::push_reads(expr, steps));
+            }
+            _ => Self::push_reads_of_parts(value, steps),
         }
+    }
+
+    fn push_reads_of_parts(value: &TypedExpr, steps: &mut Vec<Step>) {
+        value
+            .children()
+            .into_iter()
+            .for_each(|child| Self::push_reads(child, steps));
     }
 
     fn settle(&mut self, definition: BindingId) {
@@ -105,6 +117,7 @@ mod tests {
 
     impl EvaluationFixture {
         const CHAIN_LENGTH: usize = 20_000;
+        const LITERAL_CHAIN_LENGTH: usize = 100;
 
         fn new(definitions: &str) -> Self {
             Self {
@@ -129,6 +142,13 @@ mod tests {
             ))
         }
 
+        fn chain_of_called_literals() -> Self {
+            let links: String = (1..=Self::LITERAL_CHAIN_LENGTH)
+                .map(|link| format!("(def value-{link} ((fn () (+ value-{} 1))))\n", link - 1))
+                .collect();
+            Self::new(&format!("(def value-0 0)\n{links}"))
+        }
+
         fn integer(&self, name: &str) -> ConstantInteger {
             let (integers, _) = ConstantEvaluation::of(self.typed.program());
             integers.of(self.typed.definition(name).binding)
@@ -146,6 +166,15 @@ mod tests {
         assert_eq!(
             EvaluationFixture::chain().integer(&format!("value-{end}")),
             ConstantInteger::Known(end.into())
+        );
+    }
+
+    #[test]
+    fn a_called_literal_is_computed_after_what_its_body_reads() {
+        let end = EvaluationFixture::LITERAL_CHAIN_LENGTH;
+        assert_eq!(
+            EvaluationFixture::chain_of_called_literals().integer(&format!("value-{end}")),
+            ConstantInteger::Known((end as u128).into())
         );
     }
 

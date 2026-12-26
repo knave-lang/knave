@@ -78,6 +78,7 @@ mod kept_call;
 mod kept_passes;
 mod kept_temporaries;
 mod kept_temporary_problems;
+mod kept_value_reports;
 mod kind_sources;
 mod kinds;
 mod lambda_address;
@@ -271,6 +272,7 @@ pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
+pub use kept_value_reports::KeptValueReports;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
@@ -402,7 +404,6 @@ impl OwnershipChecker {
         }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         diagnostics.extend(loans.into_iter().collect());
-        let closure_arguments = ClosureArguments::of(program, &definitions).check();
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -410,12 +411,11 @@ impl OwnershipChecker {
             definitions: &definitions,
             parts: &parts,
         };
-        let kept_values = KeptTemporaries::new(tables, &local_borrows).check();
         let deferred = DeferredTemporaries::new(program).check();
         diagnostics.extend(deferred.into_iter().collect());
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
-            .with_kept_values(kept_values)
-            .with_postponed(closure_arguments)
+            .with_kept_values(KeptTemporaries::new(tables, &local_borrows).check())
+            .with_postponed(ClosureArguments::of(program, &definitions).check())
             .with_warnings(ChangingFunctionNames::check(program).distinct())
     }
 

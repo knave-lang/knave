@@ -4,6 +4,7 @@ use super::bound_locals::BoundLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
+use super::kept_value_reports::{KeptValueReport, KeptValueReports};
 use super::lent_temporary::{LentTemporary, LentValue};
 use super::loans::LabeledSpans;
 use super::program_tables::ProgramTables;
@@ -24,12 +25,12 @@ pub struct KeptTemporaries<'p> {
     temporaries: LentTemporary<'p>,
     local_borrows: &'p LabeledSpans,
     reported_kept_values: FxHashSet<*const TypedExpr>,
-    problems: Vec<Diagnostic>,
+    problems: Vec<KeptValueReport>,
 }
 
 struct KeptReport<'p> {
     kept: &'p TypedExpr,
-    diagnostic: Diagnostic,
+    problem: KeptValueReport,
 }
 
 struct OutlivingCall<'o, 'p> {
@@ -53,11 +54,11 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    pub fn check(mut self) -> Vec<Diagnostic> {
+    pub fn check(mut self) -> KeptValueReports {
         for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.definition(&definition.value);
         }
-        self.problems
+        KeptValueReports::new(self.problems)
     }
 
     fn definition(&mut self, value: &'p TypedExpr) {
@@ -148,7 +149,7 @@ impl<'p> KeptTemporaries<'p> {
                 .reported_kept_values
                 .insert(std::ptr::from_ref(report.kept));
             if !reported_from_an_outer_value {
-                self.problems.push(report.diagnostic);
+                self.problems.push(report.problem);
             }
         }
     }
@@ -182,7 +183,13 @@ impl<'p> KeptTemporaries<'p> {
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
                 let unreported = !self.reported_as_local_borrow(call, &argument.value);
-                unreported.then(|| self.report(call, parameter, lent))
+                unreported.then(|| KeptReport {
+                    kept: lent.kept,
+                    problem: KeptValueReport {
+                        argument: argument.value.span,
+                        diagnostic: self.diagnostic(call, parameter, lent),
+                    },
+                })
             })
             .collect()
     }
@@ -214,14 +221,14 @@ impl<'p> KeptTemporaries<'p> {
             })
     }
 
-    fn report(
+    fn diagnostic(
         &self,
         call: &OutlivingCall,
         parameter: &TypedBinder,
         lent: LentValue<'p>,
-    ) -> KeptReport<'p> {
+    ) -> Diagnostic {
         let bindings = &self.program.bindings;
-        let diagnostic = KeptTemporaryProblems::kept_temporary(&KeptTemporary {
+        KeptTemporaryProblems::kept_temporary(&KeptTemporary {
             argument: lent.labeled.span,
             callee: bindings.get(call.called.function).name(),
             parameter: bindings.get(parameter.binding).name(),
@@ -229,10 +236,6 @@ impl<'p> KeptTemporaries<'p> {
             kept_borrow: KeptBorrow::of(&parameter.ty),
             kept_until: call.scope.kept_until(),
             kept_kind: lent.kind,
-        });
-        KeptReport {
-            kept: lent.kept,
-            diagnostic,
-        }
+        })
     }
 }

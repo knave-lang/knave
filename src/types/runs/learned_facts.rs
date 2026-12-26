@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 use crate::types::settled_read::SettledRead;
 
@@ -13,10 +12,10 @@ pub struct LearnedFacts {
 }
 
 impl LearnedFacts {
-    pub fn or_from_nothing<Checked>(
+    pub fn or_from_nothing<Checked, Refusal>(
         &self,
-        run: impl Fn(&Self) -> Result<Checked, Diagnostics>,
-    ) -> Result<Checked, Diagnostics> {
+        run: impl Fn(&Self) -> Result<Checked, Refusal>,
+    ) -> Result<Checked, Refusal> {
         run(self).or_else(|refused| {
             if self.is_empty() {
                 Err(refused)

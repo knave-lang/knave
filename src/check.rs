@@ -204,25 +204,28 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     std::mem::take(&mut self.carried).followed_by(&mut checked.ownership);
                 Ok(checked)
             }
-            Err(mut diagnostics) => {
-                diagnostics.extend(self.program.warnings.clone());
-                Err(std::mem::take(&mut self.carried).joined_to_refusal(diagnostics))
+            Err(mut refused) => {
+                (refused.diagnostics).extend(self.program.warnings.clone());
+                Err(std::mem::take(&mut self.carried).joined_to_refusal(refused))
             }
         }
     }
 
-    fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
+    fn typed_and_owned(
+        &self,
+        inherited: InheritedRules,
+    ) -> Result<CheckedProgram, RefusedOwnership> {
         let run = self.run(self.pinning.pins(), inherited.clone());
         (self.learned.latest).or_from_nothing(|learned| {
             let owned = |copied: &InferredCopies| {
                 self.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
             };
-            owned(&InferredCopies::default())
-                .or_else(|refused| match self.unlearned_copies(&refused) {
+            owned(&InferredCopies::default()).or_else(|refused| {
+                match self.unlearned_copies(&refused) {
                     Some(copied) => owned(copied),
                     None => Err(refused),
-                })
-                .map_err(|refused| refused.diagnostics)
+                }
+            })
         })
     }
 

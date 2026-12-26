@@ -1,10 +1,10 @@
 use crate::diagnostic::Diagnostics;
-use crate::ownership::{OwnershipVerdict, PostponedErrors};
+use crate::ownership::{KeptValueReports, OwnershipVerdict, PostponedErrors, RefusedOwnership};
 use crate::types::TypedProgram;
 
 #[derive(Default)]
 pub(super) struct CarriedErrors {
-    kept_values: PostponedErrors,
+    kept_values: KeptValueReports,
     postponed: PostponedErrors,
     part_moves: Diagnostics,
 }
@@ -14,15 +14,16 @@ impl CarriedErrors {
         let kept_values = std::mem::take(&mut verdict.kept_values);
         let postponed = std::mem::take(&mut verdict.postponed);
         Self {
-            kept_values: self.kept_values.extended_by(kept_values),
+            kept_values: self.kept_values.followed_by(kept_values),
             postponed: self.postponed.confirmed_by(postponed),
             part_moves: std::mem::take(&mut verdict.part_moves).into_all(),
         }
     }
 
-    pub(super) fn joined_to_refusal(self, refusal: Diagnostics) -> Diagnostics {
+    pub(super) fn joined_to_refusal(self, refused: RefusedOwnership) -> Diagnostics {
         self.kept_values
-            .joined_to(self.postponed.joined_to(refusal))
+            .followed_by(refused.kept_values)
+            .joined_to(self.postponed.joined_to(refused.diagnostics))
     }
 
     pub(super) fn checked(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {

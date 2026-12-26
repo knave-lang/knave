@@ -2,7 +2,6 @@ use std::marker::PhantomData;
 
 use rustc_hash::FxHashSet;
 
-use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
 use crate::types::{
@@ -62,21 +61,25 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
 
     fn verdict(typed: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
         let unnameable = std::mem::take(&mut typed.unnameable_types);
-        let refused = match Gate::verdict(typed) {
+        let mut refused = match Gate::verdict(typed) {
             Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
-            Ok(verdict) => RefusedOwnership::from(Self::decided_errors(verdict)),
+            Ok(verdict) => Self::refused(verdict),
             Err(refused) => refused,
         };
         let mut diagnostics = unnameable;
         diagnostics.extend(refused.diagnostics);
         diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(RefusedOwnership::new(diagnostics, refused.inferred_copies))
+        refused.diagnostics = diagnostics;
+        Err(refused)
     }
 
-    fn decided_errors(verdict: OwnershipVerdict) -> Diagnostics {
-        let mut errors = verdict.kept_values;
-        errors.extend(verdict.postponed);
-        errors.extend(verdict.part_moves.into_decided());
-        errors
+    fn refused(verdict: OwnershipVerdict) -> RefusedOwnership {
+        let mut diagnostics = verdict.postponed;
+        diagnostics.extend(verdict.part_moves.into_decided());
+        RefusedOwnership {
+            diagnostics,
+            kept_values: verdict.kept_values,
+            inferred_copies: InferredCopies::default(),
+        }
     }
 }

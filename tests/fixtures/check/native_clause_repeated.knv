@@ -1,0 +1,7 @@
+(def twice
+  (rust "{0} * 2"
+    (fn (i64) i64)
+    (native twice)
+    (native double)))
+
+(defn main () (println (twice 4)))

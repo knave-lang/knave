@@ -6,7 +6,15 @@
 
 (impl shape int (area (n) n))
 
+(impl shape string (area (s) (len s)))
+
+(type total
+  (where ((a shape))
+    (fn ((ref a) (ref a)) int)))
+
 (defn total (left right)
   (+ (area left) (doubled right)))
 
-(defn main () (println (total 1 2)))
+(defn main ()
+  (println (total 1 2))
+  (println (total (str "one") (str "three"))))

@@ -4,5 +4,5 @@ expression: report
 input_file: tests/fixtures/selected-impl/call_on_a_type_parameter.knv
 ---
 5:11 area: chosen by the type parameter self
-10:7 area: impl shape int
-10:19 doubled: impl shape int
+16:7 area: chosen by the type parameter a
+16:19 doubled: chosen by the type parameter a

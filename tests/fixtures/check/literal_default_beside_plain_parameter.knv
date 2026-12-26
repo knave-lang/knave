@@ -1,0 +1,7 @@
+(defn total (x label)
+  (prn label)
+  (+ 1 2 3 x))
+
+(defn main ()
+  (println (total 5 "plums"))
+  (println (total 55.5 true)))

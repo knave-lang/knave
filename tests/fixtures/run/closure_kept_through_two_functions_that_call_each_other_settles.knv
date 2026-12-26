@@ -1,0 +1,18 @@
+(defn keep-after-call (trip)
+  (let (first-leg (trip))
+    (match (pair trip first-leg)
+      ((pair again leg) (+ leg (again))))))
+
+(defn go (legs trip)
+  (if (= legs 0)
+    (let (total (+ (trip) (trip)))
+      (+ total (keep-after-call trip)))
+    (return-home (- legs 1) trip)))
+
+(defn return-home (legs trip)
+  (if (= legs 0)
+    (trip)
+    (go (- legs 1) trip)))
+
+(defn main ()
+  (println (return-home 3 (fn () 7))))

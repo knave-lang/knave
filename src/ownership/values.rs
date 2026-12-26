@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::constructor_fields::ConstructorFields;
 use super::copied_reads::{ChangedCopy, CopiedMutReads};
 use super::function_values::FunctionValues;
 use super::parameter_adjustments::{Adjustment, ParameterAdjustments};
@@ -43,7 +44,7 @@ pub struct FunctionValueModes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     structs: &'a StructTable,
     copied_reads: &'a CopiedMutReads,
-    constructor_fields: FxHashMap<BindingId, Vec<Option<Rc<str>>>>,
+    constructor_fields: ConstructorFields,
     function_values: FunctionValues<'a>,
     adjustments: ParameterAdjustments<'a>,
     diagnostics: Vec<Diagnostic>,
@@ -59,7 +60,7 @@ impl<'a> FunctionValueModes<'a> {
             CopyRules::new(&program.declarations, &program.generics),
             program.declarations.types().rust_types(),
         );
-        let constructor_fields = Self::constructor_fields(program);
+        let constructor_fields = ConstructorFields::of(program);
         let mut values = Self {
             bindings: &mut program.bindings,
             generics: &program.generics,
@@ -70,48 +71,16 @@ impl<'a> FunctionValueModes<'a> {
             adjustments,
             diagnostics: Vec::new(),
         };
+        let replaced = program.ownership.field_copies.checked().readers();
         for definition in program
             .modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
+            .filter(|definition| !replaced.contains(&definition.binding))
         {
             values.definition(definition);
         }
         values.diagnostics
-    }
-
-    fn constructor_fields(program: &TypedProgram) -> FxHashMap<BindingId, Vec<Option<Rc<str>>>> {
-        program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-            .filter_map(|definition| {
-                let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-                    return None;
-                };
-                let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
-                    return None;
-                };
-                let TypedExprKind::Struct(TypedStructExpr::New(_, fields)) = &built.kind else {
-                    return None;
-                };
-                let names = lambda
-                    .params
-                    .iter()
-                    .map(|param| Self::field_holding(fields, param.binding))
-                    .collect();
-                Some((definition.binding, names))
-            })
-            .collect()
-    }
-
-    fn field_holding(fields: &[(FieldLabel, TypedExpr)], param: BindingId) -> Option<Rc<str>> {
-        fields
-            .iter()
-            .find(|(_, value)| {
-                matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if binding == param)
-            })
-            .map(|(label, _)| Rc::clone(&label.name))
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -259,7 +228,7 @@ impl<'a> FunctionValueModes<'a> {
 
     fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
         let fields = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.constructor_fields.get(&function)
             }
             _ => None,
@@ -298,7 +267,7 @@ impl<'a> FunctionValueModes<'a> {
             return None;
         };
         let used = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.function_values.used_params(*binding, parameters)
             }
             _ => None,
@@ -353,7 +322,7 @@ impl<'a> FunctionValueModes<'a> {
         }
         if !function.needs_wrapper(expected, &adjustments) {
             if matches!(value.kind, TypedExprKind::Fn(_)) {
-                self.unwrap(value, binding, actual);
+                *value = Self::unwrapped(value, binding, actual);
             }
             return false;
         }
@@ -378,7 +347,7 @@ impl<'a> FunctionValueModes<'a> {
         wrapped: WrappedType<'_>,
         adjustments: Vec<Adjustment>,
     ) {
-        let original = self.global(binding, wrapped.actual, value.span);
+        let original = Self::unwrapped(value, binding, wrapped.actual);
         let mut prepared =
             FunctionValueWrapper::new(self.bindings).prepare(wrapped.parameters, original, binding);
         for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
@@ -401,7 +370,7 @@ impl<'a> FunctionValueModes<'a> {
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
             ));
-        self.unwrap(value, binding, actual);
+        *value = Self::unwrapped(value, binding, actual);
         true
     }
 
@@ -458,7 +427,7 @@ impl<'a> FunctionValueModes<'a> {
             ),
         };
         self.diagnostics.push(diagnostic);
-        self.unwrap(value, lost.function, lost.actual);
+        *value = Self::unwrapped(value, lost.function, lost.actual);
         true
     }
 
@@ -471,15 +440,12 @@ impl<'a> FunctionValueModes<'a> {
         Type::Function(*kind, parameters, result.clone())
     }
 
-    fn unwrap(&self, value: &mut TypedExpr, binding: BindingId, actual: &Type) {
-        *value = self.global(binding, actual, value.span);
-    }
-
-    fn global(&self, binding: BindingId, actual: &Type, span: crate::source::Span) -> TypedExpr {
+    fn unwrapped(value: &TypedExpr, binding: BindingId, actual: &Type) -> TypedExpr {
+        let selected = value.function_value().and_then(|named| named.selected);
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)),
             ty: actual.clone(),
-            span,
+            span: value.span,
         }
     }
 }

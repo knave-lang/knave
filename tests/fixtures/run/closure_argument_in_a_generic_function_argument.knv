@@ -1,0 +1,31 @@
+(defstruct car
+  :make str
+  :year int)
+
+(type visit-any
+  (where (a) (fn ((fn (a) int) a) int)))
+
+(defn visit-any (visit value) (visit value))
+
+(type visit-text
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str)) b)))
+
+(defn visit-text (visit text) (visit text))
+
+(defn generic-argument ()
+  (let (show (fn (make) (:year (make))))
+    (visit-any (fn (name)
+                 (show (fn ()
+                         (->car (unwrap-or name "Micra") 2019))))
+               (some "Leaf"))))
+
+(defn generic-result ()
+  (let (show (fn (make) (:year (make))))
+    (visit-text (fn (name)
+                  (show (fn () (->car name 2020))))
+                "Ariya")))
+
+(defn main ()
+  (println (generic-argument))
+  (println (generic-result)))

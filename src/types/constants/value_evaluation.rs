@@ -32,7 +32,7 @@ impl<'e> ValueEvaluation<'e> {
 
     fn evaluate(&mut self, expr: &TypedExpr) -> ConstantInteger {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.settled.of(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.settled.of(*binding),
             TypedExprKind::Leaf(leaf) => leaf
                 .literal_integer()
                 .map_or(ConstantInteger::Unknown, ConstantInteger::Known),

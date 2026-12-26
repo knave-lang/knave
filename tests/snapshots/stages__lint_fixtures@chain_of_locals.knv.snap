@@ -1,8 +1,26 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/lint/chain_of_locals.knv
 ---
+warning[L0815]: this module holds 4005 lines
+ --> lint/chain_of_locals.knv:1:1
+  |
+1 | (defn chain (v0)
+  | ^ a module holds at most 150 lines
+  |
+  = help: move the definitions that serve one purpose into a module of their own
+  = note: run `knave doc L0815` for an explanation
+
+warning[L0816]: `chain` spans 4003 lines
+ --> lint/chain_of_locals.knv:1:7
+  |
+1 | (defn chain (v0)
+  |       ^^^^^ a function spans at most 15 lines
+  |
+  = help: move a part of it into a function of its own
+  = note: run `knave doc L0816` for an explanation
+
 warning[L0801]: `unused` is never read
  --> lint/chain_of_locals.knv:2:10
   |

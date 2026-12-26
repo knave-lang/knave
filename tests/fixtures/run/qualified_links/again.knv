@@ -1,0 +1,3 @@
+(use qualified_links/geometry/area size)
+
+(export size)

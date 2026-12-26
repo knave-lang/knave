@@ -1,0 +1,10 @@
+---
+source: tests/cli/lint/folder_modules.rs
+expression: lint.assert_exit_code(0).stderr()
+---
+warning[L0817]: folder `src/` holds 16 modules
+--> src/
+ |
+ = note: `folder-modules` warns when a folder holds more than 15 modules
+ = help: split `src/` into subfolders, one for each feature
+ = note: run `knave doc L0817` for an explanation

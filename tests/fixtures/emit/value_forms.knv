@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct counter (count i64))
 
 (def apply-to-four (fn (f) (f 4.0)))

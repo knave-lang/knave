@@ -1,0 +1,22 @@
+---
+source: tests/cli/doc/hidden_kernel_form.rs
+expression: doc.assert_exit_code(0).stdout()
+---
+(new name (field value) ...)
+
+Needs `(use kernel new)`.
+
+Builds a struct value from its fields.
+
+A field label is a field name or a keyword, as in `(new car (:year 2025))`.
+`(new _ base (field value) ...)` takes the other fields from a base value.
+
+```
+(use kernel field new struct)
+
+(struct point (x int) (y int))
+
+(let (start (new point (x 1) (y 2)))
+  (field (new _ start (x 9)) x))
+=> 9
+```

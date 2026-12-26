@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_on_a_trait_object.knv
+---
+12:26 area: chosen by the shape object
+17:29 area: chosen by the shape object

@@ -37,15 +37,15 @@ impl ReadUsage {
     }
 
     pub fn moves_field(self, read: &TypedExpr, place: &FieldPlace, copy: &CopyRules) -> bool {
+        self.may_move_field(read, place) && !copy.is_copy(&read.ty)
+    }
+
+    pub fn may_move_field(self, read: &TypedExpr, place: &FieldPlace) -> bool {
         let shared = |ty: &Type| matches!(ty, Type::Ref(..));
         let reads_pair_part = place
             .path
             .last()
             .is_some_and(|label| matches!(label.spelling, FieldSpelling::Pair(_)));
-        self == ReadUsage::Move
-            && reads_pair_part
-            && !shared(place.root_type)
-            && !shared(&read.ty)
-            && !copy.is_copy(&read.ty)
+        self == ReadUsage::Move && reads_pair_part && !shared(place.root_type) && !shared(&read.ty)
     }
 }

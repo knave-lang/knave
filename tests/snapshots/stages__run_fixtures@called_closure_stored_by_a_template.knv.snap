@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/called_closure_stored_by_a_template.knv
+---
+2
+1

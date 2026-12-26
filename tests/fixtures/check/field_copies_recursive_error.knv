@@ -1,0 +1,18 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn first-title (x turns)
+  (len (second-title x turns))
+  (second-title x turns))
+
+(defn second-title (x turns)
+  (if (= turns 0)
+    (clone (:title x))
+    (first-title x (- turns 1))))
+
+(defn main ()
+  (println (first-title (->film (str "Alien")) 1))
+  (println (second-title (->book 7) 1)))

@@ -1,0 +1,18 @@
+(defstruct cat
+  :age int)
+
+(defstruct user
+  :age str)
+
+(defn repeat-age (x n acc)
+  (if (= n 0)
+    acc
+    (repeat-age x
+                (- n 1)
+                (str acc (:age x)))))
+
+(defn main ()
+  (local c (->cat 4))
+  (println (repeat-age c 3 (str "")))
+  (println (repeat-age (->user "ab") 2 (str "")))
+  (println (:age c)))

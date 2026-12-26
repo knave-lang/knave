@@ -20,7 +20,7 @@ impl<'p> ConstantValues<'p> {
 
     pub fn integer(&self, operand: &TypedExpr) -> ConstantInteger {
         match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.program.ownership.constants.of(*binding)
             }
             _ => self

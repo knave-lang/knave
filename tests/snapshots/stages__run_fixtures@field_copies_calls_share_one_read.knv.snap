@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_calls_share_one_read.knv
+---
+(where ((a (has :text (option b))) (b show)) (fn ((ref a)) unit))
+(where ((a (has :top c)) (b display) (c (has :size b))) (fn ((ref a)) b))
+(where ((a (has :label b) (has :size c) (has :label str)) (b clone display) (c display)) (fn ((ref a)) int))
+true
+true
+(some "ana")
+true
+true
+(some "bo")
+1
+1
+1
+2
+2
+2
+cat!
+3
+3
+cat?
+3
+bird!
+4
+4
+bird?
+4

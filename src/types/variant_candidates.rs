@@ -246,4 +246,13 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn an_expected_type_of_another_enum_gives_a_case_no_type_arguments() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let red = fixture.case("light/red");
+        let expected = Type::Named(fixture.case("paint"), vec![Type::bool()]);
+        let site = (fixture.passing.variant_candidates()).variant_site(red, Some(&expected));
+        assert!(site.type_arguments.is_empty());
+    }
 }

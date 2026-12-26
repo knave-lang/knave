@@ -113,7 +113,7 @@ mod tests {
             let Some(RuleGlobal::Definition(definition)) = rules.global(entry) else {
                 panic!("an entry of the lint rules is a definition");
             };
-            let location = sources.location(definition.span());
+            let location = sources.locations().named(definition.span());
             assert!(location.starts_with("prelude/lint.knv:"), "{location}");
         }
     }
@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     #[should_panic(
-        expected = "undefined-read.knv:14:21: a lint rule reads `total`, which has no definition"
+        expected = "undefined-read.knv:20:21: a lint rule reads `total`, which has no definition"
     )]
     fn a_rule_that_reads_a_name_without_a_definition_stops_the_build_where_it_reads_it() {
         RuleTables::of(&SavedRulesFixture::broken_rules());

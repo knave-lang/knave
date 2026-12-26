@@ -4,19 +4,20 @@ use rustc_hash::FxHashMap;
 
 use super::bound_names::BoundNames;
 use super::listed_names::ListedNames;
+use super::rule_budget::RuleBudget;
 use super::rule_call::RuleCall;
 use super::rule_program::RuleProgram;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
-use crate::expand::{MacroCallLookup, RuleEntries, RuleGlobal};
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::expand::{MacroCallLookup, RuleEntry, RuleGlobal};
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
     ModuleQueries, NameComparison, SourceQueries, StepBudget, Value, Warnings,
 };
 use crate::modules::ProjectFolder;
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::source::{SourceMap, Span};
+use crate::source::{SourceKind, SourceMap, Span};
 
 pub struct RuleHost<'h> {
     rules: &'h RuleProgram,
@@ -46,48 +47,56 @@ impl<'h> RuleHost<'h> {
         self.warnings
     }
 
-    pub fn rule_names(&mut self, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let names = self.global_value(self.rules.entries().names(), span)?;
-        ListedNames::of_entry(RuleEntries::NAMES, &names, span)
+    pub fn listed_names(&mut self, entry: RuleEntry, span: Span) -> Result<Vec<Form>, Diagnostic> {
+        let names = self.entry_value(entry, span)?;
+        ListedNames::of_entry(entry.name(), &names, span)
     }
 
     pub fn test_functions(&mut self, notes: Value, span: Span) -> Result<Vec<Form>, Diagnostic> {
-        let tests = self.global_value(self.rules.entries().tests(), span)?;
+        let tests = self.entry_value(RuleEntry::Tests, span)?;
         let functions =
             Interpreter::new(self, span, StepBudget::full()).call(&tests, vec![notes], span)?;
-        ListedNames::of_entry(RuleEntries::TESTS, &functions, span)
+        ListedNames::of_entry(RuleEntry::Tests.name(), &functions, span)
     }
 
-    pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
+    pub fn check_or_report_nothing(
+        &mut self,
+        call: RuleCall,
+        step_limit: u64,
+    ) -> Result<(), Diagnostic> {
+        let reported_before = self.warnings.len();
+        self.check(call, step_limit).inspect_err(|_| {
+            self.warnings.split_off(reported_before);
+        })
+    }
+
+    pub fn check(&mut self, call: RuleCall, step_limit: u64) -> Result<(), Diagnostic> {
         let span = call.span;
-        let budget = StepBudget::full();
-        budget.set_limit(call.step_limit);
-        let check = self.global_value(call.entry, span)?;
-        Interpreter::new(self, span, budget)
-            .call(&check, vec![Value::Form(call.rule), call.table], span)
+        let check = self.entry_value(call.entry, span)?;
+        Interpreter::new(self, span, RuleBudget::of(step_limit))
+            .call(&check, call.arguments, span)
             .map(|_| ())
     }
 
     pub fn is_kept(&mut self, name: &str, span: Span, step_limit: u64) -> Result<bool, Diagnostic> {
         let binder = SpannedForms::symbol(name, span);
         match self.answers_kept(binder, step_limit) {
-            Err(failure) if Self::passed_budget(&failure) => Ok(true),
+            Err(failure) if RuleBudget::is_passed_by(&failure) => Ok(true),
             answer => answer,
         }
     }
 
-    pub fn passed_budget(failure: &Diagnostic) -> bool {
-        failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
-    }
-
     fn answers_kept(&mut self, binder: Form, step_limit: u64) -> Result<bool, Diagnostic> {
         let span = binder.span();
-        let budget = StepBudget::full();
-        budget.set_limit(step_limit);
-        let kept = self.global_value(self.rules.entries().kept(), span)?;
+        let budget = RuleBudget::of(step_limit);
+        let kept = self.entry_value(RuleEntry::Kept, span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
         Ok(matches!(answer, Value::Bool(true)))
+    }
+
+    fn entry_value(&mut self, entry: RuleEntry, span: Span) -> Result<Value, Diagnostic> {
+        self.global_value(self.rules.entries().binding(entry), span)
     }
 
     fn evaluate(&mut self, binding: BindingId, span: Span) -> Result<Value, Diagnostic> {
@@ -169,7 +178,12 @@ impl NameComparison for RuleHost<'_> {
 
 impl SourceQueries for RuleHost<'_> {
     fn form_location(&self, form: &Form) -> String {
-        self.program.sources.location(form.span())
+        self.program.sources.locations().named(form.span())
+    }
+
+    fn is_folder(&self, form: &Form) -> bool {
+        let source = form.span().source();
+        !source.is_set_apart() && self.program.sources.file(source).kind() == SourceKind::Folder
     }
 
     fn project_folders(&self, _form: &Form) -> Vec<ProjectFolder> {
@@ -203,13 +217,14 @@ mod tests {
     use super::{ProgramFacts, RuleHost};
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, ModuleId};
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::expand::RuleEntry;
     use crate::interpret::{Host, NameComparison, SourceQueries, StepBudget, Warnings};
     use crate::lint::binding_symbols::BindingSymbols;
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::rule_program::RuleProgram;
     use crate::reader::{Form, FormKind, Symbol};
-    use crate::source::{SourceId, Span};
+    use crate::source::{SourceId, SourceMap, Span};
 
     struct HostFixture {
         rules: RuleProgram,
@@ -231,10 +246,10 @@ mod tests {
             let total = Self::add(&mut arena, BindingKind::Local);
             let other_total = Self::add(&mut arena, BindingKind::Local);
             let point = Self::add(&mut arena, BindingKind::Struct(ModuleId::new(0)));
-            let mut symbols = BindingSymbols::new(source.supply());
+            let mut symbols = BindingSymbols::new(&arena, source.supply());
             let made = [total, total, other_total, point]
                 .iter()
-                .map(|binding| symbols.symbol(*binding, &arena))
+                .map(|binding| symbols.symbol(*binding))
                 .collect();
             let names = symbols.into_names();
             Self {
@@ -251,11 +266,15 @@ mod tests {
         }
 
         fn host(&self) -> RuleHost<'_> {
+            self.host_over(self.source.sources())
+        }
+
+        fn host_over<'h>(&'h self, sources: &'h SourceMap) -> RuleHost<'h> {
             let facts = ProgramFacts {
                 names: &self.names,
                 bindings: &self.arena,
                 origins: self.source.program().call_origins.as_ref(),
-                sources: self.source.sources(),
+                sources,
             };
             RuleHost::new(&self.rules, facts)
         }
@@ -264,6 +283,13 @@ mod tests {
             Form::new(
                 FormKind::Symbol(Symbol::new("form")),
                 self.source.span_of(text),
+            )
+        }
+
+        fn form_in(source: SourceId) -> Form {
+            Form::new(
+                FormKind::Symbol(Symbol::new("form")),
+                Span::new(source, 0..0),
             )
         }
 
@@ -379,11 +405,23 @@ mod tests {
     }
 
     #[test]
+    fn only_a_folder_of_the_program_is_a_folder() {
+        let fixture = HostFixture::new();
+        let mut sources = SourceMap::default();
+        let folder = sources.add_folder("src/");
+        let file = sources.add("src/main.knv", "");
+        let host = fixture.host_over(&sources);
+        assert!(host.is_folder(&HostFixture::form_in(folder)));
+        assert!(!host.is_folder(&HostFixture::form_in(file)));
+        assert!(!host.is_folder(&HostFixture::form_in(folder.set_apart())));
+    }
+
+    #[test]
     fn evaluates_the_rule_names_of_the_lint_module() {
         let fixture = HostFixture::new();
         let names = fixture
             .host()
-            .rule_names(fixture.source.span_of(HostFixture::CALL))
+            .listed_names(RuleEntry::Names, fixture.source.span_of(HostFixture::CALL))
             .expect("the rule names evaluate");
         let written: Vec<String> = names.iter().map(Form::to_string).collect();
         assert_eq!(
@@ -393,7 +431,11 @@ mod tests {
                 "unused-parameter",
                 "unreachable-definition",
                 "unused-import",
-                "exported-for-tests"
+                "exported-for-tests",
+                "nesting-depth",
+                "function-arguments",
+                "module-lines",
+                "function-lines"
             ]
         );
     }

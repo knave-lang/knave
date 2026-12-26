@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/choice_of_calls_that_lend_and_borrow.knv
+---
+3

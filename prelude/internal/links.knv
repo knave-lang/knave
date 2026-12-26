@@ -69,7 +69,7 @@
             (recur pieces run
                    (string-drop remaining 1)
                    (bool-not code?))
-            (if (if code? false (bracket-start? remaining))
+            (if (starts-link? code? remaining)
               (do
                 (local after
                   (string-drop remaining (bracket-length remaining)))
@@ -78,6 +78,10 @@
                        after after false))
               (recur pieces run (string-drop remaining 1) code?))))))
     (pieces-of (list) line line false)))
+
+(def starts-link?
+  (fn (code? text)
+    (if code? false (bracket-start? text))))
 
 (def with-run
   (fn (pieces run remaining)

@@ -254,6 +254,7 @@ written_explanations! {
     "L0520",
     "L0521",
     "L0522",
+    "L0523",
     "L0601",
     "L0602",
     "L0603",
@@ -296,6 +297,7 @@ written_explanations! {
     "L0735",
     "L0736",
     "L0737",
+    "L0738",
     "L0803",
     "L0804",
     "L0805",
@@ -345,10 +347,8 @@ impl Explanation {
     }
 
     pub fn text(&self) -> Option<&'static str> {
-        Self::WRITTEN
-            .iter()
-            .find(|(code, _)| *code == self.code.as_str())
-            .map(|(_, text)| *text)
+        (Self::WRITTEN.iter())
+            .find_map(|(code, text)| (*code == self.code.as_str()).then_some(*text))
     }
 }
 
@@ -387,7 +387,7 @@ mod tests {
             unexplained.is_empty(),
             "every diagnostic points to `{} {} <code>`, so a new code needs its explanation \
              in the same pull request. Write expand/src/diagnostic/explanations/<code>.md, as \
-             docs/language.md states, and list it in `written_explanations!`, for: {}",
+             docs/language/docstrings.md states, and list it in `written_explanations!`, for: {}",
             Language::NAME,
             Explanation::LOOKUP_COMMAND,
             unexplained.join(", ")

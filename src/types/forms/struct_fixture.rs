@@ -123,6 +123,14 @@ impl StructDeclarations for StructFixture {
 }
 
 impl ExpectedChildTyping for StructFixture {
+    fn type_child_guided_by(
+        &mut self,
+        _child: &Expr,
+        _expectation: &Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        unreachable!("a struct fits each field")
+    }
+
     fn type_child_against(
         &mut self,
         _child: &Expr,

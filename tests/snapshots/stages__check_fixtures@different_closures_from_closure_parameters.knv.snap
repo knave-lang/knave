@@ -1,0 +1,103 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_from_closure_parameters.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_from_closure_parameters.knv:5:5
+  |
+5 | /     (if flag
+6 | |       (same (fn () year))
+  | |       ------------------- each call can pass a different function as `make`
+7 | |       (fn () (+ year 1)))))
+  | |_______------------------^ one value cannot have the types of both functions
+  |         |
+  |         this closure captures `year`
+  |
+  = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:11:17
+   |
+11 |                ((if flag make other))))
+   |                 ^^^^^^^^^----^-----^
+   |                 |        |    |
+   |                 |        |    the caller chooses the type of `other`
+   |                 |        each call can pass a different function as `make`
+   |                 one value cannot have the types of both functions
+   |
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:19:4
+   |
+19 |   ((if flag (first held) (fn () year))))
+   |    ^^^^^^^^^------------^------------^
+   |    |        |            |
+   |    |        |            this closure captures `year`
+   |    |        this is a plain function
+   |    one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:25:29
+   |
+25 | ...                   ((if flag make (fn () year))))
+   |                        ^^^^^^^^^----^------------^
+   |                        |        |    |
+   |                        |        |    this closure captures `year`
+   |                        |        each call can pass a different function as `make`
+   |                        one value cannot have the types of both functions
+   |
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:27:35
+   |
+27 | ...                   ((if flag make (fn () 1))))
+   |                        ^^^^^^^^^----^---------^
+   |                        |        |    |
+   |                        |        |    this closure captures nothing
+   |                        |        each call can pass a different function as `make`
+   |                        one value cannot have the types of both functions
+   |
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:29:23
+   |
+29 |                      ((match year (2019 make) (_ next-year))))
+   |                       ^^^^^^^^^^^^^^^^^^----^^^^^---------^^
+   |                       |                 |        |
+   |                       |                 |        this is a plain function
+   |                       |                 each call can pass a different function as `make`
+   |                       one value cannot have the types of both functions
+   |
+   = note: a closure takes a function parameter as a borrow, and a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_closure_parameters.knv:31:22
+   |
+31 |                     ((if flag make (fn () year)))))
+   |                      ^^^^^^^^^----^------------^
+   |                      |        |    |
+   |                      |        |    this closure captures `year`
+   |                      |        this is a plain function
+   |                      one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

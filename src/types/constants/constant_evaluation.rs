@@ -70,7 +70,7 @@ impl<'p> ConstantEvaluation<'p> {
 
     fn push_reads(value: &TypedExpr, steps: &mut Vec<Step>) {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(read)) => steps.push(Step::Begin(*read)),
+            TypedExprKind::Leaf(TypedLeaf::Global(read, _)) => steps.push(Step::Begin(*read)),
             TypedExprKind::Fn(_) => {}
             _ => value
                 .children()

@@ -1,0 +1,20 @@
+(defstruct errand
+  :run (fn-once () int))
+
+(defn keep-soon (count run)
+  (if (= count 0)
+    (->errand run)
+    (keep-later (- count 1) run)))
+
+(defn keep-later (count run)
+  (if (= count 0)
+    (->errand run)
+    (keep-soon (- count 1) run)))
+
+(type keep-errand
+  (fn ((fn-once () int)) errand))
+
+(defn keep-errand (run) (keep-soon 3 run))
+
+(defn main ()
+  (println ((:run (keep-errand (fn () 1))))))

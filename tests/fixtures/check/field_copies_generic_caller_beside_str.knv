@@ -1,0 +1,14 @@
+(defstruct cat
+  :age int)
+
+(defstruct pup
+  :age u8)
+
+(defn age-of (x) (:age x))
+
+(defn show-age (x) (str (age-of x)))
+
+(defn main ()
+  (println (show-age (->cat 9)))
+  (println (show-age (->pup 9)))
+  (println (age-of "s")))

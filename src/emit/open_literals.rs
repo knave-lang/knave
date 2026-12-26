@@ -97,7 +97,7 @@ impl OpenLiteralSearch<'_> {
         let conversions = self.program.template_borrows.conversions(callee);
         let conversions = conversions.as_deref();
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let positions = self.callees.positions_of(*binding);
                 let shape = CallShape::new(positions.as_deref(), conversions);
                 self.arguments(shape, arguments, context);

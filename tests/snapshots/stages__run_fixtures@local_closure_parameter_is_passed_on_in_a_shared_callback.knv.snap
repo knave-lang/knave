@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_parameter_is_passed_on_in_a_shared_callback.knv
+---
+4
+12

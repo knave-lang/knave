@@ -3,8 +3,8 @@ use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
 use super::declarations::DeclaredTypes;
 use super::display::TypeDisplay;
-use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::traits::RustTraitPaths;
 use super::ty::Type;
@@ -126,7 +126,8 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::implementation_verdict::ImplementationVerdict;
 
-    const SOURCE: &str = "(trait numbered (number (fn ((ref self)) i64)))\n\
+    const SOURCE: &str = "(use kernel trait)\n\
+                          (trait numbered (number (fn ((ref self)) i64)))\n\
                           (trait viewed (view (fn ((ref self)) i64)))\n\
                           (trait consumed (take (fn (self) i64)))\n\
                           (impl numbered i64 (number (n) 1))\n\

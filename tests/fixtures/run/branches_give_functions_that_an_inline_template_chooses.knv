@@ -1,0 +1,20 @@
+(defn next () 4)
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        f (fn () year)
+        g ((rust "{{ let _ = {0}; (|| 5) as fn() -> i64 }}"
+             (where (a b) (fn (b) a)))
+           f)
+        held ((rust "({{ let _ = {0}; (|| 6) as fn() -> i64 }}, 1)"
+                (where (a b) (fn (b) (pair a int))))
+              f))
+    (println ((if flag g (fn () 1))))
+    (println ((if flag g next)))
+    (println ((match year (2019 g) (_ next))))
+    (println ((if flag (first held) (fn () 1))))
+    (println ((if flag (first held) next)))
+    (println ((match year
+                (2019 (first held))
+                (_ (fn () 1)))))))

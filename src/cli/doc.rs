@@ -5,11 +5,11 @@ use anstream::AutoStream;
 
 use super::exit_status::ExitStatus;
 use super::expanded_page::{ExpandedPage, PageText};
-use super::lint_pages::LintPages;
 use super::module_of_sources::ModuleOfSources;
 use super::program_file::ProgramFile;
 use super::standard_error::StandardError;
 use super::standard_output::StandardOutput;
+use super::term_pages::TermPages;
 use super::terminal::Terminal;
 use super::token_colors::TokenColors;
 use crate::core::BindingId;
@@ -135,7 +135,7 @@ impl<'t> DocLookup<'t> {
             &ModuleOfSources::single(environment.file(), entry),
             |mut session| {
                 let source = session.add_source(Self::TERM_SOURCE, term);
-                LintPages::new(&mut session).term_page(&read, source)
+                TermPages::new(&mut session).term_page(&read, source)
             },
         )?;
         expanded.text()
@@ -146,7 +146,7 @@ impl<'t> DocLookup<'t> {
         let entry = environment.load(self.terminal)?;
         self.terminal.expansion().sessions().within(
             &ModuleOfSources::single(environment.file(), entry),
-            |mut session| LintPages::new(&mut session).documented_explanation(name),
+            |mut session| TermPages::new(&mut session).documented_explanation(name),
         )
     }
 
@@ -228,7 +228,7 @@ impl<'s> TypedLookup<'s> {
     }
 
     fn expand_page(&mut self, term: &Form) -> Result<ExpandedPage, Diagnostics> {
-        LintPages::new(&mut self.session).term_page(term, self.source)
+        TermPages::new(&mut self.session).term_page(term, self.source)
     }
 }
 

@@ -11,6 +11,7 @@ mod mut_borrow_problems;
 mod open_item_problems;
 #[allow(clippy::module_inception)]
 mod problems;
+mod quoted_names;
 mod result_literal_default_problems;
 mod trait_claim_problems;
 mod trait_needed_by_body;
@@ -29,6 +30,7 @@ pub(super) use literal_default_problems::LiteralDefaultProblems;
 pub(super) use mut_borrow_problems::MutBorrowProblems;
 pub(super) use open_item_problems::OpenItemProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
+pub(super) use quoted_names::QuotedNames;
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;
 pub(super) use trait_claim_problems::TraitClaimProblems;
 pub(super) use trait_needed_by_body::TraitNeededByBody;

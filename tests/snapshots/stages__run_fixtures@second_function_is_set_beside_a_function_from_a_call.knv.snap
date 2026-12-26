@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_is_set_beside_a_function_from_a_call.knv
+---
+1
+43
+1
+7
+81
+8
+8

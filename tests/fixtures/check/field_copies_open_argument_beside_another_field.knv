@@ -1,0 +1,24 @@
+(defstruct (box t)
+  :w t
+  :v int)
+
+(defstruct cat
+  :v int
+  :w str)
+
+(defstruct dog
+  :v u8
+  :w i32)
+
+(defn a (x) (:v x))
+
+(defn b (x) (:w x))
+
+(defn f (x)
+  (println (a x))
+  (println (b x)))
+
+(defn main ()
+  (f (->cat 1 "k"))
+  (f (->dog 2 3))
+  (b (->box none 3)))

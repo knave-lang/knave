@@ -1,0 +1,6 @@
+(defn clamp (low high)
+  (local floor (fn () low))
+  (if (> low high) high (floor)))
+
+(defn main ()
+  (println (clamp 1 5) (clamp 9 5)))

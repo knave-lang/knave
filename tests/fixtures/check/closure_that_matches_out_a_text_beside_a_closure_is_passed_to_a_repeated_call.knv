@@ -1,0 +1,7 @@
+(defn twice (f) (+ (f) (f)))
+
+(defn main ()
+  (local held
+    (pair (fn () 3) (str "abc")))
+  (println (twice (fn ()
+                    (match held ((pair _ name) (len name)))))))

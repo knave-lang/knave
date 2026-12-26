@@ -1,3 +1,4 @@
+mod path_sources;
 mod project_loader;
 mod source_loader;
 
@@ -19,6 +20,7 @@ use crate::emit::EmittedCrate;
 use crate::ownership::OwnershipGate;
 use crate::source::{SourceFile, SourceId, SourceMap};
 use crate::types::TypedProgram;
+pub use path_sources::PathSources;
 pub use project_loader::ProjectLoader;
 pub use source_loader::SourceLoader;
 

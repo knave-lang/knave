@@ -1,3 +1,5 @@
+(use kernel enum rust-type)
+
 (deftype handle
   (rust "std::fs::File")
   (drop none))

@@ -26,9 +26,4 @@ impl Locals {
     pub(super) fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {
         self.variant_arms.get(&binding).copied()
     }
-
-    pub(super) fn clear(&mut self) {
-        self.types.clear();
-        self.variant_arms.clear();
-    }
 }

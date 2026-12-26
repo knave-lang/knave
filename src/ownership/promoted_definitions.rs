@@ -21,7 +21,7 @@ impl<'p> PromotedDefinitions<'p> {
     }
 
     pub fn names_an_inlined_template(&self, value: &TypedExpr) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = value.kind else {
             return false;
         };
         self.values

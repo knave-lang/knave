@@ -1,0 +1,59 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_owned_field_leaves.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_copies_owned_field_leaves.knv:43:13
+   |
+42 |   (local f (a-film))
+   |          - this local is dropped when the function returns
+43 |   (title-of f))
+   |             ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_copies_owned_field_leaves.knv:47:14
+   |
+46 |   (local f (a-film))
+   |          - this local is dropped when the function returns
+47 |   (first-tag f))
+   |              ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_copies_owned_field_leaves.knv:51:13
+   |
+50 |   (local f (a-film))
+   |          - this local is dropped when the function returns
+51 |   (all-tags f))
+   |             ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_copies_owned_field_leaves.knv:55:15
+   |
+54 |   (local f (a-film))
+   |          - this local is dropped when the function returns
+55 |   (looped-tag f))
+   |               ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/field_copies_owned_field_leaves.knv:59:10
+   |
+58 |   (local f (a-film))
+   |          - this local is dropped when the function returns
+59 |   (whole f))
+   |          ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

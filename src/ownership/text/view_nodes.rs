@@ -52,7 +52,7 @@ struct CalleeKey(BindingId);
 impl CalleeKey {
     fn of(callee: &TypedExpr) -> Option<Self> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(Self(*binding)),
             _ => None,
         }
     }
@@ -117,10 +117,9 @@ impl ViewPlacement<'_> {
 
     pub fn register(&self, borrows: &mut TemplateBorrows, rust_types: &RustTypeTable) {
         for node in &self.placed {
-            let template = node.template();
             let scheme = Scheme::monomorphic(node.scheme().clone());
             borrows.register(
-                TemplateName::Inline(&template.template),
+                TemplateName::Inline(node.template(), None),
                 &scheme,
                 rust_types,
             );

@@ -1,12 +1,11 @@
-use crate::diagnostic::Diagnostics;
 use crate::types::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes, TypedProgram};
 
-use super::{OwnershipChecker, OwnershipVerdict};
+use super::{OwnershipChecker, OwnershipVerdict, RefusedOwnership};
 
 pub trait OwnershipGate {
     type Schemes: InlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics>;
+    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership>;
 }
 
 pub struct EnforcedOwnership;
@@ -18,7 +17,7 @@ pub struct TextReportOwnership;
 impl OwnershipGate for EnforcedOwnership {
     type Schemes = DroppedInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
         OwnershipChecker::check(program)
     }
 }
@@ -26,7 +25,7 @@ impl OwnershipGate for EnforcedOwnership {
 impl OwnershipGate for WaivedOwnership {
     type Schemes = DroppedInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
         Ok(OwnershipChecker::waived(program).into())
     }
 }
@@ -34,7 +33,7 @@ impl OwnershipGate for WaivedOwnership {
 impl OwnershipGate for TextReportOwnership {
     type Schemes = KeptInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
+    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
         WaivedOwnership::verdict(program)
     }
 }

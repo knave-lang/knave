@@ -1,0 +1,25 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn age-of (x) (:age x))
+
+(defn show-once (x)
+  (println (age-of x))
+  (age-of x))
+
+(defn show-twice (x)
+  (println (show-once x))
+  (show-once x))
+
+(defn show-again (x)
+  (println (show-twice x))
+  (println (:age x))
+  (show-twice x))
+
+(defn main ()
+  (println (infer show-again))
+  (println (show-again (->cat 1)))
+  (println (show-again (->drone 7))))

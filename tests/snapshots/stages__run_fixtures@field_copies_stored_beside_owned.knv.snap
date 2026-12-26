@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_stored_beside_owned.knv
+---
+ana
+k
+ana
+k
+ana
+n
+ana
+long
+ana
+k
+7
+j
+7
+j
+7
+none
+7
+j
+ana
+8
+tag
+7
+8
+tag

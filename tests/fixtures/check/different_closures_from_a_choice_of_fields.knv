@@ -1,0 +1,15 @@
+(defstruct factory
+  :make (fn (int) (fn () int)))
+
+(defn out-of-a-choice-of-fields (year first-made second-made)
+  (println ((if (> year 2000)
+              ((if (> year 1990)
+                 (:make first-made)
+                 (:make second-made))
+               1)
+              (fn () year)))))
+
+(defn main ()
+  (out-of-a-choice-of-fields 2019
+                             (->factory (fn (by) (fn () 3)))
+                             (->factory (fn (by) (fn () 4)))))

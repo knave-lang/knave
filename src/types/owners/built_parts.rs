@@ -15,7 +15,7 @@ impl<'p> BuiltParts<'p> {
         Self {
             program,
             definitions,
-            cases: EnumCases::new(program),
+            cases: EnumCases::new(program.declarations.types(), &program.bindings),
         }
     }
 
@@ -127,7 +127,7 @@ impl<'p> BuiltParts<'p> {
     }
 
     fn built_type(&self, callee: &TypedExpr) -> Option<(&'p [Type], &'p [Type])> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return None;
         };
         let Type::Function(_, parameters, result) =

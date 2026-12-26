@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/block_closure_of_a_rust_type_is_called_twice.knv
+---
+made
+6

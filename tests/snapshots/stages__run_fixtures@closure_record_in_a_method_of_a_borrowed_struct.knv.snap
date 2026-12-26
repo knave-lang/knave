@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_record_in_a_method_of_a_borrowed_struct.knv
+---
+a

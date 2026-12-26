@@ -5,6 +5,7 @@ use super::module_findings::ModuleFindings;
 use super::note_forms::NoteForms;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
+use super::target_tables::TargetTables;
 use std::rc::Rc;
 
 use crate::core::{
@@ -13,7 +14,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
-use crate::interpret::ListNesting;
+use crate::interpret::{ListNesting, Value};
 use crate::reader::Form;
 use crate::source::{SourceMap, Span};
 
@@ -26,6 +27,7 @@ pub struct ModuleTable<'p> {
 impl<'p> ModuleTable<'p> {
     const MACRO_ONLY: &'static str = "macro";
     const MODULE_READ: &'static str = "module-read";
+    const REBUILT: &'static str = "rebuilt";
     const MACRO_CALL: &'static str = "macro-call";
     const MEMBERS: &'static str = "members";
     const USED_IN_MODULE: &'static str = "used-in-module";
@@ -38,12 +40,14 @@ impl<'p> ModuleTable<'p> {
         }
     }
 
-    pub fn target(&self, linted: &LintedModule) -> Result<Option<RuleTarget>, Diagnostic> {
+    pub fn target(
+        &self,
+        linted: &LintedModule,
+        source: Option<Value>,
+    ) -> Result<RuleTarget, Diagnostic> {
         let module = linted.module();
         let recorded = module.lint_facts.imports();
-        let Some(span) = module.first_form() else {
-            return Ok(None);
-        };
+        let span = linted.span();
         let definitions = self
             .findings
             .reach
@@ -57,13 +61,18 @@ impl<'p> ModuleTable<'p> {
             SpannedForms::list(imports, span),
             SpannedForms::list(NoteForms::of(module, span), span),
             SpannedForms::list(self.test_only_exports(module, span), span),
+            SpannedForms::number(self.line_count(module) as i128, span.start()),
         ];
-        let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
-        Ok(Some(RuleTarget::for_module(
-            table,
+        let facts = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
+        Ok(RuleTarget::new(
+            TargetTables::Module { facts, source },
             module.path.as_str().into(),
             span,
-        )))
+        ))
+    }
+
+    fn line_count(&self, module: &CoreModule) -> usize {
+        self.sources.file(module.source).text().lines().count()
     }
 
     fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {
@@ -121,6 +130,9 @@ impl<'p> ModuleTable<'p> {
         }
         if import.provenance == Provenance::ThroughMacroCall {
             parts.push(SpannedForms::symbol(Self::MACRO_CALL, span));
+        }
+        if self.program.call_origins.is_macro_call(span) {
+            parts.push(SpannedForms::symbol(Self::REBUILT, span));
         }
         SpannedForms::list(parts, span)
     }

@@ -1,0 +1,25 @@
+(use code list)
+
+(defstruct item
+  :name string
+  :sizes (vec i64))
+
+(type take-sizes
+  (fn ((vec i64)) (vec i64)))
+
+(defn take-sizes (sizes) sizes)
+
+(defn take-name ((name string)) name)
+
+(defmacro read-field (source field) (list field source))
+
+(defrule keep-sizes
+  ((value) (let (g take-sizes) (g value))))
+
+(defrule keep-name
+  ((value) (let (g take-name) (g value))))
+
+(defn main ()
+  (let (it (->item :name (str "plum") :sizes (vec 1 2)))
+    (prn (keep-sizes (read-field it :sizes)))
+    (prn (keep-name (read-field it :name)))))

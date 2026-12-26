@@ -1,0 +1,15 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn tagged (x tag)
+  (str (:title x) tag))
+
+(defn outer (x tag) (tagged x tag))
+
+(defn main ()
+  (println (outer (->film (str "Alien")) 1))
+  (println (outer (->film (str "Heat")) true))
+  (println (outer (->book 7) 2)))

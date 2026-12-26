@@ -8,8 +8,6 @@ use crate::reader::Form;
 pub(super) struct PrintFormatClause;
 
 impl PrintFormatClause {
-    const HELP: &'static str = "the one format a `rust-type` names is `(format debug)`";
-
     pub(super) fn split(
         shape: &Shape<'_>,
         parts: usize,
@@ -25,6 +23,13 @@ impl PrintFormatClause {
 
     fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<PrintFormat, Diagnostic> {
         PrintFormat::named(clause.word)
-            .ok_or_else(|| shape.malformed_with_help(clause.form, Self::HELP))
+            .ok_or_else(|| shape.malformed_with_help(clause.form, Self::one_format_help(shape)))
+    }
+
+    fn one_format_help(shape: &Shape<'_>) -> String {
+        format!(
+            "the one format a `{}` names is `(format debug)`",
+            shape.written_name()
+        )
     }
 }

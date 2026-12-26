@@ -151,6 +151,11 @@ mod tests {
         let second = LoanLayer::from(LoanDepth::at(1));
         assert!(fixture.is_known_at(second, &Type::shared(known)));
         assert!(!fixture.is_known_at(second, &Type::shared(open)));
+        let known_beside_open = fixture.pair_of(
+            PartsFixture::open(),
+            Type::shared(Type::shared(Type::unit())),
+        );
+        assert!(fixture.is_known_at(second, &known_beside_open));
     }
 
     #[test]
@@ -175,6 +180,9 @@ mod tests {
         let lent = PartsFixture::lent;
         let known_beside_open = fixture.pair_of(open.clone(), known.clone());
         assert!(fixture.is_known_in_the_second_part(lent(), &known_beside_open));
+        let text = Type::str_ref().referent().clone();
+        let text_beside_open = fixture.pair_of(open.clone(), text);
+        assert!(fixture.is_known_in_the_second_part(lent(), &text_beside_open));
         let open_beside_known = fixture.pair_of(known.clone(), open.clone());
         assert!(!fixture.is_known_in_the_second_part(lent(), &open_beside_known));
         let within = LoanShape::reference(ReferenceLoan::Free, lent());
@@ -191,6 +199,8 @@ mod tests {
         let of = |argument: Type| Type::Named(view, vec![argument]);
         assert!(fixture.is_known_at(LoanLayer::TOP, &of(Type::unit())));
         assert!(!fixture.is_known_at(LoanLayer::TOP, &of(PartsFixture::open())));
+        let known_beside_open = fixture.pair_of(PartsFixture::open(), of(Type::unit()));
+        assert!(fixture.is_known_at(LoanLayer::TOP, &known_beside_open));
     }
 
     #[test]

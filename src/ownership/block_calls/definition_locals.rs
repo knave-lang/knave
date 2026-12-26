@@ -6,7 +6,9 @@ use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
 use crate::core::BindingId;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram};
+use crate::types::{
+    PassedCall, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+};
 
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
@@ -43,6 +45,14 @@ impl<'p> DefinitionLocals<'p> {
 
     pub fn is_mutable(&self, local: BindingId) -> bool {
         self.mutable.contains(&local)
+    }
+
+    pub fn changes_in_place(&self, param: &TypedBinder) -> bool {
+        self.is_mutable(param.binding)
+            && !param.ty.is_reference()
+            && (self.borrowed_functions())
+                .parameter_borrow(param.binding)
+                .is_none()
     }
 
     pub fn borrowed_functions(&self) -> &BorrowedFunctions<'p> {

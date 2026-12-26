@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/qualified_links.knv
+---
+# qualified_links/plan
+
+<a id="plan"></a>
+
+## `plan`
+
+```knave
+(defn plan ())
+```
+
+Goes out of scope to [qualified_links/geometry/area/size](../qualified_links/geometry/area.md#size),
+[qualified_links/geometry/shape/size](../qualified_links/geometry/shape.md#size), [qualified_links/geometry/shape](../qualified_links/geometry.md#shape),
+[prelude/types/option](https://knave-lang.org/docs/prelude/types/#option) and [prelude/number//](https://knave-lang.org/docs/prelude/number/#%2F).
+
+Reaches the home page through [qualified_links/again/size](../qualified_links/geometry/area.md#size).
+
+Takes the case in scope for [shape/circle](../qualified_links/geometry.md#shape%2Fcircle), the longest module path for
+[qualified_links/geometry/shape/circle](../qualified_links/geometry/shape.md#circle), and the only module that fits for
+[qualified_links/geometry/shape/square](../qualified_links/geometry.md#shape%2Fsquare).
+
+Names this page in [qualified_links/plan/plan](#plan), and stays in scope for [/](https://knave-lang.org/docs/prelude/number/#%2F).
+
+true
+# qualified_links/geometry/shape
+
+<a id="circle"></a>
+
+## `circle`
+
+```knave
+(defn circle ())
+```
+
+Draws a circle of [size](#size), unlike [qualified_links/geometry/area/size](../../qualified_links/geometry/area.md#size).
+
+<a id="size"></a>
+
+## `size`
+
+```knave
+(defn size ())
+```
+
+No documentation.

@@ -10,7 +10,7 @@ use crate::core::BindingId;
 pub(super) struct ParameterLifetimes<'f, 'c> {
     capture: Option<&'f ResultCapture<'c>>,
     sharing_result: &'f FxHashSet<BindingId>,
-    sharing_argument: FxHashSet<BindingId>,
+    sharing_argument: &'f FxHashSet<BindingId>,
     argument_lifetime: OnceCell<String>,
 }
 
@@ -18,7 +18,7 @@ impl<'f, 'c> ParameterLifetimes<'f, 'c> {
     pub(super) fn new(
         capture: Option<&'f ResultCapture<'c>>,
         sharing_result: &'f FxHashSet<BindingId>,
-        sharing_argument: FxHashSet<BindingId>,
+        sharing_argument: &'f FxHashSet<BindingId>,
     ) -> Self {
         Self {
             capture,

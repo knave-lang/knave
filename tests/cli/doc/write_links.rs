@@ -56,6 +56,66 @@ fn doc_write_keeps_the_defining_module_of_a_name_a_later_module_reexports() {
 }
 
 #[test]
+fn doc_write_links_a_name_outside_the_page_scope_by_its_module_path() {
+    let sandbox = Sandbox::admitted("doc_write_qualified_link")
+        .with_file(&Language::project_file_name(), DOCUMENTED_PROJECT)
+        .with_file(
+            "src/a.knv",
+            "(export tally)\n\n(defn tally () \"See [geometry/area/size].\" 2)\n",
+        )
+        .with_file(
+            "src/geometry/area.knv",
+            "(export size)\n\n(defn size () \"Counts.\" 1)\n",
+        );
+    sandbox
+        .compiler(&["doc", "--write"])
+        .assert_silent_success();
+    let page = sandbox.contents("doc/a.md");
+    assert!(page.contains("\n\nSee [geometry/area/size](geometry/area.md#size).\n"));
+}
+
+#[test]
+fn doc_write_links_a_name_in_scope_before_a_module_path() {
+    let sandbox = Sandbox::admitted("doc_write_scope_before_path")
+        .with_file(&Language::project_file_name(), DOCUMENTED_PROJECT)
+        .with_file(
+            "src/a.knv",
+            "(export shape)\n\n(defenum shape \"See [shape/circle].\" (circle f64))\n",
+        )
+        .with_file(
+            "src/shape.knv",
+            "(export circle)\n\n(defn circle () \"Draws.\" 1)\n",
+        );
+    sandbox
+        .compiler(&["doc", "--write"])
+        .assert_silent_success();
+    let page = sandbox.contents("doc/a.md");
+    assert!(page.contains("\n\nSee [shape/circle](#shape%2Fcircle).\n"));
+}
+
+#[test]
+fn doc_write_links_no_private_name_in_scope_to_a_module_path() {
+    let sandbox = Sandbox::admitted("doc_write_private_before_path")
+        .with_file(&Language::project_file_name(), DOCUMENTED_PROJECT)
+        .with_file(
+            "src/a.knv",
+            "(export tally)\n\n(defenum shape (circle f64))\n\n(defn tally () \"See [shape/circle].\" 2)\n",
+        )
+        .with_file(
+            "src/shape.knv",
+            "(export circle)\n\n(defn circle () \"Draws.\" 1)\n",
+        );
+    let doc = sandbox.compiler(&["doc", "--write"]);
+    let stderr = doc.assert_exit_code(0).stderr();
+    assert!(stderr.contains("`shape/circle` names no term"), "{stderr}");
+    assert!(
+        sandbox
+            .contents("doc/a.md")
+            .contains("\n\nSee [shape/circle].\n")
+    );
+}
+
+#[test]
 fn doc_write_links_a_bracketed_name_that_ends_a_line() {
     let sandbox = Sandbox::admitted("doc_write_line_end_link")
         .with_file(&Language::project_file_name(), DOCUMENTED_PROJECT)

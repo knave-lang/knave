@@ -31,7 +31,14 @@ impl CopyKey {
         &self.owners
     }
 
-    pub(super) fn loosens(&self, known: &Self) -> bool {
+    pub(super) fn looser(known: Option<Self>, found: Option<Self>) -> Option<Self> {
+        match (known, found) {
+            (Some(known), Some(found)) if found.loosens(&known) => Some(found),
+            (known, found) => known.or(found),
+        }
+    }
+
+    fn loosens(&self, known: &Self) -> bool {
         let mut bound = FxHashMap::default();
         let matches_known = (self.owners.iter().zip(&known.owners))
             .all(|(owner, known)| SchemeMatch::bind(owner, known, &mut bound));

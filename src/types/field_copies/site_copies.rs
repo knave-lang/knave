@@ -36,14 +36,7 @@ impl SiteCopies {
     fn fill(taken: &mut TakenCopies, found: TakenCopies) {
         taken.resize(taken.len().max(found.len()), None);
         for (copy, found) in taken.iter_mut().zip(found) {
-            *copy = Self::looser(copy.take(), found);
-        }
-    }
-
-    pub(super) fn looser(known: Option<CopyKey>, found: Option<CopyKey>) -> Option<CopyKey> {
-        match (known, found) {
-            (Some(known), Some(found)) if found.loosens(&known) => Some(found),
-            (known, found) => known.or(found),
+            *copy = CopyKey::looser(copy.take(), found);
         }
     }
 

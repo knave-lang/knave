@@ -35,7 +35,21 @@ struct CopyCaller<'c, 'p> {
     unchecked_reads: Option<ReadGenerics>,
 }
 
+struct ReaderCall<'p> {
+    reader: CopyingReader<'p>,
+    declared: &'p Type,
+    passed: Type,
+}
+
 impl CopyCaller<'_, '_> {
+    fn loosest_key_at(&self, call: &ReaderCall, known: Option<CopyKey>) -> Option<CopyKey> {
+        let is_settled = known.is_some() && call.passed.is_concrete();
+        if is_settled || self.passes_an_unchecked_read_to(call.declared) {
+            return known;
+        }
+        CopyKey::looser(known, call.reader.key_at(&call.passed))
+    }
+
     fn passes_an_unchecked_read_to(&self, function: &Type) -> bool {
         (self.unchecked_reads.as_ref()).is_some_and(|reads| reads.fill_a_struct_passed_to(function))
     }
@@ -122,16 +136,15 @@ impl<'p> CopyPlanner<'p> {
                 reader: function,
                 span: used.span,
             };
-            let passed = used.ty.substitute(&caller.known);
-            let reader = self.reader(function);
-            let waits = caller.passes_an_unchecked_read_to(used.ty);
-            let found = || (!waits).then(|| reader.key_at(&passed)).flatten();
-            let taken = match self.taken_at(&site, readings.next(&site)) {
-                Some(known) if passed.is_concrete() => Some(known),
-                known => SiteCopies::looser(known, found()),
+            let call = ReaderCall {
+                reader: self.reader(function),
+                declared: used.ty,
+                passed: used.ty.substitute(&caller.known),
             };
+            let known = self.taken_at(&site, readings.next(&site));
+            let taken = caller.loosest_key_at(&call, known);
             let pins = SitePins::of(
-                reader.pins_at(&passed),
+                call.reader.pins_at(&call.passed),
                 |passed| pipelines.may_hold_a_closure(passed),
                 &varies,
             );

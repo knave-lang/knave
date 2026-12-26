@@ -158,7 +158,7 @@ A caller that passes a type without `copy` gets `L0404` at its argument, with a 
 
 A parameter whose field the body reads through an inferred `has` bound gets no `copy` when a struct that reaches it is not Copy, and the second use is `L0501`. A generic struct is not Copy there, whatever its type arguments.
 
-A closure that takes such a parameter follows the same rule, whether the function writes the closure in place, picks it in a block or a branch, matches it out of a value or gets it from a call.
+A closure that takes such a parameter follows the same rule, whether the function writes the closure in place, picks it in a block or a branch, matches or reads it out of a value, or gets it from a call.
 
 A call of a Rust template or a trait method, such as `unwrap`, gives the closures of each argument whose declared type names the type variable of the part that is read. So the second part of `(pair f g)` is only `g`, and `(unwrap-or f g)` can be either, because both arguments share one type variable.
 

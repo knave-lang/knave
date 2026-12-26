@@ -1,17 +1,22 @@
 use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedValue};
+use super::declared_paths::DeclaredPaths;
 use super::value_part::ValuePart;
-use crate::core::{BindingId, FieldLabel};
+use crate::core::{BindingId, FieldLabel, FieldSpelling};
 use crate::types::{Type, TypedExpr, TypedProgram};
 
 pub(super) struct FieldValues<'p> {
     program: &'p TypedProgram,
+    paths: DeclaredPaths<'p>,
 }
 
 impl<'p> FieldValues<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+        Self {
+            program,
+            paths: DeclaredPaths::new(program),
+        }
     }
 
     pub(super) fn built(
@@ -44,6 +49,9 @@ impl<'p> FieldValues<'p> {
         let Type::Named(holder, _) = owner.referent().innermost_referent() else {
             return None;
         };
+        if let FieldSpelling::Pair(_) = label.spelling {
+            return self.paths.pair_part(*holder, label);
+        }
         let position = self.names(*holder).position(|name| name == &*label.name)?;
         Some(ValuePart::held_by(*holder, position))
     }

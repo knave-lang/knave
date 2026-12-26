@@ -1,5 +1,5 @@
 use super::value_part::{PartStep, ValuePart};
-use crate::core::BindingId;
+use crate::core::{BindingId, FieldLabel};
 use crate::types::{DeclaredHolders, DeclaredParts, Type, TypedProgram};
 
 pub(super) struct DeclaredPaths<'p> {
@@ -47,6 +47,12 @@ impl<'p> DeclaredPaths<'p> {
                 Self::declared_by_argument(&declared, *argument, &inner)
             }
         }
+    }
+
+    pub(super) fn pair_part(&self, pair: BindingId, label: &FieldLabel) -> Option<ValuePart> {
+        let declared = self.holders.field(pair, label)?;
+        let part = declared.types().first()?;
+        ValuePart::each_declared_as(part, &declared.holder()).pop()
     }
 
     fn declared_by_argument(

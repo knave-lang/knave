@@ -27,7 +27,7 @@ impl<'e> UpdatedOwner<'e> {
             Type::Named(binding, arguments) if context.is_struct(binding) => {
                 Ok((binding, arguments))
             }
-            open @ Type::Var(_) => self.from_fields(context, &open),
+            open @ Type::Var(_) => self.owner_of_fields(context, &open),
             Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => Err(
                 TypeProblems::borrowed_update_base(&context.show(&inner), span),
             ),
@@ -35,7 +35,7 @@ impl<'e> UpdatedOwner<'e> {
         }
     }
 
-    fn from_fields<C: StructUpdateTyping>(
+    fn owner_of_fields<C: StructUpdateTyping>(
         &self,
         context: &mut C,
         owner: &Type,

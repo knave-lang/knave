@@ -149,9 +149,7 @@ impl<'a> HolderParts<'a> {
 #[cfg(test)]
 mod tests {
     use super::HolderParts;
-    use crate::types::{
-        ClosureKind, DeclaredHolders, Type, TypedExprKind, TypedPath, TypedProgramFixture,
-    };
+    use crate::types::{ClosureKind, DeclaredHolders, Type, TypedExprKind, TypedProgramFixture};
 
     struct PathFixture {
         source: TypedProgramFixture,
@@ -178,14 +176,14 @@ mod tests {
 
         fn raised_from(&self, item: ClosureKind) -> Type {
             let changed = self.source.last_let_value("main");
-            let TypedExprKind::Assoc(_, TypedPath { access, .. }, _) = &changed.kind else {
+            let TypedExprKind::Assoc(_, path, _) = &changed.kind else {
                 panic!("the last local holds the update");
             };
             let program = self.source.program();
             let declared = DeclaredHolders::new(program.declarations.types(), &program.bindings);
             let mut holder = changed.ty.clone();
             let item = Type::Function(item, Vec::new(), Box::new(Type::unit()));
-            HolderParts::new(declared).raise_along(&mut holder, access.steps(), &item);
+            HolderParts::new(declared).raise_along(&mut holder, path.access.steps(), &item);
             holder
         }
 

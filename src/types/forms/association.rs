@@ -71,7 +71,7 @@ impl<C: AssociationTyping> ExpressionForm<C> for Association<'_> {
             keys,
         };
         Ok(TypedExpr {
-            kind: TypedExprKind::Assoc(Box::new(value), path, Box::new(item)),
+            kind: TypedExprKind::Assoc(Box::new(value), Box::new(path), Box::new(item)),
             ty,
             span: self.span,
         })

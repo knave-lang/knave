@@ -93,7 +93,7 @@ pub enum TypedExprKind {
     Control(TypedControl),
     Struct(TypedStructExpr),
     Variant(BindingId, Vec<TypedExpr>, FieldOrder),
-    Assoc(Box<TypedExpr>, TypedPath, Box<TypedExpr>),
+    Assoc(Box<TypedExpr>, Box<TypedPath>, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
 }

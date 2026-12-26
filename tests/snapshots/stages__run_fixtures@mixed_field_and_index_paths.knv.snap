@@ -4,8 +4,8 @@ expression: report
 input_file: tests/fixtures/run/mixed_field_and_index_paths.knv
 ---
 (vec (->cell :alive true :type "c"))
-(->board :rows (vec (->row :cells (vec (->cell :alive false :type "z") (->cell :alive true :type "b")) :scores (sorted-map "ana" 7))))
-(->board :rows (vec (->row :cells (vec (->cell :alive false :type "z") (->cell :alive true :type "b")) :scores (sorted-map "ana" 7 "bo" 9))))
+(->board :title "daily" :rows (vec (->row :cells (vec (->cell :alive false :type "z") (->cell :alive true :type "b")) :scores (sorted-map "ana" 7))))
+(->board :title "daily" :rows (vec (->row :cells (vec (->cell :alive false :type "z") (->cell :alive true :type "b")) :scores (sorted-map "ana" 7 "bo" 9))))
 (vec (->cell :alive false :type "e"))
-(->board :rows (vec (->row :cells (vec (->cell :alive false :type "a") (->cell :alive true :type "b")) :scores (sorted-map "ana" 1))))
+(->board :title "daily" :rows (vec (->row :cells (vec (->cell :alive false :type "a") (->cell :alive true :type "b")) :scores (sorted-map "ana" 1))))
 (vec (sorted-map "a" 2 "b" 3))

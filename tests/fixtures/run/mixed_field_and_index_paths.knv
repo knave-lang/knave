@@ -9,13 +9,15 @@
   :scores (sorted-map str int))
 
 (defstruct board
+  :title string
   :rows (vec row))
 
 (defn new-cell (kind)
   (->cell false (str kind)))
 
 (defn new-board ()
-  (->board (vec (->row (vec (new-cell "a") (new-cell "b"))
+  (->board (str "daily")
+           (vec (->row (vec (new-cell "a") (new-cell "b"))
                        (sorted-map "ana" 1)))))
 
 (defn revive! (cells i)

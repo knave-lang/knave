@@ -23,11 +23,12 @@ fn make_row(cells: Vec<Cell>, scores: std::collections::BTreeMap<&str, i64>) -> 
 }
 
 struct Board<'a> {
+    title: String,
     rows: Vec<Row<'a>>,
 }
 
-fn make_board(rows: Vec<Row<'_>>) -> Board<'_> {
-    Board { rows }
+fn make_board(title: String, rows: Vec<Row<'_>>) -> Board<'_> {
+    Board { title, rows }
 }
 
 fn new_cell(kind: &str) -> Cell {
@@ -35,11 +36,14 @@ fn new_cell(kind: &str) -> Cell {
 }
 
 fn new_board() -> Board<'static> {
-    make_board(vec![make_row(vec![new_cell("a"), new_cell("b")], {
-        let mut map = std::collections::BTreeMap::new();
-        map.insert("ana", 1_i64);
-        map
-    })])
+    make_board(
+        "daily".to_string(),
+        vec![make_row(vec![new_cell("a"), new_cell("b")], {
+            let mut map = std::collections::BTreeMap::new();
+            map.insert("ana", 1_i64);
+            map
+        })],
+    )
 }
 
 fn revive(cells: &mut [Cell], i: i64) {
@@ -143,6 +147,8 @@ impl<'a> crate::rt::Show for Row<'a> {
 impl<'a> crate::rt::Show for Board<'a> {
     fn write_form(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         crate::rt::Record::open(formatter, "->board")
+            .text(":title")
+            .part(&self.title)
             .text(":rows")
             .part(&self.rows)
             .close()
@@ -562,4 +568,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/mixed_field_and_index_paths.knv"]; const ENCODED: &'static str = r"'$#$/#&/'$#/3#'-'$#06#(,''#/4#'&'##6<#(&'##(>#&$'$%$%#&$'%#$2#*/'$#/8#+-'$#0X$#,.''#.3#+&'##5;#,&'##(=#*$'$%$%#*$'%#$4#./'$#.:#/,''#04#/&'##(6#.$'$%$%#.$'&#(1#2&'##27#2.'##9=#29###9I$#24'##(J$#2&'$%$%#1$'&#(2#5&'##8@#54'##F$N$#5A'##O$R$#5J$'##F$S$#5@'##U$]$#5P$'##^$a$#5Y$'##U$b$#5O$'##AC%#5;'%#7<#6G$'##>C$#6M$'%'E%)#6;'#'8*#54'#'3+#5/'#'(,#5&'$)$%#4$'&#(-#98'##?@#9>'##K$O$#9B%##(O$#9&'$%$%#8$''#<F$#<&'$#C$F$#<='##`$D%#<H$'##O%S%#<U$'%'3)#<&'$#04#<&'##8=#<0'##(?#<&'$*$%#;$')#<C$#?3'##D$M$#?<'##D$O$#?;'##Q$R$#?G$'##T$U$#?I$'##<V$#?2'$#AI$#@8'##J$M$#@A'##AN$#@7'##<O$#@2'$#,2#A)'##8=#A1'##3=#A1'##?@#A7'##,A#A('$#M$R$#B-'##L$R$#B-'##,T$#B('$#,6#C$E$'##L$[$#D$.%##,[$#C$('$#-7#E$?'##J$O$#F$2'##\$]$#G$.)##,]$#E$('$#M$R$#H$-'##L$R$#H$-'##,T$#H$(')#L$V$#I$-'$#S$W$#I$N$'##Y$Z$#I$T$'%'C$9#I$-'$#@D$#I$-'##H$M$#I$7'##8O$#I$-'$*56#I$-'$+40#I$-'$/,-#I$('$8()#?&'(#I$Q$#J$;'##R$U$#J$D$'##I$V$#J$:'##D$W$#J$5'$#F$U$#L$5'%'12#J$+'$(0,#J$+'$,()#J$&'(#D$M$#M$6'##D$O$#M$5'$#S$W$#M$Y$'%'12#M$+'$(0,#M$+'$,()#M$&'&#7:#N$B'##<A#N$F$'%'H%)#N$6'#'C%*#N$1'$#)-#O$6'##9<#O$>'##I$J$#O$C$)##(J$#O$('(#C$G$#P$7'$#C$F$#P$?'##H$I$#P$D$'%'12#P$-'$(0,#P$-'$,()#P$('$`$$%#>$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/mixed_field_and_index_paths.knv"]; const ENCODED: &'static str = r"'$#$/#&/'$#/3#'-'$#06#(,''#/4#'&'##6<#(&'##(>#&$'$%$%#&$'%#$2#*/'$#/8#+-'$#0X$#,.''#.3#+&'##5;#,&'##(=#*$'$%$%#*$'%#$4#./'$#/5#/-'$#.:#0,''#05#/&'##7;#0&'##(=#.$'$%$%#.$'&#(1#3&'##27#3.'##9=#39###9I$#34'##(J$#3&'$%$%#2$'&#(2#6&'$#,?#6/'$#19#74'##?G$#7A'##H$K$#7J$'##?L$#7@'##N$V$#7P$'##W$Z$#7Y$'##N$[$#7O$'##:\$#7;'%#;@#8G$'##BG$#8M$'%'^$-#8;'#'1.#74'$(,(#7/'#*()#6&'$,$%#5$'&#(-#;8'##?@#;>'##K$O$#;B%##(O$#;&'$%$%#:$''#<F$#>&'$#C$F$#>='##`$D%#>H$'##O%S%#>U$'%'3)#>&'$#04#>&'##8=#>0'##(?#>&'$*$%#=$')#<C$#A3'##D$M$#A<'##D$O$#A;'##Q$R$#AG$'##T$U$#AI$'##<V$#A2'$#AI$#B8'##J$M$#BA'##AN$#B7'##<O$#B2'$#,2#C$)'##8=#C$1'##3=#C$1'##?@#C$7'##,A#C$('$#M$R$#D$-'##L$R$#D$-'##,T$#D$('$#,6#E$E$'##L$[$#F$.%##,[$#E$('$#-7#G$?'##J$O$#H$2'##\$]$#I$.)##,]$#G$('$#M$R$#J$-'##L$R$#J$-'##,T$#J$(')#L$V$#K$-'$#S$W$#K$N$'##Y$Z$#K$T$'%'C$9#K$-'$#@D$#K$-'##H$M$#K$7'##8O$#K$-'$*56#K$-'$+40#K$-'$/,-#K$('$8()#A&'(#I$Q$#L$;'##R$U$#L$D$'##I$V$#L$:'##D$W$#L$5'$#F$U$#N$5'%'12#L$+'$(0,#L$+'$,()#L$&'(#D$M$#O$6'##D$O$#O$5'$#S$W$#O$Y$'%'12#O$+'$(0,#O$+'$,()#O$&'&#7:#P$B'##<A#P$F$'%'H%)#P$6'#'C%*#P$1'$#)-#Q$6'##9<#Q$>'##I$J$#Q$C$)##(J$#Q$('(#C$G$#R$7'$#C$F$#R$?'##H$I$#R$D$'%'12#R$-'$(0,#R$-'$,()#R$('$`$$%#@$"; }

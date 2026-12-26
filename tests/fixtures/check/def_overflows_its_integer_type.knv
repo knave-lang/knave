@@ -1,0 +1,47 @@
+(def largest 9223372036854775807)
+
+(def smallest -9223372036854775808)
+
+(def past-the-end (+ largest 1))
+
+(def after-past-the-end (+ past-the-end 1))
+
+(def before-the-start (- smallest 1))
+
+(def doubled (* largest 2))
+
+(def negated (- smallest))
+
+(def divided (/ smallest -1))
+
+(def compared (> (+ largest 1) 1))
+
+(type small u8)
+
+(def small (- 0 1))
+
+(def annotated (the i8 (+ 100 100)))
+
+(def pinned (+ 200 100))
+
+(type widest-signed i128)
+
+(def widest-signed
+  (+ 170141183460469231731687303715884105727 1))
+
+(type below-zero u128)
+
+(def below-zero (- 0 1))
+
+(defn show-byte ((n u8)) (println n))
+
+(defn borrowed-division ()
+  (ref (/ 7 after-past-the-end)))
+
+(defn borrowed-dividend ()
+  (ref (/ past-the-end -1)))
+
+(defn main ()
+  (show-byte pinned)
+  (println (borrowed-division))
+  (println (borrowed-dividend)))

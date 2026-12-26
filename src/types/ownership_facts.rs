@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::constants::ConstantIntegers;
 use super::passing::ParameterModes;
 use super::program_reach::ProgramReach;
 use super::regions::Regions;
@@ -16,4 +17,5 @@ pub struct OwnershipFacts {
     pub reach: ProgramReach,
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,
+    pub constants: ConstantIntegers,
 }

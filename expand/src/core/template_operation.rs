@@ -3,6 +3,7 @@ use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
 use super::piece::Piece;
 use super::promoted_calls::PromotedCalls;
+use super::running_arguments::RunningArguments;
 use super::template_expression::TemplateExpression;
 use super::template_lexer::TemplateLexer;
 use super::template_tokens::Unsupported;
@@ -68,6 +69,13 @@ impl<'t> TemplateOperation<'t> {
 
     pub fn shape(&self) -> Option<OperatorShape> {
         self.expression.as_ref().ok().and_then(OperatorShape::of)
+    }
+
+    pub fn running_arguments(&self) -> RunningArguments {
+        self.expression
+            .as_ref()
+            .map(RunningArguments::of)
+            .unwrap_or_default()
     }
 
     fn may_write(expression: &TemplateExpression) -> bool {

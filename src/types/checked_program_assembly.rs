@@ -66,7 +66,7 @@ impl CheckedProgramAssembly {
             pending_mode_checks: owners.deferred.mode_checks,
             ownership: OwnershipFacts::default(),
             literal_generics: generics.literals,
-            unnameable_types: owners.records.unnameable_types,
+            deferred_problems: owners.records.unnameable_types,
             closure_types: owners.records.closure_types,
             type_texts: owners.records.type_texts,
             warnings: owners.reports.warnings,

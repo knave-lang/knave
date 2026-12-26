@@ -7,9 +7,10 @@ use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{InPlaceChanges, OwnershipGate, OwnershipVerdict, PostponedErrors};
 use crate::types::{
-    DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FieldReadSettlement,
-    FormResult, FormResults, InferredCopies, InstantiationReport, LiteralDefaults, MainResult,
-    ParameterBorrows, Pinning, SingleInstantiations, Type, TypeChecker, TypedProgram,
+    ConstantEvaluation, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
+    FieldReadSettlement, FormResult, FormResults, InferredCopies, InstantiationReport,
+    LiteralDefaults, MainResult, ParameterBorrows, Pinning, SingleInstantiations, Type,
+    TypeChecker, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -222,6 +223,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         FieldReadSettlement::new(&instantiations, self.program).settle(&mut typed)?;
         typed.ownership.single_instantiations =
             Self::single_instantiations(&instantiations, &typed);
+        let (constants, constant_problems) = ConstantEvaluation::of(&typed);
+        typed.ownership.constants = constants;
+        typed.deferred_problems.extend(constant_problems);
         let ownership = Self::check_ownership(&mut typed)?;
         Ok(CheckedProgram {
             program: typed,
@@ -260,7 +264,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn check_ownership(typed: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        let mut diagnostics = std::mem::take(&mut typed.unnameable_types);
+        let mut diagnostics = std::mem::take(&mut typed.deferred_problems);
         match Gate::verdict(typed) {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
             Ok(verdict) => {

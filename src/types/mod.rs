@@ -396,7 +396,10 @@ pub use closure_annotations::ClosureAnnotations;
 pub use closure_facts::ClosureFacts;
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
-pub use constants::{ConstantAnswers, ConstantDefinitions};
+pub use constants::{
+    CalledOperation, ConstantAnswers, ConstantDefinitions, ConstantEvaluation, ConstantInteger,
+    ConstantIntegers, IntegerType,
+};
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::Declarations;

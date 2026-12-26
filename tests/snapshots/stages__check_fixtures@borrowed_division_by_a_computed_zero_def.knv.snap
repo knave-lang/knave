@@ -3,6 +3,26 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/borrowed_division_by_a_computed_zero_def.knv
 ---
+error[L0480]: the value of `past-the-end` overflows `int`
+ --> check/borrowed_division_by_a_computed_zero_def.knv:7:19
+  |
+7 | (def past-the-end (+ 9223372036854775807 1))
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `int`
+  |
+  = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+  = help: write operands whose result fits, or give them a type that holds the result
+  = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `lowest` overflows `int`
+  --> check/borrowed_division_by_a_computed_zero_def.knv:25:13
+   |
+25 | (def lowest (- earliest))
+   |             ^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
 error[L0510]: cannot return a borrow of a temporary value
   --> check/borrowed_division_by_a_computed_zero_def.knv:30:3
    |
@@ -20,18 +40,6 @@ error[L0510]: cannot return a borrow of a temporary value
    |
 33 |   (ref (rem 7 none-counted)))
    |   ^^^^^--------------------^
-   |   |    |
-   |   |    this temporary value is dropped when the function returns
-   |   this borrows a temporary value
-   |
-   = help: return an owned value, or borrow from a parameter or a top-level `def`
-   = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:36:3
-   |
-36 |   (ref (/ 7 past-the-end)))
-   |   ^^^^^------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
    |   this borrows a temporary value
@@ -83,18 +91,6 @@ error[L0510]: cannot return a borrow of a temporary value
    |                     |    |
    |                     |    this temporary value is dropped when the function returns
    |                     this borrows a temporary value
-   |
-   = help: return an owned value, or borrow from a parameter or a top-level `def`
-   = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/borrowed_division_by_a_computed_zero_def.knv:49:20
-   |
-49 | (defn by-lowest () (ref (/ 7 lowest)))
-   |                    ^^^^^------------^
-   |                    |    |
-   |                    |    this temporary value is dropped when the function returns
-   |                    this borrows a temporary value
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation

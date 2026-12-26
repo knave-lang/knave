@@ -1,0 +1,12 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn show (x) (println (:v x)))
+
+(defn show-boxed (y)
+  (show (->box (:v y))))
+
+(defn show-dog () (show (->dog 1)))

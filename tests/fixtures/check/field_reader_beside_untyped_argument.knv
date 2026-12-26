@@ -1,0 +1,16 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defn show-v (x) (println (:v x)))
+
+(defn both (v)
+  (show-v (->box v))
+  (show-v (->box none)))
+
+(defn main ()
+  (both 1)
+  (both "s")
+  (show-v (->cat (str "c"))))

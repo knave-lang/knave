@@ -42,6 +42,10 @@ impl GenericAccess for TypingSession<'_> {
         DefinitionSignatures::new(self.written_type_parts())
     }
 
+    fn generic_declarations(&mut self) -> GenericDeclarations<'_> {
+        GenericDeclarations::new(self.generics, self.unifier)
+    }
+
     fn generalization(&mut self, span: Span) -> Generalization<'_> {
         Generalization::new(self.unifier, self.generics, span)
     }

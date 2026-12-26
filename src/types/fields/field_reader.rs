@@ -4,6 +4,7 @@ use crate::core::BindingId;
 use crate::types::inferred_at::InferredAt;
 use crate::types::ty::{GenericId, Type};
 
+#[derive(Clone)]
 pub(in crate::types) struct FieldReader {
     pub(in crate::types) binding: BindingId,
     pub(in crate::types) owner: GenericId,

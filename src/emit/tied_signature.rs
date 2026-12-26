@@ -17,10 +17,6 @@ impl TiedSignature {
         format!("{}_signature", NameMangler::local(closure))
     }
 
-    pub(super) fn has_opaque_result(&self) -> bool {
-        self.parts.has_opaque_result
-    }
-
     pub(super) fn helper(&self, name: &str) -> String {
         let closure = Self::CLOSURE;
         let bound = self.bound();

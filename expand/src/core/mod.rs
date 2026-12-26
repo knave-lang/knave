@@ -66,6 +66,7 @@ mod structural;
 mod template;
 mod template_braces;
 mod template_branches;
+mod template_code;
 mod template_expression;
 mod template_lexer;
 mod template_operation;
@@ -129,7 +130,7 @@ pub use module::{
     RustTypeDeclaration, TraitAssociatedType, TraitMethod, TraitRelations, VariantDeclaration,
     VariantPayload,
 };
-use module_exports::ModuleExports;
+pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
@@ -162,6 +163,7 @@ pub use structural::{
 };
 pub use template::{MalformedPlaceholder, ParsedTemplate};
 pub use template_braces::TemplateBraces;
+pub use template_code::TemplateCode;
 pub use template_expression::{TemplateExpression, TemplateLiteral};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;

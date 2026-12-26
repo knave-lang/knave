@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_inside_a_template_that_drops_them.knv
+---
+7
+7
+7
+7
+7
+5
+3
+4
+6
+1
+2

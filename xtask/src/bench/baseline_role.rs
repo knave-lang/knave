@@ -1,7 +1,5 @@
-use super::counter_gate::CounterGate;
 use super::growth_finding::GrowthFinding;
 use super::growth_policy::GrowthPolicy;
-use super::growth_policy::growth_gate::GrowthGate;
 use super::measurement::Measurement;
 use super::missing_subject::MissingSubject;
 
@@ -15,25 +13,27 @@ impl BaselineRole {
     const NO_ACCEPTED_COUNTERS: &'static str =
         "The accepted baseline has no counters, so no counter is compared with it.\n";
 
-    pub fn notes<'a>(self, gate: &impl GrowthGate<'a>) -> Vec<String> {
+    pub fn missing_counters(self, missing: &[MissingSubject]) -> String {
         match self {
-            Self::Gated => gate.notes(),
-            Self::Informational => gate.descriptions(),
+            Self::Gated => Self::list(
+                "The check fails",
+                missing.iter().map(MissingSubject::to_string),
+            ),
+            Self::Informational => Self::list(
+                "The comparison is incomplete",
+                missing.iter().map(MissingSubject::describe),
+            ),
         }
     }
 
-    pub fn missing_counter(self, missing: &MissingSubject) -> String {
-        match self {
-            Self::Gated => format!("The check fails: {missing}.\n"),
-            Self::Informational => {
-                format!("The comparison is incomplete. {}.\n", missing.describe())
-            }
-        }
+    fn list(heading: &str, items: impl Iterator<Item = String>) -> String {
+        let list: String = items.map(|item| format!("- {item}\n")).collect();
+        format!("{heading}:\n\n{list}")
     }
 
-    pub fn no_counters(self) -> &'static str {
+    pub fn no_counters(self, unchecked_reason: &'static str) -> &'static str {
         match self {
-            Self::Gated => CounterGate::NO_BASELINE_COUNTERS,
+            Self::Gated => unchecked_reason,
             Self::Informational => Self::NO_ACCEPTED_COUNTERS,
         }
     }
@@ -49,7 +49,8 @@ impl BaselineRole {
         format!(
             "A stage rises when its instruction count grows by more than {}. The check \
              compares each stage with the base branch's counts, not with the accepted \
-             baseline, and fails on a rise unless an `{}` trailer names its program.",
+             baseline, and fails on a rise, a missing stage or an unmeasured program unless \
+             an `{}` trailer names the program.",
             GrowthPolicy::INSTRUCTIONS.tolerance(),
             GrowthPolicy::INSTRUCTIONS.trailer()
         )

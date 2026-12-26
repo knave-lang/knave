@@ -24,6 +24,10 @@ impl<'a> ClosureResults<'a> {
         self.program
     }
 
+    pub fn definition(&self, function: BindingId) -> Option<&'a TypedDefinition> {
+        self.definitions.definition(function)
+    }
+
     pub fn may_hold_a_closure(&self, ty: &Type) -> bool {
         self.pipelines.may_hold_a_closure(ty)
     }

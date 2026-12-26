@@ -1,0 +1,17 @@
+(def seven
+  (rust "7" (where (a) (fn (a) int))))
+
+(def none-like
+  (rust "({0}, None).1"
+    (where (a) (fn (a) (option a)))))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        also none-like)
+    (println ((if flag
+                (fn () (seven year))
+                (fn () year))))
+    (println (some? (if flag
+                      (also (fn () year))
+                      (some (fn () (+ 1 year))))))))

@@ -19,7 +19,8 @@ impl EntryAnchor {
     }
 
     pub(super) fn plain_anchors_of(scopes: &ScopeSet) -> impl Iterator<Item = Option<Scope>> + '_ {
-        iter::once(None).chain(scopes.plain_iter().map(Some))
+        debug_assert!(scopes.is_plain());
+        iter::once(None).chain(scopes.iter_outside_chains().map(Some))
     }
 
     pub(super) fn word(self) -> u32 {

@@ -1,0 +1,5 @@
+(defn main ()
+  (let (year 2019
+        pick (fn (left right)
+               ((if (> year 2000) left right))))
+    (println (pick (fn () year) (fn () 1)))))

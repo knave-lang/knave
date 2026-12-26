@@ -4,7 +4,7 @@
 
 (defn same (f) f)
 
-(defn counted (f) (pair f 1))
+(defn labeled (f) (pair f (str "a")))
 
 (defn keep (s) s)
 
@@ -140,11 +140,11 @@
 
 (defn beside-a-part-that-holds-a-closure ()
   (local n 1)
-  (local p (counted (fn () n)))
   (local v (vec 1))
   (local g
-    (let (r (ref v))
-      (fn () (+ (second p) (len r)))))
+    (let (r (ref v)
+          p (labeled (fn () n)))
+      (fn () (+ (len (second p)) (len r)))))
   (println (g))
   (push! v 2)
   (println (len v)))

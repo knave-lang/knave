@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_copies_a_field_of_a_destructor_type_beside_a_mut_borrow.knv
+---
+session
+1

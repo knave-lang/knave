@@ -30,9 +30,7 @@ pub struct Lends {
     kind: &'static dyn LoanKind,
 }
 
-pub struct Moves {
-    moving: Moving,
-}
+pub struct Moves;
 
 pub struct Copies;
 
@@ -43,15 +41,6 @@ pub struct Collapses;
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
     const MUTABLE: Self = Self { kind: &MutableLoan };
-}
-
-impl Moves {
-    const ALWAYS: Self = Self {
-        moving: Moving::Always,
-    };
-    const WITH_ITS_CLOSURES: Self = Self {
-        moving: Moving::WithItsClosures,
-    };
 }
 
 impl dyn Passing {
@@ -76,9 +65,8 @@ impl dyn Passing {
             return &Holds;
         }
         match rules.move_rules().moving(&argument.value.ty) {
-            Some(Moving::Always) => &Moves::ALWAYS,
-            Some(Moving::WithItsClosures) => &Moves::WITH_ITS_CLOSURES,
-            None => &Holds,
+            Some(Moving::Always) => &Moves,
+            Some(Moving::WithItsClosures) | None => &Holds,
         }
     }
 
@@ -183,7 +171,7 @@ impl Passing for Moves {
             lender.move_out(MovedPart {
                 place,
                 access: &Move,
-                moving: self.moving,
+                moving: Moving::Always,
                 span: argument.span(),
             });
         }

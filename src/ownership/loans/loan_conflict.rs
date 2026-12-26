@@ -38,11 +38,7 @@ impl<'b> LoanConflict<'b> {
     }
 
     pub fn is_reported_in(&self, labeled: &LabeledSpans) -> bool {
-        labeled.cover_any(&self.spans()) || self.captures_a_reported_value(labeled)
-    }
-
-    fn captures_a_reported_value(&self, labeled: &LabeledSpans) -> bool {
-        self.conflicting.is_a_capture() && labeled.lie_within(self.access.span())
+        labeled.cover_any(&self.spans()) || labeled.lie_within(self.access.span())
     }
 
     pub fn spans(&self) -> [Span; 2] {

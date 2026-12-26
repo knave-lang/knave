@@ -1,8 +1,8 @@
 use super::signatures::HiddenResults;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, GenericId, HiddenValues, Pipelines, SchemeBindings, Type, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, GenericId, Pipelines, SchemeBindings, Type, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -44,7 +44,7 @@ impl<'a> ClosureResults<'a> {
 
     pub fn is_made_by(&self, function: BindingId) -> bool {
         (self.definitions.definition(function)).is_some_and(|definition| {
-            self.returns_a_closure(definition) || self.hides_a_closure_in_its_result(definition)
+            self.returns_a_closure(definition) || self.hides_a_value_in_its_result(definition)
         })
     }
 
@@ -54,10 +54,9 @@ impl<'a> ClosureResults<'a> {
                 .is_some_and(|result| matches!(result, Type::Function(..)))
     }
 
-    fn hides_a_closure_in_its_result(&self, definition: &TypedDefinition) -> bool {
+    fn hides_a_value_in_its_result(&self, definition: &TypedDefinition) -> bool {
         self.hidden
-            .and_then(|results| results.closures_from(definition).hidden())
-            .is_some_and(HiddenValues::include_a_closure)
+            .is_some_and(|results| results.closures_from(definition).hidden().is_some())
     }
 
     fn is_written_in_knave(&self, definition: &TypedDefinition) -> bool {

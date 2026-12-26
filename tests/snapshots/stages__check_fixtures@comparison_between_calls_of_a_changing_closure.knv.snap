@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/comparison_between_calls_of_a_changing_closure.knv
+---
+error[L0518]: `v` is borrowed while `grow!` still borrows it as `mut`
+ --> check/comparison_between_calls_of_a_changing_closure.knv:7:15
+  |
+5 |     (fn () (push! v 1) (len v)))
+  |                   - `grow!` borrows `v` here
+6 |   (println (grow!))
+7 |   (println (= v (vec 1)))
+  |               ^ `v` is borrowed here
+8 |   (println (grow!)))
+  |             ----- `grow!` is used here, after this borrow
+  |
+  = help: finish using `grow!` before borrowing `v`
+  = note: run `knave doc L0518` for an explanation

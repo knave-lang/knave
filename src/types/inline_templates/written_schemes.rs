@@ -2,25 +2,29 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::inline_scheme::InlineScheme;
+use super::shared_schemes::SharedSchemes;
 use crate::core::RustTemplate;
 use crate::types::ty::Scheme;
 
 enum WrittenScheme {
-    CarriesClosures(Box<Scheme>),
-    CarriesNone(Box<Scheme>),
+    CarriesClosures(Rc<Scheme>),
+    CarriesNone(Rc<Scheme>),
 }
 
 impl WrittenScheme {
-    fn new(scheme: &Scheme, carried: Option<&Scheme>) -> Self {
-        let scheme = Box::new(scheme.clone());
+    fn new(scheme: Rc<Scheme>, carried: Option<&Scheme>) -> Self {
         match carried {
             Some(_) => Self::CarriesClosures(scheme),
             None => Self::CarriesNone(scheme),
         }
     }
 
-    fn scheme(&self) -> &Scheme {
+    fn is_same(&self, other: &Self) -> bool {
+        Rc::ptr_eq(self.scheme(), other.scheme())
+            && self.carried().is_some() == other.carried().is_some()
+    }
+
+    fn scheme(&self) -> &Rc<Scheme> {
         let (Self::CarriesClosures(scheme) | Self::CarriesNone(scheme)) = self;
         scheme
     }
@@ -56,6 +60,7 @@ impl TextSchemes {
 #[derive(Default)]
 pub struct WrittenSchemes {
     by_text: FxHashMap<Rc<str>, TextSchemes>,
+    shared: SharedSchemes,
 }
 
 impl WrittenSchemes {
@@ -65,14 +70,12 @@ impl WrittenSchemes {
         scheme: &Scheme,
         carried: Option<&Scheme>,
     ) {
+        let written = WrittenScheme::new(self.shared.share(scheme), carried);
         match self.by_text.get_mut(&template.template) {
-            Some(known) if InlineScheme::same_shape(known.first.scheme(), scheme) => {}
-            Some(known) => {
-                let written = WrittenScheme::new(scheme, carried);
-                known.others.push((Rc::clone(template), written));
-            }
+            Some(known) if known.first.is_same(&written) => {}
+            Some(known) => known.others.push((Rc::clone(template), written)),
             None => {
-                let schemes = TextSchemes::starting_with(WrittenScheme::new(scheme, carried));
+                let schemes = TextSchemes::starting_with(written);
                 self.by_text.insert(Rc::clone(&template.template), schemes);
             }
         }
@@ -161,6 +164,17 @@ mod tests {
             fixture.bodies(WrittenSchemes::carried),
             [Some(Type::unit()), None]
         );
+    }
+
+    #[test]
+    fn two_templates_of_one_shape_may_differ_in_the_closure_that_they_carry() {
+        let mut schemes = WrittenSchemes::default();
+        let scheme = Scheme::monomorphic(Type::unit());
+        let (carrying, plain) = (WrittenFixture::template(), WrittenFixture::template());
+        schemes.record(&carrying, &scheme, Some(&scheme));
+        schemes.record(&plain, &scheme, None);
+        assert!(schemes.carried(&carrying).is_some());
+        assert!(schemes.carried(&plain).is_none());
     }
 
     #[test]

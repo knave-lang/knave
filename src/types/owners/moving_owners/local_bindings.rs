@@ -16,7 +16,7 @@ impl<'p> LocalBindings<'p> {
         let mut bindings = Self::default();
         bindings.collect(&function.value);
         for (binder, value) in function.value.let_bindings() {
-            bindings.bind(binder.binding, value);
+            (bindings.values).insert(binder.binding, (value, ValuePart::default()));
         }
         bindings
     }
@@ -24,34 +24,21 @@ impl<'p> LocalBindings<'p> {
     fn collect(&mut self, expr: &'p TypedExpr) {
         let binders = expr.binders().into_iter();
         (self.types).extend(binders.map(|binder| (binder.binding, &binder.ty)));
-        self.bind_values(expr);
+        self.bind_patterns(expr);
         for child in expr.children() {
             self.collect(child);
         }
     }
 
-    fn bind_values(&mut self, expr: &'p TypedExpr) {
-        match &expr.kind {
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                for arm in &matched.arms {
-                    for (binder, part) in ValuePart::each_bound_by(&arm.pattern) {
-                        (self.values).insert(binder.binding, (&matched.value, part));
-                    }
-                }
+    fn bind_patterns(&mut self, expr: &'p TypedExpr) {
+        let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind else {
+            return;
+        };
+        for arm in &matched.arms {
+            for (binder, part) in ValuePart::each_bound_by(&arm.pattern) {
+                (self.values).insert(binder.binding, (&matched.value, part));
             }
-            TypedExprKind::Call(callee, arguments)
-                if let TypedExprKind::Fn(body) = &callee.kind =>
-            {
-                for (param, argument) in body.params.iter().zip(arguments) {
-                    self.bind(param.binding, &argument.value);
-                }
-            }
-            _ => {}
         }
-    }
-
-    fn bind(&mut self, binding: BindingId, value: &'p TypedExpr) {
-        (self.values).insert(binding, (value, ValuePart::default()));
     }
 
     pub(super) fn type_of(&self, binding: BindingId) -> Option<&'p Type> {

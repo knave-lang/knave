@@ -38,9 +38,10 @@
 
 (defn on-the-other-side (b)
   (println (:age b))
+  (local age (clone (:age b)))
   (match (if (> (len (vec 1)) 5)
            (ok (fn () (own b)))
-           (err (fn () (str "free"))))
+           (err (fn () (local kept age) (str kept))))
     ((ok g) (g))
     ((err g) (println (g)) (g))))
 

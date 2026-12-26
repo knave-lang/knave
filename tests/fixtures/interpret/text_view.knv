@@ -1,0 +1,19 @@
+(defn count-of ((fruit string))
+  (match fruit
+    ("plum" 1)
+    ("pear" 2)
+    (_ 0)))
+
+(type is-ripe
+  (where ('a) (fn ((ref 'a string)) bool)))
+
+(defn is-ripe (colour)
+  (match colour ("red" true) (_ false)))
+
+(defn main ()
+  (println (count-of (str "pear"))
+           " "
+           (count-of (str "fig")))
+  (println (is-ripe (ref (str "red")))
+           " "
+           (is-ripe (ref (str "green")))))

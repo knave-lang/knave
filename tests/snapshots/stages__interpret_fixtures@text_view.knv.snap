@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/text_view.knv
+---
+2 0
+true false

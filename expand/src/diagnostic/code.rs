@@ -2,9 +2,6 @@ mod text;
 
 use super::code_table::diagnostic_codes;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
-
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
     UNMATCHED_CLOSE = "L0102",
@@ -260,6 +257,7 @@ diagnostic_codes! {
     RUST_ERROR = "L0604",
     UNTIED_IMPLEMENTOR_BORROW = "L0605",
     UNCAPTURABLE_CHANGED_COPY = "L0606",
+    UNINTERPRETED_FORM = "L0607",
 
     MISSING_PROJECT_FORM = "L0701",
     EXTRA_PROJECT_FORM = "L0702",

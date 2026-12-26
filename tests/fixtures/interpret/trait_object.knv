@@ -1,0 +1,13 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (self) (:side self)))
+
+(defn main ()
+  (local shown
+    (the (box shape) (box (->square 2))))
+  (println "not printed"))

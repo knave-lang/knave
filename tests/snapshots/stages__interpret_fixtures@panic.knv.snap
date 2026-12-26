@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/panic.knv
+---
+before
+panic at Some("interpret/panic.knv:2:3"): attempt to subtract with overflow

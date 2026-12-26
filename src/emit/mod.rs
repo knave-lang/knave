@@ -172,7 +172,6 @@ use items::ItemEmitter;
 use panic_hook::PanicHook;
 use panic_span_table::PanicSpanTable;
 use plan::EmitPlan;
-use problems::EmitProblems;
 use unsized_parameters::UnsizedParameters;
 use writer::RustWriter;
 
@@ -209,9 +208,7 @@ pub struct RustEmitter;
 impl RustEmitter {
     #[inline(never)]
     pub fn emit(program: &TypedProgram, entry: Span) -> Result<EmittedCrate, Diagnostics> {
-        if program.ownership.reach.main.is_none() {
-            return Err(Diagnostics::from(EmitProblems::missing_main(entry)));
-        }
+        program.ownership.reach.required_main(entry)?;
         let definitions = DefinitionTable::of(program);
         let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
         Self::emit_planned(program, &plan)

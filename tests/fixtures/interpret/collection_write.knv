@@ -1,0 +1,9 @@
+(type change!
+  (fn ((mut (vec int))) unit))
+
+(defn change! (items)
+  (set! (at items 0) 3))
+
+(defn main ()
+  (local change change!)
+  (println "not printed"))

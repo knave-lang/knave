@@ -29,10 +29,16 @@ impl<'p> TraitReceiver<'p> {
                 prefix: Self::object_prefix(argument.borrow),
             };
         }
-        if RustDefinedTypes::new(types.rust_types()).include(element) {
-            return ReceiverSpelling::TraitArgument;
+        if self.rust_may_have_the_method(element) {
+            ReceiverSpelling::TraitArgument
+        } else {
+            ReceiverSpelling::Method
         }
-        ReceiverSpelling::Method
+    }
+
+    fn rust_may_have_the_method(&self, element: &Type) -> bool {
+        let rust_types = self.program.declarations.types().rust_types();
+        matches!(element, Type::Generic(_)) || RustDefinedTypes::new(rust_types).include(element)
     }
 
     fn is_implemented_for(&self, element: &Type) -> bool {

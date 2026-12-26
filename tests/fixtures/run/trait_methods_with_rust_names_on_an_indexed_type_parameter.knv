@@ -1,0 +1,42 @@
+(deftrait doubled
+  (into (fn ((ref self)) self))
+
+  (try-into (fn ((ref self)) int)))
+
+(impl doubled int
+  (into (n) (* 2 (deref n)))
+
+  (try-into (n) (+ 700 (deref n))))
+
+(deftrait topped
+  (max (fn ((ref self) int) int)))
+
+(impl topped int
+  (max (n top) (+ 900 (+ top (deref n)))))
+
+(type first-doubled
+  (where ((a doubled copy))
+    (fn ((ref (vec a))) a)))
+
+(defn first-doubled (items)
+  (into (at items 0)))
+
+(type first-tried
+  (where ((a doubled))
+    (fn ((ref (vec a))) int)))
+
+(defn first-tried (items)
+  (try-into (at items 0)))
+
+(type first-topped
+  (where ((a topped ord copy))
+    (fn ((ref (vec a))) int)))
+
+(defn first-topped (items)
+  (max (at items 0) 5))
+
+(defn main ()
+  (local xs (vec 21 5))
+  (println (first-doubled (ref xs)))
+  (println (first-tried (ref xs)))
+  (println (first-topped (ref xs))))

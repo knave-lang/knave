@@ -1,3 +1,4 @@
+use super::callee_signature::CalleeSignature;
 use super::fixity::Fixity;
 use super::fixity_judge::FixityJudge;
 use super::generic_callees::GenericCallees;
@@ -48,7 +49,7 @@ impl<'a> OpenLocals<'a> {
     }
 
     fn share_a_type(&self, call: &PassedCall, position: usize, other: usize) -> bool {
-        (self.callees).with_positions(call.callee, |positions| {
+        CalleeSignature::new(self.callees, call.callee).with_positions(|positions| {
             positions.is_some_and(|positions| {
                 let generics = positions.at(SignatureSlot::Parameter(other));
                 (positions.at(SignatureSlot::Parameter(position)).iter())

@@ -1,4 +1,5 @@
 use super::called_templates::CalledTemplates;
+use super::callee_signature::CalleeSignature;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -51,7 +52,7 @@ impl<'a> SettledLocals<'a> {
         if !self.shares_its_types(call.callee) {
             return Vec::new();
         }
-        (self.callees).with_positions(call.callee, |positions| {
+        CalleeSignature::new(self.callees, call.callee).with_positions(|positions| {
             (call.arguments.iter().enumerate())
                 .filter(|(position, _)| {
                     positions.is_some_and(|each| Self::is_fixed_by_the_result(each, *position))

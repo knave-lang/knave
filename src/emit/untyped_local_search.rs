@@ -8,7 +8,8 @@ use super::open_values::OpenValues;
 use super::type_context::TypeContext;
 use super::untyped_locals::UntypedLocals;
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+    ClosureAnnotations, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedMatch,
 };
 
 pub(super) struct UntypedLocalSearch<'a> {
@@ -17,6 +18,7 @@ pub(super) struct UntypedLocalSearch<'a> {
     ledger: InstantiationLedger<'a>,
     binders: LetBinder<'a>,
     open_values: OpenValues<'a>,
+    annotations: ClosureAnnotations<'a>,
 }
 
 impl<'a> UntypedLocalSearch<'a> {
@@ -27,6 +29,7 @@ impl<'a> UntypedLocalSearch<'a> {
             ledger: InstantiationLedger::new(callees),
             binders: LetBinder::new(callees.program(), callees.plan()),
             open_values: OpenValues::new(callees),
+            annotations: ClosureAnnotations::new(callees.program()),
         }
     }
 
@@ -40,11 +43,20 @@ impl<'a> UntypedLocalSearch<'a> {
 
     fn expr(&mut self, expr: &TypedExpr) {
         match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.block(&lambda.body),
+            TypedExprKind::Fn(lambda) => self.function(lambda),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matching(matched),
             _ => (expr.children().into_iter()).for_each(|child| self.expr(child)),
         }
+    }
+
+    fn function(&mut self, lambda: &TypedLambda) {
+        if self.annotations.are_left_out(lambda) {
+            for param in &lambda.params {
+                (self.judge.untyped_locals_mut()).hold(param.binding, Fixity::Unfixed);
+            }
+        }
+        self.block(&lambda.body);
     }
 
     fn block(&mut self, block: &TypedBlock) {
@@ -82,6 +94,6 @@ impl<'a> UntypedLocalSearch<'a> {
             return Some(Fixity::Unfixed);
         }
         let fixity = self.judge.judge(value, &self.untouched);
-        (fixity == Fixity::FallbackLiteral).then_some(fixity)
+        matches!(fixity, Fixity::FallbackLiteral | Fixity::Unfixed).then_some(fixity)
     }
 }

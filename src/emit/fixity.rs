@@ -7,3 +7,12 @@ pub(super) enum Fixity {
     Literal,
     Unfixed,
 }
+
+impl Fixity {
+    pub(super) fn once_read(self) -> Self {
+        match self {
+            Self::Derived | Self::OpenCall => Self::Evident,
+            fixity => fixity,
+        }
+    }
+}

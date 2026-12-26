@@ -1,3 +1,4 @@
+use super::callee_signature::CalleeSignature;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -75,7 +76,7 @@ impl<'a> TypeOrigins<'a> {
         if !Self::declares_its_type(call.callee) {
             return std::iter::once(call.callee).chain(arguments).collect();
         }
-        (self.callees).with_positions(call.callee, |positions| {
+        CalleeSignature::new(self.callees, call.callee).with_positions(|positions| {
             (arguments.enumerate())
                 .filter(|(position, _)| {
                     positions.is_some_and(|each| Self::reaches_the_result(each, *position))

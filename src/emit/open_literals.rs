@@ -104,7 +104,7 @@ impl OpenLiteralSearch<'_> {
                 self.arguments(shape, arguments, context);
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) if template.has_written_type() => {
-                let positions = GenericPositions::of_template(template, &callee.ty);
+                let positions = GenericPositions::of_written_type(&template.type_expr);
                 let shape = CallShape::new(positions.as_ref(), conversions);
                 self.arguments(shape, arguments, context);
             }

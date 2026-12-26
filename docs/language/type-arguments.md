@@ -44,5 +44,11 @@
 - If a `let` states a type that holds a function, as in `(the (vec (fn (int) int)) (empty))`, the `let` emits no annotation. The call then emits `empty::<fn(i64) -> i64>()`.
 - If a later use stores a function in such a local, the call writes no type argument. A closure that captures has no type to write. If a `match` reads the local before the store, the call writes the type argument.
 - A borrow that Rust coerces, as from `(vec float)` to `(ref (slice float))`, needs the type before the coercion, so `(total (keep (build)))` emits `total(&keep(build::<Vec<f64>>()))`.
-- A `rust` template settles a type only where its text shows the type. With `blank` a template `Default::default()` of type `(fn () float)`, `(+ 1.5 (same (port) (blank)))` emits `1.5 + same(port::<f64>(), Default::default())`.
+- A `rust` template settles a type only where its text shows the type, even if the declared type of the template is concrete. With `blank` a template `Default::default()` of type `(fn () float)`, `(+ 1.5 (same (port) (blank)))` emits `1.5 + same(port::<f64>(), Default::default())`.
+
+  - The result of a template takes its type from the arguments that its text passes through. With `product` a template `{0} * {1}` of type `(fn (float float) float)`, `(let (n (port) s (product n 1.5)) (println (- s)) (take n))` emits `let n = port::<f64>();`.
+  - A `defn` settles its arguments, because its Rust signature states their types. So `(println (take (port)))` writes none, and `(println (keep (port)))`, with `keep` a template `{0}` of type `(fn (float) float)`, writes the type argument.
+
+- A call through a value whose Rust type is open settles no argument. With `(let (f keep n (port)) (println (f n)) (println (- n)) (take n))` and `keep` a generic function, the `let` emits `let n = port::<f64>();`.
+- A trait method settles its arguments of type `self` only if the type of its receiver is known. With `l` a `let` local that holds `2.5`, `(join l n)` settles no call that `n` holds.
 - When the compiler cannot show that Rust settles the type, it writes the type argument.

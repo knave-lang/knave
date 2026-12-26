@@ -86,7 +86,8 @@ impl InstantiationProgress {
             Some(State::Waiting) => Fixity::OpenCall,
             Some(State::Read) if instantiation.holds_function => Fixity::OpenCall,
             Some(State::Literal) => Fixity::FallbackLiteral,
-            _ => Fixity::Evident,
+            Some(State::Settled | State::Read | State::Written) => Fixity::Evident,
+            None => Fixity::Unfixed,
         }
     }
 

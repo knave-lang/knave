@@ -1,6 +1,7 @@
 use super::arrival::Arrival;
 use super::called_templates::CalledTemplates;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::callee_signature::CalleeSignature;
 use super::declared_payloads::DeclaredPayloads;
 use super::demand::Demand;
 use super::fixity::Fixity;
@@ -17,7 +18,7 @@ use super::template_reading::TemplateReading;
 use super::type_flow::TypeFlow;
 use super::whole_generics::WholeGenerics;
 use crate::core::FieldLabel;
-use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind};
 
 pub(super) struct ArgumentDemands<'a> {
     callees: &'a GenericCallees<'a>,
@@ -41,7 +42,7 @@ impl<'a> ArgumentDemands<'a> {
     }
 
     pub(super) fn of_arguments(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        if self.calls_on_a_receiver(call.callee) {
+        if self.signature_of(call).has_a_receiver() {
             return self.method_demands(call, demand);
         }
         match CalleeDefinitions::new(self.callees.plan()).of(call.callee) {
@@ -50,17 +51,8 @@ impl<'a> ArgumentDemands<'a> {
         }
     }
 
-    fn calls_on_a_receiver(&self, callee: &TypedExpr) -> bool {
-        let methods = self.callees.program().declarations.traits().methods();
-        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding))
-            if methods.get(binding).is_some_and(|method| method.receiver.is_some()))
-    }
-
     fn method_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        let mut fixities = self.judge.all(&values, self.ledger);
-        fixities[Self::RECEIVER] = Fixity::Evident;
-        let mut demands = self.demands_from(fixities, call, demand);
+        let mut demands = self.declared_demands(call, demand);
         demands[Self::RECEIVER] = Demand::READ;
         demands
     }
@@ -104,7 +96,7 @@ impl<'a> ArgumentDemands<'a> {
     }
 
     fn component_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        let fixities = self.judge.template_arguments(call.arguments, self.ledger);
+        let fixities = self.judge.arguments(call, self.ledger);
         let mut demands = self.demands_from(fixities, call, demand);
         let conversions = self
             .callees
@@ -133,8 +125,20 @@ impl<'a> ArgumentDemands<'a> {
     }
 
     fn declared_demands(&self, call: &PassedCall, demand: Demand) -> Vec<Demand> {
-        let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        self.demands_from(self.judge.all(&values, self.ledger), call, demand)
+        if !self.shows_the_signature_of(call) {
+            return vec![Demand::OPEN; call.arguments.len()];
+        }
+        self.demands_from(self.judge.arguments(call, self.ledger), call, demand)
+    }
+
+    fn shows_the_signature_of(&self, call: &PassedCall) -> bool {
+        matches!(call.callee.kind, TypedExprKind::Fn(_))
+            || self.signature_of(call).is_stated()
+            || self.judge.judge(call.callee, self.ledger) == Fixity::Evident
+    }
+
+    fn signature_of<'c>(&'c self, call: &'c PassedCall) -> CalleeSignature<'c> {
+        CalleeSignature::new(self.callees, call.callee)
     }
 
     fn demands_from(
@@ -144,9 +148,10 @@ impl<'a> ArgumentDemands<'a> {
         demand: Demand,
     ) -> Vec<Demand> {
         let open_locals = OpenLocals::new(self.callees, self.judge, self.ledger).among(call);
-        (self.callees).with_positions(call.callee, |positions| {
+        let signature = self.signature_of(call);
+        signature.with_positions(|positions| {
             TypeFlow::new(positions, fixities)
-                .through(WholeGenerics::of_callee(self.callees.plan(), call.callee))
+                .through(signature.whole_generics())
                 .beside(open_locals)
                 .demands(demand)
         })

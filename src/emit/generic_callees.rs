@@ -6,7 +6,7 @@ use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
 use super::result_only_functions::ResultOnlyFunctions;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::TypedProgram;
 
 pub(super) struct GenericCallees<'a> {
     program: &'a TypedProgram,
@@ -50,21 +50,5 @@ impl<'a> GenericCallees<'a> {
                 GenericPositions::of_function(&scheme.params, &scheme.body).map(Rc::new)
             })
             .clone()
-    }
-
-    pub(super) fn with_positions<T>(
-        &self,
-        callee: &TypedExpr,
-        read: impl FnOnce(Option<&GenericPositions>) -> T,
-    ) -> T {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
-                read(self.positions_of(*binding).as_deref())
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                read(GenericPositions::of_template(template, &callee.ty).as_ref())
-            }
-            _ => read(None),
-        }
     }
 }

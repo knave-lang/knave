@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_beside_a_value_of_no_shown_type.knv
+---
+0
+-80
+80
+80
+-80
+80
+80
+-80
+80
+-1.5
+80
+80
+-160
+80
+80
+-80
+80
+-80
+80
+1.5
+-160
+80
+80
+80
+-80
+2
+0
+0
+-80
+80

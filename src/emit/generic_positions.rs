@@ -1,7 +1,7 @@
 use super::certainty::Certainty;
 use super::signature_slot::SignatureSlot;
 use super::type_context::TypeContext;
-use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
+use crate::core::{BindingId, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
 
 type Generics = Vec<usize>;
@@ -12,8 +12,9 @@ pub(super) struct GenericPositions {
 }
 
 impl GenericPositions {
-    const PLACE: usize = 0;
-    const STORED_TYPE: usize = 0;
+    pub(super) fn new(parameters: Vec<Generics>, result: Generics) -> Self {
+        Self { parameters, result }
+    }
 
     pub(super) fn of_function(generics: &[GenericParam], function: &Type) -> Option<Self> {
         let Type::Function(_, parameters, result) = function else {
@@ -54,15 +55,7 @@ impl GenericPositions {
         }
     }
 
-    pub(super) fn of_template(template: &RustTemplate, function: &Type) -> Option<Self> {
-        if template.has_written_type() {
-            Self::of_written_type(&template.type_expr)
-        } else {
-            (function.parameters()).map(|parameters| Self::of_store(parameters.len()))
-        }
-    }
-
-    fn of_written_type(type_expr: &TypeExpr) -> Option<Self> {
+    pub(super) fn of_written_type(type_expr: &TypeExpr) -> Option<Self> {
         let TypeExprKind::Where(binders, body) = type_expr.kind() else {
             return None;
         };
@@ -89,23 +82,6 @@ impl GenericPositions {
         Some(Self::linked(parameters, mentioned(result), &links))
     }
 
-    fn of_store(count: usize) -> Self {
-        let item = count.saturating_sub(1);
-        let holds_the_stored_type = |position| position == Self::PLACE || position == item;
-        let parameters = (0..count)
-            .map(|position| {
-                (holds_the_stored_type(position)
-                    .then_some(Self::STORED_TYPE)
-                    .into_iter())
-                .collect()
-            })
-            .collect();
-        Self {
-            parameters,
-            result: Vec::new(),
-        }
-    }
-
     fn indexes<T>(generics: &[T], mentions: impl Fn(&T) -> bool) -> Generics {
         generics
             .iter()
@@ -123,7 +99,7 @@ impl GenericPositions {
                 .any(|part| Self::names_variable(part, variable))
     }
 
-    pub(super) fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
+    fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
         matches!(type_expr.kind(), TypeExprKind::Named(binding, _) if *binding == variable)
     }
 

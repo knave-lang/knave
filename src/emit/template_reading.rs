@@ -1,5 +1,7 @@
+use super::component_method::ComponentMethod;
 use super::fixed_result_call::FixedResultCall;
 use super::indexed_place::IndexedPlace;
+use super::vector_items::VectorItems;
 use crate::core::{ParsedTemplate, TemplateExpression};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,8 +17,6 @@ pub(super) enum TemplateReading {
 
 impl TemplateReading {
     const BOX_CONSTRUCTOR: [&'static str; 2] = ["Box", "new"];
-    const COMPONENT_MACRO: &'static str = "vec";
-    const COMPONENT_METHODS: [&'static str; 3] = ["{0}.insert(", "{0}.push(", "{0}.unwrap_or("];
     const FORMAT_MACROS: [&'static str; 6] =
         ["eprint", "eprintln", "format", "panic", "print", "println"];
 
@@ -40,6 +40,9 @@ impl TemplateReading {
                 Self::Operands.of_placeholders([left, right])
             }
             TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
+            TemplateExpression::Macro(_) if VectorItems::of_template(template).is_some() => {
+                Self::Components
+            }
             other if Self::is_built_from_placeholders(other) => Self::Components,
             _ => Self::Unknown,
         }
@@ -50,7 +53,7 @@ impl TemplateReading {
         receiver: &TemplateExpression,
         arguments: &[TemplateExpression],
     ) -> Self {
-        if Self::calls_component_method(template) && Self::are_placeholders(arguments) {
+        if ComponentMethod::of_template(template).is_some() && Self::are_placeholders(arguments) {
             return Self::ReceiverAndComponents;
         }
         match receiver.placeholder() {
@@ -73,10 +76,6 @@ impl TemplateReading {
         }
     }
 
-    fn calls_component_method(template: &str) -> bool {
-        (Self::COMPONENT_METHODS.iter()).any(|method| template.starts_with(method))
-    }
-
     fn is_format_macro(path: &[&str]) -> bool {
         matches!(path, [name] if Self::FORMAT_MACROS.contains(name))
     }
@@ -88,7 +87,6 @@ impl TemplateReading {
                 Self::are_placeholders(items)
             }
             TemplateExpression::Reference { value, .. } => Self::is_built_from_placeholders(value),
-            TemplateExpression::Macro(path) => matches!(path[..], [Self::COMPONENT_MACRO]),
             TemplateExpression::Call(callee, arguments) => {
                 Self::boxes_a_placeholder(callee, arguments)
             }
@@ -117,6 +115,7 @@ mod tests {
             "{0}",
             "({0}, {1})",
             "vec![{0}, {1}]",
+            "vec![{0}; 2]",
             "&{0}",
             "&[{0}]",
             "Box::new({0})",

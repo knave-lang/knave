@@ -1,6 +1,7 @@
 use super::argument_demands::ArgumentDemands;
 use super::arrival::Arrival;
 use super::called_templates::CalledTemplates;
+use super::callee_signature::CalleeSignature;
 use super::declared_payloads::DeclaredPayloads;
 use super::demand::Demand;
 use super::generic_callees::GenericCallees;
@@ -202,7 +203,7 @@ impl<'a> CompositeParts<'a> {
     fn joins_operands(&self, callee: &TypedExpr) -> bool {
         let templates = CalledTemplates::new(self.callees.program(), self.callees.plan());
         templates.reading_of(callee) == TemplateReading::Operands
-            && self.callees.with_positions(callee, |positions| {
+            && CalleeSignature::new(self.callees, callee).with_positions(|positions| {
                 positions.is_some_and(|each| !each.at(SignatureSlot::Result).is_empty())
             })
     }

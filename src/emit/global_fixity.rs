@@ -17,11 +17,19 @@ impl<'a> GlobalFixity<'a> {
     pub(super) fn of(&self, binding: BindingId, ty: &Type) -> Fixity {
         if self.callees.result_only().get(binding).is_some() {
             Fixity::OpenCall
-        } else if self.declares_type_parameters(binding) || self.hides_its_type(binding, ty) {
+        } else if self.belongs_to_a_trait(binding)
+            || self.declares_type_parameters(binding)
+            || self.hides_its_type(binding, ty)
+        {
             Fixity::Unfixed
         } else {
             Fixity::Evident
         }
+    }
+
+    fn belongs_to_a_trait(&self, binding: BindingId) -> bool {
+        let traits = self.callees.program().declarations.traits();
+        traits.methods().get(&binding).is_some()
     }
 
     fn declares_type_parameters(&self, binding: BindingId) -> bool {

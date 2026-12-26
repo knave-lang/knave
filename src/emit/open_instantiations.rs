@@ -234,6 +234,7 @@ impl<'a> OpenInstantiationSearch<'a> {
         self.values([matched.value.as_ref()], vec![scrutinee]);
         let sources = self.ledger.sources().of(&matched.value).after(settling);
         for binder in (matched.arms.iter()).flat_map(|arm| arm.pattern.binders()) {
+            (self.judge).type_local(binder.binding, &matched.value, &self.ledger);
             self.ledger.derive(binder.binding, sources.clone());
         }
         let tails: Vec<&TypedExpr> = (matched.arms.iter())
@@ -243,10 +244,7 @@ impl<'a> OpenInstantiationSearch<'a> {
         let bodies = (matched.arms.iter())
             .map(|arm| {
                 let demand = arm.body.tail().and_then(|_| demands.next());
-                (
-                    TypedPart::Body(&arm.body),
-                    demand.unwrap_or(Demand::SETTLED),
-                )
+                (TypedPart::Body(&arm.body), demand.unwrap_or(Demand::OPEN))
             })
             .collect();
         self.sequence(bodies);
@@ -272,6 +270,7 @@ impl<'a> OpenInstantiationSearch<'a> {
             return self.expr(value, Demand::SETTLED);
         }
         self.expr(value, Demand::of(Settling::Waits(binder.binding)));
+        (self.judge).type_local(binder.binding, value, &self.ledger);
         let sources = self.ledger.sources().of(value);
         self.ledger.derive(binder.binding, sources);
     }

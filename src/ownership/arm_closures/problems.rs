@@ -31,22 +31,17 @@ impl<'p> ArmClosureProblems<'p> {
             let description = self.description(function.identity());
             diagnostic.with_label(Label::new(function.span(), description))
         });
-        (Self::reason(conflict).into_iter())
-            .fold(labeled, Diagnostic::with_note)
+        labeled
+            .with_note(Self::reason(conflict))
             .with_help(format!(
                 "make the choice inside one closure, so that the {arms} give results instead of functions"
             ))
     }
 
-    fn reason(conflict: &ArmConflict<'_>) -> Option<&'static str> {
-        let functions = conflict.functions();
-        (functions.iter())
+    fn reason(conflict: &ArmConflict<'_>) -> &'static str {
+        (conflict.functions().iter())
             .find_map(|function| Self::own_type(function.identity()))
-            .or_else(|| {
-                (functions.iter())
-                    .any(|function| matches!(function.identity(), ClosureIdentity::StoredFunction))
-                    .then_some("a function that comes out of a constructor call has another type than a function with a written `fn` type")
-            })
+            .unwrap_or("a function that comes out of a constructor call has another type than a function with a written `fn` type")
     }
 
     fn own_type(identity: &ClosureIdentity<'_>) -> Option<&'static str> {

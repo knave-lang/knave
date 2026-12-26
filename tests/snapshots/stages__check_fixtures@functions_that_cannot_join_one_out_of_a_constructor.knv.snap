@@ -50,10 +50,27 @@ error[L0523]: the arms give functions of different types
    |
 33 |          (println ((match (len "ab")
    |  __________________^
-34 | |                    (1 raised!)
-   | |                       ------- `raised!` changes its argument
+34 | |                    (1 item)
+   | |                       ---- this function comes out of a constructor call
 35 | |                    (2 (fn (n) (+ n 1)))
-36 | |                    (_ item))
+36 | |                    (_ raised!))
+   | |_______________________-------_^ one value cannot have the types of both functions
+   |                         |
+   |                         `raised!` changes its argument
+   |
+   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:38:18
+   |
+38 |          (println ((match (len "ab")
+   |  __________________^
+39 | |                    (1 raised!)
+   | |                       ------- `raised!` changes its argument
+40 | |                    (2 (fn (n) (+ n 1)))
+41 | |                    (_ item))
    | |_______________________----_^ one value cannot have the types of both functions
    |                         |
    |                         this function comes out of a constructor call
@@ -63,9 +80,9 @@ error[L0523]: the arms give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:40:24
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:45:24
    |
-40 |        (println (some? (if early (some item) (some (fn () 4)))))))
+45 |        (println (some? (if early (some item) (some (fn () 4)))))))
    |                        ^^^^^^^^^^-----------^^^^^^^---------^^
    |                        |         |                 |
    |                        |         |                 this closure captures nothing
@@ -77,13 +94,13 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:43:24
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:48:24
    |
-43 |          (println (some? (if early
+48 |          (println (some? (if early
    |  ________________________^
-44 | |                          (some item)
+49 | |                          (some item)
    | |                          ----------- this function comes out of a constructor call
-45 | |                          (some (:next steps)))))))))
+50 | |                          (some (:next steps)))))))))
    | |__________________________--------------------^ one value cannot have the types of both functions
    |                            |
    |                            this is a plain function

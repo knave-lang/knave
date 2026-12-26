@@ -181,7 +181,7 @@ impl<'p> LentBorrows<'p> {
                 if let Some(passed) = self.elided_parameter(argument, parameter) {
                     return Some(LentBorrowProblems::parameter(passed, lent, &call));
                 }
-                let dropped = borrows.borrowed_by(argument)?;
+                let dropped = borrows.borrowed_by(argument)?.dropped;
                 Some(LentBorrowProblems::local(
                     LentLocal {
                         borrowed: argument.value.span,

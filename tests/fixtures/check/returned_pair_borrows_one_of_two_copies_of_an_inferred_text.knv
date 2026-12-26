@@ -1,0 +1,16 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (name)
+  (let (show (fn (shown)
+               (let (kept shown
+                     other shown
+                     lent (ref kept))
+                 (pair (copier lent) (sizer other)))))
+    (show name)))
+
+(defn main ()
+  (let-match ((pair first second) (mk "Leaf"))
+    (println (first) (second))))

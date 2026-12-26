@@ -1,3 +1,11 @@
+mod argument_scope;
+mod lent_value;
+mod reached_value;
+
+pub use argument_scope::ArgumentScope;
+pub use lent_value::LentValue;
+pub use reached_value::ReachedValue;
+
 use super::bound_locals::{BoundLocal, BoundLocals};
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
@@ -41,13 +49,8 @@ impl<'p> LentTemporary<'p> {
         call: KeptCall<'e>,
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
-        ArgumentScope {
-            argument: call.argument,
-            argument_locals: BoundLocals::in_value(call.argument, self.parts),
-            outliving_locals: result
-                .outliving_value_to_walk(call)
-                .map(|outliving| BoundLocals::in_value(outliving, self.parts)),
-        }
+        let outliving = result.outliving_value_to_walk(call);
+        ArgumentScope::new(call.argument, outliving, self.parts)
     }
 
     pub fn lent_in<'e>(
@@ -60,11 +63,11 @@ impl<'p> LentTemporary<'p> {
             lent: self,
             bound: scope.walked_locals(),
             owned_parameters: &OwnedParameters::default(),
-            argument_locals: &scope.argument_locals,
+            argument_locals: scope.argument_locals(),
         };
-        let value = walk.first_temporary([scope.kept_by(parameter)])?;
-        let kind = self.kind_of_kept(scope, result, value);
-        Some(LentValue::of(value, kind))
+        let reached = walk.first_temporary([scope.kept_by(parameter)])?;
+        let kind = self.kind_of_kept(scope, result, reached.value());
+        Some(LentValue::of(reached, kind))
     }
 
     fn kind_of_kept(
@@ -78,7 +81,7 @@ impl<'p> LentTemporary<'p> {
             KeptValue::Temporary
         } else if let Some(place) = self.outliving_moved_place_name(walked, result, value) {
             KeptValue::MovedPlace(place)
-        } else if scope.argument_locals.owns(value) {
+        } else if scope.argument_locals().owns(value) {
             KeptValue::ArgumentLocal
         } else {
             KeptValue::LeftBlockLocal
@@ -101,9 +104,10 @@ impl<'p> LentTemporary<'p> {
             lent: self,
             bound: function_locals,
             owned_parameters: &owned_parameters,
-            argument_locals: &scope.argument_locals,
+            argument_locals: scope.argument_locals(),
         };
-        let value = walk.first_temporary([scope.kept_by(parameter)])?;
+        let reached = walk.first_temporary([scope.kept_by(parameter)])?;
+        let value = reached.value();
         let search = OwnedParameterSearch {
             lent: self,
             bound: function_locals,
@@ -114,12 +118,12 @@ impl<'p> LentTemporary<'p> {
             return None;
         }
         if let Some(kind) = search.kept_value(parameter, value) {
-            return Some(LentValue::of(value, kind));
+            return Some(LentValue::of(reached, kind));
         }
         if let Some(place) = self.outliving_moved_place_name(function_locals, result, value) {
-            return Some(LentValue::of(value, KeptValue::MovedPlace(place)));
+            return Some(LentValue::of(reached, KeptValue::MovedPlace(place)));
         }
-        Some(scope.dropped_in_function(value, function_locals))
+        Some(scope.dropped_in_function(reached, function_locals))
     }
 
     fn copied_into_local(&self, bound: &BoundLocals, value: &TypedExpr) -> bool {
@@ -242,58 +246,6 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
     }
 }
 
-pub struct ArgumentScope<'b, 'p, 'e> {
-    argument: &'e TypedExpr,
-    argument_locals: BoundLocals<'b, 'p, 'e>,
-    outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,
-}
-
-impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
-    fn walked_locals(&self) -> &BoundLocals<'b, 'p, 'e> {
-        self.outliving_locals
-            .as_ref()
-            .unwrap_or(&self.argument_locals)
-    }
-
-    fn kept_by(&self, parameter: &TypedBinder) -> ResultSource<'e> {
-        ResultSource::kept_by_closure(&parameter.ty, self.argument)
-    }
-
-    fn dropped_in_function(
-        &self,
-        value: &'e TypedExpr,
-        function_locals: &BoundLocals<'_, 'p, 'e>,
-    ) -> LentValue<'e> {
-        if self.argument_locals.owns(value) {
-            LentValue::of(value, KeptValue::ArgumentLocal)
-        } else if function_locals.owns(value) {
-            LentValue {
-                labeled: self.argument,
-                kept: value,
-                kind: KeptValue::FunctionLocal,
-            }
-        } else {
-            LentValue::of(value, KeptValue::Temporary)
-        }
-    }
-}
-
-pub struct LentValue<'e> {
-    pub labeled: &'e TypedExpr,
-    pub kept: &'e TypedExpr,
-    pub kind: KeptValue,
-}
-
-impl<'e> LentValue<'e> {
-    fn of(value: &'e TypedExpr, kind: KeptValue) -> Self {
-        Self {
-            labeled: value,
-            kept: value,
-            kind,
-        }
-    }
-}
-
 struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lent: &'w LentTemporary<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
@@ -302,10 +254,10 @@ struct ArgumentWalk<'w, 'b, 'p, 'e> {
 }
 
 type Follow<'w, 'b, 'p, 'e> =
-    fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr) -> Option<&'e TypedExpr>;
+    fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr) -> Option<ReachedValue<'e>>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
-    fn lent_by(&self, argument: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn lent_by(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let value = match &argument.kind {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
@@ -323,21 +275,22 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return self.borrowed_through(value);
         }
         let temporary = !value.is_place() && !self.lent.constants.is_promoted(value);
-        (temporary || self.owned_parameters.hold(value)).then_some(value)
+        (temporary || self.owned_parameters.hold(value)).then(|| ReachedValue::of(value))
     }
 
-    fn owned_by_local(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn owned_by_local(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         self.bound
             .owner(value)
             .filter(|initializer| self.holds_own_value(initializer))
+            .map(|initializer| ReachedValue::of(initializer).bound_to(value, initializer))
     }
 
-    fn owning_binder(&self, binder: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn owning_binder(&self, binder: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let taken = self.bound.taken_by_binder(binder)?;
         let owns = self.argument_locals.taken_by_binder(binder).is_none()
             && self.type_owns_its_value(&binder.ty)
             && self.holds_own_value(taken);
-        owns.then_some(binder)
+        owns.then(|| ReachedValue::of(binder))
     }
 
     fn type_owns_its_value(&self, ty: &Type) -> bool {
@@ -362,7 +315,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         self.lent.program.ownership.parameter_modes.borrows(binding)
     }
 
-    fn held_in(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn held_in(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         if value.ty.is_reference() {
             return self.borrowed_through(value);
         }
@@ -373,7 +326,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return found;
         }
         if let Some(sources) = self.lent.sources.of(value) {
-            return self.first_temporary(sources);
+            return self
+                .first_temporary(sources)
+                .map(|reached| reached.viewed_by(value));
         }
         if let Some(chosen) = self.chosen_values(value) {
             return chosen.into_iter().find_map(|value| self.held_in(value));
@@ -384,9 +339,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             .find_map(|child| self.held_in(child))
     }
 
-    fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    fn borrowed_through(&self, reference: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         if self.borrows_into_owned_parameter(reference) {
-            return Some(reference);
+            return Some(ReachedValue::of(reference));
         }
         if let Some(found) = self.through_bound(reference, Self::lent_by) {
             return found;
@@ -398,6 +353,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return chosen.into_iter().find_map(|value| self.lent_by(value));
         }
         self.first_temporary(self.lent.sources.of(reference)?)
+            .map(|reached| reached.viewed_by(reference))
     }
 
     fn borrows_into_owned_parameter(&self, reference: &TypedExpr) -> bool {
@@ -411,18 +367,27 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         &self,
         value: &'e TypedExpr,
         same_mode: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<Option<&'e TypedExpr>> {
+    ) -> Option<Option<ReachedValue<'e>>> {
         match self.bound.of(value)? {
-            BoundLocal::Value(bound) => Some(same_mode(self, bound)),
+            BoundLocal::Value(bound) => Some(self.through_local(value, bound, same_mode)),
             BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
                 Some(None)
             }
-            BoundLocal::LoopBinder(_, start) => Some(same_mode(self, start)),
+            BoundLocal::LoopBinder(_, start) => Some(self.through_local(value, start, same_mode)),
             BoundLocal::Whole(scrutinee) | BoundLocal::PartOf(scrutinee) => {
-                Some(self.held_in(scrutinee))
+                Some(self.through_local(value, scrutinee, Self::held_in))
             }
             BoundLocal::Unresolved => Some(None),
         }
+    }
+
+    fn through_local(
+        &self,
+        local: &'e TypedExpr,
+        bound: &'e TypedExpr,
+        follow: Follow<'w, 'b, 'p, 'e>,
+    ) -> Option<ReachedValue<'e>> {
+        follow(self, bound).map(|reached| reached.bound_to(local, bound))
     }
 
     fn type_holds_no_borrow(&self, ty: &Type) -> bool {
@@ -436,7 +401,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     fn first_temporary(
         &self,
         sources: impl IntoIterator<Item = ResultSource<'e>>,
-    ) -> Option<&'e TypedExpr> {
+    ) -> Option<ReachedValue<'e>> {
         sources.into_iter().find_map(|source| match source.tie() {
             PositionTie::Lent | PositionTie::LentOutermost => self.lent_by(source.argument()),
             PositionTie::Held | PositionTie::HeldBeneath => self.held_in(source.argument()),

@@ -1,0 +1,8 @@
+(defn shower (value)
+  (fn () (println value)))
+
+(defn mk (name)
+  (let (show (fn (shown) (shower shown)))
+    (show name)))
+
+(defn main () ((mk "Leaf")))

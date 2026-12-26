@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::body_walk::BodyWalk;
 use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
+use super::loan_problems::{LoanProblem, LoanProblems};
 use super::loan_rules::LoanRules;
-use crate::diagnostic::Diagnostic;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -24,12 +24,11 @@ impl<'p> LoanConflicts<'p> {
         }
     }
 
-    pub fn check(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
-        let mut reported_spans = FxHashSet::default();
-        self.user_functions()
-            .flat_map(|lambda| self.body_conflicts(lambda, ParameterOwner::Function, labeled))
-            .filter(|diagnostic| reported_spans.insert(diagnostic.primary().span()))
-            .collect()
+    pub fn check(&self, labeled: &LabeledSpans) -> LoanProblems {
+        LoanProblems::one_per_place(
+            self.user_functions()
+                .flat_map(|lambda| self.body_problems(lambda, ParameterOwner::Function, labeled)),
+        )
     }
 
     fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {
@@ -41,30 +40,26 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_conflicts(
+    fn body_problems(
         &self,
         lambda: &'p TypedLambda,
         owner: ParameterOwner,
         labeled: &LabeledSpans,
-    ) -> Vec<Diagnostic> {
+    ) -> Vec<LoanProblem> {
         let facts = BodyWalk::new(&self.rules).walk(lambda);
         let mut pairs = FxHashSet::default();
-        let mut diagnostics: Vec<Diagnostic> = facts
+        let mut problems: Vec<LoanProblem> = facts
             .conflicts()
             .iter()
             .filter(|conflict| !conflict.is_reported_in(labeled))
             .filter(|conflict| pairs.insert(conflict.spans()))
-            .map(|conflict| conflict.diagnostic(&self.program.bindings))
+            .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
             .collect();
         let owned = OwnedValues::new(lambda, owner);
-        diagnostics.extend(EscapingLoans::new(&facts, owned).diagnostics(labeled));
+        problems.extend(EscapingLoans::new(&facts, owned).problems(labeled));
         for closure in facts.closures() {
-            diagnostics.extend(self.body_conflicts(
-                closure.lambda(),
-                ParameterOwner::Closure,
-                labeled,
-            ));
+            problems.extend(self.body_problems(closure.lambda(), ParameterOwner::Closure, labeled));
         }
-        diagnostics
+        problems
     }
 }

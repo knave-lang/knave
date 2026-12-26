@@ -1,0 +1,12 @@
+(defn shower (value)
+  (fn () (println value)))
+
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk ()
+  (let (kept 3
+        lent (ref kept))
+    (pair (shower kept) (copier lent))))
+
+(defn main () (println "Leaf"))

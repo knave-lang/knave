@@ -1,0 +1,13 @@
+(defn first-of (items)
+  (fn () (at items 0)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (n)
+  (let (kept (str n))
+    (pair (first-of (vec (as-str kept) (as-str (str n))))
+          (sizer kept))))
+
+(defn main ()
+  (let-match ((pair first second) (mk 1))
+    (println (first) (second))))

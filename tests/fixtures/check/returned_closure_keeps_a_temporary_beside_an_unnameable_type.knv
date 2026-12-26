@@ -1,0 +1,8 @@
+(defstruct feed
+  :items (iterator int))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk () (sizer (vec 1 2)))
+
+(defn main () (println ((mk))))

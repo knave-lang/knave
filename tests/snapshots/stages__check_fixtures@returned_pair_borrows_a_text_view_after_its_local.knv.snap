@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pair_borrows_a_text_view_after_its_local.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_pair_borrows_a_text_view_after_its_local.knv:8:5
+  |
+8 | /     (pair (sizer kept)
+9 | |           (copier (as-str kept)))))
+  | |___________________-------------_^ this borrows a temporary value
+  |                     |
+  |                     this temporary value is dropped when the function returns
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0510` for an explanation

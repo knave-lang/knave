@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv
+---
+error[L0458]: Rust cannot name the type `(iterator int)` here
+ --> check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv:2:10
+  |
+2 |   :items (iterator int))
+  |          ^^^^^^^^^^^^^^ this stores `(iterator int)`
+  |
+  = note: Rust names this type only as the type of a function's own parameter or result
+  = help: store the collection the items come from instead, and call `iter` on it where the items are used
+  = note: run `knave doc L0458` for an explanation
+
+error[L0520]: the result of `sizer` keeps a borrow of a temporary
+ --> check/returned_closure_keeps_a_temporary_beside_an_unnameable_type.knv:6:20
+  |
+4 | (defn sizer (items) (fn () (len items)))
+  |              ----- the returned closure keeps this borrow of `items`
+5 |
+6 | (defn mk () (sizer (vec 1 2)))
+  |                    ^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation

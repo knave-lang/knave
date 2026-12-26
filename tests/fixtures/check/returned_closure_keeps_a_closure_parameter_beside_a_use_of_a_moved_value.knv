@@ -1,0 +1,18 @@
+(defn shower (value)
+  (fn () (println value)))
+
+(defn mk (name)
+  (let (show (fn (shown) (shower shown)))
+    (show name)))
+
+(defn total (left right)
+  (+ (len left) (len right)))
+
+(defn spent (items)
+  (match (some items)
+    ((some taken) (total taken taken))
+    (none (len items))))
+
+(defn main ()
+  ((mk "Leaf"))
+  (println (spent (vec 1 2))))

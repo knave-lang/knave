@@ -79,6 +79,7 @@ mod kept_call;
 mod kept_passes;
 mod kept_temporaries;
 mod kept_temporary_problems;
+mod kept_values;
 mod kind_sources;
 mod kinds;
 mod lambda_address;
@@ -219,7 +220,7 @@ mod written_updates;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::diagnostic::Diagnostics;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, Pipelines,
@@ -253,7 +254,7 @@ use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
-use returned::ReturnedBorrows;
+use returned::{LocalBorrowsInRun, ReturnedBorrows};
 use returned_closure_uses::ReturnedClosureUses;
 use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
@@ -273,6 +274,7 @@ pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
+pub use kept_values::KeptValueReports;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
@@ -288,7 +290,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::OwnershipVerdict;
+pub use verdict::{OwnershipErrors, OwnershipVerdict};
 
 pub struct OwnershipChecker;
 
@@ -384,9 +386,11 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
+        let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
-            diagnostics.extend(returned.into_iter().collect());
+            diagnostics.extend(returned.diagnostics());
+            local_borrows.extend(returned.into_local_borrows());
             let report = definition_moves.check(definition);
             inferred_copies.extend(report.inferred_copies);
             let moves = reconciliation.of(&definition.value, report.problems);
@@ -397,20 +401,19 @@ impl OwnershipChecker {
             diagnostics.extend(needs.into_iter().collect());
         }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        diagnostics.extend(loans.into_iter().collect());
+        local_borrows.extend_with_escapes(&loans);
+        diagnostics.extend(loans.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
-        let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
             program,
             definitions: &definitions,
             parts: &parts,
         };
-        let kept = KeptTemporaries::new(tables, &local_borrows).check();
-        let deferred = DeferredTemporaries::new(program).check();
-        (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
+        diagnostics.extend((DeferredTemporaries::new(program).check().into_iter()).collect());
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
+            .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
             .with_postponed(postponed.distinct())
             .with_warnings(ChangingFunctionNames::check(program).distinct())
     }
@@ -426,9 +429,6 @@ impl OwnershipChecker {
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {
         program.ownership.mutable_function_bindings = report.mutable_bindings;
-        report
-            .diagnostics
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        diagnostics.extend(report.diagnostics.into_iter().collect());
     }
 }

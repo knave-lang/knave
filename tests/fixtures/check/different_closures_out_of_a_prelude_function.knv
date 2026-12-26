@@ -1,0 +1,16 @@
+(defn next () 4)
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        f (fn () year)
+        g (fn () (+ year 1)))
+    (println ((if flag (first (pair f 1)) g)))
+    (println ((if flag (identity f) next)))
+    (println ((match year
+                (2019 (unwrap-or (some f) f))
+                (_ g))))
+    (println ((if flag (unwrap (some f)) g)))
+    (println (ok? (if flag
+                    (ok-or (some f) 1)
+                    (ok-or (some g) 1))))))

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::field_owner_problems::FieldOwnerProblems;
+use super::field_read_site::FieldReadSite;
 use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::field_traits::FieldTraitPlan;
@@ -136,17 +137,17 @@ impl<'r> FieldReadSettlement<'r> {
         let refused = definitions.filter(|definition| definition.binding == reader.binding);
         refused
             .map(|definition| {
-                let span = Self::first_read(&definition.value, reader)
-                    .map_or(definition.span, |label| label.span);
+                let read = Self::first_read(&definition.value, reader).map(|label| label.span);
+                let site = FieldReadSite::new(definition.span, read);
                 match (reader.inferred_at.first(), &note) {
                     (Some(read), _) => InferredBoundProblems::new(&reader.field, read).unkept(
                         refusal,
                         Some(&InferredBoundProblems::shown_bound(reader, program)),
                     ),
                     (None, Some(note)) => {
-                        FieldOwnerProblems::unkept(refusal, &reader.field, span).with_note(note)
+                        FieldOwnerProblems::unkept(refusal, &reader.field, &site).with_note(note)
                     }
-                    (None, None) => FieldOwnerProblems::unkept(refusal, &reader.field, span),
+                    (None, None) => FieldOwnerProblems::unkept(refusal, &reader.field, &site),
                 }
             })
             .collect()

@@ -5,6 +5,7 @@ use super::typed::{
     Borrow, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 use crate::core::BindingId;
+use crate::source::Span;
 
 pub(super) struct OwnerUses<'r> {
     reader: &'r FieldReader,
@@ -15,40 +16,47 @@ impl<'r> OwnerUses<'r> {
         Self { reader }
     }
 
-    pub(super) fn take_owner_by_value(&self, definition: &TypedDefinition) -> bool {
+    pub(super) fn first_move(&self, definition: &TypedDefinition) -> Option<Span> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
-            return false;
+            return None;
         };
         let owner = Type::Generic(self.reader.owner);
         let mut owners = (lambda.params.iter()).filter(|param| param.ty == owner);
         let body = lambda.body.items.iter().map(|item| item.expr());
-        owners.any(|param| {
+        owners.find_map(|param| {
             body.clone()
-                .any(|expr| Self::uses_by_value(expr, param.binding))
+                .find_map(|expr| Self::move_within(expr, param.binding))
         })
     }
 
-    fn uses_by_value(expr: &TypedExpr, owner: BindingId) -> bool {
+    fn move_within(expr: &TypedExpr, owner: BindingId) -> Option<Span> {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => *binding == owner,
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                (*binding == owner).then_some(expr.span)
+            }
             TypedExprKind::Struct(TypedStructExpr::Field(value, _))
             | TypedExprKind::Borrow(_, value)
                 if Self::is_owner(value, owner) =>
             {
-                false
+                None
             }
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                Self::uses_by_value(callee, owner)
-                    || (arguments.iter()).any(|argument| Self::passes_by_value(argument, owner))
+                let passed =
+                    || (arguments.iter()).find_map(|argument| Self::passed_move(argument, owner));
+                Self::move_within(callee, owner).or_else(passed)
             }
-            _ => (expr.children().into_iter()).any(|child| Self::uses_by_value(child, owner)),
+            _ => (expr.children().into_iter()).find_map(|child| Self::move_within(child, owner)),
         }
     }
 
-    fn passes_by_value(argument: &TypedArgument, owner: BindingId) -> bool {
+    fn passed_move(argument: &TypedArgument, owner: BindingId) -> Option<Span> {
         let lent = matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
             && Self::is_owner(&argument.value, owner);
-        !lent && Self::uses_by_value(&argument.value, owner)
+        if lent {
+            None
+        } else {
+            Self::move_within(&argument.value, owner)
+        }
     }
 
     fn is_owner(value: &TypedExpr, owner: BindingId) -> bool {

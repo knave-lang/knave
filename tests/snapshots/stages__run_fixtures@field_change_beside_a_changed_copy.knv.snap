@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_changed_copy.knv
+---
+0
+0
+(vec 9)
+(vec 10)

@@ -1,0 +1,33 @@
+(defstruct counter
+  :count int)
+
+(derive counter clone copy)
+
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(def push-taken!
+  (rust "{0}.push({1}.count + std::mem::take({2}) + {3})"
+    (fn ((mut (vec int)) counter (mut int) int)
+      unit)))
+
+(defn push-counted! (x)
+  (local c (->counter 4))
+  (push-taken! (:items x)
+               c
+               (:count c)
+               (:age x))
+  (println (:count c)))
+
+(defn main ()
+  (local c (->cat 1 (vec)))
+  (local d (->dog 2 (vec)))
+  (push-counted! c)
+  (push-counted! d)
+  (prn (:items c))
+  (prn (:items d)))

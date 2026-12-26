@@ -5,7 +5,7 @@ use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 use super::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
-use crate::core::{Expr, FieldLabel, FieldSpelling, PairPosition};
+use crate::core::{Expr, FieldLabel, FieldSpelling, PairPosition, WritingModule};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -83,7 +83,7 @@ impl PositionalRead {
             name: Rc::from(self.position.index().to_string()),
             span: self.span,
             spelling: FieldSpelling::Pair(self.position),
-            written_in: None,
+            written_in: WritingModule::default(),
         }
     }
 }

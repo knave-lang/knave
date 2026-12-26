@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::part_types::PartTypes;
-use crate::core::{FieldLabel, FieldSpelling, PairPosition};
+use crate::core::{FieldLabel, FieldSpelling, PairPosition, WritingModule};
 use crate::source::Span;
 use crate::types::{Type, TypeDeclarations};
 
@@ -32,7 +32,7 @@ impl<'a> PartLabels<'a> {
             name: Rc::clone(name),
             span: self.span,
             spelling: self.spelling(owner, name)?,
-            written_in: None,
+            written_in: WritingModule::default(),
         })
     }
 

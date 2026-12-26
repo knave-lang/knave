@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use crate::core::{BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::core::{
+    BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
@@ -79,7 +81,7 @@ impl FieldFixture {
             name: Rc::from("x"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
-            written_in: None,
+            written_in: WritingModule::default(),
         }
     }
 

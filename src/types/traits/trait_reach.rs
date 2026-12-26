@@ -151,7 +151,7 @@ mod tests {
         Leaf, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat, References,
         RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
         RustTypeDeclaration, TraitMethod, TraitRelations, TypeBinder, TypeBound, TypeExpr,
-        TypeExprKind, VariantDeclaration, VariantPayload,
+        TypeExprKind, VariantDeclaration, VariantPayload, WritingModule,
     };
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
@@ -462,7 +462,7 @@ mod tests {
                 name: "field".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Bare,
-                written_in: None,
+                written_in: WritingModule::default(),
             }
         }
 

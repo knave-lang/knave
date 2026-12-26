@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::core::{
+    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -66,7 +68,7 @@ impl StructFixture {
             name: Rc::from(name),
             span: FormFixtures::span_at(at),
             spelling: FieldSpelling::Keyword,
-            written_in: None,
+            written_in: WritingModule::default(),
         }
     }
 

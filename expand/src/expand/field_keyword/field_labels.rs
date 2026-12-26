@@ -36,7 +36,7 @@ impl<'t> FieldLabels<'t> {
             name: field_name.into(),
             span: label.span(),
             spelling: FieldSpelling::Keyword,
-            written_in: self.writing_module(symbol),
+            written_in: self.writing_module(symbol).into(),
         })
     }
 
@@ -50,7 +50,7 @@ impl<'t> FieldLabels<'t> {
             name: symbol.shared_name(),
             span: label.span(),
             spelling: FieldSpelling::Bare,
-            written_in: self.writing_module(symbol),
+            written_in: self.writing_module(symbol).into(),
         })
     }
 
@@ -147,21 +147,27 @@ mod tests {
     fn a_label_the_user_writes_belongs_to_the_module_of_the_user() {
         let mut sources = SourceMap::default();
         let fixture = LabelsFixture::new(&mut sources, "(defn read () (:width (unit-box)))");
-        assert_eq!(fixture.function_label().written_in, Some(fixture.user));
+        assert_eq!(fixture.function_label().written_in.id(), Some(fixture.user));
     }
 
     #[test]
     fn a_label_a_macro_quotes_belongs_to_the_module_of_the_macro() {
         let mut sources = SourceMap::default();
         let fixture = LabelsFixture::new(&mut sources, "(defn read () (width-of (unit-box)))");
-        assert_eq!(fixture.function_label().written_in, Some(fixture.shapes));
+        assert_eq!(
+            fixture.function_label().written_in.id(),
+            Some(fixture.shapes)
+        );
     }
 
     #[test]
     fn a_label_in_a_macro_template_belongs_to_the_module_of_the_macro() {
         let mut sources = SourceMap::default();
         let fixture = LabelsFixture::new(&mut sources, "(defn reader () (width-reader))");
-        assert_eq!(fixture.function_label().written_in, Some(fixture.shapes));
+        assert_eq!(
+            fixture.function_label().written_in.id(),
+            Some(fixture.shapes)
+        );
     }
 
     #[test]
@@ -169,7 +175,7 @@ mod tests {
         let mut sources = SourceMap::default();
         let fixture =
             LabelsFixture::new(&mut sources, "(defn widen () (assoc (unit-box) :width 2))");
-        assert_eq!(fixture.function_label().written_in, Some(fixture.user));
+        assert_eq!(fixture.function_label().written_in.id(), Some(fixture.user));
     }
 
     #[test]
@@ -179,7 +185,7 @@ mod tests {
             &mut sources,
             "(defn widen (value) (update value :width inc))",
         );
-        assert_eq!(fixture.function_label().written_in, Some(fixture.user));
+        assert_eq!(fixture.function_label().written_in.id(), Some(fixture.user));
     }
 
     #[test]
@@ -190,7 +196,10 @@ mod tests {
             ItemKind::Struct(_, _, fields) => Some(&fields[0].0),
             _ => None,
         });
-        let written_in = declared.expect("the module declares a struct").written_in;
+        let written_in = declared
+            .expect("the module declares a struct")
+            .written_in
+            .id();
         assert_eq!(written_in, Some(fixture.shapes));
     }
 
@@ -211,6 +220,6 @@ mod tests {
         });
         let bound = &binders.expect("the signature has a `where`")[0].bounds[0];
         let field = bound.field.as_ref().expect("the bound names a field");
-        assert_eq!(field.written_in, Some(fixture.user));
+        assert_eq!(field.written_in.id(), Some(fixture.user));
     }
 }

@@ -83,7 +83,7 @@ mod tests {
     use super::LabeledVariantConstruction;
     use crate::core::{
         BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, PrimitiveType,
-        VariantInfo,
+        VariantInfo, WritingModule,
     };
     use crate::diagnostic::Diagnostic;
     use crate::types::expectation::Expectation;
@@ -137,7 +137,7 @@ mod tests {
                 name: label.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Bare,
-                written_in: None,
+                written_in: WritingModule::default(),
             };
             (label, FormFixtures::leaf(Literal::Bool(true)))
         }

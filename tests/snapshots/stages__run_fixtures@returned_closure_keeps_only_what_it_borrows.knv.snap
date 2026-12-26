@@ -11,6 +11,10 @@ input_file: tests/fixtures/run/returned_closure_keeps_only_what_it_borrows.knv
 ada
 3
 22
+1
+42
+1
+722
 2
 2
 2

@@ -34,8 +34,14 @@ impl<'p> LeftOutParameters<'p> {
         if self.changes(param) {
             lambda.returns_closure() || self.copy.is_copy(param.ty.referent())
         } else {
-            lambda.returns_closure() && self.program.type_holds_borrow(&param.ty)
+            lambda.returns_closure() && self.may_hold_a_borrow(param)
         }
+    }
+
+    fn may_hold_a_borrow(&self, param: &TypedBinder) -> bool {
+        let instantiations = &self.program.ownership.single_instantiations;
+        self.program
+            .type_holds_borrow(&instantiations.pinned(&param.ty))
     }
 
     fn changes(&self, param: &TypedBinder) -> bool {

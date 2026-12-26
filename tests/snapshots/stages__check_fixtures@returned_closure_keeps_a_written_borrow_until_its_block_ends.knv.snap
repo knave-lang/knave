@@ -67,3 +67,42 @@ error[L0518]: `names` changes while `count` still borrows it
    = note: `count` holds a closure that a function returned, so it borrows `names` until its block ends
    = help: bind `count` in a block that ends before changing `names`
    = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `names` changes while `value` still borrows it
+  --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:65:10
+   |
+63 |     (constant (vec (at names 0)) 1))
+   |                        ----- `value` borrows `names` here
+64 |   (println (value))
+65 |   (push! names (str "bo")))
+   |          ^^^^^ `names` changes here
+   |
+   = note: `value` holds a closure that a function returned, so it borrows `names` until its block ends
+   = help: bind `value` in a block that ends before changing `names`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `others` changes while `extra` still borrows it
+  --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:78:10
+   |
+76 |     (replace! held (vec (at others 0)) 1))
+   |                             ------ `extra` borrows `others` here
+77 |   (println (extra))
+78 |   (push! others (str "cy")))
+   |          ^^^^^^ `others` changes here
+   |
+   = note: `extra` holds a closure that a function returned, so it borrows `others` until its block ends
+   = help: bind `extra` in a block that ends before changing `others`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `names` changes while `count` still borrows it
+  --> check/returned_closure_keeps_a_written_borrow_until_its_block_ends.knv:89:10
+   |
+87 |     (beside (some (fn () (len names))) 1))
+   |                               ----- `count` borrows `names` here
+88 |   (println (count))
+89 |   (push! names (str "bo")))
+   |          ^^^^^ `names` changes here
+   |
+   = note: `count` holds a closure that a function returned, so it borrows `names` until its block ends
+   = help: bind `count` in a block that ends before changing `names`
+   = note: run `knave doc L0518` for an explanation

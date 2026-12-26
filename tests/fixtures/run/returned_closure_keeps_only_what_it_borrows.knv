@@ -55,6 +55,32 @@
   (local read (same (fn () (deref lent))))
   (println (deref lent) (read)))
 
+(defn replaced (names extra)
+  (let (kept names)
+    (println (len kept))
+    (fn () extra)))
+
+(defn change-behind-a-moved-parameter ()
+  (local names (vec (str "ada")))
+  (local extra
+    (replaced (vec (at names 0)) 4))
+  (push! names (str "bo"))
+  (println (extra) (len names)))
+
+(defn tallied! (total names extra)
+  (set! total (+ total 1))
+  (let (kept names)
+    (println (len kept))
+    (fn () extra)))
+
+(defn change-behind-a-parameter-moved-beside-a-count ()
+  (local total 1)
+  (local names (vec (str "ada")))
+  (local extra
+    (tallied! total (vec (at names 0)) 7))
+  (push! names (str "bo"))
+  (println (extra) total (len names)))
+
 (type counted
   (fn ((vec (ref string)) int)
     (fn () int)))
@@ -76,6 +102,8 @@
   (read-beside-a-closure)
   (change-behind-a-copied-borrow)
   (change-behind-borrows-only-counted)
+  (change-behind-a-moved-parameter)
+  (change-behind-a-parameter-moved-beside-a-count)
   (local items (vec 1 2))
   (let (size (sizer (ref items)))
     (println (size))

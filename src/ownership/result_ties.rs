@@ -2,8 +2,10 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+mod emitted_parameters;
 pub mod parameters_by_copy;
 
+use self::emitted_parameters::EmittedParameters;
 use self::parameters_by_copy::ParametersByCopy;
 use super::call_ties::CallTies;
 use super::closure_results::ClosureResults;
@@ -83,9 +85,10 @@ impl<'p> ResultTies<'p> {
         let Some((definition, parameters)) = self.maker_of_an_opaque_result(callee) else {
             return KeptByResult::default();
         };
-        let mut values = self.captured_values(parameters);
+        let emitted = EmittedParameters::new(self.program).of(definition, parameters);
+        let mut values = self.captured_values(&emitted);
         let borrows = self.lendable_borrows(definition, parameters);
-        if self.pipelines.has_an_impl_parameter(parameters) {
+        if self.pipelines.has_an_impl_parameter(&emitted) {
             values.extend(borrows);
             return KeptByResult::of_values(values);
         }

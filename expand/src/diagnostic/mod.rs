@@ -6,7 +6,6 @@ mod counted;
 mod definition_errors;
 mod distinct;
 mod explanation;
-mod explanation_table;
 mod fallback_help;
 mod label;
 mod label_mark;
@@ -16,6 +15,7 @@ mod rule_name;
 mod severity;
 mod similar_name;
 mod source_window;
+mod written_explanations;
 
 pub use code::DiagnosticCode;
 pub use code_stage::CodeStage;

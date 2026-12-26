@@ -25,7 +25,8 @@
 
 (def box
   (rust "Box::new({0})"
-    (where (a) (fn (a) (box a)))))
+    (where (a) (fn (a) (box a)))
+    (native box)))
 
 (defenum (option value)
   (rust "Option" bare (drop none))

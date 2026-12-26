@@ -1,5 +1,3 @@
-use std::borrow::Cow;
-
 use super::DiagnosticCode;
 use crate::diagnostic::code_table::diagnostic_codes;
 

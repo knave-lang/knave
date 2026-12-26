@@ -1,5 +1,5 @@
 use super::DiagnosticCode;
-use super::explanation_table::written_explanations;
+use super::written_explanations::written_explanations;
 use crate::language::Language;
 
 written_explanations! {
@@ -75,6 +75,7 @@ written_explanations! {
     "L0262",
     "L0263",
     "L0264",
+    "L0265",
     "L0301",
     "L0302",
     "L0303",

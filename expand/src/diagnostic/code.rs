@@ -1,12 +1,10 @@
 mod lint_codes;
 mod project_codes;
 
-use std::borrow::Cow;
-
 use super::code_table::diagnostic_codes;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(Cow<'static, str>);
+pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
 
 diagnostic_codes! {
     STAGE_CODES:
@@ -83,6 +81,7 @@ diagnostic_codes! {
     LIBRARY_WITHOUT_ROOT_MODULE = "L0262",
     UNKNOWN_SHAPE_MODULE = "L0263",
     DROP_CLAUSE_OUTSIDE_PRELUDE = "L0264",
+    NATIVE_CLAUSE_OUTSIDE_PRELUDE = "L0265",
 
     MACRO_FAILED = "L0301",
     MACRO_RESULT_NOT_FORM = "L0302",
@@ -283,7 +282,7 @@ impl DiagnosticCode {
     }
 
     pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
+        Self(std::borrow::Cow::Owned(code))
     }
 
     pub fn as_str(&self) -> &str {
@@ -291,6 +290,6 @@ impl DiagnosticCode {
     }
 
     fn named_entry((constant, code): &(&'static str, &'static str)) -> (&'static str, Self) {
-        (*constant, Self(Cow::Borrowed(*code)))
+        (*constant, Self(std::borrow::Cow::Borrowed(*code)))
     }
 }

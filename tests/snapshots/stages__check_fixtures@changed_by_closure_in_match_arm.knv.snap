@@ -1,8 +1,26 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/changed_by_closure_in_match_arm.knv
 ---
+error[L0523]: the arms give functions of different types
+ --> check/changed_by_closure_in_match_arm.knv:3:3
+  |
+3 | /   (match step
+4 | |     ((some by)
+5 | |      (local f
+6 | |        (fn () (set! start (+ start by)) start))
+7 | |      f)
+  | |      - this closure captures `start`
+8 | |     (none (local g (fn () (set! start (+ start 1)) start)) g)))
+  | |____________________________________________________________-_^ one value cannot have the types of both functions
+  |                                                              |
+  |                                                              this closure captures `start`
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the arms give results instead of functions
+  = note: run `knave doc L0523` for an explanation
+
 error[L0517]: a returned closure cannot use `start`, which `counter!` changes
  --> check/changed_by_closure_in_match_arm.knv:6:21
   |

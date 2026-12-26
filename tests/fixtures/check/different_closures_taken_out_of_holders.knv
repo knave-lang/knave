@@ -1,0 +1,42 @@
+(defstruct (held a)
+  :item a)
+
+(defstruct counter
+  :next (fn (int) int))
+
+(defenum (either a b)
+  (left a)
+  (right b))
+
+(defn same (item) item)
+
+(defn next-year ((year int)) (+ year 1))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        both (pair (fn () year) (fn () 3))
+        maybe (some (fn () year))
+        named (->counter next-year))
+    (println ((if flag (first both) (fn () 0))))
+    (println ((if flag (first both) (second both))))
+    (println ((match maybe
+                ((some make) make)
+                (none (fn () 0)))))
+    (println ((match both
+                ((pair make _) (if flag make (fn () 0))))))
+    (println ((if flag (same (fn () year)) (fn () 0))))
+    (println ((if flag
+                (:next named)
+                (fn (by) (+ by year)))
+              1))
+    (println ((match (->held (fn () year))
+                ((held make) (if flag make (fn () 0))))))
+    (println ((match (either/right (fn () year))
+                ((either/left count) (fn () (+ count 1)))
+                ((either/right make) make))))
+    (match (if flag
+             (some (fn () year))
+             (some (fn () 1)))
+      ((some make) (println (make)))
+      (none (println 0)))))

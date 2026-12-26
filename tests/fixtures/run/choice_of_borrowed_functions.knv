@@ -1,0 +1,14 @@
+(defn this-year () 2019)
+
+(defn last-year () 2018)
+
+(defn show-one (flag left right)
+  (match left
+    ((some make)
+     (match right
+       ((some made) (println ((if flag make made))))
+       (none (println 0))))
+    (none (println 0))))
+
+(defn main ()
+  (show-one true (some this-year) (some last-year)))

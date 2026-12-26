@@ -1,0 +1,16 @@
+(def width
+  (rust "std::mem::size_of::<{0}>() as i64"
+    (where (a) (fn (a) int))))
+
+(defenum (couple a b)
+  (rust "({0}, std::marker::PhantomData::<{1}>)")
+  (of a b))
+
+(defn main ()
+  (let (i64 2019
+        flag (> i64 2000))
+    (println ((if flag (fn () (width i64)) (fn () 6))))
+    (println (match ((if flag
+                       (fn () (couple/of 1 i64))
+                       (fn () (couple/of 2 i64))))
+               ((couple/of kept _) kept)))))

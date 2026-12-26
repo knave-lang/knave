@@ -1,10 +1,12 @@
 mod code;
 mod code_stage;
+mod code_table;
 mod collection;
 mod counted;
 mod definition_errors;
 mod distinct;
 mod explanation;
+mod explanation_table;
 mod fallback_help;
 mod label;
 mod label_mark;

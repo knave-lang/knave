@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_inside_an_update.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_inside_an_update.knv:3:11
+  |
+3 |            ((if flag
+  |  ___________^
+4 | |             (fn () (+ year 1))
+  | |             ------------------ this closure captures `year`
+5 | |             (fn () (- year 1))))))
+  | |_____________------------------^ one value cannot have the types of both functions
+  |               |
+  |               this closure captures `year`
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

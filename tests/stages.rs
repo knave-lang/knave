@@ -70,46 +70,22 @@ const FAILING_EXIT_FIX: &str = "## Fixes\n\n```knave\n(defn main ()\n  (local em
 #[test]
 fn reader_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/read/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).read_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/read/*.knv", |path| Fixture::load(path)
+        .read_report());
 }
 
 #[test]
 fn project_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/project/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).project_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/project/*.knv", |path| Fixture::load(path)
+        .project_report());
 }
 
 #[test]
 fn format_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/format/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).format_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/format/*.knv", |path| Fixture::load(path)
+        .format_report());
 }
 
 #[test]
@@ -226,16 +202,8 @@ fn run_fixtures() {
 #[test]
 fn lint_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/lint/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| LintFixture::load(path).report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/lint/*.knv", |path| LintFixture::load(path)
+        .report());
 }
 
 #[test]
@@ -420,17 +388,8 @@ fn corpus_fixtures() {
 #[test]
 fn agree_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/agree/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
     let agreement = AgreementReport::new();
-    let reports = FixtureReports::compute(paths, move |path| agreement.of(path));
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/agree/*.knv", move |path| agreement.of(path));
 }
 
 #[test]

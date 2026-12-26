@@ -20,7 +20,6 @@ use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
 use super::owned_bindings::OwnedBindings;
 use super::pending_diagnostic::PendingDiagnostic;
-use super::read_usage::ReadUsage;
 use super::repeats::{NextPass, RepeatingBody};
 use super::stored_definitions::StoredDefinitions;
 use super::undivided_values::UndividedValues;
@@ -30,9 +29,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    ArgumentUsage, CopyRules, FieldPlace, InferredCopies, PassedCall, Pipelines, ReadUsage,
+    TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -163,7 +162,7 @@ impl<'a> MoveChecker<'a> {
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, usage: ReadUsage) {
         match leaf {
             TypedLeaf::Local(binding) => self.local(*binding, expr, usage),
-            TypedLeaf::Global(binding) if usage == ReadUsage::Move => {
+            TypedLeaf::Global(binding, _) if usage == ReadUsage::Move => {
                 self.stored_definition(*binding, expr)
             }
             _ => {}
@@ -355,7 +354,7 @@ impl<'a> MoveChecker<'a> {
     fn bound_value(&mut self, value: &TypedExpr) {
         match &value.kind {
             TypedExprKind::Fn(lambda) => self.deferred_closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => self.expr(value, ReadUsage::Move),
         }
     }
@@ -374,7 +373,7 @@ impl<'a> MoveChecker<'a> {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(callee);
                 self.expr(callee, usage);
@@ -400,12 +399,10 @@ impl<'a> MoveChecker<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> ReadUsage {
-        if self.template_borrows.borrows(callee, position)
-            || (self.closure_kinds).may_lend(&argument.value, callee, position)
-        {
+        if (self.closure_kinds).may_lend(&argument.value, callee, position) {
             ReadUsage::Borrow
         } else {
-            ReadUsage::of_argument(argument)
+            ArgumentUsage::new(self.template_borrows).of(callee, position, argument)
         }
     }
 

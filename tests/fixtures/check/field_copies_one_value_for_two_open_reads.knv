@@ -1,0 +1,17 @@
+(defstruct (duo a b)
+  :size a
+  :width b)
+
+(defstruct cat
+  :size string
+  :width int)
+
+(defn show-sizes (x y)
+  (println (:size x) (:size y)))
+
+(defn show-twice (x) (show-sizes x x))
+
+(defn main ()
+  (show-twice (->duo (str "d") 1))
+  (show-sizes (->duo 1 2)
+              (->cat (str "a") 2)))

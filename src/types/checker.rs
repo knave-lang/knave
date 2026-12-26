@@ -13,7 +13,7 @@ use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
-use super::check_round::{CheckRound, RoundGrowth};
+use super::check_round::{CheckRound, EndedRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
@@ -39,12 +39,12 @@ use super::fixed_types::FixedTypes;
 use super::generic_registry::GenericRegistry;
 use super::graph::DefinitionGraph;
 use super::group_recording::GroupRecording;
-use super::impl_absorption::ImplAbsorption;
-use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
+use super::impls::{ImplAbsorption, ImplPosition};
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
+use super::open_collections::UnsettledCollections;
 use super::passing::PassingTables;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
@@ -173,7 +173,7 @@ impl TypeChecker {
     }
 
     fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
-        TraitDeclarationCollector::new(self.written_types())
+        TraitDeclarationCollector::new(self.written_type_parts())
     }
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
@@ -279,7 +279,7 @@ impl TypeChecker {
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
         facts: &RoundFacts,
-    ) -> CheckRound {
+    ) -> EndedRound {
         let mut round = self.collect_program(program, graph, facts);
         let mut definitions = DefinitionChecks::new(&mut self, graph, &mut NoProbes)
             .check(program.entry.function, &mut round);
@@ -287,7 +287,8 @@ impl TypeChecker {
             .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
-            return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            let grown = CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            return EndedRound::new(grown, UnsettledCollections::default());
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         let mut copies = CopyCheck::new(&mut self).finish(graph);
@@ -296,20 +297,16 @@ impl TypeChecker {
         let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
             .map(|errors| errors.including(copies.failed()));
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
-        FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
+        let fixed = FixedTypes::new(&self.unifier, &self.declarations);
+        fixed.rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.session().open_collections().unsettled();
-        let typed_modules = program
-            .modules
-            .iter()
+        let typed_modules = (program.modules.iter())
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .map(|module| copies.place_in(module))
             .collect();
         let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
-        match assembly.assemble(typed_modules, program, open) {
-            CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
-            failed => failed,
-        }
+        EndedRound::new(assembly.assemble(typed_modules, program, open), unsettled)
     }
 
     fn collect_program(
@@ -338,7 +335,7 @@ mod tests {
     use crate::types::collected_program_fixture::CollectedProgramFixture;
     use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
-    use crate::types::impl_absorption::ImplAbsorption;
+    use crate::types::impls::ImplAbsorption;
     use crate::types::macros::{MacroCallSites, MacroOrigins};
 
     struct FieldReadFixture {

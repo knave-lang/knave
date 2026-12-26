@@ -1,0 +1,12 @@
+(defstruct gate
+  :open (fn (i64) i64)
+  :name string)
+
+(defn add-one (n) (+ n 1))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn main ()
+  (local g (->gate add-one (str "north")))
+  (println (call-twice (fn () (local open (:open g)) (open 1))))
+  (println (:name g)))

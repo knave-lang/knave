@@ -1,3 +1,5 @@
+mod text;
+
 use std::borrow::Cow;
 
 use super::code_table::diagnostic_codes;
@@ -185,13 +187,13 @@ diagnostic_codes! {
     UNKEPT_FIELD_BOUND = "L0427",
     TRY_TARGET = "L0428",
     TRY_NOT_RESULT_OR_OPTION = "L0429",
-    TRY_NO_CONVERSION = "L0437",
     AMBIGUOUS_CASE = "L0430",
     UNKNOWN_CASE = "L0431",
     WRONG_PATTERN_COUNT = "L0432",
     NON_EXHAUSTIVE_MATCH = "L0433",
     DERIVE_ON_RUST_TYPE = "L0435",
     CASE_ARM_VALUE = "L0436",
+    TRY_NO_CONVERSION = "L0437",
     ENUM_RUST_TEMPLATE = "L0438",
     RECURSIVELY_USED_TYPE_PARAMETER = "L0439",
     MISSING_BOUND = "L0440",
@@ -310,15 +312,11 @@ diagnostic_codes! {
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
     EXPORTED_FOR_TESTS = "L0812",
+    NESTING_DEPTH = "L0813",
+    FUNCTION_ARGUMENTS = "L0814",
+    MODULE_LINES = "L0815",
+    FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
-}
-
-impl DiagnosticCode {
-    pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
+    UNUSED_VALUE = "L0818",
+    LOOP_WITHOUT_RECUR = "L0819",
 }

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unreached_caller_lends_an_owned_struct.knv
+---
+73!?

@@ -65,10 +65,10 @@ impl BoundOrigins {
         })
     }
 
-    pub fn generalize(&mut self) {
+    pub fn replace_reads(&mut self, replaced: impl Fn(InferredRead) -> InferredRead) {
         for origin in &mut self.0 {
             if let BoundOrigin::InferredRead(read) = *origin {
-                *origin = BoundOrigin::InferredRead(read.generalized());
+                *origin = BoundOrigin::InferredRead(replaced(read));
             }
         }
     }

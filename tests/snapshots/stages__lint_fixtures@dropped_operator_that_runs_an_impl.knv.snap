@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/dropped_operator_that_runs_an_impl.knv
+---
+warning[L0217]: `ordered` binds the Rust trait that `partial-ord` already binds
+ --> lint/dropped_operator_that_runs_an_impl.knv:7:11
+  |
+7 | (deftrait ordered
+  |           ^^^^^^^ this also binds `std::cmp::PartialOrd`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `partial-ord`, or give `ordered` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/dropped_operator_that_runs_an_impl.knv:58:5
+   |
+58 |     (- 3 1)
+   |     ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

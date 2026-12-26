@@ -11,7 +11,7 @@ impl EmbeddedModules {
     pub const LINT: &str = "prelude/lint";
     pub const TYPES: &str = "prelude/types";
     pub const MAP: &str = "prelude/map";
-    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 68] = [
+    const FILES_IN_PAGE_OWNER_ORDER: [(&str, &str); 72] = [
         ("prelude", include_str!("../../prelude/prelude.knv")),
         (
             "prelude/internal/macros",
@@ -223,6 +223,22 @@ impl EmbeddedModules {
         (
             "prelude/internal/links",
             include_str!("../../prelude/internal/links.knv"),
+        ),
+        (
+            "prelude/internal/table-entries",
+            include_str!("../../prelude/internal/table-entries.knv"),
+        ),
+        (
+            "prelude/internal/source-walk",
+            include_str!("../../prelude/internal/source-walk.knv"),
+        ),
+        (
+            "prelude/internal/nesting-rule",
+            include_str!("../../prelude/internal/nesting-rule.knv"),
+        ),
+        (
+            "prelude/internal/size-rules",
+            include_str!("../../prelude/internal/size-rules.knv"),
         ),
     ];
     pub fn paths() -> impl Iterator<Item = &'static str> {

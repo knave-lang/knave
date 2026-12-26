@@ -30,8 +30,9 @@ impl KeptValueReports {
     }
 
     pub fn followed_by(mut self, later: Self) -> Self {
+        self.reports.retain(|report| report.diagnostic.is_some());
         self.reports.extend(later.reports);
-        self.local_borrows.extend(later.local_borrows);
+        self.local_borrows = later.local_borrows;
         self
     }
 
@@ -121,6 +122,14 @@ mod tests {
             Self::kept(title, call.into(), KeptArgument::of_call(call.into()))
         }
 
+        fn local_borrow_kept_by(call: u8) -> KeptValueReports {
+            let mut reports = Self::kept_by(call, "local borrow");
+            for report in &mut reports.reports {
+                report.diagnostic = None;
+            }
+            reports
+        }
+
         fn kept_through(view: u32, mut reports: KeptValueReports) -> KeptValueReports {
             for report in &mut reports.reports {
                 report.places.push(Self::local(view));
@@ -208,6 +217,21 @@ mod tests {
             .followed_by(other)
             .followed_by(ReportsFixture::borrow_of(0));
         assert_eq!(ReportsFixture::titles(kept), ["other"]);
+    }
+
+    #[test]
+    fn a_later_run_without_the_local_borrow_brings_the_report_back() {
+        let kept = ReportsFixture::kept_by(0, "kept")
+            .followed_by(ReportsFixture::borrow_of(0))
+            .followed_by(KeptValueReports::default());
+        assert_eq!(ReportsFixture::titles(kept), ["kept"]);
+    }
+
+    #[test]
+    fn a_later_report_shows_for_an_argument_that_was_a_local_borrow() {
+        let kept =
+            ReportsFixture::local_borrow_kept_by(0).followed_by(ReportsFixture::kept_by(0, "kept"));
+        assert_eq!(ReportsFixture::titles(kept), ["kept"]);
     }
 
     #[test]

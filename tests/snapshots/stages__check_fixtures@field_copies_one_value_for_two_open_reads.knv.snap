@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_one_value_for_two_open_reads.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_one_value_for_two_open_reads.knv:12:36
+   |
+10 |   (println (:size x) (:size y)))
+   |                       ----- this read of `:size` infers a `has` bound
+11 |
+12 | (defn show-twice (x) (show-sizes x x))
+   |                                    ^ this `(duo a b)` reads `:size` as `(ref a)`
+   |
+   = note: the function uses this read as `(ref (own str))`
+   = note: run `knave doc L0401` for an explanation

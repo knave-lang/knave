@@ -1,0 +1,16 @@
+(defstruct spot
+  :x int)
+
+(defstruct dot
+  :x int)
+
+(defstruct line
+  :start int)
+
+(defstruct seg
+  :start spot)
+
+(defn start-x (l) (+ (:x (:start l)) 1))
+
+(defn main ()
+  (println (start-x (->seg (->spot 4)))))

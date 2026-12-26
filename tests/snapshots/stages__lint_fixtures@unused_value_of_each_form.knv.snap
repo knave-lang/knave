@@ -4,19 +4,46 @@ expression: report
 input_file: tests/fixtures/lint/unused_value_of_each_form.knv
 ---
 warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:10:3
-   |
-10 |   x "text"
-   |   ^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
+ --> lint/unused_value_of_each_form.knv:7:3
+  |
+7 |   x "text"
+  |   ^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
 
 warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:10:5
+ --> lint/unused_value_of_each_form.knv:7:5
+  |
+7 |   x "text"
+  |     ^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_each_form.knv:8:3
+  |
+8 |   (fn () 1)
+  |   ^^^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_each_form.knv:9:3
+  |
+9 |   (:x p)
+  |   ^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_each_form.knv:10:3
    |
-10 |   x "text"
-   |     ^^^^^^ computed here and dropped
+10 |   (assoc p :x 2)
+   |   ^^^^^^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -24,8 +51,8 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:11:3
    |
-11 |   (fn () 1)
-   |   ^^^^^^^^^ computed here and dropped
+11 |   (deref (ref x))
+   |   ^^^^^^^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -33,8 +60,8 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:12:3
    |
-12 |   (:x p)
-   |   ^^^^^^ computed here and dropped
+12 |   (some 1)
+   |   ^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -42,8 +69,8 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:13:3
    |
-13 |   (assoc p :x 2)
-   |   ^^^^^^^^^^^^^^ computed here and dropped
+13 |   (shape/square :side 1)
+   |   ^^^^^^^^^^^^^^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -51,7 +78,7 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:14:3
    |
-14 |   (ref m)
+14 |   (= x 1)
    |   ^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
@@ -60,8 +87,8 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:15:3
    |
-15 |   (mut m)
-   |   ^^^^^^^ computed here and dropped
+15 |   (not true)
+   |   ^^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -69,8 +96,8 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:16:3
    |
-16 |   (deref (ref x))
-   |   ^^^^^^^^^^^^^^^ computed here and dropped
+16 |   (inc x)
+   |   ^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
@@ -78,61 +105,7 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:17:3
    |
-17 |   (some 1)
-   |   ^^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:18:3
-   |
-18 |   (shape/square :side 1)
-   |   ^^^^^^^^^^^^^^^^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:19:3
-   |
-19 |   (get m 1)
-   |   ^^^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:20:3
-   |
-20 |   (= x 1)
-   |   ^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:21:3
-   |
-21 |   (not true)
-   |   ^^^^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:22:3
-   |
-22 |   (inc x)
-   |   ^^^^^^^ computed here and dropped
-   |
-   = help: remove it, or use it in the form that needs it
-   = note: run `knave doc L0818` for an explanation
-
-warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:23:3
-   |
-23 |   (infer x)
+17 |   (infer x)
    |   ^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
@@ -141,16 +114,43 @@ warning[L0818]: this value is never used
 warning[L0818]: this value is never used
   --> lint/unused_value_of_each_form.knv:24:3
    |
-24 |   (assoc m 1 2)
+24 |   (ref m)
+   |   ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_each_form.knv:25:3
+   |
+25 |   (mut m)
+   |   ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_each_form.knv:26:3
+   |
+26 |   (get m 1)
+   |   ^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_each_form.knv:27:3
+   |
+27 |   (assoc m 1 2)
    |   ^^^^^^^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it
    = note: run `knave doc L0818` for an explanation
 
 warning[L0818]: this value is never used
-  --> lint/unused_value_of_each_form.knv:28:15
+  --> lint/unused_value_of_each_form.knv:31:15
    |
-28 |   (match n (0 (+ n 1) 1) (_ 2)))
+31 |   (match n (0 (+ n 1) 1) (_ 2)))
    |               ^^^^^^^ computed here and dropped
    |
    = help: remove it, or use it in the form that needs it

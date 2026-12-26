@@ -1,0 +1,9 @@
+(defstruct (reader 'a)
+  :pick (fn ((fn ((ref str) (ref str)) (ref str)))
+          (ref 'a str)))
+
+(defn use-reader (reader)
+  ((:pick reader) (fn (left _right) left)))
+
+(defn main ()
+  (println (use-reader (->reader :pick (fn (read) (read "a" "b"))))))

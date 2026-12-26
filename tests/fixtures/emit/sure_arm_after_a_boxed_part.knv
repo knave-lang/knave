@@ -1,0 +1,17 @@
+(defenum meters (meters i64))
+
+(defenum (route)
+  (leg (route) meters)
+  (end string))
+
+(defn last-leg (route)
+  (match route
+    ((route/leg (route/end "home") distance)
+     (match distance ((meters n) (+ n 0))))
+    ((route/leg (route/leg _ inner) _)
+     (match inner ((meters n) (+ n 1))))
+    (_ 0)))
+
+(defn main ()
+  (println (last-leg (route/leg (route/end (str "home"))
+                                (meters/meters 5)))))

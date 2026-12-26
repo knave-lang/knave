@@ -71,10 +71,10 @@ error[L0201]: cannot find `no-such-helper` in this scope
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `twin` in this scope
-  --> check/foreign_names_a_program_states_for_macro_code.knv:33:25
+  --> check/foreign_names_a_program_states_for_macro_code.knv:34:13
    |
-33 | (defn main () (println (twin 1)))
-   |                         ^^^^ not found in this scope
+34 |   (println (twin 1))
+   |             ^^^^ not found in this scope
    |
    = help: knave has more than one name for `twin`: `area` (Clojure) and `pair-up` (Python)
    = note: run `knave doc L0201` for an explanation

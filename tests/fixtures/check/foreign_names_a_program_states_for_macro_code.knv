@@ -30,4 +30,6 @@
 
 (foreign-names mend "mend a form" :python (cracked))
 
-(defn main () (println (twin 1)))
+(defn main ()
+  (println (twin 1))
+  (println (mended 1)))

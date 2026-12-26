@@ -1,0 +1,20 @@
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (mixed a)
+  :first a
+  :last (option a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->options (some seven) (some eight))
+    ((options :first first :last last)
+     (println ((unwrap first))
+              ((unwrap last)))))
+  (match (->mixed seven (some eight))
+    ((mixed :first first :last last)
+     (println (first) ((unwrap last))))))

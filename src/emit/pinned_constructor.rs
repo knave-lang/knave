@@ -58,7 +58,13 @@ impl<'p> PinnedConstructor<'p> {
     }
 
     pub(super) fn shares_a_function_type_between_fields(&self) -> bool {
-        (self.function_params().iter()).any(|param| self.fields_that_mention(param) > 1)
+        (self.function_params().iter())
+            .any(|param| self.stores_directly(param) && self.fields_that_mention(param) > 1)
+    }
+
+    fn stores_directly(&self, param: &GenericParam) -> bool {
+        (self.structure.fields.iter())
+            .any(|(_, field)| matches!(field, Type::Generic(id) if *id == param.id))
     }
 
     fn fields_that_mention(&self, param: &GenericParam) -> usize {

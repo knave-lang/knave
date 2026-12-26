@@ -69,7 +69,7 @@
     (where ((a number)) (fn (a) a))))
 
 (def fallback
-  (rust "Some({1}).unwrap_or_else(|| {0})"
+  (rust "std::iter::once({1}).chain(std::iter::from_fn(|| Some({0}))).take(1).last().unwrap()"
     (where (a) (fn (a a) a))))
 
 (def greater

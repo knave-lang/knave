@@ -32,10 +32,6 @@
   (rust "{0}.abs()"
     (where ((a number)) (fn (a) a))))
 
-(defstruct (pair a)
-  :left a
-  :right a)
-
 (deftrait fresh (made (fn () self)))
 
 (type build
@@ -44,20 +40,31 @@
 (defn build () (made))
 
 (defstruct car
-  :price float)
+  :price float
+  :doors int)
 
 (impl fresh car
-  (made () (new car (price 2.5))))
+  (made ()
+    (new car (price 2.5) (doors 4))))
 
 (type price (fn ((ref car)) float))
 
 (defn price (k) (:price k))
+
+(defstruct (triple a)
+  :left a
+  :right a
+  :count int)
 
 (type cell-of
   (where (a) (fn (a) (cell a))))
 
 (defn cell-of (x)
   (new cell (held x) (weight 1)))
+
+(type rows (fn () (vec (vec float))))
+
+(defn rows () (vec (vec 1.5)))
 
 (defn beside-updated-local ()
   (let (c (fill))
@@ -88,10 +95,16 @@
 
 (defn between-updated-fields ()
   (let (n (port)
-        p (new pair (left 1.5) (right 2.5)))
+        p (new triple
+            (left 1.5)
+            (right 2.5)
+            (count 1)))
     (println (:left (assoc p :left (take n) :right (- n)))))
   (let (n (port)
-        p (new pair (left 1.5) (right 2.5)))
+        p (new triple
+            (left 1.5)
+            (right 2.5)
+            (count 1)))
     (println (:left (assoc p :left (- n) :right (take n))))))
 
 (defn beside-updated-value ()
@@ -110,12 +123,12 @@
 
 (defn beside-stored-place ()
   (let (n (port)
-        xss (vec (vec 1.5)))
+        xss (rows))
     (set! (at (at xss 0) (do (println (- n)) 0))
           (take n))
     (println (len xss)))
   (let (n (port)
-        xss (vec (vec 1.5)))
+        xss (rows))
     (set! (at (at xss 0)
               (do (println (take n)) 0))
           (- n))

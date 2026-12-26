@@ -1,0 +1,30 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (tag t)
+  :k int
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defstruct cat
+  :v string)
+
+(defn same (x y) (= (:v x) (:v y)))
+
+(defn mid (x y)
+  (same (->box (:v x)) (->tag 1 (:v y))))
+
+(defn outer (x y)
+  (mid (->tag 1 (:v x)) (->box (:v y))))
+
+(defn unused (y z)
+  (same (->box (:v y)) (->cat (str "c"))))
+
+(defn main ()
+  (println (mid (->dog 3) (->dog 4)))
+  (println (outer (->box (str "b"))
+                  (->box (str "b"))))
+  (println (mid (->box (str "b"))
+                (->box (str "a")))))

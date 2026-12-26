@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unreached_caller_returns_a_lent_read.knv
+---
+33
+book

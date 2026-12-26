@@ -38,7 +38,7 @@ impl<'a> VectorParameters<'a> {
     pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
         match self.unifier.resolve(ty) {
             Type::Var(open) => self.unifier.literal_kind(open).is_none(),
-            Type::Generic(generic) => self.generics.literal(generic).is_none(),
+            Type::Generic(generic) => self.generics.origins().literal(generic).is_none(),
             Type::Named(binding, _) => self.rust_types.is_vector(binding),
             _ => false,
         }
@@ -161,7 +161,10 @@ mod tests {
     fn the_type_parameter_of_a_number_literal_is_no_vector() {
         let mut fixture = OpenTypesFixture::new(Unifier::default());
         let year = fixture.generics.declare("year", Vec::new()).id;
-        fixture.generics.mark_literal(year, LiteralKind::Integer);
+        fixture
+            .generics
+            .origins_mut()
+            .mark_literal(year, LiteralKind::Integer);
         assert!(!fixture.may_be_a_vector(&Type::Generic(year)));
     }
 }

@@ -8,6 +8,7 @@ use super::copy_sites::{CopySites, UsedFunction};
 use super::copying_reader::CopyingReader;
 use super::planned_copies::PlannedCopies;
 use super::planned_copy::PlannedCopy;
+use super::read_generics::ReadGenerics;
 use super::site_copies::SiteCopies;
 use super::site_readings::SiteReadings;
 use crate::core::BindingId;
@@ -31,6 +32,27 @@ struct CopyCaller<'c, 'p> {
     definition: &'p TypedDefinition,
     copy: Option<&'c CopyKey>,
     known: FxHashMap<GenericId, Type>,
+    unchecked_reads: Option<ReadGenerics>,
+}
+
+struct ReaderCall<'p> {
+    reader: CopyingReader<'p>,
+    declared: &'p Type,
+    passed: Type,
+}
+
+impl CopyCaller<'_, '_> {
+    fn loosest_key_at(&self, call: &ReaderCall, known: Option<CopyKey>) -> Option<CopyKey> {
+        let is_settled = known.is_some() && call.passed.is_concrete();
+        if is_settled || self.passes_an_unchecked_read_to(call.declared) {
+            return known;
+        }
+        CopyKey::looser(known, call.reader.key_at(&call.passed))
+    }
+
+    fn passes_an_unchecked_read_to(&self, function: &Type) -> bool {
+        (self.unchecked_reads.as_ref()).is_some_and(|reads| reads.fill_a_struct_passed_to(function))
+    }
 }
 
 impl<'p> CopyPlanner<'p> {
@@ -67,7 +89,7 @@ impl<'p> CopyPlanner<'p> {
 
     fn follow_callers(&mut self) {
         let copies = self.program.ownership.field_copies.started();
-        for definition in ProgramDefinitions::new(self.program).iter() {
+        for definition in ProgramDefinitions::new(self.program).reached() {
             let copy = copies.key_of(definition.binding);
             if copy.is_none() && self.readers.contains_key(&definition.binding) {
                 continue;
@@ -77,6 +99,7 @@ impl<'p> CopyPlanner<'p> {
                 definition,
                 copy,
                 known: single.unwrap_or_default(),
+                unchecked_reads: None,
             };
             self.follow(&caller, |_| true);
         }
@@ -90,8 +113,11 @@ impl<'p> CopyPlanner<'p> {
             definition: self.readers[&key.reader()],
             copy: Some(key),
             known,
+            unchecked_reads: Some(self.reader(key.reader()).reads_from_fields().collect()),
         };
-        self.follow(&caller, |generic| differing.contains(&generic));
+        self.follow(&caller, |generic| {
+            generic.open_argument_position().is_some() || differing.contains(&generic)
+        });
     }
 
     fn follow(&mut self, caller: &CopyCaller<'_, 'p>, varies: impl Fn(GenericId) -> bool) {
@@ -110,12 +136,15 @@ impl<'p> CopyPlanner<'p> {
                 reader: function,
                 span: used.span,
             };
-            let passed = used.ty.substitute(&caller.known);
-            let reader = self.reader(function);
-            let taken =
-                (self.taken_at(&site, readings.next(&site))).or_else(|| reader.key_at(&passed));
+            let call = ReaderCall {
+                reader: self.reader(function),
+                declared: used.ty,
+                passed: used.ty.substitute(&caller.known),
+            };
+            let known = self.taken_at(&site, readings.next(&site));
+            let taken = caller.loosest_key_at(&call, known);
             let pins = SitePins::of(
-                reader.pins_at(&passed),
+                call.reader.pins_at(&call.passed),
                 |passed| pipelines.may_hold_a_closure(passed),
                 &varies,
             );

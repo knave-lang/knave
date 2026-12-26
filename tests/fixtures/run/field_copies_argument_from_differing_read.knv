@@ -1,0 +1,21 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title string)
+
+(defn get (x) (str (:title x)))
+
+(defn boxed-age (y)
+  (get (->boxed (:age y))))
+
+(defn main ()
+  (println (boxed-age (->cat 5)))
+  (println (boxed-age (->drone 6)))
+  (println (get (->film (str "f")))))

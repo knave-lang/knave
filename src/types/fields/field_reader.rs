@@ -6,6 +6,7 @@ use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 use crate::types::unborrowed::Unborrowed;
 
+#[derive(Clone)]
 pub(in crate::types) struct FieldReader {
     pub(in crate::types) binding: BindingId,
     pub(in crate::types) owner: GenericId,

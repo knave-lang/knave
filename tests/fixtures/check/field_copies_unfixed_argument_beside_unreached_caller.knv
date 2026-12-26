@@ -1,0 +1,14 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn describe (x) (println (:v x)))
+
+(defn unused (y)
+  (describe (->box (:v y))))
+
+(defn main ()
+  (describe (->dog 1))
+  (describe (->box none)))

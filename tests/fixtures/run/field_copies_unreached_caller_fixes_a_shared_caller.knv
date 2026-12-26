@@ -1,0 +1,19 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct dog
+  :v int)
+
+(defn read-v (x) (:v x))
+
+(defn mid (x)
+  (read-v (->duo (:v x) (:v x))))
+
+(defn unused (y) (mid (->dog 1)))
+
+(defn main ()
+  (println (read-v (->box 1))))

@@ -1,8 +1,6 @@
 use super::Expander;
 use super::problems::ExpandProblems;
-use crate::core::{
-    BindingKind, BoundField, KernelType, KernelTypeForm, Keyword, Namespace, TypeBound,
-};
+use crate::core::{BindingKind, KernelType, KernelTypeForm, Keyword, Namespace, TypeBound};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 
@@ -39,10 +37,7 @@ impl<'e, 's> FieldBoundForm<'e, 's> {
         let Some(name) = name else {
             return Some(Err(malformed()));
         };
-        let field = BoundField {
-            name: name.into(),
-            span: field.span(),
-        };
+        let field = Expander::keyword_label(name, field.span());
         Some(self.expander.lower_type(read).map(|read| TypeBound {
             binding,
             argument: Some(read),

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{BoundField, Keyword, MapOperation, PairPosition};
+use super::{Keyword, MapOperation, PairPosition};
 use crate::mangle::NameMangler;
 use crate::source::Span;
 
@@ -25,16 +25,6 @@ impl FieldLabel {
         match self.spelling {
             FieldSpelling::Pair(_) => self.name.to_string(),
             FieldSpelling::Bare | FieldSpelling::Keyword => NameMangler::value(&self.name),
-        }
-    }
-}
-
-impl From<&BoundField> for FieldLabel {
-    fn from(field: &BoundField) -> Self {
-        Self {
-            name: Rc::clone(&field.name),
-            span: field.span,
-            spelling: FieldSpelling::Keyword,
         }
     }
 }

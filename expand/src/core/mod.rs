@@ -7,7 +7,6 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
-mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -91,7 +90,6 @@ pub use binder_renames::BinderRenames;
 pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
 };
-pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;

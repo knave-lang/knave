@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BoundField, FieldLabel, Keyword};
+use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 use crate::types::problems::TypeProblems;
@@ -61,15 +61,10 @@ impl FieldOwnerProblems {
     }
 
     pub(in crate::types) fn undeclared_written(
-        field: &BoundField,
+        field: &FieldLabel,
         similar: Option<Rc<str>>,
     ) -> Diagnostic {
-        let label = FieldLabel::from(field);
-        Self::absent(
-            &label,
-            Label::new(field.span, Self::BOUND_NAMES_IT),
-            similar,
-        )
+        Self::absent(field, Label::new(field.span, Self::BOUND_NAMES_IT), similar)
     }
 
     fn absent(field: &FieldLabel, primary: Label, similar: Option<Rc<str>>) -> Diagnostic {
@@ -81,13 +76,12 @@ impl FieldOwnerProblems {
         TypeProblems::with_similar_field(absent, field, similar)
     }
 
-    pub(in crate::types) fn unshared_written(field: &BoundField, owner: &str) -> Diagnostic {
+    pub(in crate::types) fn unshared_written(field: &FieldLabel, owner: &str) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::UNSHARED_FIELD_BOUND,
             format!(
-                "only `{owner}` has a field `{}{}`",
-                Keyword::MARKER,
-                field.name
+                "only `{owner}` has a field `{}`",
+                field.spelled(&field.name)
             ),
             Label::new(field.span, Self::BOUND_NAMES_IT),
         )

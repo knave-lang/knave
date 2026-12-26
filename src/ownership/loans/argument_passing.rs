@@ -1,4 +1,4 @@
-use super::access::Move;
+use super::access::{Access, Borrowing, Move, PossibleMove};
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
@@ -9,8 +9,10 @@ use super::loan_rules::LoanRules;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
 use super::passed_holdings::PassedHoldings;
+use super::place_access::PlaceAccess;
 use super::stored_references::StoredReferences;
-use crate::core::ReferenceKind;
+use super::value_target::ValueTarget;
+use crate::core::{OperandUse, ReferenceKind};
 use crate::source::Span;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 
@@ -30,7 +32,18 @@ pub struct Lends {
     kind: &'static dyn LoanKind,
 }
 
-pub struct Moves;
+pub struct Moves {
+    access: &'static dyn Access,
+}
+
+pub struct Reads;
+
+pub struct Stays;
+
+pub struct Receiver<'a> {
+    pub parameter: Option<&'a Type>,
+    pub target: ValueTarget<'a>,
+}
 
 pub struct Copies;
 
@@ -43,12 +56,20 @@ impl Lends {
     const MUTABLE: Self = Self { kind: &MutableLoan };
 }
 
+impl Moves {
+    const SURELY: Self = Self { access: &Move };
+    const POSSIBLY: Self = Self {
+        access: &PossibleMove,
+    };
+}
+
 impl dyn Passing {
     pub fn of(
         argument: &TypedArgument,
-        parameter: Option<&Type>,
+        receiver: &Receiver<'_>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
+        let parameter = receiver.parameter;
         match argument.borrow {
             Borrow::Shared => &Lends::SHARED,
             Borrow::Mutable => &Lends::MUTABLE,
@@ -56,17 +77,27 @@ impl dyn Passing {
             Borrow::Deref(_) => &Copies,
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
-            _ => <dyn Passing>::unadjusted(argument, rules),
+            _ => <dyn Passing>::unadjusted(argument, receiver.target, rules),
         }
     }
 
-    fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
+    fn unadjusted(
+        argument: &TypedArgument,
+        target: ValueTarget<'_>,
+        rules: &LoanRules<'_>,
+    ) -> &'static dyn Passing {
         if argument.borrow != Borrow::None {
             return &Holds;
         }
-        match rules.move_rules().moving(&argument.value.ty) {
-            Some(Moving::Always) => &Moves,
-            Some(Moving::WithItsClosures) | None => &Holds,
+        let Some(moving) = rules.move_rules().moving(&argument.value.ty) else {
+            return &Holds;
+        };
+        match (rules.value_uses().by(target), moving) {
+            (OperandUse::Untouched, _) => &Stays,
+            (OperandUse::Borrowed, _) => &Reads,
+            (OperandUse::PossiblyTaken, _) => &Moves::POSSIBLY,
+            (OperandUse::Taken, Moving::Always) => &Moves::SURELY,
+            (OperandUse::Taken, Moving::WithItsClosures) => &Holds,
         }
     }
 
@@ -170,11 +201,34 @@ impl Passing for Moves {
         if let Some(place) = argument.place() {
             lender.move_out(MovedPart {
                 place,
-                access: &Move,
+                access: self.access,
                 moving: Moving::Always,
                 span: argument.span(),
             });
         }
+        PassedHoldings::kept(argument.copied())
+    }
+}
+
+impl Passing for Reads {
+    fn takes_the_place(&self) -> bool {
+        true
+    }
+
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
+        if let Some(place) = argument.place() {
+            lender.access(PlaceAccess::new(place, &Borrowing, argument.span()));
+        }
+        PassedHoldings::kept(argument.copied())
+    }
+}
+
+impl Passing for Stays {
+    fn takes_the_place(&self) -> bool {
+        true
+    }
+
+    fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
         PassedHoldings::kept(argument.copied())
     }
 }
@@ -211,7 +265,7 @@ impl Passing for Holds {
 
 #[cfg(test)]
 mod tests {
-    use super::{PassedArgument, Passing};
+    use super::{PassedArgument, Passing, Receiver};
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
@@ -223,6 +277,7 @@ mod tests {
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::scoped_regions::ScopedRegions;
+    use crate::ownership::loans::value_target::ValueTarget;
     use crate::ownership::result_ties::ResultTies;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
@@ -258,6 +313,13 @@ mod tests {
             }
         }
 
+        fn receiver(parameter: Option<&Type>) -> Receiver<'_> {
+            Receiver {
+                parameter,
+                target: ValueTarget::Value,
+            }
+        }
+
         fn argument(&self, local: &str, borrow: Borrow) -> TypedArgument {
             let binder = self.source.binder(local);
             TypedArgument {
@@ -280,7 +342,7 @@ mod tests {
                 ResultTies::new(self.source.program()),
                 EveryBorrowKept,
             );
-            let passing = <dyn Passing>::of(&argument, None, &rules);
+            let passing = <dyn Passing>::of(&argument, &Self::receiver(None), &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let regions = ScopedRegions::default();
@@ -300,7 +362,7 @@ mod tests {
                 ResultTies::new(self.source.program()),
                 EveryBorrowKept,
             );
-            let passing = <dyn Passing>::of(&argument, parameter, &rules);
+            let passing = <dyn Passing>::of(&argument, &Self::receiver(parameter), &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let regions = ScopedRegions::default();
@@ -320,7 +382,7 @@ mod tests {
                     facts
                         .accesses()
                         .iter()
-                        .map(|access| access.written(&names))
+                        .map(|access| names.access(access))
                         .collect::<Vec<_>>()
                 })
                 .map(|written| {

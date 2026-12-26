@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_that_takes_its_operand_beside_a_returned_closure.knv
+---
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/template_that_takes_its_operand_beside_a_returned_closure.knv:13:14
+   |
+11 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+12 |   (println (size))
+13 |   (drop-text s))
+   |              ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/template_that_takes_its_operand_beside_a_returned_closure.knv:18:19
+   |
+16 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+17 |   (println (size))
+18 |   (println (sized s)))
+   |                   ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation

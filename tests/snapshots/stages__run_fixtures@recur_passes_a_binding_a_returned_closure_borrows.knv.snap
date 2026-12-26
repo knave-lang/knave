@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recur_passes_a_binding_a_returned_closure_borrows.knv
+---
+1
+1
+1
+2

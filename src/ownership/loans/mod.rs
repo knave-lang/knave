@@ -90,7 +90,9 @@ mod value_events;
 mod value_index;
 mod value_origins;
 mod value_regions;
+mod value_target;
 mod value_use;
+mod value_uses;
 mod walked;
 
 pub use body_facts::BodyFacts;

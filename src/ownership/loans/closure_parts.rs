@@ -1,27 +1,38 @@
 use std::mem;
 
 use super::capture_uses::{CaptureUse, CaptureUses};
-use super::move_rules::MoveRules;
+use super::loan_rules::LoanRules;
 use super::reached_part::{ReachedPart, ReachedParts};
-use crate::core::BindingId;
+use crate::core::{BindingId, OperandUse};
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{ClosureFacts, TypedLambda};
+
+#[derive(Clone, Copy)]
+struct Capturing<'f> {
+    facts: &'f ClosureFacts,
+    taking: OperandUse,
+}
 
 #[derive(Default)]
 pub struct ClosureParts<'l> {
     pub lent: Vec<ReachedPart<'l>>,
     pub taken: Vec<ReachedPart<'l>>,
+    pub possibly_taken: Vec<ReachedPart<'l>>,
     beside_a_move: Vec<ReachedPart<'l>>,
 }
 
 impl<'l> ClosureParts<'l> {
-    pub fn of(closure: &'l TypedLambda, rules: &MoveRules<'_>) -> Self {
+    pub fn of(closure: &'l TypedLambda, rules: &LoanRules<'_>) -> Self {
         let facts = &closure.facts;
         let own = LocalDefinitions::default().of(closure);
         let mut parts = Self::default();
         let captured = CaptureUses::in_body_of(closure).into_iter();
         for used in captured.filter(|used| !own.contains(&used.place.root())) {
-            parts.reach(facts, &ReachedParts::new(rules, &used), &used);
+            let reached = ReachedParts::new(rules.move_rules(), &used);
+            match rules.value_uses().by(used.target) {
+                OperandUse::Untouched => {}
+                taking => parts.reach(Capturing { facts, taking }, &reached, &used),
+            }
         }
         parts.take_what_overlaps_a_move();
         parts.taken = Self::without_covered(parts.taken);
@@ -31,32 +42,39 @@ impl<'l> ClosureParts<'l> {
     fn take_what_overlaps_a_move(&mut self) {
         let (taken, lent): (Vec<_>, Vec<_>) = mem::take(&mut self.beside_a_move)
             .into_iter()
-            .partition(|part| (self.taken.iter()).any(|moved| moved.place.overlaps(&part.place)));
+            .partition(|part| {
+                (self.taken.iter().chain(&self.possibly_taken))
+                    .any(|moved| moved.place.overlaps(&part.place))
+            });
         self.taken.extend(taken);
         self.lent.extend(lent);
     }
 
     fn reach(
         &mut self,
-        facts: &ClosureFacts,
+        capturing: Capturing<'_>,
         reached: &ReachedParts<'_, 'l>,
         used: &CaptureUse<'l>,
     ) {
+        let Capturing { facts, taking } = capturing;
         if Self::is_lent(facts, used.place.root()) {
             self.lent.extend(reached.borrowed());
         } else if facts.is_move() {
             self.taken.extend(reached.taken_when_made());
-        } else if Self::is_moved_by(facts, used) {
-            self.taken.extend(reached.taken_by_a_call());
-        } else {
+        } else if taking == OperandUse::Borrowed || !Self::is_moved_by(facts, used) {
             self.beside_a_move.extend(reached.borrowed());
+        } else if taking == OperandUse::PossiblyTaken {
+            self.possibly_taken.extend(reached.taken_by_a_call());
+        } else {
+            self.taken.extend(reached.taken_by_a_call());
         }
     }
 
-    pub fn taken_by(closure: &'l TypedLambda, rules: &MoveRules<'_>) -> Vec<ReachedPart<'l>> {
+    pub fn taken_by(closure: &'l TypedLambda, rules: &LoanRules<'_>) -> Vec<ReachedPart<'l>> {
         let facts = &closure.facts;
         if facts.is_move() || !facts.moved_captures.is_empty() {
-            Self::of(closure, rules).taken
+            let parts = Self::of(closure, rules);
+            (parts.taken.into_iter().chain(parts.possibly_taken)).collect()
         } else {
             Vec::new()
         }

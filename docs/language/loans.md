@@ -62,11 +62,7 @@ A `match` arm that takes only a part of the `local`, such as `(some g)`, leaves 
 
 A local that holds a plain borrow, a `fn` pointer or a closure written in place needs no drop, so its loans end at its last use, even in a pair beside a returned closure.
 
-A `match` arm moves only the parts that its pattern binds or compares with a nested text and that are not Copy, at any depth, and a struct update moves only the fields that it does not list and that are not Copy. So with `(local g (same (fn () (second p))))`, the arm `((pair a m) m)` can take the first part of `p`, while an arm that binds all of `p` is `L0519`.
-
-The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure or iterator that borrows `name`, is `L0519`.
-
-A tail call or `recur` changes each parameter that it gives a new value, unless the parameter is a borrow.
+What moves a value is in `docs/language/loan-moves.md`.
 
 Such a call of a closure value also keeps the loans that the called closure holds on the places its returned closures capture, so `g` in `(local g (make 1))` keeps the loans of `make` on what the closure `make` returns captures, and not the loans `make` takes for the rest of its body.
 

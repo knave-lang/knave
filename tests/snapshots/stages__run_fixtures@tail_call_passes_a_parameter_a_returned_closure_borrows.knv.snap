@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/tail_call_passes_a_parameter_a_returned_closure_borrows.knv
+---
+2
+2
+2
+0
+3
+3
+3
+0
+2
+1
+0
+0
+4
+4
+4
+0
+5
+5
+5
+0
+2
+3
+4
+0
+4

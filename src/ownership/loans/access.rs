@@ -7,6 +7,9 @@ pub trait Access {
     fn spares_written_borrows(&self) -> bool {
         false
     }
+    fn spares_opaque_results(&self) -> bool {
+        false
+    }
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -15,6 +18,8 @@ pub struct Change;
 pub struct Move;
 
 pub struct Capture;
+
+pub struct PossibleMove;
 
 pub struct Borrowing;
 
@@ -59,6 +64,24 @@ impl Access for Capture {
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
         wording.captured_while_lent()
+    }
+}
+
+impl Access for PossibleMove {
+    fn verb(&self) -> &'static str {
+        Move.verb()
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        Move.excludes_shared_loans()
+    }
+
+    fn spares_opaque_results(&self) -> bool {
+        true
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        Move.conflict(wording)
     }
 }
 

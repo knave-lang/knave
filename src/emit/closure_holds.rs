@@ -154,7 +154,8 @@ impl<'a> ClosureHolds<'a> {
 
     fn of_argument(&self, callee: &TypedExpr, position: usize, value: &TypedExpr) -> HeldClosures {
         let held = self.of(value);
-        if self.program.template_borrows.receives(callee, position) {
+        let templates = &self.program.template_borrows;
+        if templates.read_template(callee, false, |parsed, _| parsed.receives(position)) {
             held.moved_whole()
         } else {
             held

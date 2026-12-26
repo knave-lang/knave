@@ -1,0 +1,22 @@
+;; A template that takes its operand by value moves it, even when it borrows it first.
+(def drop-text
+  (rust "drop({0})" (fn (string) unit)))
+
+(def sized
+  (rust "({&0}.len() as i64, {0}).0" (fn (string) i64)))
+
+(defn same (f) f)
+
+(defn dropped ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (drop-text s))
+
+(defn measured ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (sized s)))
+
+(defn main ()
+  (dropped (str "a"))
+  (measured (str "b")))

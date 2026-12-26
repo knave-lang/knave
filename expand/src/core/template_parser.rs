@@ -206,7 +206,7 @@ impl<'t> TemplateParser<'_, 't> {
     fn named(&mut self) -> Parsed<'t> {
         Ok(match TemplatePaths::named_value(&mut self.tokens)? {
             NamedValue::Path(segments) => TemplateExpression::Path(segments),
-            NamedValue::Macro(path) => TemplateExpression::Macro(path),
+            NamedValue::Macro(path, operands) => TemplateExpression::Macro(path, operands),
         })
     }
 

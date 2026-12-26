@@ -15,11 +15,15 @@ use super::opaque_results::OpaqueResults;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
-use super::point_id::PointId;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+
+struct AccessMoment<'a> {
+    facts: &'a PointFacts<'a>,
+    access: &'a PlaceAccess,
+}
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -139,7 +143,7 @@ impl<'w> BodyFacts<'w> {
                     .lent()
                     .overlaps(access.place())
             });
-        finder.listed(lent_from_the_place, facts, access)
+        finder.listed(lent_from_the_place, &AccessMoment { facts, access })
     }
 
     fn every_live_loan<'s>(
@@ -148,7 +152,7 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.loans.ids(), facts, access)
+        finder.listed(self.loans.ids(), &AccessMoment { facts, access })
     }
 }
 
@@ -156,15 +160,14 @@ impl<'b> LiveLoanFinder<'b> {
     fn listed(
         &self,
         candidates: impl Iterator<Item = LoanId>,
-        facts: &PointFacts<'_>,
-        access: &PlaceAccess,
+        moment: &AccessMoment<'_>,
     ) -> Vec<LiveLoan<'b>> {
         let mut live: Vec<_> = candidates
-            .filter(|loan| !access.is_lent_as(*loan))
+            .filter(|loan| !moment.access.is_lent_as(*loan))
             .filter_map(|loan| {
                 Some(LiveLoan::new(
                     self.loans.loan(loan),
-                    self.holder(loan, facts)?,
+                    self.holder(loan, moment)?,
                 ))
             })
             .collect();
@@ -172,13 +175,19 @@ impl<'b> LiveLoanFinder<'b> {
         live
     }
 
-    fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
-        let point = facts.point();
+    fn holder(&self, loan: LoanId, moment: &AccessMoment<'_>) -> Option<LoanHolder> {
+        let point = moment.facts.point();
         self.holders
             .holders(loan)
-            .find(|value| self.holds_at(point, *value, loan))
+            .find(|value| self.holds_at(moment, *value, loan))
             .map(LoanHolder::Value)
-            .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
+            .or_else(|| {
+                moment
+                    .facts
+                    .received()
+                    .contains(&loan)
+                    .then_some(LoanHolder::Call)
+            })
             .or_else(|| {
                 self.result
                     .holds_at(loan, point)
@@ -186,9 +195,11 @@ impl<'b> LiveLoanFinder<'b> {
             })
     }
 
-    fn holds_at(&self, point: PointId, value: BindingId, loan: LoanId) -> bool {
+    fn holds_at(&self, moment: &AccessMoment<'_>, value: BindingId, loan: LoanId) -> bool {
+        let point = moment.facts.point();
         self.values.is_used_after(point, value)
-            || (self.held_by_opaque_results.contains(&loan)
+            || (!moment.access.kind().spares_opaque_results()
+                && self.held_by_opaque_results.contains(&loan)
                 && self.values.is_dropped_after(point, value))
     }
 }

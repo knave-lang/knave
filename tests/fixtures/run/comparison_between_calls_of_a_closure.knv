@@ -1,0 +1,9 @@
+;; A comparison borrows its operands, so a closure that borrows one can still be called after it.
+(defn main ()
+  (local s (str "abc"))
+  (local size (fn () (len s)))
+  (local matches (fn () (= s "abc")))
+  (println (= s "abc"))
+  (println (size))
+  (println (matches))
+  (println (size)))

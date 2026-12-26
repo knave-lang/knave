@@ -1,0 +1,44 @@
+;; A comparison borrows its operands, so a returned closure can still hold a loan of them.
+(defn same (f) f)
+
+(defn first-is-a ((p (pair string int)))
+  (local size
+    (same (fn () (len (first p)))))
+  (println (size))
+  (= (first p) "a"))
+
+(defn chosen ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (if (= s (str "abc")) 1 2))
+
+(defn tested ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (cond
+    ((= s "xyz") 1)
+    ((= s "abc") 2)
+    (else 3)))
+
+(defn main ()
+  (local s (str "abc"))
+  (local t (str "abd"))
+  (local v (vec 1 2))
+  (local o (some (str "abc")))
+  (local size (same (fn () (len s))))
+  (local count (same (fn () (len v))))
+  (local held
+    (same (fn () (if (= o none) 1 0))))
+  (println (size) (count) (held))
+  (println (= s "abc"))
+  (println (not= s "abc"))
+  (println (< s t))
+  (println (<= s t))
+  (println (let (e (= s "abc")) e))
+  (println (= s s))
+  (println (= (ref s) (ref t)))
+  (println (= v (vec 1 2)))
+  (println (= o none))
+  (println (chosen (str "abc")))
+  (println (tested (str "abc")))
+  (println (first-is-a (pair (str "a") 1))))

@@ -5,7 +5,9 @@ use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_target::ValueTarget;
 use super::walked::Walked;
+use crate::core::OperandUse;
 use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch};
 
 pub struct ScopeWalk<'c, 'w> {
@@ -61,6 +63,9 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
 
     fn items(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
         (block.items.iter()).fold(Walked::at(at), |walked, item| match item {
+            TypedBodyItem::Let(binder, value) if self.leaves(binder) => {
+                self.untouched(value.let_block_value().unwrap_or(value), walked.end)
+            }
             TypedBodyItem::Let(binder, value) => {
                 let taken = self.walk.expr(value, walked.end);
                 let end = self.walk.builder().join(&[taken.end]);
@@ -69,6 +74,19 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
             }
             TypedBodyItem::Expr(value) => self.walk.expr(value, walked.end),
         })
+    }
+
+    fn leaves(&self, binder: &TypedBinder) -> bool {
+        let target = ValueTarget::Binder(binder.binding);
+        self.walk.rules().value_uses().by(target) == OperandUse::Untouched
+    }
+
+    fn untouched(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let read = match LoanPlace::of(value) {
+            Some(_) => self.walk.place_root(value, at),
+            None => self.walk.expr(value, at),
+        };
+        Walked::at(read.end)
     }
 
     fn bind(&mut self, binder: &'w TypedBinder, value: &TypedExpr, bound: Walked) {

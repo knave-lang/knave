@@ -1,7 +1,6 @@
 use super::access::Access;
 use super::loan_id::LoanId;
 use super::loan_kind::LoanKind;
-use super::loan_names::LoanNames;
 use super::loan_place::LoanPlace;
 use crate::source::Span;
 
@@ -42,16 +41,11 @@ impl PlaceAccess {
         (excludes && lent.overlaps(&self.place)).then_some(self.access)
     }
 
-    pub fn is_lent_as(&self, loan: LoanId) -> bool {
-        self.lent == Some(loan)
+    pub fn kind(&self) -> &'static dyn Access {
+        self.access
     }
 
-    pub fn written(&self, names: &LoanNames<'_>) -> String {
-        format!(
-            "{} {} `{}`",
-            names.position(self.span),
-            self.access.verb(),
-            self.place.named(names.bindings())
-        )
+    pub fn is_lent_as(&self, loan: LoanId) -> bool {
+        self.lent == Some(loan)
     }
 }

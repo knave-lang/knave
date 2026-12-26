@@ -46,14 +46,15 @@ impl<'l, 't> TemplateTokens<'l, 't> {
         OperatorToken::read(self.lexemes.get(self.position..).unwrap_or_default())
     }
 
-    pub fn skip_group(&mut self) -> Result<(), Unsupported> {
+    pub fn take_group(&mut self) -> Result<&'l [Lexeme<'t>], Unsupported> {
+        let start = self.position;
         let delimiters = self.peek(0).and_then(Self::delimiters).ok_or(Unsupported)?;
         let mut depth = 0_isize;
         while let Some(lexeme) = self.peek(0) {
             self.advance(1);
             depth += Self::nesting(lexeme, delimiters);
             if depth == 0 {
-                return Ok(());
+                return Ok(&self.lexemes[start..self.position]);
             }
         }
         Err(Unsupported)
@@ -92,7 +93,7 @@ mod tests {
         fn after_group(text: &str) -> Result<Option<Lexeme<'_>>, Unsupported> {
             let lexemes = TemplateLexer::default().lex(text);
             let mut tokens = TemplateTokens::new(&lexemes);
-            tokens.skip_group()?;
+            tokens.take_group()?;
             Ok(tokens.peek(0).map(|lexeme| match lexeme {
                 Lexeme::Symbol(symbol) => Lexeme::Symbol(symbol),
                 _ => Lexeme::Text,

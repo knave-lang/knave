@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/comparison_between_calls_of_a_closure.knv
+---
+true
+3
+true
+3

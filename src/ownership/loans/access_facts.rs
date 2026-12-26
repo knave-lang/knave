@@ -34,6 +34,6 @@ impl<'b> AccessFacts<'b> {
         } else {
             live.join("; ")
         };
-        format!("{}: {live}", self.access.written(names))
+        format!("{}: {live}", names.access(self.access))
     }
 }

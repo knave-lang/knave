@@ -77,13 +77,12 @@ impl CopiedClosures {
 
     fn is_copied_closure(&self, closure: &TypedLambda, rules: &LoanRules<'_>) -> bool {
         closure.facts.changed_capture.is_none()
-            && (ClosureParts::taken_by(closure, rules.move_rules()).iter()).all(|part| match rules
-                .move_rules()
-                .moving(&part.captured)
-            {
-                None => true,
-                Some(Moving::WithItsClosures) => self.contain(part.place.root()),
-                Some(Moving::Always) => false,
+            && (ClosureParts::taken_by(closure, rules).iter()).all(|part| {
+                match rules.move_rules().moving(&part.captured) {
+                    None => true,
+                    Some(Moving::WithItsClosures) => self.contain(part.place.root()),
+                    Some(Moving::Always) => false,
+                }
             })
     }
 

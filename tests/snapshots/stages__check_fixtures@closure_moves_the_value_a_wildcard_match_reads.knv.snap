@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_moves_the_value_a_wildcard_match_reads.knv
+---
+error[L0519]: `s` moves while `size` still borrows it
+ --> check/closure_moves_the_value_a_wildcard_match_reads.knv:5:27
+  |
+3 |   (local size (fn () (len s)))
+  |                           - `size` borrows `s` here
+4 |   (local taken
+5 |     (fn () (let (_ (match s (q 1))) 2)))
+  |                           ^ the closure uses `s` here, so it takes the value when it is made
+6 |   (println (taken))
+7 |   (println (size)))
+  |             ---- `size` is used here, after the move
+  |
+  = help: finish using `size` before moving `s`, or copy what you need out of `s` first
+  = note: run `knave doc L0519` for an explanation

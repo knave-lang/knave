@@ -1,0 +1,38 @@
+;; A closure that passes a capture only to templates that borrow it leaves the capture to other closures.
+(def decorated
+  (rust "format!(\"<{{}}>\", {0})" (fn (string) string)))
+
+(def size-of
+  (rust "{0}.len() as i64" (fn (string) i64)))
+
+(def seven (rust "7" (fn (string) i64)))
+
+(defn with-decorated ((s string))
+  (local size (fn () (len s)))
+  (local used (fn () (len (decorated s))))
+  (println (used))
+  (println (size)))
+
+(defn with-size-of ((s string))
+  (local size (fn () (len s)))
+  (local used (fn () (size-of s)))
+  (println (used))
+  (println (size)))
+
+(defn with-seven ((s string))
+  (local size (fn () (len s)))
+  (local used (fn () (seven s)))
+  (println (used))
+  (println (size)))
+
+(defn with-wildcard ((s string))
+  (local size (fn () (len s)))
+  (local used (fn () (let (_ s) 2)))
+  (println (used))
+  (println (size)))
+
+(defn main ()
+  (with-decorated (str "abc"))
+  (with-size-of (str "abc"))
+  (with-seven (str "abc"))
+  (with-wildcard (str "abc")))

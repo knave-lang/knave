@@ -1,0 +1,51 @@
+;; A tail call that gives a parameter its own value moves nothing, so a returned closure can still borrow it.
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn same (f) f)
+
+(defn sizer (v) (fn () (len v)))
+
+(defn over (v) (iter v))
+
+(defn by-identity ((n int) (v (vec int)))
+  (local size (same (fn () (len v))))
+  (println (size))
+  (if (< n 1) 0 (by-identity (- n 1) v)))
+
+(defn by-maker ((n int) (v (vec int)))
+  (local size (sizer v))
+  (println (size))
+  (if (< n 1) 0 (by-maker (- n 1) v)))
+
+(defn by-iterator ((n int) (v (vec int)))
+  (local items (over v))
+  (println n)
+  (if (< n 1) 0 (by-iterator (- n 1) v)))
+
+(defn by-text ((n int) (name string))
+  (local size (same (fn () (len name))))
+  (println (size))
+  (if (< n 1) 0 (by-text (- n 1) name)))
+
+(defn by-field ((n int) (b boat))
+  (let (size (same (fn () (len (:name b)))))
+    (println (size))
+    (if (< n 1) 0 (by-field (- n 1) b))))
+
+(defn by-change! (n v)
+  (push! v 1)
+  (local size (same (fn () (len v))))
+  (println (size))
+  (if (< n 1) 0 (by-change! (- n 1) v)))
+
+(defn main ()
+  (println (by-identity 2 (vec 1 2)))
+  (println (by-maker 2 (vec 1 2 3)))
+  (println (by-iterator 2 (vec 1)))
+  (println (by-text 2 (str "gull")))
+  (println (by-field 2 (->boat :name (str "heron") :crew 3)))
+  (local grown (vec 1))
+  (println (by-change! 2 grown))
+  (println (len grown)))

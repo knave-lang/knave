@@ -73,6 +73,7 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
     const ELSE: Lexeme<'static> = Lexeme::Word("else");
     const MATCH: Lexeme<'static> = BranchStarts::MATCH;
     const LET: Lexeme<'static> = Lexeme::Word("let");
+    const WILDCARD: Lexeme<'static> = Lexeme::Word("_");
     const BINDING_REFERENCE: Lexeme<'static> = Lexeme::Word("ref");
     const MUTABLE: Lexeme<'static> = Lexeme::Word("mut");
     const NEGATION: Lexeme<'static> = Lexeme::Symbol('-');
@@ -97,10 +98,15 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         if !self.parser.tokens().eat(Self::LET) {
             return self.parser.statement_expression();
         }
+        let is_ignored = self.parser.tokens().peek(0) == Some(Self::WILDCARD);
         let binding = self.pattern()?;
         self.parser.tokens().expect(Self::ASSIGNMENT)?;
-        let value = self.parser.expression()?;
-        Ok(TemplateExpression::Let(Box::new(binding.bound(value))))
+        let value = Box::new(binding.bound(self.parser.expression()?));
+        Ok(if is_ignored {
+            TemplateExpression::Ignored(value)
+        } else {
+            TemplateExpression::Let(value)
+        })
     }
 
     fn if_expression(&mut self) -> Parsed<'t> {

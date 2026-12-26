@@ -1,4 +1,4 @@
-use super::access::{Capture, Copying};
+use super::access::{Access, Borrowing, Capture, Copying};
 use super::body_builder::BodyBuilder;
 use super::closure_parts::ClosureParts;
 use super::held_value::HeldValue;
@@ -28,8 +28,12 @@ impl<'w> ClosureCaptures<'w> {
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
-        let ClosureParts { lent, taken, .. } =
-            ClosureParts::of(self.lambda, self.rules.move_rules());
+        let ClosureParts {
+            lent,
+            taken,
+            possibly_taken,
+            ..
+        } = ClosureParts::of(self.lambda, self.rules);
         let result_captures = self.lambda.facts.result_captures();
         let (kept, others): (Vec<_>, Vec<_>) =
             (lent.into_iter()).partition(|part| result_captures.contains(&part.place.root()));
@@ -38,18 +42,30 @@ impl<'w> ClosureCaptures<'w> {
             result_captures: self.lend_all(&mut lender, &kept),
             others: self.lend_all(&mut lender, &others),
         };
-        let held = self.values_held_by(&mut lender, &taken);
-        for part in taken {
-            self.take(&mut lender, part);
-        }
+        let held = self.taken_into(&mut lender, taken, &Capture);
+        let possibly_held = self.taken_into(&mut lender, possibly_taken, &Borrowing);
+        let held = held.merged(possibly_held);
         Walked::holding(point, Holdings::from(loans).merged(held))
     }
 
-    fn take(&self, lender: &mut Lender<'_>, part: ReachedPart<'_>) {
+    fn taken_into(
+        &self,
+        lender: &mut Lender<'_>,
+        parts: Vec<ReachedPart<'_>>,
+        access: &'static dyn Access,
+    ) -> Holdings {
+        let held = self.values_held_by(lender, &parts);
+        for part in parts {
+            self.take(lender, part, access);
+        }
+        held
+    }
+
+    fn take(&self, lender: &mut Lender<'_>, part: ReachedPart<'_>, access: &'static dyn Access) {
         match self.rules.move_rules().moving(&part.captured) {
             Some(moving) => lender.move_out(MovedPart {
                 place: part.place,
-                access: &Capture,
+                access,
                 moving,
                 span: part.span,
             }),

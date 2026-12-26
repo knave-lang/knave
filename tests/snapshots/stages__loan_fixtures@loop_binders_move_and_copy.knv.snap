@@ -1,13 +1,11 @@
 ---
 source: tests/stages.rs
-assertion_line: 174
 expression: report
 input_file: tests/fixtures/loans/loop_binders_move_and_copy.knv
 ---
 main
   3:16 borrow `v`: no live loan
   4:13 move `v`: `v` lent at 3:16, held by `r`
-  7:14 move `xs`: `v` lent at 3:16, held by `r`
   7:17 change `n`: `v` lent at 3:16, held by `r`
   8:21 borrow `xs`: `v` lent at 3:16, held by `r`
   13:16 borrow `w`: no live loan

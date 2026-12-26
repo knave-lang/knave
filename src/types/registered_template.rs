@@ -2,11 +2,13 @@ use std::cell::OnceCell;
 use std::rc::Rc;
 
 use super::synthetic_template::SyntheticTemplate;
+use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
-use crate::core::ParsedTemplate;
+use crate::core::{OperandUse, ParsedTemplate};
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
+    author: TemplateAuthor,
     ties: Option<TemplateTies>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
 }
@@ -15,9 +17,14 @@ impl RegisteredTemplate {
     pub fn declared(text: &Rc<str>, ties: Option<TemplateTies>) -> Self {
         Self {
             text: Rc::clone(text),
+            author: TemplateAuthor::User,
             ties,
             parsed: OnceCell::new(),
         }
+    }
+
+    pub fn written_by(self, author: TemplateAuthor) -> Self {
+        Self { author, ..self }
     }
 
     pub fn synthetic(text: &Rc<str>) -> Self {
@@ -42,6 +49,14 @@ impl RegisteredTemplate {
         }
     }
 
+    pub fn operand_use(&self, position: usize) -> OperandUse {
+        match self.parsed() {
+            Some(parsed) if parsed.borrows(position) => OperandUse::Borrowed,
+            Some(parsed) if self.author == TemplateAuthor::User => OperandUse::of(parsed, position),
+            _ => OperandUse::Taken,
+        }
+    }
+
     #[cfg(test)]
     pub fn ties(&self) -> Option<&TemplateTies> {
         self.ties.as_ref()
@@ -59,7 +74,9 @@ mod tests {
     use std::rc::Rc;
 
     use super::RegisteredTemplate;
+    use crate::core::OperandUse;
     use crate::types::SyntheticTemplate;
+    use crate::types::template_author::TemplateAuthor;
     use crate::types::template_ties::TemplateTies;
 
     struct RegisteredFixture;
@@ -85,6 +102,20 @@ mod tests {
     fn a_template_that_does_not_parse_reads_as_absent() {
         let broken = RegisteredTemplate::declared(&Rc::from("{0"), Some(TemplateTies::default()));
         assert_eq!(RegisteredFixture::ties_read(&broken), None);
+    }
+
+    #[test]
+    fn only_a_user_template_may_leave_an_operand_it_does_not_mark() {
+        let template = || RegisteredTemplate::declared(&Rc::from("{0}.len() + {&1}.len()"), None);
+        let uses = |template: RegisteredTemplate| [0, 1].map(|at| template.operand_use(at));
+        assert_eq!(
+            uses(template()),
+            [OperandUse::PossiblyTaken, OperandUse::Borrowed]
+        );
+        assert_eq!(
+            uses(template().written_by(TemplateAuthor::Prelude)),
+            [OperandUse::Taken, OperandUse::Borrowed]
+        );
     }
 
     #[test]

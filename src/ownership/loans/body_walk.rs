@@ -14,6 +14,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::moved_part::MovedPart;
+use super::next_pass::NextPass;
 use super::place_access::PlaceAccess;
 use super::place_path::PlacePath;
 use super::point_id::PointId;
@@ -24,8 +25,8 @@ use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedStructExpr,
+    PassedCall, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -85,8 +86,12 @@ impl<'w> BodyWalk<'w> {
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                let called = self.call(CallSite::new(callee, arguments, self.rules()), at);
-                self.repeated_after(called, callee, arguments)
+                let site = CallSite::new(callee, arguments, self.rules());
+                let repeated = self.repeated.as_ref();
+                match repeated.and_then(|function| function.next_pass(callee, arguments)) {
+                    Some(pass) => self.repeated_call(site, &pass, at),
+                    None => self.call(site, at),
+                }
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
@@ -99,20 +104,10 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn repeated_after(
-        &mut self,
-        called: Walked,
-        callee: &TypedExpr,
-        arguments: &'w [TypedArgument],
-    ) -> Walked {
-        let repeated = self.repeated.as_ref();
-        match repeated.and_then(|function| function.next_pass(callee, arguments)) {
-            Some(pass) => {
-                let end = pass.change_parameters_after(&mut self.builder, called.end);
-                Walked::holding(end, called.held)
-            }
-            None => called,
-        }
+    fn repeated_call(&mut self, site: CallSite<'w>, pass: &NextPass<'w>, at: PointId) -> Walked {
+        let called = CallWalk::new(self, site).repeating(pass).walk(at);
+        let end = pass.change_parameters_after(&mut self.builder, called.end);
+        Walked::holding(end, called.held)
     }
 
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {

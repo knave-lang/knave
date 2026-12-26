@@ -69,7 +69,7 @@ impl ClosureHolders {
     }
 
     fn moved_into(&self, closure: &TypedLambda, rules: &LoanRules<'_>) -> Option<HiddenValues> {
-        (ClosureParts::taken_by(closure, rules.move_rules()).iter())
+        (ClosureParts::taken_by(closure, rules).iter())
             .filter(|part| {
                 rules
                     .borrow_holding_types()

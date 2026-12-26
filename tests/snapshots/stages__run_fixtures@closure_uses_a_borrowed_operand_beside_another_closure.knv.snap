@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_uses_a_borrowed_operand_beside_another_closure.knv
+---
+5
+3
+3
+3
+7
+3
+2
+3

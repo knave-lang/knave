@@ -28,6 +28,14 @@ impl<'w> NextPass<'w> {
         point
     }
 
+    pub fn keeps(&self, position: usize) -> bool {
+        (self
+            .parameters
+            .get(position)
+            .zip(self.arguments.get(position)))
+        .is_some_and(|(parameter, argument)| argument.passes_local(parameter.binding))
+    }
+
     fn changed(&self) -> impl Iterator<Item = (&'w TypedBinder, &'w TypedArgument)> {
         (self.parameters.iter().zip(self.arguments)).filter(|(parameter, argument)| {
             !parameter.ty.is_reference() && !argument.passes_local(parameter.binding)

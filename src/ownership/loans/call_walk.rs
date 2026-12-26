@@ -1,23 +1,38 @@
 use super::access::Move;
-use super::argument_passing::Passing;
+use super::argument_passing::{Passing, Receiver, Stays};
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
+use super::next_pass::NextPass;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::value_target::ValueTarget;
 use super::walked::Walked;
+use crate::types::TypedArgument;
 
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
     site: CallSite<'w>,
+    next_pass: Option<&'c NextPass<'w>>,
 }
 
 impl<'c, 'w> CallWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>, site: CallSite<'w>) -> Self {
-        Self { walk, site }
+        Self {
+            walk,
+            site,
+            next_pass: None,
+        }
+    }
+
+    pub fn repeating(self, next_pass: &'c NextPass<'w>) -> Self {
+        Self {
+            next_pass: Some(next_pass),
+            ..self
+        }
     }
 
     pub fn walk(mut self, at: PointId) -> Walked {
@@ -45,9 +60,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             .arguments()
             .iter()
             .enumerate()
-            .map(|(position, argument)| {
-                <dyn Passing>::of(argument, self.site.parameter(position), rules)
-            })
+            .map(|(position, argument)| self.passing(position, argument))
             .collect();
         let values =
             ArgumentValues::new(self.site.arguments(), passings, rules.stored_references());
@@ -56,6 +69,17 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
         self.move_a_closure_called_once(point);
         (Walked::holding(point, called.held), passed)
+    }
+
+    fn passing(&self, position: usize, argument: &TypedArgument) -> &'static dyn Passing {
+        if (self.next_pass).is_some_and(|pass| pass.keeps(position)) {
+            return &Stays;
+        }
+        let receiver = Receiver {
+            parameter: self.site.parameter(position),
+            target: ValueTarget::Operand(self.site.callee(), position),
+        };
+        <dyn Passing>::of(argument, &receiver, self.walk.rules())
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

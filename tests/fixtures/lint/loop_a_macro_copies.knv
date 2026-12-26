@@ -1,0 +1,5 @@
+(defrule twice
+  ((value) (do value value)))
+
+(defn main ()
+  (println (twice (loop (n 1) (+ n 1)))))

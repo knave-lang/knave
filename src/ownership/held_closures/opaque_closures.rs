@@ -59,7 +59,7 @@ impl OpaqueClosures {
     fn is_made(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Call(callee, _) => {
-                matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(function))
+                matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(function, _))
                     if self.makers.contains(&function))
             }
             TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.bindings.contains(closure),

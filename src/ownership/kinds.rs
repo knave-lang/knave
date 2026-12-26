@@ -1099,7 +1099,7 @@ impl<'a> ClosureKinds<'a> {
                 .and_then(|params| params.get(position))
                 .map(|param| self.kind_of(*param))
                 .unwrap_or(ClosureKind::Fn),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _)) => {
                 match self.function_parameters.target(callee, position) {
                     Some(target) => self.kind_of(target),
                     None => self.signatures.parameter_kind(callee, position),
@@ -1250,7 +1250,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<String> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding))
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
             | TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 Some(self.bindings.get(*binding).name().to_string())
             }
@@ -1413,10 +1413,31 @@ mod tests {
                 (local again announce)
                 (again)))
               (repeat))";
+        const HELD_CLOSURES: &str = "
+            (defn main ()
+              (local hold (fn ()
+                (local held (some (fn () 1)))
+                (match held ((some _) 1) (none 0))))
+              (local open (fn ()
+                (match (some (fn () 1))
+                  ((some run) (run))
+                  (none 0))))
+              (+ (hold) (open)))";
+        const ALIASED_CLOSURE: &str = "
+            (defn main ()
+              (local start (fn ()
+                (local twice (fn (action) (action) (action)))
+                (local again twice)
+                (again (fn () (println 1)))))
+              (start))";
 
         fn new() -> Self {
+            Self::of(Self::NESTED_CLOSURES)
+        }
+
+        fn of(text: &str) -> Self {
             Self {
-                source: LambdaSource::new(Self::NESTED_CLOSURES),
+                source: LambdaSource::new(text),
             }
         }
 
@@ -1427,6 +1448,10 @@ mod tests {
 
         fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
             kinds.analyze_lambda(self.source.lambda(name))
+        }
+
+        fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
+            kinds.value_parameters_of(self.source.bound(name))
         }
 
         fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
@@ -1469,6 +1494,32 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "repeat");
         assert!(!fixture.has_reusable_report(&kinds, "repeat"));
+    }
+
+    #[test]
+    fn a_lambda_that_binds_a_holder_of_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "hold");
+        assert!(!fixture.has_reusable_report(&kinds, "hold"));
+    }
+
+    #[test]
+    fn a_lambda_whose_pattern_binds_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "open");
+        assert!(!fixture.has_reusable_report(&kinds, "open"));
+    }
+
+    #[test]
+    fn an_alias_of_a_closure_has_the_parameters_of_the_closure() {
+        let fixture = KindsFixture::of(KindsFixture::ALIASED_CLOSURE);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "start");
+        let parameters = fixture.parameters(&kinds, "twice");
+        assert!(parameters.is_some());
+        assert_eq!(fixture.parameters(&kinds, "again"), parameters);
     }
 
     #[test]

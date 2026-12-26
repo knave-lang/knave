@@ -7,7 +7,7 @@ use super::lambda_address::LambdaAddress;
 use super::outer_captures::OuterCaptures;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
-use crate::types::{ClosureFacts, CopyRules, ReturnedValues, TypedProgram};
+use crate::types::{CaptureMode, ClosureFacts, CopyRules, ReturnedValues, TypedProgram};
 use inner_block::InnerBlock;
 
 pub struct ReturnedLambdas {
@@ -41,7 +41,7 @@ impl ReturnedLambdas {
 
     pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(copied) = self.copied.get(&lambda) {
-            facts.is_move = true;
+            facts.capture_mode = CaptureMode::ByMove;
             facts.captures_mut().copied.clone_from(copied);
         }
     }

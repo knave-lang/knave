@@ -163,7 +163,7 @@ impl<'a> MoveChecker<'a> {
     fn leaf(&mut self, leaf: &TypedLeaf, expr: &TypedExpr, usage: ReadUsage) {
         match leaf {
             TypedLeaf::Local(binding) => self.local(*binding, expr, usage),
-            TypedLeaf::Global(binding) if usage == ReadUsage::Move => {
+            TypedLeaf::Global(binding, _) if usage == ReadUsage::Move => {
                 self.stored_definition(*binding, expr)
             }
             _ => {}
@@ -355,7 +355,7 @@ impl<'a> MoveChecker<'a> {
     fn bound_value(&mut self, value: &TypedExpr) {
         match &value.kind {
             TypedExprKind::Fn(lambda) => self.deferred_closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => self.expr(value, ReadUsage::Move),
         }
     }
@@ -374,7 +374,7 @@ impl<'a> MoveChecker<'a> {
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             _ => {
                 let usage = self.callee_usage(callee);
                 self.expr(callee, usage);

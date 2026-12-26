@@ -1,0 +1,12 @@
+(deftrait keeper
+  (rust "crate::Keeper")
+  (associated (held target) "Held")
+  (method held-of
+    (fn ((held self) self) int))
+  (where () int (held (vec string))))
+
+(type kept (fn ((vec string) int) int))
+
+(defn kept (names n) (held-of names n))
+
+(defn main () (println 1))

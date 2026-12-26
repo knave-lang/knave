@@ -27,7 +27,7 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
     fn expr(&mut self, expr: &TypedExpr) {
         match &expr.kind {
             TypedExprKind::Call(callee, arguments) => {
-                if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind {
+                if let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind {
                     self.arguments_of(function, arguments);
                 } else {
                     self.value(expr);
@@ -59,8 +59,8 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
     }
 
     fn value(&mut self, expr: &TypedExpr) {
-        if let Some((function, _)) = expr.function_value() {
-            self.used.insert(function);
+        if let Some(named) = expr.function_value() {
+            self.used.insert(named.binding);
         }
         for child in expr.children() {
             self.expr(child);

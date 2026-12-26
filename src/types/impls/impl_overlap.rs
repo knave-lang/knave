@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Type};
+use crate::types::ty::{GenericId, Type};
 
 #[derive(Default)]
 pub struct ImplementorOverlap {

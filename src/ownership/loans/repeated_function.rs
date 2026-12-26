@@ -22,7 +22,7 @@ impl<'w> RepeatedFunction<'w> {
     }
 
     fn is(&self, callee: &TypedExpr) -> bool {
-        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(called)) if called == self.function)
+        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(called, _)) if called == self.function)
     }
 
     fn repeats_with(&self, arguments: &[TypedArgument]) -> bool {

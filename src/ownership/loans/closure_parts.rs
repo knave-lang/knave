@@ -44,7 +44,7 @@ impl<'l> ClosureParts<'l> {
     ) {
         if Self::is_lent(facts, used.place.root()) {
             self.lent.extend(reached.borrowed());
-        } else if facts.is_move {
+        } else if facts.is_move() {
             self.taken.extend(reached.taken_when_made());
         } else if Self::is_moved_by(facts, used) {
             self.taken.extend(reached.taken_by_a_call());
@@ -55,7 +55,7 @@ impl<'l> ClosureParts<'l> {
 
     pub fn taken_by(closure: &'l TypedLambda, rules: &MoveRules<'_>) -> Vec<ReachedPart<'l>> {
         let facts = &closure.facts;
-        if facts.is_move || !facts.moved_captures.is_empty() {
+        if facts.is_move() || !facts.moved_captures.is_empty() {
             Self::of(closure, rules).taken
         } else {
             Vec::new()
@@ -63,7 +63,7 @@ impl<'l> ClosureParts<'l> {
     }
 
     fn is_lent(facts: &ClosureFacts, root: BindingId) -> bool {
-        if facts.is_move {
+        if facts.is_move() {
             facts.copied_captures().contains(&root)
         } else {
             (facts.moved_captures.iter()).all(|(moved, _)| *moved != root)

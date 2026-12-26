@@ -48,12 +48,12 @@ impl<'a> ClosureResults<'a> {
     }
 
     pub fn kept_by(&self, callee: &TypedExpr) -> Option<KeptClosures<'a>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return None;
         };
         let definition = self.definitions.definition(function)?;
         let result = Self::result_of(definition).filter(|result| !result.holds_function())?;
-        let bindings = SchemeBindings::new(definition);
+        let bindings = SchemeBindings::new(&definition.scheme);
         let generics: Vec<GenericId> = (definition.scheme.params.iter().map(|param| param.id))
             .filter(|generic| result.mentions(*generic))
             .filter(|generic| {

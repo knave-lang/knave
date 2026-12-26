@@ -1,0 +1,31 @@
+(deftrait shape
+  (scale! (fn ((mut self) int) unit))
+
+  (double! (fn ((mut self)) unit)
+    (scale! self 2)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (scale! (s n)
+    (set! (:side s) (* n (:side s)))))
+
+(type grow!
+  (where ((a shape)) (fn ((mut a)) unit)))
+
+(defn grow! (item) (scale! item 3))
+
+(type shrink!
+  (fn ((mut (box shape))) unit))
+
+(defn shrink! (item) (scale! item 0))
+
+(defn main ()
+  (local s (->square :side 2))
+  (scale! s 3)
+  (grow! s)
+  (println (:side s))
+  (local (boxed (box shape))
+    (box (->square :side 2)))
+  (shrink! boxed))

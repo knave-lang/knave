@@ -275,11 +275,11 @@ impl<'c> Finalizer<'c> {
     }
 
     fn check_literals(&mut self, expr: &TypedExpr) {
-        for written in WrittenNumber::all_directly_in(expr) {
+        WrittenNumber::visit_directly_in(expr, &mut |written| {
             let problem = LiteralRange::new(&self.state, self.sources).problem(&written);
             if let Some(problem) = problem {
                 self.state.reports.diagnostics.push(problem);
             }
-        }
+        });
     }
 }

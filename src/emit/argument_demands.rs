@@ -15,6 +15,7 @@ use super::open_locals::OpenLocals;
 use super::signature_slot::SignatureSlot;
 use super::template_reading::TemplateReading;
 use super::type_flow::TypeFlow;
+use super::whole_generics::WholeGenerics;
 use crate::core::FieldLabel;
 use crate::types::{PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -144,7 +145,10 @@ impl<'a> ArgumentDemands<'a> {
     ) -> Vec<Demand> {
         let open_locals = OpenLocals::new(self.callees, self.judge, self.ledger).among(call);
         (self.callees).with_positions(call.callee, |positions| {
-            (TypeFlow::new(positions, fixities).beside(open_locals)).demands(demand)
+            TypeFlow::new(positions, fixities)
+                .through(WholeGenerics::of_callee(self.callees.plan(), call.callee))
+                .beside(open_locals)
+                .demands(demand)
         })
     }
 
@@ -206,7 +210,8 @@ impl<'a> ArgumentDemands<'a> {
 
     pub(super) fn of_branches(&self, tails: &[&TypedExpr], demand: Demand) -> Vec<Demand> {
         let positions = GenericPositions::of_branches(tails.len());
-        let flow = TypeFlow::new(Some(&positions), self.judge.all(tails, self.ledger));
+        let flow = TypeFlow::new(Some(&positions), self.judge.all(tails, self.ledger))
+            .through(WholeGenerics::of_branches(tails.len()));
         let demands = flow.demands(demand);
         if demand.settles_at_once() {
             return demands;

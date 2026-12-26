@@ -16,9 +16,7 @@ impl LiteralGenerics {
     }
 
     fn expr(&mut self, expr: &TypedExpr) {
-        for written in WrittenNumber::all_directly_in(expr) {
-            self.note(written.ty);
-        }
+        WrittenNumber::visit_directly_in(expr, &mut |written| self.note(written.ty));
         for child in expr.children() {
             self.expr(child);
         }

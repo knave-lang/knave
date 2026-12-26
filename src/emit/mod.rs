@@ -186,6 +186,7 @@ mod unvisited_locals;
 mod update_argument;
 mod visibility;
 mod waiting_locals;
+mod whole_generics;
 mod wrapped_call;
 mod writer;
 mod written_callee;

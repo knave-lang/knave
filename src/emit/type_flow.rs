@@ -5,10 +5,12 @@ use super::generic_positions::GenericPositions;
 use super::holder_demand::HolderDemand;
 use super::need::{Head, Settling};
 use super::signature_slot::SignatureSlot;
+use super::whole_generics::WholeGenerics;
 use crate::core::BindingId;
 
 pub(super) struct TypeFlow<'g> {
     positions: Option<&'g GenericPositions>,
+    whole: WholeGenerics,
     fixities: Vec<Fixity>,
     open_locals: Vec<Option<BindingId>>,
 }
@@ -17,9 +19,14 @@ impl<'g> TypeFlow<'g> {
     pub(super) fn new(positions: Option<&'g GenericPositions>, fixities: Vec<Fixity>) -> Self {
         Self {
             positions,
+            whole: WholeGenerics::default(),
             fixities,
             open_locals: Vec::new(),
         }
+    }
+
+    pub(super) fn through(self, whole: WholeGenerics) -> Self {
+        Self { whole, ..self }
     }
 
     pub(super) fn beside(self, open_locals: Vec<Option<BindingId>>) -> Self {
@@ -112,17 +119,14 @@ impl<'g> TypeFlow<'g> {
         position: usize,
         outer: Demand,
     ) -> Option<Demand> {
-        let positions =
-            (self.positions).filter(|each| each.at(SignatureSlot::Result).contains(&generic))?;
-        Some(
-            if positions.whole_at(SignatureSlot::Result) != Some(generic) {
-                HolderDemand::of(outer).with_component()
-            } else if positions.whole_at(SignatureSlot::Parameter(position)) == Some(generic) {
-                outer
-            } else {
-                HolderDemand::of(outer).opened()
-            },
-        )
+        (self.positions).filter(|each| each.at(SignatureSlot::Result).contains(&generic))?;
+        Some(if self.whole.at(SignatureSlot::Result) != Some(generic) {
+            HolderDemand::of(outer).with_component()
+        } else if self.whole.at(SignatureSlot::Parameter(position)) == Some(generic) {
+            outer
+        } else {
+            HolderDemand::of(outer).opened()
+        })
     }
 
     fn anchor(&self, generic: usize) -> Option<usize> {

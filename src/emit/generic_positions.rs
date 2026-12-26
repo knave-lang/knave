@@ -9,8 +9,6 @@ type Generics = Vec<usize>;
 pub(super) struct GenericPositions {
     parameters: Vec<Generics>,
     result: Generics,
-    whole_parameters: Vec<Option<usize>>,
-    whole_result: Option<usize>,
 }
 
 impl GenericPositions {
@@ -33,20 +31,8 @@ impl GenericPositions {
                     .collect()
             })
             .collect();
-        let whole = |ty: &Type| {
-            generics
-                .iter()
-                .position(|each| *ty.referent() == Type::Generic(each.id))
-        };
-        Some(Self {
-            whole_parameters: parameters.iter().map(whole).collect(),
-            whole_result: whole(result),
-            ..Self::linked(
-                parameters.iter().map(mentioned).collect(),
-                mentioned(result),
-                &links,
-            )
-        })
+        let parameters = parameters.iter().map(mentioned).collect();
+        Some(Self::linked(parameters, mentioned(result), &links))
     }
 
     pub(super) fn of_fields<'t>(
@@ -58,8 +44,6 @@ impl GenericPositions {
                 .map(|ty| Self::indexes(generics, |generic| ty.mentions(generic.id)))
                 .collect(),
             result: (0..generics.len()).collect(),
-            whole_parameters: Vec::new(),
-            whole_result: None,
         }
     }
 
@@ -67,8 +51,6 @@ impl GenericPositions {
         Self {
             parameters: vec![vec![0]; count],
             result: vec![0],
-            whole_parameters: vec![Some(0); count],
-            whole_result: Some(0),
         }
     }
 
@@ -103,18 +85,8 @@ impl GenericPositions {
                     .collect()
             })
             .collect();
-        let whole = |type_expr: &TypeExpr| {
-            (binders.iter()).position(|binder| Self::is_the_variable(type_expr, binder.variable))
-        };
-        Some(Self {
-            whole_parameters: parameters.iter().map(whole).collect(),
-            whole_result: whole(result),
-            ..Self::linked(
-                parameters.iter().map(mentioned).collect(),
-                mentioned(result),
-                &links,
-            )
-        })
+        let parameters = parameters.iter().map(mentioned).collect();
+        Some(Self::linked(parameters, mentioned(result), &links))
     }
 
     fn of_store(count: usize) -> Self {
@@ -128,7 +100,10 @@ impl GenericPositions {
                 .collect()
             })
             .collect();
-        Self::of_parts(parameters, Vec::new())
+        Self {
+            parameters,
+            result: Vec::new(),
+        }
     }
 
     fn indexes<T>(generics: &[T], mentions: impl Fn(&T) -> bool) -> Generics {
@@ -148,13 +123,13 @@ impl GenericPositions {
                 .any(|part| Self::names_variable(part, variable))
     }
 
-    fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
+    pub(super) fn is_the_variable(type_expr: &TypeExpr, variable: BindingId) -> bool {
         matches!(type_expr.kind(), TypeExprKind::Named(binding, _) if *binding == variable)
     }
 
     fn linked(parameters: Vec<Generics>, result: Generics, links: &[Generics]) -> Self {
         if links.iter().all(Generics::is_empty) {
-            return Self::of_parts(parameters, result);
+            return Self { parameters, result };
         }
         let with_links = |generics: &Generics| -> Generics {
             generics
@@ -162,18 +137,9 @@ impl GenericPositions {
                 .flat_map(|generic| Self::linked_to(*generic, links))
                 .collect()
         };
-        Self::of_parts(
-            parameters.iter().map(with_links).collect(),
-            with_links(&result),
-        )
-    }
-
-    fn of_parts(parameters: Vec<Generics>, result: Generics) -> Self {
         Self {
-            parameters,
-            result,
-            whole_parameters: Vec::new(),
-            whole_result: None,
+            parameters: parameters.iter().map(with_links).collect(),
+            result: with_links(&result),
         }
     }
 
@@ -191,15 +157,6 @@ impl GenericPositions {
                 self.parameters.get(position).map_or(&[], Vec::as_slice)
             }
             SignatureSlot::Result => &self.result,
-        }
-    }
-
-    pub(super) fn whole_at(&self, slot: SignatureSlot) -> Option<usize> {
-        match slot {
-            SignatureSlot::Parameter(position) => {
-                self.whole_parameters.get(position).copied().flatten()
-            }
-            SignatureSlot::Result => self.whole_result,
         }
     }
 

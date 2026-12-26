@@ -212,12 +212,13 @@ impl<'a> ExpressionEmitter<'a> {
         self.names.scope(&types)
     }
 
-    pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
-        self.bind_parameter_in(param, position, &LifetimeScope::default())
+    fn bind_value_parameter(&mut self, param: &TypedBinder) -> String {
+        let ty = self.parameter_type(param, TypePosition::Value, &LifetimeScope::default());
+        self.bind_shown_parameter(param, &ty)
     }
 
-    pub fn bind_parameter_in(
-        &mut self,
+    pub fn parameter_type(
+        &self,
         param: &TypedBinder,
         position: TypePosition,
         lifetimes: &LifetimeScope,
@@ -227,9 +228,12 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             position
         };
-        let ty = self.types().show_in(&param.ty, position, lifetimes);
+        self.types().show_in(&param.ty, position, lifetimes)
+    }
+
+    pub fn bind_shown_parameter(&mut self, param: &TypedBinder, ty: &str) -> String {
         let binding = self.bind_untyped_parameter(param);
-        match ty.as_str() {
+        match ty {
             RustTypes::INFERRED => binding,
             _ => format!("{binding}: {ty}"),
         }
@@ -251,9 +255,10 @@ impl<'a> ExpressionEmitter<'a> {
         }
         if result_parameters.contains(param.binding) {
             let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
-            return self.bind_parameter_in(param, position, &scope);
+            let ty = self.parameter_type(param, position, &scope);
+            return self.bind_shown_parameter(param, &ty);
         }
-        self.bind_parameter(param, TypePosition::Value)
+        self.bind_value_parameter(param)
     }
 
     fn bind_untyped_parameter(&mut self, param: &TypedBinder) -> String {
@@ -1853,11 +1858,9 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             }
             UpdateFunction::Inlined(lambda, scope) => {
-                let inlined = self.inlined_lambda(
-                    lambda,
-                    |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, scope.is_some()),
-                );
+                let inlined = self.inlined_lambda(lambda, Self::bind_value_parameter, |emitter| {
+                    emitter.closure_body(lambda, scope.is_some())
+                });
                 let removed_binding = inlined
                     .parameters
                     .into_iter()
@@ -2037,11 +2040,11 @@ impl<'a> ExpressionEmitter<'a> {
     fn closure(&mut self, lambda: &TypedLambda, ty: &Type) -> Code {
         let Some(wrapper) = DestructuredWrapper::of(lambda) else {
             return self.closure_binding(lambda, ty, |emitter, param| {
-                emitter.bind_parameter(param, TypePosition::Value)
+                emitter.bind_value_parameter(param)
             });
         };
         self.closure_binding(wrapper.lambda(), ty, |emitter, param| {
-            let binder = emitter.bind_parameter(param, TypePosition::Value);
+            let binder = emitter.bind_value_parameter(param);
             format!("{}{binder}", wrapper.pattern_prefix(param))
         })
     }
@@ -2127,7 +2130,7 @@ impl<'a> ExpressionEmitter<'a> {
                     emitter.locals.reuse(param.binding, local);
                     return Vec::new();
                 }
-                let binding = emitter.bind_parameter(param, TypePosition::Value);
+                let binding = emitter.bind_value_parameter(param);
                 let value = emitter.annotated_binding_value(argument);
                 let mut statement = vec![
                     Fragment::Newline,

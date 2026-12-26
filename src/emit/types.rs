@@ -120,7 +120,7 @@ impl LifetimeScope {
             .cloned()
             .collect();
         if let Some(fresh) = &self.opaque_lifetimes {
-            names.extend(fresh.issued());
+            names.extend(fresh.taken());
         }
         names
     }

@@ -72,12 +72,9 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         instantiated: &Type,
         passed: &[ClosureShape<'p>],
     ) -> ClosureShape<'p> {
-        let Type::Function(_, parameters, result) = &definition.scheme.body else {
+        let Some((parameters, result)) = self.signature_written_in_knave(definition) else {
             return ClosureShape::Unknown;
         };
-        if self.user_rust().writes_the_value_of(definition) {
-            return ClosureShape::Unknown;
-        }
         let returned = ClosureShape::Function(self.returned(definition, instantiated, passed));
         if self.results.is_made_by(definition.binding) {
             return returned;
@@ -97,6 +94,20 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             bindings.bind(parameter, shape);
         }
         bindings.instantiate(result)
+    }
+
+    fn signature_written_in_knave<'t>(
+        &self,
+        definition: &'t TypedDefinition,
+    ) -> Option<(&'t [Type], &'t Type)> {
+        match &definition.scheme.body {
+            Type::Function(_, parameters, result)
+                if !self.user_rust().writes_the_value_of(definition) =>
+            {
+                Some((parameters, result))
+            }
+            _ => None,
+        }
     }
 
     fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {

@@ -40,18 +40,11 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
     }
 
     pub fn stores_of_callee(self) -> StoreTargets {
+        let flow = self.callee_flow().map(|callee| callee.flow);
+        let is_changed =
+            |other: usize| (flow.as_ref()).is_none_or(|flow| !flow.parameters[other].is_free());
         let mut stores = StoreTargets::default();
-        match self.callee_flow() {
-            Some(callee) => {
-                stores.extend(callee.stores.iter());
-                stores.extend(self.changed_by(|other| !callee.flow.parameters[other].is_free()));
-            }
-            None => {
-                let changed = ChangedLocals::new(self.flows.rules());
-                stores.extend(changed.of_captures(self.call.callee));
-                stores.extend(self.changed_by(|_| true));
-            }
-        }
+        stores.extend(self.changed_by(is_changed));
         stores
     }
 

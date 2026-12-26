@@ -1,0 +1,85 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy partial-eq eq partial-ord ord)
+
+(defenum parcel
+  (letter int)
+  empty)
+
+(derive parcel clone copy partial-eq eq partial-ord ord)
+
+(deftrait doubled
+  (into (fn ((ref self)) self))
+
+  (max (fn (self self) int))
+
+  (extend! (fn ((mut self) int) int)))
+
+(impl doubled crate
+  (into (c)
+    (->crate :weight (* 2 (:weight c))))
+
+  (max (c other)
+    (+ (:weight c) (:weight other)))
+
+  (extend! (c more)
+    (set! (:weight c) (+ more (:weight c)))
+    (:weight c)))
+
+(impl doubled parcel
+  (into (p)
+    (match (deref p)
+      ((letter n) (parcel/letter (* 2 n)))
+      (empty parcel/empty)))
+
+  (max (_p _other) 900)
+
+  (extend! (p more)
+    (set! p (parcel/letter more))
+    (* 2 more)))
+
+(defstruct pallet
+  :load crate
+  :mail parcel)
+
+(type grams (fn (parcel) int))
+
+(defn grams (p)
+  (match p ((letter n) n) (empty 0)))
+
+(type parameter-into (fn (crate) int))
+
+(defn parameter-into (c)
+  (:weight (into c)))
+
+(type parameter-max (fn (crate parcel) int))
+
+(defn parameter-max (c p)
+  (+ (max c c) (max p p)))
+
+(type parameter-extend!
+  (fn ((mut crate)) int))
+
+(defn parameter-extend! (c)
+  (extend! c (:weight c)))
+
+(defn main ()
+  (local c (->crate :weight 21))
+  (local p (parcel/letter 4))
+  (local pallet (->pallet :load c :mail p))
+  (local crates (vec c))
+  (println (:weight (into c)))
+  (println (parameter-into c))
+  (println (:weight (into (:load pallet))))
+  (println (grams (into p)))
+  (println (grams (into (:mail pallet))))
+  (println (max c c))
+  (println (parameter-max c p))
+  (println (max (:load pallet) c))
+  (println (max (at crates 0) c))
+  (println (extend! c 1))
+  (println (parameter-extend! (mut c)))
+  (println (extend! (:load pallet) 3))
+  (println (extend! p 5))
+  (println (grams p)))

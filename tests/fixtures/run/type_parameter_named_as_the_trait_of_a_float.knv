@@ -1,0 +1,29 @@
+(deftrait item
+  (round (fn ((ref self)) float))
+
+  (abs (fn (self) float)))
+
+(impl item float
+  (round (n) (+ 100.0 (deref n)))
+
+  (abs (n) (+ 200.0 n)))
+
+(type hidden
+  (where (item)
+    (fn (float (ref item)) float)))
+
+(defn hidden (x _item)
+  (+ (round x) (abs x)))
+
+(type hidden-behind-two
+  (where (item)
+    (fn ((ref (ref float)) (ref item))
+      float)))
+
+(defn hidden-behind-two (x _item) (round x))
+
+(defn main ()
+  (local x (the float 7.5))
+  (local lent (ref x))
+  (println (hidden x (ref 1)))
+  (println (hidden-behind-two (ref lent) (ref 1))))

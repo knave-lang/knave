@@ -1,0 +1,121 @@
+(defstruct crate
+  :weight int)
+
+(defenum parcel
+  (letter int)
+  empty)
+
+(deftrait measured
+  (size (fn ((ref self)) int))
+
+  (into (fn ((ref self)) int))
+
+  (grow! (fn ((mut self) int) unit))
+
+  (extend!
+    (fn ((mut self) int) unit))
+
+  (opened (fn (self) int))
+
+  (max (fn (self int) int)))
+
+(impl measured crate
+  (size (c) (:weight c))
+
+  (into (c) (:weight c))
+
+  (grow! (c n) (set! (:weight c) n))
+
+  (extend! (c n) (set! (:weight c) n))
+
+  (opened (c) (:weight c))
+
+  (max (c n) (+ n (:weight c))))
+
+(impl measured parcel
+  (size (_p) 1)
+
+  (into (_p) 2)
+
+  (grow! (p n) (set! p (parcel/letter n)))
+
+  (extend! (p n)
+    (set! p (parcel/letter n)))
+
+  (opened (_p) 3)
+
+  (max (_p n) n))
+
+(impl measured float
+  (size (_n) 1)
+
+  (into (_n) 2)
+
+  (grow! (n _more) (set! n 1.0))
+
+  (extend! (n _more) (set! n 2.0))
+
+  (opened (_n) 3)
+
+  (max (_n top) top))
+
+(defstruct pallet
+  :load crate
+  :mail parcel
+  :height float)
+
+(type crate-parameter (fn (crate) int))
+
+(defn crate-parameter (c)
+  (grow! c 1)
+  (extend! c 2)
+  (+ (size c) (into c) (opened c)))
+
+(type crate-taken (fn (crate) int))
+
+(defn crate-taken (c) (max c 1))
+
+(type lent-pallet
+  (fn ((ref pallet)) int))
+
+(defn lent-pallet (p)
+  (+ (size (:load p))
+     (into (:load p))
+     (size (:mail p))
+     (into (:mail p))
+     (size (:height p))
+     (opened (:height p))))
+
+(type parcel-parameter!
+  (fn ((mut parcel)) int))
+
+(defn parcel-parameter! (p)
+  (grow! p 1)
+  (extend! p 2)
+  (+ (size p) (into p)))
+
+(type float-parameter (fn (float) int))
+
+(defn float-parameter (n)
+  (+ (size n) (opened n)))
+
+(defn main ()
+  (local c (->crate :weight 1))
+  (local p (parcel/letter 2))
+  (local height 1.5)
+  (println (+ (size c) (into c) (size p) (into p)))
+  (println (+ (size height)
+              (into height)
+              (opened height)))
+  (grow! height 1)
+  (println (parcel-parameter! (mut p)))
+  (println (float-parameter height))
+  (local pallet (->pallet :load c :mail p :height height))
+  (extend! (:load pallet) 3)
+  (grow! (:height pallet) 4)
+  (println (lent-pallet (ref pallet)))
+  (println (crate-parameter (->crate :weight 5)))
+  (println (crate-taken (->crate :weight 6)))
+  (println (opened (->crate :weight 7)))
+  (println (opened parcel/empty))
+  (println (max (parcel/letter 8) 9)))

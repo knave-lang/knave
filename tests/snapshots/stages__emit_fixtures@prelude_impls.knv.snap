@@ -10,10 +10,10 @@ fn make_numbers() -> Vec<i64> {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", 3_i64.label());
+    println!("{}", Label::label(&3_i64));
     let name = "Ada".to_string();
-    println!("{}", name.label());
-    println!("{}", make_numbers().label())
+    println!("{}", Label::label(&name));
+    println!("{}", Label::label(&make_numbers()))
 }
 
 trait Label {
@@ -435,4 +435,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/prelude_impls.knv"]; const ENCODED: &'static str = r"'$#-2#0?'##49#0A'##;@#0C$'##(A#0:'$%$%#0$'(#7<#36###7D$#3/'##(E$#3&'$#3D$#42'$#7;#56###7C$#5/'##(D$#5&'$#7C$#67'##7E$#66###7M$#6/'##(N$#6&'$*$%#2$'+#,0#(;###,<#(6'$%()#(&'(#,0#+9###,<#+4'$%()#+&'(#=A#.?'##,N$#.7'$%()#.&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/prelude_impls.knv"]; const ENCODED: &'static str = r"'$#-2#0?'##49#0A'##;@#0C$'##(A#0:'$%$%#0$'(#D$J$#36'##7K$#3/'##(L$#3&'$#3D$#42'$#D$I$#56'##7J$#5/'##(K$#5&'$#E$Q$#67'##E$S$#66'##D$S$#66'##7T$#6/'##(U$#6&'$*$%#2$'+#,0#(;###,<#(6'$%()#(&'(#,0#+9###,<#+4'$%()#+&'(#=A#.?'##,N$#.7'$%()#.&"; }

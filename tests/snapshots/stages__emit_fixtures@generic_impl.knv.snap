@@ -6,7 +6,7 @@ input_file: tests/fixtures/emit/generic_impl.knv
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", vec![1_i64, 2_i64].size())
+    println!("{}", Sized2::size(&vec![1_i64, 2_i64]))
 }
 
 trait Sized2 {
@@ -194,4 +194,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/generic_impl.knv"]; const ENCODED: &'static str = r"'&#<A#+:'##C$H$#+<'##7I$#+5###7P$#+/'##(Q$#+&'$'$%#*$'+#>B#(9'##,I$#(4'$%()#(&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/generic_impl.knv"]; const ENCODED: &'static str = r"'&#J$O$#+:'##Q$V$#+<'##E$W$#+5'##D$W$#+5'##7X$#+/'##(Y$#+&'$'$%#*$'+#>B#(9'##,I$#(4'$%()#(&"; }

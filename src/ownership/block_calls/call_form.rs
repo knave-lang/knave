@@ -3,8 +3,13 @@ use crate::types::TypedLambda;
 
 pub enum CallForm<'e, T> {
     InlinedLiteral(&'e TypedLambda),
-    TraitMethod(BindingId),
+    TraitMethod {
+        method: BindingId,
+        last_conflict: Option<usize>,
+    },
     Template(T),
-    BlockOfArguments { last: usize },
+    BlockOfArguments {
+        last: usize,
+    },
     Plain,
 }

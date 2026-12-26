@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_with_a_rust_name_behind_two_references.knv
+---
+107.4
+107.4
+107.4
+1

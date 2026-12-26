@@ -1,0 +1,49 @@
+(deftrait owned
+  (into (fn (self) int))
+
+  (try-into (fn (self) int))
+
+  (max (fn (self int) int)))
+
+(impl owned int
+  (into (n) (+ 100 n))
+
+  (try-into (n) (+ 200 n))
+
+  (max (n top) (+ 300 (+ top n))))
+
+(type lent
+  (where ((a owned ord copy))
+    (fn (a) unit)))
+
+(defn lent (x)
+  (println (into x))
+  (println (try-into x))
+  (println (max x 5)))
+
+(defstruct (holder a)
+  :item a)
+
+(type held
+  (where ((a owned ord copy))
+    (fn ((ref (holder a))) unit)))
+
+(defn held (holder)
+  (println (into (:item holder)))
+  (println (try-into (:item holder)))
+  (println (max (:item holder) 5)))
+
+(type given
+  (where ((a owned ord copy))
+    (fn (a) unit)))
+
+(defn given (x)
+  (local kept x)
+  (println (into kept))
+  (println (try-into kept))
+  (println (max kept 5)))
+
+(defn main ()
+  (lent 1)
+  (held (ref (->holder :item 1)))
+  (given 1))

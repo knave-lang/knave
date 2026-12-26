@@ -82,7 +82,7 @@ impl<'e> LastingPlaces<'e> {
             CallForm::InlinedLiteral(_) | CallForm::BlockOfArguments { .. } => false,
             _ if Self::calls_a_literal(call) || self.may_store_an_argument(call) => false,
             CallForm::Template(template) => template.keeps_temporaries(),
-            CallForm::TraitMethod(_) | CallForm::Plain => true,
+            CallForm::TraitMethod { .. } | CallForm::Plain => true,
         }
     }
 

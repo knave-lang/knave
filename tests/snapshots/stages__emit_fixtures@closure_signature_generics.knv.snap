@@ -26,7 +26,7 @@ fn is_filled<B: Bag<Item = Item>, Item>(held: &B) -> bool {
         closure
     }
     let same = same_signature::<B, Item, _>(|bag| bag);
-    crate::rt::length(same(held).items().len()) > 0
+    crate::rt::length(Bag::items(same(held)).len()) > 0
 }
 
 fn main() {
@@ -55,10 +55,10 @@ trait Bag {
             closure
         }
         let first = first_signature::<Self, _>(|bag, held| {
-            println!("{}", crate::rt::length(bag.items().len()));
+            println!("{}", crate::rt::length(Bag::items(bag).len()));
             &held[0]
         });
-        first(self, self.items())
+        first(self, Bag::items(self))
     }
     fn last_item(&self) -> &Self::Item {
         fn last_signature<
@@ -72,11 +72,11 @@ trait Bag {
         let last = last_signature::<Self, _>(|held| {
             &held[crate::rt::index(crate::rt::length(held.len()) - 1)]
         });
-        last(self.items())
+        last(Bag::items(self))
     }
     fn item_count(&self) -> i64 {
         fn each<Self_: Bag + ?Sized>(bag: &Self_) -> impl Iterator<Item = &Self_::Item> {
-            bag.items().iter()
+            Bag::items(bag).iter()
         }
         crate::rt::count(each(self))
     }
@@ -297,4 +297,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_signature_generics.knv"]; const ENCODED: &'static str = r"'$#$1#=,'$#/7#=:'*#R$T$#H$E$)##Q$W$#H$A'##L$W$#H$('%#,.#J$G$###,5#J$A'$%()#J$('$#@J$#K$2'$#(,#L$-'##27#L$3'##8:#L$9'##2;#L$2###(<#L$&'$#9=#M$1'##>@#M$6'##9A#M$0'##(B#M$)'##W$[$#M$@'##E$b$#M$;$##(b$#M$&'$.$%#F$$')#V$Y$#T$F$'##P$Y$#T$2'$#:>#U$6'##?C$#U$;'##:D$#U$5###:L$#U$.'##(S$#U$)'##V$W$#U$C$###(W$#U$&'$)$%#S$$')#8@#Y$@'##BJ$#Y$E$'##3K$#Y$;'$%2)#Y$('$#7:#Z$;###7G$#Z$/'##(H$#Z$&'$#7:#[$:###7F$#[$/'##(G$#[$&'$#7:#\$;###7G$#\$/'##(H$#\$&'$#7@#]$0'##AE$#]$:'##7F$#]$/'##(G$#]$&'$#78#^$0'##9C$#^$2'##7D$#^$/'##(E$#^$&'$.$%#W$$'2#Q$T$#.A###Q$\$#.:'##?C%#.5'##0D%#.,'$#15#/0)##08#/,'$&S$-#-*'$#,1#0)'##26#0/'##8<#0;###8D$#04'##,E$#0('/#15#50'##Y$]$#5='##G$D%#58'##G%H%#5C$$##G$H%#55)$$0-#5,'#%Q$-#4*'$#,0#6)'##15#65###1=#6.'##,>#6(''#03#:K$###0;#:D$###0B#:>'$%,-#:*'$#=A#;0'##BF$#;5'##=G$#;/'##,H$#;('*#,7#A4'$%()#A&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_signature_generics.knv"]; const ENCODED: &'static str = r"'$#$1#=,'$#/7#=:'*#R$T$#H$E$)##Q$W$#H$A'##L$W$#H$('%#,.#J$G$###,5#J$A'$%()#J$('$#@J$#K$2'$#(,#L$-'##27#L$3'##8:#L$9'##2;#L$2###(<#L$&'$#9=#M$1'##>@#M$6'##9A#M$0'##(B#M$)'##W$[$#M$@'##E$b$#M$;$##(b$#M$&'$.$%#F$$')#V$Y$#T$F$'##P$Y$#T$2'$#E$I$#U$6'##J$N$#U$;'##E$O$#U$5'##:P$#U$.'##(W$#U$)'##Z$[$#U$C$###([$#U$&'$)$%#S$$')#8@#Y$@'##BJ$#Y$E$'##3K$#Y$;'$%2)#Y$('$#7:#Z$;###7G$#Z$/'##(H$#Z$&'$#7:#[$:###7F$#[$/'##(G$#[$&'$#7:#\$;###7G$#\$/'##(H$#\$&'$#7@#]$0'##AE$#]$:'##7F$#]$/'##(G$#]$&'$#78#^$0'##9C$#^$2'##7D$#^$/'##(E$#^$&'$.$%#W$$'2#\$_$#.A'##Q$`$#.:'##?G%#.5'##0H%#.,'$#15#/0)##08#/,'$&S$-#-*'$#,1#0)'##26#0/'##C$G$#0;'##8H$#04'##,I$#0('/#15#50'##Y$]$#5='##G$D%#58'##G%H%#5C$$##G$H%#55)$$0-#5,'#%Q$-#4*'$#,0#6)'##<@#65'##1A#6.'##,B#6(''#;>#:K$'##0?#:D$###0F$#:>'$%,-#:*'$#=A#;0'##BF$#;5'##=G$#;/'##,H$#;('*#,7#A4'$%()#A&"; }

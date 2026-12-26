@@ -1,0 +1,39 @@
+(deftrait shaped
+  (round (fn ((ref self)) float)))
+
+(deftrait item
+  (last (fn ((ref self)) int)))
+
+(impl shaped float
+  (round (n) (+ 100.0 (deref n))))
+
+(impl item string (last (_text) 4))
+
+(type hidden-last
+  (where (item)
+    (fn ((ref (ref string)) (ref item)) int)))
+
+(defn hidden-last (name _item) (last name))
+
+(type element-round
+  (fn ((ref (vec float))) float))
+
+(defn element-round (xs)
+  (local element (ref (at xs 0)))
+  (round element))
+
+(defn main ()
+  (local xs (vec 7.4))
+  (push! xs 8.4)
+  (println (element-round (ref xs)))
+  (local height (the float 7.4))
+  (local lent-height (ref height))
+  (println (round (deref lent-height)))
+  (println (round (ref (deref lent-height))))
+  (local lent (ref (str "ada")))
+  (println (hidden-last (ref lent) (ref 1)))
+  (local boxed
+    (the (box shaped) (box (the float 1.5))))
+  (local lent-box (ref boxed))
+  (local lent-twice (ref lent-box))
+  (println (round lent-twice)))

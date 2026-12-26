@@ -1,0 +1,26 @@
+(use trait_method_named_as_an_imported_one_on_a_copy_struct/warehouse ->crate
+                                                                      crate
+                                                                      tag)
+
+(deftrait shaped
+  (grade (fn ((ref self)) int)))
+
+(impl shaped crate
+  (grade (c) (:weight c)))
+
+(defstruct pallet
+  :load crate)
+
+(type parameter-grade
+  (fn ((ref crate)) int))
+
+(defn parameter-grade (c) (grade c))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (println (tag c))
+  (println (grade c))
+  (println (parameter-grade (ref c)))
+  (local pallet (->pallet :load c))
+  (println (tag (:load pallet)))
+  (println (grade (:load pallet))))

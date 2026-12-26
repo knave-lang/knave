@@ -1,13 +1,12 @@
-use super::indexed_element::IndexedElement;
 use super::rust_prelude_methods::RustPreludeMethods;
 use super::trait_method::TraitMethod;
 use super::trait_scope::TraitScope;
 use crate::types::{RustDefinedTypes, Type, TypedProgram};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum ReceiverSpelling {
-    Method,
-    TraitArgument { prefix: String },
+#[derive(Clone, Copy)]
+pub(super) enum PathReceiver {
+    Implementor,
+    BoxedObject,
 }
 
 pub(super) struct TraitReceiver<'p> {
@@ -29,18 +28,13 @@ impl<'p> TraitReceiver<'p> {
         }
     }
 
-    pub(super) fn spelling_on(&self, element: &IndexedElement) -> ReceiverSpelling {
-        let innermost = element.beneath_references();
-        if self.is_reached_through_a_box(innermost) {
-            ReceiverSpelling::TraitArgument {
-                prefix: element.borrow_of_boxed_object(),
-            }
-        } else if self.another_method_may_run(innermost) {
-            ReceiverSpelling::TraitArgument {
-                prefix: element.borrow_beneath_references(),
-            }
+    pub(super) fn in_path_call(&self, implementor: &Type) -> Option<PathReceiver> {
+        if self.is_reached_through_a_box(implementor) {
+            Some(PathReceiver::BoxedObject)
+        } else if self.another_method_may_run(implementor) {
+            Some(PathReceiver::Implementor)
         } else {
-            ReceiverSpelling::Method
+            None
         }
     }
 

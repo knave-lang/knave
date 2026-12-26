@@ -1,0 +1,44 @@
+(defstruct crate
+  :weight int)
+
+(deftrait shaped
+  (into (fn ((ref self)) int))
+
+  (extend!
+    (fn ((mut self) int) unit)))
+
+(impl shaped crate
+  (into (c) (:weight c))
+
+  (extend! (c n)
+    (set! (:weight c) (+ n (:weight c)))))
+
+(defstruct holder
+  :item (box shaped))
+
+(type lent-into
+  (fn ((ref (box shaped))) int))
+
+(defn lent-into (b) (into b))
+
+(type element-into
+  (fn ((ref (vec (box shaped)))) int))
+
+(defn element-into (boxes)
+  (local first (ref (at boxes 0)))
+  (into first))
+
+(defn main ()
+  (local b
+    (the (box shaped)
+         (box (->crate :weight 6))))
+  (extend! b 1)
+  (println (into b))
+  (println (lent-into (ref b)))
+  (local holder (->holder :item b))
+  (extend! (:item holder) 1)
+  (println (into (:item holder)))
+  (local boxes
+    (the (vec (box shaped))
+         (vec (box (->crate :weight 9)))))
+  (println (element-into (ref boxes))))

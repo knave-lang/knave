@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_with_a_rust_name_reads_its_changed_receiver.knv
+---
+102
+kept
+last
+306
+8
+13
+26
+boxed

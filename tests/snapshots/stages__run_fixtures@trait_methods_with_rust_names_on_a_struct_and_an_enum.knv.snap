@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_methods_with_rust_names_on_a_struct_and_an_enum.knv
+---
+42
+42
+42
+8
+8
+42
+942
+42
+42
+22
+44
+24
+10
+5

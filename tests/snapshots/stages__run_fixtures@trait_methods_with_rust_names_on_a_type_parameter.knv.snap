@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_methods_with_rust_names_on_a_type_parameter.knv
+---
+101
+201
+306
+101
+201
+306
+101
+201
+306

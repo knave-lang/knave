@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_methods_with_rust_names_on_a_string.knv
+---
+777
+777
+777
+777
+14
+9
+25
+705
+702
+7

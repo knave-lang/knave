@@ -1,0 +1,40 @@
+(deftrait shaped
+  (round (fn ((ref self)) float))
+
+  (abs (fn (self) float)))
+
+(impl shaped float
+  (round (n) (+ 100.0 (deref n)))
+
+  (abs (n) (+ 200.0 n)))
+
+(defstruct reading
+  :value float)
+
+(type parameter-round (fn (float) float))
+
+(defn parameter-round (x) (round x))
+
+(type parameter-abs (fn (float) float))
+
+(defn parameter-abs (x) (abs x))
+
+(type lent-abs
+  (fn ((ref reading)) float))
+
+(defn lent-abs (reading)
+  (abs (:value reading)))
+
+(defn main ()
+  (local x (the float 7.4))
+  (local reading (->reading :value 7.4))
+  (local xs (vec 7.4))
+  (println (round x))
+  (println (parameter-round x))
+  (println (round (:value reading)))
+  (println (round (at xs 0)))
+  (println (abs x))
+  (println (parameter-abs x))
+  (println (abs (:value reading)))
+  (println (lent-abs (ref reading)))
+  (println (abs (at xs 0))))

@@ -1,0 +1,47 @@
+(deftrait raw
+  (capacity (fn ((ref self)) int))
+
+  (into-bytes (fn (self) int))
+
+  (extend! (fn ((mut self) int) int)))
+
+(impl raw string
+  (capacity (_text) 777)
+
+  (into-bytes (text) (+ 700 (len text)))
+
+  (extend! (text count)
+    (push! text "!")
+    (+ count (len text))))
+
+(defstruct label
+  :text string)
+
+(type parameter-capacity
+  (fn ((ref string)) int))
+
+(defn parameter-capacity (text) (capacity text))
+
+(type parameter-bytes (fn (string) int))
+
+(defn parameter-bytes (text) (into-bytes text))
+
+(type parameter-extend!
+  (fn ((mut string)) int))
+
+(defn parameter-extend! (text)
+  (extend! text (len text)))
+
+(defn main ()
+  (local s (str "abc"))
+  (local label (->label :text (str "abcd")))
+  (println (capacity s))
+  (println (parameter-capacity (ref s)))
+  (println (capacity (:text label)))
+  (println (capacity (at (vec (str "q")) 0)))
+  (println (extend! s 10))
+  (println (parameter-extend! (mut s)))
+  (println (extend! (:text label) 20))
+  (println (into-bytes s))
+  (println (parameter-bytes (str "ab")))
+  (println (extend! (:text label) 1)))

@@ -1,0 +1,77 @@
+(deftrait grown
+  (size (fn ((ref self)) int))
+
+  (extend! (fn ((mut self) int) int))
+
+  (max!
+    (fn ((mut self) (ref str) int)
+      (ref str))))
+
+(deftrait named
+  (last!
+    (fn ((mut self) int (ref str))
+      (ref str))))
+
+(impl named (vec int)
+  (last! (xs n text)
+    (push! xs n)
+    text))
+
+(impl grown (vec int)
+  (size (xs) (len xs))
+
+  (extend! (xs n)
+    (push! xs n)
+    (+ 100 n))
+
+  (max! (xs text n)
+    (push! xs n)
+    text))
+
+(defstruct crate
+  :weight int)
+
+(impl grown crate
+  (size (c) (:weight c))
+
+  (extend! (c n)
+    (set! (:weight c) (+ n (:weight c)))
+    (:weight c))
+
+  (max! (c text n)
+    (set! (:weight c) n)
+    text))
+
+(type grown-twice!
+  (where ((a grown)) (fn ((mut a)) int)))
+
+(defn grown-twice! (x)
+  (+ (extend! x (size x))
+     (extend! x (extend! x 1))))
+
+(type boxed-grown!
+  (fn ((mut (box grown))) int))
+
+(defn boxed-grown! (b)
+  (extend! b (size b))
+  (extend! b 1)
+  (size b))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (local same (fn ((s (ref str))) s))
+  (println (extend! xs (len xs)))
+  (println (max! xs
+                 (same (as-str (str "kept")))
+                 (len xs)))
+  (println (last! xs
+                  (len xs)
+                  (as-str (str "last"))))
+  (println (grown-twice! (mut xs)))
+  (println (len xs))
+  (local b
+    (the (box grown)
+         (box (->crate :weight 6))))
+  (println (boxed-grown! (mut b)))
+  (println (extend! b (size b)))
+  (println (max! b (as-str (str "boxed")) (size b))))

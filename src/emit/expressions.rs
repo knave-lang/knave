@@ -48,7 +48,7 @@ use super::tied_let::TiedLet;
 use super::tied_let_writer::TiedLetWriter;
 use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
-use super::trait_call::{TraitCall, TraitCallWriter};
+use super::trait_call::TraitCall;
 use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
@@ -78,6 +78,7 @@ use crate::types::{
 mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
+mod trait_call_writer;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -122,25 +123,6 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
-    }
-}
-
-impl TraitCallWriter for ExpressionEmitter<'_> {
-    fn indexes_in_place(&self, value: &TypedExpr) -> bool {
-        self.is_borrowed_index_call(value)
-    }
-
-    fn indexed_place(&mut self, index: &TypedExpr) -> Code {
-        self.place(index, TypeContext::Unknown)
-    }
-
-    fn trait_call_argument(
-        &mut self,
-        argument: &TypedArgument,
-        context: TypeContext,
-        role: ArgumentRole,
-    ) -> Code {
-        self.argument(argument, context, role)
     }
 }
 
@@ -1428,9 +1410,17 @@ impl<'a> ExpressionEmitter<'a> {
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
-            CallForm::TraitMethod(method) => {
+            CallForm::TraitMethod {
+                method,
+                last_conflict,
+            } => {
                 let (program, paths) = (self.program, self.trait_paths());
-                TraitCall::new(self, paths, method).code(program, arguments)
+                let method =
+                    TraitMethod::of(program, method).expect("a trait method call names a method");
+                self.locals.enter();
+                let code = TraitCall::new(self, paths, method).code(program, call, last_conflict);
+                self.locals.leave();
+                code
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),

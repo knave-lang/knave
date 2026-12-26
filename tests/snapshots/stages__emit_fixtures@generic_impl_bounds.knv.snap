@@ -6,8 +6,8 @@ input_file: tests/fixtures/emit/generic_impl_bounds.knv
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", vec![1_i64, 2_i64].first_match());
-    println!("{}", vec![3_i64, 4_i64].also_first())
+    println!("{}", FirstMatch::first_match(&vec![1_i64, 2_i64]));
+    println!("{}", FirstMatch::also_first(&vec![3_i64, 4_i64]))
 }
 
 trait FirstMatch {
@@ -189,4 +189,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/generic_impl_bounds.knv"]; const ENCODED: &'static str = r"'&#<A#6A'##C$H$#6C$'##7I$#6<###7W$#6/'##(X$#6&'$#<A#7@'##C$H$#7B'##7I$#7;###7V$#7/'##(W$#7&'$($%#5$',#8<#,8)##7?#,4'$#8<#-<###8D$#-5'$#9>#.:'$#,0#.A'$(()#+&'%#8<#18)##7?#14'$#8<#2<###8D$#25'$#9>#3:'$#,0#3A'$(()#0&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/generic_impl_bounds.knv"]; const ENCODED: &'static str = r"'&#U$Z$#6A'##\$a$#6C$'##P$b$#6<'##O$b$#6<'##7C%#6/'##(D%#6&'$#T$Y$#7@'##[$`$#7B'##O$a$#7;'##N$a$#7;'##7b$#7/'##(C%#7&'$($%#5$',#8<#,8)##7?#,4'$#8<#-<###8D$#-5'$#9>#.:'$#,0#.A'$(()#+&'%#8<#18)##7?#14'$#8<#2<###8D$#25'$#9>#3:'$#,0#3A'$(()#0&"; }

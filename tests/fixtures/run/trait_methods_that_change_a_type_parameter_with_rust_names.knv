@@ -1,0 +1,56 @@
+(deftrait changed
+  (into! (fn ((mut self)) int))
+
+  (try-into! (fn ((mut self)) int))
+
+  (max! (fn ((mut self) int) int)))
+
+(impl changed int
+  (into! (n)
+    (set! n (+ 100 (deref n)))
+    (deref n))
+
+  (try-into! (n)
+    (set! n (+ 200 (deref n)))
+    (deref n))
+
+  (max! (n top)
+    (set! n (+ top (deref n)))
+    (deref n)))
+
+(type lent!
+  (where ((a changed ord))
+    (fn ((mut a)) unit)))
+
+(defn lent! (x)
+  (println (into! x))
+  (println (try-into! x))
+  (println (max! x 5)))
+
+(defstruct (holder a)
+  :item a)
+
+(type held!
+  (where ((a changed ord))
+    (fn ((mut (holder a))) unit)))
+
+(defn held! (holder)
+  (println (into! (:item holder)))
+  (println (try-into! (:item holder)))
+  (println (max! (:item holder) 5)))
+
+(type given
+  (where ((a changed ord)) (fn (a) unit)))
+
+(defn given (x)
+  (local kept x)
+  (println (into! kept))
+  (println (try-into! kept))
+  (println (max! kept 5)))
+
+(defn main ()
+  (local n 1)
+  (lent! (mut n))
+  (local holder (->holder :item 1))
+  (held! (mut holder))
+  (given 1))

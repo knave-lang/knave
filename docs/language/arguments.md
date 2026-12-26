@@ -16,27 +16,39 @@ An indexed element is written as a place where the method borrows its receiver, 
 
 A trait method needs no marker, because its `(ref self)` or `(mut self)` receiver states the borrow.
 
-A `(ref self)` trait method on an indexed element of the program's own struct or enum is a method call, so `(size (at crates 0))` emits `crates[0].size()`.
+A trait method on a value of the program's own struct or enum is a method call, so `(size c)` emits `c.size()` and `(size (at crates 0))` emits `crates[0].size()`.
 
-If a trait that Rust's prelude brings into every file has a method of that name, such as `into`, `max` or `clone`, the call names its trait instead, because Rust could pick its own method: `(into (at crates 0))` emits `Doubled::into(&crates[0])` (decision rm-9e70).
+If a trait that Rust's prelude brings into every file has a method of that name, such as `into`, `max` or `clone`, the call names its trait instead, because Rust could pick its own method: `(into c)` emits `Doubled::into(&c)` (decision rm-9e70).
 
-The call also names its trait when another trait in scope in the emitted Rust module has a method with a receiver and the same Rust name, because Rust could pick that trait's method: `(grade (at crates 0))` emits `Shaped::grade(&crates[0])` when a trait `graded` with a method `grade` is in scope too.
+The call also names its trait when another trait in scope in the emitted Rust module has a method with a receiver and the same Rust name, because Rust could pick that trait's method: `(grade c)` emits `Shaped::grade(&c)` when a trait `graded` with a method `grade` is in scope too.
 
 A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes a Rust `use` of the trait there.
 
 The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
 
-On an indexed element whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round (at xs 0))` emits `Shaped::round(&xs[0])`.
+On a value whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round x)` emits `Shaped::round(&x)` (decision rm-01b1).
 
-An indexed `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*boxes[0])`.
+On a value whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size x)` emits `Measured::size(x)` for `x : (ref a)`.
 
-A call that names its trait passes one borrow of the value that implements the trait, so it dereferences every `ref` and `mut` layer of the element, in any order and depth, and then the `box` of a boxed trait: `(size (at xs 0))` emits `Shaped::size(&**xs[0])` for a `(ref (mut string))` element and for a `(mut (box shaped))` one.
+These rules are the same for a local, a parameter, a field and an indexed element, and for each receiver: a `self` method takes the value, as in `Shaped::abs(x)`, a `(ref self)` one takes `&x`, and a `(mut self)` one takes `&mut x`.
+
+A call on a `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*b)`.
+
+A call that names its trait passes one borrow of the value that implements the trait, so on an indexed element it dereferences every `ref` and `mut` layer, in any order and depth, and then the `box` of a boxed trait: `(size (at xs 0))` emits `Shaped::size(&**xs[0])` for a `(ref (mut string))` element and for a `(mut (box shaped))` one.
+
+Elsewhere, a `(ref self)` call on a value behind two or more layers lets Rust remove them: `(round x)` with `x : (ref (ref float))` emits `<f64 as Shaped>::round(x)`, and a `(box shaped)` behind two layers emits `Shaped::round(Box::as_ref(b))`.
 
 The type beneath those layers decides whether the call names its trait, so a `(ref (mut crate))` element still emits `crates[0].size()`.
 
-On an indexed element whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size (at items 0))` emits `Measured::size(&items[0])`.
-
 If a type parameter of the function has the Rust name of the trait, such as `item` beside a trait `item`, the call writes `self::` before the trait, because the parameter hides the trait there: `(size (at names 0))` emits `self::Item::size(&names[0])`.
+
+When a later argument of a `(mut self)` call that names its trait uses the receiver, the arguments run first, because Rust starts a written `&mut` before them: `(extend! c (size c))` emits `{ let call_argument_1 = c.size(); Grown::extend(&mut c, call_argument_1) }`.
+
+A temporary that one of those arguments lends gets its own `let` in the block, as in any call that binds its arguments.
+
+A `match` binds the arguments in place of the block when the method's result may borrow from a computed argument, or when a computed argument is an iterator or a function, because a `match` keeps their temporaries until the statement ends.
+
+A function literal stays in the call, and so does a place passed as `mut`, such as `(mut xs)`.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
 

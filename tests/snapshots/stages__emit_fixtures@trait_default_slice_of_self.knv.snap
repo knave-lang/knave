@@ -28,7 +28,9 @@ trait Ranked {
     {
         argument_1
             .iter()
-            .fold(self.base(), |total: i64, other: &Self| total + other.base())
+            .fold(Ranked::base(self), |total: i64, other: &Self| {
+                total + Ranked::base(other)
+            })
     }
 }
 
@@ -197,4 +199,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_default_slice_of_self.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#/2#%-''#05#%&'##(7#$$'$%$%#$$'(#>H$#4-'##I$J$#46'##>K$#4-'##M$W$#49'##X$Y$#4B'##M$Z$#49'##9[$#4('$#(.#5-'##4>#54'##?@#5='##4A#54###(B#5&'$#7A#65'##BC$#6>'##7D$#65'##K$Q$#6A'##J$Q$#6A###7R$#6/'##(S$#6&'$)$%#2$',$,0#+6#$%,0#+0'##6:#+H$###6A#+B'##^$C%#-/'##F%K%#-;###F%R%#-5$##^$R%#-,'##C$R%#,*##%,S%#+(')#,6#00'$%()#0&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_default_slice_of_self.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#/2#%-''#05#%&'##(7#$$'$%$%#$$'(#>H$#4-'##I$J$#46'##>K$#4-'##M$W$#49'##X$Y$#4B'##M$Z$#49'##9[$#4('$#(.#5-'##4>#54'##?@#5='##4A#54###(B#5&'$#7A#65'##BC$#6>'##7D$#65'##K$Q$#6A'##J$Q$#6A###7R$#6/'##(S$#6&'$)$%#2$',$,0#+6#$%,0#+0'##C$G$#+H$'##6H$#+B'$#49#-/'##I$N$#-;'$$<1#-5$#$41#-,'#%J$1#,*##',2#+(')#,6#00'$%()#0&"; }

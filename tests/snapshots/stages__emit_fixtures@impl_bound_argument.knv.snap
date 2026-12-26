@@ -6,7 +6,7 @@ input_file: tests/fixtures/emit/impl_bound_argument.knv
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", vec![1_i64, 1_i64].same_ends())
+    println!("{}", SameEnds::same_ends(&vec![1_i64, 1_i64]))
 }
 
 trait SameEnds {
@@ -178,4 +178,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/impl_bound_argument.knv"]; const ENCODED: &'static str = r"'&#<A#,?'##C$H$#,A'##7I$#,:###7U$#,/'##(V$#,&'$'$%#+$'+#,0#)/%##,3#)+'##7;#)<%##7>#)8###,>#)('$%()#(&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/impl_bound_argument.knv"]; const ENCODED: &'static str = r"'&#Q$V$#,?'##X$]$#,A'##L$^$#,:'##K$^$#,:'##7_$#,/'##(`$#,&'$'$%#+$'+#,0#)/%##,3#)+'##7;#)<%##7>#)8###,>#)('$%()#(&"; }

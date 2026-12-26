@@ -1,0 +1,17 @@
+(deftrait shaped
+  (round (fn ((ref self)) float)))
+
+(impl shaped float
+  (round (n) (+ 100.0 (deref n))))
+
+(defn main ()
+  (local x (the float 7.4))
+  (local xs (vec 7.4 8.4))
+  (local lent (ref x))
+  (local lent-twice (ref lent))
+  (local element (ref (at xs 0)))
+  (println (round lent))
+  (println (round lent-twice))
+  (println (round element))
+  (println (len (collect (filter (iter xs)
+                           (fn (n) (> (round n) 108.0)))))))

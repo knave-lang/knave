@@ -1,0 +1,48 @@
+(deftrait shared
+  (into (fn ((ref self)) int))
+
+  (try-into (fn ((ref self)) int))
+
+  (max (fn ((ref self) int) int)))
+
+(impl shared int
+  (into (n) (+ 100 (deref n)))
+
+  (try-into (n) (+ 200 (deref n)))
+
+  (max (n top) (+ 300 (+ top (deref n)))))
+
+(type lent
+  (where ((a shared ord))
+    (fn ((ref a)) unit)))
+
+(defn lent (x)
+  (println (into x))
+  (println (try-into x))
+  (println (max x 5)))
+
+(defstruct (holder a)
+  :item a)
+
+(type held
+  (where ((a shared ord))
+    (fn ((ref (holder a))) unit)))
+
+(defn held (holder)
+  (println (into (:item holder)))
+  (println (try-into (:item holder)))
+  (println (max (:item holder) 5)))
+
+(type given
+  (where ((a shared ord)) (fn (a) unit)))
+
+(defn given (x)
+  (local kept x)
+  (println (into kept))
+  (println (try-into kept))
+  (println (max kept 5)))
+
+(defn main ()
+  (lent (ref 1))
+  (held (ref (->holder :item 1)))
+  (given 1))

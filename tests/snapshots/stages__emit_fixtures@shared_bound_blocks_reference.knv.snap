@@ -11,7 +11,11 @@ struct Ledger {
 }
 
 fn higher<A: Ranked>(x: A, y: A) -> A {
-    if x.rank() > y.rank() { x } else { y }
+    if Ranked::rank(&x) > Ranked::rank(&y) {
+        x
+    } else {
+        y
+    }
 }
 
 fn pick(x: &Ledger, y: &Ledger) -> Ledger {
@@ -203,4 +207,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/shared_bound_blocks_reference.knv"]; const ENCODED: &'static str = r"'$#$1#),'$#03#*4'$#03#+4'$#14#,5''#+,#:3###+3#:-'##67#:<###6>#:6###+>#:*'##AB#:@'##L$M$#:B'##(O$#:&'$%$%#9$'&#(.#=''##01#=.'##/1#=.'##45#=0'##35#=0'##(6#=&'$%$%#<$')#45#B2'$#45#C$2'$#57#D$3'$'4)#A('%#45#G$2'$#45#H$2'$#57#I$3'$'5)#F$('$#7;#J$7'##<B#J$<'##D$K$#J$H$'##7L$#J$6###7T$#J$/'##(U$#J$&'$1$%#?$'+#,7#2+'##:E$#3+$##,E$#2('##H$T$#4+$##,T$#2('$%()#1&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/shared_bound_blocks_reference.knv"]; const ENCODED: &'static str = r"'$#$1#),'$#03#*4'$#03#+4'$#14#,5''#8:#:3'##+;#:-'##K$M$#:<'##>N$#:6###+N$#:*'$#,-#:@'%#,-#:B'$'()#:&'$)$%#9$'&#(.#=''##01#=.'##/1#=.'##45#=0'##35#=0'##(6#=&'$%$%#<$')#45#B2'$#45#C$2'$#57#D$3'$'4)#A('%#45#G$2'$#45#H$2'$#57#I$3'$'5)#F$('$#7;#J$7'##<B#J$<'##D$K$#J$H$'##7L$#J$6###7T$#J$/'##(U$#J$&'$1$%#?$'+#,7#2+'##:E$#3+$##,E$#2('##H$T$#4+$##,T$#2('$%()#1&"; }

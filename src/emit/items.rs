@@ -17,14 +17,13 @@ use super::generic_callees::GenericCallees;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
 use super::item_lifetimes::ItemLifetimes;
-use super::lender_lifetimes::LenderLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::locals::LocalNames;
 use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::outer_references::OuterReferences;
-use super::parameter_lifetimes::ParameterLifetimes;
+use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
@@ -353,26 +352,25 @@ impl<'a> ItemEmitter<'a> {
             rendered.push(Self::receiver_keyword(kind, lifetime.as_deref()));
         }
         let first = usize::from(method.receiver.is_some());
-        let parameter_type = |(position, parameter)| {
-            let parameter_scope = Self::naming_parameter_lifetimes(
-                Self::method_parameter_scope(&scope, &lifetimes, position),
-                &opaque_lifetimes,
-                lifetimes.elided(),
-                &position,
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .show_knowing_every_lifetime(
+                parameters.iter().enumerate().skip(first),
+                |(position, parameter), _, _| {
+                    let parameter_scope = Self::naming_parameter_lifetimes(
+                        Self::method_parameter_scope(&scope, &lifetimes, position),
+                        &opaque_lifetimes,
+                        lifetimes.elided(),
+                        &position,
+                    );
+                    Self::show_self_type(
+                        parameter,
+                        self_generic,
+                        &types,
+                        TypePosition::Signature,
+                        &parameter_scope,
+                    )
+                },
             );
-            Self::show_self_type(
-                parameter,
-                self_generic,
-                &types,
-                TypePosition::Signature,
-                &parameter_scope,
-            )
-        };
-        let parameter_types = opaque_lifetimes.foreseeing(|| {
-            (parameters.iter().enumerate().skip(first))
-                .map(parameter_type)
-                .collect()
-        });
         let result = if RustTypes::is_unit(result) {
             String::new()
         } else {
@@ -660,31 +658,30 @@ impl<'a> ItemEmitter<'a> {
             params.push(Self::receiver_keyword(kind, receiver_lifetime.as_deref()));
         }
         let first = usize::from(receiver.is_some());
-        let bound: Vec<TypedBinder> = (lambda.params.iter().zip(shown_parameters))
+        let typed_parameters: Vec<TypedBinder> = (lambda.params.iter().zip(shown_parameters))
             .map(|(param, shown)| param.with_type(shown.clone()))
             .collect();
-        let parameter_type = |(position, param): (usize, &TypedBinder)| {
-            let scope = Self::naming_parameter_lifetimes(
-                self.parameter_scope(
-                    param,
-                    &definition.scheme.lifetimes,
-                    &used,
-                    inferred.as_deref(),
-                    &flowing,
-                ),
-                &opaque_lifetimes,
-                lifetimes.elided(),
-                &position,
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .show_knowing_every_lifetime(
+                typed_parameters.iter().enumerate().skip(first),
+                |(position, param), _, _| {
+                    let scope = Self::naming_parameter_lifetimes(
+                        self.parameter_scope(
+                            param,
+                            &definition.scheme.lifetimes,
+                            &used,
+                            inferred.as_deref(),
+                            &flowing,
+                        ),
+                        &opaque_lifetimes,
+                        lifetimes.elided(),
+                        &position,
+                    );
+                    emitter.parameter_type(param, TypePosition::Signature, &scope)
+                },
             );
-            emitter.parameter_type(param, TypePosition::Signature, &scope)
-        };
-        let parameter_types = opaque_lifetimes.foreseeing(|| {
-            (bound.iter().enumerate().skip(first))
-                .map(parameter_type)
-                .collect()
-        });
         params.extend(
-            (bound.iter().skip(first).zip(&parameter_types))
+            (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
         let position = self.result_position(shown_parameters, inferred.as_deref());
@@ -887,36 +884,32 @@ impl<'a> ItemEmitter<'a> {
         let outer_references = OuterReferences::of_store_targets(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
-        let show = |param: &TypedBinder, names: &ParameterLifetimes, lenders: &LenderLifetimes| {
-            let scope = Self::naming_parameter_lifetimes(
-                outer_references.scope_of(
-                    param,
-                    self.parameter_scope(
-                        param,
-                        &definition.scheme.lifetimes,
-                        &used,
-                        inferred.as_deref(),
-                        &sharing,
-                    ),
-                ),
-                &opaque_lifetimes,
-                &higher_ranked,
-                &param.binding,
+        let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
+            .with_capture(result_capture.as_ref())
+            .sharing_result(&sharing)
+            .sharing_argument(regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()))
+            .show_knowing_every_lifetime(
+                lambda.params.iter(),
+                |param, parameter_lifetimes, lender_lifetimes| {
+                    let scope = Self::naming_parameter_lifetimes(
+                        outer_references.scope_of(
+                            param,
+                            self.parameter_scope(
+                                param,
+                                &definition.scheme.lifetimes,
+                                &used,
+                                inferred.as_deref(),
+                                &sharing,
+                            ),
+                        ),
+                        &opaque_lifetimes,
+                        &higher_ranked,
+                        &param.binding,
+                    );
+                    let scope = parameter_lifetimes.naming(param.binding, scope, lender_lifetimes);
+                    emitter.parameter_type(param, TypePosition::Signature, &scope)
+                },
             );
-            let scope = names.naming(param.binding, scope, lenders);
-            emitter.parameter_type(param, TypePosition::Signature, &scope)
-        };
-        let parameter_types = opaque_lifetimes.foreseeing(|| {
-            let lenders = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
-            let names = ParameterLifetimes::new(
-                result_capture.as_ref(),
-                &sharing,
-                regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
-            );
-            (lambda.params.iter())
-                .map(|param| show(param, &names, &lenders))
-                .collect()
-        });
         let params: Vec<String> = (lambda.params.iter().zip(&parameter_types))
             .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();

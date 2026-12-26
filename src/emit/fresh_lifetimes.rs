@@ -32,15 +32,9 @@ impl FreshLifetimes {
         .concat()
     }
 
-    pub fn foreseeing(&self, show: impl Fn() -> Vec<String>) -> Vec<String> {
-        let already_issued = self.issued.borrow().len();
-        let shown = show();
-        let upcoming = self.issued.borrow_mut().split_off(already_issued);
-        if upcoming.is_empty() {
-            return shown;
-        }
+    pub fn make_upcoming_from(&self, position: usize) {
+        let upcoming = self.issued.borrow_mut().split_off(position);
         self.upcoming.replace(upcoming);
-        show()
     }
 
     pub fn issued(&self) -> Vec<String> {

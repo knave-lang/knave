@@ -183,7 +183,7 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
         let is_kept_inside = match target {
             StoreTarget::Local(local, _) => {
                 self.held.add(local, CarriedType::Whole);
-                self.flows.locals.contains(&local)
+                false
             }
             StoreTarget::Through(reference) => {
                 self.held.add(reference, CarriedType::Whole);

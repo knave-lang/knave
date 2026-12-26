@@ -135,7 +135,7 @@ mod tests {
         let end = i128::try_from(EvaluationFixture::CHAIN_LENGTH).expect("a small length");
         assert_eq!(
             EvaluationFixture::chain().integer(&format!("value-{end}")),
-            ConstantInteger::Known(end)
+            ConstantInteger::Known(end.into())
         );
     }
 

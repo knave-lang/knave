@@ -6,6 +6,15 @@
 
 (def widest (+ 170141183460469231731687303715884105727 1))
 
+(type widest-unsigned u128)
+
+(def widest-unsigned
+  (+ (* 170141183460469231731687303715884105727 2) 1))
+
+(type half-of-the-widest u128)
+
+(def half-of-the-widest (/ widest-unsigned 2))
+
 (def largest-byte (+ 200 55))
 
 (def unsigned-only (+ 9223372036854775807 1))
@@ -24,6 +33,8 @@
   (println past-an-int)
   (println near-the-top)
   (println widest)
+  (println widest-unsigned)
+  (println half-of-the-widest)
   (show-byte largest-byte)
   (show-unsigned unsigned-only)
   (println quotient))

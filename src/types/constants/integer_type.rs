@@ -1,21 +1,18 @@
 use std::ops::RangeInclusive;
 
 use super::ArithmeticFailure;
-use super::ConstantInteger;
-use crate::core::{ArithmeticOperator, PrimitiveType};
+use crate::core::{ArithmeticOperator, PrimitiveType, WideInteger};
 
 #[derive(Clone, Copy)]
 pub struct IntegerType {
     primitive: PrimitiveType,
-    minimum: i128,
-    maximum: i128,
+    minimum: WideInteger,
+    maximum: WideInteger,
 }
 
 impl IntegerType {
-    const ZERO: i128 = 0;
-
     pub fn of(primitive: PrimitiveType) -> Option<Self> {
-        let (minimum, maximum) = primitive.integer_range()?;
+        let (minimum, maximum) = primitive.integer_range()?.into_inner();
         Some(Self {
             primitive,
             minimum,
@@ -23,67 +20,76 @@ impl IntegerType {
         })
     }
 
-    pub fn range(&self) -> RangeInclusive<i128> {
+    pub fn range(&self) -> RangeInclusive<WideInteger> {
         self.minimum..=self.maximum
     }
 
     pub fn is_unsigned(&self) -> bool {
-        self.minimum == Self::ZERO
+        self.minimum == WideInteger::ZERO
     }
 
     pub(super) fn shown_range(&self) -> String {
-        let largest = match self.primitive {
-            PrimitiveType::U128 => u128::MAX.to_string(),
-            _ => self.maximum.to_string(),
-        };
-        format!("from {} to {largest}", self.minimum)
+        format!("from {} to {}", self.minimum, self.maximum)
     }
 
     pub(super) fn shown(&self) -> &'static str {
         self.primitive.names().shown()
     }
 
-    pub(super) fn negate(&self, value: i128) -> Result<ConstantInteger, ArithmeticFailure> {
-        self.compute(ArithmeticOperator::Subtract, Self::ZERO, value)
+    pub(super) fn negate(&self, value: WideInteger) -> Result<WideInteger, ArithmeticFailure> {
+        self.compute(ArithmeticOperator::Subtract, WideInteger::ZERO, value)
     }
 
     pub(super) fn compute(
         &self,
         operator: ArithmeticOperator,
-        left: i128,
-        right: i128,
-    ) -> Result<ConstantInteger, ArithmeticFailure> {
-        if operator.divides() && right == Self::ZERO {
+        left: WideInteger,
+        right: WideInteger,
+    ) -> Result<WideInteger, ArithmeticFailure> {
+        if operator.divides() && right == WideInteger::ZERO {
             return Err(ArithmeticFailure::DivisionByZero);
         }
-        match operator.apply_within(left, right, &self.range()) {
-            Some(value) => Ok(ConstantInteger::Known(value)),
-            None if self.may_hold_a_larger_result_of(operator) => Ok(ConstantInteger::Unknown),
-            None => Err(ArithmeticFailure::Overflow),
-        }
-    }
-
-    fn may_hold_a_larger_result_of(&self, operator: ArithmeticOperator) -> bool {
-        self.primitive == PrimitiveType::U128
-            && matches!(
-                operator,
-                ArithmeticOperator::Add | ArithmeticOperator::Multiply
-            )
+        operator
+            .apply_within(left, right, &self.range())
+            .ok_or(ArithmeticFailure::Overflow)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::IntegerType;
-    use crate::core::{ArithmeticOperator, PrimitiveType};
+    use crate::core::{ArithmeticOperator, PrimitiveType, WideInteger};
     use crate::types::constants::ArithmeticFailure;
-    use crate::types::constants::ConstantInteger;
 
-    struct TypeFixture;
+    struct TypeFixture {
+        ty: IntegerType,
+    }
 
     impl TypeFixture {
-        fn of(primitive: PrimitiveType) -> IntegerType {
-            IntegerType::of(primitive).expect("an integer type")
+        fn of(primitive: PrimitiveType) -> Self {
+            Self {
+                ty: IntegerType::of(primitive).expect("an integer type"),
+            }
+        }
+
+        fn compute(
+            &self,
+            operator: ArithmeticOperator,
+            [left, right]: [i128; 2],
+        ) -> Result<WideInteger, ArithmeticFailure> {
+            self.ty.compute(operator, left.into(), right.into())
+        }
+
+        fn compute_with_the_largest(
+            &self,
+            operator: ArithmeticOperator,
+            right: u128,
+        ) -> Result<WideInteger, ArithmeticFailure> {
+            self.ty.compute(operator, u128::MAX.into(), right.into())
+        }
+
+        fn negate(&self, value: i128) -> Result<WideInteger, ArithmeticFailure> {
+            self.ty.negate(value.into())
         }
     }
 
@@ -91,32 +97,32 @@ mod tests {
     fn computes_a_result_that_fits() {
         let byte = TypeFixture::of(PrimitiveType::U8);
         assert_eq!(
-            byte.compute(ArithmeticOperator::Add, 200, 55),
-            Ok(ConstantInteger::Known(255))
+            byte.compute(ArithmeticOperator::Add, [200, 55]),
+            Ok(255_u128.into())
         );
         assert_eq!(
             TypeFixture::of(PrimitiveType::I8).negate(127),
-            Ok(ConstantInteger::Known(-127))
+            Ok((-127_i128).into())
         );
     }
 
     #[test]
     fn a_zero_operand_fails_only_a_division() {
         assert_eq!(
-            TypeFixture::of(PrimitiveType::I64).compute(ArithmeticOperator::Add, 7, 0),
-            Ok(ConstantInteger::Known(7))
+            TypeFixture::of(PrimitiveType::I64).compute(ArithmeticOperator::Add, [7, 0]),
+            Ok(7_u128.into())
         );
     }
 
     #[test]
     fn overflows_past_either_end() {
         let byte = TypeFixture::of(PrimitiveType::U8);
-        for (operator, left, right) in [
-            (ArithmeticOperator::Add, 200, 56),
-            (ArithmeticOperator::Subtract, 0, 1),
+        for (operator, operands) in [
+            (ArithmeticOperator::Add, [200, 56]),
+            (ArithmeticOperator::Subtract, [0, 1]),
         ] {
             assert_eq!(
-                byte.compute(operator, left, right),
+                byte.compute(operator, operands),
                 Err(ArithmeticFailure::Overflow)
             );
         }
@@ -131,36 +137,77 @@ mod tests {
         let int = TypeFixture::of(PrimitiveType::I64);
         for operator in [ArithmeticOperator::Divide, ArithmeticOperator::Remainder] {
             assert_eq!(
-                int.compute(operator, 7, 0),
+                int.compute(operator, [7, 0]),
                 Err(ArithmeticFailure::DivisionByZero)
             );
         }
     }
 
     #[test]
-    fn the_largest_unsigned_type_holds_more_than_the_compiler_counts() {
+    fn computes_up_to_the_largest_unsigned_integer() {
         let widest = TypeFixture::of(PrimitiveType::U128);
-        for (operator, left, right) in [
-            (ArithmeticOperator::Add, i128::MAX, 1),
-            (ArithmeticOperator::Multiply, i128::MAX, 2),
+        for (operator, right, result) in [
+            (ArithmeticOperator::Add, 0, u128::MAX),
+            (ArithmeticOperator::Subtract, u128::MAX, 0),
+            (ArithmeticOperator::Multiply, 1, u128::MAX),
+            (ArithmeticOperator::Divide, 2, u128::MAX / 2),
+            (ArithmeticOperator::Remainder, 2, 1),
         ] {
             assert_eq!(
-                widest.compute(operator, left, right),
-                Ok(ConstantInteger::Unknown)
+                widest.compute_with_the_largest(operator, right),
+                Ok(result.into()),
+                "{operator:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn fails_past_the_largest_unsigned_integer() {
+        let widest = TypeFixture::of(PrimitiveType::U128);
+        for (operator, right, failure) in [
+            (ArithmeticOperator::Add, 1, ArithmeticFailure::Overflow),
+            (ArithmeticOperator::Multiply, 2, ArithmeticFailure::Overflow),
+            (
+                ArithmeticOperator::Divide,
+                0,
+                ArithmeticFailure::DivisionByZero,
+            ),
+            (
+                ArithmeticOperator::Remainder,
+                0,
+                ArithmeticFailure::DivisionByZero,
+            ),
+        ] {
+            assert_eq!(
+                widest.compute_with_the_largest(operator, right),
+                Err(failure),
+                "{operator:?}"
             );
         }
         assert_eq!(
-            widest.compute(ArithmeticOperator::Subtract, 0, 1),
+            widest.compute(ArithmeticOperator::Subtract, [0, 1]),
+            Err(ArithmeticFailure::Overflow)
+        );
+        assert_eq!(
+            widest.ty.negate(u128::MAX.into()),
             Err(ArithmeticFailure::Overflow)
         );
     }
 
     #[test]
-    fn the_largest_signed_type_overflows_past_what_the_compiler_counts() {
+    fn the_largest_signed_type_overflows_past_its_end() {
         let widest = TypeFixture::of(PrimitiveType::I128);
         assert_eq!(
-            widest.compute(ArithmeticOperator::Add, i128::MAX, 1),
+            widest.compute(ArithmeticOperator::Add, [i128::MAX, 1]),
             Err(ArithmeticFailure::Overflow)
+        );
+    }
+
+    #[test]
+    fn shows_the_whole_range() {
+        assert_eq!(
+            TypeFixture::of(PrimitiveType::U128).ty.shown_range(),
+            format!("from 0 to {}", u128::MAX)
         );
     }
 }

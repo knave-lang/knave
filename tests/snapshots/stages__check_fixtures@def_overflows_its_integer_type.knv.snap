@@ -113,10 +113,49 @@ error[L0480]: the value of `below-zero` overflows `u128`
    = help: write operands whose result fits, or give them a type that holds the result
    = note: run `knave doc L0480` for an explanation
 
-error[L0480]: the value of `annotated-operand` overflows `int`
-  --> check/def_overflows_its_integer_type.knv:36:24
+error[L0480]: the value of `past-the-widest` overflows `u128`
+  --> check/def_overflows_its_integer_type.knv:39:3
    |
-36 | (def annotated-operand (+ (the int 9223372036854775807) 1))
+39 |   (* 170141183460469231731687303715884105727 3))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `u128`
+   |
+   = note: `u128` holds the integers from 0 to 340282366920938463463374607431768211455
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `just-past-the-widest` overflows `u128`
+  --> check/def_overflows_its_integer_type.knv:44:3
+   |
+44 |   (+ (* 170141183460469231731687303715884105727 2) 5))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `u128`
+   |
+   = note: `u128` holds the integers from 0 to 340282366920938463463374607431768211455
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `wide-by-zero` divides by zero
+  --> check/def_overflows_its_integer_type.knv:52:19
+   |
+52 | (def wide-by-zero (/ wide 0))
+   |                   ^^^^^^^^^^ the divisor is zero here
+   |
+   = help: divide by a value other than zero
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `below-zero-by-wide` overflows `u128`
+  --> check/def_overflows_its_integer_type.knv:56:25
+   |
+56 | (def below-zero-by-wide (- 0 wide))
+   |                         ^^^^^^^^^^ the result does not fit in `u128`
+   |
+   = note: `u128` holds the integers from 0 to 340282366920938463463374607431768211455
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `annotated-operand` overflows `int`
+  --> check/def_overflows_its_integer_type.knv:58:24
+   |
+58 | (def annotated-operand (+ (the int 9223372036854775807) 1))
    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `int`
    |
    = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
@@ -124,9 +163,9 @@ error[L0480]: the value of `annotated-operand` overflows `int`
    = note: run `knave doc L0480` for an explanation
 
 error[L0480]: the value of `above-the-top` overflows `u8`
-  --> check/def_overflows_its_integer_type.knv:40:20
+  --> check/def_overflows_its_integer_type.knv:62:20
    |
-40 | (def above-the-top (+ top 1))
+62 | (def above-the-top (+ top 1))
    |                    ^^^^^^^^^ the result does not fit in `u8`
    |
    = note: `u8` holds the integers from 0 to 255
@@ -134,9 +173,9 @@ error[L0480]: the value of `above-the-top` overflows `u8`
    = note: run `knave doc L0480` for an explanation
 
 error[L0480]: the value of `grouped` overflows `int`
-  --> check/def_overflows_its_integer_type.knv:42:14
+  --> check/def_overflows_its_integer_type.knv:64:14
    |
-42 | (def grouped (+ largest (do 1)))
+64 | (def grouped (+ largest (do 1)))
    |              ^^^^^^^^^^^^^^^^^^ the result does not fit in `int`
    |
    = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
@@ -144,9 +183,9 @@ error[L0480]: the value of `grouped` overflows `int`
    = note: run `knave doc L0480` for an explanation
 
 error[L0480]: the value of `listed` overflows `int`
-  --> check/def_overflows_its_integer_type.knv:44:20
+  --> check/def_overflows_its_integer_type.knv:66:20
    |
-44 | (def listed (vec 1 (+ largest 1)))
+66 | (def listed (vec 1 (+ largest 1)))
    |                    ^^^^^^^^^^^^^ the result does not fit in `int`
    |
    = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
@@ -154,9 +193,9 @@ error[L0480]: the value of `listed` overflows `int`
    = note: run `knave doc L0480` for an explanation
 
 error[L0480]: the value of `shown` overflows `int`
-  --> check/def_overflows_its_integer_type.knv:46:21
+  --> check/def_overflows_its_integer_type.knv:68:21
    |
-46 | (def shown (str "a" (+ largest 1)))
+68 | (def shown (str "a" (+ largest 1)))
    |                     ^^^^^^^^^^^^^ the result does not fit in `int`
    |
    = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807

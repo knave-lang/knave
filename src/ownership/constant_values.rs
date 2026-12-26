@@ -1,4 +1,4 @@
-use crate::core::{BindingId, OperatorShape};
+use crate::core::{BindingId, OperatorShape, WideInteger};
 use crate::types::constants::{CalledOperation, ConstantInteger, IntegerType};
 use crate::types::{
     LiteralPrimitives, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
@@ -42,7 +42,7 @@ impl<'p> ConstantValues<'p> {
             .and_then(IntegerType::of)
     }
 
-    fn written_integer(&self, operand: &TypedExpr) -> Option<i128> {
+    fn written_integer(&self, operand: &TypedExpr) -> Option<WideInteger> {
         match &operand.kind {
             TypedExprKind::Leaf(leaf) => leaf.literal_integer(),
             TypedExprKind::Call(callee, arguments) => {
@@ -57,16 +57,13 @@ impl<'p> ConstantValues<'p> {
         call: &TypedExpr,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-    ) -> Option<i128> {
+    ) -> Option<WideInteger> {
         let TypedExprKind::Leaf(negated) = &arguments.first()?.value.kind else {
             return None;
         };
-        let negated = negated.literal_integer()?;
+        let value = negated.literal_integer()?.negated();
         let shape = CalledOperation::of(self.program, callee).shape()?;
         let range = self.integer_type(&call.ty)?.range();
-        (shape == OperatorShape::Negation)
-            .then(|| negated.checked_neg())
-            .flatten()
-            .filter(|value| range.contains(value))
+        (shape == OperatorShape::Negation && range.contains(&value)).then_some(value)
     }
 }

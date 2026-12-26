@@ -33,6 +33,28 @@
 
 (def below-zero (- 0 1))
 
+(type past-the-widest u128)
+
+(def past-the-widest
+  (* 170141183460469231731687303715884105727 3))
+
+(type just-past-the-widest u128)
+
+(def just-past-the-widest
+  (+ (* 170141183460469231731687303715884105727 2) 5))
+
+(type wide u128)
+
+(def wide (+ 170141183460469231731687303715884105727 1))
+
+(type wide-by-zero u128)
+
+(def wide-by-zero (/ wide 0))
+
+(type below-zero-by-wide u128)
+
+(def below-zero-by-wide (- 0 wide))
+
 (def annotated-operand (+ (the int 9223372036854775807) 1))
 
 (def top (the u8 255))

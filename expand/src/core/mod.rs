@@ -81,6 +81,7 @@ mod text_origin;
 mod text_view;
 mod types;
 mod unnamed_part_path;
+mod wide_integer;
 mod written_types;
 
 pub use access::Access;
@@ -176,4 +177,5 @@ pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
+pub use wide_integer::WideInteger;
 pub use written_types::WrittenTypes;

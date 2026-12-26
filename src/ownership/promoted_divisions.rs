@@ -1,7 +1,7 @@
 use super::constant_values::ConstantValues;
 use super::operand_types::OperandTypes;
 use crate::core::{
-    NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator,
+    NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator, WideInteger,
 };
 use crate::types::constants::ConstantInteger;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedProgram};
@@ -63,9 +63,6 @@ pub(super) struct PromotedDivisions<'p> {
 }
 
 impl<'p> PromotedDivisions<'p> {
-    const ZERO: i128 = 0;
-    const MINUS_ONE: i128 = -1;
-
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             values: ConstantValues::new(program),
@@ -84,7 +81,7 @@ impl<'p> PromotedDivisions<'p> {
                 self.promotes_argument_division(division.dividend, &divisor.value, arguments)
             }),
             DivisionOperand::Constant(value) => {
-                self.promotes_constant_division(division.dividend, value, arguments)
+                self.promotes_constant_division(division.dividend, value.into(), arguments)
             }
             DivisionOperand::LargeConstant | DivisionOperand::Float => true,
             DivisionOperand::Unknown => self.divides_floats(division, arguments, result),
@@ -104,12 +101,12 @@ impl<'p> PromotedDivisions<'p> {
     fn promotes_constant_division(
         &self,
         dividend: DivisionOperand,
-        divisor: i128,
+        divisor: WideInteger,
         arguments: &[TypedArgument],
     ) -> bool {
         match divisor {
-            Self::ZERO => false,
-            Self::MINUS_ONE => self.is_constant_dividend(dividend, arguments),
+            WideInteger::ZERO => false,
+            WideInteger::MINUS_ONE => self.is_constant_dividend(dividend, arguments),
             _ => true,
         }
     }

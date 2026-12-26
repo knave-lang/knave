@@ -1,6 +1,8 @@
+use crate::core::WideInteger;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConstantInteger {
-    Known(i128),
+    Known(WideInteger),
     Unknown,
     Failed,
 }

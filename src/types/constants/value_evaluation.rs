@@ -4,7 +4,7 @@ use super::ConstantFailure;
 use super::ConstantInteger;
 use super::ConstantIntegers;
 use super::IntegerType;
-use crate::core::{ArithmeticOperation, OperatorShape};
+use crate::core::{ArithmeticOperation, OperatorShape, WideInteger};
 use crate::types::literal_primitives::LiteralPrimitives;
 use crate::types::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
@@ -88,14 +88,17 @@ impl<'e> ValueEvaluation<'e> {
         let (Some(shape), Some(ty)) = (operation.shape(), self.integer_type(call)) else {
             return ConstantInteger::Unknown;
         };
-        Self::compute(shape, ty, &operands).unwrap_or_else(|cause| {
-            self.failures.push(ConstantFailure {
-                operation: call.span,
-                ty,
-                cause,
-            });
-            ConstantInteger::Failed
-        })
+        match Self::compute(shape, ty, &operands) {
+            Ok(result) => result.map_or(ConstantInteger::Unknown, ConstantInteger::Known),
+            Err(cause) => {
+                self.failures.push(ConstantFailure {
+                    operation: call.span,
+                    ty,
+                    cause,
+                });
+                ConstantInteger::Failed
+            }
+        }
     }
 
     fn evaluate_operands(
@@ -126,24 +129,22 @@ impl<'e> ValueEvaluation<'e> {
         shape: OperatorShape,
         ty: IntegerType,
         operands: &[ConstantInteger],
-    ) -> Result<ConstantInteger, ArithmeticFailure> {
+    ) -> Result<Option<WideInteger>, ArithmeticFailure> {
         let known = |position: usize| match operands.get(position) {
             Some(ConstantInteger::Known(value)) => Some(*value),
             _ => None,
         };
         match shape {
-            OperatorShape::Negation => {
-                known(0).map_or(Ok(ConstantInteger::Unknown), |value| ty.negate(value))
-            }
+            OperatorShape::Negation => known(0).map(|value| ty.negate(value)).transpose(),
             OperatorShape::Arithmetic(ArithmeticOperation {
                 operator,
                 left_argument,
                 right_argument,
-            }) => match (known(left_argument), known(right_argument)) {
-                (Some(left), Some(right)) => ty.compute(operator, left, right),
-                _ => Ok(ConstantInteger::Unknown),
-            },
-            OperatorShape::LogicalNot => Ok(ConstantInteger::Unknown),
+            }) => known(left_argument)
+                .zip(known(right_argument))
+                .map(|(left, right)| ty.compute(operator, left, right))
+                .transpose(),
+            OperatorShape::LogicalNot => Ok(None),
         }
     }
 }

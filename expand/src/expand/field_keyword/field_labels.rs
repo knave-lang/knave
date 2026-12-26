@@ -61,10 +61,7 @@ impl<'t> FieldLabels<'t> {
     }
 
     fn other_writing_module(&self, label: &Symbol) -> Option<ModuleId> {
-        self.modules
-            .records()
-            .position(|record| record.scopes().are_on(label))
-            .map(ModuleId::new)
+        self.modules.find_by_scopes(|scopes| scopes.are_on(label))
     }
 }
 

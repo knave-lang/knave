@@ -6,6 +6,7 @@
   (match chain
     ((chain/link n rest)
      (do
+       (println (= rest chain/end))
        (set! rest chain/end)
        (chain/link (+ n 1) rest)))
     (chain/end chain/end)))

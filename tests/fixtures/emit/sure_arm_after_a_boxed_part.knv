@@ -7,7 +7,7 @@
 (defn last-leg (route)
   (match route
     ((route/leg (route/end "home") distance)
-     (match distance ((meters n) (+ n 0))))
+     (match distance ((meters n) (+ n 2))))
     ((route/leg (route/leg _ inner) _)
      (match inner ((meters n) (+ n 1))))
     (_ 0)))

@@ -14,6 +14,7 @@ fn relinked(chain: Chain) -> Chain {
         Chain::Link(n, rest) => {
             let mut rest = *rest;
             {
+                println!("{}", rest == Chain::End);
                 rest = Chain::End;
                 Chain::Link(n + 1, Box::new(rest))
             }
@@ -193,4 +194,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/set_boxed_part.knv"]; const ENCODED: &'static str = r"'$#$.#$.'$#-0#%,'##2<#%0'(#.3#)-''#48#,1'##;E$#,6###4E$#,+'$#@A#-:'##D$E$#-<$##@E$#-7'##P$T$#-?'##4V$#-+'$&01#+)'%#:D$#.3'$,()#)&'$.$%#($'(#.6#1.'$#,-#1C$'$#AB#1Q$'##M$W$#1S$'##5Y$#1E$'$&7)#17'#&.*#1-'$#P$Q$#2C$'##AR$#2:'$#:I$#33'$)()#1&'$-$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/set_boxed_part.knv"]; const ENCODED: &'static str = r"'$#$.#$.'$#-0#%,'##2<#%0'(#.3#)-''#C$G$#,7'##K$U$#,<###C$U$#,4'##4V$#,+'$#48#-1'##;E$#-6###4E$#-+'$#@A#.:'##D$E$#.<$##@E$#.7'##P$T$#.?'##4V$#.+'$'01#+)'%#:D$#/3'$-()#)&'$/$%#($'(#.6#2.'$#,-#2C$'$#AB#2Q$'##M$W$#2S$'##5Y$#2E$'$&7)#27'#&.*#2-'$#P$Q$#3C$'##AR$#3:'$#:I$#43'$)()#2&'$-$%#1$"; }

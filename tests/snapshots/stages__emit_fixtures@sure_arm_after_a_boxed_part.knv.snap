@@ -18,7 +18,7 @@ fn last_leg(route: &Route) -> i64 {
     match route {
         Route::Leg(inner, distance) if matches!(&**inner, Route::End(text) if text == "home") => {
             let Meters::Meters(n) = *distance;
-            n + 0
+            n + 2
         }
         Route::Leg(inner, _) if matches!(&**inner, Route::Leg(_, _)) => {
             let Route::Leg(_, inner_2) = &**inner else {

@@ -36,13 +36,12 @@ impl SharedField {
         seen.next().is_some() && seen.next().is_some()
     }
 
-    pub(in crate::types) fn is_partly_hidden(
+    pub(in crate::types) fn may_be_hidden_from(
         &self,
         label: &FieldLabel,
         private: &PrivateStructs,
     ) -> bool {
         !self.is_open_to(label, private)
-            && (self.declarers.iter()).any(|declarer| private.hide(*declarer, label))
     }
 
     fn is_open_to(&self, label: &FieldLabel, private: &PrivateStructs) -> bool {

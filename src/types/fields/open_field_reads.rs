@@ -37,7 +37,7 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     pub(in crate::types) fn guard(&mut self, owner: &Type, label: &FieldLabel) {
-        if SharedFields::new(self.declarations).are_partly_hidden(label) {
+        if SharedFields::new(self.declarations).may_be_hidden_from(label) {
             let guarded = GuardedRead::new(owner.clone(), label.clone());
             self.reads.guard([guarded]);
         }

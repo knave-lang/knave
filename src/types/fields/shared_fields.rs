@@ -21,8 +21,8 @@ impl<'c> SharedFields<'c> {
         (shared.is_shared_for(label, self.private_structs)).then(|| shared.trait_binding())
     }
 
-    pub(in crate::types) fn are_partly_hidden(&self, label: &FieldLabel) -> bool {
+    pub(in crate::types) fn may_be_hidden_from(&self, label: &FieldLabel) -> bool {
         (self.traits.shared(&label.name))
-            .is_some_and(|shared| shared.is_partly_hidden(label, self.private_structs))
+            .is_some_and(|shared| shared.may_be_hidden_from(label, self.private_structs))
     }
 }

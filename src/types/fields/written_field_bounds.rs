@@ -49,7 +49,7 @@ impl<'c> WrittenFieldBounds<'c> {
         let shared = SharedFields::new(self.declarations);
         (binder.bounds.iter())
             .filter_map(|bound| bound.field.as_ref())
-            .filter(|field| shared.are_partly_hidden(field))
+            .filter(|field| shared.may_be_hidden_from(field))
             .map(|field| GuardedRead::new(Type::Generic(variable), field.clone()))
             .collect()
     }

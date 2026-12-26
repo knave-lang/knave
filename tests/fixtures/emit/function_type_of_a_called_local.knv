@@ -13,13 +13,11 @@
 (def chosen
   (if (> (next-one 1) 1) next-one previous-one))
 
-(def picked
-  (if (> (next-one 1) 1) once twice))
-
 (defn called-with-a-closure ()
   (let (run twice
         held once)
     (println (run (fn (number) (+ number 3))))
+    (println (held next-one))
     (set! held run)
     (println (held next-one))))
 
@@ -38,6 +36,7 @@
         again run
         held once)
     (println (again next-one))
+    (println (held next-one))
     (set! held run)
     (println (held next-one))))
 
@@ -58,11 +57,16 @@
         (recur run (+ turns 1))))))
 
 (defn holds-a-pointer ()
-  (let (run picked
-        held once)
-    (println (run previous-one))
-    (set! held run)
-    (println (held next-one))))
+  (loop (first once
+         turns 0)
+    (let (run first
+          held once)
+      (println (run previous-one))
+      (println (held next-one))
+      (set! held run)
+      (println (held next-one)))
+    (when (= turns 0)
+      (recur twice (+ turns 1)))))
 
 (defn called-alone ()
   (let (run twice)

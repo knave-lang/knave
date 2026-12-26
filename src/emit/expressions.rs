@@ -257,7 +257,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn bind_untyped_parameter(&mut self, param: &TypedBinder) -> String {
-        let mutable = self.is_reassigned(param) || self.changes_in_place(param);
+        let mutable = self.is_reassigned(param) || self.definition_locals.changes_in_place(param);
         format!("{}{}", Self::mutability(mutable), self.bind_name(param))
     }
 
@@ -272,16 +272,6 @@ impl<'a> ExpressionEmitter<'a> {
         self.tail_loop
             .as_ref()
             .is_some_and(|tail_loop| tail_loop.reassigns(param.binding))
-    }
-
-    fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.definition_locals.is_mutable(param.binding)
-            && !param.ty.is_reference()
-            && self
-                .definition_locals
-                .borrowed_functions()
-                .parameter_borrow(param.binding)
-                .is_none()
     }
 
     fn mutability(mutable: bool) -> &'static str {

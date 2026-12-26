@@ -2,6 +2,7 @@ mod native_clause;
 mod native_clause_problems;
 mod rust_clauses;
 mod template_origin;
+mod word_clause;
 
 use std::rc::Rc;
 
@@ -12,6 +13,7 @@ use crate::diagnostic::Diagnostic;
 use native_clause::NativeClause;
 use rust_clauses::ClausedTemplate;
 pub(super) use template_origin::TemplateOrigin;
+pub(super) use word_clause::WordClause;
 
 pub(super) struct RustForm<'e, 'x, 's, 'f> {
     expander: &'e mut Expander<'x>,

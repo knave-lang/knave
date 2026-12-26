@@ -1,4 +1,4 @@
-use super::word_clause::WordClause;
+use crate::expand::rust_form::WordClause;
 use crate::reader::Form;
 
 pub(super) struct WordClauses<'f> {

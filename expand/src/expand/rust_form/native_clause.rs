@@ -1,7 +1,7 @@
 use super::native_clause_problems::NativeClauseProblems;
+use super::word_clause::WordClause;
 use crate::core::Native;
 use crate::diagnostic::Diagnostic;
-use crate::expand::rust_type::WordClause;
 use crate::expand::shape::Shape;
 use crate::modules::{ModuleRegistry, ModuleSources};
 use crate::reader::{Form, Symbol};

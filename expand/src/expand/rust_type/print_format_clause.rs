@@ -1,7 +1,7 @@
-use super::word_clause::WordClause;
 use super::word_clauses::WordClauses;
 use crate::core::PrintFormat;
 use crate::diagnostic::Diagnostic;
+use crate::expand::rust_form::WordClause;
 use crate::expand::shape::Shape;
 use crate::reader::Form;
 

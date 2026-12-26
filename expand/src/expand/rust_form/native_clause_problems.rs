@@ -1,5 +1,5 @@
+use super::word_clause::WordClause;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-use crate::expand::rust_type::WordClause;
 use crate::expand::shape::Shape;
 use crate::reader::Form;
 

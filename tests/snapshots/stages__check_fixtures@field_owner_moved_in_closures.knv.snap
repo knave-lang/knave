@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closures.knv:15:35
+   |
+15 |                   (fn (n) (age-of b))))))
+   |                   ----------------^--
+   |                   |               |
+   |                   |               `b` moves here
+   |                   this closure is passed here
+...
+25 |   (println (passed (->pet 2 (vec 1))))
+   |            -------------------------- this call passes a `pet`
+   |
+   = note: `b` is not Copy because `passed` is called with `pet`
+   = help: clone `b`, or borrow it with `(ref b)`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures.knv:21:4
+   |
+20 |   (println (g))
+   |             - value moved here
+21 |   (g))
+   |    ^ value used here after it moved
+...
+27 |   (println (twice (->pet 2 (vec 1)))))
+   |            ------------------------- this call passes a `pet`
+   |
+   = note: `b` is not Copy because `twice` is called with `pet`
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

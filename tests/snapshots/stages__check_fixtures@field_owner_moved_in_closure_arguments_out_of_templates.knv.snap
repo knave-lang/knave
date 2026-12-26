@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closure_arguments_out_of_templates.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closure_arguments_out_of_templates.knv:15:22
+   |
+15 |                      (unwrap (some (fn (n) (own b))))))))
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closure_arguments_out_of_templates.knv:20:39
+   |
+20 |   (len (collect (map (iter (vec 1 2)) (unwrap made)))))
+   |                                       ^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closure_arguments_out_of_templates.knv:26:22
+   |
+26 |                      (unwrap (pop! made))))))
+   |                      ^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

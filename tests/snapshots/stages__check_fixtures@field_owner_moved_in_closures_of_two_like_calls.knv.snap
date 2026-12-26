@@ -1,0 +1,147 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_of_two_like_calls.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:26:5
+   |
+26 | /     (if (> (len (vec 1)) 5)
+27 | |       (keeper (->cat 1))
+   | |       ------------------ `keeper` returns this closure with a type of its own
+28 | |       (keeper b)))
+   | |_______----------^ one value cannot have the types of both functions
+   |         |
+   |         `keeper` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:30:4
+   |
+29 |   (println (g))
+   |             - value moved here
+30 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:35:5
+   |
+35 | /     (if (> (len (vec 1)) 5)
+36 | |       (same (fn () (str "none")))
+   | |             -------------------- this closure captures nothing
+37 | |       (same (fn () (own b)))))
+   | |_____________---------------_^ one value cannot have the types of both functions
+   |               |
+   |               this closure captures `b`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:39:4
+   |
+38 |   (println (g))
+   |             - value moved here
+39 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:49:7
+   |
+48 |      (println (g))
+   |                - value moved here
+49 |      (g))))
+   |       ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:60:5
+   |
+60 | /     (if (> (len (vec 1)) 5)
+61 | |       (none-made)
+   | |       ----------- this closure captures nothing
+62 | |       (owner-made)))
+   | |_______------------^ one value cannot have the types of both functions
+   |         |
+   |         this closure captures `b`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:64:4
+   |
+63 |   (println (g))
+   |             - value moved here
+64 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:71:13
+   |
+71 |        (match (if (> (len (vec 1)) 5)
+   |  _____________^
+72 | |               (same f)
+   | |               -------- this closure captures nothing
+73 | |               (same h))
+   | |_______________--------^ one value cannot have the types of both functions
+   |                 |
+   |                 this closure captures `b`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:74:33
+   |
+74 |        ((some g) (println (g)) (g))
+   |                            -    ^ value used here after it moved
+   |                            |
+   |                            value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:79:10
+   |
+79 |     (match (if (> (len (vec 1)) 5)
+   |  __________^
+80 | |            (wrapped (fn () (str "none")))
+   | |                     -------------------- this closure captures nothing
+81 | |            (wrapped (fn () (own b))))
+   | |_____________________---------------_^ one value cannot have the types of both functions
+   |                       |
+   |                       this closure captures `b`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_two_like_calls.knv:82:30
+   |
+82 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

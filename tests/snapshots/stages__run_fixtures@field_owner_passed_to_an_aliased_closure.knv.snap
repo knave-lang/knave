@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_owner_passed_to_an_aliased_closure.knv
+---
+5
+5
+5
+5
+t
+t
+t
+t

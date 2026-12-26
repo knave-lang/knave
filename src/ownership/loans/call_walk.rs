@@ -16,7 +16,7 @@ use crate::types::TypedArgument;
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
     site: CallSite<'w>,
-    next_pass: Option<&'c NextPass<'w>>,
+    next_pass: Option<NextPass<'w>>,
 }
 
 impl<'c, 'w> CallWalk<'c, 'w> {
@@ -28,14 +28,22 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         }
     }
 
-    pub fn repeating(self, next_pass: &'c NextPass<'w>) -> Self {
-        Self {
-            next_pass: Some(next_pass),
-            ..self
-        }
+    pub fn before(self, next_pass: Option<NextPass<'w>>) -> Self {
+        Self { next_pass, ..self }
     }
 
     pub fn walk(mut self, at: PointId) -> Walked {
+        let called = self.called(at);
+        match &self.next_pass {
+            Some(pass) => {
+                let end = pass.change_parameters_after(self.walk.builder(), called.end);
+                Walked::holding(end, called.held)
+            }
+            None => called,
+        }
+    }
+
+    fn called(&mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
         for lent in self.site.arguments_lent_to_the_result(&passed) {
             (self.walk.builder().closures().results()).lend_by_a_call(lent.all());
@@ -72,7 +80,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     fn passing(&self, position: usize, argument: &TypedArgument) -> &'static dyn Passing {
-        if (self.next_pass).is_some_and(|pass| pass.keeps(position)) {
+        if (self.next_pass.as_ref()).is_some_and(|pass| pass.keeps(position)) {
             return <dyn Passing>::kept(argument, self.walk.rules());
         }
         let receiver = Receiver {

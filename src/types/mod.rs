@@ -450,7 +450,7 @@ pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::RustLeaf;
-pub use rust_types::{OpaqueTypes, RustType, RustTypeTable};
+pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;
 pub use sought_locals::SoughtLocals;

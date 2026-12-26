@@ -1,5 +1,3 @@
-use rustc_hash::FxHashSet;
-
 use super::certain_holdings::CertainHoldings;
 use super::checked_body::CheckedBody;
 use super::every_borrow_kept::EveryBorrowKept;
@@ -39,11 +37,7 @@ impl<'p> LoanConflicts<'p> {
         for lambda in self.user_functions() {
             check.check(&CheckedBody::function(lambda), &mut report);
         }
-        let mut reported_spans = FxHashSet::default();
-        report
-            .conflicts
-            .retain(|diagnostic| reported_spans.insert(diagnostic.primary().span()));
-        report
+        report.one_problem_per_place()
     }
 
     fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {

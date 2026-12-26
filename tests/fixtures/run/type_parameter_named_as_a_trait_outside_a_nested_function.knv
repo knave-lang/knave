@@ -1,0 +1,23 @@
+(deftrait item
+  (size (fn ((ref self)) int)))
+
+(impl item string (size (_name) 4))
+
+(type leaf-count
+  (where (item)
+    (fn ((ref (vec string)) (ref item)) int)))
+
+(defn leaf-count (names _item)
+  (local line (str "leaf"))
+  (local walk
+    (fn ((s (ref str))
+         (rows (ref (vec string))))
+      (println (size (at rows 0)))
+      (chars s)))
+  (println (count (walk (as-str line) names)))
+  (println (count (walk "ab" names)))
+  (size (at names 0)))
+
+(defn main ()
+  (println (leaf-count (ref (vec (str "a")))
+                       (ref 1))))

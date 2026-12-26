@@ -5,10 +5,10 @@ use super::body_walk::BodyWalk;
 use super::checked_body::CheckedBody;
 use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
+use super::loan_problems::LoanProblem;
 use super::loan_report::LoanReport;
 use super::returned_temporaries::ReturnedTemporaries;
 use super::walk_rules::WalkRules;
-use crate::diagnostic::Diagnostic;
 use crate::types::TypedProgram;
 
 pub struct FunctionCheck<'c> {
@@ -21,9 +21,9 @@ pub struct FunctionCheck<'c> {
 impl FunctionCheck<'_> {
     pub fn check(&self, body: &CheckedBody<'_>, report: &mut LoanReport) {
         let facts = BodyWalk::new(&self.places).walk(body.lambda());
-        report.conflicts.extend(self.conflicts(&facts));
+        report.problems.extend(self.conflicts(&facts));
         let escaping = EscapingLoans::new(&facts, body.owned_values());
-        report.conflicts.extend(escaping.diagnostics(self.labeled));
+        report.problems.extend(escaping.problems(self.labeled));
         report
             .escaped_temporaries
             .extend(self.temporaries.of(body, &facts));
@@ -32,14 +32,14 @@ impl FunctionCheck<'_> {
         }
     }
 
-    fn conflicts(&self, facts: &BodyFacts<'_>) -> Vec<Diagnostic> {
+    fn conflicts(&self, facts: &BodyFacts<'_>) -> Vec<LoanProblem> {
         let mut pairs = FxHashSet::default();
         facts
             .conflicts()
             .iter()
             .filter(|conflict| !conflict.is_reported_in(self.labeled))
             .filter(|conflict| pairs.insert(conflict.spans()))
-            .map(|conflict| conflict.diagnostic(&self.program.bindings))
+            .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
             .collect()
     }
 }

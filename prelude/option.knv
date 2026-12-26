@@ -18,12 +18,12 @@
     (native none)))
 
 (def some?
-  (rust "{0}.is_some()"
+  (rust "{&0}.is_some()"
     (where (a) (fn ((ref (option a))) bool))
     (native some?)))
 
 (def none?
-  (rust "{0}.is_none()"
+  (rust "{&0}.is_none()"
     (where (a) (fn ((ref (option a))) bool))
     (native none?)))
 

@@ -1,3 +1,4 @@
+use super::kept_values::KeptValueReports;
 use super::loans::{EscapedTemporaries, LabeledSpans};
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
@@ -9,6 +10,7 @@ pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
     returned_temporaries: ReturnedTemporaryBorrows,
+    kept_values: KeptValueReports,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
@@ -24,6 +26,7 @@ impl OwnershipFindings {
             inferred_copies,
             refusals,
             returned_temporaries: ReturnedTemporaryBorrows::default(),
+            kept_values: KeptValueReports::default(),
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),
@@ -34,6 +37,13 @@ impl OwnershipFindings {
         let labeled = LabeledSpans::of(&self.refusals);
         Self {
             returned_temporaries: escaped.unlabeled(&labeled),
+            ..self
+        }
+    }
+
+    pub(super) fn with_kept_values(self, kept_values: KeptValueReports) -> Self {
+        Self {
+            kept_values,
             ..self
         }
     }
@@ -56,12 +66,17 @@ impl OwnershipFindings {
             self.refusals.extend(self.postponed);
             self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
-            return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
+            return Err(RefusedOwnership {
+                diagnostics: self.refusals,
+                kept_values: self.kept_values,
+                inferred_copies: self.inferred_copies,
+            });
         }
         program.warnings.extend(self.warnings);
         program.ownership.returned_temporaries = self.returned_temporaries;
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
+            kept_values: self.kept_values,
             postponed: self.postponed,
             part_moves: self.part_moves,
             in_unreached_functions: unreached,

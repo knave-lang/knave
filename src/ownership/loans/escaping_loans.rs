@@ -2,8 +2,8 @@ use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
 use super::labeled_spans::LabeledSpans;
+use super::loan_problems::LoanProblem;
 use super::recorded_loan::RecordedLoan;
-use crate::diagnostic::Diagnostic;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::problems::OwnershipProblems;
 
@@ -17,7 +17,7 @@ impl<'b> EscapingLoans<'b> {
         Self { facts, owned }
     }
 
-    pub fn diagnostics(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
+    pub fn problems(&self, labeled: &LabeledSpans) -> Vec<LoanProblem> {
         let mut dropped_spans = FxHashSet::default();
         self.facts
             .origins()
@@ -25,10 +25,13 @@ impl<'b> EscapingLoans<'b> {
             .into_iter()
             .filter_map(|(_, loan)| RecordedLoan::of_place(loan))
             .map(|loan| loan.lending().lent())
-            .filter_map(|lent| Some((lent.span(), self.owned.of(lent.root())?)))
-            .filter(|(lent, dropped)| !labeled.cover_any(&[*lent, dropped.span()]))
+            .filter_map(|lent| Some((lent, self.owned.of(lent.root())?)))
+            .filter(|(lent, dropped)| !labeled.cover_any(&[lent.span(), dropped.span()]))
             .filter(|(_, dropped)| dropped_spans.insert(dropped.span()))
-            .map(|(lent, dropped)| OwnershipProblems::local_borrow(lent, &dropped))
+            .map(|(lent, dropped)| {
+                let diagnostic = OwnershipProblems::local_borrow(lent.span(), &dropped);
+                LoanProblem::escape_of(lent.root(), diagnostic)
+            })
             .collect()
     }
 }

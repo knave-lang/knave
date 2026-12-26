@@ -42,7 +42,7 @@
   (method drop (fn ((mut self)) unit)))
 
 (def clone
-  (rust "{0}.clone()"
+  (rust "{&0}.clone()"
     (where ((a clone)) (fn ((ref a)) a))
     (native clone)))
 

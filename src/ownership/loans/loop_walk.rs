@@ -78,7 +78,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let point = builder.join(&[evaluated.end]);
         let held = values.held(evaluated.held.clone(), builder.changes());
         let passed = values.pass(held, &mut builder.lender(point));
-        for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated.held) {
+        let evaluated = values.marked_when_copied(evaluated.held, builder.changes());
+        for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated) {
             let taken = self.parameters.taken(Holdings::from(passed), evaluated);
             let received = self
                 .parameters

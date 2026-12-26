@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/collected_text_of_values_copied_into_a_bound_closure.knv
+---
+ab
+ab
+ab

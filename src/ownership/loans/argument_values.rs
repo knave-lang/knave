@@ -1,6 +1,7 @@
 use super::adjusted_argument::AdjustedArgument;
 use super::argument_passing::PassedArgument;
 use super::argument_rules::ArgumentRules;
+use super::changed_holdings::ChangedHoldings;
 use super::copied_out_of::CopiedOutOf;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
@@ -8,6 +9,7 @@ use super::layer_changes::LayerChanges;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::removed_references::RemovedReferences;
 
 pub struct ArgumentValues<'w> {
     arguments: Vec<AdjustedArgument<'w>>,
@@ -51,6 +53,33 @@ impl<'w> ArgumentValues<'w> {
                 self.copied(argument, held, changes)
             })
             .collect()
+    }
+
+    pub fn marked_when_copied(
+        &self,
+        evaluated: Vec<Holdings>,
+        changes: &mut LayerChanges<'_>,
+    ) -> Vec<Holdings> {
+        self.arguments
+            .iter()
+            .zip(evaluated)
+            .map(|(argument, held)| {
+                let left = Self::after_removal(argument.passed.removed_references, held, changes);
+                argument.passed.marked_when_copied(left)
+            })
+            .collect()
+    }
+
+    fn after_removal(
+        references: usize,
+        held: Holdings,
+        changes: &mut LayerChanges<'_>,
+    ) -> Holdings {
+        if references == 0 {
+            held
+        } else {
+            ChangedHoldings::new(held, changes).by(RemovedReferences { references })
+        }
     }
 
     fn copied(

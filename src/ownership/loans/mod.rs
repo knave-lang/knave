@@ -131,6 +131,7 @@ mod read_from;
 mod recorded_loan;
 mod reference_coercions;
 mod remembered_reads;
+mod removed_references;
 mod result_loans;
 mod returned;
 mod returned_from;

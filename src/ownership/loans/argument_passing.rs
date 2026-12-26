@@ -1,5 +1,5 @@
 use super::argument_rules::ArgumentRules;
-use super::holdings::{BehindACopiedReference, BorrowedFrom, Holdings};
+use super::holdings::{BorrowedFrom, Holdings};
 use super::item_owner::ItemOwner;
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
@@ -136,11 +136,7 @@ impl Passing for Lends {
             Some(place) => lender.lend(Lending::new(place, self.kind, argument.passed.value.span)),
             None => TemporaryLoan::of(argument.passed.value).held_by(lender),
         };
-        let lent = if argument.passed.may_copy_a_reference() {
-            Holdings::from(BehindACopiedReference(lent))
-        } else {
-            lent
-        };
+        let lent = argument.passed.marked_when_copied(lent);
         let owner = ItemOwner::of(argument.passed.value);
         let borrowed = |held| Holdings::from(BorrowedFrom { owner, held });
         PassedHoldings::lending(borrowed(argument.held), borrowed(lent))

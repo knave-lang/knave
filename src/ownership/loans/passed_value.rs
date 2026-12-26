@@ -1,3 +1,4 @@
+use super::holdings::{BehindACopiedReference, Holdings};
 use crate::types::{Borrow, Type, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy)]
@@ -5,6 +6,7 @@ pub struct PassedValue<'w> {
     pub value: &'w TypedExpr,
     pub collapsed_references: usize,
     pub copied_references: Option<usize>,
+    pub removed_references: usize,
 }
 
 impl<'w> PassedValue<'w> {
@@ -16,6 +18,16 @@ impl<'w> PassedValue<'w> {
                 .layers_collapsed_onto_a_shared_reference()
                 .unwrap_or_default(),
             copied_references: Self::references_copied_out_of(argument, parameter),
+            removed_references: Self::references_removed_from(argument),
+        }
+    }
+
+    fn references_removed_from(argument: &TypedArgument) -> usize {
+        match argument.borrow {
+            Borrow::Deref(references) => references,
+            _ => argument
+                .layers_collapsed_onto_a_shared_reference()
+                .unwrap_or_default(),
         }
     }
 
@@ -32,7 +44,15 @@ impl<'w> PassedValue<'w> {
         }
     }
 
-    pub fn may_copy_a_reference(&self) -> bool {
+    pub fn marked_when_copied(&self, held: Holdings) -> Holdings {
+        if self.may_copy_a_reference() {
+            Holdings::from(BehindACopiedReference(held))
+        } else {
+            held
+        }
+    }
+
+    fn may_copy_a_reference(&self) -> bool {
         self.copied_references != Some(0)
     }
 
@@ -64,6 +84,10 @@ mod tests {
         fn copied(depth: usize, borrow: Borrow, parameter: Option<usize>) -> Option<usize> {
             let parameter = parameter.map(Self::nested);
             PassedValue::of(&Self::passed(depth, borrow), parameter.as_ref()).copied_references
+        }
+
+        fn removed(depth: usize, borrow: Borrow) -> usize {
+            PassedValue::of(&Self::passed(depth, borrow), None).removed_references
         }
 
         fn collapsed(depth: usize, borrow: Borrow) -> usize {
@@ -103,6 +127,13 @@ mod tests {
             PassedReference::copied(2, Borrow::Deref(1), Some(0)),
             Some(0)
         );
+    }
+
+    #[test]
+    fn a_dereference_and_a_collapse_remove_references() {
+        assert_eq!(PassedReference::removed(2, Borrow::Deref(2)), 2);
+        assert_eq!(PassedReference::removed(3, Borrow::Collapse(2)), 2);
+        assert_eq!(PassedReference::removed(2, Borrow::Passthrough), 0);
     }
 
     #[test]

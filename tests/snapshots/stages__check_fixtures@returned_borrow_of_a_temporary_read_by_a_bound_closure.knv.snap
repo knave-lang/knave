@@ -4,17 +4,6 @@ expression: report
 input_file: tests/fixtures/check/returned_borrow_of_a_temporary_read_by_a_bound_closure.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
- --> check/returned_borrow_of_a_temporary_read_by_a_bound_closure.knv:6:23
-  |
-6 |     (collect (map (iter (the (vec tag)
-  |  _______________________^
-7 | |                            (vec (->tag :label (as-str (str s "t")) :note "x"))))
-  | |_______________________________________________________________________________^ this temporary value is dropped when the function returns
-  |
-  = help: return an owned value, or borrow from a parameter or a top-level `def`
-  = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
  --> check/returned_borrow_of_a_temporary_read_by_a_bound_closure.knv:7:55
   |
 7 | ...                   (vec (->tag :label (as-str (str s "t")) :note "x"))))

@@ -59,6 +59,7 @@ mod item_order;
 mod item_visibilities;
 mod items;
 mod lender_lifetimes;
+mod lending_types;
 mod lent_locals;
 mod lent_temporaries;
 mod let_annotation;

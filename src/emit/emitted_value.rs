@@ -1,4 +1,5 @@
-use crate::types::{TypedArgument, TypedExpr};
+use super::lending_types::LendingTypes;
+use crate::types::{TypedArgument, TypedExpr, TypedProgram};
 
 pub trait EmittedValue: Clone {
     fn expression(&self) -> &TypedExpr;
@@ -7,6 +8,10 @@ pub trait EmittedValue: Clone {
 
     fn outlives_its_statement(&self) -> bool {
         true
+    }
+
+    fn lending_types(program: &TypedProgram) -> LendingTypes<'_> {
+        LendingTypes::with_visible_borrows(program)
     }
 }
 
@@ -30,5 +35,9 @@ impl EmittedValue for TypedArgument {
             value: expression,
             borrow: self.borrow,
         }
+    }
+
+    fn lending_types(program: &TypedProgram) -> LendingTypes<'_> {
+        LendingTypes::with_opaque_borrows(program)
     }
 }

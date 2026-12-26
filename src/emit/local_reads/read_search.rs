@@ -294,6 +294,9 @@ mod tests {
             (def summed (rust \"{{ let first = {0}; first | {1} }}\" (fn (int int) int)))
             (def debugged (rust \"debug_assert!({0})\" (fn (bool) unit)))
             (def repeated (rust \"loop {{ if {0} > 1 {{ break 1; }} }}\" (fn (int) int)))
+            (def added-each-time
+              (rust \"{{ let mut sum = 0; for _ in 0..{0} {{ sum += {1}; }} sum }}\"
+                (fn (int int) int)))
             (def added-in-each-branch
               (rust \"if {0} {{ {1} }} else {{ {1} }}\" (fn (bool int) int)))
             (def twice (rust \"({0}, {1}, {1}).0\" (fn (int int) int)))";
@@ -494,6 +497,12 @@ mod tests {
             ),
             ("(debugged (do (set! w (vec 2)) true)) (println (len w))", 1),
         ]);
+    }
+
+    #[test]
+    fn an_argument_that_a_template_may_repeat_reads_what_it_stored() {
+        let body = "(println (added-each-time 2 (do (println (len w)) (push! w 9) 2)))";
+        assert_eq!(SearchFixture::stored(body), Some(2));
     }
 
     #[test]

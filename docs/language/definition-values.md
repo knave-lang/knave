@@ -14,6 +14,10 @@ The compiler computes the integer arithmetic of each `def` that is not a functio
 
 A result that does not fit its type and a division by zero are `L0480` at the operation, whether or not the program reads the `def`.
 
-Only an operation that the value always runs counts, so a branch of an `if` or a closure reports nothing.
+Only an operation that the value always runs counts, so a branch of an `if`, a `loop` or a closure reports nothing.
 
-A `rust` template's value and a function's result are unknown, so arithmetic over them reports nothing.
+A `the` or a `do` around one value has that value.
+
+An argument of a `rust` template counts when the template always runs it. In a template that Knave cannot read, such as one that calls a Rust macro other than `vec!`, `format!`, `print!` and `write!` and their variants, no argument counts.
+
+A `rust` template's value, a function's result, a `let` binding and a parameter are unknown, so arithmetic over them reports nothing.

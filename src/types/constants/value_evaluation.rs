@@ -7,7 +7,8 @@ use super::IntegerType;
 use crate::core::{ArithmeticOperation, OperatorShape};
 use crate::types::literal_primitives::LiteralPrimitives;
 use crate::types::typed::{
-    TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub(super) struct ValueEvaluation<'e> {
@@ -37,6 +38,17 @@ impl<'e> ValueEvaluation<'e> {
                 .literal_integer()
                 .map_or(ConstantInteger::Unknown, ConstantInteger::Known),
             TypedExprKind::Call(callee, arguments) => self.evaluate_call(expr, callee, arguments),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.evaluate_block(expr, block),
+            _ => self.evaluate_parts(expr),
+        }
+    }
+
+    fn evaluate_block(&mut self, expr: &TypedExpr, block: &TypedBlock) -> ConstantInteger {
+        if let Some(value) = expr.let_block_value() {
+            return self.evaluate(value);
+        }
+        match block.items.as_slice() {
+            [TypedBodyItem::Expr(value)] => self.evaluate(value),
             _ => self.evaluate_parts(expr),
         }
     }

@@ -34,6 +34,7 @@ impl RunningArguments {
             }
             TemplateExpression::If(first, ..) | TemplateExpression::Match(first, _) => vec![first],
             TemplateExpression::Closure(_) => Vec::new(),
+            TemplateExpression::Macro(_, arguments) => arguments.iter().collect(),
             _ => expression.children(),
         }
     }
@@ -53,7 +54,13 @@ mod tests {
             ("if {0} {{ {1} }} else {{ {2} }}", vec![0]),
             ("match {0} {{ 1 => {1}, _ => {2} }}", vec![0]),
             ("run(|| {0})", vec![]),
-            ("vec![{0}]", vec![]),
+            ("vec![{0}, {1}]", vec![0, 1]),
+            ("std::format!(\"{{}}\", &{0})", vec![0]),
+            ("my::vec![{0}]", vec![]),
+            ("lazy!({0})", vec![]),
+            ("a::b::vec![{0}]", vec![]),
+            ("vec![{0}; {1}]", vec![]),
+            ("vec![|| {0}]", vec![]),
         ] {
             let template = ParsedTemplate::parse(text).expect("a valid template");
             let running = template.operation().running_arguments();

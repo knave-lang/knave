@@ -33,6 +33,18 @@
 
 (def below-zero (- 0 1))
 
+(def annotated-operand (+ (the int 9223372036854775807) 1))
+
+(def top (the u8 255))
+
+(def above-the-top (+ top 1))
+
+(def grouped (+ largest (do 1)))
+
+(def listed (vec 1 (+ largest 1)))
+
+(def shown (str "a" (+ largest 1)))
+
 (defn show-byte ((n u8)) (println n))
 
 (defn borrowed-division ()

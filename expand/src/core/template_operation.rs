@@ -84,7 +84,7 @@ impl<'t> TemplateOperation<'t> {
             | TemplateExpression::Block(_)
             | TemplateExpression::Match(..)
             | TemplateExpression::Closure(_)
-            | TemplateExpression::Macro(_)
+            | TemplateExpression::Macro(..)
             | TemplateExpression::MethodCall(..)
             | TemplateExpression::Assignment(..) => true,
             TemplateExpression::Binary(operator, ..) => matches!(

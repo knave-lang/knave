@@ -29,6 +29,7 @@ mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
+mod macro_arguments;
 mod map_operation;
 mod member_owners;
 mod mismatch_help;

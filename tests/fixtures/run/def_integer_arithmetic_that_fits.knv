@@ -12,6 +12,9 @@
 
 (def quotient (if true 1 (/ 1 0)))
 
+(def near-the-top
+  (- (the int 9223372036854775807) (do 1)))
+
 (defn show-byte ((n u8)) (println n))
 
 (defn show-unsigned ((n u64))
@@ -19,6 +22,7 @@
 
 (defn main ()
   (println past-an-int)
+  (println near-the-top)
   (println widest)
   (show-byte largest-byte)
   (show-unsigned unsigned-only)

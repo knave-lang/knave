@@ -52,7 +52,7 @@ impl<'t> TemplateExpression<'t> {
 
     pub fn children(&self) -> Vec<&Self> {
         match self {
-            Self::Placeholder(_) | Self::Literal(_) | Self::Path(_) | Self::Macro(_) => Vec::new(),
+            Self::Placeholder(_) | Self::Literal(_) | Self::Path(_) | Self::Macro(..) => Vec::new(),
             Self::Reference { value, .. }
             | Self::Unary(_, value)
             | Self::Cast(value, _)
@@ -156,8 +156,8 @@ mod tests {
             ("{0}.len()", "MethodCall("),
             ("{0}.parse::<{target}>()", "MethodCall("),
             ("{0}.{1}()", "MethodCall("),
-            ("vec![{0}]", "Macro([\"vec\"])"),
-            ("std::cfg!(unix)", "Macro([\"std\", \"cfg\"])"),
+            ("vec![{0}]", "Macro([\"vec\"], [Placeholder(0)])"),
+            ("std::cfg!(unix)", "Macro([\"std\", \"cfg\"], [])"),
             ("(|x: i64| x + 1)({0})", "Call(Group(Closure("),
             ("<i64 as Default>::default()", "Call(Path([\"default\"])"),
             ("{{ ({0}, _) = (7, 0); true }}", "Block(["),

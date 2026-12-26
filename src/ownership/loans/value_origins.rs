@@ -84,6 +84,22 @@ mod tests {
     use crate::ownership::loans::loan_source::LoanSource;
 
     #[test]
+    fn an_outer_callback_reads_no_capture_that_one_of_several_parts_holds() {
+        let source = LoanSource::new(
+            r#"(defn main ()
+              (let (own (str "a"))
+                (collect (map (vec 0) (fn (_)
+                  (unwrap (find (map (map (vec 0) (fn (i) (pair (as-str own) "x")))
+                                     (fn (p) (second p)))
+                                (fn (q) true))))))))"#,
+        );
+        source.read_main(|facts, _| {
+            let lent = facts.origins().escapes();
+            assert!(lent.iter().all(|(_, loan)| loan.of_place().is_none()));
+        });
+    }
+
+    #[test]
     fn a_result_has_no_origin_in_a_capture_that_one_of_several_parts_holds() {
         let source = LoanSource::new(
             r#"(defn main ()

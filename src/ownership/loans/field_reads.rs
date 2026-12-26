@@ -97,3 +97,35 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FieldReads;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::item_owner::ItemOwner;
+    use crate::ownership::loans::layer_changes::LayerChanges;
+    use crate::ownership::loans::loan_shapes::LoanShapes;
+
+    #[test]
+    fn only_a_field_that_stores_a_reference_belongs_to_a_reference() {
+        let source = LambdaSource::new(
+            "(defstruct (shelf t) :items t)
+
+            (defn main ()
+              (local texts (vec 1))
+              (local owning (->shelf :items (vec 1)))
+              (local lending (->shelf :items (ref texts)))
+              (local owned (:items owning))
+              (local lent (:items lending))
+              (local unnamed (:items (->shelf :items (ref texts))))
+              (println 1))",
+        );
+        let shapes = LoanShapes::new(source.program());
+        let mut changes = LayerChanges::new(&shapes);
+        let reads = FieldReads::new(&mut changes);
+        let owner = |name| reads.owner(source.bound(name));
+        assert_eq!(owner("lent"), ItemOwner::Reference);
+        assert_eq!(owner("unnamed"), ItemOwner::Reference);
+        assert_eq!(owner("owned"), ItemOwner::Place);
+    }
+}

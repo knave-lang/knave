@@ -589,6 +589,24 @@ mod tests {
     }
 
     #[test]
+    fn a_callback_that_stores_its_item_may_return_what_the_item_holds() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local n 1)\n  (local v (vec (pair (ref n) (ref n))))\n  (local r (unwrap (find (map (iter v) (fn (p) (local w (vec (ref n))) (push! w (first p)) (unwrap (pop! w)))) (fn (q) true))))\n  (push! v (pair (ref n) (ref n)))\n  (println r))",
+        );
+        let line = source.line_of("5:10 change");
+        assert!(line.contains("`v` lent at 4:37, held by `r`"), "{line}");
+    }
+
+    #[test]
+    fn a_callback_may_call_a_closure_that_returns_no_borrow() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local n 1)\n  (local v (vec (pair (ref n) (ref n))))\n  (local r (unwrap (find (map (iter v) (fn (p) (local w (vec (second p))) (local keep! (fn (item) (push! w item))) (keep! (first p)) (unwrap (pop! w)))) (fn (q) true))))\n  (push! v (pair (ref n) (ref n)))\n  (println r))",
+        );
+        let line = source.line_of("5:10 change");
+        assert!(line.contains("`v` lent at 4:37, held by `r`"), "{line}");
+    }
+
+    #[test]
     fn a_helper_result_that_borrows_no_parameter_holds_no_loan() {
         let source = LoanSource::new(
             "(defn size-of (v) (len v))\n\n(defn main ()\n  (local v (vec 1 2))\n  (local n (size-of v))\n  (push! v 4)\n  (println n))",

@@ -1,0 +1,10 @@
+(defstruct (shelf t)
+  :items t)
+
+(defn labels (s)
+  (let (pairs (vec (pair "x" (as-str (str s "t")))))
+    (collect (map (iter (deref (:items (->shelf :items (ref pairs)))))
+               (fn (p) (second p))))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (labels "a")))))

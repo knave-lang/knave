@@ -1,0 +1,6 @@
+(defn labels (s)
+  (let (label (as-str (str s "t")))
+    (collect (map (vec 0 1) (fn (_) label)))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (labels "a")))))

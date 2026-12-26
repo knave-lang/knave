@@ -80,6 +80,7 @@ impl<'p> OutlivingLifetimes<'p> {
 mod tests {
     use super::{Outliving, OutlivingLifetimes};
     use crate::core::BindingId;
+    use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::declared_parts::DeclaredParts;
     use crate::types::{Lifetime, Type, TypedSource};
 
@@ -116,5 +117,18 @@ mod tests {
     fn an_outer_lifetime_outlives_no_lifetime_beneath_it() {
         let types = [LifetimeFixture::nested(1, 2)];
         assert_eq!(LifetimeFixture::outlived_by(1, &types), []);
+    }
+
+    #[test]
+    fn a_lifetime_that_a_struct_hides_outlives_the_lifetime_around_it() {
+        let source = LambdaSource::new(
+            "(defstruct tag :label (ref str)) (defn main () (local tag (->tag :label \"a\")) (println 1))",
+        );
+        let around = LifetimeFixture::lifetime(1);
+        let lent = Type::Ref(around, Box::new(source.bound("tag").ty.clone()));
+        let parts = DeclaredParts::new(source.program());
+        let outliving = OutlivingLifetimes::eliding(Lifetime::Elided, parts).within([&lent]);
+        let hidden = Outliving::Lifetime(Lifetime::Elided);
+        assert_eq!(outliving.outlived_by(hidden), [around]);
     }
 }

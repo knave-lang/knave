@@ -133,6 +133,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::loans::declared_parts::DeclaredParts;
     use crate::ownership::loans::loan_shape::{LoanShape, ReferenceLoan};
+    use crate::ownership::loans::outliving_lifetimes::OutlivingLifetimes;
     use crate::types::{GenericId, Lifetime, Type, TypedSource};
 
     #[test]
@@ -150,5 +151,29 @@ mod tests {
             .of(&ty, &shape)
             .expect("the shape fits the type");
         assert_eq!(absorbed.generics(), [(first, lent)]);
+    }
+
+    #[test]
+    fn an_absorbed_loan_keeps_each_shorter_lifetime_around_it() {
+        let program = TypedSource::expand("(defn main () (println 1))").typed();
+        let around = Lifetime::written(BindingId::from_index(1));
+        let within = Lifetime::written(BindingId::from_index(2));
+        let generic = Type::Generic(GenericId::new(1));
+        let lent = Type::Ref(within, Box::new(Type::bool()));
+        let kept = |ty: &Type| {
+            let parts = || DeclaredParts::new(&program);
+            let parameter = Type::Ref(around, Box::new(ty.clone()));
+            let outliving =
+                OutlivingLifetimes::eliding(Lifetime::Elided, parts()).within([&parameter]);
+            AbsorbedLoans::eliding(Lifetime::Elided, parts())
+                .of(
+                    ty,
+                    &LoanShape::reference(ReferenceLoan::Lent, LoanShape::Free),
+                )
+                .expect("the shape fits the type")
+                .lifetimes_kept_by(&outliving)
+        };
+        assert_eq!(kept(&lent), [within, around]);
+        assert_eq!(kept(&generic), [around]);
     }
 }

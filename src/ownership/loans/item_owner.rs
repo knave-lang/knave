@@ -63,8 +63,15 @@ impl ItemOwner {
 
 #[cfg(test)]
 mod tests {
-    use super::ItemOwner;
+    use super::{ItemOwner, ItemSource};
     use crate::ownership::lambda_source::LambdaSource;
+
+    #[test]
+    fn only_a_place_gives_its_name_to_the_items_of_a_borrowed_temporary() {
+        let read = |owner: ItemOwner| ItemSource::BorrowedTemporary.then(owner.when_read());
+        assert!(read(ItemOwner::Place).is_named());
+        assert!(!read(ItemOwner::Reference).is_named());
+    }
 
     #[test]
     fn a_collection_belongs_to_a_place_a_reference_or_a_temporary() {

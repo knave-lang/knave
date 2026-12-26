@@ -1,0 +1,13 @@
+(defstruct tag
+  :label (ref str)
+  :note (ref str))
+
+(defn labels (s)
+  (collect (map (iter (the (vec tag)
+                           (vec (->tag :label (as-str (str s "t")) :note "x"))))
+                (fn (tag)
+                  (let (label (fn (read) (:label read)))
+                    (label tag))))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (labels "a")))))

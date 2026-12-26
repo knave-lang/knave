@@ -53,3 +53,45 @@ impl ParameterLifetimes {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ParameterLifetimes;
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::layer_changes::LayerChanges;
+    use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::loan_shapes::LoanShapes;
+
+    struct ParameterFixture {
+        source: LambdaSource,
+    }
+
+    impl ParameterFixture {
+        fn new() -> Self {
+            Self {
+                source: LambdaSource::new(
+                    "(defn main () (local n 1) (local v (vec (ref n))) (local item (at v 0)) (println item))",
+                ),
+            }
+        }
+
+        fn layers_received(&self, lifetimes: ParameterLifetimes) -> Vec<usize> {
+            let shapes = LoanShapes::new(self.source.program());
+            let mut changes = LayerChanges::new(&shapes);
+            let lent = Holdings::from(LoanId::new(0));
+            let received = lifetimes.received(lent, self.source.binder("item"), &mut changes);
+            (received.loans())
+                .flat_map(|(layer, _)| layer.depths().depths())
+                .map(|depth| depth.index())
+                .collect()
+        }
+    }
+
+    #[test]
+    fn only_a_parameter_of_one_lifetime_holds_a_loan_at_every_layer() {
+        let fixture = ParameterFixture::new();
+        assert_eq!(fixture.layers_received(ParameterLifetimes::Separate), [0]);
+        assert_eq!(fixture.layers_received(ParameterLifetimes::Shared), [0, 1]);
+    }
+}

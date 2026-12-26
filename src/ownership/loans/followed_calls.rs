@@ -65,7 +65,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 source: LambdaSource::new(
-                    "(defn main ()\n  (local n 1)\n  (local v (vec 1))\n  (local lent (mut v))\n  (local assigned (set! n 2))\n  (local changed (push! lent 2))\n  (local read (fn (x) (+ x 1)))\n  (local called (read n))\n  (println n called))",
+                    "(defn apply-to (f x) (f x))\n\n(defn main ()\n  (local n 1)\n  (local v (vec 1))\n  (local lent (mut v))\n  (local assigned (set! n 2))\n  (local changed (push! lent 2))\n  (local read (fn (x) (+ x 1)))\n  (local called (read n))\n  (local passed (apply-to read n))\n  (println n called passed))",
                 ),
             }
         }
@@ -92,6 +92,11 @@ mod tests {
     #[test]
     fn a_callback_that_passes_a_mutable_borrow_on_may_lose_its_item() {
         assert!(CallsFixture::new().may_lose_the_item_after("changed"));
+    }
+
+    #[test]
+    fn a_callback_that_passes_a_closure_on_may_lose_its_item() {
+        assert!(CallsFixture::new().may_lose_the_item_after("passed"));
     }
 
     #[test]

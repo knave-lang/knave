@@ -44,3 +44,33 @@ impl<'e> LetBlock<'e> {
         Self::of(self.bound)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LetBlock;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct BlockFixture;
+
+    impl BlockFixture {
+        fn holds_written_type(value: &str) -> bool {
+            let source = format!("(defn outer () (local block {value}) block)");
+            let typed = TypedProgramFixture::new(&source);
+            LetBlock::of(typed.last_let_value("outer"))
+                .expect("the value is a `let` that returns its binder")
+                .holds_written_type()
+        }
+    }
+
+    #[test]
+    fn a_block_holds_the_type_that_any_of_its_binders_writes() {
+        for (value, holds) in [
+            ("(let (a 1) a)", false),
+            ("(let ((a i64) 1) a)", true),
+            ("(let (a (let (b 1) b)) a)", false),
+            ("(let (a (let ((b i64) 1) b)) a)", true),
+        ] {
+            assert_eq!(BlockFixture::holds_written_type(value), holds, "{value}");
+        }
+    }
+}

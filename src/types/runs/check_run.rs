@@ -8,8 +8,8 @@ use super::round_facts::RoundFacts;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::types::InlineSchemes;
 use crate::types::checker::TypeChecker;
+use crate::types::checker::probe_round::ProbeRound;
 use crate::types::copy::InferredCopies;
 use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
@@ -20,6 +20,7 @@ use crate::types::open_read_settlement::OpenReadSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
+use crate::types::{DroppedInlineSchemes, InlineSchemes};
 
 #[derive(Default)]
 pub struct RunRules {
@@ -53,6 +54,25 @@ impl<'r> CheckRun<'r> {
         &self,
         learned: &LearnedFacts,
     ) -> Result<CheckedRun, Diagnostics> {
+        let (program, facts) = self.settle::<Inline>(learned)?;
+        Ok(CheckedRun {
+            program,
+            learned: facts.into_learned(),
+        })
+    }
+
+    pub fn failing_alone(&self, candidates: &FxHashSet<BindingId>) -> Vec<BindingId> {
+        let Ok((_, facts)) = self.settle::<DroppedInlineSchemes>(&LearnedFacts::default()) else {
+            return Vec::new();
+        };
+        let checker = self.checker::<DroppedInlineSchemes>(&facts);
+        ProbeRound::new(self.program, self.graph, &facts).failing_alone(checker, candidates)
+    }
+
+    fn settle<Inline: InlineSchemes>(
+        &self,
+        learned: &LearnedFacts,
+    ) -> Result<(TypedProgram, RoundFacts), Diagnostics> {
         let mut facts = RoundFacts::starting_from(learned.clone(), self.rules.inherited.copies());
         loop {
             let round =
@@ -60,10 +80,7 @@ impl<'r> CheckRun<'r> {
             let settled = OpenReadSettlement::new(self.program, self.graph, &facts).after(round);
             match settled.next() {
                 ControlFlow::Break(checked) => {
-                    return checked.map(|program| CheckedRun {
-                        program,
-                        learned: facts.into_learned(),
-                    });
+                    return checked.map(|program| (program, facts));
                 }
                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
             }

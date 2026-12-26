@@ -802,7 +802,7 @@
               (symbol-name binder)
               "`")
       (quote (:code unused-parameter
-                    :label "this parameter is never read")))))
+              :label "this parameter is never read")))))
 
 (def unread?
   (fn (binder)
@@ -1000,8 +1000,8 @@
       (string "split `" folder
               "` into subfolders, one for each feature")
       (template (:code folder-modules
-                       :note (unquote (string "`folder-modules` warns when a folder holds more than "
-                                              (modules-in-prose limit))))))))
+                 :note (unquote (string "`folder-modules` warns when a folder holds more than "
+                                        (modules-in-prose limit))))))))
 
 (def modules-in-prose
   (fn (count)
@@ -1092,11 +1092,10 @@
                 ", which is reported too"
                 ", which are reported too"))
       (template
-        (:code
-          unreachable-definition
-          :label "read only by definitions that nothing reachable reads"
-          :earlier (unquote (first readers))
-          :earlier-label "read by this definition, which nothing reachable reads")))))
+        (:code unreachable-definition
+         :label "read only by definitions that nothing reachable reads"
+         :earlier (unquote (first readers))
+         :earlier-label "read by this definition, which nothing reachable reads")))))
 
 (def names-in-prose
   (fn (forms)
@@ -1254,12 +1253,12 @@
   (fn (entry names)
     (if (holds-marker? entry (quote rebuilt))
       (warn-each-unused-name entry names)
-      (warn-unused-import
-        entry "nothing this `use` brings in is used"
-        (first entry)
-        "remove the `use`"
-        (quote (:code unused-import
-                      :label "nothing this brings in is used"))))))
+      (warn-unused-import entry
+                          "nothing this `use` brings in is used"
+                          (first entry)
+                          "remove the `use`"
+                          (quote (:code unused-import
+                                  :label "nothing this brings in is used"))))))
 
 (def warn-each-unused-name
   (fn (entry names)

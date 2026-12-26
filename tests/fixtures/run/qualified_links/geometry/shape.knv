@@ -1,0 +1,7 @@
+(export circle size)
+
+(defn circle ()
+  "Draws a circle of [size], unlike [qualified_links/geometry/area/size]."
+  1)
+
+(defn size () 3)

@@ -151,7 +151,7 @@ pub(super) mod tests {
 
         fn chain(&mut self, length: usize) -> ScopeChain {
             let chain = ScopeChain::default();
-            (0..length).for_each(|_| chain.push(self.scope()));
+            (0..length).for_each(|_| chain.push(self.scopes.fresh_local()));
             chain
         }
 
@@ -603,7 +603,7 @@ pub(super) mod tests {
         let mut world = World::new();
         let chain = world.chain(ScopeSet::SHORTEST_SHARED_PREFIX);
         let bound = world.define_sharing("x", &World::prefix(&chain));
-        chain.push(world.scope());
+        chain.push(world.scopes.fresh_local());
         assert_eq!(
             world.resolve_sharing("x", &World::prefix(&chain)),
             Resolution::Bound(bound)
@@ -613,14 +613,10 @@ pub(super) mod tests {
     #[test]
     fn a_shared_binding_is_visible_from_plain_scopes_that_hold_its_prefix() {
         let mut world = World::new();
-        let scopes: Vec<Scope> = (0..ScopeSet::SHORTEST_SHARED_PREFIX)
-            .map(|_| world.scope())
-            .collect();
-        let chain = ScopeChain::default();
-        scopes.iter().for_each(|scope| chain.push(*scope));
-        let bound = world.define_sharing("x", &World::prefix(&chain));
+        let prefix = World::prefix(&world.chain(ScopeSet::SHORTEST_SHARED_PREFIX));
+        let bound = world.define_sharing("x", &prefix);
         assert_eq!(
-            world.resolve("x", &scopes, Phase::Runtime),
+            world.resolve("x", &prefix.to_vec(), Phase::Runtime),
             Resolution::Bound(bound)
         );
     }

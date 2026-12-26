@@ -108,3 +108,18 @@ fn lint_keys_a_declaration_by_its_file_in_every_program() {
     let lint = sandbox.compiler(&["lint"]).stderr();
     assert!(!lint.contains("L0809"), "{lint}");
 }
+
+#[test]
+fn lint_skipping_the_body_probe_gives_the_same_warnings() {
+    let sandbox = NeedlessTypeProject::at_level("lint_skip_body_probe", "warn");
+    let probed = sandbox.compiler(&["lint"]).assert_exit_code(0).stderr();
+    let skipped = sandbox.compiler(&["lint", "--skip-body-probe"]);
+    assert!(probed.contains("L0809"), "{probed}");
+    assert_eq!(skipped.assert_exit_code(0).stderr(), probed);
+}
+
+#[test]
+fn lint_help_hides_the_flag_that_skips_the_body_probe() {
+    let help = Sandbox::admitted("lint_help_hidden").compiler(&["lint", "--help"]);
+    assert!(!help.assert_exit_code(0).stdout().contains("probe"));
+}

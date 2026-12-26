@@ -88,9 +88,9 @@
         (first repeated)
         "keep one"
         (template (:code repeated-default
-                         :earlier (unquote key)
-                         :label "given again here"
-                         :earlier-label "first given here"))))))
+                   :earlier (unquote key)
+                   :label "given again here"
+                   :earlier-label "first given here"))))))
 
 (document (default-bindings pairs owner names)
   "Returns the bindings of a `(defaults ...)` clause, after checking it.

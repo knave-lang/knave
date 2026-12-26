@@ -41,6 +41,7 @@ mod needless_type_trial;
 mod needless_type_warnings;
 mod note_forms;
 mod pattern_forms;
+mod probed_refusals;
 mod problems;
 mod program_position;
 mod program_run;

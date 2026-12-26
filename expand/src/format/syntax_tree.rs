@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use super::written_gap::WrittenGap;
+use crate::core::Keyword;
 use crate::reader::{Token, TokenKind, TokenScan};
 use crate::stack::DeepRecursion;
 
@@ -78,6 +79,11 @@ impl SyntaxNode {
             .filter(|atom| atom.kind == TokenKind::Symbol)
             .map(|atom| atom.text.as_str())
     }
+
+    pub fn is_keyword(&self) -> bool {
+        self.symbol_name()
+            .is_some_and(|name| Keyword::field_name(name).is_some())
+    }
 }
 
 impl Atom {
@@ -101,8 +107,9 @@ impl Atom {
 }
 
 impl ListNode {
-    pub fn head_name(&self) -> Option<&str> {
-        self.entries.first()?.node.symbol_name()
+    pub fn form_name(&self) -> Option<&str> {
+        let head = &self.entries.first()?.node;
+        head.symbol_name().filter(|_| !head.is_keyword())
     }
 }
 

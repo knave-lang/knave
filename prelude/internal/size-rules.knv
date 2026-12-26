@@ -14,10 +14,9 @@
       (warn (string "this module holds " line-count " lines")
         line-count
         "move the definitions that serve one purpose into a module of their own"
-        (template (:code module-lines
-                         :label (unquote (string "a module holds at most "
-                                                 limit
-                                                 " lines")))))
+        (template
+          (:code module-lines
+           :label (unquote (string "a module holds at most " limit " lines")))))
       (do))))
 
 (def function?
@@ -39,9 +38,9 @@
         (function-name entry)
         "move a part of it into a function of its own"
         (template (:code function-lines
-                         :label (unquote (string "a function spans at most "
-                                                 limit
-                                                 " lines")))))
+                   :label (unquote (string "a function spans at most "
+                                           limit
+                                           " lines")))))
       (do))))
 
 (def warn-wide-function
@@ -54,9 +53,9 @@
         (function-parameters entry)
         "group the parameters that belong together into a struct, or split the function"
         (template (:code function-arguments
-                         :label (unquote (string "a function takes at most "
-                                                 limit
-                                                 " parameters")))))
+                   :label (unquote (string "a function takes at most "
+                                           limit
+                                           " parameters")))))
       (do))))
 
 (def function-name

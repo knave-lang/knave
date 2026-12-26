@@ -175,6 +175,10 @@ When the structs' field types differ, the function has one copy for each struct,
 
 When another struct that reaches the function is Copy, the `L0501` or the `L0509` labels the first call that passes the first such struct in source order, and its notes name the struct and each function that passes the value on, as `` `b` is not Copy because `f` is called with `pet` `` and `` `g` passes `x` to `f` ``.
 
+The label and the notes come with a second use of the parameter itself. They also come with a closure that took no value but such parameters and that is the direct, block or branch value of its `local` or of the argument that passes it.
+
+Any other closure, such as one behind an alias, a pattern or a call, gets the error without the label and the notes.
+
 A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`.
 
 ## Written types

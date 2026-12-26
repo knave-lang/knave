@@ -7,7 +7,6 @@ use super::EarlyExits;
 use super::HeldValue;
 use super::IntegerType;
 use crate::core::{ArithmeticOperation, OperatorShape, WideInteger};
-use crate::types::literal_primitives::LiteralPrimitives;
 use crate::types::typed::{
     TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
@@ -160,7 +159,8 @@ impl<'e> ValueEvaluation<'e> {
         {
             return ConstantInteger::Failed;
         }
-        let (Some(shape), Some(ty)) = (operation.shape(), self.integer_type(call)) else {
+        let integer_type = IntegerType::in_program(self.program, &call.ty);
+        let (Some(shape), Some(ty)) = (operation.shape(), integer_type) else {
             return ConstantInteger::Unknown;
         };
         match Self::compute(shape, ty, &operands) {
@@ -199,12 +199,6 @@ impl<'e> ValueEvaluation<'e> {
             .any(|(argument, _)| self.early_exits.may_happen_in(&argument.value));
         self.may_have_exited |= skips_an_exit || operation.may_exit_early();
         operands
-    }
-
-    fn integer_type(&self, call: &TypedExpr) -> Option<IntegerType> {
-        LiteralPrimitives::new(self.program)
-            .primitive(&call.ty)
-            .and_then(IntegerType::of)
     }
 
     fn compute(

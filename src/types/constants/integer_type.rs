@@ -2,6 +2,9 @@ use std::ops::RangeInclusive;
 
 use super::ArithmeticFailure;
 use crate::core::{ArithmeticOperator, PrimitiveType, WideInteger};
+use crate::types::literal_primitives::LiteralPrimitives;
+use crate::types::ty::Type;
+use crate::types::typed::TypedProgram;
 
 #[derive(Clone, Copy)]
 pub struct IntegerType {
@@ -11,7 +14,13 @@ pub struct IntegerType {
 }
 
 impl IntegerType {
-    pub fn of(primitive: PrimitiveType) -> Option<Self> {
+    pub fn in_program(program: &TypedProgram, ty: &Type) -> Option<Self> {
+        LiteralPrimitives::new(program)
+            .primitive(ty)
+            .and_then(Self::of)
+    }
+
+    fn of(primitive: PrimitiveType) -> Option<Self> {
         let (minimum, maximum) = primitive.integer_range()?.into_inner();
         Some(Self {
             primitive,
@@ -36,7 +45,7 @@ impl IntegerType {
         self.primitive.names().shown()
     }
 
-    pub(super) fn negate(&self, value: WideInteger) -> Result<WideInteger, ArithmeticFailure> {
+    pub fn negate(&self, value: WideInteger) -> Result<WideInteger, ArithmeticFailure> {
         self.compute(ArithmeticOperator::Subtract, WideInteger::ZERO, value)
     }
 

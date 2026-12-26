@@ -1,8 +1,7 @@
 use crate::core::{BindingId, OperatorShape, WideInteger};
 use crate::types::constants::{CalledOperation, ConstantInteger, IntegerType};
 use crate::types::{
-    LiteralPrimitives, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -37,9 +36,7 @@ impl<'p> ConstantValues<'p> {
     }
 
     pub fn integer_type(&self, ty: &Type) -> Option<IntegerType> {
-        LiteralPrimitives::new(self.program)
-            .primitive(ty)
-            .and_then(IntegerType::of)
+        IntegerType::in_program(self.program, ty)
     }
 
     fn written_integer(&self, operand: &TypedExpr) -> Option<WideInteger> {
@@ -61,9 +58,10 @@ impl<'p> ConstantValues<'p> {
         let TypedExprKind::Leaf(negated) = &arguments.first()?.value.kind else {
             return None;
         };
-        let value = negated.literal_integer()?.negated();
-        let shape = CalledOperation::of(self.program, callee).shape()?;
-        let range = self.integer_type(&call.ty)?.range();
-        (shape == OperatorShape::Negation && range.contains(&value)).then_some(value)
+        let value = negated.literal_integer()?;
+        match CalledOperation::of(self.program, callee).shape()? {
+            OperatorShape::Negation => self.integer_type(&call.ty)?.negate(value).ok(),
+            _ => None,
+        }
     }
 }

@@ -247,6 +247,17 @@ mod tests {
     }
 
     #[test]
+    fn each_function_that_a_branch_chooses_is_followed_to_its_result() {
+        let locals = format!(
+            "(local make (if c (fn () {}) (fn () {}))) (local g (make))",
+            GrowingChain::FREE,
+            GrowingChain::TAKING
+        );
+        let made = GrowingChain::chosen("", &locals);
+        assert_eq!(made.finds_an_owner_after(), (true, 2));
+    }
+
+    #[test]
     fn a_whole_holder_from_a_call_reaches_the_owner_of_a_closure_it_holds() {
         let holding = |held: &str| {
             let holder = format!("(local held (pair (fn () 1) {held}))");

@@ -1,0 +1,14 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defmacro both (first second)
+  (template (pair (copier (as-str (str (unquote first))))
+                  (sizer (ref (str (unquote second)))))))
+
+(defn mk (n) (both n n))
+
+(defn main ()
+  (let-match ((pair first second) (mk 1))
+    (println (first) (second))))

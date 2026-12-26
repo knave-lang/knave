@@ -1,13 +1,16 @@
 ---
 source: tests/stages.rs
-assertion_line: 107
-expression: reports.report(path)
+assertion_line: 174
+expression: report
 input_file: tests/fixtures/loans/recur_of_an_outer_loop_after_an_inner_one.knv
 ---
 main
   4:16 borrow `v`: no live loan
+  8:30 change `j`: `v` lent at 4:16, held by `r`; `v` lent at 11:28, held by `r`
   8:48 borrow `j`: `v` lent at 4:16, held by `r`; `v` lent at 11:28, held by `r`
   9:16 change `v`: `v` lent at 4:16, held by `r`; `v` lent at 11:28, held by `r`
   10:18 borrow `r`: `v` lent at 4:16, held by `r`; `v` lent at 11:28, held by `r`
+  11:19 copy `i`: no live loan
   11:28 borrow `v`: no live loan
+  11:16 change `i`: `v` lent at 4:16, held by `r`; `v` lent at 11:28, held by `r`
   12:21 borrow `v`: no live loan

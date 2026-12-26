@@ -12,7 +12,7 @@ error[L0501]: use of moved value `(:named c)`
 22 |     (println (:tag (:named c)))
    |                            ^ value used here after it moved
    |
-   = note: the closure that uses `(:named c)` first leaves the function with its result, so it takes `(:named c)` when it is made
+   = note: the closure that uses `(:named c)` first leaves the block or function that makes it, so it takes `(:named c)` when it is made
    = help: bind `(clone (:named c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -24,7 +24,7 @@ error[L0501]: use of moved value `(:items c)`
 28 |     (println (some? (:items c)))
    |                             ^ value used here after it moved
    |
-   = note: the closure that uses `(:items c)` first leaves the function with its result, so it takes `(:items c)` when it is made
+   = note: the closure that uses `(:items c)` first leaves the block or function that makes it, so it takes `(:items c)` when it is made
    = help: bind `(clone (:items c))` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 

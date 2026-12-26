@@ -1,0 +1,15 @@
+(defn same (f) f)
+
+(defn copied (n)
+  (local show (same (fn () n)))
+  (println (show))
+  n)
+
+(defn not-borrowed (name other)
+  (local size (same (fn () (len name))))
+  (println (size))
+  other)
+
+(defn main ()
+  (println (copied 3))
+  (println (not-borrowed (str "ada") (str "bo"))))

@@ -1,10 +1,11 @@
 use super::lexeme::Lexeme;
+use super::macro_operands::MacroOperands;
 use super::template_tokens::{TemplateTokens, Unsupported};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum NamedValue<'t> {
     Path(Vec<&'t str>),
-    Macro(Vec<&'t str>),
+    Macro(Vec<&'t str>, MacroOperands),
 }
 
 pub(super) struct TemplatePaths;
@@ -33,8 +34,8 @@ impl TemplatePaths {
             return Ok(NamedValue::Path(segments));
         }
         tokens.advance(1);
-        tokens.skip_group()?;
-        Ok(NamedValue::Macro(segments))
+        let operands = MacroOperands::in_group(tokens.take_group()?);
+        Ok(NamedValue::Macro(segments, operands))
     }
 
     pub fn cast_target<'t>(
@@ -51,14 +52,14 @@ impl TemplatePaths {
     pub fn skip_turbofish(tokens: &mut TemplateTokens) -> Result<(), Unsupported> {
         if Self::at_path_separator(tokens) && tokens.peek(2) == Some(Self::GENERICS_START) {
             tokens.advance(2);
-            tokens.skip_group()?;
+            tokens.take_group()?;
         }
         Ok(())
     }
 
     fn skip_qualified_type(tokens: &mut TemplateTokens) -> Result<(), Unsupported> {
         if tokens.peek(0) == Some(Self::GENERICS_START) {
-            tokens.skip_group()?;
+            tokens.take_group()?;
             Self::separator(tokens)?;
         }
         Ok(())
@@ -114,7 +115,7 @@ impl TemplatePaths {
                 Self::skip_type(tokens)
             }
             Some(Lexeme::Word(_)) => Self::skip_path(tokens),
-            _ => tokens.skip_group(),
+            _ => tokens.take_group().map(|_| ()),
         }
     }
 
@@ -125,7 +126,7 @@ impl TemplatePaths {
                 _ => return Err(Unsupported),
             }
             if tokens.peek(0) == Some(Self::GENERICS_START) {
-                tokens.skip_group()?;
+                tokens.take_group()?;
             }
             if !Self::at_path_separator(tokens) {
                 return Ok(());
@@ -146,6 +147,7 @@ impl TemplatePaths {
 mod tests {
     use super::{NamedValue, TemplatePaths};
     use crate::core::lexeme::Lexeme;
+    use crate::core::macro_operands::MacroOperands;
     use crate::core::template_lexer::TemplateLexer;
     use crate::core::template_tokens::{TemplateTokens, Unsupported};
 
@@ -201,7 +203,10 @@ mod tests {
                 "std::mem::size_of::<i64>",
                 NamedValue::Path(vec!["std", "mem", "size_of"]),
             ),
-            ("std::cfg!(unix)", NamedValue::Macro(vec!["std", "cfg"])),
+            (
+                "std::cfg!(unix)",
+                NamedValue::Macro(vec!["std", "cfg"], MacroOperands::default()),
+            ),
         ] {
             let lexemes = TemplateLexer::default().lex(text);
             let mut tokens = TemplateTokens::new(&lexemes);

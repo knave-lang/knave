@@ -11,7 +11,7 @@ error[L0501]: use of moved value `c`
 18 |     (println (match c ((circle n) n) (_ 0)))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `c` first leaves the block or function that makes it, so it takes `c` when it is made
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -23,7 +23,7 @@ error[L0501]: use of moved value `c`
 25 |     (println (len (:make c)))
    |                          ^ value used here after it moved
    |
-   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `c` first leaves the block or function that makes it, so it takes `c` when it is made
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -36,7 +36,7 @@ error[L0501]: use of moved value `c`
 34 |     (println (match (:shape c) ((circle n) n) (_ 0)))
    |                             ^ value used here after it moved
    |
-   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `c` first leaves the block or function that makes it, so it takes `c` when it is made
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -48,7 +48,7 @@ error[L0501]: use of moved value `p`
 39 |     (println (match p ((pair text _) (len text))))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `p` when it is made
    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -61,7 +61,7 @@ error[L0501]: use of moved value `p`
 47 |     (println (first (second p)))
    |                             ^ value used here after it moved
    |
-   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `p` when it is made
    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -73,7 +73,7 @@ error[L0501]: use of moved value `c`
 53 |     (println (match c ((only text _) (len text))))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
+   = note: the closure that uses `c` first leaves the block or function that makes it, so it takes `c` when it is made
    = help: bind `(clone c)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -85,6 +85,6 @@ error[L0501]: use of moved value `p`
 58 |         other (fn () (match p ((pair _ "b") 1) (_ 2))))
    |                             ^ value used here after it moved
    |
-   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `p` when it is made
    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

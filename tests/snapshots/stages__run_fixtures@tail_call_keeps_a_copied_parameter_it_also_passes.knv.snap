@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/tail_call_keeps_a_copied_parameter_it_also_passes.knv
+---
+34
+44
+44
+4

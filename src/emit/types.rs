@@ -14,10 +14,9 @@ use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type,
+    TypePosition, TypedProgram,
 };
-
-pub use super::type_position::TypePosition;
 
 #[derive(Default, Clone)]
 pub struct LifetimeScope {
@@ -468,11 +467,10 @@ impl<'a> RustTypes<'a> {
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        let keyword = match position {
-            TypePosition::Signature | TypePosition::StaticResult => {
-                format!("impl {binder}{}", kind.keyword())
-            }
-            TypePosition::Value => format!("{binder}fn"),
+        let keyword = if position.hides_functions() {
+            format!("impl {binder}{}", kind.keyword())
+        } else {
+            format!("{binder}fn")
         };
         format!(
             "{keyword}{}",

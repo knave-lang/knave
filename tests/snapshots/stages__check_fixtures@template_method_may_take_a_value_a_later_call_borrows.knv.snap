@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_method_may_take_a_value_a_later_call_borrows.knv
+---
+error[L0519]: `name` moves while `size` still borrows it
+ --> check/template_method_may_take_a_value_a_later_call_borrows.knv:8:24
+  |
+7 |   (local size (fn () (len name)))
+  |                           ---- `size` borrows `name` here
+8 |   (println (byte-count name))
+  |                        ^^^^ `name` moves here
+9 |   (println (size)))
+  |             ---- `size` is used here, after the move
+  |
+  = help: finish using `size` before moving `name`, or copy what you need out of `name` first
+  = note: run `knave doc L0519` for an explanation

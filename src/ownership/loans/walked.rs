@@ -19,6 +19,10 @@ impl Walked {
         Self { end, held }
     }
 
+    pub fn holds_nothing(&self) -> bool {
+        self.held.loans().next().is_none() && self.held.values().next().is_none()
+    }
+
     pub fn beneath(self, layers: usize) -> Self {
         Self {
             held: CrossedLayers::from(layers).dropped_from(self.held),

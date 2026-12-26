@@ -1,0 +1,10 @@
+(defn same (f) f)
+
+(defn main ()
+  (local a 1)
+  (local f (same (fn () a)))
+  (match (some f)
+    ((some g) (println (g)))
+    (none (println 0)))
+  (set! a 4)
+  (println a))

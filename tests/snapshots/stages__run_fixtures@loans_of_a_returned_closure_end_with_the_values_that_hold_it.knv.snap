@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loans_of_a_returned_closure_end_with_the_values_that_hold_it.knv
+---
+true
+5
+bo
+5
+1
+1
+5
+3
+4

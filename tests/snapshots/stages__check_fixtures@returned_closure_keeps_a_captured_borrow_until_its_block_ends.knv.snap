@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_captured_borrow_until_its_block_ends.knv
+---
+error[L0518]: `items` changes while `size` still borrows it
+ --> check/returned_closure_keeps_a_captured_borrow_until_its_block_ends.knv:8:10
+  |
+5 |   (local view (ref items))
+  |                    ----- `size` borrows `items` here
+...
+8 |   (push! items 2)
+  |          ^^^^^ `items` changes here
+  |
+  = note: `size` holds a closure that a function returned, so it borrows `items` until its block ends
+  = help: bind `size` in a block that ends before changing `items`
+  = note: run `knave doc L0518` for an explanation

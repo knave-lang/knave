@@ -1,0 +1,10 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn older! ((r (mut person)))
+  (fn () (:age r)))
+
+(defn main ()
+  (local p (->person :name (str "ada") :age 36))
+  (println ((older! (mut p)))))

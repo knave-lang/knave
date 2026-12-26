@@ -47,7 +47,7 @@ use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
@@ -64,9 +64,9 @@ use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
     LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    TypeDisplay, TypePosition, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;

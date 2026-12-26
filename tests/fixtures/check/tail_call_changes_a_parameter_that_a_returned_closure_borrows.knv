@@ -1,0 +1,22 @@
+(defn same (f) f)
+
+(defn in-a-vector (n a)
+  (local l (vec (same (fn () a))))
+  (if (< n 1)
+    (len l)
+    (in-a-vector (- n 1) 3)))
+
+(defn by-itself (n a)
+  (local l (same (fn () a)))
+  (if (< n 1) (l) (by-itself (- n 1) 3)))
+
+(defn in-a-loop ()
+  (loop (n 2
+         a 5)
+    (let (l (same (fn () a)))
+      (if (< n 1) (l) (recur (- n 1) 3)))))
+
+(defn main ()
+  (println (in-a-vector 2 3)
+           (by-itself 2 3)
+           (in-a-loop)))

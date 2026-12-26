@@ -7,11 +7,13 @@ use super::literal_generics::LiteralGenerics;
 use super::nested_generics::NestedGenerics;
 use super::signature_parts::SignatureParts;
 use super::tied_signature::TiedSignature;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames};
 use super::written_generics::WrittenGenerics;
 use crate::core::BindingId;
 use crate::ownership::BorrowedFunctions;
-use crate::types::{TiedClosure, Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
+use crate::types::{
+    TiedClosure, Type, TypePosition, TypedBinder, TypedExpr, TypedLambda, TypedProgram,
+};
 
 pub(super) struct TiedSignatureBuilder<'a> {
     program: &'a TypedProgram,

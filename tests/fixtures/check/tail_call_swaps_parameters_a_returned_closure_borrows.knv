@@ -1,0 +1,10 @@
+;; A tail call that swaps two parameters moves both, even when a returned closure borrows one.
+(defn same (f) f)
+
+(defn go ((n int) (a string) (b string))
+  (local size (same (fn () (len a))))
+  (println (size))
+  (if (< n 1) 0 (go (- n 1) b a)))
+
+(defn main ()
+  (println (go 2 (str "gull") (str "heron"))))

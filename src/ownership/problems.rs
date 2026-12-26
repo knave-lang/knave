@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
+use super::captured_move::CapturedPlace;
 use super::dropped_value::DroppedValue;
 use super::dropped_value_problems::DroppedValueProblems;
 use super::functions::ParamMode;
-use super::moved_place::MovedPlace;
 use super::moved_value_problems::MovedValueProblems;
 use crate::core::ReferenceKind;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
@@ -157,12 +157,12 @@ impl OwnershipProblems {
     pub fn closure_kind_mismatch(
         actual: ClosureKind,
         required: ClosureKind,
-        capture: Option<&MovedPlace>,
+        capture: Option<&CapturedPlace>,
         callee: Option<&str>,
         passed: Span,
         capture_span: Option<Span>,
     ) -> Diagnostic {
-        let name = capture.map(MovedPlace::written);
+        let name = capture.map(CapturedPlace::written);
         let (primary, secondary) = Self::closure_kind_labels(actual, name, passed, capture_span);
         Self::closure_kind_error(actual, required, primary, secondary)
             .with_help(Self::closure_kind_help(actual, required, capture, callee))
@@ -267,12 +267,12 @@ impl OwnershipProblems {
     fn closure_kind_help(
         actual: ClosureKind,
         required: ClosureKind,
-        capture: Option<&MovedPlace>,
+        capture: Option<&CapturedPlace>,
         callee: Option<&str>,
     ) -> String {
         if actual == ClosureKind::FnMut {
             let callee = callee.unwrap_or("this function");
-            return match capture.map(MovedPlace::written) {
+            return match capture.map(CapturedPlace::written) {
                 Some(name) => format!(
                     "`{callee}` calls this closure as `{}`, but it changes `{name}`",
                     required.keyword()

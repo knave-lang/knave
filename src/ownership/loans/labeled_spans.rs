@@ -30,6 +30,10 @@ impl LabeledSpans {
         self.0.contains(&span)
     }
 
+    pub fn lie_within(&self, span: Span) -> bool {
+        self.0.iter().any(|label| span.contains(*label))
+    }
+
     pub fn cover_any(&self, spans: &[Span]) -> bool {
         self.0
             .iter()

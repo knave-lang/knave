@@ -1,0 +1,23 @@
+(defn both (f)
+  (println (f))
+  (println (f)))
+
+(defn beside-a-pair (n)
+  (let (low (fn () (> n n)))
+    (let (again (fn () (low)))
+      (let (p (pair (fn () n) 1)
+            g (first p))
+        (println (g))))
+    (both low)))
+
+(defn in-a-local (n)
+  (local low (fn () (> n n)))
+  (let (p (pair (fn () n) 1)
+        g (first p))
+    (println (let (again low) (again)))))
+
+(defn main ()
+  (beside-a-pair 4)
+  (beside-a-pair (str "a"))
+  (in-a-local 4.5)
+  (in-a-local 4))

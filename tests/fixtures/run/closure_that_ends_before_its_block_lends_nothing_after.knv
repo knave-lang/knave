@@ -1,0 +1,61 @@
+(type once
+  (fn ((fn-once () int)) (fn-once () int)))
+
+(defn once (f) f)
+
+(defn same (f) f)
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn call-moves-the-closure ()
+  (local a 1)
+  (local text (str "ab"))
+  (local f (same (fn () a)))
+  (local twice (fn () (call2 f)))
+  (println (twice))
+  (local g
+    (once (fn () (+ a (len text)))))
+  (println (g))
+  (set! a 4)
+  (local moved text)
+  (println a moved))
+
+(defn result-borrows-only-items ()
+  (local numbers (vec 1 2 3))
+  (local words (vec "a" "bcd"))
+  (local big
+    (let (k 2
+          above (fn (y) (> (deref y) k)))
+      (find (iter numbers) above)))
+  (local long
+    (do
+      (local k 1)
+      (local above
+        (fn (y) (> (len (deref y)) k)))
+      (collect (filter (iter words) above))))
+  (local some-of
+    (let (k 2
+          firsts (fn () (take (iter numbers) k)))
+      (firsts)))
+  (println (some? big)
+           (len long)
+           (len (collect some-of))))
+
+(defn result-of-a-returned-closure ()
+  (local a 1)
+  (local c
+    (pair (fn () a) ((same (fn () 0)))))
+  (println ((first c)) (second c))
+  (set! a 4)
+  (println a))
+
+(defn passes-a-closure-that-calls-it ()
+  (local n 4)
+  (local g (same (fn () n)))
+  (println (call2 (fn () (call2 (fn () (g)))))))
+
+(defn main ()
+  (call-moves-the-closure)
+  (result-borrows-only-items)
+  (result-of-a-returned-closure)
+  (passes-a-closure-that-calls-it))

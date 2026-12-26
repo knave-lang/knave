@@ -1,0 +1,132 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn same (f) f)
+
+(defn sizer (items) (fn () (len items)))
+
+(defn measured (items)
+  (let (size (len items)) (fn () size)))
+
+(defn shower (n) (fn () (println n)))
+
+(defn above (items n)
+  (filter (iter items)
+    (fn (x) (> (deref x) n))))
+
+(defn first-item (items) (at items 0))
+
+(defn change-behind-a-borrow-in-a-pair ()
+  (local a 1)
+  (local items (vec 1 2))
+  (local held
+    (pair (same (fn () a))
+          (first-item items)))
+  (println (deref (second held)))
+  (push! items 3)
+  (local walked
+    (pair (same (fn () a))
+          (map (iter items) (fn (x) (deref x)))))
+  (println ((first walked)))
+  (push! items 4)
+  (println (len items)))
+
+(defn update-beside-a-borrowed-field ()
+  (local ada (->person :name (str "ada") :age 3))
+  (local size
+    (same (fn () (len (:name ada)))))
+  (local bo (assoc ada :name (str "bo")))
+  (println (size) (:name bo) (:age bo)))
+
+(defn announcer (name)
+  (fn () (println name)))
+
+(defn change-behind-a-copied-borrow ()
+  (local names (vec "ada" "bo"))
+  (local announce (announcer (at names 0)))
+  (push! names "cy")
+  (announce)
+  (println (len names)))
+
+(defn read-beside-a-closure ()
+  (local a 1)
+  (local lent (mut a))
+  (local read (same (fn () (deref lent))))
+  (println (deref lent) (read)))
+
+(defn replaced (names extra)
+  (let (kept names)
+    (println (len kept))
+    (fn () extra)))
+
+(defn change-behind-a-moved-parameter ()
+  (local names (vec (str "ada")))
+  (local extra
+    (replaced (vec (at names 0)) 4))
+  (push! names (str "bo"))
+  (println (extra) (len names)))
+
+(defn tallied! (total names extra)
+  (set! total (+ total 1))
+  (let (kept names)
+    (println (len kept))
+    (fn () extra)))
+
+(defn change-behind-a-parameter-moved-beside-a-count ()
+  (local total 1)
+  (local names (vec (str "ada")))
+  (local extra
+    (tallied! total (vec (at names 0)) 7))
+  (push! names (str "bo"))
+  (println (extra) total (len names)))
+
+(type counted
+  (fn ((vec (ref string)) int)
+    (fn () int)))
+
+(defn counted (names extra)
+  (let (size (len names))
+    (fn () (+ extra size))))
+
+(defn change-behind-borrows-only-counted ()
+  (local names (vec (str "ada")))
+  (local count
+    (counted (vec (at names 0)) 1))
+  (push! names (str "bo"))
+  (println (count) (len names)))
+
+(defn main ()
+  (change-behind-a-borrow-in-a-pair)
+  (update-beside-a-borrowed-field)
+  (read-beside-a-closure)
+  (change-behind-a-copied-borrow)
+  (change-behind-borrows-only-counted)
+  (change-behind-a-moved-parameter)
+  (change-behind-a-parameter-moved-beside-a-count)
+  (local items (vec 1 2))
+  (let (size (sizer (ref items)))
+    (println (size))
+    (println (len items)))
+  (local size (measured items))
+  (push! items 3)
+  (println (size))
+  (local n 1)
+  (local show (shower n))
+  (local over (above items n))
+  (set! n 5)
+  (show)
+  (println (count over) n)
+  (local a 1)
+  (local b 2)
+  (local held
+    (pair (same (fn () a)) (ref b)))
+  (println (deref (second held)))
+  (set! b 4)
+  (println b)
+  (local c 3)
+  (local beside
+    (pair (same (fn () a)) (fn () c)))
+  (println ((second beside)))
+  (set! c 6)
+  (println c))

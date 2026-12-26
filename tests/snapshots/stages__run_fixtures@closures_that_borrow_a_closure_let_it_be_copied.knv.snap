@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_that_borrow_a_closure_let_it_be_copied.knv
+---
+22
+1
+33
+31

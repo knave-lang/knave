@@ -2,21 +2,26 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+mod emitted_parameters;
+mod kept_arguments;
+pub mod parameters_by_copy;
+
+use self::kept_arguments::KeptArguments;
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
+use super::signatures::{HiddenResults, ResultClosures};
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
-    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Regions, ResultRegions, TemplateTies,
+    Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
-    pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
 }
 
@@ -39,7 +44,16 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::Arguments(self.opaque_result_captures(callee))
+        KeptArguments::new(self.program, &self.definitions).of(callee)
+    }
+
+    fn closures_in_the_result_of(&self, callee: &TypedExpr) -> ResultClosures {
+        match self.definitions.called_definition(callee) {
+            Some(definition) => {
+                HiddenResults::new(self.program, &self.definitions).closures_from(definition)
+            }
+            None => ResultClosures::FromArguments,
+        }
     }
 }
 
@@ -48,7 +62,6 @@ impl<'p> ResultTies<'p> {
         Self {
             program,
             definitions: DefinitionTable::of(program),
-            pipelines: Pipelines::new(program.declarations.types().rust_types()),
             ties_by_function: RefCell::default(),
         }
     }
@@ -66,33 +79,6 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
-    }
-
-    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
-        let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
-            return Vec::new();
-        };
-        let captures_every_lifetime = self.pipelines.has_an_impl_parameter(parameters);
-        parameters
-            .iter()
-            .enumerate()
-            .filter(|(_, parameter)| {
-                self.pipelines.may_hold_a_closure(parameter)
-                    || matches!(parameter, Type::Generic(_))
-                    || (captures_every_lifetime && parameter.is_reference())
-            })
-            .map(|(position, _)| position)
-            .collect()
-    }
-
-    fn parameters_beside_an_opaque_result(&self, callee: &TypedExpr) -> Option<&'p [Type]> {
-        let definition = self.definitions.called_definition(callee)?;
-        let Type::Function(_, parameters, result) = &definition.value.ty else {
-            return None;
-        };
-        self.pipelines
-            .may_hold_a_closure(result)
-            .then_some(parameters.as_slice())
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {

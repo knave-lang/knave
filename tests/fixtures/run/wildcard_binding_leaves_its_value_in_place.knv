@@ -1,0 +1,40 @@
+;; A binding of `_` moves nothing out of a place and drops any other value at once.
+(defn same (f) f)
+
+(defn over (v) (iter v))
+
+(defn keep (s) s)
+
+(defn left ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (let (_ s) (println 1)))
+
+(defn left-with-a-type ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (let (_ (the string s)) (println 2)))
+
+(defn part-left ((p (pair string int)))
+  (local size
+    (same (fn () (len (first p)))))
+  (println (size))
+  (let (_ (first p)) (println 3)))
+
+(defn left-by-a-loop ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (loop (i 4
+                  _ s)
+             i)))
+
+(defn dropped-at-once ((v (vec int)))
+  (local _ (over v))
+  (println (len (keep v))))
+
+(defn main ()
+  (left (str "abc"))
+  (left-with-a-type (str "abc"))
+  (part-left (pair (str "a") 1))
+  (left-by-a-loop (str "abc"))
+  (dropped-at-once (vec 1)))

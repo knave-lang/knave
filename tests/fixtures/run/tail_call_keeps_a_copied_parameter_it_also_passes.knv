@@ -1,0 +1,8 @@
+;; A tail call that passes a Copy parameter twice copies it, so it can keep the parameter too.
+(defn go (left first second)
+  (println first second)
+  (if (= left 0)
+    second
+    (go (- left 1) second second)))
+
+(defn main () (println (go 2 3 4)))

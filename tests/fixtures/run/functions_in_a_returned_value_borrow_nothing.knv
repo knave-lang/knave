@@ -1,0 +1,122 @@
+(defstruct shop
+  :name string)
+
+(deftrait maker
+  (steps-for
+    (fn ((ref self) (ref (vec int)))
+      (option (fn (int) int)))))
+
+(impl maker shop
+  (steps-for (self items)
+    (if (> (len items) 0)
+      (some (fn (x) (+ x 1)))
+      none)))
+
+(type tagged
+  (fn ((ref (vec int)))
+    (pair (ref (vec int)) (fn (int) int))))
+
+(defn tagged (items)
+  (pair items (fn (x) (+ x 1))))
+
+(defn inc (x) (+ x 1))
+
+(defn chosen (name)
+  (if (> (len name) 0) (some inc) none))
+
+(defn chosen-closure (name)
+  (if (> (len name) 0)
+    (some (fn (x) (+ x 1)))
+    none))
+
+(defn sized (name)
+  (pair (len name) inc))
+
+(defn steps (items)
+  (println (len items))
+  (vec inc))
+
+(defn called (f name)
+  (pair (f (len name)) inc))
+
+(defn change-after-the-last-use ()
+  (local name (str "ada"))
+  (local step (chosen name))
+  (println (some? step))
+  (set! name (str "bo"))
+  (println name))
+
+(defn move-after-the-last-use ()
+  (local name (str "ada"))
+  (local step (chosen name))
+  (println (some? step))
+  (local other name)
+  (println other))
+
+(defn return-after-the-last-use (k)
+  (local step (chosen k))
+  (println (some? step))
+  k)
+
+(defn change-before-the-last-use ()
+  (local name (str "ada"))
+  (local step (chosen name))
+  (set! name (str "bo"))
+  (println (some? step) name))
+
+(defn change-beside-a-closure ()
+  (local name (str "ada"))
+  (local step (chosen-closure name))
+  (println (some? step))
+  (set! name (str "bo"))
+  (println name))
+
+(defn change-beside-a-pair ()
+  (local name (str "ada"))
+  (local step (sized name))
+  (set! name (str "bo"))
+  (println (first step) name))
+
+(defn change-beside-a-vector ()
+  (local items (vec 1 2))
+  (local held (steps items))
+  (push! items 3)
+  (println (len held) (len items)))
+
+(defn change-after-a-borrow-in-a-pair ()
+  (local items (vec 1 2))
+  (local held (tagged items))
+  (println (len (first held)))
+  (push! items 3)
+  (println (len items)))
+
+(defn change-what-a-called-closure-borrows ()
+  (local name (str "ada"))
+  (local k 1)
+  (local step
+    (called (fn (x) (+ x k)) name))
+  (set! k 2)
+  (set! name (str "bo"))
+  (println (first step) name k))
+
+(defn change-beside-a-trait-method ()
+  (local ada (->shop (str "ada")))
+  (local items (vec 1))
+  (local step (steps-for ada items))
+  (push! items 2)
+  (local moved ada)
+  (println (some? step)
+           (len items)
+           (:name moved)))
+
+(defn main ()
+  (change-after-the-last-use)
+  (move-after-the-last-use)
+  (println (return-after-the-last-use (str "cy")))
+  (change-before-the-last-use)
+  (change-beside-a-closure)
+  (change-beside-a-pair)
+  (change-beside-a-vector)
+  (change-after-a-borrow-in-a-pair)
+  (change-what-a-called-closure-borrows)
+  (change-beside-a-trait-method))

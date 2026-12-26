@@ -1,0 +1,11 @@
+;; A returned closure is not Copy even when each value it captures is.
+(defn counted (f) (pair f 1))
+
+(defn first-of (f g) f)
+
+(defn make ((n int))
+  (local size (counted (fn () n)))
+  (local call (fn () ((first size))))
+  (first-of call call))
+
+(defn main () (println ((make 3))))

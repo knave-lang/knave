@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/tail_call_swaps_parameters_a_returned_closure_borrows.knv
+---
+error[L0518]: `a` changes while `size` still borrows it
+ --> check/tail_call_swaps_parameters_a_returned_closure_borrows.knv:7:29
+  |
+5 |   (local size (same (fn () (len a))))
+  |                                 - `size` borrows `a` here
+6 |   (println (size))
+7 |   (if (< n 1) 0 (go (- n 1) b a)))
+  |                             ^ `a` changes here
+  |
+  = note: `size` holds a closure that a function returned, so it borrows `a` until its block ends
+  = help: bind `size` in a block that ends before changing `a`
+  = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `a` moves while `size` still borrows it
+ --> check/tail_call_swaps_parameters_a_returned_closure_borrows.knv:7:31
+  |
+5 |   (local size (same (fn () (len a))))
+  |                                 - `size` borrows `a` here
+6 |   (println (size))
+7 |   (if (< n 1) 0 (go (- n 1) b a)))
+  |                               ^ `a` moves here
+  |
+  = note: `size` holds a closure that a function returned, so it borrows `a` until its block ends
+  = help: bind `size` in a block that ends before moving `a`
+  = note: run `knave doc L0519` for an explanation

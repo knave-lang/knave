@@ -1,9 +1,10 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/inline_template_flattens_an_option_of_an_iterator.knv
 ---
 main
   7:38 borrow `v`: no live loan
+  7:12 move `result`: `v` lent at 7:38, held by `result`
   8:9 change `v`: `v` lent at 7:38, held by `it`
   9:19 move `it`: `v` lent at 7:38, held by `it`

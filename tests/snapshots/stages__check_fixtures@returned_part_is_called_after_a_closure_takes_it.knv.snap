@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_part_is_called_after_a_closure_takes_it.knv
+---
+error[L0501]: use of moved value `(first size)`
+ --> check/returned_part_is_called_after_a_closure_takes_it.knv:7:20
+  |
+6 |   (local call (fn () ((first size))))
+  |                       ------------ value moved here
+7 |   (println ((first size)))
+  |                    ^^^^ value used here after it moved
+  |
+  = note: the closure that uses `(first size)` first leaves the block or function that makes it, so it takes `(first size)` when it is made
+  = help: bind `(clone (first size))` to a local before the closure, and read that local in the closure
+  = note: run `knave doc L0501` for an explanation

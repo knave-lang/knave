@@ -1,0 +1,15 @@
+(defstruct (measured source)
+  :source source
+  :sizes (vec int))
+
+(defn same (f) f)
+
+(defn main ()
+  (local a 1)
+  (local held
+    (->measured :source (same (fn () a))
+                :sizes (vec 1 2)))
+  (local sizes (assoc (:sizes held) 0 5))
+  (println (len sizes))
+  (set! a 4)
+  (println a))

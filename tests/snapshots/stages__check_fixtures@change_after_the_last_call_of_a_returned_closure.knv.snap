@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/change_after_the_last_call_of_a_returned_closure.knv
+---
+error[L0518]: `a` changes while `show` still borrows it
+  --> check/change_after_the_last_call_of_a_returned_closure.knv:10:9
+   |
+ 6 |   (local show (same (fn () a)))
+   |                            - `show` borrows `a` here
+...
+10 |   (set! a 5)
+   |         ^ `a` changes here
+   |
+   = note: `show` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `show` in a block that ends before changing `a`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `text` moves while `sizes` still borrows it
+  --> check/change_after_the_last_call_of_a_returned_closure.knv:11:16
+   |
+ 8 |     (vec (same (fn () (len text)))))
+   |                            ---- `sizes` borrows `text` here
+...
+11 |   (local moved text)
+   |                ^^^^ `text` moves here
+   |
+   = note: `sizes` holds a closure that a function returned, so it borrows `text` until its block ends
+   = help: bind `sizes` in a block that ends before moving `text`
+   = note: run `knave doc L0519` for an explanation

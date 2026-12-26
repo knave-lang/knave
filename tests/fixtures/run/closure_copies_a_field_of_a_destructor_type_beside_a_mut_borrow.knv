@@ -1,0 +1,18 @@
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "session")))
+
+(defn rename! ((name (mut string)))
+  (set! name (str "bo")))
+
+(defn main ()
+  (local g
+    (let (s (->session :name (str "a") :id 1)
+          h (mut (:name s)))
+      (local k (fn () (:id s)))
+      (rename! h)
+      k))
+  (println (g)))

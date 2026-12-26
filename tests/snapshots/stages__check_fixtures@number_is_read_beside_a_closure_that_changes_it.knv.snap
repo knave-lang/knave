@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/number_is_read_beside_a_closure_that_changes_it.knv
+---
+error[L0518]: `x` is read while a closure in the call still borrows it as `mut`
+ --> check/number_is_read_beside_a_closure_that_changes_it.knv:3:43
+  |
+3 |   (match (pair (fn () (set! x (+ x 1)) x) x)
+  |                             -             ^ `x` is read here
+  |                             |
+  |                             a closure in the call borrows `x` here
+  |
+  = help: bind what you need from `x` to a local before the call, and pass the local
+  = note: run `knave doc L0518` for an explanation

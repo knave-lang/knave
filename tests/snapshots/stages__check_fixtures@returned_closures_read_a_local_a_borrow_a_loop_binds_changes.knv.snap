@@ -3,6 +3,21 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closures_read_a_local_a_borrow_a_loop_binds_changes.knv
 ---
+error[L0518]: `n` is read while `cell` still borrows it as `mut`
+  --> check/returned_closures_read_a_local_a_borrow_a_loop_binds_changes.knv:9:25
+   |
+ 7 |     (loop ((cell (mut int)) (mut n)
+   |                                  - `cell` borrows `n` here
+ 8 |            i 0)
+ 9 |       (let (a (fn () (+ n (len name)))
+   |                         ^ `n` is read here
+10 |             b (fn () (* 2 (len name))))
+11 |         (increment! cell)
+   |                     ---- `cell` is used here, after this read
+   |
+   = help: finish using `cell` before reading `n`
+   = note: run `knave doc L0518` for an explanation
+
 error[L0501]: use of moved value `name`
   --> check/returned_closures_read_a_local_a_borrow_a_loop_binds_changes.knv:10:32
    |
@@ -11,9 +26,23 @@ error[L0501]: use of moved value `name`
 10 |             b (fn () (* 2 (len name))))
    |                                ^^^^ value used here after it moved
    |
-   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
    = help: bind `(clone name)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
+
+error[L0518]: `n` is read while `held` still borrows it as `mut`
+  --> check/returned_closures_read_a_local_a_borrow_a_loop_binds_changes.knv:23:27
+   |
+22 |         (recur (mut n) (+ i 1))
+   |                     - `held` borrows `n` here
+23 |         (let (a (fn () (+ n (len name)))
+   |                           ^ `n` is read here
+24 |               b (fn () (* 2 (len name))))
+25 |           (increment! held)
+   |                       ---- `held` is used here, after this read
+   |
+   = help: finish using `held` before reading `n`
+   = note: run `knave doc L0518` for an explanation
 
 error[L0501]: use of moved value `name`
   --> check/returned_closures_read_a_local_a_borrow_a_loop_binds_changes.knv:24:34
@@ -23,6 +52,6 @@ error[L0501]: use of moved value `name`
 24 |               b (fn () (* 2 (len name))))
    |                                  ^^^^ value used here after it moved
    |
-   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
    = help: bind `(clone name)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,32 @@
+(defn same (f) f)
+
+(defn size-of (s)
+  (let (taken s) (len taken)))
+
+(defn copies-a-closure ()
+  (local s (str "xy"))
+  (local size (fn () (len s)))
+  (local kept (same (fn () (size))))
+  (local again size)
+  (println (kept) (again)))
+
+(defn copies-a-closure-a-do-makes ()
+  (local s (str "xyz"))
+  (local size
+    (do (println 1) (fn () (len s))))
+  (local kept (same (fn () (size))))
+  (local again size)
+  (println (kept) (again)))
+
+(defn borrows-one-capture-and-moves-another ()
+  (local moved (str "ab"))
+  (local shared (str "c"))
+  (local reader (fn () (len shared)))
+  (local taker
+    (fn () (+ (len shared) (size-of moved))))
+  (println (taker) (reader)))
+
+(defn main ()
+  (copies-a-closure)
+  (copies-a-closure-a-do-makes)
+  (borrows-one-capture-and-moves-another))

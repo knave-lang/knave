@@ -1,0 +1,20 @@
+(defn same (f) f)
+
+(defn through-an-alias ()
+  (local n 4)
+  (local g (same (fn () n)))
+  (local alias g)
+  (println (alias))
+  (set! n 5)
+  n)
+
+(defn through-a-closure ()
+  (local v (vec 1 2))
+  (local grow
+    (same (fn () (push! v 1) (len v))))
+  (local taker
+    (fn () (let (taken grow) (taken))))
+  (len v))
+
+(defn main ()
+  (println (through-an-alias) (through-a-closure)))

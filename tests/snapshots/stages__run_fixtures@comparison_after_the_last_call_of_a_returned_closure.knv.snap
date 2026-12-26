@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/comparison_after_the_last_call_of_a_returned_closure.knv
+---
+320
+true
+false
+true
+true
+true
+true
+false
+true
+false
+3
+1
+3
+2
+1
+true

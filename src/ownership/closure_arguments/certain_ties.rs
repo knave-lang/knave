@@ -8,6 +8,7 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
+use crate::ownership::signatures::ResultClosures;
 use crate::types::{
     PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
@@ -46,6 +47,10 @@ impl CallTies for CertainTies<'_> {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
+    }
+
+    fn closures_in_the_result_of(&self, callee: &TypedExpr) -> ResultClosures {
+        self.ties.closures_in_the_result_of(callee)
     }
 }
 

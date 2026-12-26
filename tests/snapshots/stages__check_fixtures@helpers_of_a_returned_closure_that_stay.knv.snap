@@ -11,7 +11,7 @@ error[L0501]: use of moved value `name`
 11 |         high (fn () (* 2 (len name))))
    |                               ^^^^ value used here after it moved
    |
-   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
    = help: bind `(clone name)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -23,7 +23,7 @@ error[L0501]: use of moved value `name`
 24 |           high (fn () (* 2 (len name))))
    |                                 ^^^^ value used here after it moved
    |
-   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
    = help: bind `(clone name)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
@@ -54,17 +54,17 @@ error[L0501]: use of moved value `name`
 31 |         high (fn () (* 2 (len name))))
    |                               ^^^^ value used here after it moved
    |
-   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
    = help: bind `(clone name)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 
 error[L0501]: use of moved value `size`
-  --> check/helpers_of_a_returned_closure_that_stay.knv:36:28
+  --> check/helpers_of_a_returned_closure_that_stay.knv:37:22
    |
 36 |   (let (low (fn () (called size)))
-   |                            ^^^^ value used here after it moved
+   |                            ---- value moved here
 37 |     (println (called size))
-   |                      ---- value moved here
+   |                      ^^^^ value used here after it moved
    |
    = help: this closure owns a captured value, so it cannot be copied
    = note: run `knave doc L0501` for an explanation

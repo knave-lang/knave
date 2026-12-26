@@ -2,11 +2,12 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
+use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LambdaNesting<'p> {
     lambdas: Vec<Returning<'p>>,
     parents: FxHashMap<LambdaAddress, LambdaAddress>,
+    around_closures: Vec<&'p TypedControl>,
 }
 
 impl<'p> LambdaNesting<'p> {
@@ -14,6 +15,7 @@ impl<'p> LambdaNesting<'p> {
         let mut nesting = Self {
             lambdas: Vec::new(),
             parents: FxHashMap::default(),
+            around_closures: Vec::new(),
         };
         for definition in program
             .modules
@@ -27,6 +29,10 @@ impl<'p> LambdaNesting<'p> {
 
     pub fn lambdas(&self) -> impl Iterator<Item = Returning<'p>> + '_ {
         self.lambdas.iter().copied()
+    }
+
+    pub fn controls_around_closures(&self) -> impl Iterator<Item = &'p TypedControl> + '_ {
+        self.around_closures.iter().copied()
     }
 
     pub fn outermost_around(&self, lambda: &'p TypedLambda) -> &'p TypedLambda {
@@ -76,8 +82,14 @@ impl<'p> LambdaNesting<'p> {
             }
             innermost = Some(address);
         }
+        let lambdas_before = self.lambdas.len();
         for child in expr.children() {
             self.collect_closures(child, innermost);
+        }
+        if let TypedExprKind::Control(control) = &expr.kind
+            && self.lambdas.len() > lambdas_before
+        {
+            self.around_closures.push(control);
         }
     }
 }

@@ -37,12 +37,19 @@ impl<'w> ArgumentValues<'w> {
             held: Vec::new(),
         };
         for (position, argument) in self.arguments.iter().enumerate() {
+            let first = walk.builder().evaluation().next_point();
             let walked = match self.passings.get(position) {
                 Some(passing) if passing.takes_the_place() => {
                     walk.place_root(&argument.value, evaluated.end)
                 }
                 _ => walk.expr(&argument.value, evaluated.end),
             };
+            let mut evaluation = walk.builder().evaluation();
+            if evaluation.loans().lends_a_capture() {
+                for earlier in &evaluated.held {
+                    evaluation.keep_closures_since(first, earlier);
+                }
+            }
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
         }

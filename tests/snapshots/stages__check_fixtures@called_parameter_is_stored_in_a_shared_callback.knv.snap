@@ -13,5 +13,5 @@ error[L0509]: this closure is `FnOnce`, but the parameter accepts `Fn`
    |                                  |
    |                                  `p` moves here
    |
-   = help: clone `p`, or borrow it with `(ref p)`
+   = help: pass a closure that calls `p` in place of `p`
    = note: run `knave doc L0509` for an explanation

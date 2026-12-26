@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_moves_before_the_argument_that_calls_what_borrows_it.knv
+---
+error[L0519]: `size` moves while `read` still borrows it
+ --> check/closure_moves_before_the_argument_that_calls_what_borrows_it.knv:8:19
+  |
+7 |   (local read (fn () (size)))
+  |                       ---- `read` borrows `size` here
+8 |   (println (added size (read))))
+  |                   ^^^^  ---- `read` is used here, after the move
+  |                   |
+  |                   `size` moves here
+  |
+  = help: finish using `read` before moving `size`, or copy what you need out of `size` first
+  = note: run `knave doc L0519` for an explanation

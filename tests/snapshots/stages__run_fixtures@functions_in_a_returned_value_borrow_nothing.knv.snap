@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_in_a_returned_value_borrow_nothing.knv
+---
+true
+bo
+true
+ada
+true
+cy
+truebo
+true
+bo
+3bo
+2
+13
+2
+3
+4bo2
+true2ada

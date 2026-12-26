@@ -1,0 +1,186 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/each_form_that_moves_what_a_returned_closure_borrows.knv
+---
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:13:3
+   |
+11 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+12 |   (println (size))
+13 |   s 1)
+   |   ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:18:12
+   |
+16 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+17 |   (println (size))
+18 |   (local t s)
+   |            ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:24:10
+   |
+22 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+23 |   (println (size))
+24 |   (match s (t (println t))))
+   |          ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:29:24
+   |
+27 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+28 |   (println (size))
+29 |   (local t (if (= n 0) s (str "x")))
+   |                        ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:35:27
+   |
+33 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+34 |   (println (size))
+35 |   (println (:name (->boat s 1))))
+   |                           ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:40:22
+   |
+38 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+39 |   (println (size))
+40 |   (println (len (vec s))))
+   |                      ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:45:25
+   |
+43 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+44 |   (println (size))
+45 |   (println (some? (some s))))
+   |                         ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:52:11
+   |
+48 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+...
+52 |   (set! t s)
+   |           ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:58:42
+   |
+56 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+57 |   (println (size))
+58 |   (println (len (assoc (vec (str "x")) 0 s))))
+   |                                          ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:64:16
+   |
+61 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+...
+64 |   (push! names s)
+   |                ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:70:18
+   |
+68 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+69 |   (println (size))
+70 |   (println (kept s)))
+   |                  ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:76:18
+   |
+73 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+...
+76 |   (println (keep s)))
+   |                  ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:81:28
+   |
+79 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+80 |   (println (size))
+81 |   (local keep (fn () (kept s)))
+   |                            ^ the closure uses `s` here, so it takes the value when it is made
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `v` moves while `size` still borrows it
+  --> check/each_form_that_moves_what_a_returned_closure_borrows.knv:87:24
+   |
+85 |   (local size (same (fn () (len v))))
+   |                                 - `size` borrows `v` here
+86 |   (println (size))
+87 |   (println (len (assoc v 0 9))))
+   |                        ^ `v` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `v` until its block ends
+   = help: bind `size` in a block that ends before moving `v`
+   = note: run `knave doc L0519` for an explanation

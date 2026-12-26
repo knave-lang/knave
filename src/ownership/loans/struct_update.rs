@@ -1,4 +1,10 @@
+use std::slice;
+
+use super::access::Move;
+use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
+use super::move_rules::MoveRules;
+use super::moved_part::MovedPart;
 use crate::core::FieldLabel;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -28,8 +34,28 @@ impl<'w> StructUpdate<'w> {
         self.fields.iter().map(|(_, value)| value)
     }
 
+    pub fn moved_fields(&self, rules: &MoveRules<'_>) -> Vec<MovedPart> {
+        let Some(base) = LoanPlace::of(self.base) else {
+            return Vec::new();
+        };
+        (rules.update_bases())
+            .unlisted_fields(&self.update.ty, self.fields)
+            .into_iter()
+            .filter(|(name, _)| !rules.is_undivided(self.base, slice::from_ref(name)))
+            .filter_map(|(name, field)| {
+                Some(MovedPart {
+                    place: base.at(base.path().joined(&[name])),
+                    access: &Move,
+                    moving: rules.moving(&field)?,
+                    span: self.base.span,
+                })
+            })
+            .collect()
+    }
+
     pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
-        let unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
+        let unlisted =
+            (rules.move_rules().update_bases()).unlisted_fields(&self.update.ty, self.fields);
         let mut kept = (unlisted.iter())
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));

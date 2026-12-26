@@ -1,0 +1,63 @@
+(defstruct shop
+  :name string)
+
+(deftrait maker
+  (step-for
+    (fn ((ref self) (fn () int))
+      (option (fn (int) int)))))
+
+(impl maker shop
+  (step-for (self size)
+    (if (> (size) 0)
+      (some (fn (x) (+ x 1)))
+      none)))
+
+(defn same (f) f)
+
+(defn same-items (items) items)
+
+(defn tagged (item size)
+  (pair item
+        (if (> (size) 1)
+          (fn (x) (+ x 1))
+          (fn (x) x))))
+
+(defn change-after-a-method-call ()
+  (local ada (->shop (str "ada")))
+  (local n 4)
+  (local step (step-for ada (fn () n)))
+  (println (some? step))
+  (set! n 5)
+  (println n))
+
+(defn change-beside-a-kept-text ()
+  (local name (str "bo"))
+  (local n 4)
+  (local held
+    (tagged (as-str name) (fn () n)))
+  (println (first held))
+  (set! n 5)
+  (println n))
+
+(defn change-after-a-reference-ends ()
+  (local n 4)
+  (local held (vec (same (fn () n))))
+  (local seen (ref held))
+  (println (len seen))
+  (let (moved held) (println (len moved)))
+  (set! n 5)
+  (println n))
+
+(defn change-beside-collected-items ()
+  (local items (vec 1 2 3))
+  (local shown
+    (collect (same-items (iter items))))
+  (println (len shown))
+  (push! items 4)
+  (println (len items)))
+
+(defn main ()
+  (change-after-a-method-call)
+  (change-beside-a-kept-text)
+  (change-after-a-reference-ends)
+  (change-beside-collected-items))

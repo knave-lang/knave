@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/block_value_beside_a_returned_closure.knv
+---
+3
+3
+3
+bo

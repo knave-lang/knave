@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/trait_method_keeps_a_closure_until_its_block_ends.knv
+---
+error[L0518]: `n` changes while `step` still borrows it
+  --> check/trait_method_keeps_a_closure_until_its_block_ends.knv:18:9
+   |
+16 |     (steps-for (->shop 1) (fn () n)))
+   |                                  - `step` borrows `n` here
+17 |   (println (first step))
+18 |   (set! n 2)
+   |         ^ `n` changes here
+   |
+   = note: `step` holds a closure that a function returned, so it borrows `n` until its block ends
+   = help: bind `step` in a block that ends before changing `n`
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_closure_in_an_option_keeps_its_borrow.knv
+---
+error[L0518]: `items` changes while `size` still borrows it
+  --> check/template_closure_in_an_option_keeps_its_borrow.knv:9:10
+   |
+ 8 |   (local size (sizer items (fn () 1)))
+   |                      ----- `size` borrows `items` here
+ 9 |   (push! items 3)
+   |          ^^^^^ `items` changes here
+10 |   (println (some? size) (len items)))
+   |                   ---- `size` is used here, after the change
+   |
+   = help: finish using `size` before changing `items`, or copy what you need out of `items` first
+   = note: run `knave doc L0518` for an explanation

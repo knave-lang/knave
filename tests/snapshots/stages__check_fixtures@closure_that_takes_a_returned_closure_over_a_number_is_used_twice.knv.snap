@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_takes_a_returned_closure_over_a_number_is_used_twice.knv
+---
+error[L0501]: use of moved value `call`
+ --> check/closure_that_takes_a_returned_closure_over_a_number_is_used_twice.knv:9:18
+  |
+9 |   (first-of call call))
+  |             ---- ^^^^ value used here after it moved
+  |             |
+  |             value moved here
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

@@ -52,14 +52,15 @@ impl<'t> TemplateExpression<'t> {
 
     pub fn children(&self) -> Vec<&Self> {
         match self {
-            Self::Placeholder(_) | Self::Literal(_) | Self::Path(_) | Self::Macro(_) => Vec::new(),
+            Self::Placeholder(_) | Self::Literal(_) | Self::Path(_) | Self::Macro(..) => Vec::new(),
             Self::Reference { value, .. }
             | Self::Unary(_, value)
             | Self::Cast(value, _)
             | Self::Field(value)
             | Self::Closure(value)
             | Self::Group(value)
-            | Self::Let(value) => vec![value],
+            | Self::Let(value)
+            | Self::Ignored(value) => vec![value],
             Self::Binary(_, left, right)
             | Self::Index(left, right)
             | Self::Assignment(_, left, right) => vec![left, right],
@@ -156,8 +157,8 @@ mod tests {
             ("{0}.len()", "MethodCall("),
             ("{0}.parse::<{target}>()", "MethodCall("),
             ("{0}.{1}()", "MethodCall("),
-            ("vec![{0}]", "Macro([\"vec\"])"),
-            ("std::cfg!(unix)", "Macro([\"std\", \"cfg\"])"),
+            ("vec![{0}]", "Macro([\"vec\"], "),
+            ("std::cfg!(unix)", "Macro([\"std\", \"cfg\"], "),
             ("(|x: i64| x + 1)({0})", "Call(Group(Closure("),
             ("<i64 as Default>::default()", "Call(Path([\"default\"])"),
             ("{{ ({0}, _) = (7, 0); true }}", "Block(["),
@@ -182,7 +183,7 @@ mod tests {
             ),
             (
                 "{{ let _ = {0}; \"named\" }}",
-                "Block([Let(Placeholder(0)), Literal(Text)])",
+                "Block([Ignored(Placeholder(0)), Literal(Text)])",
             ),
             (
                 "{{ let mut r = &mut {0}; *r += 1; }}",

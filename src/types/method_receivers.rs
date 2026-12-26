@@ -46,12 +46,16 @@ impl<'t> MethodReceivers<'t> {
                 .any(|child| self.reaches_method_on(child, names))
     }
 
+    fn is_receiver(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.templates).read_template(callee, false, |parsed, _| parsed.receives(position))
+    }
+
     fn receives(&self, expr: &TypedExpr, names: &[BindingId]) -> bool {
         let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) else {
             return false;
         };
         arguments.iter().enumerate().any(|(position, argument)| {
-            Self::is_one_of(&argument.value, names) && self.templates.receives(callee, position)
+            Self::is_one_of(&argument.value, names) && self.is_receiver(callee, position)
         })
     }
 

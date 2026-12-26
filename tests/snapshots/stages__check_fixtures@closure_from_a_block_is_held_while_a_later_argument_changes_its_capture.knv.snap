@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_from_a_block_is_held_while_a_later_argument_changes_its_capture.knv
+---
+error[L0518]: `n` changes while a closure in the call still borrows it
+ --> check/closure_from_a_block_is_held_while_a_later_argument_changes_its_capture.knv:8:28
+  |
+7 |   (println (keep (let (g (fn () n)) g)
+  |                                 - a closure in the call borrows `n` here
+8 |                  (do (set! n 5) n)))
+  |                            ^ `n` changes here
+  |
+  = help: change `n` before or after the call, or in only one argument of the call
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `n` changes while a closure in the call still borrows it
+  --> check/closure_from_a_block_is_held_while_a_later_argument_changes_its_capture.knv:10:28
+   |
+ 9 |   (println (keep (let (g (wrap (fn () n))) g)
+   |                                       - a closure in the call borrows `n` here
+10 |                  (do (set! n 6) n)))
+   |                            ^ `n` changes here
+   |
+   = help: change `n` before or after the call, or in only one argument of the call
+   = note: run `knave doc L0518` for an explanation

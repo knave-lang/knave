@@ -1,0 +1,99 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn move-behind-a-passed-borrow ()
+  (local items (vec 1))
+  (local size (sizer (ref items)))
+  (println (size))
+  (local taken items)
+  (println (len taken)))
+
+(defn change-behind-a-passed-local ()
+  (local items (vec 1))
+  (local size (sizer items))
+  (push! items 2)
+  (println (size)))
+
+(defn after! ((items (mut (vec int))) count)
+  (push! items 1)
+  (fn () (count)))
+
+(defn change-behind-a-written-mut-borrow ()
+  (local items (vec 1))
+  (local count
+    (after! (mut items) (fn () 1)))
+  (push! items 3)
+  (println (count)))
+
+(type entries
+  (fn ((vec (ref string)) int)
+    (fn () int)))
+
+(defn entries (names extra)
+  (fn () (+ extra (len names))))
+
+(defn change-behind-borrows-in-a-vec ()
+  (local names (vec (str "ada")))
+  (local count
+    (entries (vec (at names 0)) 1))
+  (println (count))
+  (push! names (str "bo")))
+
+(type present
+  (where (a)
+    (fn ((option (ref a)) int) (fn () int))))
+
+(defn present (found extra)
+  (fn () (+ extra (if (some? found) 1 0))))
+
+(defn change-behind-a-borrow-in-an-option ()
+  (local names (vec (str "ada")))
+  (local count (present (first names) 1))
+  (println (count))
+  (push! names (str "bo")))
+
+(type constant
+  (where (a) (fn (a int) (fn () int))))
+
+(defn constant (ignored value)
+  (fn () value))
+
+(defn change-behind-an-ignored-value ()
+  (local names (vec (str "ada")))
+  (local value
+    (constant (vec (at names 0)) 1))
+  (println (value))
+  (push! names (str "bo")))
+
+(defn replace! (names others extra)
+  (set! names others)
+  (fn () extra))
+
+(defn change-behind-a-stored-borrow ()
+  (local names (vec (str "ada")))
+  (local others (vec (str "bo")))
+  (local held (vec (at names 0)))
+  (local extra
+    (replace! held (vec (at others 0)) 1))
+  (println (extra))
+  (push! others (str "cy")))
+
+(defn beside (action extra)
+  (let (count (if (some? action) 1 0))
+    (fn () (+ extra count))))
+
+(defn change-behind-a-closure-in-an-option ()
+  (local names (vec (str "ada")))
+  (local count
+    (beside (some (fn () (len names))) 1))
+  (println (count))
+  (push! names (str "bo")))
+
+(defn main ()
+  (move-behind-a-passed-borrow)
+  (change-behind-a-passed-local)
+  (change-behind-a-written-mut-borrow)
+  (change-behind-borrows-in-a-vec)
+  (change-behind-a-borrow-in-an-option)
+  (change-behind-an-ignored-value)
+  (change-behind-a-stored-borrow)
+  (change-behind-a-closure-in-an-option))

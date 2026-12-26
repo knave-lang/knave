@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_iterator_ends_before_a_change.knv
+---
+3
+4
+5

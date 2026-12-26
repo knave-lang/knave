@@ -1,29 +1,31 @@
 use rustc_hash::FxHashSet;
 
-use super::closure_uses::ClosureUses;
+use super::closure_uses::{ClosureHandlers, ClosureUses};
+use super::held_closures::OpaqueClosures;
 use super::kept_passes::KeptPasses;
 use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
-use crate::types::{TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
+use crate::types::{ClosureKind, TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct CarriedClosures {
     parameters: FxHashSet<BindingId>,
-    callers: FxHashSet<BindingId>,
+    handlers: ClosureHandlers,
     function_parameters: FxHashSet<BindingId>,
     function_pointers: FxHashSet<BindingId>,
+    opaque: FxHashSet<BindingId>,
 }
 
 impl CarriedClosures {
     pub(super) fn of(uses: &ClosureUses, inferred: impl Iterator<Item = BindingId>) -> Self {
-        let parameters = if uses.callers().is_empty() {
+        let parameters = if uses.handlers().callers.is_empty() {
             FxHashSet::default()
         } else {
             uses.carried_among(inferred)
         };
         Self {
             parameters,
-            callers: uses.callers().clone(),
+            handlers: uses.handlers().clone(),
             ..Self::default()
         }
     }
@@ -36,6 +38,8 @@ impl CarriedClosures {
         Self {
             function_parameters: Self::closures_that_functions_take(program, modules),
             function_pointers: program.ownership.stored_function_parameters.clone(),
+            opaque: OpaqueClosures::in_modules(program, modules, &self.handlers.receivers)
+                .into_bindings(),
             ..self
         }
     }
@@ -74,11 +78,12 @@ impl CarriedClosures {
         self.parameters.contains(&parameter)
     }
 
-    pub(super) fn is_function_pointer(&self, parameter: BindingId) -> bool {
-        self.function_pointers.contains(&parameter)
+    pub(super) fn is_moved(&self, closure: BindingId, kept_limit: Option<ClosureKind>) -> bool {
+        self.opaque.contains(&closure)
+            || (kept_limit.is_some() && !self.function_pointers.contains(&closure))
     }
 
     pub(super) fn are_passed_in(&self, definition: &TypedDefinition) -> bool {
-        self.callers.contains(&definition.binding)
+        self.handlers.callers.contains(&definition.binding)
     }
 }

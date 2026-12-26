@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_returns_its_argument_makes_no_closure.knv
+---
+3
+16

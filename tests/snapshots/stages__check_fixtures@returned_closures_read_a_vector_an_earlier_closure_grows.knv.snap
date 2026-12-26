@@ -3,6 +3,20 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closures_read_a_vector_an_earlier_closure_grows.knv
 ---
+error[L0519]: `items` moves while `add` still borrows it
+ --> check/returned_closures_read_a_vector_an_earlier_closure_grows.knv:5:26
+  |
+4 |         add (fn (item) (push! items item))
+  |                               ----- `add` borrows `items` here
+5 |         a (fn () (+ (len items) (len name)))
+  |                          ^^^^^ the closure uses `items` here, so it takes the value when it is made
+6 |         b (fn () (* 2 (len name))))
+7 |     (add 5)
+  |      --- `add` is used here, after the move
+  |
+  = help: finish using `add` before moving `items`, or copy what you need out of `items` first
+  = note: run `knave doc L0519` for an explanation
+
 error[L0501]: use of moved value `name`
  --> check/returned_closures_read_a_vector_an_earlier_closure_grows.knv:6:28
   |
@@ -11,6 +25,6 @@ error[L0501]: use of moved value `name`
 6 |         b (fn () (* 2 (len name))))
   |                            ^^^^ value used here after it moved
   |
-  = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+  = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
   = help: bind `(clone name)` to a local before the closure, and read that local in the closure
   = note: run `knave doc L0501` for an explanation

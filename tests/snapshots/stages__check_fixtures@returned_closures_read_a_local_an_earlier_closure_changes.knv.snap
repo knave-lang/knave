@@ -3,6 +3,20 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closures_read_a_local_an_earlier_closure_changes.knv
 ---
+error[L0518]: `n` is read while `bump` still borrows it as `mut`
+ --> check/returned_closures_read_a_local_an_earlier_closure_changes.knv:5:21
+  |
+4 |         bump (fn () (set! n (+ n 1)))
+  |                           - `bump` borrows `n` here
+5 |         a (fn () (+ n (len name)))
+  |                     ^ `n` is read here
+6 |         b (fn () (* 2 (len name))))
+7 |     (bump)
+  |      ---- `bump` is used here, after this read
+  |
+  = help: finish using `bump` before reading `n`
+  = note: run `knave doc L0518` for an explanation
+
 error[L0501]: use of moved value `name`
  --> check/returned_closures_read_a_local_an_earlier_closure_changes.knv:6:28
   |
@@ -11,6 +25,6 @@ error[L0501]: use of moved value `name`
 6 |         b (fn () (* 2 (len name))))
   |                            ^^^^ value used here after it moved
   |
-  = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+  = note: the closure that uses `name` first leaves the block or function that makes it, so it takes `name` when it is made
   = help: bind `(clone name)` to a local before the closure, and read that local in the closure
   = note: run `knave doc L0501` for an explanation

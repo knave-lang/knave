@@ -27,8 +27,8 @@ impl<'b> LiveLoan<'b> {
         let later_use = self
             .holder
             .value()
-            .and_then(|value| graph.first_use_after(at, value));
-        Some(conflict.used_later_at(later_use))
+            .and_then(|value| graph.later_use(at, value));
+        Some(conflict.used_later(later_use))
     }
 
     pub fn source_order(&self) -> (usize, usize) {

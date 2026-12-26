@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_that_borrows_its_operand_beside_a_returned_closure.knv
+---
+3
+true
+3
+false
+3
+3
+3
+7
+3
+8
+3
+<abc>
+2
+4

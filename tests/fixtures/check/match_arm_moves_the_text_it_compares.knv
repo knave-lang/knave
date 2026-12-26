@@ -1,0 +1,31 @@
+(defn in-a-pair ()
+  (local p (pair (str "a") (str "b")))
+  (local g (fn () (len (first p))))
+  (println (match p
+             ((pair "x" b) b)
+             ((pair _ b) b)))
+  (println (g)))
+
+(defn in-an-option ()
+  (local o (some (str "b")))
+  (local g (fn () (some? o)))
+  (match o
+    ((some "x") (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn in-a-closure ()
+  (local p (pair (str "a") (str "b")))
+  (local g (fn () (len (first p))))
+  (local take
+    (fn ()
+      (match p
+        ((pair "x" b) b)
+        ((pair _ b) b))))
+  (println (take))
+  (println (g)))
+
+(defn main ()
+  (in-a-pair)
+  (in-an-option)
+  (in-a-closure))

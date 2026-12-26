@@ -1,0 +1,9 @@
+;; A `recur` that gives a binding its own value moves nothing, so a returned closure can still borrow it.
+(defn same (f) f)
+
+(defn main ()
+  (println (loop (v (vec 1)
+                  i 0)
+             (let (size (same (fn () (len v))))
+               (println (size))
+               (if (< i 2) (recur v (+ i 1)) i)))))

@@ -1,0 +1,23 @@
+(defn changes-the-part-it-reads ()
+  (local p (pair (str "a") (str "b")))
+  (local take
+    (fn ()
+      (println (len (first p)))
+      (second p)))
+  (set! (first p) (str "c"))
+  (println (take))
+  (println (first p)))
+
+(defn moves-the-part-it-reads ()
+  (local p (pair (str "a") (str "b")))
+  (local take
+    (fn ()
+      (println (len (first p)))
+      (second p)))
+  (local t (first p))
+  (println (take))
+  (println t))
+
+(defn main ()
+  (changes-the-part-it-reads)
+  (moves-the-part-it-reads))

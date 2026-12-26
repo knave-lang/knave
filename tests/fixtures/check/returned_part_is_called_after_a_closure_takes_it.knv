@@ -1,0 +1,11 @@
+;; A closure that leaves its function with a part holding a returned closure moves that part.
+(defn counted (f) (pair f 1))
+
+(defn make (v)
+  (local size (counted (fn () (len v))))
+  (local call (fn () ((first size))))
+  (println ((first size)))
+  call)
+
+(defn main ()
+  (println ((make (vec 1 2)))))

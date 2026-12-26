@@ -650,8 +650,12 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn is_kept_closure(&self, binding: BindingId) -> bool {
-        self.parameters.kept_limit(binding).is_some()
-            && !self.passes.carried().is_function_pointer(binding)
+        let kept_limit = self.parameters.kept_limit(binding);
+        (self.passes.carried()).is_moved(self.passes.origin(binding), kept_limit)
+    }
+
+    fn is_moved_unless_called(&self, binding: BindingId) -> bool {
+        self.is_kept_closure(binding) && self.kind_of(binding) != ClosureKind::FnOnce
     }
 
     fn kind_of(&self, binding: BindingId) -> ClosureKind {
@@ -1194,9 +1198,10 @@ impl<'a> ClosureKinds<'a> {
         callee_name: Option<String>,
     ) -> Diagnostic {
         let capture_span = capture.and_then(|binding| self.capture_span(&argument.value, binding));
-        if let Some(pipeline) =
-            capture.filter(|binding| self.captures_pipeline(&argument.value, *binding))
-        {
+        let captured = CapturedMove::of(&argument.value, self.bindings);
+        if let Some(pipeline) = capture.filter(|binding| {
+            (captured.captured_type(*binding)).is_some_and(|ty| self.pipelines.is_pipeline(ty))
+        }) {
             return OwnershipProblems::pipeline_capture_mismatch(
                 actual,
                 required,
@@ -1208,35 +1213,13 @@ impl<'a> ClosureKinds<'a> {
         OwnershipProblems::closure_kind_mismatch(
             actual,
             required,
-            CapturedMove::of(&argument.value, self.bindings)
-                .place(capture)
+            captured
+                .place(capture, |closure| self.is_moved_unless_called(closure))
                 .as_ref(),
             callee_name.as_deref(),
             argument.value.span,
             capture_span,
         )
-    }
-
-    fn captures_pipeline(&self, value: &TypedExpr, binding: BindingId) -> bool {
-        let TypedExprKind::Fn(lambda) = &value.kind else {
-            return false;
-        };
-        lambda
-            .body
-            .expressions()
-            .find_map(|expr| Self::local_type(expr, binding))
-            .is_some_and(|ty| self.pipelines.is_pipeline(ty))
-    }
-
-    fn local_type(expr: &TypedExpr, binding: BindingId) -> Option<&Type> {
-        if let TypedExprKind::Leaf(TypedLeaf::Local(local)) = &expr.kind
-            && *local == binding
-        {
-            return Some(&expr.ty);
-        }
-        expr.children()
-            .into_iter()
-            .find_map(|child| Self::local_type(child, binding))
     }
 
     fn called_capture(&self, value: &TypedExpr, binding: BindingId) -> Option<Span> {

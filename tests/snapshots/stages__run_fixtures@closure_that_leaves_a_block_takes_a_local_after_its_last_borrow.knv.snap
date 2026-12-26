@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_leaves_a_block_takes_a_local_after_its_last_borrow.knv
+---
+1
+1
+2
+2
+3
+3
+4
+4
+3
+2
+1
+5
+1
+a

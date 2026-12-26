@@ -1,0 +1,16 @@
+(defn call1 (f) (f))
+
+(defn main ()
+  (println (call1 (let (x 1) (let (y 2) (fn () (+ x y))))))
+  (println (call1 (let (x 1)
+                    (let (y 2)
+                      (let (z 3) (fn () (+ x y z)))))))
+  (local both
+    (let (a 1) (let (b 2) (fn () (+ a b)))))
+  (println (both))
+  (println (call1 (let (a 1)
+                    (let (name (str "ada"))
+                      (fn () (+ a (len name)))))))
+  (println (call1 (let (a 1)
+                    (match (pair 2 3)
+                      ((pair b c) (fn () (+ a b c))))))))

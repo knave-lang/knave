@@ -1,0 +1,134 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv
+---
+error[L0519]: `a` moves while `g` still borrows it
+ --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:8:3
+  |
+6 |   (local g (same (fn () (a))))
+  |                          - `g` borrows `a` here
+7 |   (println (g))
+8 |   a)
+  |   ^ `a` moves here
+  |
+  = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+  = help: bind `g` in a block that ends before moving `a`
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:15:3
+   |
+13 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+14 |   (println (g))
+15 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:24:3
+   |
+22 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+23 |   (println (g))
+24 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:30:3
+   |
+28 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+29 |   (println (g))
+30 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `held` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:36:3
+   |
+34 |   (local g (same (fn () ((first held)))))
+   |                          ------------ `g` borrows `held.0` here
+35 |   (println (g))
+36 |   held)
+   |   ^^^^ `held` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `held.0` until its block ends
+   = help: bind `g` in a block that ends before moving `held`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:41:3
+   |
+39 |   (local g (same (fn () (a 1))))
+   |                          - `g` borrows `a` here
+40 |   (println (g))
+41 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:48:3
+   |
+46 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+47 |   (println (g))
+48 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:56:3
+   |
+54 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+55 |   (println (g))
+56 |   a)
+   |   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `held` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:64:3
+   |
+62 |   (local g (same (fn () ((first held)))))
+   |                          ------------ `g` borrows `held.0` here
+63 |   (println (g))
+64 |   held)
+   |   ^^^^ `held` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `held.0` until its block ends
+   = help: bind `g` in a block that ends before moving `held`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_that_rust_does_not_copy_moves_beside_a_borrow.knv:71:19
+   |
+69 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+70 |   (println (g))
+71 |   (println ((same a))))
+   |                   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation

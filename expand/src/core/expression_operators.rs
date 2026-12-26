@@ -123,6 +123,18 @@ impl BinaryOperator {
         matches!(self, Self::And | Self::Or)
     }
 
+    pub fn compares(self) -> bool {
+        matches!(
+            self,
+            Self::Equal
+                | Self::NotEqual
+                | Self::Less
+                | Self::LessOrEqual
+                | Self::Greater
+                | Self::GreaterOrEqual
+        )
+    }
+
     pub fn makes_a_range(self) -> bool {
         matches!(self, Self::Range | Self::RangeInclusive)
     }

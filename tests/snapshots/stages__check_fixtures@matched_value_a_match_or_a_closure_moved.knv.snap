@@ -26,7 +26,7 @@ error[L0501]: use of moved value `p`
 10 |     (println (match p ((pair "b" 1) 3) (_ 9)))
    |                     ^ value used here after it moved
    |
-   = note: the closure that uses `p` first leaves the function with its result, so it takes `p` when it is made
+   = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `p` when it is made
    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
 

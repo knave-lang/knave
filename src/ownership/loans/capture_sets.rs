@@ -20,6 +20,10 @@ impl CaptureSets {
         self.all.is_empty()
     }
 
+    pub fn loans(&self) -> impl Iterator<Item = LoanId> + '_ {
+        self.all.iter()
+    }
+
     pub fn keeps(&self, kept: KeptCaptures, loan: LoanId) -> bool {
         match kept {
             KeptCaptures::All => true,

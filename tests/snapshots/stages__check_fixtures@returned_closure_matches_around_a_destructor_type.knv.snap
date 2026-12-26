@@ -12,7 +12,7 @@ error[L0501]: use of moved value `(:car g)`
 26 |     (println (:year (:car g)))
    |                           ^ value used here after it moved
    |
-   = note: the closure that uses `g` first leaves the function with its result, so it takes `(:car g)` when it is made
+   = note: the closure that uses `g` first leaves the block or function that makes it, so it takes `(:car g)` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone g)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -26,7 +26,7 @@ error[L0501]: use of moved value `(:car (first p))`
 36 |     (println (:year (:car (first p))))
    |                                  ^ value used here after it moved
    |
-   = note: the closure that uses `p` first leaves the function with its result, so it takes `(:car (first p))` when it is made
+   = note: the closure that uses `p` first leaves the block or function that makes it, so it takes `(:car (first p))` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone p)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation
@@ -40,7 +40,7 @@ error[L0501]: use of moved value `(:car (first (:places s)))`
 47 |     (println (:year (:car (first (:places s)))))
    |                                           ^ value used here after it moved
    |
-   = note: the closure that uses `s` first leaves the function with its result, so it takes `(:car (first (:places s)))` when it is made
+   = note: the closure that uses `s` first leaves the block or function that makes it, so it takes `(:car (first (:places s)))` when it is made
    = note: `car` has a destructor, so no part can move out of a value of it, and the closure takes the whole value
    = help: bind `(clone s)` to a local before the closure, and read that local in the closure
    = note: run `knave doc L0501` for an explanation

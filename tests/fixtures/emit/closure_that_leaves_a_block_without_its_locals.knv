@@ -1,0 +1,7 @@
+(defn main ()
+  (local n 4)
+  (local g
+    (let (z 1) (println z) (fn () n)))
+  (println (g))
+  (set! n 5)
+  (println n))

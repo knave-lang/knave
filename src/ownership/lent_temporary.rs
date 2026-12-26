@@ -6,11 +6,12 @@ use super::owned_parameters::OwnedParameters;
 use super::promoted_constants::PromotedConstants;
 use super::result_scope::ResultScope;
 use super::result_source::ResultSource;
+use super::result_ties::parameters_by_copy::ParametersByCopy;
 use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, ParamMode, ParameterModes, PositionTie, ReturnedValues, Type, TypedBinder,
-    TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    CopyRules, ParameterModes, PositionTie, ReturnedValues, Type, TypedBinder, TypedBlock,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -169,22 +170,8 @@ struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
 
 impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
     fn copies(&self, parameter: &TypedBinder, value: &TypedExpr) -> bool {
-        self.passes_by_copy(parameter) && self.matched_parameter(value).is_some()
-    }
-
-    fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
-        let only_read = self.modes().mode(parameter.binding) == Some(ParamMode::Ref);
-        only_read && !parameter.annotated && self.pins_to_copy(&parameter.ty)
-    }
-
-    fn pins_to_copy(&self, parameter: &Type) -> bool {
-        let Type::Generic(generic) = parameter.referent() else {
-            return false;
-        };
-        let instantiations = &self.lent.program.ownership.single_instantiations;
-        instantiations
-            .type_of(*generic)
-            .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
+        ParametersByCopy::new(self.lent.program).include(parameter)
+            && self.matched_parameter(value).is_some()
     }
 
     fn kept_value(&self, callee_parameter: &TypedBinder, value: &TypedExpr) -> Option<KeptValue> {

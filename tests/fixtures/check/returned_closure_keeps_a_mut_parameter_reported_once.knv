@@ -1,0 +1,8 @@
+(defn growing! ((items (mut (vec int))))
+  (fn () (push! items 1) (len items)))
+
+(defn main ()
+  (local items (vec 1))
+  (local grow (growing! (mut items)))
+  (println (grow))
+  (println (len items)))

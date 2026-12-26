@@ -1,0 +1,9 @@
+;; A closure that binds `_` to the result of a `match` still moves what the `match` takes.
+(defn matched ((s string))
+  (local size (fn () (len s)))
+  (local taken
+    (fn () (let (_ (match s (q 1))) 2)))
+  (println (taken))
+  (println (size)))
+
+(defn main () (matched (str "abc")))

@@ -92,6 +92,8 @@ So `(defn both (action) (println (action)) (ignore action))` accepts a closure t
 
 When the argument is itself a parameter, its kind follows from its own callers.
 
+A closure that passes a captured function parameter to a call, or a captured name that a `let` or a `local` binds to a closure that a program function returned, moves it and is `FnOnce`, because Rust does not copy an `impl Fn` value: with `(defn call2 (f) (+ (f) (f)))`, the closure in `(defn in-place (q) (fn () (call2 q)))` is `FnOnce`.
+
 A closure that moves such a parameter out of its captures, as `(fn () (len (vec action)))` does, is `FnOnce`, unless the parameter is emitted as a `fn` pointer, which is Copy.
 
 A borrow such as `(ref action)` is not counted as a use.

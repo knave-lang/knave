@@ -1,0 +1,38 @@
+;; A tail call stores a borrow in a parameter for the whole function, so it cannot lend a parameter it keeps.
+(defn by-reference ((x (ref string)) (y string) (n int))
+  (println x)
+  (if (= n 0)
+    0
+    (by-reference (ref y) y (- n 1))))
+
+(defn by-local ((x (ref string)) (y string) (n int))
+  (println x)
+  (local lent (ref y))
+  (if (= n 0) 0 (by-local lent y (- n 1))))
+
+(defn by-option ((x (option (ref string)))
+                 (y string)
+                 (n int))
+  (println (some? x))
+  (if (= n 0)
+    0
+    (by-option (some (ref y)) y (- n 1))))
+
+(defn by-change! (x y n)
+  (println (len x))
+  (push! y 1)
+  (if (= n 0)
+    0
+    (by-change! (ref y) y (- n 1))))
+
+(defn main ()
+  (println (by-reference (ref (str "gull"))
+                         (str "heron")
+                         1))
+  (println (by-local (ref (str "gull"))
+                     (str "heron")
+                     1))
+  (println (by-option none (str "heron") 1))
+  (local read (vec 5))
+  (local grown (vec 1))
+  (println (by-change! (ref read) (mut grown) 1)))

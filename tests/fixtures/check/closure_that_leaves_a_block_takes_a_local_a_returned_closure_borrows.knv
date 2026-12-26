@@ -1,0 +1,19 @@
+(defn same (f) f)
+
+(defn returned-closure ()
+  (local g
+    (let (v (vec 1)
+          h (same (fn () (len v))))
+      (println (h))
+      (fn () (len v))))
+  (println (g)))
+
+(defn from-a-function ()
+  (local v (vec 1))
+  (local h (same (fn () (len v))))
+  (println (h))
+  (fn () (len v)))
+
+(defn main ()
+  (returned-closure)
+  (println ((from-a-function))))

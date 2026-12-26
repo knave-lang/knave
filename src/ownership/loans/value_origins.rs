@@ -7,6 +7,7 @@ use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::opaque_results::OpaqueResults;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -14,6 +15,7 @@ pub struct ValueOrigins<'b> {
     loans: &'b LoanTable,
     regions: &'b ValueRegions,
     returned: &'b Holdings,
+    called: Option<&'b OpaqueResults>,
 }
 
 impl<'b> ValueOrigins<'b> {
@@ -22,6 +24,14 @@ impl<'b> ValueOrigins<'b> {
             loans,
             regions,
             returned,
+            called: None,
+        }
+    }
+
+    pub fn beside_calls_of(self, called: &'b OpaqueResults) -> Self {
+        Self {
+            called: Some(called),
+            ..self
         }
     }
 
@@ -29,8 +39,14 @@ impl<'b> ValueOrigins<'b> {
         self.regions
             .of_holdings(self.returned)
             .into_iter()
+            .filter(|loan| !self.is_lent_by_a_call(*loan))
             .map(|loan| self.place(loan))
             .collect()
+    }
+
+    fn is_lent_by_a_call(&self, loan: LoanId) -> bool {
+        self.called
+            .is_some_and(|called| called.are_lent_by_a_call(loan))
     }
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {

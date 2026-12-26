@@ -1,29 +1,34 @@
-use std::rc::Rc;
-
+use super::place_path::PlacePath;
 use crate::core::{BindingArena, BindingId};
-use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoanPlace {
     root: BindingId,
-    fields: Vec<Rc<str>>,
+    path: PlacePath,
 }
 
 impl LoanPlace {
     pub fn of(expr: &TypedExpr) -> Option<Self> {
-        let place = expr.field_place()?;
+        match &expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(Self::whole(*binding)),
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => Self::of_field(expr),
+            _ => None,
+        }
+    }
+
+    fn of_field(field: &TypedExpr) -> Option<Self> {
+        let place = field.field_place()?;
         Some(Self {
             root: place.root,
-            fields: place.path.iter().map(|label| label.name.clone()).collect(),
+            path: place.path.iter().map(|label| label.name.clone()).collect(),
         })
     }
 
-    pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
-        match &owner.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {
-                Self::owner_at_the_root(inner)
-            }
-            _ => owner,
+    pub fn whole(root: BindingId) -> Self {
+        Self {
+            root,
+            path: PlacePath::default(),
         }
     }
 
@@ -31,18 +36,24 @@ impl LoanPlace {
         self.root
     }
 
+    pub fn path(&self) -> &PlacePath {
+        &self.path
+    }
+
+    pub fn at(&self, path: PlacePath) -> Self {
+        Self {
+            root: self.root,
+            path,
+        }
+    }
+
     pub fn overlaps(&self, other: &Self) -> bool {
-        self.root == other.root
-            && self
-                .fields
-                .iter()
-                .zip(&other.fields)
-                .all(|(field, other_field)| field == other_field)
+        self.root == other.root && self.path.overlaps(&other.path)
     }
 
     pub fn named(&self, bindings: &BindingArena) -> String {
         let mut written = String::from(bindings.get(self.root).name());
-        for field in &self.fields {
+        for field in self.path.fields() {
             written.push('.');
             written.push_str(field);
         }

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/forms_that_leave_what_a_returned_closure_borrows.knv
+---
+4
+heron
+4
+1
+1
+3

@@ -1,0 +1,48 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/tail_call_lends_a_parameter_it_keeps.knv
+---
+error[L0519]: `y` moves while the call still borrows it
+ --> check/tail_call_lends_a_parameter_it_keeps.knv:6:27
+  |
+6 |     (by-reference (ref y) y (- n 1))))
+  |                        -  ^ `y` moves here
+  |                        |
+  |                        the call borrows `y` here
+  |
+  = help: bind a `clone` of `y` to a local before the call, and pass the local
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `y` moves while `lent` still borrows it
+  --> check/tail_call_lends_a_parameter_it_keeps.knv:11:32
+   |
+10 |   (local lent (ref y))
+   |                    - `lent` borrows `y` here
+11 |   (if (= n 0) 0 (by-local lent y (- n 1))))
+   |                                ^ `y` moves here
+   |
+   = help: finish using `lent` before moving `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `y` moves while the call still borrows it
+  --> check/tail_call_lends_a_parameter_it_keeps.knv:19:31
+   |
+19 |     (by-option (some (ref y)) y (- n 1))))
+   |                           -   ^ `y` moves here
+   |                           |
+   |                           the call borrows `y` here
+   |
+   = help: bind a `clone` of `y` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `y` changes while the call still borrows it
+  --> check/tail_call_lends_a_parameter_it_keeps.knv:26:25
+   |
+26 |     (by-change! (ref y) y (- n 1))))
+   |                      -  ^ `y` changes here
+   |                      |
+   |                      the call borrows `y` here
+   |
+   = help: bind a `clone` of `y` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

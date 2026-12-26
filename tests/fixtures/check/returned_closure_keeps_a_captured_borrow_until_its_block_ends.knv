@@ -1,0 +1,9 @@
+(defn same (f) f)
+
+(defn main ()
+  (local items (vec 1))
+  (local view (ref items))
+  (local size (same (fn () (len view))))
+  (println (size))
+  (push! items 2)
+  (println (len items)))

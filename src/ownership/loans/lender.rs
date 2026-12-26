@@ -1,26 +1,38 @@
-use super::access::{Borrowing, Move};
+use super::access::{Access, Copying};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
-use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
+use super::moved_part::MovedPart;
+use super::moving::Moving;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::scoped_regions::ScopedRegions;
 use crate::source::Span;
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    regions: &'l ScopedRegions,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        loans: &'l mut LoanTable,
+        regions: &'l ScopedRegions,
+    ) -> Self {
         Self {
             graph,
             loans,
-            point,
+            regions,
+            point: PointId::ENTRY,
         }
+    }
+
+    pub fn at(self, point: PointId) -> Self {
+        Self { point, ..self }
     }
 
     pub fn lend(&mut self, lending: Lending) -> Holdings {
@@ -30,15 +42,28 @@ impl<'l> Lender<'l> {
         Holdings::from(loan)
     }
 
-    pub fn read(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Borrowing, span));
+    pub fn move_out(&mut self, moved: MovedPart) {
+        if moved.place.path().is_whole() {
+            self.graph.values().release(self.point, moved.place.root());
+        }
+        self.move_part_out(moved);
     }
 
-    pub fn move_out(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Move, span));
+    pub fn move_part_out(&mut self, moved: MovedPart) {
+        let moving: &'static dyn Access = if self.is_copied(&moved) {
+            &Copying
+        } else {
+            moved.access
+        };
+        self.access(PlaceAccess::new(moved.place, moving, moved.span));
     }
 
-    fn access(&mut self, access: PlaceAccess) {
+    fn is_copied(&mut self, moved: &MovedPart) -> bool {
+        moved.moving == Moving::WithItsClosures
+            && (self.graph.values().closures().copied()).contain(moved.place.root())
+    }
+
+    pub fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
     }
 
@@ -47,7 +72,12 @@ impl<'l> Lender<'l> {
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            if self.regions.has_ended(value.binding()) {
+                let loans = self.regions.loans_of(&Holdings::from(value));
+                self.graph.receive(point, loans);
+            } else {
+                self.graph.values().using(point, value.binding(), span);
+            }
         }
     }
 }

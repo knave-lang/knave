@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pair_keeps_its_iterator_until_its_block_ends.knv
+---
+error[L0518]: `items` changes while `held` still borrows it
+ --> check/returned_pair_keeps_its_iterator_until_its_block_ends.knv:7:10
+  |
+5 |   (local held (id (pair (iter items) 1)))
+  |                               ----- `held` borrows `items` here
+6 |   (println (second held))
+7 |   (push! items 4)
+  |          ^^^^^ `items` changes here
+  |
+  = note: `held` holds an iterator that a function returned, so it borrows `items` until its block ends
+  = help: bind `held` in a block that ends before changing `items`
+  = note: run `knave doc L0518` for an explanation

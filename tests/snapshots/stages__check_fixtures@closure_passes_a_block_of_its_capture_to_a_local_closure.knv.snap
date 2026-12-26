@@ -14,5 +14,5 @@ error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
    |                             |
    |                             `f` moves here
    |
-   = help: clone `f`, or borrow it with `(ref f)`
+   = help: pass a closure that calls `f` in place of `f`
    = note: run `knave doc L0509` for an explanation

@@ -1,0 +1,66 @@
+;; A program's template moves only an operand that its Rust text takes by value.
+(def same-text
+  (rust "{&0} == {&1}" (fn (string string) bool)))
+
+(def equal-text
+  (rust "{0} == {1}" (fn (string string) bool)))
+
+(def size-of
+  (rust "{0}.len() as i64" (fn (string) i64)))
+
+(def seven (rust "7" (fn (string) i64)))
+
+(def drop-nothing
+  (rust "{{ let _ = {0}; 8 }}" (fn (string) i64)))
+
+(def decorated
+  (rust "format!(\"<{{}}>\", {0})" (fn (string) string)))
+
+(def first-item
+  (rust "{0}[0]" (fn ((vec i64)) i64)))
+
+(defn same (f) f)
+
+(defn with-same-text ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (same-text s (str "abc"))))
+
+(defn with-equal-text ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (equal-text s (str "abd"))))
+
+(defn with-size-of ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (size-of s)))
+
+(defn with-seven ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (seven s)))
+
+(defn with-drop-nothing ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (drop-nothing s)))
+
+(defn with-decorated ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (decorated s)))
+
+(defn with-first-item ((v (vec i64)))
+  (local count (same (fn () (len v))))
+  (println (count))
+  (println (first-item v)))
+
+(defn main ()
+  (with-same-text (str "abc"))
+  (with-equal-text (str "abc"))
+  (with-size-of (str "abc"))
+  (with-seven (str "abc"))
+  (with-drop-nothing (str "abc"))
+  (with-decorated (str "abc"))
+  (with-first-item (vec 4 5)))

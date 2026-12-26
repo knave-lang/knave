@@ -1,0 +1,35 @@
+;; A closure that takes a part holding a returned closure is not Copy, so its second use follows a move.
+(defn counted (f) (pair f 1))
+
+(defn first-of (f g) f)
+
+(defn call-once (f) (f))
+
+(defn passed (v)
+  (local size (counted (fn () (len v))))
+  (local call (fn () ((first size))))
+  (first-of call call))
+
+(defn renamed (v)
+  (local size (counted (fn () (len v))))
+  (local call (fn () ((first size))))
+  (local other call)
+  (println (other))
+  call)
+
+(defn called (v)
+  (local size (counted (fn () (len v))))
+  (local call (fn () ((first size))))
+  (println (call-once call))
+  call)
+
+(defn main ()
+  (local v (vec 1))
+  (local block
+    (let (size (counted (fn () (len v)))
+          call (fn () ((first size))))
+      (first-of call call)))
+  (println (block))
+  (println ((passed (vec 1 2))))
+  (println ((renamed (vec 1 2))))
+  (println ((called (vec 1 2)))))

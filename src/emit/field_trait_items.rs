@@ -4,9 +4,11 @@ use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
 use super::module_tree::ModuleTree;
 use super::plan::EmitPlan;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes};
 use crate::core::{BindingId, ModuleId};
-use crate::types::{FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProgram};
+use crate::types::{
+    FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypePosition, TypedProgram,
+};
 
 pub struct FieldTraitItems<'a> {
     program: &'a TypedProgram,

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_that_a_match_takes_ends_its_borrow.knv
+---
+1
+4

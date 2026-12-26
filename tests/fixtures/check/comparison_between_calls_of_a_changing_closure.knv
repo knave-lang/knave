@@ -1,0 +1,8 @@
+;; A comparison borrows its operands, so it conflicts with a closure that changes one and runs again.
+(defn main ()
+  (local v (vec 1))
+  (local grow!
+    (fn () (push! v 1) (len v)))
+  (println (grow!))
+  (println (= v (vec 1)))
+  (println (grow!)))

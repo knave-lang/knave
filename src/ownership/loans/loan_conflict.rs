@@ -1,6 +1,7 @@
 use super::access::Access;
 use super::conflict_parts::{ConflictParts, NamedHolder};
 use super::labeled_spans::LabeledSpans;
+use super::later_use::LaterUse;
 use super::lending::Lending;
 use super::loan_conflict_problems::LoanConflictProblems;
 use super::loan_holder::LoanHolder;
@@ -14,7 +15,7 @@ pub struct LoanConflict<'b> {
     lending: &'b Lending,
     conflicting: &'static dyn Access,
     holder: LoanHolder,
-    later_use: Option<Span>,
+    later_use: Option<LaterUse>,
 }
 
 impl<'b> LoanConflict<'b> {
@@ -32,12 +33,12 @@ impl<'b> LoanConflict<'b> {
         })
     }
 
-    pub fn used_later_at(self, later_use: Option<Span>) -> Self {
+    pub fn used_later(self, later_use: Option<LaterUse>) -> Self {
         Self { later_use, ..self }
     }
 
     pub fn is_reported_in(&self, labeled: &LabeledSpans) -> bool {
-        labeled.cover_any(&self.spans())
+        labeled.cover_any(&self.spans()) || labeled.lie_within(self.access.span())
     }
 
     pub fn spans(&self) -> [Span; 2] {
@@ -61,6 +62,7 @@ impl<'b> LoanConflict<'b> {
                 LoanHolder::Value(value) => {
                     NamedHolder::Value(bindings.get(value).name().to_string())
                 }
+                LoanHolder::Call if self.lending.lent().is_captured() => NamedHolder::ClosureInCall,
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
             },

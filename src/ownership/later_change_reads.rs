@@ -2,15 +2,15 @@ use super::lambda_address::LambdaAddress;
 use super::loans::CaptureUses;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct LaterChangeReads<'a> {
-    returning: &'a TypedLambda,
+    block: &'a TypedBlock,
 }
 
 impl<'a> LaterChangeReads<'a> {
-    pub fn of(returning: &'a TypedLambda) -> Self {
-        Self { returning }
+    pub fn within(block: &'a TypedBlock) -> Self {
+        Self { block }
     }
 
     pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
@@ -24,8 +24,7 @@ impl<'a> LaterChangeReads<'a> {
     }
 
     fn uses_after(&self, binding: BindingId, made: Span) -> bool {
-        self.returning
-            .body
+        self.block
             .expressions()
             .any(|expr| Self::used_in_after(expr, binding, made))
     }
@@ -48,8 +47,7 @@ impl<'a> LaterChangeReads<'a> {
 
     fn captured_by_another_closure(&self, binding: BindingId, closure: &TypedLambda) -> bool {
         let closure = LambdaAddress::of(closure);
-        self.returning
-            .body
+        self.block
             .expressions()
             .any(|expr| Self::captured_in(expr, binding, closure))
     }
@@ -116,7 +114,7 @@ mod tests {
         }
 
         fn reads_a_change(&self, returning: &str, closure: &str) -> bool {
-            LaterChangeReads::of(self.source.lambda(returning))
+            LaterChangeReads::within(&self.source.lambda(returning).body)
                 .reads_a_change_of(self.source.lambda(closure), self.source.bound(closure).span)
         }
     }

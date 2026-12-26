@@ -1,0 +1,12 @@
+(defn waiting! ((flag (mut _)) count)
+  (fn () (count)))
+
+(defn main ()
+  (local open true)
+  (local later (waiting! open (fn () 2)))
+  (set! open false)
+  (println (later))
+  (println open)
+  (local name (str "ada"))
+  (local moved name)
+  (println moved name))

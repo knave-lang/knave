@@ -1,0 +1,188 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn same (f) f)
+
+(defn labeled (f) (pair f (str "a")))
+
+(defn keep (s) s)
+
+(defn named () (pair (str "a") 1))
+
+(defn copied-part ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (println (match p ((pair a m) m))))
+
+(defn moved-part ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (println (match p ((pair a m) (len (vec a))))))
+
+(defn between-texts ()
+  (local p (pair (str "a") (str "bc")))
+  (local g
+    (same (fn () (len (second p)))))
+  (println (g))
+  (println (match p ((pair a _) a))))
+
+(defn of-a-struct ()
+  (local p (->person :name (str "ada") :age 3))
+  (local g (same (fn () (:age p))))
+  (println (g))
+  (match p ((person n a) (println n))))
+
+(defn of-a-nested-pair ()
+  (local p (pair (named) 2))
+  (local g
+    (same (fn () (second (first p)))))
+  (println (g))
+  (println (match p ((pair (pair a _) m) a))))
+
+(defn used-after-the-match ()
+  (local p (named))
+  (local g (fn () (second p)))
+  (println (match p ((pair a m) m)))
+  (println (g)))
+
+(defn borrowed-by-a-match ()
+  (local p (named))
+  (local g
+    (same (fn () (match p ((pair _ m) m)))))
+  (println (g))
+  (println (match p ((pair a _) a))))
+
+(defn taken-by-a-closure ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (local take
+    (fn () (match p ((pair a m) a))))
+  (println (take)))
+
+(defn taken-by-an-update ()
+  (local p (->person :name (str "bo") :age 4))
+  (local g (same (fn () (:age p))))
+  (println (g))
+  (fn () (assoc p :age 5)))
+
+(defn compared-by-a-closure ()
+  (local p (pair 1 (str "b")))
+  (local g (fn () (first p)))
+  (local take
+    (fn ()
+      (match p ((pair 1 b) b) ((pair _ b) b))))
+  (println (take))
+  (println (g)))
+
+(defn read-by-the-closure-that-takes-another ()
+  (local p (pair (str "a") (str "b")))
+  (local take
+    (fn ()
+      (println (len (first p)))
+      (second p)))
+  (println (first p))
+  (println (take))
+  (println (first p)))
+
+(defn beside-a-compared-text ()
+  (local p (pair (str "a") 5))
+  (local g (fn () (second p)))
+  (match p
+    ((pair "x" _) (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn compared-whole ()
+  (local s (str "b"))
+  (local g (fn () (len s)))
+  (match s
+    ("x" (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn compared-through-a-borrow ()
+  (local p (pair (str "a") 1))
+  (local v (ref p))
+  (local g (fn () (len (first p))))
+  (match v
+    ((pair "x" _) (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn changed-behind-a-borrow! ((p (mut person)))
+  (local g (fn () (set! (:age p) 3)))
+  (println (len (:name p)))
+  (g))
+
+(defn option-tested-by-a-closure ()
+  (local p
+    (pair (some (str "a")) (str "b")))
+  (local g (fn () (some? (first p))))
+  (local take
+    (fn ()
+      (match p
+        ((pair (some _) b) b)
+        ((pair none b) b))))
+  (println (take))
+  (println (g)))
+
+(defn replaced-after-a-closure-takes-it ()
+  (local p (->person :name (str "a") :age 1))
+  (local take
+    (fn () (println (len (:name p))) p))
+  (set! p (->person :name (str "bo") :age 2))
+  (println (:age (take)))
+  (println (:age p)))
+
+(defn beside-a-part-that-holds-a-closure ()
+  (local n 1)
+  (local g
+    (let (inner (fn () n)
+          p (labeled inner))
+      (fn () (+ (len (second p)) (inner)))))
+  (println (g))
+  (set! n 5)
+  (println n))
+
+(defn text-compared-behind-a-borrow ()
+  (local p (pair (str "a") 1))
+  (local g
+    (let (r (ref p)
+          h (same (fn () (len (first r)))))
+      (println (h))
+      (fn () (match r ((pair "x" _) 1) (_ 2)))))
+  (println (g)))
+
+(defn text-compared-behind-a-mut-borrow! ((p (mut (pair string int))))
+  (local held (ref (second p)))
+  (println (match p ((pair "x" _) 1) (_ 2)))
+  (println held))
+
+(defn main ()
+  (copied-part)
+  (moved-part)
+  (between-texts)
+  (of-a-struct)
+  (of-a-nested-pair)
+  (used-after-the-match)
+  (borrowed-by-a-match)
+  (taken-by-a-closure)
+  (println (:age ((taken-by-an-update))))
+  (compared-by-a-closure)
+  (read-by-the-closure-that-takes-another)
+  (beside-a-compared-text)
+  (compared-whole)
+  (compared-through-a-borrow)
+  (let (p (->person :name (str "a") :age 1))
+    (changed-behind-a-borrow! (mut p))
+    (println (:age p)))
+  (option-tested-by-a-closure)
+  (replaced-after-a-closure-takes-it)
+  (beside-a-part-that-holds-a-closure)
+  (text-compared-behind-a-borrow)
+  (let (p (pair (str "a") 1))
+    (text-compared-behind-a-mut-borrow! (mut p))))

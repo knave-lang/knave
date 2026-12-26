@@ -88,12 +88,18 @@ pub struct BindingInfo {
 }
 
 impl BindingInfo {
+    const WILDCARD: &'static str = "_";
+
     pub fn new(name: Rc<str>, kind: BindingKind, span: Option<Span>) -> Self {
         Self { name, kind, span }
     }
 
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    pub fn is_wildcard(&self) -> bool {
+        self.name() == Self::WILDCARD
     }
 
     pub fn shared_name(&self) -> Rc<str> {

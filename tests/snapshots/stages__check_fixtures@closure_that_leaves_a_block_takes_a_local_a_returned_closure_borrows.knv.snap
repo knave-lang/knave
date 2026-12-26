@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_leaves_a_block_takes_a_local_a_returned_closure_borrows.knv
+---
+error[L0519]: `v` moves while `h` still borrows it
+ --> check/closure_that_leaves_a_block_takes_a_local_a_returned_closure_borrows.knv:8:19
+  |
+6 |           h (same (fn () (len v))))
+  |                               - `h` borrows `v` here
+7 |       (println (h))
+8 |       (fn () (len v))))
+  |                   ^ the closure uses `v` here, so it takes the value when it is made
+  |
+  = note: `h` holds a closure that a function returned, so it borrows `v` until its block ends
+  = help: bind `h` in a block that ends before moving `v`
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `v` moves while `h` still borrows it
+  --> check/closure_that_leaves_a_block_takes_a_local_a_returned_closure_borrows.knv:15:15
+   |
+13 |   (local h (same (fn () (len v))))
+   |                              - `h` borrows `v` here
+14 |   (println (h))
+15 |   (fn () (len v)))
+   |               ^ the closure uses `v` here, so it takes the value when it is made
+   |
+   = note: `h` holds a closure that a function returned, so it borrows `v` until its block ends
+   = help: bind `h` in a block that ends before moving `v`
+   = note: run `knave doc L0519` for an explanation

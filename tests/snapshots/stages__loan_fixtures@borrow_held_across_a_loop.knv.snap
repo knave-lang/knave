@@ -1,9 +1,11 @@
 ---
 source: tests/stages.rs
-assertion_line: 102
-expression: reports.report(path)
+assertion_line: 174
+expression: report
 input_file: tests/fixtures/loans/borrow_held_across_a_loop.knv
 ---
 main
   3:16 borrow `w`: no live loan
   6:18 change `w`: `w` lent at 3:16, held by `e`
+  6:33 copy `i`: `w` lent at 3:16, held by `e`
+  6:30 change `i`: `w` lent at 3:16, held by `e`

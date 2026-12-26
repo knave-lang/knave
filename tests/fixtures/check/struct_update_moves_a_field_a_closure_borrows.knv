@@ -1,0 +1,11 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn same (f) f)
+
+(defn main ()
+  (local p (->person :name (str "ada") :age 36))
+  (local g (same (fn () (len (:name p)))))
+  (println (g))
+  (println (:age (assoc p :age 4))))

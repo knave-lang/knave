@@ -1,0 +1,9 @@
+(defn same (f) f)
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn main ()
+  (local n 4)
+  (println (same 3))
+  (let (g (same (fn () n)))
+    (println (call2 (fn () (call2 g))))))

@@ -3,8 +3,10 @@ use std::collections::VecDeque;
 use rustc_hash::FxHashSet;
 
 use super::indexed_points::IndexedPoints;
+use super::later_use::LaterUse;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
+use super::value_index::ValueIndex;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -24,28 +26,34 @@ impl PointGraph {
         })
     }
 
-    pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
+    pub fn successors(&self, point: PointId) -> impl Iterator<Item = PointId> + '_ {
+        self.facts.successors.at(point).iter().copied()
+    }
+
+    pub fn later_use(&self, start: PointId, binding: BindingId) -> Option<LaterUse> {
+        (self.first_use_after(start, binding).map(LaterUse::Read))
+            .or_else(|| (self.values().hidden_until_the_drop_of(binding)).map(LaterUse::Dropped))
+    }
+
+    fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
         let mut reached = FxHashSet::default();
         let mut pending: VecDeque<PointId> = self.facts(start).successors().collect();
         while let Some(point) = pending.pop_front() {
             if !reached.insert(point) {
                 continue;
             }
-            let facts = self.facts(point);
-            if let Some(span) = facts.use_of(binding) {
+            if let Some(span) = self.values().use_at(point, binding) {
                 return Some(span);
             }
-            pending.extend(facts.successors());
+            if !self.values().defines(point, binding) {
+                pending.extend(self.successors(point));
+            }
         }
         None
     }
 
-    pub fn defines(&self, point: PointId, binding: BindingId) -> bool {
-        self.facts.defined.at(point).contains(&binding)
-    }
-
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn values(&self) -> &ValueIndex {
+        &self.facts.values
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

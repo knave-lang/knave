@@ -283,8 +283,8 @@ pub use reach_search::ReachSearch;
 pub use refused_ownership::RefusedOwnership;
 use regions::RegionAnalysis;
 pub use signatures::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, ResultPositions,
+    SharedLifetimes, TraitMethodElisions,
 };
 pub use subtree::Subtree;
 pub use text::TextDecisions;
@@ -383,7 +383,7 @@ impl OwnershipChecker {
         let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
-        let results = ClosureResults::new(program, &definitions);
+        let results = ClosureResults::new(program, &definitions).after_regions();
         let rules = MoveRules::new(program, &destroyed, &moving_owners);
         let definition_moves = DefinitionMoves::new(results, rules);
         let returned_borrows = ReturnedBorrows::new(program, &definitions);

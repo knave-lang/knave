@@ -11,7 +11,7 @@ error[L0501]: use of moved value `next`
 16 |     (println (next 2))
    |               ^^^^ value used here after it moved
    |
-   = note: the closure that uses `next` first leaves the function with its result, so it takes `next` when it is made
+   = note: the closure that uses `next` first leaves the block or function that makes it, so it takes `next` when it is made
    = help: use `next` in only one closure
    = note: run `knave doc L0501` for an explanation
 
@@ -23,7 +23,7 @@ error[L0501]: use of moved value `size`
 25 |     (println (size))
    |               ^^^^ value used here after it moved
    |
-   = note: the closure that uses `size` first leaves the function with its result, so it takes `size` when it is made
+   = note: the closure that uses `size` first leaves the block or function that makes it, so it takes `size` when it is made
    = help: use `size` in only one closure
    = note: run `knave doc L0501` for an explanation
 
@@ -35,6 +35,6 @@ error[L0501]: use of moved value `size`
 31 |     (println (size))
    |               ^^^^ value used here after it moved
    |
-   = note: the closure that uses `size` first leaves the function with its result, so it takes `size` when it is made
+   = note: the closure that uses `size` first leaves the block or function that makes it, so it takes `size` when it is made
    = help: use `size` in only one closure
    = note: run `knave doc L0501` for an explanation

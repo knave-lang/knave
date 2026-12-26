@@ -20,6 +20,8 @@
 
 (defn marked (x) (coupled 1 x))
 
+(defn marked-some (x) (some (tagged x)))
+
 (defn main ()
   (let (year 2019
         flag (> year 2000))
@@ -35,4 +37,7 @@
     (println (match (if flag
                       (marked (fn () year))
                       (marked (fn () (+ 1 year))))
-               ((couple/of kept _) kept)))))
+               ((couple/of kept _) kept)))
+    (println (some? (if flag
+                      (marked-some (fn () year))
+                      (marked-some (fn () (+ 1 year))))))))

@@ -1,0 +1,21 @@
+(defstruct (boxed a)
+  :size a)
+
+(defstruct dog
+  :size int)
+
+(defstruct nest
+  :in dog)
+
+(defstruct (wrap a)
+  :in a)
+
+(defn read-size (x) (:size (:in x)))
+
+(defn show-size (x)
+  (println (read-size x)))
+
+(defn unused (value)
+  (show-size (->wrap (->boxed value))))
+
+(defn main () (println 1))

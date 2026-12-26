@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::field_read_site::FieldReadSite;
 use crate::core::{BoundField, FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
@@ -7,7 +8,7 @@ use crate::types::problems::TypeProblems;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
 use crate::types::unifier::LiteralKind;
-use crate::types::written_refusal::WrittenRefusal;
+use crate::types::written_refusal::{UseRefusal, WrittenRefusal};
 
 pub(in crate::types) struct FieldOwnerProblems;
 
@@ -50,14 +51,25 @@ impl FieldOwnerProblems {
         .with_help(format!("pass a struct whose `{field}` reads as `{bound}`"))
     }
 
-    pub(in crate::types) fn unkept(refusal: WrittenRefusal, field: &str, span: Span) -> Diagnostic {
+    pub(in crate::types) fn unkept(
+        refusal: WrittenRefusal,
+        field: &str,
+        site: &FieldReadSite,
+    ) -> Diagnostic {
         let (title, help) = RefusalWording::written().of(refusal, field);
-        Diagnostic::error(
-            DiagnosticCode::UNKEPT_FIELD_BOUND,
-            title,
-            Label::new(span, "this read goes through the `has` bound"),
-        )
-        .with_help(help)
+        let unkept = |primary| {
+            Diagnostic::error(DiagnosticCode::UNKEPT_FIELD_BOUND, title, primary).with_help(help)
+        };
+        match refusal {
+            WrittenRefusal::Use(UseRefusal::MovesOwner(moved)) => {
+                let moves = unkept(Label::new(moved, "value moved here"));
+                match site.written_read_label() {
+                    Some(read) => moves.with_label(read),
+                    None => moves,
+                }
+            }
+            _ => unkept(site.label()),
+        }
     }
 
     pub(in crate::types) fn undeclared_written(

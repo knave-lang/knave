@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unreached_caller_passes_a_read_as_owner.knv
+---
+b
+1

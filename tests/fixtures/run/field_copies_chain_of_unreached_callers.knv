@@ -1,0 +1,24 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct dog
+  :v int)
+
+(defn either (x y)
+  (if true (clone (:v x)) (clone (:v y))))
+
+(defn mid (x y)
+  (either (->duo (:v x) (:v x)) y))
+
+(defn unused (y z)
+  (mid (->dog 1) (->box (:v z))))
+
+(defn unused-too (q)
+  (unused (->box (:v q)) (->box (:v q))))
+
+(defn main ()
+  (println (either (->dog 3) (->dog 4))))

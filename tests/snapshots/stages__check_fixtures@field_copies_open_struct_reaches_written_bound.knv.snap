@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_open_struct_reaches_written_bound.knv
+---
+error[L0427]: a struct with an open type argument reaches this `has` bound on `:k`
+  --> check/field_copies_open_struct_reaches_written_bound.knv:15:1
+   |
+15 | (defn g (x w) (str (show-k x) w))
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this read goes through the `has` bound
+   |
+   = help: pass the struct with its type arguments fixed, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

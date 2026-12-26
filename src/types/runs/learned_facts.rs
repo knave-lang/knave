@@ -54,7 +54,7 @@ impl LearnedFacts {
         &self.settled_reads
     }
 
-    pub(in crate::types) fn unreached(&self) -> &KnownUnreached {
+    pub fn unreached(&self) -> &KnownUnreached {
         &self.unreached
     }
 

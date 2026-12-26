@@ -1,19 +1,25 @@
 mod changed_copies;
+mod checked_program;
 mod final_errors;
 mod ownership_run;
+mod refused_program;
+mod run_memory;
 
 use std::marker::PhantomData;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use changed_copies::ChangedCopies;
+use checked_program::CheckedProgram;
 use final_errors::FinalErrors;
 use ownership_run::OwnershipRun;
+use refused_program::RefusedProgram;
+use run_memory::RunMemory;
 
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors, RefusedOwnership};
+use crate::ownership::{OwnershipGate, PostponedErrors, RefusedOwnership};
 use crate::types::{
     CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
     FormResult, FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts,
@@ -29,6 +35,14 @@ impl ProgramChecker {
             .typed()
             .and_then(MainResult::check)
             .and_then(EndlessInstantiationCheck::check)
+    }
+
+    fn check_with_every_function_reached<Gate: OwnershipGate>(
+        program: &Program,
+    ) -> Result<TypedProgram, Diagnostics> {
+        let mut runs = CheckRuns::<Gate>::new(program);
+        runs.learned.latest = LearnedFacts::with_every_function_reached();
+        runs.typed()
     }
 
     pub fn form_results(
@@ -60,21 +74,6 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     gate: PhantomData<Gate>,
 }
 
-#[derive(Default)]
-struct RunMemory {
-    without_pins: LearnedFacts,
-    latest: LearnedFacts,
-    copies: InheritedRules,
-}
-
-struct CheckedProgram {
-    program: TypedProgram,
-    learned: LearnedFacts,
-    ownership: OwnershipVerdict,
-    instantiations: InstantiationReport,
-    inherited: InheritedRules,
-}
-
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn new(program: &'a Program) -> Self {
         Self {
@@ -92,6 +91,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
+        self.pinned().or_else(|refused| {
+            let unreached = self.learned.latest.unreached().bodies_in(&self.graph);
+            RefusedProgram::new(refused, unreached).judged_by(|| {
+                ProgramChecker::check_with_every_function_reached::<Gate>(self.program)
+            })
+        })
+    }
+
+    fn pinned(&mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
         let mut typed = self.with_final_type_texts(last)?;
@@ -99,24 +107,17 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.without_postponed_errors(typed)
     }
 
-    fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+    fn without_postponed_errors(
+        &mut self,
+        typed: TypedProgram,
+    ) -> Result<TypedProgram, Diagnostics> {
         if self.postponed.is_empty() && self.latest_errors.is_empty() {
             return Ok(typed);
         }
-        let found = self.postponed.joined_to(self.latest_errors);
-        let mut errors = FinalErrors::new(found, &typed)
-            .judged_by(|| Self::errors_with_every_function_reached(self.program));
-        if errors.is_empty() {
-            return Ok(typed);
-        }
-        errors.extend(typed.warnings);
-        Err(errors)
-    }
-
-    fn errors_with_every_function_reached(program: &'a Program) -> Diagnostics {
-        let mut runs = Self::new(program);
-        runs.learned.latest = LearnedFacts::with_every_function_reached();
-        runs.typed().err().unwrap_or_default()
+        let latest = std::mem::take(&mut self.latest_errors);
+        let found = std::mem::take(&mut self.postponed).joined_to(latest);
+        FinalErrors::new(found, typed)
+            .judged_by(|| ProgramChecker::check_with_every_function_reached::<Gate>(self.program))
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {

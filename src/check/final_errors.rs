@@ -2,27 +2,38 @@ use crate::diagnostic::Diagnostics;
 use crate::types::{TypedProgram, UnreachedBodies};
 
 pub(super) struct FinalErrors {
+    typed: TypedProgram,
     unreached: UnreachedBodies,
     errors: Diagnostics,
 }
 
 impl FinalErrors {
-    pub(super) fn new(errors: Diagnostics, typed: &TypedProgram) -> Self {
+    pub(super) fn new(errors: Diagnostics, typed: TypedProgram) -> Self {
         Self {
-            unreached: UnreachedBodies::of(typed),
+            unreached: UnreachedBodies::of(&typed),
+            typed,
             errors,
         }
     }
 
     pub(super) fn judged_by(
         mut self,
-        with_every_function_reached: impl FnOnce() -> Diagnostics,
-    ) -> Diagnostics {
+        with_every_function_reached: impl FnOnce() -> Result<TypedProgram, Diagnostics>,
+    ) -> Result<TypedProgram, Diagnostics> {
         let doubted = self.unreached.take_errors_from(&mut self.errors);
-        if !doubted.is_empty() {
-            let mut found = with_every_function_reached();
+        if !doubted.is_empty()
+            && let Err(mut found) = with_every_function_reached()
+        {
             (self.errors).extend(self.unreached.take_errors_from(&mut found));
         }
-        self.errors
+        self.into_result()
+    }
+
+    fn into_result(mut self) -> Result<TypedProgram, Diagnostics> {
+        if self.errors.is_empty() {
+            return Ok(self.typed);
+        }
+        self.errors.extend(self.typed.warnings);
+        Err(self.errors)
     }
 }

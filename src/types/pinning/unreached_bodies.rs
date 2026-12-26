@@ -1,5 +1,7 @@
+use super::unreached_functions::UnreachedFunctions;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
+use crate::types::graph::DefinitionGraph;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::TypedProgram;
 
@@ -19,6 +21,20 @@ impl UnreachedBodies {
         Self {
             spans: unreached.map(|definition| definition.span).collect(),
         }
+    }
+
+    pub(super) fn among(graph: &DefinitionGraph, functions: &UnreachedFunctions) -> Self {
+        let unreached =
+            (graph.definitions().iter()).filter(|definition| functions.include(definition.binding));
+        Self {
+            spans: unreached.map(|definition| definition.span).collect(),
+        }
+    }
+
+    pub fn hold_every_error(&self, diagnostics: &Diagnostics) -> bool {
+        let mut others = diagnostics.clone();
+        others.retain(|diagnostic| !self.hold_error(diagnostic));
+        !others.has_errors()
     }
 
     pub fn take_errors_from(&self, diagnostics: &mut Diagnostics) -> Diagnostics {

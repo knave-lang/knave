@@ -1,0 +1,23 @@
+(defstruct (box a)
+  :size a)
+
+(defstruct (tag a)
+  :mark int
+  :size a)
+
+(defstruct cat
+  :mark int)
+
+(defn show-mark (x) (str (:mark x)))
+
+(defn tagged (x)
+  (show-mark (->tag 1 (:size x))))
+
+(defn boxed (value)
+  (tagged (->box (clone value))))
+
+(defn unused (x)
+  (boxed (->box (:size x))))
+
+(defn main ()
+  (println (tagged (->box "u"))))

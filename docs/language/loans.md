@@ -110,7 +110,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A closure body without braces, or a `while` condition, becomes a block that declares the `owner`.
 
-  The `owner` of a `while let` condition is declared as `let mut owner;` before the loop, in the closure or loop body around it or else around the whole template, because the loop's body can use what the condition borrows.
+  The `owner` of each argument in a `while` condition that holds a `let`, before or after the `let`, is declared as `let mut owner;` before the loop, in the closure or loop body around it or else around the whole template, because the loop's body can use what the condition borrows.
 
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 

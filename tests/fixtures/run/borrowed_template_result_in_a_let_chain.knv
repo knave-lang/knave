@@ -1,0 +1,25 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def length-before-a-let-chain
+  (rust "{{ let mut t = 0; while {0}.len() > t && let Some(n) = Some(1) {{ t += n; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def lengths-around-a-let-chain
+  (rust "{{ let mut t = 0; while {0}.len() > t && let Some(_) = {1}.chars().nth(t) {{ t += 1; }} t }}"
+    (fn ((ref str) (ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn main ()
+  (println (length-before-a-let-chain (longer (as-str (announced "k")) "l")))
+  (println (lengths-around-a-let-chain (longer (as-str (announced "op")) "q")
+                                       (longer (as-str (announced "rst"))
+                                               "u"))))

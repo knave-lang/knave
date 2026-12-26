@@ -11,6 +11,15 @@ impl ScannedPlaceholders {
         self.placeholders.push((index, body));
     }
 
+    pub fn move_before_the_loop(&mut self, condition: TemplatePoint, around: PlaceholderBody) {
+        for body in self.bodies_from(condition) {
+            *body = PlaceholderBody {
+                assigns_again: true,
+                ..around
+            };
+        }
+    }
+
     pub fn end_bodies_from(&mut self, start: TemplatePoint, end: TemplatePoint) {
         for body in self.bodies_from(start) {
             body.unbraced_end = Some(end);

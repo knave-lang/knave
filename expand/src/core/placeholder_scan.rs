@@ -71,7 +71,10 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
-        self.regions.advance(lexeme);
+        if let Some(condition) = self.regions.advance(lexeme) {
+            self.placeholders
+                .move_before_the_loop(condition, self.regions.body());
+        }
         if self.ends_generics(lexeme) {
             self.regions.pop();
             self.follow(Lexeme::Name);

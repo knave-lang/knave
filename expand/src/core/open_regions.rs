@@ -28,10 +28,12 @@ impl OpenRegions {
         self.regions.last().copied().is_some_and(accepts)
     }
 
-    pub fn advance(&mut self, lexeme: Lexeme<'_>) {
-        if let Some(region) = self.regions.last_mut() {
-            *region = region.before(lexeme);
-        }
+    pub fn advance(&mut self, lexeme: Lexeme<'_>) -> Option<TemplatePoint> {
+        let region = self.regions.last_mut()?;
+        let advanced = region.before(lexeme);
+        let left = std::mem::replace(region, advanced);
+        left.unbraced_start()
+            .filter(|_| advanced == TemplateRegion::WhileLetPattern)
     }
 
     pub fn body(&self) -> PlaceholderBody {

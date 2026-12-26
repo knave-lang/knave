@@ -233,6 +233,43 @@ mod tests {
     }
 
     #[test]
+    fn an_owner_of_a_let_chain_outlives_the_loop() {
+        assert_eq!(
+            OwnersFixture::declared(
+                "loop {{ while {0} && let Some(x) = next({1}) {{ use(x); }} }}",
+                &[&["first"], &["second"]]
+            ),
+            "loop {{ let mut first; let mut second; while {0} && let Some(x) = next({1}) {{ use(x); }} }}"
+        );
+    }
+
+    #[test]
+    fn an_owner_of_a_let_chain_outside_a_body_goes_around_the_template() {
+        assert_eq!(
+            OwnersFixture::with_owner("while {0} && let Some(x) = next() {{ use(x); }}"),
+            " {{ let mut owner;while {0} && let Some(x) = next() {{ use(x); }} }}"
+        );
+    }
+
+    #[test]
+    fn a_closure_in_a_let_chain_keeps_its_owner() {
+        assert_eq!(
+            OwnersFixture::with_owner("while call(|| {0}) && let Some(x) = next() {{ use(x); }}"),
+            "while call(|| {{ let owner; {0} }}) && let Some(x) = next() {{ use(x); }}"
+        );
+    }
+
+    #[test]
+    fn a_let_chain_in_a_while_condition_shares_the_block_of_the_condition() {
+        assert_eq!(
+            OwnersFixture::with_owner(
+                "while f(while {0} && let Some(x) = next() {{ }}) {{ g(); }}"
+            ),
+            "while {{ let mut owner; f(while {0} && let Some(x) = next() {{ }})  }}{{ g(); }}"
+        );
+    }
+
+    #[test]
     fn a_comma_between_the_generics_of_a_cast_keeps_a_closure_open() {
         assert_eq!(
             OwnersFixture::with_owner("map(|n| n as Pair<u8, u8> == {0}, 1)"),

@@ -1,4 +1,5 @@
 use super::unreached_functions::UnreachedFunctions;
+use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::graph::DefinitionGraph;
@@ -11,23 +12,28 @@ pub struct UnreachedBodies {
 
 impl UnreachedBodies {
     pub fn of(program: &TypedProgram) -> Self {
-        let unreached = (ProgramDefinitions::new(program).iter()).filter(|definition| {
-            program
-                .ownership
-                .reach
-                .unreached
-                .include(definition.binding)
-        });
-        Self {
-            spans: unreached.map(|definition| definition.span).collect(),
-        }
+        let definitions = ProgramDefinitions::new(program).iter();
+        Self::new(
+            &program.ownership.reach.unreached,
+            definitions.map(|definition| (definition.binding, definition.span)),
+        )
     }
 
     pub(super) fn among(graph: &DefinitionGraph, functions: &UnreachedFunctions) -> Self {
-        let unreached =
-            (graph.definitions().iter()).filter(|definition| functions.include(definition.binding));
+        let definitions = graph.definitions().iter();
+        Self::new(
+            functions,
+            definitions.map(|definition| (definition.binding, definition.span)),
+        )
+    }
+
+    fn new(
+        functions: &UnreachedFunctions,
+        definitions: impl Iterator<Item = (BindingId, Span)>,
+    ) -> Self {
+        let unreached = definitions.filter(|(binding, _)| functions.include(*binding));
         Self {
-            spans: unreached.map(|definition| definition.span).collect(),
+            spans: unreached.map(|(_, span)| span).collect(),
         }
     }
 

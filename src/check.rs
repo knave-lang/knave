@@ -102,8 +102,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn pinned(&mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
-        let mut typed = (self.with_final_type_texts(last))
-            .map_err(|refused| std::mem::take(&mut self.carried).joined_to(refused))?;
+        let mut typed = (self.with_final_type_texts(last)).map_err(|refused| {
+            std::mem::take(&mut self.carried).with_the_latest_run_added_to(refused)
+        })?;
         typed.checking.inferred_expressions = self.inferred_expressions;
         self.without_carried_errors(typed)
     }
@@ -112,7 +113,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         if self.carried.is_empty() {
             return Ok(typed);
         }
-        let found = std::mem::take(&mut self.carried).joined_to(Diagnostics::default());
+        let found =
+            std::mem::take(&mut self.carried).with_the_latest_run_added_to(Diagnostics::default());
         FinalErrors::new(found, typed)
             .judged_by(|| ProgramChecker::check_with_every_function_reached::<Gate>(self.program))
     }
@@ -224,14 +226,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .warnings
                     .extend(self.program.warnings.clone());
                 self.carried =
-                    std::mem::take(&mut self.carried).followed_by(&mut checked.ownership);
+                    std::mem::take(&mut self.carried).followed_by(checked.ownership.take_errors());
                 Ok(checked)
             }
             Err(mut refused) => {
                 let unreached = refused.run.unreached.clone();
                 self.learned.latest = self.learned.latest.knowing(unreached);
                 (refused.run.diagnostics).extend(self.program.warnings.clone());
-                Err(std::mem::take(&mut self.carried).joined_to_refusal(refused))
+                Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))
             }
         }
     }

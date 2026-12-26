@@ -1,6 +1,6 @@
 use super::refused_check::RefusedCheck;
 use crate::diagnostic::Diagnostics;
-use crate::ownership::{KeptValueReports, OwnershipVerdict, PostponedErrors};
+use crate::ownership::{KeptValueReports, OwnershipErrors, PostponedErrors};
 
 #[derive(Default)]
 pub(super) struct CarriedErrors {
@@ -16,23 +16,21 @@ impl CarriedErrors {
             && self.of_the_latest_run.is_empty()
     }
 
-    pub(super) fn followed_by(self, verdict: &mut OwnershipVerdict) -> Self {
-        let kept_values = std::mem::take(&mut verdict.kept_values);
-        let postponed = std::mem::take(&mut verdict.postponed);
+    pub(super) fn followed_by(self, later: OwnershipErrors) -> Self {
         Self {
-            kept_values: self.kept_values.followed_by(kept_values),
-            postponed: self.postponed.confirmed_by(postponed),
-            of_the_latest_run: verdict.take_errors_of_the_latest_run(),
+            kept_values: self.kept_values.followed_by(later.kept_values),
+            postponed: self.postponed.confirmed_by(later.postponed),
+            of_the_latest_run: later.of_the_latest_run,
         }
     }
 
-    pub(super) fn joined_to_refusal(self, refused: RefusedCheck) -> Diagnostics {
+    pub(super) fn with_the_latest_run_replaced_by(self, refused: RefusedCheck) -> Diagnostics {
         self.kept_values
             .followed_by(refused.kept_values)
             .joined_to(self.postponed.joined_to(refused.run.diagnostics))
     }
 
-    pub(super) fn joined_to(self, mut found: Diagnostics) -> Diagnostics {
+    pub(super) fn with_the_latest_run_added_to(self, mut found: Diagnostics) -> Diagnostics {
         found.extend(self.of_the_latest_run);
         self.kept_values.joined_to(self.postponed.joined_to(found))
     }

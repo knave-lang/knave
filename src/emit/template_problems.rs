@@ -3,6 +3,9 @@ use super::template_error::TemplateError;
 pub struct TemplateProblems;
 
 impl TemplateProblems {
+    pub const CLAUSES_WITHOUT_DEFINITION: &'static str =
+        "a template with clauses needs a `def`, whose calls give the type that chooses a clause";
+
     pub fn unfilled(error: &TemplateError) -> String {
         match error {
             TemplateError::MissingArgument(placeholder) => {

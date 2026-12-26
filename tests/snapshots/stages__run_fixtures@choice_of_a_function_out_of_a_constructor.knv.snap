@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/choice_of_a_function_out_of_a_constructor.knv
+---
+7
+8
+5

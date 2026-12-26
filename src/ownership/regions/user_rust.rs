@@ -1,6 +1,6 @@
 use crate::core::BindingId;
 use crate::modules::ModuleSources;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct UserRust<'p> {
@@ -28,9 +28,17 @@ impl<'p> UserRust<'p> {
         }
     }
 
-    pub(super) fn names_type(&self, binding: BindingId) -> bool {
+    pub fn names_type(&self, binding: BindingId) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
         rust_types.get(binding).is_some() && self.writes(binding)
+    }
+
+    pub fn writes_the_value_of(&self, definition: &TypedDefinition) -> bool {
+        matches!(
+            definition.value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Rust(_))
+        ) && self.writes(definition.binding)
+            && !self.declares_method(definition.binding)
     }
 
     pub(super) fn defines_template(&self, function: &TypedExpr) -> bool {

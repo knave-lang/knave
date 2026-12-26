@@ -9,9 +9,11 @@
           symbol? take value-eq warn)
 
 (use prelude/internal/code require-module)
+(use prelude/internal/docstring-lines blank?)
 
 (use prelude/internal/docstrings arrow-line? closes-fence?
-                                 fence-run opening-fence)
+                                 ends-paragraph? fence-run
+                                 opening-fence)
 
 (use prelude/internal/links first-character line-pieces
                             link-names)
@@ -567,26 +569,19 @@
         (if (empty? lines)
           (concat written (finished paragraph))
           (if (empty? fence)
-            (if (fence-line? (first lines))
+            (if (ends-paragraph? (first lines))
               (recur (concat (concat written (finished paragraph))
-                             (list (tagged-fence (first lines))))
+                             (list (paragraph-end (first lines))))
                      (list)
                      (rest lines)
                      next
                      (opening-fence (first lines)))
-              (if (blank-line? (first lines))
-                (recur (concat (concat written (finished paragraph))
-                               (list ""))
-                       (list)
-                       (rest lines)
-                       next
-                       (list))
-                (recur written
-                       (concat paragraph
-                               (list (list (first lines) number)))
-                       (rest lines)
-                       next
-                       (list))))
+              (recur written
+                     (concat paragraph
+                             (list (list (first lines) number)))
+                     (rest lines)
+                     next
+                     (list)))
             (recur (concat written (list (first lines)))
                    paragraph
                    (rest lines)
@@ -598,6 +593,10 @@
                           (string-lines (docstring-text docstring))
                           0
                           (list)))))
+
+(def paragraph-end
+  (fn (line)
+    (if (blank? line) "" (tagged-fence line))))
 
 (def fence-line?
   (fn (line)
@@ -618,10 +617,6 @@
   (fn (fence line)
     (value-eq (string-drop (string-trim-start line) (fence-run fence))
               "")))
-
-(def blank-line?
-  (fn (line)
-    (value-eq (string-trim-start line) "")))
 
 (def finished-paragraph
   (fn (page links docstring paragraph)

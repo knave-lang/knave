@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_calls_that_take_one_pointer_type.knv
+---
+2019
+4038
+1
+10
+12

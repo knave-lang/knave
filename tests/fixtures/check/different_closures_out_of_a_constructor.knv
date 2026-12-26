@@ -1,0 +1,31 @@
+(defstruct (duo a b)
+  :first a
+  :second b
+  :size int)
+
+(defstruct (crate a)
+  :item a
+  :size int)
+
+(defstruct (twins a)
+  :left a
+  :right a)
+
+(defn seven () 7)
+
+(defn main ()
+  (let (year 2019
+        early (> year 2000))
+    (match (->duo (fn () year) seven 0)
+      ((duo :first first :second second :size _)
+       (println ((if early first seven)))
+       (println ((if early second (fn () year))))
+       (println ((if early second (fn () 6))))))
+    (match (->crate (some (fn () year)) 0)
+      ((crate :item (some item) :size _)
+       (println ((if early item seven))))
+      (_ (println 0)))
+    (match (if early
+             (->twins seven (fn () year))
+             (->twins seven (fn () year)))
+      ((twins :left left :right right) (println (left) (right))))))

@@ -1,0 +1,86 @@
+(use code len)
+
+(defrule at-least
+  ((n limit) (if (< n limit) limit n)))
+
+(defn four-deep (n)
+  (if (< n 1)
+    1
+    (if (< n 2)
+      2
+      (if (< n 3) 3 (if (< n 4) 4 5)))))
+
+(defn three-deep (n)
+  (if (< n 1)
+    1
+    (if (< n 2) 2 (if (< n 3) 3 4))))
+
+(defn after-three-deep (n)
+  (let (clamp (fn (m) (let (k m) (if (< k 1) 1 k))))
+    (clamp n)))
+
+(defn five-deep (n)
+  (if (< n 1)
+    1
+    (if (< n 2)
+      2
+      (if (< n 3)
+        3
+        (if (< n 4) 4 (if (< n 5) 5 6))))))
+
+(defn side-by-side (n)
+  (if (< n 1)
+    (if (< n 0) (if (< n -1) -1 0) 1)
+    (if (< n 2) (if (< n 3) 2 3) 4)))
+
+(defn every-form (n found)
+  (when (> n 0)
+    (unless (> n 9)
+      (cond
+        ((= n 1)
+         (match found
+           ((some m) (println m))
+           (none (println 0))))
+        (else (println n))))))
+
+(defn through-other-forms (n)
+  (if (< n 1)
+    1
+    (let (pick (fn (m)
+                 (if (< m 2) 2 (max (if (< m 3) 3 4) 5))))
+      (pick n))))
+
+(defn through-a-closure (n)
+  (if (< n 1)
+    1
+    (if (< n 2)
+      2
+      (if (< n 3)
+        3
+        ((fn (m) (if (< m 4) 4 5)) n)))))
+
+(defn with-a-macro (n)
+  (if (< n 1)
+    1
+    (if (< n 2)
+      2
+      (if (< n 3) (at-least n 2) 4))))
+
+(defmacro quoted-length ()
+  (len (quote (if a (if b (if c (if d 1 2) 3) 4) 5))))
+
+(defn read-by-no-one (n)
+  (comment
+    (if a (if b (if c (if d 1 2) 3) 4) 5))
+  n)
+
+(defn main ()
+  (println (four-deep 1)
+           (three-deep 1)
+           (after-three-deep 1))
+  (println (five-deep 1) (side-by-side 1))
+  (every-form 1 (some 2))
+  (println (through-other-forms 1)
+           (through-a-closure 1)
+           (with-a-macro 1))
+  (println (read-by-no-one 1) (quoted-length)))

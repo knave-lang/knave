@@ -2,59 +2,39 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use crate::core::{BindingId, FieldLabel};
+use crate::core::BindingId;
 use crate::types::{
-    ClosureKind, GenericId, GenericParam, StructDefinition, Type, TypeDeclarations, TypedBodyItem,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    ClosureKind, GenericId, GenericParam, StoringConstructor, StructDefinition, Type,
+    TypeDeclarations, TypedBodyItem, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct PinnedConstructor<'p> {
     definition: &'p TypedDefinition,
-    lambda: &'p TypedLambda,
-    owner: BindingId,
-    built: &'p TypedExpr,
-    fields: &'p [(FieldLabel, TypedExpr)],
+    constructor: StoringConstructor<'p>,
     structure: &'p StructDefinition,
 }
 
 impl<'p> PinnedConstructor<'p> {
     pub(super) fn of(definition: &'p TypedDefinition, types: &'p TypeDeclarations) -> Option<Self> {
-        let lambda = definition.value.lambda_value()?;
-        let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
-            return None;
-        };
-        let TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) = &built.kind else {
-            return None;
-        };
-        let constructor = Self {
+        let constructor = StoringConstructor::of(definition)?;
+        let pinned = Self {
             definition,
-            lambda,
-            owner: *owner,
-            built,
-            fields,
-            structure: types.structs().get(*owner)?,
+            structure: types.structs().get(constructor.owner())?,
+            constructor,
         };
-        (constructor.only_stores() && !constructor.function_params().is_empty())
-            .then_some(constructor)
-    }
-
-    fn only_stores(&self) -> bool {
-        (self.fields.iter()).all(|(_, value)| Self::stored(value).is_some())
-    }
-
-    fn stored(value: &TypedExpr) -> Option<BindingId> {
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(parameter)) => Some(parameter),
-            _ => None,
-        }
+        (!pinned.function_params().is_empty()).then_some(pinned)
     }
 
     fn function_params(&self) -> Vec<&'p GenericParam> {
-        (self.structure.params.iter().zip(self.built.ty.parts()))
-            .filter(|(_, argument)| argument.holds_function())
-            .map(|(param, _)| param)
-            .collect()
+        (self
+            .structure
+            .params
+            .iter()
+            .zip(self.constructor.built().ty.parts()))
+        .filter(|(_, argument)| argument.holds_function())
+        .map(|(param, _)| param)
+        .collect()
     }
 
     pub(super) fn shares_a_function_type_between_fields(&self) -> bool {
@@ -104,21 +84,21 @@ impl<'p> PinnedConstructor<'p> {
     fn generic_holder(&self, params: &[&GenericParam]) -> Type {
         let kept: FxHashMap<GenericId, Type> = (self.structure.params.iter())
             .map(|param| param.id)
-            .zip(self.built.ty.parts().into_iter().cloned())
+            .zip(self.constructor.built().ty.parts().into_iter().cloned())
             .filter(|(generic, _)| params.iter().all(|param| param.id != *generic))
             .collect();
         let arguments = (self.structure.params.iter())
             .map(|param| Type::Generic(param.id).substitute(&kept))
             .collect();
-        Type::Named(self.owner, arguments)
+        Type::Named(self.constructor.owner(), arguments)
     }
 
     fn generic_parameters(&self, built: &Type) -> FxHashMap<BindingId, Type> {
         let arguments: Vec<Type> = built.parts().into_iter().cloned().collect();
-        (self.fields.iter())
-            .filter_map(|(label, value)| {
+        (self.constructor.stored().iter())
+            .filter_map(|(label, stored)| {
                 let field = (self.structure).instantiated_field(&label.name, &arguments)?;
-                Some((Self::stored(value)?, field))
+                Some((*stored, field))
             })
             .collect()
     }
@@ -140,7 +120,9 @@ impl<'p> PinnedConstructor<'p> {
         tail.ty = built.clone();
         if let TypedExprKind::Struct(TypedStructExpr::New(_, fields)) = &mut tail.kind {
             for (_, value) in fields {
-                if let Some(ty) = Self::stored(value).and_then(|param| stored.get(&param)) {
+                if let Some(ty) =
+                    StoringConstructor::stored_local(value).and_then(|param| stored.get(&param))
+                {
                     value.ty = ty.clone();
                 }
             }
@@ -149,7 +131,7 @@ impl<'p> PinnedConstructor<'p> {
 
     fn signature(&self, built: Type, stored: &FxHashMap<BindingId, Type>) -> Type {
         let declared = self.definition.scheme.body.parameters().unwrap_or_default();
-        let parameters = (self.lambda.params.iter().zip(declared))
+        let parameters = (self.constructor.lambda().params.iter().zip(declared))
             .map(|(param, ty)| stored.get(&param.binding).unwrap_or(ty).clone())
             .collect();
         Type::Function(ClosureKind::Fn, parameters, Box::new(built))

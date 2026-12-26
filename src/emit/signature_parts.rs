@@ -7,6 +7,5 @@ pub(super) struct SignatureParts {
     pub generics: HelperGenerics,
     pub parameters: Vec<String>,
     pub result: String,
-    pub has_opaque_result: bool,
     pub precise_capture: String,
 }

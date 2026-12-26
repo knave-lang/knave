@@ -1,0 +1,27 @@
+mod arm_conflict;
+mod arm_shapes;
+mod called_shapes;
+mod choices;
+mod closure_comparison;
+mod closure_identity;
+mod closure_literal;
+mod closure_shape;
+mod constructor_call;
+mod declared_shapes;
+mod emitted_captures;
+mod emitted_templates;
+mod enclosing_function;
+mod holder_shapes;
+mod instantiated_call;
+mod lambda_results;
+mod local_shapes;
+mod parameter_shapes;
+mod problems;
+mod returned_closure;
+mod shape_bindings;
+mod shape_pair;
+mod shape_walk;
+mod template_call;
+mod type_argument;
+
+pub use choices::ArmClosures;

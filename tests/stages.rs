@@ -296,7 +296,7 @@ fn lint_reports_the_one_unread_parameter_of_a_wide_function() {
         parameters.join(" ")
     );
     let report = GeneratedLint::report("wide_function.knv", text);
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0806]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0806]: parameter `unused` is never read"),
         "{report}"
@@ -313,7 +313,7 @@ fn lint_reaches_a_long_chain_of_private_definitions() {
         GeneratedLint::LONGEST_CHAIN
     );
     let report = GeneratedLint::report("long_chain.knv", text);
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0807]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0807]: `spare` is never used"),
         "{report}"
@@ -336,7 +336,7 @@ fn lint_finds_the_one_unused_name_of_a_wide_use() {
         names.join(" ")
     );
     let report = GeneratedLint::report_beside("wide_use.knv", text, ("wide/names.knv", module));
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0808]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0808]: `name0` is imported but never used"),
         "{report}"

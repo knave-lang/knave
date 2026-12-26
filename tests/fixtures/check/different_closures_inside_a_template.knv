@@ -1,0 +1,10 @@
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (println ((if flag (fn () year) (fn () 6))))
+    (println (len (vec (if flag (fn () year) (fn () 6)))))
+    (println (some? (some (match flag
+                            (true (fn () year))
+                            (_ (fn () 6))))))
+    (println (second (pair (if flag (fn () year) (fn () 6))
+                           1)))))

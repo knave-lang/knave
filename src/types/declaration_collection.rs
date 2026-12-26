@@ -6,7 +6,6 @@ use super::collection_capabilities::{
     DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
     TraitRequirements,
 };
-use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
 use super::graph::DefinitionGraph;
 use super::impl_item::ImplItem;
@@ -92,7 +91,8 @@ where
         } else {
             RustTrait::unreached(declaration)
         };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let collector = self.context.trait_collector();
+        let collected = collector.collect_rust_trait(declaration, rust_trait);
         self.context.enter_rust_trait(collected);
         Ok(())
     }

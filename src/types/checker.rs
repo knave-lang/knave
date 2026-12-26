@@ -172,7 +172,7 @@ impl TypeChecker {
     }
 
     fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
-        TraitDeclarationCollector::new(self.written_types())
+        TraitDeclarationCollector::new(self.written_type_parts())
     }
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {

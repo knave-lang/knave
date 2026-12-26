@@ -1,4 +1,5 @@
 use crate::core::{BindingId, TypeExpr, TypeExprKind};
+use crate::types::projection::ProjectionTable;
 use crate::types::ty::Type;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -12,34 +13,52 @@ enum Step {
     Part(usize),
 }
 
+struct SelfSearch<'s> {
+    self_variable: BindingId,
+    projections: &'s ProjectionTable,
+}
+
 impl SelfPlace {
-    pub(in crate::types) fn of(signature: &TypeExpr, self_variable: BindingId) -> Option<Self> {
-        let mut steps = Self::steps_from_self(signature, self_variable)?;
+    pub(in crate::types) fn of(
+        signature: &TypeExpr,
+        self_variable: BindingId,
+        projections: &ProjectionTable,
+    ) -> Option<Self> {
+        let search = SelfSearch {
+            self_variable,
+            projections,
+        };
+        let mut steps = search.steps_from_self(signature)?;
         steps.reverse();
         Some(Self { steps })
-    }
-
-    fn steps_from_self(written: &TypeExpr, self_variable: BindingId) -> Option<Vec<Step>> {
-        if matches!(written.kind(), TypeExprKind::Named(binding, _) if *binding == self_variable) {
-            return Some(Vec::new());
-        }
-        let is_reference = matches!(written.kind(), TypeExprKind::Reference(..));
-        let mut parts = written.parts().into_iter().enumerate();
-        parts.find_map(|(position, part)| {
-            let mut steps = Self::steps_from_self(part, self_variable)?;
-            steps.push(if is_reference {
-                Step::Referent
-            } else {
-                Step::Part(position)
-            });
-            Some(steps)
-        })
     }
 
     pub(in crate::types) fn implementor<'t>(&self, called: &'t Type) -> Option<&'t Type> {
         self.steps
             .iter()
             .try_fold(called, |held, step| step.reached_in(held))
+    }
+}
+
+impl SelfSearch<'_> {
+    fn steps_from_self(&self, written: &TypeExpr) -> Option<Vec<Step>> {
+        match written.kind() {
+            TypeExprKind::Named(binding, _) if *binding == self.self_variable => Some(Vec::new()),
+            TypeExprKind::Named(binding, _) if self.projections.is_projection(*binding) => None,
+            TypeExprKind::Reference(_, _, referent) => self.steps_through(Step::Referent, referent),
+            _ => self.steps_from_part(written),
+        }
+    }
+
+    fn steps_from_part(&self, written: &TypeExpr) -> Option<Vec<Step>> {
+        let mut parts = written.parts().into_iter().enumerate();
+        parts.find_map(|(position, part)| self.steps_through(Step::Part(position), part))
+    }
+
+    fn steps_through(&self, step: Step, part: &TypeExpr) -> Option<Vec<Step>> {
+        let mut steps = self.steps_from_self(part)?;
+        steps.push(step);
+        Some(steps)
     }
 }
 
@@ -59,20 +78,33 @@ impl Step {
 mod tests {
     use super::SelfPlace;
     use crate::core::{BindingId, ReferenceKind, TypeExpr};
+    use crate::types::projection::{AssociatedType, ProjectionTable};
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
     use crate::types::{ClosureKind, Type};
 
     struct PlaceFixture {
         self_variable: BindingId,
         list: BindingId,
+        item: BindingId,
+        projections: ProjectionTable,
     }
 
     impl PlaceFixture {
         fn new() -> Self {
             let mut fixture = Fixture::new();
+            let item = fixture.type_variable("item");
+            let associated = AssociatedType {
+                trait_binding: fixture.named_trait("holder"),
+                parameter: "target".into(),
+                rust_name: "Item".into(),
+            };
+            let mut projections = ProjectionTable::default();
+            projections.declare(item, associated);
             Self {
                 self_variable: fixture.type_variable("self"),
                 list: fixture.type_variable("list"),
+                item,
+                projections,
             }
         }
 
@@ -80,9 +112,16 @@ mod tests {
             Fixture::named(self.self_variable, Vec::new())
         }
 
+        fn item_of_self(&self) -> TypeExpr {
+            Fixture::named(self.item, vec![self.written_self()])
+        }
+
+        fn place(&self, signature: &TypeExpr) -> Option<SelfPlace> {
+            SelfPlace::of(signature, self.self_variable, &self.projections)
+        }
+
         fn implementor(&self, signature: &TypeExpr, called: Type) -> Option<Type> {
-            let place = SelfPlace::of(signature, self.self_variable)?;
-            place.implementor(&called).cloned()
+            self.place(signature)?.implementor(&called).cloned()
         }
 
         fn function(parameters: Vec<Type>, result: Type) -> Type {
@@ -134,7 +173,35 @@ mod tests {
     fn a_signature_without_self_has_no_place() {
         let fixture = PlaceFixture::new();
         let signature = Fixture::function(vec![Fixture::integer()], Fixture::integer());
-        assert_eq!(SelfPlace::of(&signature, fixture.self_variable), None);
+        assert_eq!(fixture.place(&signature), None);
+    }
+
+    #[test]
+    fn an_associated_type_before_self_is_passed_over() {
+        let fixture = PlaceFixture::new();
+        let parameters = vec![fixture.item_of_self(), fixture.written_self()];
+        let signature = Fixture::function(parameters, Fixture::integer());
+        let item = Type::Named(fixture.list, vec![Type::unit()]);
+        let called = PlaceFixture::function(vec![item, Type::bool()], Type::unit());
+        assert_eq!(fixture.implementor(&signature, called), Some(Type::bool()));
+    }
+
+    #[test]
+    fn an_associated_type_beside_self_in_a_holder_is_passed_over() {
+        let fixture = PlaceFixture::new();
+        let held = vec![fixture.item_of_self(), fixture.written_self()];
+        let signature =
+            Fixture::function(vec![Fixture::named(fixture.list, held)], Fixture::integer());
+        let list = Type::Named(fixture.list, vec![Type::unit(), Type::bool()]);
+        let called = PlaceFixture::function(vec![list], Type::unit());
+        assert_eq!(fixture.implementor(&signature, called), Some(Type::bool()));
+    }
+
+    #[test]
+    fn a_signature_with_self_only_in_an_associated_type_has_no_place() {
+        let fixture = PlaceFixture::new();
+        let signature = Fixture::function(vec![fixture.item_of_self()], Fixture::integer());
+        assert_eq!(fixture.place(&signature), None);
     }
 
     #[test]

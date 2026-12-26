@@ -1,5 +1,6 @@
 use super::ReceiverKind;
 use super::impls::SelfPlace;
+use super::projection::ProjectionTable;
 use crate::core::{BindingId, ReferenceKind, TypeExpr, TypeExprKind};
 
 pub(super) struct MethodSignature<'a> {
@@ -24,8 +25,8 @@ impl<'a> MethodSignature<'a> {
             .and_then(|parameter| self.parameter_receiver(parameter))
     }
 
-    pub(super) fn self_place(&self) -> Option<SelfPlace> {
-        SelfPlace::of(self.signature, self.self_variable)
+    pub(super) fn self_place(&self, projections: &ProjectionTable) -> Option<SelfPlace> {
+        SelfPlace::of(self.signature, self.self_variable, projections)
     }
 
     pub(super) fn returns_self(&self) -> bool {

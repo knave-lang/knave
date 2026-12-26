@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::core::{BindingId, RustTraitDeclaration};
 use crate::types::method_signature::MethodSignature;
-use crate::types::{RustTrait, TraitMethodInfo};
+use crate::types::{ProjectionTable, RustTrait, TraitMethodInfo};
 
 pub(in crate::types) struct CollectedRustTrait<'a> {
     pub(in crate::types) declaration: &'a RustTraitDeclaration,
@@ -14,6 +14,7 @@ impl<'a> CollectedRustTrait<'a> {
     pub(in crate::types) fn new(
         declaration: &'a RustTraitDeclaration,
         rust_trait: RustTrait,
+        projections: &ProjectionTable,
     ) -> Self {
         let methods = declaration
             .methods
@@ -24,7 +25,7 @@ impl<'a> CollectedRustTrait<'a> {
                     trait_binding: declaration.binding,
                     rust_name: Rc::clone(&declaration.path),
                     receiver: signature.receiver(),
-                    self_place: signature.self_place(),
+                    self_place: signature.self_place(projections),
                 };
                 (method.binding, info)
             })
@@ -43,7 +44,7 @@ mod tests {
     use crate::core::ReferenceKind;
     use crate::types::traits::TraitFixture;
     use crate::types::written_type_fixture::WrittenTypeFixture as Fixture;
-    use crate::types::{ReceiverKind, RustTrait};
+    use crate::types::{ProjectionTable, ReceiverKind, RustTrait};
 
     #[test]
     fn a_rust_trait_enters_its_methods_as_synthetic_with_their_receivers() {
@@ -59,7 +60,9 @@ mod tests {
         let mut declaration = fixture.rust_trait_declaration(vec![method]);
         declaration.self_variable = self_variable;
         let rust_trait = RustTrait::unreached(&declaration);
-        fixture.enter_rust_trait(CollectedRustTrait::new(&declaration, rust_trait));
+        let projections = ProjectionTable::default();
+        let collected = CollectedRustTrait::new(&declaration, rust_trait, &projections);
+        fixture.enter_rust_trait(collected);
         let checker = &fixture.types.checker;
         let info = checker.declarations.traits().methods.get(&method_binding);
         let info = info.expect("the method is entered");

@@ -1,0 +1,59 @@
+(defstruct counter
+  :count int)
+
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(def push-sum!
+  (rust "{0}.push([3].map({1})[0] + {2})"
+    (fn ((mut (vec int)) (fn (int) int) int)
+      unit)))
+
+(defn push-local! (x)
+  (local bonus 4)
+  (local base 10)
+  (push-sum! (:items x)
+             (fn (n) (+ base (* n bonus bonus)))
+             (do (set! bonus 6) (:age x)))
+  (println bonus))
+
+(defn push-parameter! (x bonus)
+  (push-sum! (:items x)
+             (fn (n) (* n bonus))
+             (do (set! bonus 6) (:age x))))
+
+(defn push-field! (x)
+  (local c (->counter 4))
+  (push-sum! (:items x)
+             (fn (n) (* n (:count c)))
+             (do (set! (:count c) 6) (:age x)))
+  (println (:count c)))
+
+(defn push-text! (x)
+  (local name (str "abc"))
+  (push-sum! (:items x)
+             (fn (n) (* n (len name)))
+             (do (set! name (str "z")) (:age x)))
+  (println name))
+
+(defn main ()
+  (local c (->cat 1 (vec)))
+  (local d (->dog 2 (vec)))
+  (local bonus 4)
+  (push-local! c)
+  (push-local! d)
+  (push-parameter! c bonus)
+  (set! bonus 5)
+  (push-parameter! d bonus)
+  (push-field! c)
+  (push-field! d)
+  (push-text! c)
+  (push-text! d)
+  (prn (:items c))
+  (prn (:items d))
+  (println bonus))

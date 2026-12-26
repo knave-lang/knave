@@ -1420,16 +1420,13 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn call_after_reads(&mut self, call: PassedCall, last_read: usize, span: Span) -> Code {
         self.locals.enter();
-        let mut reads = BoundReads::beside_a_change(call);
-        for position in 0..=last_read {
-            let Some(read) = reads.read_at(position) else {
-                continue;
-            };
-            let temporary = self.locals.temporary(&format!("call_argument_{position}"));
-            let read = self.preceded(&read, |emitter, read| {
+        let mut reads = BoundReads::beside_a_change(call, last_read);
+        while let Some(read) = reads.next_read() {
+            let temporary = self.locals.temporary(&read.name());
+            let value = self.preceded(read.read(), |emitter, read| {
                 emitter.argument(read, TypeContext::Known, ArgumentRole::Ordinary)
             });
-            reads.bind(position, &temporary, read);
+            reads.bind(read, &temporary, value);
         }
         let call = self.call(reads.call(), span);
         self.locals.leave();

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_changed_local_with_a_written_bound.knv
+---
+2
+2
+(vec 1 7 8 9)
+(vec 5 3 4 6)
+(vec 2 1 7 8 9)
+(vec 6 5 3 4 6)

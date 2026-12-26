@@ -1,5 +1,6 @@
 mod aliased_changes;
 mod aliases;
+mod argument_changes;
 mod arm_closures;
 mod assigned_place;
 mod block_calls;
@@ -257,6 +258,7 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 use written_modes::WrittenModes;
 
+pub use argument_changes::ArgumentChanges;
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
 };
@@ -264,7 +266,7 @@ pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
-pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
+pub use loans::{LabeledSpans, LoanConflicts, LoanFacts, LoanPlace};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;

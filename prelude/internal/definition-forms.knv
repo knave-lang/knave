@@ -27,7 +27,7 @@
       docstring
       "write it as the first body form, after the parameter list"
       (quote (:code docstring-before-parameters
-                    :label "a docstring in place of the parameter list")))))
+              :label "a docstring in place of the parameter list")))))
 
 (def docstring-before-body?
   (fn (body)

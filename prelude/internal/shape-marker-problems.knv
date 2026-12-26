@@ -13,7 +13,7 @@
     (fail "a header shape is a list that starts with the form's name"
       shape "write it as `(header-shape (form name ...))`"
       (quote (:code malformed-header-shape
-                    :label "not a list that starts with a name")))))
+              :label "not a list that starts with a name")))))
 
 (def clashing-header-shape-marker
   (fn (marker)
@@ -22,7 +22,7 @@
       (string "keep one: `:arms` and `:methods` each state what every list "
               "after the header is")
       (quote (:code unexpected-header-shape-marker
-                    :label "`:arms` and `:methods` exclude each other")))))
+              :label "`:arms` and `:methods` exclude each other")))))
 
 (def unknown-header-shape-marker
   (fn (marker sole)
@@ -82,7 +82,7 @@
               "`:one-per-line`, `:arms`, `:bindings` and `:methods` may "
               "follow a header shape, each once")
       (quote (:code unexpected-header-shape-marker
-                    :label "not expected here")))))
+              :label "not expected here")))))
 
 (def unexpected-header-shape-marker-title
   "unexpected form after a header shape")

@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/failure_descriptions.knv
 ---
 error[L0321]: a failure description takes `:part value` pairs
@@ -101,10 +101,10 @@ error[L0321]: a failure description takes `:part value` pairs
     = note: run `knave doc L0321` for an explanation
 
 error[L0321]: an `:earlier` part needs an `:earlier-label`
-   --> expand/failure_descriptions.knv:69:24
+   --> expand/failure_descriptions.knv:69:18
     |
- 69 |                        :earlier (unquote (first (rest form))))))))
-    |                        ^^^^^^^^ this `:earlier` part has no `:earlier-label`
+ 69 |                  :earlier (unquote (first (rest form))))))))
+    |                  ^^^^^^^^ this `:earlier` part has no `:earlier-label`
 ...
 107 | (earlier-unlabelled leaf leaf)
     | ------------------------------ in this macro call

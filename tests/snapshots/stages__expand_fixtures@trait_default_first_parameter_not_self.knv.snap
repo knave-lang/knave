@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/trait_default_first_parameter_not_self.knv
+---
+(struct car (year int))
+(trait garage (year-of (fn (car) int)) (double (fn (int) int)))

@@ -2,6 +2,7 @@ use super::argument_role::ArgumentRole;
 use super::fragment::{Code, Precedence};
 use super::item_kind::ItemKind;
 use super::plan::EmitPlan;
+use super::trait_scope::TraitScope;
 use crate::core::{BindingId, ModuleId};
 use crate::types::{TraitMethodInfo, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -34,7 +35,7 @@ impl<'a> GlobalPaths<'a> {
     }
 
     pub(super) fn trait_name(&self, method: &TraitMethodInfo) -> String {
-        if self.plan.uses_trait(self.module, method.trait_binding) {
+        if self.trait_scope().includes(method.trait_binding) {
             method.rust_name.to_string()
         } else {
             self.trait_path(method)
@@ -43,6 +44,10 @@ impl<'a> GlobalPaths<'a> {
 
     pub(super) fn trait_path(&self, method: &TraitMethodInfo) -> String {
         self.plan.trait_path(method.trait_binding, self.module)
+    }
+
+    fn trait_scope(&self) -> TraitScope<'a> {
+        self.plan.trait_scope(self.module)
     }
 
     pub(super) fn static_place(&self, binding: BindingId) -> Option<Code> {

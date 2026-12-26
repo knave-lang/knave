@@ -577,13 +577,9 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let Some(uses) = self.plan.trait_uses(module) else {
-            return Vec::new();
-        };
-        let mut paths: Vec<String> = uses
-            .iter()
-            .filter(|binding| self.plan.trait_module(**binding) != Some(module))
-            .map(|binding| self.plan.trait_path(*binding, module))
+        let scope = self.plan.trait_scope(module);
+        let mut paths: Vec<String> = (scope.imported())
+            .map(|binding| self.plan.trait_path(binding, module))
             .collect();
         paths.sort();
         paths.dedup();

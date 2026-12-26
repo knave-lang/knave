@@ -1,0 +1,74 @@
+(defn same (f) f)
+
+(defn sizer (v) (fn () (len v)))
+
+(defn over (v) (iter v))
+
+(defn after-a-made-closure ()
+  (local g
+    (let (v (vec 1))
+      (let (h (sizer v)) (println (h)))
+      (fn () (len v))))
+  (println (g)))
+
+(defn after-a-returned-closure ()
+  (local g
+    (let (v (vec 1 2))
+      (let (h (same (fn () (len v))))
+        (println (h)))
+      (fn () (len v))))
+  (println (g)))
+
+(defn after-an-iterator ()
+  (local g
+    (do
+      (local v (vec 1 2 3))
+      (do
+        (local it (over v))
+        (println (count it)))
+      (fn () (len v))))
+  (println (g)))
+
+(defn after-a-written-borrow ()
+  (local g
+    (do
+      (local v (vec 1 2 3 4))
+      (local h (ref v))
+      (println (len h))
+      (local k (fn () (len v)))
+      k))
+  (println (g)))
+
+(defn before-a-change-of-the-vector ()
+  (local v (vec 1))
+  (let (g (let (l (same (fn () (len v)))
+                k 2)
+            (fn () (+ k (l)))))
+    (println (g)))
+  (push! v 5)
+  (println (len v)))
+
+(defn before-a-change-of-the-number ()
+  (local n 1)
+  (local g
+    (let (l (fn () n)) (fn () (l))))
+  (println (g))
+  (set! n 5)
+  (println n))
+
+(defn before-a-move ()
+  (local s (str "a"))
+  (local g
+    (let (l (fn () (len s))) (fn () (l))))
+  (println (g))
+  (local t s)
+  (println t))
+
+(defn main ()
+  (after-a-made-closure)
+  (after-a-returned-closure)
+  (after-an-iterator)
+  (after-a-written-borrow)
+  (before-a-change-of-the-vector)
+  (before-a-change-of-the-number)
+  (before-a-move))

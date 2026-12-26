@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_arm_moves_the_part_a_later_call_borrows.knv
+---
+error[L0519]: `p.0` moves while `g` still borrows it
+ --> check/match_arm_moves_the_part_a_later_call_borrows.knv:6:19
+  |
+5 |   (local g (fn () (len (first p))))
+  |                        --------- `g` borrows `p.0` here
+6 |   (println (match p ((pair a m) m)))
+  |                   ^ `p.0` moves here
+7 |   (println (g)))
+  |             - `g` is used here, after the move
+  |
+  = help: finish using `g` before moving `p.0`, or copy what you need out of `p.0` first
+  = note: run `knave doc L0519` for an explanation

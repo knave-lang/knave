@@ -1,0 +1,52 @@
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "session")))
+
+(defn sizer (v) (fn () (len v)))
+
+(defn over (v) (iter v))
+
+(defn made-closure ()
+  (local g
+    (let (v (vec 1)
+          h (sizer v))
+      (println (h))
+      (fn () (len v))))
+  (println (g)))
+
+(defn iterator ()
+  (local g
+    (do
+      (local v (vec 1))
+      (local it (over v))
+      (println 1)
+      (fn () (len v))))
+  (println (g)))
+
+(defn written-borrow ()
+  (local g
+    (do
+      (local v (vec 1))
+      (local h (ref v))
+      (local k (fn () (len v)))
+      (println (len h))
+      k))
+  (println (g)))
+
+(defn part-of-a-destructor-type ()
+  (local g
+    (let (s (->session :name (str "a") :id 1)
+          h (ref (:id s)))
+      (local k (fn () (len (:name s))))
+      (println h)
+      k))
+  (println (g)))
+
+(defn main ()
+  (made-closure)
+  (iterator)
+  (written-borrow)
+  (part-of-a-destructor-type))

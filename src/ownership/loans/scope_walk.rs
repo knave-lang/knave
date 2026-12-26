@@ -1,13 +1,12 @@
 use super::access::Drop;
+use super::arm_moves::ArmMoves;
 use super::dropped_value::DroppedValue;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::{
-    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch, TypedPatternKind,
-};
+use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch};
 
 pub struct ScopeWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -37,24 +36,15 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     fn arm(&mut self, arm: &'w TypedArm, scrutinee: &'w TypedExpr, value: &Walked) -> Walked {
         let bound = self.walk.builder().join(&[value.end]);
         let binders = arm.pattern.binders();
-        if let Some(place) = self.moved_by(&binders, scrutinee) {
-            let mut lender = self.walk.builder().lender(bound);
-            match arm.pattern.kind {
-                TypedPatternKind::Bind(_) => lender.move_out(place, scrutinee.span),
-                _ => lender.move_part_out(place, scrutinee.span),
-            }
-        }
+        let rules = self.walk.rules().move_rules();
+        ArmMoves::new(&arm.pattern, scrutinee, rules)
+            .take_from(&mut self.walk.builder().lender(bound));
         for binder in &binders {
             let stored = self.walk.rules().stored_references();
             let held = stored.held_by_part(&binder.ty, &scrutinee.ty, &value.held);
             self.bind(binder, scrutinee, Walked::holding(bound, held.into_owned()));
         }
         self.scope(binders, &arm.body, bound)
-    }
-
-    fn moved_by(&self, binders: &[&TypedBinder], scrutinee: &TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = (binders.iter()).any(|binder| self.walk.rules().moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
     }
 
     fn scope(
@@ -86,7 +76,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let builder = self.walk.builder();
         builder.define(bound.end, binder, &bound.held);
         let closures = builder.closures();
-        closures.bind_copied(binder.binding, value);
+        closures.copied().bind(binder.binding, value, rules);
         closures.bind_once(binder, value);
         if !bound.holds_nothing() {
             closures.bind_hidden(binder.binding, value, rules);

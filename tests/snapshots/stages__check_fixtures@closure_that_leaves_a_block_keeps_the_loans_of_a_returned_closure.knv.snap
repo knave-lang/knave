@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_leaves_a_block_keeps_the_loans_of_a_returned_closure.knv
+---
+error[L0518]: `v` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_of_a_returned_closure.knv:10:10
+   |
+ 6 |     (let (l (same (fn () (len v)))
+   |                               - `g` borrows `v` here
+...
+10 |   (push! v 5)
+   |          ^ `v` changes here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `v` until its block ends
+   = help: bind `g` in a block that ends before changing `v`
+   = note: run `knave doc L0518` for an explanation

@@ -1,3 +1,4 @@
+use super::access::Move;
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
@@ -5,6 +6,8 @@ use super::lending::Lending;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
+use super::moved_part::MovedPart;
+use super::moving::Moving;
 use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
@@ -27,7 +30,9 @@ pub struct Lends {
     kind: &'static dyn LoanKind,
 }
 
-pub struct Moves;
+pub struct Moves {
+    moving: Moving,
+}
 
 pub struct Copies;
 
@@ -38,6 +43,15 @@ pub struct Collapses;
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
     const MUTABLE: Self = Self { kind: &MutableLoan };
+}
+
+impl Moves {
+    const ALWAYS: Self = Self {
+        moving: Moving::Always,
+    };
+    const WITH_ITS_CLOSURES: Self = Self {
+        moving: Moving::WithItsClosures,
+    };
 }
 
 impl dyn Passing {
@@ -58,10 +72,13 @@ impl dyn Passing {
     }
 
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
-            &Moves
-        } else {
-            &Holds
+        if argument.borrow != Borrow::None {
+            return &Holds;
+        }
+        match rules.move_rules().moving(&argument.value.ty) {
+            Some(Moving::Always) => &Moves::ALWAYS,
+            Some(Moving::WithItsClosures) => &Moves::WITH_ITS_CLOSURES,
+            None => &Holds,
         }
     }
 
@@ -163,7 +180,12 @@ impl Passing for Moves {
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         if let Some(place) = argument.place() {
-            lender.move_out(place, argument.span());
+            lender.move_out(MovedPart {
+                place,
+                access: &Move,
+                moving: self.moving,
+                span: argument.span(),
+            });
         }
         PassedHoldings::kept(argument.copied())
     }

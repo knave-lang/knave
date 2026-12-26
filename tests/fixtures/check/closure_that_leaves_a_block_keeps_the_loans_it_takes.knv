@@ -1,0 +1,27 @@
+(defn number-changes ()
+  (local n 1)
+  (local g
+    (let (l (fn () n)) (fn () (l))))
+  (set! n 5)
+  (println (g)))
+
+(defn text-moves ()
+  (local s (str "a"))
+  (local g
+    (let (l (fn () (len s))) (fn () (l))))
+  (local t s)
+  (println (g))
+  (println t))
+
+(defn borrow-in-a-pair ()
+  (local v (vec 1))
+  (local g
+    (let (p (pair (ref v) 1))
+      (fn () (len (first p)))))
+  (push! v 5)
+  (println (g)))
+
+(defn main ()
+  (number-changes)
+  (text-moves)
+  (borrow-in-a-pair))

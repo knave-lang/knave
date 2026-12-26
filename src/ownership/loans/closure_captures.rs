@@ -1,129 +1,98 @@
+use super::access::{Capture, Copying};
 use super::body_builder::BodyBuilder;
-use super::capture_uses::{CaptureUse, CaptureUses};
+use super::closure_parts::ClosureParts;
 use super::held_value::HeldValue;
 use super::holdings::{CaptureLoans, Holdings};
+use super::lender::Lender;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
+use super::loan_rules::LoanRules;
+use super::moved_part::MovedPart;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::reached_part::ReachedPart;
 use super::walked::Walked;
-use crate::core::{BindingId, ReferenceKind};
-use crate::ownership::definitions::LocalDefinitions;
+use crate::core::ReferenceKind;
 use crate::types::TypedLambda;
 
 pub struct ClosureCaptures<'w> {
     lambda: &'w TypedLambda,
+    rules: &'w LoanRules<'w>,
 }
 
 impl<'w> ClosureCaptures<'w> {
-    pub fn of(lambda: &'w TypedLambda) -> Self {
-        Self { lambda }
+    pub fn of(lambda: &'w TypedLambda, rules: &'w LoanRules<'w>) -> Self {
+        Self { lambda, rules }
     }
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
-        let (kept, others) = self.uses_split_by_result_captures();
+        let ClosureParts { lent, taken } = ClosureParts::of(self.lambda, self.rules.move_rules());
+        let result_captures = self.lambda.facts.result_captures();
+        let (kept, others): (Vec<_>, Vec<_>) =
+            (lent.into_iter()).partition(|part| result_captures.contains(&part.place.root()));
+        let mut lender = builder.lender(point);
         let loans = CaptureLoans {
-            result_captures: Self::lend_all(builder, point, &kept),
-            others: Self::lend_all(builder, point, &others),
+            result_captures: self.lend_all(&mut lender, &kept),
+            others: self.lend_all(&mut lender, &others),
         };
-        let moved = self.moved_uses();
-        let held = Holdings::from(loans).merged(Self::values_captured_by(&moved));
-        for taken in moved {
-            builder.lender(point).move_out(taken.place, taken.span);
+        let held = self.values_held_by(&mut lender, &taken);
+        for part in taken {
+            self.take(&mut lender, part);
         }
-        Walked::holding(point, held)
+        Walked::holding(point, Holdings::from(loans).merged(held))
     }
 
-    fn moved_uses(&self) -> Vec<CaptureUse> {
-        let moved = &self.lambda.facts.moved_captures;
-        if moved.is_empty() {
-            return Vec::new();
+    fn take(&self, lender: &mut Lender<'_>, part: ReachedPart<'_>) {
+        match self.rules.move_rules().moving(&part.captured) {
+            Some(moving) => lender.move_out(MovedPart {
+                place: part.place,
+                access: &Capture,
+                moving,
+                span: part.span,
+            }),
+            None => lender.access(PlaceAccess::new(part.place, &Copying, part.span)),
         }
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
-            .filter(|captured| moved.contains(&(captured.place.root(), captured.span)))
-            .collect()
     }
 
-    fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, uses: &[CaptureUse]) -> Holdings {
-        let captured = Self::values_captured_by(uses);
-        for used in uses {
-            let value = HeldValue::of(used.place.root());
-            (builder.lender(point)).receive(&Holdings::from(value), used.span);
-        }
-        Self::lendings(uses)
+    fn lend_all(&self, lender: &mut Lender<'_>, parts: &[ReachedPart<'_>]) -> Holdings {
+        let captured = self.values_held_by(lender, parts);
+        Self::lendings(parts)
             .into_iter()
-            .map(|lending| builder.lender(point).lend(lending))
+            .map(|lending| lender.lend(lending))
             .fold(captured, Holdings::merged)
     }
 
-    fn values_captured_by(uses: &[CaptureUse]) -> Holdings {
-        (uses.iter())
-            .map(|used| Holdings::from(HeldValue::of(used.place.root())))
-            .fold(Holdings::default(), Holdings::merged)
-    }
-
-    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
-        let result_captures = self.lambda.facts.result_captures();
-        self.captured_uses()
-            .into_iter()
-            .partition(|captured| result_captures.contains(&captured.place.root()))
-    }
-
-    fn captured_uses(&self) -> Vec<CaptureUse> {
-        if self.is_move_closure() {
-            self.copied_uses()
-        } else {
-            self.uses_by_reference()
+    fn values_held_by(&self, lender: &mut Lender<'_>, parts: &[ReachedPart<'_>]) -> Holdings {
+        let holders =
+            (parts.iter()).filter(|part| self.rules.borrow_holding_types().include(&part.captured));
+        let mut held = Holdings::default();
+        for part in holders {
+            let value = Holdings::from(HeldValue::of(part.place.root()));
+            lender.receive(&value, part.span);
+            held = held.merged(value);
         }
+        held
     }
 
-    fn lendings(uses: &[CaptureUse]) -> Vec<Lending> {
+    fn lendings(parts: &[ReachedPart<'_>]) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
-        for captured in uses {
-            if !lent.contains(&&captured.place) {
-                lent.push(&captured.place);
-                let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span).captured());
+        for part in parts {
+            if !lent.contains(&&part.place) {
+                lent.push(&part.place);
+                let kind = Self::strongest_kind(parts, &part.place);
+                lendings.push(Lending::new(part.place.clone(), kind, part.span).captured());
             }
         }
         lendings
     }
 
-    fn is_move_closure(&self) -> bool {
-        self.lambda.facts.is_move
-    }
-
-    fn copied_uses(&self) -> Vec<CaptureUse> {
-        let copied = self.lambda.facts.copied_captures();
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
-            .filter(|captured| copied.contains(&captured.place.root()))
-            .collect()
-    }
-
-    fn uses_by_reference(&self) -> Vec<CaptureUse> {
-        let own = LocalDefinitions::default().of(self.lambda);
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
-            .filter(|captured| {
-                let root = captured.place.root();
-                !own.contains(&root) && !self.moves(root)
-            })
-            .collect()
-    }
-
-    fn moves(&self, capture: BindingId) -> bool {
-        let moved = &self.lambda.facts.moved_captures;
-        moved.iter().any(|(binding, _)| *binding == capture)
-    }
-
-    fn strongest_kind(uses: &[CaptureUse], place: &LoanPlace) -> &'static dyn LoanKind {
-        let changed = uses.iter().any(|captured| {
-            captured.kind == ReferenceKind::Mutable && captured.place.overlaps(place)
-        });
+    fn strongest_kind(parts: &[ReachedPart<'_>], place: &LoanPlace) -> &'static dyn LoanKind {
+        let changed = parts
+            .iter()
+            .any(|part| part.kind == ReferenceKind::Mutable && part.place.overlaps(place));
         let kind = if changed {
             ReferenceKind::Mutable
         } else {

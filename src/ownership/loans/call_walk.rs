@@ -1,8 +1,11 @@
+use super::access::Move;
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
+use super::moved_part::MovedPart;
+use super::moving::Moving;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -31,7 +34,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn result_hides_a_value(&self) -> bool {
         let ties = self.walk.rules().ties();
-        ties.hidden_in_the_result_of(self.site.callee()).is_some()
+        (ties.closures_in_the_result_of(self.site.callee()).hidden()).is_some()
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
@@ -61,7 +64,12 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if let Some(place) = LoanPlace::of(callee)
             && builder.closures().is_called_once(callee)
         {
-            builder.lender(point).move_out(place, callee.span);
+            builder.lender(point).move_out(MovedPart {
+                place,
+                access: &Move,
+                moving: Moving::Always,
+                span: callee.span,
+            });
         }
     }
 }

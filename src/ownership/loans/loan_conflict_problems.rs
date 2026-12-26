@@ -28,16 +28,14 @@ impl ConflictWording for LoanConflictProblems {
     }
 
     fn moved_while_lent(&self) -> Diagnostic {
-        let (place, holder) = (&self.parts.place, self.holder());
-        self.labeled(
-            Diagnostic::error(
-                DiagnosticCode::MOVED_WHILE_LENT,
-                format!("`{place}` moves while {holder} still borrows it"),
-                Label::new(self.parts.access_span, format!("`{place}` moves here")),
-            ),
-            "the move",
-        )
-        .with_help(self.help("moving"))
+        self.moved(format!("`{}` moves here", self.parts.place))
+    }
+
+    fn captured_while_lent(&self) -> Diagnostic {
+        self.moved(format!(
+            "the closure uses `{}` here, so it takes the value when it is made",
+            self.parts.place
+        ))
     }
 
     fn borrowed_while_lent_as_mut(&self) -> Diagnostic {
@@ -92,6 +90,19 @@ impl ConflictWording for LoanConflictProblems {
 impl LoanConflictProblems {
     pub fn new(parts: ConflictParts) -> Self {
         Self { parts }
+    }
+
+    fn moved(&self, taking: String) -> Diagnostic {
+        let (place, holder) = (&self.parts.place, self.holder());
+        self.labeled(
+            Diagnostic::error(
+                DiagnosticCode::MOVED_WHILE_LENT,
+                format!("`{place}` moves while {holder} still borrows it"),
+                Label::new(self.parts.access_span, taking),
+            ),
+            "the move",
+        )
+        .with_help(self.help("moving"))
     }
 
     fn holder(&self) -> String {

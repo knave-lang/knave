@@ -10,8 +10,8 @@
 (defn owns ()
   (local s (str "ab"))
   (local double
-    (let (size (len s))
-      (fn () (+ size size))))
+    (let (t (str s "c"))
+      (fn () (+ (len t) (len t)))))
   (local kept (same (fn () (double))))
   (local again double)
   (again))

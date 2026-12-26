@@ -14,6 +14,8 @@ pub struct Change;
 
 pub struct Move;
 
+pub struct Capture;
+
 pub struct Borrowing;
 
 pub struct Copying;
@@ -43,6 +45,20 @@ impl Access for Move {
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
         wording.moved_while_lent()
+    }
+}
+
+impl Access for Capture {
+    fn verb(&self) -> &'static str {
+        "move"
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        true
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        wording.captured_while_lent()
     }
 }
 

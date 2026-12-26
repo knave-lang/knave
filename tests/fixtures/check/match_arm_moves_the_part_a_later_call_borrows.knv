@@ -1,0 +1,9 @@
+(defn named () (pair (str "a") 1))
+
+(defn used-after-the-match ()
+  (local p (named))
+  (local g (fn () (len (first p))))
+  (println (match p ((pair a m) m)))
+  (println (g)))
+
+(defn main () (used-after-the-match))

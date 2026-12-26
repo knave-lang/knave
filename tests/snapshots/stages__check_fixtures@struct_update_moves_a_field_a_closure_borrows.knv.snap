@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/struct_update_moves_a_field_a_closure_borrows.knv
+---
+error[L0519]: `p.name` moves while `g` still borrows it
+  --> check/struct_update_moves_a_field_a_closure_borrows.knv:11:25
+   |
+ 9 |   (local g (same (fn () (len (:name p)))))
+   |                              --------- `g` borrows `p.name` here
+10 |   (println (g))
+11 |   (println (:age (assoc p :age 4))))
+   |                         ^ `p.name` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `p.name` until its block ends
+   = help: bind `g` in a block that ends before moving `p.name`
+   = note: run `knave doc L0519` for an explanation

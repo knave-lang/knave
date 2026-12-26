@@ -1,5 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::closure_parts::ClosureParts;
+use super::copied_closures::CopiedClosures;
 use super::loan_rules::LoanRules;
 use super::opaque_results::OpaqueResults;
 use crate::core::BindingId;
@@ -11,7 +13,7 @@ use crate::types::{
 #[derive(Default)]
 pub struct ClosureHolders {
     hidden: FxHashMap<BindingId, HiddenValues>,
-    copied: FxHashSet<BindingId>,
+    copied: CopiedClosures,
     once: FxHashSet<BindingId>,
     results: OpaqueResults,
 }
@@ -27,10 +29,8 @@ impl ClosureHolders {
         &mut self.results
     }
 
-    pub fn bind_copied(&mut self, binding: BindingId, value: &TypedExpr) {
-        if self.is_copied(value) {
-            self.copied.insert(binding);
-        }
+    pub fn copied(&mut self) -> &mut CopiedClosures {
+        &mut self.copied
     }
 
     pub fn bind_once(&mut self, binder: &TypedBinder, value: &TypedExpr) {
@@ -55,24 +55,6 @@ impl ClosureHolders {
         self.hidden.get(&binding).copied()
     }
 
-    pub fn are_copied_from(&self, binding: BindingId) -> bool {
-        self.copied.contains(&binding)
-    }
-
-    fn is_copied(&self, value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.are_copied_from(*binding),
-            TypedExprKind::Fn(closure) => {
-                let facts = &closure.facts;
-                !facts.is_move && facts.moved_captures.is_empty() && facts.changed_capture.is_none()
-            }
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).all(|result| self.is_copied(result))
-            }
-            _ => false,
-        }
-    }
-
     fn hidden_in(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
         if value.ty.is_reference() || !rules.borrow_holding_types().can_keep_a_closure(&value.ty) {
             return None;
@@ -80,21 +62,26 @@ impl ClosureHolders {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.hidden_from(*binding),
             TypedExprKind::Leaf(_) => None,
-            TypedExprKind::Fn(closure) => self.moved_into(closure),
+            TypedExprKind::Fn(closure) => self.moved_into(closure, rules),
             TypedExprKind::Control(control) => self.hidden_in_any(control.results(), rules),
             _ => self.hidden_in_parts_of(value, rules),
         }
     }
 
-    fn moved_into(&self, closure: &TypedLambda) -> Option<HiddenValues> {
-        (closure.facts.moved_captures.iter())
-            .filter_map(|(capture, _)| self.hidden_from(*capture))
+    fn moved_into(&self, closure: &TypedLambda, rules: &LoanRules<'_>) -> Option<HiddenValues> {
+        (ClosureParts::taken_by(closure, rules.move_rules()).iter())
+            .filter(|part| {
+                rules
+                    .borrow_holding_types()
+                    .can_keep_a_closure(&part.captured)
+            })
+            .filter_map(|part| self.hidden_from(part.place.root()))
             .reduce(HiddenValues::joined)
     }
 
     fn hidden_in_parts_of(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
         PassedCall::of(value)
-            .and_then(|call| rules.ties().hidden_in_the_result_of(call.callee))
+            .and_then(|call| rules.ties().closures_in_the_result_of(call.callee).hidden())
             .or_else(|| self.hidden_in_any(value.children(), rules))
     }
 

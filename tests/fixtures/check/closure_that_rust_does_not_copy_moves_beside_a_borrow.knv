@@ -1,0 +1,36 @@
+(defn same (f) f)
+
+(defn owns-a-text ()
+  (local a
+    (let (s (str "ab")) (fn () (len s))))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn changes-a-local ()
+  (local a
+    (let (n 1) (fn () (set! n (+ n 1)) n)))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn holds-a-closure-that-owns ()
+  (local inner
+    (let (s (str "ab")) (fn () (len s))))
+  (local a
+    (let (k 1) (fn () (+ k (inner)))))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn holds-a-returned-closure (n)
+  (local a (same (fn () n)))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn main ()
+  (println ((owns-a-text))
+           ((changes-a-local)))
+  (println ((holds-a-closure-that-owns))
+           ((holds-a-returned-closure 3))))

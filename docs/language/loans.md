@@ -40,9 +40,11 @@ A closure that is not `move` and is kept in a value lends each place it uses and
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.
 
-A closure that moves a capture moves it when the closure is made, so a loan of that capture that is still used later is `L0519`.
+A closure that moves a capture moves it when the closure is made, so a loan of that capture that is still used later is `L0519`. A `move` closure moves each part that it uses and that is not Copy, even if it only reads the part.
 
 A closure that uses another closure or a borrow keeps the loans that the used value holds.
+
+A closure is Copy when each capture that it takes is Copy and it changes none, and a captured closure is judged by the same rule. So is a named function, a `fn` pointer and a pair, an option or a struct whose parts are all Copy. So after `(local a (fn () n))`, `a` as the value of the block copies the closure, and a returned closure that borrows `a` does not conflict with it.
 
 A `local` that holds a closure or an iterator that a program function returned, alone or inside another value, keeps the loans of that closure or iterator until its block ends, because the function's emitted result is an `impl Fn` or an `impl Iterator`, and Rust runs its drop there.
 
@@ -59,6 +61,8 @@ The loans end sooner when the whole `local` moves to a call, another `local`, a 
 A `match` arm that takes only a part of the `local`, such as `(some g)`, leaves the loans in place until the block ends, as rustc does.
 
 A local that holds a plain borrow, a `fn` pointer or a closure written in place needs no drop, so its loans end at its last use, even in a pair beside a returned closure.
+
+A `match` arm moves only the parts that its pattern binds and that are not Copy, at any depth, and a struct update moves only the fields that it does not list and that are not Copy. So with `(local g (same (fn () (second p))))`, the arm `((pair a m) m)` can take the first part of `p`, while an arm that binds all of `p` is `L0519`.
 
 The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure or iterator that borrows `name`, is `L0519`.
 

@@ -3,6 +3,20 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/returned_closures_read_a_local_a_borrow_in_a_pair_changes.knv
 ---
+error[L0518]: `n` is read while `cells` still borrows it as `mut`
+  --> check/returned_closures_read_a_local_a_borrow_in_a_pair_changes.knv:8:21
+   |
+ 7 |         cells (pair (mut n) 1)
+   |                          - `cells` borrows `n` here
+ 8 |         a (fn () (+ n (len name)))
+   |                     ^ `n` is read here
+ 9 |         b (fn () (* 2 (len name))))
+10 |     (match cells
+   |            ----- `cells` is used here, after this read
+   |
+   = help: finish using `cells` before reading `n`
+   = note: run `knave doc L0518` for an explanation
+
 error[L0501]: use of moved value `name`
  --> check/returned_closures_read_a_local_a_borrow_in_a_pair_changes.knv:9:28
   |

@@ -1,0 +1,110 @@
+(defn same (f) f)
+
+(defn counted (f) (pair f 1))
+
+(defn inc (x) (+ x 1))
+
+(defn chosen (name)
+  (if (> (len name) 0) (some inc) none))
+
+(defn from-a-function (n)
+  (local a (fn () n))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn without-captures ()
+  (local a (fn () 4))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn beside-a-pair (n)
+  (local a (fn () n))
+  (local g (counted (fn () (a))))
+  (println (second g))
+  a)
+
+(defn from-nested-lets (n)
+  (let (a (fn () n))
+    (let (g (same (fn () (a))))
+      (println (g))
+      a)))
+
+(defn from-a-block ()
+  (local a (let (k 6) (fn () k)))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn over-a-closure (n)
+  (local inner (fn () n))
+  (local a
+    (let (k 1) (fn () (+ k (inner)))))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn from-a-local-closure (n)
+  (local make (fn (x) (fn () (+ x 1))))
+  (local a (make n))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn named-function ()
+  (local a inc)
+  (local g (same (fn () (a 1))))
+  (println (g))
+  a)
+
+(defn function-pointer (name)
+  (local a (unwrap (chosen name)))
+  (local g (same (fn () (a 1))))
+  (println (g))
+  a)
+
+(defn in-a-pair (n)
+  (local held (pair (fn () n) 1))
+  (local g (same (fn () ((first held)))))
+  (println (g))
+  held)
+
+(defn beside-a-text (n)
+  (local held (pair (fn () n) (str "a")))
+  (local g (same (fn () ((first held)))))
+  (println (g))
+  (first held))
+
+(defn from-a-closure-with-locals (n)
+  (local make
+    (fn (x)
+      (local shown (fn () x))
+      (let (kept (fn () (shown))) kept)))
+  (local a (make n))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn from-a-matched-parameter (held)
+  (match held
+    ((pair a b)
+     (do
+       (local g (same (fn () (a b))))
+       (println (g))
+       a))))
+
+(defn main ()
+  (println ((from-a-function 3)))
+  (println ((without-captures)))
+  (println ((beside-a-pair 5)))
+  (println ((from-nested-lets 7)))
+  (println ((from-a-block)))
+  (println ((over-a-closure 8)))
+  (println ((from-a-local-closure 10)))
+  (println ((named-function) 2))
+  (println ((function-pointer "ada") 2))
+  (println ((first (in-a-pair 12))))
+  (println ((beside-a-text 13)))
+  (println ((from-a-closure-with-locals 14)))
+  (println ((from-a-matched-parameter (pair inc 15)) 1)))

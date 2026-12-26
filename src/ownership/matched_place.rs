@@ -3,21 +3,21 @@ use std::rc::Rc;
 use super::moved_values::FieldPath;
 use super::part_types::PartTypes;
 use super::typed_part::TypedPart;
-use crate::types::{Type, TypeDeclarations, TypedMatch, TypedPattern, TypedPatternKind};
+use crate::types::{Type, TypeDeclarations, TypedExpr, TypedMatch, TypedPattern, TypedPatternKind};
 
 pub struct MatchedPlace<'a> {
     types: &'a TypeDeclarations,
     parts: Vec<MatchedPart>,
 }
 
-struct MatchedPart {
-    path: FieldPath,
-    part_type: Type,
-    reading: PartReading,
+pub struct MatchedPart {
+    pub path: FieldPath,
+    pub part_type: Type,
+    pub reading: PartReading,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum PartReading {
+pub enum PartReading {
     Tested,
     Bound,
 }
@@ -32,6 +32,23 @@ impl<'a> MatchedPlace<'a> {
             place.pattern(&arm.pattern, &matched.value.ty, &FieldPath::new());
         }
         place
+    }
+
+    pub fn of_pattern(
+        pattern: &TypedPattern,
+        value: &TypedExpr,
+        types: &'a TypeDeclarations,
+    ) -> Self {
+        let mut place = Self {
+            types,
+            parts: Vec::new(),
+        };
+        place.pattern(pattern, &value.ty, &FieldPath::new());
+        place
+    }
+
+    pub fn into_parts(self) -> impl Iterator<Item = MatchedPart> {
+        self.parts.into_iter()
     }
 
     pub fn taken_when_tested(self, may_copy: impl Fn(&Type) -> bool) -> Vec<TypedPart> {
@@ -57,9 +74,16 @@ impl<'a> MatchedPlace<'a> {
             TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
                 match PartTypes::new(self.types).in_every_value(place_type) {
                     Some(held) => self.held_parts(parts, &held, path),
-                    None => self.reads(PartReading::Tested, place_type, path),
+                    None => self.undivided_part(pattern, place_type, path),
                 }
             }
+        }
+    }
+
+    fn undivided_part(&mut self, pattern: &TypedPattern, part_type: &Type, path: &FieldPath) {
+        self.reads(PartReading::Tested, part_type, path);
+        for binder in pattern.binders() {
+            self.reads(PartReading::Bound, &binder.ty, path);
         }
     }
 

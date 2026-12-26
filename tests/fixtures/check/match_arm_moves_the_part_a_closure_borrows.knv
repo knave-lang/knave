@@ -1,0 +1,30 @@
+(defn same (f) f)
+
+(defn named () (pair (str "a") 1))
+
+(defn borrowed-until-its-block-ends ()
+  (local p (named))
+  (local g (same (fn () (len (first p)))))
+  (println (g))
+  (println (match p ((pair a m) (len (vec a))))))
+
+(defn whole-value ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (match p (q (println (first q)))))
+
+(defn part-of-one-variant ()
+  (local p (some (named)))
+  (local g
+    (same (fn ()
+            (match p ((some (pair _ n)) n) (none 0)))))
+  (println (g))
+  (println (match p
+             ((some (pair a _)) a)
+             (none (str "z")))))
+
+(defn main ()
+  (borrowed-until-its-block-ends)
+  (whole-value)
+  (part-of-one-variant))

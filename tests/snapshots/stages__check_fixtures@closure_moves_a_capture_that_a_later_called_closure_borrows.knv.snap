@@ -10,7 +10,7 @@ error[L0519]: `n` moves while `low` still borrows it
    |                       - `low` borrows `n` here
  7 |     (let (again (fn () (low)))
  8 |       (let (p (pair (fn () n) 1)
-   |                            ^ `n` moves here
+   |                            ^ the closure uses `n` here, so it takes the value when it is made
 ...
 11 |     (both low)))
    |           --- `low` is used here, after the move
@@ -24,7 +24,7 @@ error[L0519]: `n` moves while `low` still borrows it
 14 |   (local low (fn () (> n n)))
    |                        - `low` borrows `n` here
 15 |   (let (p (pair (fn () n) 1)
-   |                        ^ `n` moves here
+   |                        ^ the closure uses `n` here, so it takes the value when it is made
 16 |         g (first p))
 17 |     (println (let (again low) (again)))))
    |                          --- `low` is used here, after the move

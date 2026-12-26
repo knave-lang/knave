@@ -29,6 +29,12 @@ impl<'a> InstantiatedCopies<'a> {
         self.hold_when(value, |_| None)
     }
 
+    pub(super) fn is_copy_with_its_closures(&self, value: &Type) -> bool {
+        self.hold_when(value, |part| {
+            matches!(part, Type::Function(..)).then_some(true)
+        })
+    }
+
     pub(super) fn of_type(&self, value: &Type) -> Copying {
         if self.is_copy(value) {
             Copying::Copies

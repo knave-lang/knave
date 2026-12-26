@@ -13,7 +13,9 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::moved_part::MovedPart;
 use super::place_access::PlaceAccess;
+use super::place_path::PlacePath;
 use super::point_id::PointId;
 use super::repeated_function::RepeatedFunction;
 use super::scope_walk::ScopeWalk;
@@ -51,6 +53,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        (self.builder.closures().copied()).bind_parameters(&lambda.params);
         let tail = self.block(&lambda.body, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
@@ -115,6 +118,9 @@ impl<'w> BodyWalk<'w> {
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
         let read = self.read(update.base(), at);
         let written = self.sequence(update.written(), read.end);
+        for moved in update.moved_fields(self.rules.move_rules()) {
+            self.builder.lender(written.end).move_part_out(moved);
+        }
         if update.keeps_borrows_of_its_base(self.rules) {
             Walked::holding(written.end, read.held.merged(written.held))
         } else {
@@ -142,7 +148,7 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
+                ClosureCaptures::of(lambda, self.rules).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }
@@ -173,7 +179,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = self.unread(LoanPlace::owner_at_the_root(owner), at);
+        let root = self.unread(PlacePath::start_of(owner), at);
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
@@ -196,7 +202,8 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn copied_place(&self, expr: &TypedExpr) -> Option<LoanPlace> {
-        LoanPlace::of(expr).filter(|_| !expr.ty.is_reference() && !self.rules.moves(&expr.ty))
+        LoanPlace::of(expr)
+            .filter(|_| !expr.ty.is_reference() && !self.rules.move_rules().moves(&expr.ty))
     }
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
@@ -250,11 +257,11 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.read(expr, at);
-        let Some(place) = LoanPlace::of(expr).filter(|_| self.rules.moves(&expr.ty)) else {
+        let Some(moved) = MovedPart::of(expr, self.rules.move_rules()) else {
             return read;
         };
         let point = self.builder.join(&[read.end]);
-        self.builder.lender(point).move_out(place, expr.span);
+        self.builder.lender(point).move_out(moved);
         Walked::holding(point, read.held)
     }
 
@@ -263,9 +270,8 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         if self.builder.evaluation().loans().lends_as_mut()
             && let Some(place) = self.copied_place(expr)
         {
-            self.builder
-                .lender(walked.end)
-                .access(PlaceAccess::new(place, &Copying, expr.span));
+            let copying = PlaceAccess::new(place, &Copying, expr.span);
+            self.builder.lender(walked.end).access(copying);
         }
         walked
     }

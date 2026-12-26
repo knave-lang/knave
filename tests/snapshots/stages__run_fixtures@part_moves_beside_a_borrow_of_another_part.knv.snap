@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/part_moves_beside_a_borrow_of_another_part.knv
+---
+1
+1
+1
+1
+2
+a
+3
+ada
+1
+a
+1
+1
+1
+a
+1
+a
+4
+5

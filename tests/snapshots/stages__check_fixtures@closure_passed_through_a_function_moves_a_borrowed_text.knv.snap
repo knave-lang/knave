@@ -9,7 +9,7 @@ error[L0519]: `a` moves while `size` still borrows it
 5 |   (local size (fn () (len a)))
   |                           - `size` borrows `a` here
 6 |   (local taken (same (fn () a)))
-  |                             ^ `a` moves here
+  |                             ^ the closure uses `a` here, so it takes the value when it is made
 7 |   (println (len (taken)))
 8 |   (println (size)))
   |             ---- `size` is used here, after the move

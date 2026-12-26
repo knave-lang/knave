@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_leaves_a_block_takes_a_borrowed_local.knv
+---
+error[L0519]: `v` moves while `h` still borrows it
+  --> check/closure_that_leaves_a_block_takes_a_borrowed_local.knv:17:19
+   |
+15 |           h (sizer v))
+   |                    - `h` borrows `v` here
+16 |       (println (h))
+17 |       (fn () (len v))))
+   |                   ^ the closure uses `v` here, so it takes the value when it is made
+   |
+   = note: `h` holds a closure that a function returned, so it borrows `v` until its block ends
+   = help: bind `h` in a block that ends before moving `v`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `v` moves while `it` still borrows it
+  --> check/closure_that_leaves_a_block_takes_a_borrowed_local.knv:26:19
+   |
+24 |       (local it (over v))
+   |                       - `it` borrows `v` here
+25 |       (println 1)
+26 |       (fn () (len v))))
+   |                   ^ the closure uses `v` here, so it takes the value when it is made
+   |
+   = note: `it` holds an iterator that a function returned, so it borrows `v` until its block ends
+   = help: bind `it` in a block that ends before moving `v`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `v` moves while `h` still borrows it
+  --> check/closure_that_leaves_a_block_takes_a_borrowed_local.knv:34:28
+   |
+33 |       (local h (ref v))
+   |                     - `h` borrows `v` here
+34 |       (local k (fn () (len v)))
+   |                            ^ the closure uses `v` here, so it takes the value when it is made
+35 |       (println (len h))
+   |                     - `h` is used here, after the move
+   |
+   = help: finish using `h` before moving `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `h` still borrows it
+  --> check/closure_that_leaves_a_block_takes_a_borrowed_local.knv:43:28
+   |
+42 |           h (ref (:id s)))
+   |                  ------- `h` borrows `s.id` here
+43 |       (local k (fn () (len (:name s))))
+   |                            ^^^^^^^^^ the closure uses `s` here, so it takes the value when it is made
+44 |       (println h)
+   |                - `h` is used here, after the move
+   |
+   = help: finish using `h` before moving `s`, or copy what you need out of `s.id` first
+   = note: run `knave doc L0519` for an explanation

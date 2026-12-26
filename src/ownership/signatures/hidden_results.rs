@@ -1,4 +1,6 @@
-use super::{MethodElisions, MethodSignature, ResultPositions, TraitMethodElisions};
+use super::{
+    MethodElisions, MethodSignature, ResultClosures, ResultPositions, TraitMethodElisions,
+};
 use crate::types::{
     DefinitionTable, HiddenValues, Pipelines, Type, TypePosition, TypedDefinition, TypedProgram,
 };
@@ -29,12 +31,16 @@ impl<'a> HiddenResults<'a> {
             .hidden_in(result, self.position(definition, parameters))
     }
 
-    pub fn hidden_by_knave_code(&self, definition: &TypedDefinition) -> Option<HiddenValues> {
+    pub fn closures_from(&self, definition: &TypedDefinition) -> ResultClosures {
         let is_written_in_knave =
             definition.value.lambda_value().is_some() || self.is_trait_method(definition);
-        is_written_in_knave
-            .then(|| self.hidden_by(definition))
-            .flatten()
+        if !is_written_in_knave {
+            return ResultClosures::FromArguments;
+        }
+        match self.hidden_by(definition) {
+            Some(hidden) => ResultClosures::Hidden(hidden),
+            None => ResultClosures::Pointers,
+        }
     }
 
     fn position(&self, definition: &TypedDefinition, parameters: &[Type]) -> TypePosition {

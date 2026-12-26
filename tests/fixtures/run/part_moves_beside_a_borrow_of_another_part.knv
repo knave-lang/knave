@@ -1,0 +1,79 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn same (f) f)
+
+(defn keep (s) s)
+
+(defn named () (pair (str "a") 1))
+
+(defn copied-part ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (println (match p ((pair a m) m))))
+
+(defn moved-part ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (println (match p ((pair a m) (len (vec a))))))
+
+(defn between-texts ()
+  (local p (pair (str "a") (str "bc")))
+  (local g
+    (same (fn () (len (second p)))))
+  (println (g))
+  (println (match p ((pair a _) a))))
+
+(defn of-a-struct ()
+  (local p (->person :name (str "ada") :age 3))
+  (local g (same (fn () (:age p))))
+  (println (g))
+  (match p ((person n a) (println n))))
+
+(defn of-a-nested-pair ()
+  (local p (pair (named) 2))
+  (local g
+    (same (fn () (second (first p)))))
+  (println (g))
+  (println (match p ((pair (pair a _) m) a))))
+
+(defn used-after-the-match ()
+  (local p (named))
+  (local g (fn () (second p)))
+  (println (match p ((pair a m) m)))
+  (println (g)))
+
+(defn borrowed-by-a-match ()
+  (local p (named))
+  (local g
+    (same (fn () (match p ((pair _ m) m)))))
+  (println (g))
+  (println (match p ((pair a _) a))))
+
+(defn taken-by-a-closure ()
+  (local p (named))
+  (local g (same (fn () (second p))))
+  (println (g))
+  (local take
+    (fn () (match p ((pair a m) a))))
+  (println (take)))
+
+(defn taken-by-an-update ()
+  (local p (->person :name (str "bo") :age 4))
+  (local g (same (fn () (:age p))))
+  (println (g))
+  (fn () (assoc p :age 5)))
+
+(defn main ()
+  (copied-part)
+  (moved-part)
+  (between-texts)
+  (of-a-struct)
+  (of-a-nested-pair)
+  (used-after-the-match)
+  (borrowed-by-a-match)
+  (taken-by-a-closure)
+  (println (:age ((taken-by-an-update)))))

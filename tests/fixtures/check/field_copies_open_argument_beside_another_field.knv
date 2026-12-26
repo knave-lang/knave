@@ -21,4 +21,4 @@
 (defn main ()
   (f (->cat 1 "k"))
   (f (->dog 2 3))
-  (b (->box none 3)))
+  (println (b (->box none 3))))

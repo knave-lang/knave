@@ -95,6 +95,7 @@ impl<'a> OpenCollections<'a> {
     }
 }
 
+#[derive(Default)]
 pub(in crate::types) struct UnsettledCollections {
     generics: Vec<(GenericId, Span)>,
 }

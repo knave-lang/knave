@@ -1,0 +1,21 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v int)
+
+(defn even (x n)
+  (if (= n 0)
+    (str (:v x))
+    (odd x (- n 1))))
+
+(defn odd (x n)
+  (println (:v x))
+  (even x n))
+
+(defn both (v) (even (->box v) 2))
+
+(defn main ()
+  (println (both 1))
+  (println (both "s"))
+  (println (odd (->cat 4) 1)))

@@ -1,0 +1,16 @@
+(defstruct (duo a b)
+  :size a
+  :width b)
+
+(defstruct box
+  :size int
+  :width int)
+
+(defn total (x)
+  (+ (:size x) (:width x)))
+
+(defn unused (value)
+  (total (->duo value value)))
+
+(defn main ()
+  (println (total (->duo 1 2))))

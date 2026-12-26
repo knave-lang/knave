@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/dropped_macro_call_that_uses_its_argument.knv
+---
+

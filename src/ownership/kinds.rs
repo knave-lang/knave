@@ -21,7 +21,6 @@ use super::lambda_address::LambdaAddress;
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
-use super::read_usage::ReadUsage;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
@@ -32,10 +31,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
-    TypedStructExpr,
+    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
+    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedModule, TypedPattern, TypedStructExpr,
 };
 
 struct LocalClosure {

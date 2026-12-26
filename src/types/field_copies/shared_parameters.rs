@@ -5,14 +5,12 @@ use crate::types::typed::{TypedDefinition, TypedExprKind};
 use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct SharedParameters<'k> {
-    owners: &'k [Type],
+    key: &'k CopyKey,
 }
 
 impl<'k> SharedParameters<'k> {
     pub(super) fn new(key: &'k CopyKey) -> Self {
-        Self {
-            owners: key.owners(),
-        }
+        Self { key }
     }
 
     pub(super) fn of(
@@ -28,7 +26,7 @@ impl<'k> SharedParameters<'k> {
         (generic.params.iter().zip(&known.params))
             .filter(|(owner, known)| {
                 matches!(Unborrowed::of(&owner.ty), Type::Generic(_))
-                    && self.owners.contains(Unborrowed::of(&known.ty))
+                    && self.key.takes(Unborrowed::of(&known.ty))
             })
             .map(|(owner, known)| [owner.binding, known.binding])
             .collect()

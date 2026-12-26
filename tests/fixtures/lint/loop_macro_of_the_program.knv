@@ -1,0 +1,5 @@
+(defrule loop
+  (((name value) body) ((fn (name) body) value)))
+
+(defn main ()
+  (println (loop (n 1) (+ n 1))))

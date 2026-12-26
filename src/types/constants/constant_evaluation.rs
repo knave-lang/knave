@@ -261,6 +261,7 @@ mod tests {
             "((fn () (some (try given))))",
             "(fn () (some (try given)))",
             "(if true 1 2)",
+            "(if true (fn () (some (try given))) (fn () none))",
             "(match 1 (1 2) (_ 3))",
             "(both true false)",
         ] {

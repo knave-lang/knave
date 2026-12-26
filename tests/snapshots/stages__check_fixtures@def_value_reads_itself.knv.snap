@@ -65,3 +65,12 @@ error[L0481]: the value of `called-through-the` needs itself
    |
    = help: write a value that does not read `called-through-the`
    = note: run `knave doc L0481` for an explanation
+
+error[L0481]: the value of `called-through-a-do` needs itself
+  --> check/def_value_reads_itself.knv:24:15
+   |
+24 |   ((do (fn () called-through-a-do))))
+   |               ^^^^^^^^^^^^^^^^^^^ this reads `called-through-a-do` before it has a value
+   |
+   = help: write a value that does not read `called-through-a-do`
+   = note: run `knave doc L0481` for an explanation

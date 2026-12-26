@@ -20,6 +20,9 @@
   ((the (fn () int)
      (fn () called-through-the))))
 
+(def called-through-a-do
+  ((do (fn () called-through-a-do))))
+
 (defn main ()
   (println total)
   (println alias)

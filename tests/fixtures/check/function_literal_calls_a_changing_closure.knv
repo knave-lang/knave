@@ -1,0 +1,5 @@
+(defn main ()
+  (local years (vec))
+  ((fn (add) (add) (add))
+   (fn () (push! years 2020)))
+  (println (len years)))

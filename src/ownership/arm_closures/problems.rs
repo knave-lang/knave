@@ -80,15 +80,11 @@ impl<'p> ArmClosureProblems<'p> {
         match identity {
             ClosureIdentity::PlainFunction
             | ClosureIdentity::NamedFunction(_)
-            | ClosureIdentity::FunctionPointer => "this is a plain function".to_owned(),
+            | ClosureIdentity::FunctionPointer
+            | ClosureIdentity::StoredFunction
+            | ClosureIdentity::BorrowedFunction => Self::origin(identity).to_owned(),
             ClosureIdentity::ChangingFunction(function) => {
                 format!("`{}` changes its argument", self.name(*function))
-            }
-            ClosureIdentity::StoredFunction => {
-                "this function comes out of a constructor call".to_owned()
-            }
-            ClosureIdentity::BorrowedFunction => {
-                "this function is borrowed from a parameter".to_owned()
             }
             ClosureIdentity::Literal(literal) => self.literal(literal),
             ClosureIdentity::Parameter(parameter) => {
@@ -104,6 +100,14 @@ impl<'p> ArmClosureProblems<'p> {
                     self.name(returned.function())
                 )
             }
+        }
+    }
+
+    fn origin(identity: &ClosureIdentity<'_>) -> &'static str {
+        match identity {
+            ClosureIdentity::StoredFunction => "this function comes out of a constructor call",
+            ClosureIdentity::BorrowedFunction => "this function is borrowed from a parameter",
+            _ => "this is a plain function",
         }
     }
 

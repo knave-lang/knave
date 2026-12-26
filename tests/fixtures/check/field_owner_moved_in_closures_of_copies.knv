@@ -1,0 +1,26 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct tag
+  :age str)
+
+(defn age-of (x)
+  (local y x)
+  (:age y))
+
+(defn passed (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                  (fn (n) (age-of b))))))
+
+(defn twice (b)
+  (println (:age b))
+  (local g (fn () (age-of b)))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (passed (->boxed 1)))
+  (println (passed (->tag "t")))
+  (println (twice (->boxed 1)))
+  (println (twice (->tag "t"))))

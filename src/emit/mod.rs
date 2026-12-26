@@ -139,6 +139,7 @@ mod signature_parts;
 mod slice_coercions;
 mod slice_place;
 mod slot_arena;
+mod slot_calls;
 mod slot_entry;
 mod slot_flows;
 mod slot_shapes;

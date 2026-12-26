@@ -10,6 +10,7 @@ pub(super) struct FunctionSlot {
     pub(super) written_at: Option<WrittenValue>,
     pub(super) takes_any: bool,
     pub(super) is_list: bool,
+    pub(super) is_called: bool,
     pub(super) signature: Option<Type>,
     pub(super) origin: Option<Vec<Type>>,
     pub(super) holder: Option<TypeVar>,
@@ -41,6 +42,7 @@ impl FunctionSlot {
         other.fill_empty_lets(self.entries.first().copied());
         self.entries.extend(other.entries);
         self.empty_lets.extend(other.empty_lets);
+        self.is_called |= other.is_called;
         self.signature = self.signature.take().or(other.signature);
         self.origin = self.origin.take().or(other.origin);
     }

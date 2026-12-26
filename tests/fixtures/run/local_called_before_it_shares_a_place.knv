@@ -1,0 +1,92 @@
+(defn once ((give (fn (int) int)))
+  (give 1))
+
+(defn twice ((give (fn (int) int)))
+  (give 2))
+
+(defn next-one ((number int))
+  (+ number 1))
+
+(defn previous-one ((number int))
+  (- number 1))
+
+(defn through-set ()
+  (let (run twice
+        held once)
+    (println (run (fn (number) (+ number 3))))
+    (println (held next-one))
+    (set! held run)
+    (println (held next-one))))
+
+(defn through-a-branch (early)
+  (let (run twice)
+    (println (run previous-one))
+    (println ((if early run once) next-one))))
+
+(defn through-an-arm (choice)
+  (let (run twice)
+    (println (run previous-one))
+    (println ((match choice (1 once) (_ run))
+              next-one))))
+
+(defn through-one-binding ()
+  (let (run twice
+        turns (vec 0))
+    (println (run previous-one))
+    (loop (held once)
+      (if (> (len turns) 1)
+        (println (held next-one))
+        (do (push! turns 1) (recur run))))))
+
+(defn through-two-bindings ()
+  (let (run twice)
+    (println (run previous-one))
+    (loop (held once
+           turns 0)
+      (if (= turns 1)
+        (println (held next-one))
+        (recur run (+ turns 1))))))
+
+(defn through-a-branch-of-a-loop (early)
+  (let (run twice)
+    (println (run next-one))
+    (loop (held once
+           turns 0)
+      (if (= turns 1)
+        (println (held next-one))
+        (recur (if early run once) (+ turns 1))))))
+
+(defn through-the-start-of-a-loop ()
+  (let (run twice)
+    (println (run previous-one))
+    (loop (held run
+           turns 0)
+      (println (held next-one))
+      (when (= turns 0)
+        (recur once (+ turns 1))))))
+
+(defn called-by-another-name ()
+  (let (run twice
+        again run
+        held once)
+    (println (again next-one))
+    (set! held run)
+    (println (held next-one))))
+
+(defn called-after-it-shares-a-place ()
+  (let (run twice
+        held once)
+    (set! held run)
+    (println (held next-one))
+    (println (run previous-one))))
+
+(defn main ()
+  (through-set)
+  (through-a-branch true)
+  (through-an-arm 2)
+  (through-one-binding)
+  (through-two-bindings)
+  (through-a-branch-of-a-loop true)
+  (through-the-start-of-a-loop)
+  (called-by-another-name)
+  (called-after-it-shares-a-place))

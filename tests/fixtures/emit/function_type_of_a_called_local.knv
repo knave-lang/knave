@@ -1,0 +1,80 @@
+(defn once ((give (fn (int) int)))
+  (give 1))
+
+(defn twice ((give (fn (int) int)))
+  (give 2))
+
+(defn next-one ((number int))
+  (+ number 1))
+
+(defn previous-one ((number int))
+  (- number 1))
+
+(def chosen
+  (if (> (next-one 1) 1) next-one previous-one))
+
+(def picked
+  (if (> (next-one 1) 1) once twice))
+
+(defn called-with-a-closure ()
+  (let (run twice
+        held once)
+    (println (run (fn (number) (+ number 3))))
+    (set! held run)
+    (println (held next-one))))
+
+(defn called-with-a-name ()
+  (let (run twice)
+    (println (run next-one))
+    (println (len (vec once run)))))
+
+(defn called-with-a-pointer (early)
+  (let (run twice)
+    (println (run chosen))
+    (println ((if early run once) next-one))))
+
+(defn called-by-another-name ()
+  (let (run twice
+        again run
+        held once)
+    (println (again next-one))
+    (set! held run)
+    (println (held next-one))))
+
+(defn called-in-a-loop ()
+  (let (run twice)
+    (loop (held run
+           turns 0)
+      (println (held next-one))
+      (when (= turns 0)
+        (recur once (+ turns 1))))))
+
+(defn passed-to-a-loop ()
+  (let (run twice)
+    (loop (held once
+           turns 0)
+      (if (= turns 1)
+        (println (held next-one))
+        (recur run (+ turns 1))))))
+
+(defn holds-a-pointer ()
+  (let (run picked
+        held once)
+    (println (run previous-one))
+    (set! held run)
+    (println (held next-one))))
+
+(defn called-alone ()
+  (let (run twice)
+    (println (run next-one))
+    (println (len (vec run)))))
+
+(defn main ()
+  (called-with-a-closure)
+  (called-with-a-name)
+  (called-with-a-pointer true)
+  (called-by-another-name)
+  (called-in-a-loop)
+  (passed-to-a-loop)
+  (holds-a-pointer)
+  (called-alone))

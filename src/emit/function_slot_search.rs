@@ -9,6 +9,7 @@ use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
 use super::plan::EmitPlan;
 use super::slot_arena::SlotArena;
+use super::slot_calls::SlotCalls;
 use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_flows::SlotFlows;
 use super::slot_shapes::SlotShapes;
@@ -268,6 +269,10 @@ impl<'a> SlotSearch<'a> for FunctionSlotSearch<'a> {
 
     fn shapes(&mut self) -> SlotShapes<'_> {
         SlotShapes::new(&mut self.slots)
+    }
+
+    fn calls(&mut self) -> SlotCalls<'_> {
+        SlotCalls::new(&mut self.slots)
     }
 
     fn flows(&mut self) -> SlotFlows<'_> {

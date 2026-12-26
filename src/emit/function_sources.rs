@@ -101,6 +101,18 @@ impl<'s> FunctionSources<'s> {
         locals
     }
 
+    pub(super) fn are_called_behind(&mut self, value: TypeVar) -> bool {
+        if !self.visited.insert(self.slots.find(value)) {
+            return false;
+        }
+        let slot = self.slots.get(value);
+        slot.is_called
+            || (slot.entries.iter()).any(|entry| match entry.source {
+                SlotSource::Slot(value) => self.are_called_behind(value),
+                SlotSource::Known(_) => false,
+            })
+    }
+
     fn typed_entries(slot: &FunctionSlot) -> &[SlotEntry] {
         if slot.takes_any {
             slot.entries.get(..1).unwrap_or_default()

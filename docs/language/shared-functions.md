@@ -27,7 +27,9 @@ The type goes where the function first enters a place, and not where the functio
 - `(some (unwrap (some (fn () 4))))` beside a second function emits `Some(Some((|| 4) as fn() -> i64).unwrap())`.
 - A function that is read from a `let` takes its type on that `let`.
 
-If a local is called with a named function, and the function in the local then shares a place with another function, the local takes its type on its `let`. Without that type, the call fixes the Rust type of the local to that one argument.
+If a local is called with a function, and the function in the local also shares a place with another function, the local takes its type on its `let`. Without that type, the call fixes the Rust type of the local to that one argument.
+
+With `(defn once ((give (fn (int) int))) (give 1))` and `(defn twice ((give (fn (int) int))) (give 2))`, the program `(let (run twice held once) (run next-one) (set! held run) ...)` emits `let run: fn(fn(i64) -> i64) -> i64 = twice;`. If the local holds the function of another local, the first of them takes the type.
 
 Each branch takes its own cast.
 
@@ -95,6 +97,7 @@ rustc also reports a second function in these cases:
 
 rustc also reports these functions with no second function beside them:
 
+- **A local that two calls pass different functions to**, when the function in the local shares no place and one of the passed functions has a parameter: `(let (run twice) (run (fn (n) (+ n 3))) (run next-one))`, because the first call fixes the Rust type of the local.
 - **A function that returns a closure or an iterator, in a place whose type the compiler writes**, because the written type does not name the `impl` result: `(loop (held (some mk) turns 0) (if (= turns 1) (some? held) (recur held (+ turns 1))))`. The two paragraphs after this list name the places.
 - **A closure that returns a struct in which a positional constructor puts a closure, in such a place**, for the same reason, as in `(set! h (fn () (->shelf (fn () 4) 1)))`.
 - **A function parameter whose function returns a borrow, in the result of a `defn`**, as in `(defn keep (action) (some action))` with `(keep first-name)`, because the emitted result names no lifetime of the parameter.

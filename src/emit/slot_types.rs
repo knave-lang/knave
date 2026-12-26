@@ -1,11 +1,14 @@
+mod called_locals;
+
 use super::function_slot::FunctionSlot;
 use super::function_sources::FunctionSources;
 use super::held_types::HeldTypes;
 use super::slot_arena::SlotArena;
-use super::slot_entry::{SlotEntry, SlotSource};
+use super::slot_entry::SlotEntry;
 use super::untyped_entries::UntypedEntries;
 use super::written_sites::WrittenSites;
 use crate::core::BindingId;
+use called_locals::CalledLocals;
 
 pub(super) struct SlotTypes<'s> {
     slots: &'s SlotArena,
@@ -52,6 +55,7 @@ impl<'s> SlotTypes<'s> {
         let empty_lets = (slot.empty_lets.iter())
             .filter(|empty| !slot.takes_any && untyped.need_a_let_type(empty));
         sites.add_lets(empty_lets.map(|empty| empty.local));
+        sites.extend(CalledLocals::new(self.slots, held).fixed_before(slot));
         for entry in untyped.of(slot) {
             sites.extend(self.sites_of(entry, held));
         }
@@ -62,21 +66,11 @@ impl<'s> SlotTypes<'s> {
         if held.is_a_lending_closure(entry) {
             return FunctionSources::new(self.slots).sites_of_the_closure(entry);
         }
-        let called = self.called_locals(entry, held);
+        let called = CalledLocals::new(self.slots, held).behind(entry);
         if called.is_empty() {
             FunctionSources::new(self.slots).sites_of(entry)
         } else {
             called
         }
-    }
-
-    fn called_locals(&self, entry: &SlotEntry, held: &HeldTypes) -> WrittenSites {
-        let mut sites = WrittenSites::default();
-        if let SlotSource::Slot(value) = entry.source
-            && held.fixes_one_argument(value)
-        {
-            sites.add_lets(FunctionSources::new(self.slots).locals_behind(value));
-        }
-        sites
     }
 }

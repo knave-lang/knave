@@ -104,21 +104,6 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
-    pub(super) fn fixes_one_argument(&self, value: TypeVar) -> bool {
-        self.needs_type(value) || self.takes_a_known_function(value)
-    }
-
-    fn takes_a_known_function(&self, value: TypeVar) -> bool {
-        let signature = self.slots.get(value).signature.as_ref();
-        let parameters = signature.and_then(Type::parameters).unwrap_or_default();
-        parameters.iter().any(|parameter| {
-            matches!(parameter, Type::Var(parameter) if matches!(
-                self.get(*parameter),
-                Some(SlotType::Named(_) | SlotType::Unnamed(_) | SlotType::LendingClosure(_))
-            ))
-        })
-    }
-
     pub(super) fn needs_type(&self, slot: TypeVar) -> bool {
         matches!(
             self.get(slot),
@@ -164,7 +149,7 @@ impl<'s> HeldTypes<'s> {
         }
     }
 
-    fn get(&self, slot: TypeVar) -> Option<SlotType> {
+    pub(super) fn get(&self, slot: TypeVar) -> Option<SlotType> {
         self.held.get(&self.slots.find(slot)).copied()
     }
 }

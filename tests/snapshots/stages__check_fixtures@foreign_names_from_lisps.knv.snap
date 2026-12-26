@@ -1,0 +1,322 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_from_lisps.knv
+---
+error[L0201]: cannot find `vector` in this scope
+ --> check/foreign_names_from_lisps.knv:2:12
+  |
+2 |   (println vector)
+  |            ^^^^^^ not found in this scope
+  |
+help: to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector`
+  |
+2 -   (println vector)
+2 +   (println vec)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `when-not` in this scope
+ --> check/foreign_names_from_lisps.knv:3:12
+  |
+3 |   (println when-not)
+  |            ^^^^^^^^ not found in this scope
+  |
+help: knave calls Clojure's `when-not` `unless`
+  |
+3 -   (println when-not)
+3 +   (println unless)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `if-not` in this scope
+ --> check/foreign_names_from_lisps.knv:4:12
+  |
+4 |   (println if-not)
+  |            ^^^^^^ not found in this scope
+  |
+  = help: knave has no `if-not`, which Clojure uses: write `(if test then else)` with the branches swapped
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `case` in this scope
+ --> check/foreign_names_from_lisps.knv:5:12
+  |
+5 |   (println case)
+  |            ^^^^ not found in this scope
+  |
+  = help: knave has no `case`, which Clojure uses: `match` compares a value with patterns, as in `(match value (0 "zero") (_ "other"))`
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `doseq` in this scope
+ --> check/foreign_names_from_lisps.knv:6:12
+  |
+6 |   (println doseq)
+  |            ^^^^^ not found in this scope
+  |
+  = help: knave has no `doseq`, which Clojure uses: `for-each` calls a function on each item, as in `(for-each (range 0 3) (fn (i) ...))`
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `dotimes` in this scope
+ --> check/foreign_names_from_lisps.knv:7:12
+  |
+7 |   (println dotimes)
+  |            ^^^^^^^ not found in this scope
+  |
+  = help: knave has no `dotimes`, which Clojure uses: `for-each` calls a function on each item, as in `(for-each (range 0 3) (fn (i) ...))`
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `nil` in this scope
+ --> check/foreign_names_from_lisps.knv:8:12
+  |
+8 |   (println nil)
+  |            ^^^ not found in this scope
+  |
+help: knave calls Clojure's and Common Lisp's `nil` `none`
+  |
+8 -   (println nil)
+8 +   (println none)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `defun` in this scope
+ --> check/foreign_names_from_lisps.knv:9:12
+  |
+9 |   (println defun)
+  |            ^^^^^ not found in this scope
+  |
+help: knave calls Common Lisp's `defun` `defn`
+  |
+9 -   (println defun)
+9 +   (println defn)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `lambda` in this scope
+  --> check/foreign_names_from_lisps.knv:10:12
+   |
+10 |   (println lambda)
+   |            ^^^^^^ not found in this scope
+   |
+help: knave calls Common Lisp's, Scheme's and Racket's `lambda` `fn`
+   |
+10 -   (println lambda)
+10 +   (println fn)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `progn` in this scope
+  --> check/foreign_names_from_lisps.knv:11:12
+   |
+11 |   (println progn)
+   |            ^^^^^ not found in this scope
+   |
+help: knave calls Common Lisp's `progn` `do`
+   |
+11 -   (println progn)
+11 +   (println do)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `let*` in this scope
+  --> check/foreign_names_from_lisps.knv:12:12
+   |
+12 |   (println let*)
+   |            ^^^^ not found in this scope
+   |
+   = help: knave has no `let*`, which Common Lisp, Scheme and Racket use: `let` takes a flat list and binds each name in order, as in `(let (x 1 y 2) ...)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `defparameter` in this scope
+  --> check/foreign_names_from_lisps.knv:13:12
+   |
+13 |   (println defparameter)
+   |            ^^^^^^^^^^^^ not found in this scope
+   |
+help: to define a module-level value, knave uses `def`, which Common Lisp calls `defparameter`
+   |
+13 -   (println defparameter)
+13 +   (println def)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `defvar` in this scope
+  --> check/foreign_names_from_lisps.knv:14:12
+   |
+14 |   (println defvar)
+   |            ^^^^^^ not found in this scope
+   |
+help: to define a module-level value, knave uses `def`, which Common Lisp calls `defvar`
+   |
+14 -   (println defvar)
+14 +   (println def)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `defconstant` in this scope
+  --> check/foreign_names_from_lisps.knv:15:12
+   |
+15 |   (println defconstant)
+   |            ^^^^^^^^^^^ not found in this scope
+   |
+help: to define a module-level value, knave uses `def`, which Common Lisp calls `defconstant`
+   |
+15 -   (println defconstant)
+15 +   (println def)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `setf` in this scope
+  --> check/foreign_names_from_lisps.knv:16:12
+   |
+16 |   (println setf)
+   |            ^^^^ not found in this scope
+   |
+help: to change a variable or a place, knave uses `set!`, which Common Lisp calls `setf`
+   |
+16 -   (println setf)
+16 +   (println set!)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `setq` in this scope
+  --> check/foreign_names_from_lisps.knv:17:12
+   |
+17 |   (println setq)
+   |            ^^^^ not found in this scope
+   |
+help: to change a variable or a place, knave uses `set!`, which Common Lisp calls `setq`
+   |
+17 -   (println setq)
+17 +   (println set!)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `t` in this scope
+  --> check/foreign_names_from_lisps.knv:18:12
+   |
+18 |   (println t)
+   |            ^ not found in this scope
+   |
+help: knave calls Common Lisp's `t` `true`
+   |
+18 |   (println true)
+   |             +++
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `vector-length` in this scope
+  --> check/foreign_names_from_lisps.knv:19:12
+   |
+19 |   (println vector-length)
+   |            ^^^^^^^^^^^^^ not found in this scope
+   |
+help: to get the length, knave uses `len`, which Scheme and Racket call `vector-length`
+   |
+19 -   (println vector-length)
+19 +   (println len)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `string-length` in this scope
+  --> check/foreign_names_from_lisps.knv:20:12
+   |
+20 |   (println string-length)
+   |            ^^^^^^^^^^^^^ not found in this scope
+   |
+   = help: knave has no `string-length`, which Scheme and Racket use: `len` counts bytes, so write `(count (chars text))` to count characters
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `define` in this scope
+  --> check/foreign_names_from_lisps.knv:21:12
+   |
+21 |   (println define)
+   |            ^^^^^^ not found in this scope
+   |
+   = help: knave has no `define`, which Scheme and Racket use: write `(def name value)` for a value and `(defn name (parameter ...) body ...)` for a function
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `λ` in this scope
+  --> check/foreign_names_from_lisps.knv:22:12
+   |
+22 |   (println λ)
+   |            ^ not found in this scope
+   |
+help: knave calls Racket's `λ` `fn`
+   |
+22 -   (println λ)
+22 +   (println fn)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `begin` in this scope
+  --> check/foreign_names_from_lisps.knv:23:12
+   |
+23 |   (println begin)
+   |            ^^^^^ not found in this scope
+   |
+help: knave calls Scheme's and Racket's `begin` `do`
+   |
+23 -   (println begin)
+23 +   (println do)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `letrec` in this scope
+  --> check/foreign_names_from_lisps.knv:24:12
+   |
+24 |   (println letrec)
+   |            ^^^^^^ not found in this scope
+   |
+   = help: knave has no `letrec`, which Scheme and Racket use: `let` takes a flat list and binds each name in order, as in `(let (x 1 y 2) ...)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `list->vector` in this scope
+  --> check/foreign_names_from_lisps.knv:25:12
+   |
+25 |   (println list->vector)
+   |            ^^^^^^^^^^^^ not found in this scope
+   |
+help: to build a vector from an iterator, knave uses `collect`, which Scheme and Racket call `list->vector`
+   |
+25 -   (println list->vector)
+25 +   (println collect)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `#t` in this scope
+  --> check/foreign_names_from_lisps.knv:26:12
+   |
+26 |   (println #t)
+   |            ^^ not found in this scope
+   |
+help: knave calls Scheme's and Racket's `#t` `true`
+   |
+26 -   (println #t)
+26 +   (println true)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `#f` in this scope
+  --> check/foreign_names_from_lisps.knv:27:12
+   |
+27 |   (println #f)
+   |            ^^ not found in this scope
+   |
+help: knave calls Scheme's and Racket's `#f` `false`
+   |
+27 -   (println #f)
+27 +   (println false)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `string-append` in this scope
+  --> check/foreign_names_from_lisps.knv:28:12
+   |
+28 |   (println string-append))
+   |            ^^^^^^^^^^^^^ not found in this scope
+   |
+help: to build a string, knave uses `str`, which Scheme and Racket call `string-append`
+   |
+28 -   (println string-append))
+28 +   (println str))
+   |
+   = note: run `knave doc L0201` for an explanation

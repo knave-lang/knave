@@ -1,0 +1,285 @@
+(use prelude/macros defmacro header-shape map-list module)
+
+(use prelude/internal/foreign-name-problems clashing-foreign-name
+                                            foreign-names-elsewhere
+                                            foreign-names-outside-modules
+                                            malformed-foreign-names
+                                            unknown-language)
+
+(use code add-module-note bool-not concat current-module
+          definition-symbol drop empty? first keyword-name
+          keyword? len list list? module-notes nth rest
+          same-binding? string-contains? string? symbol
+          symbol-name symbol? type-definition-symbol
+          value-eq)
+
+(module
+  "States what other languages call the definitions of a module.
+
+  An error for an unknown name reads these statements, so a program that
+  writes Clojure's `vector` learns that knave calls it `vec`.")
+
+(export foreign-names)
+
+(def languages
+  (quote ((rust "Rust" identifier)
+          (python "Python" spelling)
+          (javascript "JavaScript" spelling)
+          (clojure "Clojure" spelling)
+          (common-lisp "Common Lisp" spelling)
+          (scheme "Scheme" spelling)
+          (racket "Racket" spelling))))
+
+(def notes-key (quote foreign-names))
+
+(def module-name-key (quote foreign-names-module))
+
+(defmacro foreign-names (term part ...)
+  "States the names that other languages give to a definition.
+
+  A string after the term says what the definition is for. The error for an
+  unknown name that one of the languages uses then shows the definition's name
+  in place of the unknown one. With `:help` before the string, the string is
+  the whole help, for a name whose fix is more than another name.
+
+  Each language is a keyword before a list of names: `:rust`, `:python`,
+  `:javascript`, `:clojure`, `:common-lisp`, `:scheme` or `:racket`. A name is
+  written as the language writes it, with `-` for `_` and `/` for `::`.
+
+  A `:given type` before the languages keeps the names for a call that got a
+  value of that type, so the error for an unknown name leaves them out.
+
+  The term is a definition of the same module. `(type name)` names the type
+  when a value has the same name.
+
+  ```
+  (use prelude/foreign foreign-names)
+
+  (defn total (prices) (reduce prices 0 +))
+
+  (foreign-names total \"add up prices\" :python (fsum))
+
+  (total (vec 1 2))
+  => 3
+  ```"
+  (add-module-note module-name-key
+                   (symbol-name (current-module)))
+  (require-own-term term)
+  (note-parts term part)
+  (quote (do)))
+
+(header-shape (foreign-names term))
+
+(def require-own-term
+  (fn (term)
+    (local defining (defining-module term))
+    (if (own-term? (module-notes defining module-name-key))
+      (do)
+      (if (module-scoped? defining)
+        (foreign-names-elsewhere term)
+        (foreign-names-outside-modules term)))))
+
+(def module-scoped?
+  (fn (name)
+    (same-binding? (symbol name "if") (quote if))))
+
+(def own-term?
+  (fn (module-names)
+    (if (empty? module-names)
+      false
+      (value-eq (first module-names)
+                (symbol-name (current-module))))))
+
+(def defining-module
+  (fn (term)
+    (if (symbol? term)
+      (definition-symbol term "term")
+      (if (type-term? term)
+        (type-definition (nth term 1))
+        (malformed-foreign-names term "not a name or `(type name)`")))))
+
+(def type-definition
+  (fn (name)
+    (definition-symbol name "type")
+    (local definition
+      (type-definition-symbol name (symbol-name name)))
+    (if (same-binding? name definition)
+      definition
+      (malformed-foreign-names name "not a type"))))
+
+(def type-term?
+  (fn (term)
+    (if (list? term)
+      (if (value-eq (len term) 2)
+        (if (value-eq (first term) (quote type))
+          (symbol? (nth term 1))
+          false)
+        false)
+      false)))
+
+(def note-parts
+  (fn (term parts)
+    (if (empty? parts)
+      (note-languages term (list) parts)
+      (if (string? (first parts))
+        (note-languages term
+                        (list (quote purpose)
+                              (filled-text (first parts)))
+                        (rest parts))
+        (if (keyword-named? (first parts) "help")
+          (note-languages term
+                          (list (quote help) (help-text parts))
+                          (drop parts 2))
+          (note-languages term (list (quote purpose)) parts))))))
+
+(def keyword-named?
+  (fn (form name)
+    (if (keyword? form)
+      (value-eq (keyword-name form) name)
+      false)))
+
+(def help-text
+  (fn (parts)
+    (local text (value-after parts))
+    (if (string? text)
+      (filled-text text)
+      (malformed-foreign-names text "not a string"))))
+
+(def filled-text
+  (fn (text)
+    (if (value-eq text "")
+      (malformed-foreign-names text "this string is empty")
+      text)))
+
+(def value-after
+  (fn (parts)
+    (if (empty? (rest parts))
+      (malformed-foreign-names (first parts)
+                               "nothing follows this keyword")
+      (nth parts 1))))
+
+(def note-languages
+  (fn (term advice parts)
+    (if (empty? parts)
+      (malformed-foreign-names term
+                               "no language follows this term")
+      (if (keyword-named? (first parts) "given")
+        (note-each-language term
+                            (list advice (given-type parts))
+                            (drop parts 2))
+        (note-each-language term (list advice (list)) parts)))))
+
+(def given-type
+  (fn (parts)
+    (local type (value-after parts))
+    (if (symbol? type)
+      (do (type-definition type) (list type))
+      (malformed-foreign-names type "not a type's name"))))
+
+(def note-each-language
+  (fn (term advice-and-type parts)
+    (if (empty? parts)
+      (do)
+      (do
+        (note-each-name term
+                        (concat (rest (language-of (first parts)))
+                                advice-and-type)
+                        (names-after parts))
+        (recur term advice-and-type (drop parts 2))))))
+
+(def language-of
+  (fn (keyword)
+    (if (keyword? keyword)
+      (language-named keyword languages)
+      (malformed-foreign-names keyword "not a language's keyword"))))
+
+(def language-named
+  (fn (keyword more)
+    (if (empty? more)
+      (refuse-language keyword (map-list languages first))
+      (if (keyword-named? keyword
+                          (symbol-name (first (first more))))
+        (first more)
+        (recur keyword (rest more))))))
+
+(def refuse-language
+  (fn (keyword known)
+    (if (keyword-named? keyword "help")
+      (malformed-foreign-names keyword
+                               "`:help` takes the place of a purpose")
+      (if (keyword-named? keyword "given")
+        (malformed-foreign-names keyword
+                                 "`:given` goes before the languages")
+        (unknown-language keyword known)))))
+
+(def names-after
+  (fn (parts)
+    (local names (value-after parts))
+    (if (list? names)
+      (if (empty? names)
+        (malformed-foreign-names names "no name in this list")
+        names)
+      (malformed-foreign-names names "not a list of names"))))
+
+(def note-each-name
+  (fn (term statement names)
+    (if (empty? names)
+      (do)
+      (do
+        (note-name (concat (list (required-name (first names)) term)
+                           statement))
+        (recur term statement (rest names))))))
+
+(def required-name
+  (fn (name)
+    (if (symbol? name)
+      (if (bool-not (respelled? (symbol-name name)))
+        name
+        (malformed-foreign-names name
+                                 "write `-` for `_` and `/` for `::`"))
+      (malformed-foreign-names name "not a name"))))
+
+(def respelled?
+  (fn (name)
+    (if (string-contains? name "_")
+      true
+      (string-contains? name "::"))))
+
+(def note-name
+  (fn (note)
+    (refuse-clash note
+                  (module-notes (current-module) notes-key))
+    (add-module-note notes-key note)))
+
+(def refuse-clash
+  (fn (note earlier)
+    (if (empty? earlier)
+      (do)
+      (if (clash? note (first earlier))
+        (clashing-foreign-name (first note)
+                               (first (first earlier)))
+        (recur note (rest earlier))))))
+
+(def clash?
+  (fn (note earlier)
+    (if (value-eq (symbol-name (first note))
+                  (symbol-name (first earlier)))
+      (if (value-eq (language-in note) (language-in earlier))
+        true
+        (if (same-term? (term-in note) (term-in earlier))
+          (bool-not (value-eq (drop note 4) (drop earlier 4)))
+          false))
+      false)))
+
+(def term-in (fn (note) (nth note 1)))
+
+(def language-in
+  (fn (note) (nth note 2)))
+
+(def same-term?
+  (fn (left right)
+    (same-binding? (name-of-term left) (name-of-term right))))
+
+(def name-of-term
+  (fn (term)
+    (if (symbol? term) term (nth term 1))))

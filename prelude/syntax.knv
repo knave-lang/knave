@@ -1,6 +1,8 @@
 (use prelude/macros defmacro defrule document header-shape
                     map-list module template)
 
+(use prelude/foreign foreign-names)
+
 (use prelude/internal/definition-forms docstring-before-body?
                                        docstring-before-parameters
                                        whole-pairs?)
@@ -60,6 +62,12 @@
         next-part (+ first-part 1))
     (* first-part next-part))
   => 2")
+
+(foreign-names let
+  :help "`let` takes a flat list and binds each name in order, as in `(let (x 1 y 2) ...)`"
+  :common-lisp (let*)
+  :scheme (let* letrec)
+  :racket (let* letrec))
 
 (def local-steps
   (fn (bindings)
@@ -327,6 +335,8 @@
         (note-docstring (value-doc-key name) (first body))
         (function-definition name parameters (rest body)))
       (function-definition name parameters body))))
+
+(foreign-names defn :common-lisp (defun))
 
 (header-shape (defn name parameters) :docstring)
 
@@ -902,6 +912,12 @@
       (recur (+ total n) (- n 1))
       total))
   => 6")
+
+(foreign-names loop
+  :help "`loop` with `recur` repeats while a test holds"
+  :rust (while)
+  :python (while)
+  :javascript (while))
 
 (document (let-try (name value
                     ...)

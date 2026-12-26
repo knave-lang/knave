@@ -159,6 +159,7 @@ pub use macro_origin::MacroOrigin;
 use macro_origins::MacroOrigins;
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
+use names::NameContext;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
@@ -182,7 +183,6 @@ use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
 use top_level_lookup::TopLevelLookup;
-use type_note::TypeNote;
 
 pub struct Program {
     pub modules: Vec<CoreModule>,
@@ -237,9 +237,7 @@ impl Program {
                 BindingKind::Global(module) if prelude.contains(&module))
         };
         self.compile_time_roots
-            .ran()
-            .filter(|binding| self.bindings.is_saved(*binding) || is_prelude_global(*binding))
-            .collect()
+            .ran_where(|binding| self.bindings.is_saved(binding) || is_prelude_global(binding))
     }
 
     pub fn check_also(&mut self, binding: BindingId) {
@@ -269,7 +267,7 @@ pub struct Expander<'s> {
     nesting_depth: usize,
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
-    type_note: TypeNote,
+    name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     saved_macros: SavedValues<Closure>,
@@ -344,7 +342,7 @@ impl<'s> Expander<'s> {
             nesting_depth: 0,
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
-            type_note: TypeNote::default(),
+            name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             saved_macros: SavedValues::default(),

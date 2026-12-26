@@ -136,7 +136,7 @@ impl ModuleQueries for Expander<'_> {
 
 impl DefinitionQueries for Expander<'_> {
     fn definition_symbol(
-        &self,
+        &mut self,
         term: &Symbol,
         name: String,
         span: Span,
@@ -152,7 +152,7 @@ impl DefinitionQueries for Expander<'_> {
         Symbol::with_scopes(name, scopes)
     }
 
-    fn definition_call(&self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
+    fn definition_call(&mut self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
         let binding = self.bound_term(term, span)?;
         Ok(self.defining_call(binding))
     }
@@ -325,7 +325,7 @@ impl Expander<'_> {
         self.modules.get(prelude).scopes().set()
     }
 
-    fn bound_term(&self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
+    fn bound_term(&mut self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
         self.term_binding(term)
             .ok_or_else(|| self.unbound(term, Namespace::Value, span))
     }

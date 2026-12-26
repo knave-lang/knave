@@ -1,0 +1,115 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_of_a_program.knv
+---
+error[L0201]: cannot find type `Grid` in this scope
+  --> check/foreign_names_of_a_program.knv:23:19
+   |
+23 | (type row-of (fn (Grid) int))
+   |                   ^^^^ not found in this scope
+   |
+help: to hold a row, knave uses `cell`, which Rust calls `Grid`
+   |
+23 - (type row-of (fn (Grid) int))
+23 + (type row-of (fn (cell) int))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `sum_of!` in this scope
+  --> check/foreign_names_of_a_program.knv:28:13
+   |
+28 |   (println (sum_of! (vec 1)))
+   |             ^^^^^^^ not found in this scope
+   |
+help: to add up prices, knave uses `total`, which Rust calls `sum-of`
+   |
+28 -   (println (sum_of! (vec 1)))
+28 +   (println (total (vec 1)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `Wide::new` in this scope
+  --> check/foreign_names_of_a_program.knv:29:13
+   |
+29 |   (println (Wide::new (vec 1)))
+   |             ^^^^^^^^^ not found in this scope
+   |
+help: to add up prices, knave uses `total`, which Rust calls `Wide/new`
+   |
+29 -   (println (Wide::new (vec 1)))
+29 +   (println (total (vec 1)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `+=` in this scope
+  --> check/foreign_names_of_a_program.knv:30:13
+   |
+30 |   (println (+= (vec 1)))
+   |             ^^ not found in this scope
+   |
+help: to add up prices, knave uses `total`, which Rust calls `+=`
+   |
+30 -   (println (+= (vec 1)))
+30 +   (println (total (vec 1)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `py_sum` in this scope
+  --> check/foreign_names_of_a_program.knv:31:13
+   |
+31 |   (println (py_sum (vec 1)))
+   |             ^^^^^^ not found in this scope
+   |
+help: to add up prices, knave uses `total`, which Python calls `py-sum`
+   |
+31 -   (println (py_sum (vec 1)))
+31 +   (println (total (vec 1)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `py-sum!` in this scope
+  --> check/foreign_names_of_a_program.knv:32:13
+   |
+32 |   (println (py-sum! (vec 1)))
+   |             ^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `pluseq` in this scope
+  --> check/foreign_names_of_a_program.knv:33:13
+   |
+33 |   (println (pluseq (vec 1)))
+   |             ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `fsum` in this scope
+  --> check/foreign_names_of_a_program.knv:34:13
+   |
+34 |   (println (fsum (vec 1)))
+   |             ^^^^ not found in this scope
+   |
+   = help: knave has more than one name for `fsum`: `cell-count` (Clojure) and `total` (Python)
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `Grid` in this scope
+  --> check/foreign_names_of_a_program.knv:35:13
+   |
+35 |   (println (Grid 1))
+   |             ^^^^ not found in this scope
+   |
+help: knave calls Python's `Grid` `->cell`
+   |
+35 -   (println (Grid 1))
+35 +   (println (->cell 1))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `gizmo` in this scope
+  --> check/foreign_names_of_a_program.knv:36:13
+   |
+36 |   (println (gizmo 1)))
+   |             ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation

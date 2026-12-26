@@ -1,0 +1,36 @@
+(use prelude/foreign foreign-names)
+
+(defstruct cell
+  :row int)
+
+(defn cell-count (cells) (len cells))
+
+(defn total (prices) (reduce prices 0 +))
+
+(foreign-names total
+  "add up prices"
+  :rust (sum-of Wide/new +=)
+  :python (fsum py-sum))
+
+(foreign-names (type cell) "hold a row" :rust (Grid))
+
+(foreign-names ->cell :python (Grid))
+
+(foreign-names cell-count :clojure (fsum))
+
+(foreign-names cell-count :given option :rust (gizmo))
+
+(type row-of (fn (Grid) int))
+
+(defn row-of (c) (:row c))
+
+(defn main ()
+  (println (sum_of! (vec 1)))
+  (println (Wide::new (vec 1)))
+  (println (+= (vec 1)))
+  (println (py_sum (vec 1)))
+  (println (py-sum! (vec 1)))
+  (println (pluseq (vec 1)))
+  (println (fsum (vec 1)))
+  (println (Grid 1))
+  (println (gizmo 1)))

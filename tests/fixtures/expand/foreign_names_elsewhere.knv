@@ -1,0 +1,9 @@
+(use prelude/foreign foreign-names)
+
+(foreign-names len :python (sizeof))
+
+(foreign-names (type vec) :python (list))
+
+(foreign-names if :python (elif))
+
+(foreign-names totl :python (fsum))

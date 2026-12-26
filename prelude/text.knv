@@ -1,6 +1,7 @@
 (use prelude/macros defmacro doc-body doc-page document
                     header-shape map-list module template)
 
+(use prelude/foreign foreign-names)
 (use prelude/definers deftrait deftype)
 
 (use prelude/internal/text-chunks joined-chunks
@@ -554,6 +555,20 @@
 
   (-> (vec 1 2) iter (map str) collect)
   => (vec (str 1) (str 2))")
+
+(foreign-names str
+  "build a string"
+  :rust (to-string to-owned String/from)
+  :scheme (string-append)
+  :racket (string-append))
+
+(foreign-names str
+  :help "`str` joins its parts: write `(str \"hello \" name)`"
+  :rust (format))
+
+(foreign-names str
+  :help "to join strings, write `(str a b)`"
+  :javascript (concat))
 
 (defmacro print (parts ...)
   "Prints its parts to standard output, with no newline of its own.
@@ -1192,6 +1207,10 @@
 
   (digit? (char \"a\"))
   => false")
+
+(foreign-names digit?
+  :help "`digit?` tests an ASCII digit and takes no radix: write `(digit? c)`"
+  :rust (is-digit))
 
 (document (subs text start end)
   "Returns the part of a string from byte `start` up to byte `end`.

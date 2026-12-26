@@ -33,9 +33,9 @@ error[L0306]: `fmt` belongs to the program, so macro code cannot run it
 11 | (defmacro shown (form) (fmt form form))
    |                         ^^^ macro code runs this
    |
-  ::: prelude/text.knv:48:11
+  ::: prelude/text.knv:49:11
    |
-48 |   (method fmt
+49 |   (method fmt
    |           --- `fmt` is a trait method, which runs in the program
    |
    = help: to compute this in the program, return it as code from the macro, for example with `quote`

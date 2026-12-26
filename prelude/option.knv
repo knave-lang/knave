@@ -1,4 +1,5 @@
 (use prelude/macros defrule-with-value document module)
+(use prelude/foreign foreign-names)
 (use prelude/types option)
 
 (module
@@ -79,6 +80,12 @@
     ((some value) value)
     (none 0))
   => 0")
+
+(foreign-names none
+  :python (None)
+  :javascript (null undefined)
+  :clojure (nil)
+  :common-lisp (nil))
 
 (document (some? option)
   "Returns whether an [option] holds a value.
@@ -161,6 +168,11 @@
     (fn (n) (* n 10)))
   => none")
 
+(foreign-names map-some
+  "apply a function to an option's value"
+  :given option
+  :rust (map))
+
 (document (then-some option function)
   "Calls a function that returns an [option] on an `option`'s value.
 
@@ -175,3 +187,7 @@
   (then-some (some 4)
     (fn (n) (if (> n 9) (some n) none)))
   => none")
+
+(foreign-names then-some
+  :help "`then-some` chains an `option`; for a `bool`, write `(if flag (some value) none)`"
+  :rust (then-some))

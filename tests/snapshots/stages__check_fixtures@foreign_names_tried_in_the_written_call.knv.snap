@@ -1,0 +1,156 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_tried_in_the_written_call.knv
+---
+error[L0201]: cannot find `fsum` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:55:21
+   |
+55 | (defmacro four (x) (fsum x x x x))
+   |                     ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `tsum` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:57:22
+   |
+57 | (defmacro three (x) (tsum x x x))
+   |                      ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `sizeof` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:59:21
+   |
+59 | (defmacro size (x) (sizeof :a x))
+   |                     ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:61:23
+   |
+61 | (defmacro chosen (x) (choose true x x))
+   |                       ^^^^^^ not found in this scope
+   |
+help: to choose a value, knave uses `either-of`, which Python calls `choose`
+   |
+61 - (defmacro chosen (x) (choose true x x))
+61 + (defmacro chosen (x) (either-of true x x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `keep` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:63:21
+   |
+63 | (defmacro kept (x) (keep :a x))
+   |                     ^^^^ not found in this scope
+   |
+help: to keep a value, knave uses `kept-by`, which Python calls `keep`
+   |
+63 - (defmacro kept (x) (keep :a x))
+63 + (defmacro kept (x) (kept-by :a x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `keep` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:65:37
+   |
+65 | (defmacro kept-without-keyword (x) (keep "a" x))
+   |                                     ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:68:4
+   |
+68 |   (choose true (keep :a x) (cost x)))
+   |    ^^^^^^ not found in this scope
+   |
+help: to choose a value, knave uses `either-of`, which Python calls `choose`
+   |
+68 -   (choose true (keep :a x) (cost x)))
+68 +   (either-of true (keep :a x) (cost x)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:71:4
+   |
+71 |   (choose true (vec x) x))
+   |    ^^^^^^ not found in this scope
+   |
+help: to choose a value, knave uses `either-of`, which Python calls `choose`
+   |
+71 -   (choose true (vec x) x))
+71 +   (either-of true (vec x) x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `lambda` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:74:4
+   |
+74 |   (lambda (y) (choose y (cost y) x)))
+   |    ^^^^^^ not found in this scope
+   |
+help: knave calls Common Lisp's, Scheme's and Racket's `lambda` `fn`
+   |
+74 -   (lambda (y) (choose y (cost y) x)))
+74 +   (fn (y) (choose y (cost y) x)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:77:4
+   |
+77 |   (choose true (if) x))
+   |    ^^^^^^ not found in this scope
+   |
+help: to choose a value, knave uses `either-of`, which Python calls `choose`
+   |
+77 -   (choose true (if) x))
+77 +   (either-of true (if) x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `choose` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:79:24
+   |
+79 | (defmacro too-few (x) (choose true x))
+   |                        ^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `Price` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:81:36
+   |
+81 | (defmacro macro-as-value (x) (list Price x))
+   |                                    ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `twin` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:83:39
+   |
+83 | (defmacro function-as-value (x) (list twin x))
+   |                                       ^^^^ not found in this scope
+   |
+help: to pair a form, knave uses `pair-up`, which Python calls `twin`
+   |
+83 - (defmacro function-as-value (x) (list twin x))
+83 + (defmacro function-as-value (x) (list pair-up x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find type `Label` in this scope
+  --> check/foreign_names_tried_in_the_written_call.knv:86:12
+   |
+86 |   ((fn ((y Label)) y) x))
+   |            ^^^^^ not found in this scope
+   |
+help: to label a value, knave uses `label`, which Python calls `Label`
+   |
+86 -   ((fn ((y Label)) y) x))
+86 +   ((fn ((y label)) y) x))
+   |
+   = note: run `knave doc L0201` for an explanation

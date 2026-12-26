@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_a_program_states_for_macro_code.knv
+---
+error[L0306]: `*` belongs to the program, so macro code cannot run it
+   --> check/foreign_names_a_program_states_for_macro_code.knv:8:20
+    |
+  8 | (defn area (width) (* width width))
+    |                    ^^^^^^^^^^^^^^^ macro code runs this
+...
+ 25 | (defmacro measured-form (x) (measured x))
+    |                              -------- macro code reaches it through this
+    |
+   ::: prelude/number.knv:174:21
+    |
+174 | (defrule-with-value * mul
+    |                     - `*` expands to Rust code that runs in the program
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation
+
+error[L0201]: cannot find `twin` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:19:24
+   |
+19 | (defmacro twinned (x) (twin x))
+   |                        ^^^^ not found in this scope
+   |
+help: to pair a form, knave uses `pair-up`, which Python calls `twin`
+   |
+19 - (defmacro twinned (x) (twin x))
+19 + (defmacro twinned (x) (pair-up x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `gauge` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:21:23
+   |
+21 | (defmacro gauged (x) (gauge x))
+   |                       ^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `squared` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:23:29
+   |
+23 | (defmacro squared-form (x) (squared x))
+   |                             ^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `cracked` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:27:23
+   |
+27 | (defmacro mended (x) (cracked x))
+   |                       ^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `no-such-helper` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:29:21
+   |
+29 | (defmacro mend (x) (no-such-helper x))
+   |                     ^^^^^^^^^^^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `twin` in this scope
+  --> check/foreign_names_a_program_states_for_macro_code.knv:34:13
+   |
+34 |   (println (twin 1))
+   |             ^^^^ not found in this scope
+   |
+   = help: knave has more than one name for `twin`: `area` (Clojure) and `pair-up` (Python)
+   = note: run `knave doc L0201` for an explanation

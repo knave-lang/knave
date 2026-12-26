@@ -29,6 +29,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [prompt](language/prompt.md) | `knave repl` |
 | [eval](language/eval.md) | `knave eval`, its JSON, and the exit code of `knave run` |
 | [documentation-pages](language/documentation-pages.md) | `knave doc --write` and `header-shape` |
+| [foreign-names](language/foreign-names.md) | `foreign-names`, and how an unknown name matches a name of another language |
 | [docstrings](language/docstrings.md) | docstrings, `doc` and its lookups, and `knave doc` |
 | [code-module](language/code-module.md) | the built-ins of the `code` module |
 | [macros](language/macros.md) | how macros run, `defmacro`, `template`, `defrule` and hygiene |

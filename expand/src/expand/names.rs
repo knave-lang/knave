@@ -1,5 +1,10 @@
+mod foreign_names;
+mod name_context;
+mod similar_names;
+
 use super::Expander;
 use super::binder_site::BinderSite;
+use super::compile_time_check::MacroCodeTrial;
 use super::context::DefinitionContext;
 use super::hidden_kernel_type::HiddenKernelType;
 use super::macro_call_lookup::MacroCallLookup;
@@ -8,15 +13,17 @@ use super::problems::ExpandProblems;
 use super::recorded_inputs::BoundName;
 use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
-use crate::diagnostic::SimilarName;
 use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
 use crate::source::Span;
+use foreign_names::{ForeignNameHint, ForeignNames};
+pub(super) use name_context::NameContext;
+use similar_names::SimilarNames;
 
 impl Expander<'_> {
     pub(super) fn resolve_use(
-        &self,
+        &mut self,
         symbol: &Symbol,
         namespace: Namespace,
         span: Span,
@@ -184,18 +191,15 @@ impl Expander<'_> {
         }
     }
 
-    pub(super) fn unbound(&self, symbol: &Symbol, namespace: Namespace, span: Span) -> Diagnostic {
-        let candidates: Vec<_> = self
-            .bindings()
-            .visible_named_like(symbol, namespace)
-            .into_iter()
-            .filter(|(name, binding)| self.is_public(name, namespace, *binding))
-            .map(|(name, _)| name)
-            .collect();
-        let similar = SimilarName::closest(symbol.name(), &candidates);
+    pub(super) fn unbound(
+        &mut self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        span: Span,
+    ) -> Diagnostic {
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
-        let diagnostic = ExpandProblems::unbound(symbol.name(), namespace, primary, similar);
+        let diagnostic = self.unbound_with_suggestion(symbol, namespace, primary);
         match (
             definition,
             self.tables.macro_origins.calls.introducing_macro(span),
@@ -207,12 +211,31 @@ impl Expander<'_> {
         }
     }
 
-    fn is_public(&self, name: &str, namespace: Namespace, binding: BindingId) -> bool {
-        match self.definition_module(binding) {
-            Some(module) if Some(module) != self.current_module => {
-                self.modules.get(module).exported(name, namespace) == Some(binding)
-            }
-            _ => true,
+    fn unbound_with_suggestion(
+        &mut self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        span: Span,
+    ) -> Diagnostic {
+        if self.name_context.latest_call.is_on_trial() {
+            return ExpandProblems::unbound(symbol.name(), namespace, span, None);
+        }
+        let mut terms =
+            ForeignNames::new(&self.modules, &self.tables.module_notes, self.bindings())
+                .terms(symbol, namespace);
+        if terms.is_empty() {
+            let similar = SimilarNames::new(&self.modules, self.bindings(), self.current_module)
+                .closest(symbol, namespace);
+            return ExpandProblems::unbound(symbol.name(), namespace, span, similar);
+        }
+        if self.phase == Phase::CompileTime && namespace == Namespace::Value {
+            let written = self.name_context.latest_call.form_naming(symbol, span);
+            terms.retain(|term| MacroCodeTrial::new(self, &written).runs(term.shared_name()));
+        }
+        let unbound = ExpandProblems::unbound(symbol.name(), namespace, span, None);
+        match ForeignNameHint::new(terms) {
+            Some(hint) => hint.added_to(unbound, span),
+            None => unbound,
         }
     }
 

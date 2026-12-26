@@ -1,6 +1,7 @@
 (use code concat empty? first list list? rest same-binding?
           symbol?)
 
+(use prelude/foreign foreign-names)
 (use prelude/macros defmacro module)
 (use prelude/internal/macros reversed)
 (use prelude/vec at)
@@ -85,3 +86,7 @@
   (concat (list (quote set-at!) (at-base target))
           (at-indices target)
           (list value)))
+
+(foreign-names set!
+  "change a variable or a place"
+  :common-lisp (setf setq))

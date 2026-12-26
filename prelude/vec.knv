@@ -1,4 +1,5 @@
 (use prelude/macros defmacro defrule document module)
+(use prelude/foreign foreign-names)
 (use prelude/internal/text-chunks element-placeholders)
 (use prelude/types iterator option slice vec)
 (use prelude/number < > ord partial-eq)
@@ -53,6 +54,13 @@
                    (elements-type count))
              elements)))
 
+(foreign-names vec
+  "build a vector"
+  :clojure (vector)
+  :common-lisp (vector)
+  :scheme (vector)
+  :racket (vector))
+
 (def push!
   (macro (form)
     (if (symbol? form)
@@ -75,6 +83,10 @@
     (push! word (char \"a\"))
     word)
   => \"pea\"")
+
+(foreign-names push!
+  "add an item to a vector or a string"
+  :rust (push-str push))
 
 (def vec-push!
   (rust "{0}.push({1})"
@@ -223,6 +235,8 @@
   (-> (vec 1 2) iter (map str) collect)
   => (vec (str 1) (str 2))")
 
+(foreign-names iter :rust (into-iter iter-mut))
+
 (document (copied items)
   "Returns an iterator over copies of a slice's items.
 
@@ -236,6 +250,12 @@
 
   (-> (range 0 3) collect)
   => (vec 0 1 2)")
+
+(foreign-names collect
+  "build a vector from an iterator"
+  :rust (into-vec)
+  :scheme (list->vector)
+  :racket (list->vector))
 
 (document (pop! items)
   "Removes a vector's last item and returns it as an [option].
@@ -326,6 +346,10 @@
     (sort! items >)
     items)
   => (vec 3 2 1)")
+
+(foreign-names sort!
+  :help "`sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`"
+  :rust (sort-by))
 
 (document (sort-by! items key)
   "Sorts a vector in place by the key of each item.

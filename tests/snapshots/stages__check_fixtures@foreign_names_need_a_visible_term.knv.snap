@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_need_a_visible_term.knv
+---
+error[L0201]: cannot find `vector` in this scope
+ --> check/foreign_names_need_a_visible_term.knv:3:23
+  |
+3 | (defn shadowed (vec) (vector vec))
+  |                       ^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `fsum` in this scope
+ --> check/foreign_names_need_a_visible_term.knv:6:13
+  |
+6 |   (println (fsum (vec 1)))
+  |             ^^^^ not found in this scope
+  |
+help: to add up prices, knave uses `total`, which Python calls `fsum`
+  |
+6 -   (println (fsum (vec 1)))
+6 +   (println (total (vec 1)))
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `nlargest` in this scope
+ --> check/foreign_names_need_a_visible_term.knv:7:13
+  |
+7 |   (println (nlargest (vec 1)))
+  |             ^^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `veil` in this scope
+ --> check/foreign_names_need_a_visible_term.knv:8:13
+  |
+8 |   (println (veil (vec 1))))
+  |             ^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation

@@ -1,0 +1,78 @@
+(use code closest-name empty? fail field-keyword first
+          keyword-field list rest string symbol-name)
+
+(export clashing-foreign-name foreign-names-elsewhere
+        foreign-names-outside-modules
+        malformed-foreign-names unknown-language)
+
+(def shape-help
+  (string
+    "write it as `(foreign-names term \"purpose\" :language (name ...) ...)`, "
+    "or with `:help \"text\"` in place of the purpose"))
+
+(def malformed-foreign-names
+  (fn (form label)
+    (fail "malformed `foreign-names`"
+      form shape-help
+      (list (quote :label) label))))
+
+(def unknown-language
+  (fn (keyword languages)
+    (local closest
+      (closest-name (keyword-field keyword) languages))
+    (if (empty? closest)
+      (fail unknown-language-title
+        keyword
+        (string "write one of " (listed-languages languages))
+        (quote (:label "not a language")))
+      (fail unknown-language-title
+        keyword "a language with a similar name exists"
+        (list (quote :label)
+              "not a language"
+              (quote :suggest)
+              (field-keyword (first closest)))))))
+
+(def unknown-language-title
+  "`foreign-names` does not know this language")
+
+(def listed-languages
+  (fn (languages)
+    (joined-languages (quoted-language (first languages))
+                      (rest languages))))
+
+(def joined-languages
+  (fn (joined languages)
+    (if (empty? languages)
+      joined
+      (recur (string joined ", " (quoted-language (first languages)))
+             (rest languages)))))
+
+(def quoted-language
+  (fn (language)
+    (string "`:" (symbol-name language) "`")))
+
+(def foreign-names-elsewhere
+  (fn (term)
+    (fail "`foreign-names` names a definition of another module"
+      term "write it in the module that defines the term"
+      (quote (:label "not defined in this module")))))
+
+(def foreign-names-outside-modules
+  (fn (term)
+    (fail "`foreign-names` needs a definition of this module"
+      term "write it in the module that defines the term"
+      (quote (:label "not a definition of a module")))))
+
+(def clashing-foreign-name
+  (fn (name earlier)
+    (fail (string "`" (symbol-name name) "` is stated twice")
+      name
+      (string "state each name of a language once, and give the names that "
+              "languages share for one term the same purpose, `:help` and "
+              "`:given`")
+      (list (quote :label)
+            "stated again here"
+            (quote :earlier)
+            earlier
+            (quote :earlier-label)
+            "stated here first"))))

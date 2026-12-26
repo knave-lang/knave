@@ -1,4 +1,5 @@
 (use prelude/macros document module)
+(use prelude/foreign foreign-names)
 (use prelude/definers deftrait)
 (use prelude/number partial-eq)
 (use prelude/types sequence slice vec)
@@ -74,3 +75,13 @@
 
   (len \"héllo\")
   => 6")
+
+(foreign-names len
+  "get the length"
+  :scheme (vector-length)
+  :racket (vector-length))
+
+(foreign-names len
+  :help "`len` counts bytes, so write `(count (chars text))` to count characters"
+  :scheme (string-length)
+  :racket (string-length))

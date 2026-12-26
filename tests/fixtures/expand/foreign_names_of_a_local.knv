@@ -1,0 +1,6 @@
+(use prelude/foreign foreign-names)
+
+(defn area (width)
+  (local depth 3)
+  (foreign-names depth :python (deep))
+  (* width depth))

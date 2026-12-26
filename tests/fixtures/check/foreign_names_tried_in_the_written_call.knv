@@ -1,0 +1,88 @@
+(use prelude/foreign foreign-names)
+(use code fail keyword? list)
+
+(defmacro sum-of-four (a b c d)
+  (template (+ (unquote a)
+               (unquote b)
+               (unquote c)
+               (unquote d))))
+
+(foreign-names sum-of-four
+  "add four numbers"
+  :python (fsum))
+
+(defmacro sum-of-three (a b c)
+  (template (+ (unquote a) (unquote b) (unquote c))))
+
+(foreign-names sum-of-three
+  "add three numbers"
+  :python (tsum))
+
+(defmacro size-of (kind value)
+  (if (keyword? kind)
+    (template (len (unquote value)))
+    (fail kind "`size-of` needs a keyword first")))
+
+(foreign-names size-of "read a size" :python (sizeof))
+
+(defmacro either-of (test left right)
+  (template (if (unquote test)
+              (unquote left)
+              (unquote right))))
+
+(foreign-names either-of "choose a value" :python (choose))
+
+(defmacro kept-by (kind value)
+  (if (keyword? kind)
+    value
+    (fail kind "`kept-by` needs a keyword first")))
+
+(foreign-names kept-by "keep a value" :python (keep))
+
+(defmacro price (cents) cents)
+
+(foreign-names price "state a price" :python (Price))
+
+(def pair-up (fn (x) (list x x)))
+
+(foreign-names pair-up "pair a form" :python (twin))
+
+(defstruct label
+  :text string)
+
+(foreign-names (type label) "label a value" :python (Label))
+
+(defmacro four (x) (fsum x x x x))
+
+(defmacro three (x) (tsum x x x))
+
+(defmacro size (x) (sizeof :a x))
+
+(defmacro chosen (x) (choose true x x))
+
+(defmacro kept (x) (keep :a x))
+
+(defmacro kept-without-keyword (x) (keep "a" x))
+
+(defmacro nested (x)
+  (choose true (keep :a x) (cost x)))
+
+(defmacro program-only-argument (x)
+  (choose true (vec x) x))
+
+(defmacro inner-binding (x)
+  (lambda (y) (choose y (cost y) x)))
+
+(defmacro broken-argument (x)
+  (choose true (if) x))
+
+(defmacro too-few (x) (choose true x))
+
+(defmacro macro-as-value (x) (list Price x))
+
+(defmacro function-as-value (x) (list twin x))
+
+(defmacro typed-parameter (x)
+  ((fn ((y Label)) y) x))
+
+(defn main () (println (four 1)))

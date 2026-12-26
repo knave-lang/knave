@@ -1,4 +1,5 @@
 (use prelude/macros defrule document header-shape module)
+(use prelude/foreign foreign-names)
 
 (module
   "Combines booleans and runs code on a condition.")
@@ -43,6 +44,8 @@
   (not true)
   => false")
 
+(foreign-names not :rust (!))
+
 (document (when test body ...)
   "Runs the body when the test is true.
 
@@ -75,6 +78,8 @@
     (= total 0))
   => true")
 
+(foreign-names unless :clojure (when-not))
+
 (document (and value ...)
   "Returns whether every argument is true.
 
@@ -87,6 +92,8 @@
   (and)
   => true")
 
+(foreign-names and :rust (&&))
+
 (document (or value ...)
   "Returns whether any argument is true.
 
@@ -98,6 +105,8 @@
 
   (or)
   => false")
+
+(foreign-names or :rust (||))
 
 (document (cond (test body ...) clause ...)
   "Runs the first clause whose test is true.

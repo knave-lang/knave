@@ -14,10 +14,16 @@ The compiler computes the integer arithmetic of each `def` that is not a functio
 
 A result that does not fit its type and a division by zero are `L0480` at the operation, whether or not the program reads the `def`.
 
-Only an operation that the value always runs counts, so a branch of an `if`, a `loop` or a closure reports nothing.
+Only an operation that the value always runs counts:
 
-A `the` or a `do` around one value has that value.
+- The start values and the first pass of a `loop` count. A later pass does not.
+- The body of a function that the value writes and calls on the spot counts. The body of any other function does not.
+- The test of an `if` and the value of a `match` count. A branch of an `if` and an arm of a `match` do not.
+- An operation after a `try` in the same function does not count, because the `try` may leave the function first. The same holds after a branch, an arm or an argument that holds a `try` and may be skipped, and after a `rust` template that may return or that Knave cannot read.
+- If a part of an `assoc` or a `set!` holds a `try`, no part of that form counts.
+
+A `the` or a `do` around one value has that value. A function whose body is one value has that value where the `def` writes and calls it on the spot.
 
 An argument of a `rust` template counts when the template always runs it. In a template that Knave cannot read, such as one that calls a Rust macro other than `vec!`, `format!`, `print!` and `write!` and their variants, no argument counts.
 
-A `rust` template's value, a function's result, a `let` binding and a parameter are unknown, so arithmetic over them reports nothing.
+A `rust` template's value, the result of a function called by name, a `let` binding, a parameter, a `loop` variable, a field and a name that a pattern binds are unknown, so arithmetic over them reports nothing.

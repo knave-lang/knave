@@ -28,7 +28,7 @@ impl MacroArguments {
         }
     }
 
-    fn evaluates_each(path: &[&str]) -> bool {
+    pub(super) fn evaluates_each(path: &[&str]) -> bool {
         match path {
             [name] => Self::EVALUATING_EACH.contains(name),
             [library, name] => {

@@ -1,3 +1,4 @@
+use super::early_exit::EarlyExit;
 use super::expression_operators::BinaryOperator;
 use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
@@ -11,6 +12,7 @@ use super::template_tokens::Unsupported;
 pub struct TemplateOperation<'t> {
     expression: Result<TemplateExpression<'t>, Unsupported>,
     quotes_an_argument: bool,
+    may_exit_early: bool,
 }
 
 impl<'t> TemplateOperation<'t> {
@@ -35,8 +37,10 @@ impl<'t> TemplateOperation<'t> {
                 Piece::FormatPlaceholder { .. } => Vec::new(),
             })
             .collect();
+        let expression = TemplateExpression::parse(&lexemes);
         Self {
-            expression: TemplateExpression::parse(&lexemes),
+            may_exit_early: EarlyExit::may_happen_in(&lexemes, &expression),
+            expression,
             quotes_an_argument,
         }
     }
@@ -76,6 +80,10 @@ impl<'t> TemplateOperation<'t> {
             .as_ref()
             .map(RunningArguments::of)
             .unwrap_or_default()
+    }
+
+    pub fn may_exit_early(&self) -> bool {
+        self.may_exit_early
     }
 
     fn may_write(expression: &TemplateExpression) -> bool {

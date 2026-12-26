@@ -1,0 +1,104 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/def_overflows_in_code_that_always_runs.knv
+---
+error[L0480]: the value of `called` overflows `int`
+ --> check/def_overflows_in_code_that_always_runs.knv:3:21
+  |
+3 | (def called ((fn () (+ largest 1))))
+  |                     ^^^^^^^^^^^^^ the result does not fit in `int`
+  |
+  = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+  = help: write operands whose result fits, or give them a type that holds the result
+  = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `called-through-the` overflows `int`
+ --> check/def_overflows_in_code_that_always_runs.knv:6:28
+  |
+6 |   ((the (fn () int) (fn () (+ largest 2)))))
+  |                            ^^^^^^^^^^^^^ the result does not fit in `int`
+  |
+  = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+  = help: write operands whose result fits, or give them a type that holds the result
+  = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `first-pass` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:10:12
+   |
+10 |     (if (> (+ largest 3) i)
+   |            ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `start-value` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:15:12
+   |
+15 |   (loop (i (+ largest 4))
+   |            ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `loop-in-a-call` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:21:15
+   |
+21 |        (if (> (+ largest 5) i)
+   |               ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `call-in-a-loop` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:28:20
+   |
+28 |     (if (> ((fn () (+ largest 6))) i)
+   |                    ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `before-a-try` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:34:17
+   |
+34 |      (local sum (+ largest 7))
+   |                 ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `after-a-call-that-tries` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:44:14
+   |
+44 |        (some (+ largest 8))))
+   |              ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `computed-function` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:50:11
+   |
+50 |   ((adder (+ largest 9)) 1))
+   |           ^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `result-of-a-call` overflows `int`
+  --> check/def_overflows_in_code_that_always_runs.knv:53:3
+   |
+53 |   (+ largest ((fn () 1))))
+   |   ^^^^^^^^^^^^^^^^^^^^^^^ the result does not fit in `int`
+   |
+   = note: `int` holds the integers from -9223372036854775808 to 9223372036854775807
+   = help: write operands whose result fits, or give them a type that holds the result
+   = note: run `knave doc L0480` for an explanation

@@ -12,12 +12,14 @@ impl RunningArguments {
         running
     }
 
-    pub fn contains(&self, position: usize) -> bool {
-        self.positions.contains(&position)
+    pub fn in_order(&self) -> &[usize] {
+        &self.positions
     }
 
     fn collect(&mut self, expression: &TemplateExpression) {
-        if let TemplateExpression::Placeholder(position) = expression {
+        if let TemplateExpression::Placeholder(position) = expression
+            && !self.positions.contains(position)
+        {
             self.positions.push(*position);
         }
         for part in Self::parts_that_always_run(expression) {
@@ -32,6 +34,7 @@ impl RunningArguments {
             TemplateExpression::Binary(operator, left, _) if operator.short_circuits() => {
                 vec![left]
             }
+            TemplateExpression::Assignment(_, place, value) => vec![value, place],
             TemplateExpression::If(first, ..) | TemplateExpression::Match(first, _) => vec![first],
             TemplateExpression::Closure(_) => Vec::new(),
             TemplateExpression::Macro(_, arguments) => arguments.iter().collect(),
@@ -49,6 +52,8 @@ mod tests {
         for (text, positions) in [
             ("{0} + {1}", vec![0, 1]),
             ("max({1}, {0})", vec![1, 0]),
+            ("{0} + {1} * {0}", vec![0, 1]),
+            ("{0} = {1}", vec![1, 0]),
             ("{0} && {1}", vec![0]),
             ("{0} || {1}", vec![0]),
             ("if {0} {{ {1} }} else {{ {2} }}", vec![0]),

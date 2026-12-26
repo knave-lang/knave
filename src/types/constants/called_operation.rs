@@ -10,6 +10,7 @@ pub struct CalledOperation {
 struct TemplateFacts {
     shape: Option<OperatorShape>,
     running: RunningArguments,
+    may_exit_early: bool,
 }
 
 impl CalledOperation {
@@ -20,6 +21,7 @@ impl CalledOperation {
                 Some(TemplateFacts {
                     shape: operation.shape(),
                     running: operation.running_arguments(),
+                    may_exit_early: operation.may_exit_early(),
                 })
             });
         Self { template }
@@ -29,9 +31,16 @@ impl CalledOperation {
         self.template.as_ref()?.shape
     }
 
-    pub(super) fn always_runs(&self, position: usize) -> bool {
+    pub(super) fn may_exit_early(&self) -> bool {
         self.template
             .as_ref()
-            .is_none_or(|template| template.running.contains(position))
+            .is_some_and(|template| template.may_exit_early)
+    }
+
+    pub(super) fn running_positions(&self, argument_count: usize) -> Vec<usize> {
+        match &self.template {
+            Some(template) => template.running.in_order().to_vec(),
+            None => (0..argument_count).collect(),
+        }
     }
 }

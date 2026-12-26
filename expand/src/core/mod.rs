@@ -18,6 +18,7 @@ mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod early_exit;
 mod effect_free_operator;
 mod expr;
 mod expression_operators;

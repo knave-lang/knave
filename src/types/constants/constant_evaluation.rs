@@ -119,6 +119,16 @@ mod tests {
             Self::new(&format!("(def value-0 0)\n{links}"))
         }
 
+        fn after(first: &str) -> Self {
+            Self::new(&format!(
+                "(def given (the (option int) none))
+                 (def both (rust \"{{0}} && {{1}}\" (fn (bool bool) bool)))
+                 (def leave (rust \"return Some({{0}})\" (fn (int) int)))
+                 (def stop (rust \"return None\" int))
+                 (def reached ((fn () {first} (some (/ 1 0)))))"
+            ))
+        }
+
         fn integer(&self, name: &str) -> ConstantInteger {
             let (integers, _) = ConstantEvaluation::of(self.typed.program());
             integers.of(self.typed.definition(name).binding)
@@ -207,5 +217,85 @@ mod tests {
              (def written (the u8 (- 0 1)))",
         );
         assert_eq!(fixture.problem_count(), 4);
+    }
+
+    #[test]
+    fn a_literal_that_is_called_where_it_stands_has_a_value() {
+        let fixture = EvaluationFixture::new(
+            "(def whole ((fn () (+ 2 3))))
+             (def annotated ((the (fn () int) (fn () 5))))
+             (def fails-first ((fn (n) 5) (/ 1 0)))
+             (def built (((fn (n) (fn () n)) (/ 1 0))))",
+        );
+        for name in ["whole", "annotated"] {
+            assert_eq!(
+                fixture.integer(name),
+                ConstantInteger::Known(5_u128.into()),
+                "{name}"
+            );
+        }
+        for name in ["fails-first", "built"] {
+            assert_eq!(fixture.integer(name), ConstantInteger::Failed, "{name}");
+        }
+    }
+
+    #[test]
+    fn code_after_an_early_exit_is_no_problem() {
+        for first in [
+            "(try given)",
+            "(if true (try given) 1)",
+            "(if true 1 (try given))",
+            "(match 1 (1 (try given)) (_ 2))",
+            "(both true (> (try given) 0))",
+            "(leave 1)",
+            "stop",
+        ] {
+            let fixture = EvaluationFixture::after(first);
+            assert_eq!(fixture.problem_count(), 0, "{first}");
+        }
+    }
+
+    #[test]
+    fn code_after_an_exit_from_another_function_is_a_problem() {
+        for first in [
+            "((fn () (some (try given))))",
+            "(fn () (some (try given)))",
+            "(if true 1 2)",
+            "(match 1 (1 2) (_ 3))",
+            "(both true false)",
+        ] {
+            let fixture = EvaluationFixture::after(first);
+            assert_eq!(fixture.problem_count(), 1, "{first}");
+        }
+    }
+
+    #[test]
+    fn an_update_that_may_exit_reports_none_of_its_parts() {
+        let fixture = EvaluationFixture::new(
+            "(def given (the (option int) none))
+             (def exits ((fn () (some (assoc (vec 1) (/ 1 0) (try given))))))
+             (def stays (assoc (vec 1) (/ 1 0) 2))",
+        );
+        assert_eq!(fixture.integer("exits"), ConstantInteger::Unknown);
+        assert_eq!(fixture.integer("stays"), ConstantInteger::Failed);
+        assert_eq!(fixture.problem_count(), 1);
+    }
+
+    #[test]
+    fn an_argument_that_may_exit_skips_the_body() {
+        let fixture = EvaluationFixture::new(
+            "(def given (the (option int) none))
+             (def skipped ((fn () (some ((fn (n) (/ n (/ 1 0))) (try given))))))",
+        );
+        assert_eq!(fixture.problem_count(), 0);
+    }
+
+    #[test]
+    fn a_template_that_repeats_an_argument_reports_it_once() {
+        let fixture = EvaluationFixture::new(
+            "(def twice (rust \"{0} + {0}\" (fn (int) int)))
+             (def doubled (twice (/ 1 0)))",
+        );
+        assert_eq!(fixture.problem_count(), 1);
     }
 }

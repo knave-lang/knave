@@ -1,0 +1,43 @@
+(def largest 9223372036854775807)
+
+(def none-left (the (option int) none))
+
+(def after-a-try
+  ((fn ()
+     (local taken (try none-left))
+     (some (+ (+ largest 1) taken)))))
+
+(def after-a-branch-that-tries
+  ((fn ()
+     (local taken
+       (if (> largest 1) (try none-left) 1))
+     (some (+ (+ largest 1) taken)))))
+
+(def after-an-arm-that-tries
+  ((fn ()
+     (local taken
+       (match none-left
+         ((some n) n)
+         (none (try none-left))))
+     (some (+ (+ largest 1) taken)))))
+
+(def later-pass
+  (loop (i 0)
+    (if (= i 0) 1 (recur (+ largest 1)))))
+
+(def makes-a-function
+  (vec (fn () (+ largest 1))))
+
+(def later-in-a-loop
+  (loop (i 0)
+    (do
+      (local later (fn () (+ largest 1)))
+      (if (= i 0) 2 (later)))))
+
+(defn main ()
+  (prn after-a-try)
+  (prn after-a-branch-that-tries)
+  (prn after-an-arm-that-tries)
+  (println later-pass)
+  (println (len makes-a-function))
+  (println later-in-a-loop))

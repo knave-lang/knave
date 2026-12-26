@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/impl_repeated_type_variable.knv
+---
+(enum (either a b) (left a) (right b))
+(trait sized (size (fn ((ref self)) int)))
+(impl sized (either a_2 a_2) (size (sides) 1))
+(impl sized (either (vec a_3) b_2) (size (sides_2) 2))

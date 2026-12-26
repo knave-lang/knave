@@ -4,7 +4,13 @@ use super::placeholder_scan::PlaceholderScan;
 pub struct DeferredPlaceholders;
 
 impl DeferredPlaceholders {
+    const CLOSURE_BAR: char = '|';
+    const LOOPS: [&'static str; 3] = ["loop", "while", "for"];
+
     pub fn of(pieces: &[Piece]) -> Vec<usize> {
+        if !pieces.iter().any(Self::writes_a_deferral) {
+            return Vec::new();
+        }
         let mut deferred: Vec<usize> = PlaceholderScan::of(pieces)
             .into_iter()
             .filter(|(_, body)| body.is_deferred())
@@ -13,6 +19,14 @@ impl DeferredPlaceholders {
         deferred.sort_unstable();
         deferred.dedup();
         deferred
+    }
+
+    fn writes_a_deferral(piece: &Piece) -> bool {
+        let Piece::Literal(literal) = piece else {
+            return false;
+        };
+        literal.contains(Self::CLOSURE_BAR)
+            || Self::LOOPS.iter().any(|keyword| literal.contains(keyword))
     }
 }
 

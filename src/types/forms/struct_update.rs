@@ -49,16 +49,36 @@ impl<'e> StructUpdate<'e> {
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
         let candidates = context.structs_with_fields(self.fields);
         let [binding] = candidates.as_slice() else {
-            let (first, _) = self
-                .fields
-                .first()
-                .expect("the expander requires a field in an update");
-            return Err(FieldOwnerProblems::ambiguous(&first.name, first.span));
+            return Err(self.no_sole_owner(context, &candidates));
         };
         let arguments = context.fresh_arguments(*binding);
         let expected = Type::Named(*binding, arguments.clone());
         context.fit(Expectation::plain(&expected), owner, self.span)?;
         Ok((*binding, arguments))
+    }
+
+    fn no_sole_owner<C: StructUpdateTyping>(
+        &self,
+        context: &C,
+        candidates: &[BindingId],
+    ) -> Diagnostic {
+        let visibility = context.field_visibility();
+        let private = (candidates.is_empty())
+            .then(|| visibility.refusal_of_hidden_declarer(&self.labels()))
+            .flatten();
+        private.unwrap_or_else(|| self.ambiguous())
+    }
+
+    fn ambiguous(&self) -> Diagnostic {
+        let (first, _) = self
+            .fields
+            .first()
+            .expect("the expander requires a field in an update");
+        FieldOwnerProblems::ambiguous(&first.name, first.span)
+    }
+
+    fn labels(&self) -> Vec<&FieldLabel> {
+        self.fields.iter().map(|(label, _)| label).collect()
     }
 }
 
@@ -71,6 +91,9 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
         let base = context.type_child(self.base)?;
         let base = context.moved_base(base);
         let (binding, arguments) = self.owner(context, &base)?;
+        if let Some(private) = context.field_visibility().refusal(binding, &self.labels()) {
+            return Err(private);
+        }
         let fields = StructFields::declared_by(context, binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
         Ok(TypedExpr {

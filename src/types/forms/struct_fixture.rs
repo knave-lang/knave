@@ -1,16 +1,18 @@
 use std::rc::Rc;
 
 use crate::core::{
-    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+    BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
+use crate::types::fields::FieldVisibility;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm, FieldMoves, PlainTypeDisplays,
-    ShallowResolution, StructConstruction, StructDeclarations, StructUpdate, TypeArguments,
-    TypeFitting, UpdateBounds,
+    PrivateFields, ShallowResolution, StructConstruction, StructDeclarations, StructUpdate,
+    TypeArguments, TypeFitting, UpdateBounds,
 };
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
@@ -22,6 +24,8 @@ pub(in crate::types) struct StructFixture {
     pub(in crate::types) moved: usize,
     pub(in crate::types) expected: Vec<Type>,
     pub(in crate::types) fitted: Vec<Type>,
+    declarations: Declarations,
+    bindings: BindingArena,
 }
 
 impl StructFixture {
@@ -37,6 +41,8 @@ impl StructFixture {
             moved: 0,
             expected: Vec::new(),
             fitted: Vec::new(),
+            declarations: Declarations::default(),
+            bindings: BindingArena::default(),
         }
     }
 
@@ -184,6 +190,12 @@ impl TypeFitting for StructFixture {
 impl PlainTypeDisplays for StructFixture {
     fn show(&self, _ty: &Type) -> String {
         Self::SHOWN.to_string()
+    }
+}
+
+impl PrivateFields for StructFixture {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(&self.declarations, &self.bindings)
     }
 }
 

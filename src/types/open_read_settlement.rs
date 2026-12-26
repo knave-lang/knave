@@ -14,6 +14,7 @@ use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
+use super::settlement::GuardedReadCheck;
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
@@ -21,6 +22,7 @@ use super::ty::Type;
 use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
 use crate::core::BindingId;
+use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::source::Span;
 
@@ -67,10 +69,23 @@ impl<'p> OpenReadSettlement<'p> {
 
     pub(super) fn after(&self, round: CheckRound) -> CheckRound {
         match round {
-            CheckRound::Checked(typed) => self.round(typed),
+            CheckRound::Checked(typed) => self.checked(typed),
             CheckRound::FailedWithProgram(failure, typed) => self.after_failure(typed, failure),
             ended => ended,
         }
+    }
+
+    fn checked(&self, typed: Box<TypedProgram>) -> CheckRound {
+        let refusals = self.private_reads(&typed);
+        if refusals.is_empty() {
+            self.round(typed)
+        } else {
+            CheckRound::Failed(refusals)
+        }
+    }
+
+    fn private_reads(&self, typed: &TypedProgram) -> Diagnostics {
+        GuardedReadCheck::new(self.program, self.graph, typed).refusals()
     }
 
     fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
@@ -88,7 +103,11 @@ impl<'p> OpenReadSettlement<'p> {
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
         match self.settle(&typed) {
             OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
-            OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
+            OpenReadOutcome::Unsettled(verdicts) => {
+                let mut failures = failure.ended(verdicts);
+                failures.extend(self.private_reads(&typed));
+                CheckRound::Failed(failures)
+            }
         }
     }
 

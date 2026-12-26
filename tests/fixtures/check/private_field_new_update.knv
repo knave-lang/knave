@@ -1,0 +1,5 @@
+(use kernel new)
+(use private_struct_fields/point describe origin)
+
+(defn main ()
+  (describe (new _ (origin) (:y 5))))

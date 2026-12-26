@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_beside_one_visible_struct.knv
+---
+error[L0401]: mismatched types
+  --> check/private_struct_beside_one_visible_struct.knv:10:18
+   |
+10 |   (println (x-of (origin))))
+   |                  ^^^^^^^^ expected `spot`, found `point`
+   |
+   = note: run `knave doc L0401` for an explanation

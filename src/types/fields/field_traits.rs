@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::field_trait_bindings::FieldTraitBindings;
+use super::guarded_read::GuardedRead;
 use crate::core::BindingId;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::Type;
@@ -9,6 +10,7 @@ use crate::types::ty::Type;
 pub struct FieldTraits {
     bindings: FieldTraitBindings,
     plans: BTreeMap<BindingId, FieldTraitPlan>,
+    guarded_reads: Vec<GuardedRead>,
 }
 
 #[derive(Clone)]
@@ -33,6 +35,14 @@ impl FieldTraits {
         self.plans.insert(binding, plan);
     }
 
+    pub(in crate::types) fn guard(&mut self, reads: Vec<GuardedRead>) {
+        self.guarded_reads = reads;
+    }
+
+    pub(in crate::types) fn guarded_reads(&self) -> &[GuardedRead] {
+        &self.guarded_reads
+    }
+
     pub fn plans(&self) -> impl Iterator<Item = (BindingId, &FieldTraitPlan)> {
         self.plans.iter().map(|(binding, plan)| (*binding, plan))
     }
@@ -42,6 +52,7 @@ impl FieldTraits {
 mod tests {
     use super::FieldTraits;
     use crate::core::BindingId;
+    use crate::types::fields::shared_field::SharedField;
 
     const HAS_NAME: BindingId = BindingId::from_index(0);
 
@@ -52,7 +63,8 @@ mod tests {
     impl FieldTraitsFixture {
         fn new() -> Self {
             let mut field_traits = FieldTraits::default();
-            field_traits.bindings_mut().record("name".into(), HAS_NAME);
+            let shared = SharedField::new(HAS_NAME, Box::new([]));
+            field_traits.bindings_mut().record("name".into(), shared);
             Self { field_traits }
         }
     }

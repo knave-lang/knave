@@ -1,6 +1,6 @@
 use super::{
-    DeclaredFieldReads, FieldReadSources, LiteralKinds, PlainTypeDisplays, ShallowResolution,
-    StructDeclarations, TypeArguments, TypeFitting,
+    DeclaredFieldReads, FieldReadSources, LiteralKinds, PlainTypeDisplays, PrivateFields,
+    ShallowResolution, StructDeclarations, TypeArguments, TypeFitting,
 };
 
 pub(in crate::types) trait FieldOwnerTyping:
@@ -10,6 +10,7 @@ pub(in crate::types) trait FieldOwnerTyping:
     + TypeArguments
     + TypeFitting
     + PlainTypeDisplays
+    + PrivateFields
     + FieldReadSources
     + DeclaredFieldReads
 {
@@ -22,6 +23,7 @@ impl<C> FieldOwnerTyping for C where
         + TypeArguments
         + TypeFitting
         + PlainTypeDisplays
+        + PrivateFields
         + FieldReadSources
         + DeclaredFieldReads
 {

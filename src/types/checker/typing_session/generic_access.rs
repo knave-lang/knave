@@ -8,7 +8,6 @@ use crate::types::generic_registry::GenericRegistry;
 use crate::types::written_type_facts::WrittenTypeFacts;
 use crate::types::written_type_lowering::WrittenTypeLowering;
 use crate::types::written_type_owners::WrittenTypeOwners;
-use crate::types::written_type_records::WrittenTypeRecords;
 
 impl GenericAccess for TypingSession<'_> {
     fn generics(&self) -> &GenericRegistry {
@@ -30,10 +29,7 @@ impl GenericAccess for TypingSession<'_> {
             declarations: self.declarations,
             collected: self.collected,
             generics: GenericDeclarations::new(self.generics, self.unifier),
-            records: WrittenTypeRecords {
-                projection_check: &mut self.deferred.projection_check,
-                diagnostics: &mut self.reports.diagnostics,
-            },
+            records: (self.deferred).written_records(&mut self.reports.diagnostics),
         }
         .into_parts()
     }

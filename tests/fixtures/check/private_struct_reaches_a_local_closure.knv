@@ -1,0 +1,11 @@
+(use private_struct_fields/point origin)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defn main ()
+  (let (read (fn (value) (:x value)))
+    (println (read (origin)))))

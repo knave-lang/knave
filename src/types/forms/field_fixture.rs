@@ -7,12 +7,12 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
-use crate::types::fields::{FieldBounds, FieldRead, OpenFieldReads};
+use crate::types::fields::{FieldBounds, FieldRead, FieldVisibility, OpenFieldReads};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpressionForm, FieldAccess, FieldReadSources,
-    LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
-    TypeArguments, TypeFitting,
+    LiteralKinds, MacroFieldReads, PlainTypeDisplays, PrivateFields, ShallowResolution,
+    StructDeclarations, TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
@@ -64,6 +64,7 @@ impl FieldFixture {
         let mut typed = TypedProgramFixture::new(source);
         Self {
             declarations: std::mem::take(&mut typed.program_mut().declarations),
+            bindings: std::mem::take(&mut typed.program_mut().bindings),
             ..Self::open()
         }
     }
@@ -178,6 +179,12 @@ impl FieldReadSources for FieldFixture {
     }
 }
 
+impl PrivateFields for FieldFixture {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(&self.declarations, &self.bindings)
+    }
+}
+
 impl DeclaredFieldReads for FieldFixture {
     fn declared_read(
         &self,
@@ -191,11 +198,11 @@ impl DeclaredFieldReads for FieldFixture {
         })
     }
 
-    fn closest_field_of(&self, _owner: BindingId, _field: &str) -> Option<Rc<str>> {
+    fn closest_field_of(&self, _owner: BindingId, _label: &FieldLabel) -> Option<Rc<str>> {
         Some(Rc::from(Self::SIMILAR))
     }
 
-    fn closest_declared_field(&self, _field: &str) -> Option<Rc<str>> {
+    fn closest_declared_field(&self, _label: &FieldLabel) -> Option<Rc<str>> {
         Some(Rc::from(Self::SIMILAR))
     }
 }

@@ -1,3 +1,4 @@
+mod declaring_structs;
 mod field_bound_problems;
 mod field_bounds;
 mod field_changes;
@@ -21,10 +22,17 @@ mod field_trait;
 mod field_trait_bindings;
 mod field_trait_names;
 mod field_traits;
+mod field_visibility;
+mod guarded_read;
 mod open_field_reads;
+mod private_structs;
+mod shared_field;
+mod shared_fields;
 mod struct_field_traits;
+mod written_field_bounds;
 mod written_root;
 
+pub(super) use declaring_structs::DeclaringStructs;
 pub(super) use field_bound_problems::FieldBoundProblems;
 pub(super) use field_bounds::FieldBounds;
 pub(super) use field_changes::FieldChanges;
@@ -46,6 +54,13 @@ pub(super) use field_trait::FieldTrait;
 pub(super) use field_trait_bindings::FieldTraitBindings;
 pub(super) use field_trait_names::FieldTraitNames;
 pub use field_traits::{FieldTraitPlan, FieldTraits};
+pub(super) use field_visibility::FieldVisibility;
+pub(super) use guarded_read::GuardedRead;
 pub(super) use open_field_reads::OpenFieldReads;
+pub(super) use private_structs::DefiningModule;
+pub use private_structs::PrivateStructs;
+#[cfg(test)]
+pub(super) use shared_field::SharedField;
 pub(super) use struct_field_traits::StructFieldTraits;
+pub(super) use written_field_bounds::WrittenFieldBounds;
 pub use written_root::WrittenRoot;

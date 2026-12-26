@@ -1,3 +1,6 @@
+use super::declaring_structs::DeclaringStructs;
+use super::guarded_read::GuardedRead;
+use super::shared_fields::SharedFields;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::bounds::BoundOrigin;
@@ -28,10 +31,16 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     pub(in crate::types) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
-        let field_traits = self.declarations.traits().rust_paths().field_traits();
-        let binding = field_traits.bindings().trait_of(&label.name)?;
+        let binding = SharedFields::new(self.declarations).trait_for(label)?;
         let owner = self.open_owner(owner, label)?;
         Some(self.open(owner, binding, label))
+    }
+
+    pub(in crate::types) fn guard(&mut self, owner: &Type, label: &FieldLabel) {
+        if SharedFields::new(self.declarations).are_partly_hidden(label) {
+            let guarded = GuardedRead::new(owner.clone(), label.clone());
+            self.reads.guard([guarded]);
+        }
     }
 
     pub(in crate::types) fn only_owner(&self, label: &FieldLabel) -> Option<PinnedStruct> {
@@ -40,8 +49,10 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     fn sole_declarer(&self, label: &FieldLabel) -> Option<PinnedStruct> {
-        let structs = &self.declarations.types().structs;
-        match structs.with_field(&label.name).as_slice() {
+        match DeclaringStructs::of(self.declarations.types(), &[label])
+            .seen()
+            .as_slice()
+        {
             [declarer] => Some(PinnedStruct::by_value(*declarer)),
             _ => None,
         }

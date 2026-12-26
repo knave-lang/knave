@@ -1,0 +1,6 @@
+(use private_struct_fields/point describe origin)
+
+(defn main ()
+  (let (point (origin))
+    (set! (:y point) 9)
+    (describe point)))

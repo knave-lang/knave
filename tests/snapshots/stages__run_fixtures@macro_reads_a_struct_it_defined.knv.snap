@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/macro_reads_a_struct_it_defined.knv
+---
+33

@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::fields::GuardedRead;
 use super::settled_read::SettledRead;
 use super::ty::{Type, TypeVar};
 use crate::core::FieldLabel;
@@ -11,6 +12,7 @@ use crate::source::Span;
 pub(super) struct OpenReadFacts {
     settled: Rc<FxHashMap<Span, SettledRead>>,
     opened: Vec<OpenedRead>,
+    guarded: Vec<GuardedRead>,
 }
 
 pub(super) struct OpenedRead {
@@ -37,6 +39,14 @@ impl OpenReadFacts {
 
     pub(super) fn take_opened(&mut self) -> Vec<OpenedRead> {
         std::mem::take(&mut self.opened)
+    }
+
+    pub(super) fn guard(&mut self, reads: impl IntoIterator<Item = GuardedRead>) {
+        self.guarded.extend(reads);
+    }
+
+    pub(super) fn take_guarded(&mut self) -> Vec<GuardedRead> {
+        std::mem::take(&mut self.guarded)
     }
 
     pub(super) fn settled(&self, read: Span) -> Option<&SettledRead> {

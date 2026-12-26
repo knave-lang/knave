@@ -48,8 +48,8 @@ mod field_copies_modules {
 
     pub(crate) mod zoo {
         #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-        pub(crate) struct User {
-            pub(crate) name: i32,
+        pub struct User {
+            pub name: i32,
         }
 
         fn make_user(name: i32) -> User {
@@ -221,4 +221,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_same_struct_name.knv", "emit/field_copies_modules/zoo.knv"]; const ENCODED: &'static str = r"'$#$3#&/'$#.5#',''#/3#'&'##(5#&$'$%$%#&$'&#$0#)/'$#.2#*,''#04#*&'##(6#)$'$%$%#)$'&#<B#-4'##(C$#-&'$%$%#,$'&#<B#-4'##(C$#-&'$%$%#,$'&#<B#-4'##(C$#-&'$%$%#,$'(#7C$#00'##E$N$#06'##O$T$#0>'##E$U$#06'##D$U$#06'##7V$#0/'##(W$#0&'&#,8#10'##:D%#17'##E%F%#1@'##:G%#16'##9G%#16'$$,(#1/'#&()#1&'$#7C$#20'##E$P$#26'##Q$U$#2@'##E$V$#26'##D$V$#26'##7W$#2/'##(X$#2&'$,$%#/$')#,B$$/'$#AD$$%,''#7;$%&'##0=$$$'$%,-$$$'&#09$'7'##:;$'?'##0<$'7'$%,-$'$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_same_struct_name.knv", "emit/field_copies_modules/zoo.knv"]; const ENCODED: &'static str = r"'$#$3#&/'$#.5#',''#/3#'&'##(5#&$'$%$%#&$'&#$0#)/'$#.2#*,''#04#*&'##(6#)$'$%$%#)$'&#<B#-4'##(C$#-&'$%$%#,$'&#<B#-4'##(C$#-&'$%$%#,$'&#<B#-4'##(C$#-&'$%$%#,$'(#7C$#00'##E$N$#06'##O$T$#0>'##E$U$#06'##D$U$#06'##7V$#0/'##(W$#0&'&#,8#10'##:D%#17'##E%F%#1@'##:G%#16'##9G%#16'$$,(#1/'#&()#1&'$#7C$#20'##E$P$#26'##Q$U$#2@'##E$V$#26'##D$V$#26'##7W$#2/'##(X$#2&'$,$%#/$')#,;$$/'$#:=$%,''#7;$%&'##0=$$$'$%,-$$$'&#09$'7'##:;$'?'##0<$'7'$%,-$'$"; }

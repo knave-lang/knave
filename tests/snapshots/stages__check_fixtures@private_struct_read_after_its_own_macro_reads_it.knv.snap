@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_read_after_its_own_macro_reads_it.knv
+---
+error[L0482]: the field `:left` of `pair` is private to `private_struct_fields/pair`
+  --> check/private_struct_read_after_its_own_macro_reads_it.knv:10:20
+   |
+10 |   (+ (left value) (:left value)))
+   |                    ^^^^^ `pair` is not exported
+   |
+   = help: export `pair` from `private_struct_fields/pair`, or export a function that reads `:left`
+   = note: run `knave doc L0482` for an explanation
+
+error[L0482]: the field `:left` of `margin` is private to `private_struct_fields/pair`
+  --> check/private_struct_read_after_its_own_macro_reads_it.knv:10:20
+   |
+10 |   (+ (left value) (:left value)))
+   |                    ^^^^^ `margin` is not exported
+   |
+   = help: export `margin` from `private_struct_fields/pair`, or export a function that reads `:left`
+   = note: run `knave doc L0482` for an explanation

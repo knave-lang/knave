@@ -4,7 +4,8 @@ use knave_expand::mangle::NameMangler;
 
 use super::field_implementor::FieldImplementor;
 use super::field_rows::FieldRows;
-use crate::core::{BindingArena, BindingInfo, BindingKind, Keyword};
+use super::shared_field::SharedField;
+use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind, Keyword};
 use crate::types::traits::RustTrait;
 
 pub(in crate::types) struct FieldTrait {
@@ -30,6 +31,11 @@ impl FieldTrait {
             .expect("a field trait has an implementing struct in a module");
         let name = format!("has {}{}", Keyword::MARKER, self.field);
         BindingInfo::new(name.into(), BindingKind::Trait(module), None)
+    }
+
+    pub(in crate::types) fn shared_as(&self, trait_binding: BindingId) -> SharedField {
+        let declarers = (self.implementors.iter()).map(FieldImplementor::owner);
+        SharedField::new(trait_binding, declarers.collect())
     }
 
     pub(in crate::types) fn into_rust_trait(self) -> (Rc<str>, RustTrait) {

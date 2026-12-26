@@ -7,7 +7,9 @@ use super::passing::ParameterCallRequest;
 use super::projection_check::ProjectionCheck;
 use super::reopened_position::ReopenedPosition;
 use super::ty::Type;
+use super::written_type_records::WrittenTypeRecords;
 use super::{PendingModeCheck, TypedConversion};
+use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 
 #[derive(Default)]
@@ -22,4 +24,17 @@ pub(super) struct DeferredDecisions {
     pub(super) open_annotations: OpenAnnotations,
     pub(super) vector_bases: FxHashSet<Span>,
     pub(super) projection_check: ProjectionCheck,
+}
+
+impl DeferredDecisions {
+    pub(super) fn written_records<'d>(
+        &'d mut self,
+        diagnostics: &'d mut Diagnostics,
+    ) -> WrittenTypeRecords<'d> {
+        WrittenTypeRecords {
+            projection_check: &mut self.projection_check,
+            diagnostics,
+            reads: self.open_annotations.reads_mut(),
+        }
+    }
 }

@@ -2,23 +2,28 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::shared_field::SharedField;
 use crate::core::BindingId;
 use crate::types::ty::Bound;
 
 #[derive(Default)]
 pub struct FieldTraitBindings {
-    by_field: FxHashMap<Rc<str>, BindingId>,
+    by_field: FxHashMap<Rc<str>, SharedField>,
     by_binding: FxHashMap<BindingId, Rc<str>>,
 }
 
 impl FieldTraitBindings {
-    pub fn record(&mut self, field: Rc<str>, binding: BindingId) {
-        self.by_binding.insert(binding, Rc::clone(&field));
-        self.by_field.insert(field, binding);
+    pub fn record(&mut self, field: Rc<str>, shared: SharedField) {
+        (self.by_binding).insert(shared.trait_binding(), Rc::clone(&field));
+        self.by_field.insert(field, shared);
     }
 
     pub fn trait_of(&self, field: &str) -> Option<BindingId> {
-        self.by_field.get(field).copied()
+        self.shared(field).map(SharedField::trait_binding)
+    }
+
+    pub(in crate::types) fn shared(&self, field: &str) -> Option<&SharedField> {
+        self.by_field.get(field)
     }
 
     pub fn field_of(&self, binding: BindingId) -> Option<&Rc<str>> {
@@ -34,6 +39,6 @@ impl FieldTraitBindings {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&Rc<str>, BindingId)> {
-        (self.by_field.iter()).map(|(field, binding)| (field, *binding))
+        (self.by_field.iter()).map(|(field, shared)| (field, shared.trait_binding()))
     }
 }

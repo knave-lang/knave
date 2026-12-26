@@ -1,0 +1,4 @@
+(use private_struct_fields/box unit-box width-of)
+
+(defn main ()
+  (println (width-of (unit-box))))

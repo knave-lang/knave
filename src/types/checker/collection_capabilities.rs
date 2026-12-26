@@ -16,6 +16,7 @@ use crate::types::declarations::{
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
+use crate::types::fields::DefiningModule;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::prelude_maps::PreludeMaps;
@@ -83,6 +84,10 @@ impl DeclarationEntries for TypeChecker {
     fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct) {
         let types = self.declarations.builder().types();
         types.enter_struct(binding, collected, &mut self.reports.diagnostics);
+    }
+
+    fn enter_private_struct(&mut self, binding: BindingId, module: DefiningModule) {
+        (self.declarations.builder().private_structs()).add(binding, module);
     }
 
     fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum) {

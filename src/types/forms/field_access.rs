@@ -25,7 +25,9 @@ impl<'e> FieldAccess<'e> {
         owner: &Type,
     ) -> Option<Type> {
         let bound = context.field_bounds().read(owner, &self.label.name);
-        bound.or_else(|| context.open_field_reads().infer(owner, self.label))
+        let read = bound.or_else(|| context.open_field_reads().infer(owner, self.label))?;
+        context.open_field_reads().guard(owner, self.label);
+        Some(read)
     }
 
     fn declared_read<C: FieldAccessTyping>(
@@ -34,8 +36,11 @@ impl<'e> FieldAccess<'e> {
         value: &TypedExpr,
     ) -> Result<Type, Diagnostic> {
         let (owner, arguments) = FieldOwner::new(value, self.label).resolve(context)?;
+        if let Some(private) = context.field_visibility().refusal(owner, &[self.label]) {
+            return Err(private);
+        }
         let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
-            let similar = context.closest_field_of(owner, &self.label.name);
+            let similar = context.closest_field_of(owner, self.label);
             let owner_name = context.binding_name(owner);
             return Err(TypeProblems::unknown_field(
                 &owner_name,
@@ -130,7 +135,15 @@ mod tests {
 
     #[test]
     fn a_read_of_an_unknown_value_takes_the_only_struct_with_the_field() {
-        let mut fixture = FieldFixture::open_beside("(defstruct mark :x i64) (defn main ())");
+        let mut fixture =
+            FieldFixture::open_beside("(export mark) (defstruct mark :x i64) (defn main ())");
         assert_eq!(fixture.read_type(), Some(FieldFixture::declared()));
+    }
+
+    #[test]
+    fn a_read_of_an_unknown_value_skips_a_struct_its_module_cannot_see() {
+        let mut fixture = FieldFixture::open_beside("(defstruct mark :x i64) (defn main ())");
+        let refusal = fixture.refusal();
+        assert!(refusal.is_some_and(|refusal| refusal.contains("L0482")));
     }
 }

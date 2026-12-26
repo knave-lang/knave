@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_read_beside_its_own_macro_in_a_template.knv
+---
+error[L0482]: the field `:left` of `pair` is private to `private_struct_fields/pair`
+ --> check/private_struct_read_beside_its_own_macro_in_a_template.knv:5:26
+  |
+5 |   (let (read (fn (value) (both-lefts value)))
+  |                          ^^^^^^^^^^^^^^^^^^ `pair` is not exported
+  |
+  = help: export `pair` from `private_struct_fields/pair`, or export a function that reads `:left`
+  = note: run `knave doc L0482` for an explanation

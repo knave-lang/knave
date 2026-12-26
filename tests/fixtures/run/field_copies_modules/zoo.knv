@@ -3,4 +3,4 @@
 
 (defn zoo-user (n) (->user n))
 
-(export zoo-user)
+(export user zoo-user)

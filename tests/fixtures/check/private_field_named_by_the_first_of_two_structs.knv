@@ -1,0 +1,7 @@
+(use private_struct_fields/point origin point-like)
+
+(defn x-of (value) (:x value))
+
+(defn main ()
+  (println (x-of (point-like))
+           (x-of (origin))))

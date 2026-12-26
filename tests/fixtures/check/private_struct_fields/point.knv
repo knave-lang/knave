@@ -1,0 +1,16 @@
+(export describe origin point-like)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct pixel
+  :x int
+  :color str)
+
+(defn origin () (->point 1 2))
+
+(defn point-like () (->pixel 3 "red"))
+
+(defn describe (point)
+  (println (:x point) (:y point)))

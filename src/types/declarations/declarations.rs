@@ -1,8 +1,7 @@
 use super::declarations_builder::DeclarationsBuilder;
 use super::trait_declarations::TraitDeclarations;
 use super::type_declarations::TypeDeclarations;
-use crate::core::BindingId;
-use crate::types::fields::FieldTraitPlan;
+use crate::types::fields::FieldTraits;
 use crate::types::ty::GenericParam;
 use crate::types::written_bodies::WrittenBodies;
 
@@ -35,12 +34,8 @@ impl Declarations {
         DeclarationsBuilder::new(&mut self.types, &mut self.traits, &mut self.written)
     }
 
-    pub(in crate::types) fn settle_field_trait(
-        &mut self,
-        binding: BindingId,
-        plan: FieldTraitPlan,
-    ) {
-        self.traits.rust_paths.field_traits.settle(binding, plan);
+    pub(in crate::types) fn field_traits_mut(&mut self) -> &mut FieldTraits {
+        &mut self.traits.rust_paths.field_traits
     }
 
     pub(in crate::types) fn freeze(&mut self) {

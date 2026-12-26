@@ -145,6 +145,10 @@ The exceptions are:
 - A run fixture MAY carry a `<fixture>.stdin` sidecar. The harness writes the sidecar to the compiled fixture's standard input, which is empty otherwise.
 - If a fixture writes to standard error or exits nonzero, its snapshot appends the standard error and the exit code.
 - The standard error and the exit code follow the standard output in the snapshot.
+- The test `interpreted_run_fixtures` compares each run fixture that `knave interpret` runs with its compiled run.
+- `tests/interpreted-run-fixtures.txt` names run fixtures that the interpreter MUST run. The test fails if the interpreter refuses a named fixture.
+- If a change lets the interpreter run more run fixtures, add their names to that file.
+- NEVER remove a name from that file while its fixture exists.
 - Create or update snapshots with `INSTA_UPDATE=always`.
 - If a test runs on the `Heavy tests` workflow, take its new snapshots from the run's artifact, as `docs/pull-requests.md` says.
 - NEVER commit a snapshot that you have not read.
@@ -236,6 +240,7 @@ cargo test <narrowest test>
 | named fixtures of `check`, `run` or `emit` | `--test stages <stage>_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming the fixtures |
 | the fixtures of every other stage | `--test stages <test>`, naming the stage's fixture test, such as `reader_fixtures` for `tests/fixtures/read/` |
 | a diagnostic's explanation or its examples | the `Heavy tests` workflow with `filter=each_explanation_` |
+| the interpreter of `src/run/` | `--test stages interpret_fixtures` and `--test stages interpreted_run_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming run fixtures |
 | the project file's reader | `--test stages project_fixtures` |
 | a corpus entry | `--test stages corpus_fixtures` |
 | the harness of RFC 0065, or a known shape under `tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |

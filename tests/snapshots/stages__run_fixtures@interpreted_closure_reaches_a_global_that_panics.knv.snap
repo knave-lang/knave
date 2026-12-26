@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_closure_reaches_a_global_that_panics.knv
+---
+before
+stderr:
+thread 'main' panicked at run/interpreted_closure_reaches_a_global_that_panics.knv:3:17:
+attempt to add with overflow
+exit code: 101

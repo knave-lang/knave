@@ -1,0 +1,15 @@
+(defn next ((given (option int)))
+  (some (+ (try given) 1)))
+
+(defn show ((given (option int)))
+  (match given
+    ((some n) (println "some " n))
+    (none (println "none"))))
+
+(defn missing ((n int))
+  (the (option int)
+       (if (< n 0) (some n) option/none)))
+
+(defn main ()
+  (show (next (some 1)))
+  (show (next (missing 1))))

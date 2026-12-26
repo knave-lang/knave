@@ -1,0 +1,15 @@
+(defenum tree
+  leaf
+  (node tree int tree))
+
+(defn sum ((t (ref tree)))
+  (match t
+    (tree/leaf 0)
+    ((tree/node left n right) (+ (sum left) n (sum right)))))
+
+(defn main ()
+  (local t
+    (tree/node (tree/node tree/leaf 1 tree/leaf)
+               2
+               (tree/node tree/leaf 3 tree/leaf)))
+  (println (sum (ref t))))

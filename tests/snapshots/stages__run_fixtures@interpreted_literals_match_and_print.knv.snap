@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_literals_match_and_print.knv
+---
+oneminus twomany
+yesno
+1.5 0.30000000000000004 -2 true
+255 0
+0.1 0.3
+no newline
+
+br{ace}s "q" \ 	 é
+stderr:
+to standard error {}1
+exit code: 0

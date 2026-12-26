@@ -1,0 +1,43 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct line
+  :start point
+  :end point)
+
+(defenum shape
+  dot
+  (at-point point int))
+
+(defn start-of! ((l (mut line)))
+  (mut (:start l)))
+
+(defn shift! ((s (mut shape)))
+  (match s
+    (shape/dot (println "dot"))
+    ((shape/at-point p n)
+     (set! (:x p) (+ (:x p) 1))
+     (set! n (+ (deref n) (:x p))))))
+
+(defn clone-of ((p point))
+  (assoc p :x (+ (:x p) 1)))
+
+(defn main ()
+  (local l
+    (->line (->point 1 2) (->point 3 4)))
+  (local start (start-of! (mut l)))
+  (set! (:x start) 10)
+  (set! start (->point 20 (:y start)))
+  (println (:x (:start l))
+           (:y (:start l)))
+  (local s (shape/at-point (->point 5 6) 7))
+  (shift! (mut s))
+  (shift! (mut s))
+  (match s
+    (shape/dot (println "dot"))
+    ((shape/at-point p n) (println (:x p) " " n)))
+  (local kept
+    (clone-of (->point (:x (:end l)) 1)))
+  (set! (:end l) (->point 0 0))
+  (println (:x kept) (:x (:end l))))

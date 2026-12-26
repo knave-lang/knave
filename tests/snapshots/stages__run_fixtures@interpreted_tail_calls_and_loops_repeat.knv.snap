@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_tail_calls_and_loops_repeat.knv
+---
+5000050000
+10
+0

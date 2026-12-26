@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_try_returns_a_missing_option.knv
+---
+some 2
+none

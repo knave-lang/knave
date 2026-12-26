@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_borrowed_locals_change.knv
+---
+310
+11
+11

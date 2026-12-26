@@ -1,0 +1,31 @@
+(defn adder ((by int))
+  (fn ((n int)) (+ n by)))
+
+(defn twice ((f (fn (int) int)) (n int))
+  (f (f n)))
+
+(defn increment ((n int)) (+ n 1))
+
+(def offset 7)
+
+(def shift (fn ((n int)) (+ n offset)))
+
+(defn main ()
+  (local add-two (adder 2))
+  (println (add-two 1)
+           " "
+           (twice add-two 1)
+           " "
+           (twice increment 1)
+           " "
+           (twice shift 1))
+  (local count 0)
+  (local tick
+    (fn () (set! count (+ count 1))))
+  (tick)
+  (tick)
+  (println count)
+  (local step (fn ((n int)) (- n 1)))
+  (println (twice step 3)
+           " "
+           ((if (< count 3) step increment) 5)))

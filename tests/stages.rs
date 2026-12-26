@@ -23,9 +23,9 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ProgramReport, ReadBackAgreement,
-    ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome,
-    StageRun, StageTestSource, assert_report_snapshots,
+    FormatFailures, HeaderAgreement, InterpretedRuns, LintFixture, PreludePages, ProgramReport,
+    ReadBackAgreement, ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes,
+    SkillPage, StageOutcome, StageRun, StageTestSource, assert_report_snapshots,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -449,6 +449,34 @@ fn interpret_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     assert_report_snapshots!("fixtures/interpret/*.knv", |path| Fixture::load(path)
         .interpret_report());
+}
+
+#[test]
+fn interpreted_run_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    let mut paths = Vec::new();
+    insta::glob!("fixtures/run/*.knv", |path| paths.push(PathBuf::from(path)));
+    FixtureGlob::from_environment().assert_kept(&paths);
+    let runs = InterpretedRuns::recorded();
+    let reports = FixtureReports::compute(paths.clone(), move |path| runs.report(path));
+    let expected = [InterpretedRuns::AGREES, InterpretedRuns::REFUSED];
+    let failures: Vec<String> = (paths.iter())
+        .filter_map(|path| reports.report(path).map(|report| (path, report)))
+        .filter(|(_, report)| !expected.contains(report))
+        .map(|(path, report)| format!("{}: {report}", path.display()))
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn an_interpreted_run_that_the_record_names_must_run() {
+    let report = |record, fixture| InterpretedRuns::of(record).report(&Fixture::path_of(fixture));
+    assert_eq!(report("", "interpret/hello.knv"), InterpretedRuns::AGREES);
+    assert_eq!(
+        report("user_template\n", "interpret/user_template.knv"),
+        "tests/interpreted-run-fixtures.txt names it, and the interpreter does not run it: unsupported: L0607 in `main`"
+    );
+    assert_eq!(report("", "run/rustc_error.knv"), InterpretedRuns::REFUSED);
 }
 
 #[test]

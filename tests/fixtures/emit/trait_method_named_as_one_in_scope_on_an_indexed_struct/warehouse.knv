@@ -1,4 +1,4 @@
-(export ->crate crate graded)
+(export ->crate crate crate-grade graded)
 
 (defstruct crate
   :weight int)
@@ -12,3 +12,6 @@
   (tag (c) 1)
 
   (grade (c) 999))
+
+(defn crate-grade ()
+  (grade (->crate :weight 1)))

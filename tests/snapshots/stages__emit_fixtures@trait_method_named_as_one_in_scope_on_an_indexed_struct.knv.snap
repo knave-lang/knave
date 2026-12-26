@@ -23,6 +23,10 @@ fn main() {
     println!(
         "{}",
         crate::trait_method_named_as_one_in_scope_on_an_indexed_struct::depot::first_grade()
+    );
+    println!(
+        "{}",
+        crate::trait_method_named_as_one_in_scope_on_an_indexed_struct::warehouse::crate_grade()
     )
 }
 
@@ -78,6 +82,10 @@ mod trait_method_named_as_one_in_scope_on_an_indexed_struct {
         #[derive(Clone, Copy, PartialEq, Eq, Hash)]
         pub struct Crate {
             pub weight: i64,
+        }
+
+        pub fn crate_grade() -> i64 {
+            Crate { weight: 1 }.grade()
         }
 
         pub trait Graded {
@@ -255,4 +263,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_named_as_one_in_scope_on_an_indexed_struct.knv", "emit/trait_method_named_as_one_in_scope_on_an_indexed_struct/depot.knv", "emit/trait_method_named_as_one_in_scope_on_an_indexed_struct/warehouse.knv"]; const ENCODED: &'static str = r"')#89#3<'%&,(#3+'#'()#3&'$*$%#2$'(#5;#65'##5=#64'$#7=#78%##7@#74###7F$#7/'##(G$#7&'$#F$L$#8:%##F$O$#86'##E$O$#86'##7P$#8/'##(Q$#8&'&#,^%#90'$$,(#9/'#&()#9&'$-$%#5$'+#,7#.1'$%()#.&'*#,9$&/'$#8;$'.''#C$D$$7B'##5E$$7:'##0F$$75'$%,-$7$'&#=D$$:5'##=F$$:4'$#06$;1%##09$;-###0A$;&'$&,-$9$'/#4?$-1'$%01$-&'(#=C$$3I$'##4E$$37'$%01$3&')#,<%&/'$#<?%'.'-#45%//'$%01%/&'%#47%11'$%01%1&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_named_as_one_in_scope_on_an_indexed_struct.knv", "emit/trait_method_named_as_one_in_scope_on_an_indexed_struct/depot.knv", "emit/trait_method_named_as_one_in_scope_on_an_indexed_struct/warehouse.knv"]; const ENCODED: &'static str = r"')#89#4<'%&,(#4+'#'()#4&'$*$%#3$'(#5;#75'##5=#74'$#7=#88%##7@#84###7F$#8/'##(G$#8&'$#F$L$#9:%##F$O$#96'##E$O$#96'##7P$#9/'##(Q$#9&'&#,^%#:0'$$,(#:/'#&()#:&'&#,b%#;0'$$,(#;/'#&()#;&'$1$%#6$'+#,7#/1'$%()#/&'*#,9$&/'$#8;$'.''#C$D$$7B'##5E$$7:'##0F$$75'$%,-$7$'&#=D$$:5'##=F$$:4'$#06$;1%##09$;-###0A$;&'$&,-$9$'/#4?$-1'$%01$-&'(#=C$$3I$'##4E$$37'$%01$3&')#,<%&/'$#<?%'.''#@A%4>'##0C$%4-###0K$%4&'$%,-%3$',#45%//'$%01%/&'%#47%11'$%01%1&"; }

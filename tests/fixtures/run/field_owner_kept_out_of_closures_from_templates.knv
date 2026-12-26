@@ -1,0 +1,124 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn unwrapped (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (unwrap (some (fn () (local kept age) (str kept)))))
+  (println (g))
+  (g))
+
+(defn reads (b)
+  (local g
+    (unwrap (some (fn () (println (:age b)) (str "read")))))
+  (println (g))
+  (g))
+
+(defn counted (b)
+  (println (:age b))
+  (local count
+    (len (vec (fn () (own b)))))
+  (println count)
+  (str count))
+
+(defn beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (unwrap (some (->duo (fn () (own b))
+                         (fn () (local kept age) (str kept)))))
+    ((duo f g) (println (f)) (println (g)) (g))))
+
+(defn popped-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local made
+    (vec (->duo (fn () (own b))
+           (fn () (local kept age) (str kept)))))
+  (match (pop! made)
+    ((some (duo f g)) (println (f)) (println (g)) (g))
+    (none (str "none"))))
+
+(defn unwrapped-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local made
+    (vec (->duo (fn () (own b))
+           (fn () (local kept age) (str kept)))))
+  (match (unwrap (pop! made))
+    ((duo f g) (println (f)) (println (g)) (g))))
+
+(defn updated-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local held
+    (->duo (->duo (fn () (own b))
+             (fn () (local kept age) (str kept)))
+           1))
+  (match (assoc held :right 2)
+    ((duo (duo f g) _) (println (f)) (println (g)) (g))))
+
+(defn tried-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (try (some (->duo (fn () (own b))
+                      (fn () (local kept age) (str kept)))))
+    ((duo f g) (println (f)) (println (g)) (some (g)))))
+
+(def paired
+  (rust "Duo {{ left: {0}, right: 1 }}"
+    (where (a) (fn (a) (duo a int)))))
+
+(def second-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a c) (fn (a c) c))))
+
+(defn paired-beside-an-owner (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (paired (->duo (fn () (own b))
+                   (fn () (local kept age) (str kept))))
+    ((duo (duo f g) _) (println (f)) (println (g)) (g))))
+
+(defn beside-a-count (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (second-of (len (vec (fn () (own b))))
+      (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (unwrapped (->boxed 5)))
+  (println (unwrapped (->crate "t" 1)))
+  (println (reads (->boxed 5)))
+  (println (reads (->crate "t" 1)))
+  (println (counted (->boxed 5)))
+  (println (counted (->crate "t" 1)))
+  (println (beside-an-owner (->boxed 5)))
+  (println (beside-an-owner (->crate "t" 1)))
+  (println (popped-beside-an-owner (->boxed 5)))
+  (println (popped-beside-an-owner (->crate "t" 1)))
+  (println (unwrapped-beside-an-owner (->boxed 5)))
+  (println (unwrapped-beside-an-owner (->crate "t" 1)))
+  (println (updated-beside-an-owner (->boxed 5)))
+  (println (updated-beside-an-owner (->crate "t" 1)))
+  (println (unwrap (tried-beside-an-owner (->boxed 5))))
+  (println (unwrap (tried-beside-an-owner (->crate "t" 1))))
+  (println (paired-beside-an-owner (->boxed 5)))
+  (println (paired-beside-an-owner (->crate "t" 1)))
+  (println (beside-a-count (->boxed 5)))
+  (println (beside-a-count (->crate "t" 1))))

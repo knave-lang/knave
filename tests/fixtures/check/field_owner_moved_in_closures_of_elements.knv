@@ -1,0 +1,28 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn written-in-an-element (b)
+  (println (:age b))
+  (local made
+    (assoc-in (vec (->duo 1 none))
+              (0 :right)
+              (some (fn () (own b)))))
+  (match (pop! made)
+    ((some (duo _ (some g))) (println (g)) (g))
+    (_ (str "none"))))
+
+(defn main ()
+  (println (written-in-an-element (->boxed 5)))
+  (println (written-in-an-element (->crate "t" 1))))

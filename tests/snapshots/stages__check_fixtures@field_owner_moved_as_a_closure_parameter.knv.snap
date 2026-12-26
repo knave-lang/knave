@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_as_a_closure_parameter.knv
+---
+error[L0501]: use of moved value `z`
+  --> check/field_owner_moved_as_a_closure_parameter.knv:20:35
+   |
+15 |   (local y x)
+   |            - `age-of` owns `x` because of this use
+...
+20 |     (fn (z) (+ (age-of z) (age-of z))))
+   |                        -          ^ value used here after it moved
+   |                        |
+   |                        value moved here
+...
+34 |   (println (f (->pet 1 (vec 1))))
+   |            --------------------- this call passes a `pet`
+   |
+   = note: `z` is not Copy because `f` is called with `pet`
+help: clone the value if both places need it
+   |
+20 -     (fn (z) (+ (age-of z) (age-of z))))
+20 +     (fn (z) (+ (age-of (clone z)) (age-of z))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `z`
+  --> check/field_owner_moved_as_a_closure_parameter.knv:27:16
+   |
+26 |       (local y z)
+   |                - value moved here
+27 |       (local x z)
+   |                ^ value used here after it moved
+...
+35 |   (println (shown (->boxed 1)))
+   |            ------------------- this call passes a `boxed`
+   |
+   = note: `z` is not Copy because `shown` is called with `boxed`, which is not Copy for every `a`
+help: clone the value if both places need it
+   |
+26 -       (local y z)
+26 +       (local y (clone z))
+   |
+   = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_by_generic_structs.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closures_by_generic_structs.knv:14:52
+   |
+14 |   (len (collect (map (iter (vec 1 2)) (fn (n) (own b))))))
+   |                                       -------------^--
+   |                                       |            |
+   |                                       |            `b` moves here
+   |                                       this closure is passed here
+   |
+   = help: clone `b`, or borrow it with `(ref b)`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_by_generic_structs.knv:20:4
+   |
+19 |   (println (g))
+   |             - value moved here
+20 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `h`
+  --> check/field_owner_moved_in_closures_by_generic_structs.knv:27:4
+   |
+26 |   (println (h))
+   |             - value moved here
+27 |   (h))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

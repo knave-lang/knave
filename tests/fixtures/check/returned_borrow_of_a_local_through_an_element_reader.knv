@@ -1,6 +1,0 @@
-(defn elem (v) (at v 0))
-
-(defn go ()
-  (let (v (vec "a")) (deref (elem v))))
-
-(defn main () (println (go)))

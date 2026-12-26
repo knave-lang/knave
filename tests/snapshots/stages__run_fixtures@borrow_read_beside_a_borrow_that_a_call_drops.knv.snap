@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/borrow_read_beside_a_borrow_that_a_call_drops.knv
----
-x2

@@ -1,6 +1,5 @@
 use super::captured_place::CapturedPlace;
 use super::captured_reads::CapturedReads;
-use super::certainty::Certainty;
 use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
 use super::holdings::{Holdings, LostItem};
@@ -15,7 +14,7 @@ use super::value_origins::ValueOrigins;
 #[derive(Clone, Copy)]
 struct EscapedLayer {
     depth: LoanDepth,
-    certainty: Certainty,
+    marks: LayerMarks,
 }
 
 #[derive(Clone, Default)]
@@ -32,9 +31,9 @@ impl ItemReads {
             .into_iter()
             .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
             .flat_map(|(layer, loan)| {
-                let certainty = LayerMarks::from(layer).certainty;
+                let marks = LayerMarks::from(layer).of_a_moved_item();
                 let depths = layer.depths().depths();
-                depths.map(move |depth| (EscapedLayer { depth, certainty }, loan))
+                depths.map(move |depth| (EscapedLayer { depth, marks }, loan))
             })
             .map(|(escaped, loan)| Self::of_escaped(loan, escaped, callback))
             .fold(
@@ -56,7 +55,7 @@ impl ItemReads {
                 let moved = ItemMove {
                     from: probed.depth,
                     to: escaped.depth,
-                    certainty: escaped.certainty,
+                    marks: escaped.marks,
                 };
                 Self::of_probed(probed.value, ItemMoves::from_iter([moved]))
             }
@@ -121,10 +120,10 @@ impl ItemReads {
 #[cfg(test)]
 mod tests {
     use super::ItemReads;
-    use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::item_moves::{ItemMove, ItemMoves};
     use crate::ownership::loans::layer_changes::LayerChanges;
+    use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_shapes::LoanShapes;
@@ -147,7 +146,7 @@ mod tests {
             let moved = ItemMove {
                 from: LoanDepth::at(1),
                 to: LoanDepth::TOP,
-                certainty: Certainty::Certain,
+                marks: LayerMarks::NONE,
             };
             ItemReads {
                 moves: ItemMoves::from_iter([moved]),

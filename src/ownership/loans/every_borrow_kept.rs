@@ -1,4 +1,4 @@
-use crate::ownership::kept_borrows::{CopiedReferences, KeptBorrows};
+use crate::ownership::kept_borrows::KeptBorrows;
 use crate::types::{Type, TypedExpr};
 
 pub struct EveryBorrowKept;
@@ -8,11 +8,7 @@ impl KeptBorrows for EveryBorrowKept {
         true
     }
 
-    fn copied_references(&self) -> CopiedReferences {
-        CopiedReferences::KeepTheirLoans
-    }
-
-    fn references_share_a_lifetime_in(&self, _result: &TypedExpr) -> bool {
-        true
+    fn layers_coerced_away(&self, _read: &TypedExpr) -> usize {
+        0
     }
 }

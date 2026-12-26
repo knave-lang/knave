@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 
-use super::certainty::Certainty;
 use super::depth_set::DepthSet;
 use super::layer_change::LayerChange;
 use super::layer_marks::LayerMarks;
@@ -12,7 +11,7 @@ use super::loan_shapes::LoanShapes;
 pub struct ItemMove {
     pub from: LoanDepth,
     pub to: LoanDepth,
-    pub certainty: Certainty,
+    pub marks: LayerMarks,
 }
 
 #[derive(Clone, Default)]
@@ -28,7 +27,7 @@ impl ItemMoves {
             .map(|depth| ItemMove {
                 from: depth,
                 to: depth,
-                certainty: Certainty::Certain,
+                marks: LayerMarks::NONE,
             })
             .collect()
     }
@@ -38,10 +37,10 @@ impl ItemMoves {
         self
     }
 
-    fn reached_from(&self, depths: DepthSet, certainty: Certainty) -> DepthSet {
+    fn reached_from(&self, depths: DepthSet, marks: LayerMarks) -> DepthSet {
         self.moves
             .iter()
-            .filter(|item| item.certainty == certainty && depths.contains(item.from))
+            .filter(|item| item.marks == marks && depths.contains(item.from))
             .map(|item| DepthSet::from(item.to))
             .fold(DepthSet::default(), DepthSet::union)
     }
@@ -58,12 +57,12 @@ impl FromIterator<ItemMove> for ItemMoves {
 impl LayerChange for ItemMoves {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         let source = LayerMarks::from(layer).source.through_a_callback();
-        Certainty::EVERY
-            .into_iter()
-            .flat_map(|certainty| {
-                let reached = self.reached_from(layer.depths(), certainty);
+        let marks: BTreeSet<LayerMarks> = self.moves.iter().map(|item| item.marks).collect();
+        (marks.into_iter())
+            .flat_map(|marks| {
+                let reached = self.reached_from(layer.depths(), marks);
                 let layers = reached.depths().map(LoanLayer::from);
-                layers.map(move |layer| layer & certainty & source)
+                layers.map(move |layer| layer & marks & source)
             })
             .collect()
     }
@@ -74,6 +73,7 @@ mod tests {
     use super::{ItemMove, ItemMoves};
     use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::layer_change::LayerChange;
+    use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_layer::LoanLayer;
     use crate::ownership::loans::loan_shapes::LoanShapes;
@@ -89,12 +89,12 @@ mod tests {
                 ItemMove {
                     from: LoanDepth::TOP,
                     to,
-                    certainty: Certainty::Certain,
+                    marks: LayerMarks::NONE,
                 },
                 ItemMove {
                     from: LoanDepth::at(1),
                     to,
-                    certainty: Certainty::Possible,
+                    marks: LayerMarks::from(Certainty::Possible),
                 },
             ]);
             moves.change(LoanLayer::from(from), &LoanShapes::new(&program))
@@ -102,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn a_loan_keeps_the_certainty_of_the_move_from_its_layer() {
+    fn a_loan_takes_the_marks_of_the_move_from_its_layer() {
         let top = LoanLayer::TOP;
         assert_eq!(MovesFixture::moved(LoanDepth::TOP), [top]);
         assert_eq!(

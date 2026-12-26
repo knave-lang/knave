@@ -10,7 +10,6 @@ use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::probed_value::ProbedValue;
-use super::seen_functions::SeenFunctions;
 use crate::types::{Type, TypedExpr};
 
 pub struct FunctionReads<'w> {
@@ -51,7 +50,7 @@ impl<'w> FunctionReads<'w> {
         let items = CallbackItems::from(ItemReads::whole());
         let held = CallResult::new(&site, self.rules).holdings(passed, &items, builder.changes());
         let held = site.kept_by_the_result(held, Holdings::default());
-        let facts = builder.into_facts(held, SeenFunctions::default());
+        let facts = builder.into_facts(held, Vec::new());
         ItemReads::of_probes(&facts.origins(), &FollowedCalls::default())
     }
 }

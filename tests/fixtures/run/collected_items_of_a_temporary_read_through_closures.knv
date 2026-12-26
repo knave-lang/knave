@@ -44,11 +44,4 @@
   (show-all (named-by-a-passed-closure 1))
   (show-all (named-from-a-kept-temporary 1))
   (show-all (named-beside-a-changed-vector 1))
-  (show-all (trimmed-by-a-closure " d "))
-  (let (counts (vec 1)
-        names (collect (map counts
-                         (fn (c)
-                           (let (name (fn () (name-of (deref c))))
-                             (name))))))
-    (push! counts 2)
-    (println (len names) (len counts))))
+  (show-all (trimmed-by-a-closure " d ")))

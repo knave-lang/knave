@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_returned_through_a_trait_method.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_returned_through_a_trait_method.knv:14:19
+   |
+12 |   (local other (str "other"))
+   |          ----- this local is dropped when the function returns
+13 |   (local both
+14 |     (pair (as-str other)
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

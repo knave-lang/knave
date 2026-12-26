@@ -5,7 +5,6 @@ input_file: tests/fixtures/run/other_part_read_beside_a_borrow_of_a_temporary.kn
 ---
 x
 y
-many
 z
 w
 v

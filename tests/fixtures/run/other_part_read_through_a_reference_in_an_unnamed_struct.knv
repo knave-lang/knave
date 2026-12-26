@@ -14,14 +14,6 @@
     (vec (second (at (:items (->shelf :items (ref items)))
                      0)))))
 
-(defn literal-stepped (s)
-  (let (own (str s "t")
-        items (vec (pair (as-str own) "x")))
-    (collect (map (iter (:items (:items (->shelf :items (ref
-                                                          (->shelf
-                                                            :items items))))))
-                  (fn (p) "lit")))))
-
 (defn field-stored-in-a-struct (s)
   (let (o (str s "o")
         i (:items (:items (->shelf
@@ -59,9 +51,6 @@
                  "|"))
   (println (join (the (vec (ref str))
                       (read-in-a-struct "a"))
-                 "|"))
-  (println (join (the (vec (ref str))
-                      (literal-stepped "a"))
                  "|"))
   (println (join (the (vec (ref str))
                       (field-stored-in-a-struct "a"))

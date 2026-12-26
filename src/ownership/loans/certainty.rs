@@ -7,10 +7,6 @@ pub enum Certainty {
     InOneOfSeveralParts,
 }
 
-impl Certainty {
-    pub const EVERY: [Self; 3] = [Self::Certain, Self::Possible, Self::InOneOfSeveralParts];
-}
-
 impl BitAnd for Certainty {
     type Output = Self;
 

@@ -4,73 +4,73 @@ expression: report
 input_file: tests/fixtures/check/returned_part_of_an_item_of_a_named_collection.knv
 ---
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:11:51
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:12:19
    |
- 8 |   (let (own (str s "o")
+ 9 |         got (the (vec (pair (ref str) (ref str)))
    |         --- this local is dropped when the function returns
 ...
-11 |                             (fn (i) (pair (as-str own) "x"))))))
-   |                                                   ^^^ this borrows a local value
+12 |     (collect (map got (fn (p) (first p))))))
+   |                   ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:18:47
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:19:27
    |
-15 |   (let (names (vec (str s))
-   |         ----- this local is dropped when the function returns
+16 |         got (the (vec (pair (ref string) (ref str)))
+   |         --- this local is dropped when the function returns
 ...
-18 |                             (fn (i) (pair (at names (deref i)) "x"))))))
-   |                                               ^^^^^ this borrows a local value
+19 |     (collect (map (filter got (fn (p) true))
+   |                           ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:26:51
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:27:25
    |
-23 |   (let (own (str s "o")
+24 |         got (the (vec (pair (ref str) (ref str)))
    |         --- this local is dropped when the function returns
 ...
-26 |                             (fn (i) (pair (as-str own) "x"))))))
-   |                                                   ^^^ this borrows a local value
+27 |     (collect (map (iter got)
+   |                         ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:37:47
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:39:24
    |
-32 |   (let (own (str s "o")
+33 |         got (the (vec duo)
    |         --- this local is dropped when the function returns
 ...
-37 |                                 (left (as-str own))
-   |                                               ^^^ this borrows a local value
+39 |     (unwrap (find (map got (fn (p) (:left p)))
+   |                        ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:46:51
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:47:19
    |
-43 |   (let (own (str s "o")
+44 |         got (the (vec (pair (ref str) (ref str)))
    |         --- this local is dropped when the function returns
 ...
-46 |                             (fn (i) (pair (as-str own) "x"))))))
-   |                                                   ^^^ this borrows a local value
+47 |     (collect (map got (fn (p) (second p))))))
+   |                   ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/returned_part_of_an_item_of_a_named_collection.knv:53:51
+  --> check/returned_part_of_an_item_of_a_named_collection.knv:55:33
    |
-50 |   (let (own (str s "o")
+51 |         got (the (vec (pair (ref str) (ref str)))
    |         --- this local is dropped when the function returns
 ...
-53 |                             (fn (i) (pair (as-str own) "x")))))
-   |                                                   ^^^ this borrows a local value
+55 |                   (collect (map got (fn (p) (deref p))))))
+   |                                 ^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation

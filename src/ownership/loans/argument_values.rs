@@ -46,9 +46,23 @@ impl<'w> ArgumentValues<'w> {
             .zip(evaluated)
             .map(|(argument, held)| {
                 let evaluated = PassedArgument::new(argument.passed, held, self.rules);
-                argument.passing.held(evaluated, changes)
+                let held = argument.passing.held(evaluated, changes);
+                self.copied(argument, held, changes)
             })
             .collect()
+    }
+
+    fn copied(
+        &self,
+        argument: &AdjustedArgument<'w>,
+        held: Holdings,
+        changes: &mut LayerChanges<'_>,
+    ) -> Holdings {
+        if !argument.passed.may_copy_a_reference() {
+            return held;
+        }
+        let references = argument.passed.copied_references.unwrap_or_default();
+        self.rules.copied_out_of(references, held, changes)
     }
 
     pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_, 'w>) -> Vec<PassedHoldings> {

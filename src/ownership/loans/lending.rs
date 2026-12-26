@@ -4,7 +4,6 @@ use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
-use crate::core::ReferenceKind;
 use crate::source::Span;
 
 #[derive(Clone)]
@@ -23,16 +22,6 @@ impl PartialEq for Lending {
 }
 
 impl Eq for Lending {}
-
-impl From<&Lending> for ReferenceKind {
-    fn from(lending: &Lending) -> Self {
-        if lending.kind.is_exclusive() {
-            Self::Mutable
-        } else {
-            Self::Shared
-        }
-    }
-}
 
 impl Lending {
     pub fn new(place: LoanPlace, kind: &'static dyn LoanKind, span: Span) -> Self {

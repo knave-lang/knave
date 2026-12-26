@@ -14,6 +14,7 @@ use super::layer_placement::LayerPlacement;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
+use super::outer_reference::OuterReference;
 use super::sorted_set::SortedSet;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -44,6 +45,8 @@ pub struct CoercibleView {
 }
 
 pub struct CapturedByACallback(pub Holdings);
+
+pub struct BehindACopiedReference(pub Holdings);
 
 pub struct BorrowedFrom {
     pub owner: ItemOwner,
@@ -236,6 +239,12 @@ impl From<LazyItems> for Holdings {
 impl From<CapturedByACallback> for Holdings {
     fn from(CapturedByACallback(held): CapturedByACallback) -> Self {
         held.marked(LayerMarks::from(HeldThrough::CallbackCapture) & ItemSource::Capture.into())
+    }
+}
+
+impl From<BehindACopiedReference> for Holdings {
+    fn from(BehindACopiedReference(held): BehindACopiedReference) -> Self {
+        held.marked(OuterReference::CopiedAway)
     }
 }
 

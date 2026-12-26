@@ -8,6 +8,6 @@ pub struct CollapsedOntoOneReference {
 
 impl LayerChange for CollapsedOntoOneReference {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        layer.collapsed(self.references).into_iter().collect()
+        layer.collapsed(self.references).left.into_iter().collect()
     }
 }

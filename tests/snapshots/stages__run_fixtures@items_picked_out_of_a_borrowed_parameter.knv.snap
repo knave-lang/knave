@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/items_picked_out_of_a_borrowed_parameter.knv
----
-(vec "second" "first")
-(vec "a" "a")

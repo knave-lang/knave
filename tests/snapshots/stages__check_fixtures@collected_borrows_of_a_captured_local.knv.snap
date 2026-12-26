@@ -4,84 +4,68 @@ expression: report
 input_file: tests/fixtures/check/collected_borrows_of_a_captured_local.knv
 ---
 error[L0510]: cannot return a borrow of a local value
- --> check/collected_borrows_of_a_captured_local.knv:5:32
+ --> check/collected_borrows_of_a_captured_local.knv:4:19
   |
-2 |   (let (names (vec (str "first") (str "second"))
+3 |         order (vec 1 0))
   |         ----- this local is dropped when the function returns
-...
-5 |                (fn (index) (at names (deref index)))))))
-  |                                ^^^^^ this borrows a local value
+4 |     (collect (map order
+  |                   ^^^^^ this borrows a local value
   |
   = help: return an owned value with `(clone ...)`, or borrow from a parameter
   = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:10:44
+  --> check/collected_borrows_of_a_captured_local.knv:10:19
    |
- 8 |   (let (owned (str text "!")
-   |         ----- this local is dropped when the function returns
  9 |         words (vec text))
+   |         ----- this local is dropped when the function returns
 10 |     (collect (map words (fn (word) (as-str owned))))))
-   |                                            ^^^^^ this borrows a local value
+   |                   ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:14:22
+  --> check/collected_borrows_of_a_captured_local.knv:16:19
    |
-13 |   (let (owned (str text "!")
+15 |         words (vec text))
    |         ----- this local is dropped when the function returns
-14 |         view (as-str owned)
-   |                      ^^^^^ this borrows a local value
+16 |     (collect (map words (fn (word) view)))))
+   |                   ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:21:49
+  --> check/collected_borrows_of_a_captured_local.knv:21:24
    |
-19 |   (let (owned (str text "!")
-   |         ----- this local is dropped when the function returns
 20 |         words (vec "a"))
+   |         ----- this local is dropped when the function returns
 21 |     (unwrap (find (map words (fn (word) (as-str owned)))
-   |                                                 ^^^^^ this borrows a local value
+   |                        ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:27:48
+  --> check/collected_borrows_of_a_captured_local.knv:27:23
    |
-25 |   (let (owned (str text "!")
-   |         ----- this local is dropped when the function returns
 26 |         words (vec "a"))
+   |         ----- this local is dropped when the function returns
 27 |     (unwrap (max (map words (fn (word) (as-str owned)))))))
-   |                                                ^^^^^ this borrows a local value
+   |                       ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
 
 error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:32:33
+  --> check/collected_borrows_of_a_captured_local.knv:33:19
    |
-30 |   (let (owned (str text "!")
-   |         ----- this local is dropped when the function returns
 31 |         words (vec "a")
-32 |         view (fn (word) (as-str owned)))
-   |                                 ^^^^^ this borrows a local value
-   |
-   = help: return an owned value with `(clone ...)`, or borrow from a parameter
-   = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a local value
-  --> check/collected_borrows_of_a_captured_local.knv:40:63
-   |
-36 |   (let (owned (str text "!")
    |         ----- this local is dropped when the function returns
-...
-40 |                  (unwrap (max (map others (fn (other) (as-str owned))))))))))
-   |                                                               ^^^^^ this borrows a local value
+32 |         view (fn (word) (as-str owned)))
+33 |     (collect (map words (fn (word) (view word))))))
+   |                   ^^^^^ this borrows a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation

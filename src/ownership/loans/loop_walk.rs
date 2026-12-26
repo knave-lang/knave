@@ -1,4 +1,4 @@
-use super::adjusted_argument::ArgumentAdjuster;
+use super::adjusted_argument::AdjustedArgument;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
@@ -64,17 +64,15 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> PointId {
-        let argument_rules = self.walk.argument_rules();
-        let adjuster = ArgumentAdjuster {
-            rules: self.walk.rules(),
-            copied: argument_rules.copied_references(),
-        };
+        let rules = self.walk.rules();
         let arguments = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| adjuster.adjusted(argument, Some(&parameter.ty)))
+            .map(|(argument, parameter)| {
+                AdjustedArgument::new(argument, Some(&parameter.ty), rules)
+            })
             .collect();
-        let values = ArgumentValues::new(arguments, argument_rules);
+        let values = ArgumentValues::new(arguments, self.walk.argument_rules());
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);

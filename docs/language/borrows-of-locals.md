@@ -62,7 +62,11 @@ A borrow of a temporary `(ref str)`, such as `(ref (first (pair s "b")))`, is no
 
 The check can miss a borrow read out of a generic struct that the program builds at more than one type, as `(second (:in (:in b)))` reads one with `(defstruct (box a) :in a)` and `b` bound to `(->box (->box (pair 1 text)))`.
 
-The check reports no borrow of a temporary, and no borrow that a callback took from its captures, where it cannot tell which part of a value holds the borrow, as when a callback reads one part of an item: `(collect (map (zip (split (as-str (str s)) ",") (split s ",")) (fn (p) (first p))))` holds a borrow of the created text, and rustc reports it.
+The check reports no borrow of a temporary that reached the result through a copied reference, which Rust makes where a value has more references than its place takes: with `(defn tidy (x) (trim x))`, `(tidy (at (vec (as-str (str s))) 0))` is left to rustc, and `(tidy (at (vec s) 0))` runs.
+
+A borrow of a local has no such exception, so with `v` bound to `(vec s)`, `(tidy (at v 0))` is the error.
+
+The check reports no borrow of a temporary where it cannot tell which part of a value holds the borrow, as when a callback reads one part of an item: `(collect (map (zip (split (as-str (str s)) ",") (split s ",")) (fn (p) (first p))))` holds a borrow of the created text, and rustc reports it.
 
 When an iterator step reads an item out of a collection that a name binds, and a function returns a part of the item, the check reports the borrow, whichever part the callback reads.
 

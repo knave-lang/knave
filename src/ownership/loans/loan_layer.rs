@@ -20,6 +20,11 @@ pub struct ShapedLayer {
     offset: i8,
 }
 
+pub struct CollapsedLayer {
+    pub left: Option<LoanLayer>,
+    pub is_dropped_in_part: bool,
+}
+
 impl ShapedLayer {
     pub fn offset(self) -> isize {
         isize::from(self.offset)
@@ -63,9 +68,12 @@ impl LoanLayer {
         }
     }
 
-    pub fn collapsed(self, references: usize) -> Option<Self> {
+    pub fn collapsed(self, references: usize) -> CollapsedLayer {
         let present = references.saturating_sub(usize::from(self.absent_references));
-        (0..present).try_fold(self.of_a_value_without(0), |layer, _| layer.shifted(-1))
+        CollapsedLayer {
+            left: (0..present).try_fold(self.of_a_value_without(0), |layer, _| layer.shifted(-1)),
+            is_dropped_in_part: (self.depths.depths()).any(|depth| depth.index() < present),
+        }
     }
 
     pub fn placed(self, placement: LayerPlacement) -> Option<Self> {
@@ -140,11 +148,11 @@ mod tests {
     #[test]
     fn a_collapse_drops_only_the_references_that_the_value_has() {
         let second = LoanLayer::from(LoanDepth::at(1));
-        assert_eq!(second.collapsed(1), Some(LoanLayer::TOP));
-        assert_eq!(second.collapsed(2), None);
+        assert_eq!(second.collapsed(1).left, Some(LoanLayer::TOP));
+        assert_eq!(second.collapsed(2).left, None);
         let without_one = second.of_a_value_without(1);
-        assert_eq!(without_one.collapsed(2), Some(LoanLayer::TOP));
-        assert_eq!(without_one.collapsed(1), Some(second));
+        assert_eq!(without_one.collapsed(2).left, Some(LoanLayer::TOP));
+        assert_eq!(without_one.collapsed(1).left, Some(second));
     }
 
     #[test]

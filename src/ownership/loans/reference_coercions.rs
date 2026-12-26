@@ -23,26 +23,18 @@ impl<'p> ReferenceCoercions<'p> {
         }
     }
 
-    pub fn references_copied_away_by(&self, value: &TypedExpr) -> usize {
-        self.depths_before_coercion(value)
-            .into_iter()
-            .map(|depth| PassedValue::references_left_of(depth, &value.ty))
-            .min()
-            .unwrap_or_default()
-    }
-
-    fn depths_before_coercion(&self, value: &TypedExpr) -> Vec<usize> {
-        if let TypedExprKind::Control(control) = &value.kind {
-            let results = control.results();
-            return (results.iter())
-                .map(|result| result.ty.reference_depth())
-                .collect();
-        }
-        self.depth_before_coercion(value).into_iter().collect()
+    pub fn references_copied_away_by(&self, value: &TypedExpr) -> Option<usize> {
+        let depth = self.depth_before_coercion(value)?;
+        Some(PassedValue::references_left_of(depth, &value.ty))
     }
 
     fn depth_before_coercion(&self, value: &TypedExpr) -> Option<usize> {
         match &value.kind {
+            TypedExprKind::Control(control) => {
+                let results = control.results();
+                let depths = results.iter().map(|result| result.ty.reference_depth());
+                Some(depths.max().unwrap_or_default())
+            }
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.bound_depth(*binding),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.stored_depth(&owner.ty, label)
@@ -82,7 +74,10 @@ impl<'p> ReferenceCoercions<'p> {
     }
 
     fn called_depth(value: &TypedExpr) -> Option<usize> {
-        match &PassedCall::of(value)?.callee.ty {
+        let Some(call) = PassedCall::of(value) else {
+            return Some(value.ty.reference_depth());
+        };
+        match &call.callee.ty {
             Type::Function(_, _, result) => Some(result.reference_depth()),
             _ => None,
         }
@@ -124,14 +119,14 @@ mod tests {
             }
         }
 
-        fn dropped(&self, local: &str) -> usize {
+        fn copied(&self, local: &str) -> Option<usize> {
             ReferenceCoercions::new(self.source.program())
                 .references_copied_away_by(self.source.bound(local))
         }
     }
 
     #[test]
-    fn a_value_drops_the_references_that_its_place_does_not_have() {
+    fn a_value_is_copied_out_of_the_references_that_its_place_does_not_have() {
         let fixture = CoercedFixture::new();
         for local in [
             "block",
@@ -142,15 +137,15 @@ mod tests {
             "read",
             "part",
         ] {
-            assert_eq!(fixture.dropped(local), 1, "{local}");
+            assert_eq!(fixture.copied(local), Some(1), "{local}");
         }
     }
 
     #[test]
-    fn a_value_that_keeps_its_type_drops_none() {
+    fn a_value_that_keeps_its_type_is_copied_out_of_none() {
         let fixture = CoercedFixture::new();
         for local in ["text", "element", "copied", "both", "whole"] {
-            assert_eq!(fixture.dropped(local), 0, "{local}");
+            assert_eq!(fixture.copied(local), Some(0), "{local}");
         }
     }
 }

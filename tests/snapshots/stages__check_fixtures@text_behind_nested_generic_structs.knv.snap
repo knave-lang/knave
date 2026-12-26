@@ -13,14 +13,3 @@ error[L0510]: cannot return a borrow of a local value
   |
   = help: return an owned value with `(clone ...)`, or borrow from a parameter
   = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a local value
-  --> check/text_behind_nested_generic_structs.knv:10:35
-   |
- 9 |         makes (vec (as-str name))
-   |         ----- this local is dropped when the function returns
-10 |         boxed (->box (->kept (ref makes)))
-   |                                   ^^^^^ this borrows a local value
-   |
-   = help: return an owned value with `(clone ...)`, or borrow from a parameter
-   = note: run `knave doc L0510` for an explanation

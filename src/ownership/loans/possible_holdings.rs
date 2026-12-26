@@ -1,10 +1,12 @@
 use super::argument_rules::ArgumentRules;
+use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::call_result::CallResult;
 use super::callback_items::CallbackItems;
 use super::called_holdings::CalledHoldings;
 use super::changed_holdings::ChangedHoldings;
 use super::collapsed_onto::CollapsedOntoOneReference;
+use super::copied_out_of::CopiedOutOf;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
 use super::field_walk::FieldWalk;
@@ -39,6 +41,15 @@ impl HoldingRules for PossibleHoldings {
             }
         };
         lent.borrowed_from(owner)
+    }
+
+    fn dereferenced(
+        &self,
+        reference: &TypedExpr,
+        copies: &BorrowedCopies<'_>,
+        held: Holdings,
+    ) -> Holdings {
+        copies.dereferenced(reference, held)
     }
 
     fn field_read<'w>(
@@ -101,13 +112,13 @@ impl HoldingRules for PossibleHoldings {
         value: &'w TypedExpr,
         walked: Walked,
     ) -> Walked {
-        match walk.rules().coercions().references_copied_away_by(value) {
-            0 => walked,
-            references => {
-                let changes = walk.builder().changes();
-                Walked::holding(walked.end, self.collapsed(references, walked.held, changes))
-            }
+        let copied = walk.rules().coercions().references_copied_away_by(value);
+        if copied == Some(0) {
+            return walked;
         }
+        let references = copied.unwrap_or_default();
+        let held = self.copied_out_of(references, walked.held, walk.builder().changes());
+        Walked::holding(walked.end, held)
     }
 
     fn arguments(&self) -> &dyn ArgumentRules {
@@ -131,5 +142,14 @@ impl ArgumentRules for PossibleHoldings {
         changes: &mut LayerChanges<'_>,
     ) -> Holdings {
         ChangedHoldings::new(held, changes).by(CollapsedOntoOneReference { references })
+    }
+
+    fn copied_out_of(
+        &self,
+        references: usize,
+        held: Holdings,
+        changes: &mut LayerChanges<'_>,
+    ) -> Holdings {
+        ChangedHoldings::new(held, changes).by(CopiedOutOf { references })
     }
 }

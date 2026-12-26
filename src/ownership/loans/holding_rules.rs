@@ -23,9 +23,7 @@ pub trait HoldingRules {
         reference: &TypedExpr,
         copies: &BorrowedCopies<'_>,
         held: Holdings,
-    ) -> Holdings {
-        copies.dereferenced(reference, held)
-    }
+    ) -> Holdings;
 
     fn field_read<'w>(
         &self,

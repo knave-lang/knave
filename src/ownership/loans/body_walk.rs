@@ -6,7 +6,6 @@ use super::body_facts::BodyFacts;
 use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::bound_closures::BoundClosures;
-use super::call_holdings::CallHoldings;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::called_holdings::CalledHoldings;
@@ -28,7 +27,6 @@ use super::match_walk::MatchWalk;
 use super::point_id::PointId;
 use super::probed_value::ProbedValue;
 use super::remembered_reads::RememberedReads;
-use super::seen_functions::SeenFunctions;
 use super::walk_rules::WalkRules;
 use super::walked::Walked;
 use crate::types::{
@@ -40,7 +38,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     holding: &'w dyn HoldingRules,
     builder: BodyBuilder<'w>,
-    seen: SeenFunctions<'w>,
+    closures: Vec<Closure<'w>>,
     bound_closures: BoundClosures<'w>,
     borrowed_copies: BorrowedCopies<'w>,
     followed_calls: Option<FollowedCalls>,
@@ -57,7 +55,7 @@ impl<'w> BodyWalk<'w> {
             rules,
             holding,
             builder: BodyBuilder::from(rules.shapes()),
-            seen: SeenFunctions::default(),
+            closures: Vec::new(),
             bound_closures: BoundClosures::default(),
             borrowed_copies: BorrowedCopies::from(rules.shapes().program()),
             followed_calls: None,
@@ -67,7 +65,7 @@ impl<'w> BodyWalk<'w> {
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let tail = self.block(&lambda.body, PointId::ENTRY);
-        self.builder.into_facts(tail.held, self.seen)
+        self.builder.into_facts(tail.held, self.closures)
     }
 
     pub fn walk_beside(mut self, call: PassedCall<'w>, closure: usize) -> BodyFacts<'w> {
@@ -79,7 +77,7 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, passed)| Holdings::from(passed))
             .fold(Holdings::default(), Holdings::merged);
-        self.builder.into_facts(beside, self.seen)
+        self.builder.into_facts(beside, self.closures)
     }
 
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -144,7 +142,7 @@ impl<'w> BodyWalk<'w> {
                 Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
-                self.seen.closures.push(Closure::new(lambda, expr.span));
+                self.closures.push(Closure::new(lambda, expr.span));
                 ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
@@ -204,7 +202,7 @@ impl<'w> BodyWalk<'w> {
         let returned = walk.block(&lambda.body, PointId::ENTRY).held.merged(kept);
         walk.builder.probe_captures(&returned);
         let calls = walk.followed_calls.take().unwrap_or_default();
-        let facts = walk.builder.into_facts(returned, walk.seen);
+        let facts = walk.builder.into_facts(returned, walk.closures);
         ItemReads::of_probes(&facts.origins(), &calls)
     }
 
@@ -217,13 +215,25 @@ impl<'w> BodyWalk<'w> {
                     self.expr(then, decided.end),
                     self.expr(otherwise, decided.end),
                 ];
-                self.joined(branches.into())
+                self.joined(branches)
             }
             TypedControl::Match(matched) => {
                 let arms = MatchWalk::new(self.holding, self).arms(matched, at);
                 self.joined(arms)
             }
         }
+    }
+
+    fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {
+        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
+            .into_iter()
+            .map(|branch| (branch.end, branch.held))
+            .unzip();
+        let joined = self.builder.join(&ends);
+        Walked::holding(
+            joined,
+            held.into_iter().fold(Holdings::default(), Holdings::merged),
+        )
     }
 }
 
@@ -264,12 +274,6 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn argument_rules(&self) -> &'w dyn ArgumentRules {
         self.holding.arguments()
-    }
-
-    fn note_call(&mut self, call: CallHoldings) {
-        if call.may_store_a_loan() {
-            self.seen.calls.push(call);
-        }
     }
 
     fn called(&mut self, call: CalledHoldings<'_, 'w>) -> Holdings {

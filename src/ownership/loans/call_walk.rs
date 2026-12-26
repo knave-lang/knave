@@ -1,6 +1,5 @@
-use super::adjusted_argument::ArgumentAdjuster;
+use super::adjusted_argument::AdjustedArgument;
 use super::argument_values::ArgumentValues;
-use super::call_holdings::CallHoldings;
 use super::call_site::CallSite;
 use super::called_holdings::CalledHoldings;
 use super::expression_walk::ExpressionWalk;
@@ -40,25 +39,23 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
+        let rules = self.walk.rules();
         let called = self.walk.expr(self.site.callee(), at);
-        let argument_rules = self.walk.argument_rules();
-        let adjuster = ArgumentAdjuster {
-            rules: self.walk.rules(),
-            copied: argument_rules.copied_references(),
-        };
         let arguments = self
             .site
             .arguments()
             .iter()
             .enumerate()
-            .map(|(position, argument)| adjuster.adjusted(argument, self.site.parameter(position)))
+            .map(|(position, argument)| {
+                AdjustedArgument::new(argument, self.site.parameter(position), rules)
+            })
             .collect();
+        let argument_rules = self.walk.argument_rules();
         let values = ArgumentValues::new(arguments, argument_rules);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let held = values.held(evaluated.held, self.walk.builder().changes());
         let passed = values.pass(held, &mut self.walk.builder().lender(point));
-        (self.walk).note_call(CallHoldings::of(&called.held, &passed));
         (Walked::holding(point, called.held), passed)
     }
 }

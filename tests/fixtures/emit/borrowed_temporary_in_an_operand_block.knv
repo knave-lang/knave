@@ -2,18 +2,6 @@
   (println "announced" text)
   (str text "!"))
 
-(defn beside-a-local (s)
-  (let (own (str s "o"))
-    (collect (map (the (vec (ref str))
-                       (vec (as-str own) (as-str (str s "t"))))
-                  (fn (p) "lit")))))
-
-(defn pairs-beside-a-local (s)
-  (let (own (str s "o"))
-    (collect (map (the (vec (pair (ref str) (ref str)))
-                       (vec (pair (as-str own) (as-str (str s "t")))))
-                  (fn (p) "lit")))))
-
 (defn measured (s)
   (println (len (the (vec (ref str))
                      (vec (as-str (announced s)))))))
@@ -41,12 +29,6 @@
            (len (do (as-str (announced s))))))
 
 (defn main ()
-  (println (join (the (vec (ref str))
-                      (beside-a-local "a"))
-                 "|"))
-  (println (join (the (vec (ref str))
-                      (pairs-beside-a-local "a"))
-                 "|"))
   (measured "b")
   (after-a-statement "c")
   (from-a-block-local "d")

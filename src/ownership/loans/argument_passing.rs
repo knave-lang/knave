@@ -1,5 +1,5 @@
 use super::argument_rules::ArgumentRules;
-use super::holdings::{BorrowedFrom, Holdings};
+use super::holdings::{BehindACopiedReference, BorrowedFrom, Holdings};
 use super::item_owner::ItemOwner;
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
@@ -46,19 +46,6 @@ impl Lends {
 }
 
 impl dyn Passing {
-    pub fn without_references(
-        dropped: PassedValue<'_>,
-        rules: &LoanRules<'_>,
-    ) -> &'static dyn Passing {
-        if (rules.borrow_holding_types())
-            .include_behind(dropped.dropped_references, &dropped.value.ty)
-        {
-            &Collapses
-        } else {
-            &Copies
-        }
-    }
-
     pub fn of(
         argument: &TypedArgument,
         parameter: Option<&Type>,
@@ -127,7 +114,7 @@ impl<'w> PassedArgument<'w> {
 
     fn collapsed(self, changes: &mut LayerChanges<'_>) -> Holdings {
         self.rules
-            .collapsed(self.passed.dropped_references, self.held, changes)
+            .collapsed(self.passed.collapsed_references, self.held, changes)
     }
 }
 
@@ -148,6 +135,11 @@ impl Passing for Lends {
         let lent = match LoanPlace::of(argument.passed.value) {
             Some(place) => lender.lend(Lending::new(place, self.kind, argument.passed.value.span)),
             None => TemporaryLoan::of(argument.passed.value).held_by(lender),
+        };
+        let lent = if argument.passed.may_copy_a_reference() {
+            Holdings::from(BehindACopiedReference(lent))
+        } else {
+            lent
         };
         let owner = ItemOwner::of(argument.passed.value);
         let borrowed = |held| Holdings::from(BorrowedFrom { owner, held });
@@ -236,9 +228,8 @@ impl Passing for Collapses {
 mod tests {
     use super::PassedArgument;
     use crate::core::BindingId;
-    use crate::ownership::kept_borrows::CopiedReferences;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loans::adjusted_argument::ArgumentAdjuster;
+    use crate::ownership::loans::adjusted_argument::AdjustedArgument;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
@@ -282,13 +273,6 @@ mod tests {
             }
         }
 
-        fn adjuster<'r, 'p>(rules: &'r LoanRules<'p>) -> ArgumentAdjuster<'r, 'p> {
-            ArgumentAdjuster {
-                rules,
-                copied: CopiedReferences::LoseTheirLoans,
-            }
-        }
-
         fn argument(&self, local: &str, borrow: Borrow) -> TypedArgument {
             let binder = self.source.binder(local);
             TypedArgument {
@@ -307,7 +291,7 @@ mod tests {
                 borrow,
             };
             let rules = LoanRules::of(self.source.program());
-            let adjusted = Self::adjuster(&rules).adjusted(&argument, None);
+            let adjusted = AdjustedArgument::new(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
@@ -322,7 +306,7 @@ mod tests {
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
             let rules = LoanRules::of(self.source.program());
-            let adjusted = Self::adjuster(&rules).adjusted(&argument, parameter);
+            let adjusted = AdjustedArgument::new(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let passed = {

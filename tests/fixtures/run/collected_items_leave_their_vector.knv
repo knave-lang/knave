@@ -38,10 +38,6 @@
                   (color/red (fn (x) "red picked"))
                   (color/blue (fn (x) (name-of (deref x))))))))
 
-(defn from-a-local (s)
-  (let (parts (vec (trim s)))
-    (collect (map parts (fn (x) (trim x))))))
-
 (defn show-all ((names (vec (ref str))))
   (for-each names
     (fn (name) (println name))))
@@ -54,10 +50,4 @@
   (show-all (unwrapped " e"))
   (show-all (read-by-a-chosen-closure true))
   (show-all (read-by-a-chosen-closure false))
-  (show-all (read-by-a-matched-closure color/red))
-  (show-all (from-a-local " f"))
-  (let (colors (vec color/red)
-        names (collect (map colors
-                         (fn (c) (name-of (deref c))))))
-    (push! colors color/blue)
-    (println (len names) (len colors))))
+  (show-all (read-by-a-matched-closure color/red)))

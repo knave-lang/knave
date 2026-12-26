@@ -8,44 +8,6 @@ fn announced(text: &str) -> String {
     format!("{}!", text)
 }
 
-fn beside_a_local(s: &str) -> Vec<&str> {
-    let own = format!("{}o", s);
-    let owner;
-    ({
-        let result: Vec<&str> = vec![
-            own.as_str(),
-            ({
-                owner = format!("{}t", s);
-                &owner
-            })
-            .as_str(),
-        ];
-        result
-    })
-    .iter()
-    .map(|p: &&str| "lit")
-    .collect::<Vec<_>>()
-}
-
-fn pairs_beside_a_local(s: &str) -> Vec<&str> {
-    let own = format!("{}o", s);
-    let owner;
-    ({
-        let result: Vec<(&str, &str)> = vec![(
-            own.as_str(),
-            ({
-                owner = format!("{}t", s);
-                &owner
-            })
-            .as_str(),
-        )];
-        result
-    })
-    .iter()
-    .map(|p: &(&str, &str)| "lit")
-    .collect::<Vec<_>>()
-}
-
 fn measured(s: &str) {
     let owner;
     println!(
@@ -137,8 +99,6 @@ fn in_a_block_of_one_form(s: &str) {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", beside_a_local("a").join("|"));
-    println!("{}", pairs_beside_a_local("a").join("|"));
     measured("b");
     after_a_statement("c");
     from_a_block_local("d");
@@ -322,4 +282,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_an_operand_block.knv"]; const ENCODED: &'static str = r"'$#@D$#%;'##(E$#%&'$#7;#&+'##(<#&&'$&$%#$$'&#AB#)5'##2C$#)0''#03#+H$###0<#+@'%#K$L$#+Z$'##<M$#+U$'%&02#+U$#%(0,#+M$'#*D$-#+;'$#,2#*6'$-(*#*6#%/((#*6'##8=#,>'##-=#,6#$0((#*1##0(<#*('$4$%#($'&#AB#/5'##2C$#/0''#03#1N$###0<#1F$'%#K$L$#1`$'##<M$#1[$'%&02#1[$#%(0,#1S$'#*Q$-#1@'#*L$.#1;'$#,2#06'$-(*#06#%/((#06'##@E$#2>'##-E$#26#$0((#01##0(<#0('$4$%#.$'-#D$M$#6G$'##N$O$#6Q$'##D$P$#6F$'%&8:#6F$#%(84#6>'#)L$5#69'$#4:#54'$,02#54'&0,(#5/'#2()#5&'$5$%#4$'*#0A#:5'&#@I$#;C$'##J$K$#;M$'##@L$#;B'%&46#;B#%(40#;:'#)01#;5'$,,.#93%$-,(#9/'#/()#9&'$2$%#8$'+#48#?:'##;D$#?@'##E$F$#?J$'##;G$#??###4G$#??'$#4E$#@6'$#48#A>###4A#A6'$'02#?4'&+,(#?/'#-()#?&'$0$%#>$'*#F$G$#D$@'##4N$#D$;'##Q$R$#D$C$###4R$#D$8'$#4D$#F$8'&#D$M$#G$F$'##N$O$#G$P$'##D$P$#G$E$'%&8:#G$E$#%(84#G$='#)45#G$8'%#9@#H$;'##4A#H$6'$.02#D$4'&2,(#D$/'#4()#D$&'$7$%#C$$'+#49#L$@'##<E$#L$A'##F$G$#L$K$'##<H$#L$@###4H$#L$@'$#49#L$@###4B#L$8'$&02#L$4'&*,(#L$/'#,()#K$&'$/$%#J$$'(#7E$#P$;'##F$I$#P$J$'##7J$#P$:'##P$S$#Q$5###7T$#O$/'##(U$#O$&'$#7K$#S$;'##L$O$#S$P$'##7P$#S$:'##V$Y$#T$5###7Z$#R$/'##([$#R$&'$#(0#U$''##14#U$0'##(5#U$&'$#(9#V$''##:=#V$9'##(>#V$&'$#(:#W$''##;>#W$:'##(?#W$&'$#(3#X$''##47#X$3'##(8#X$&'$#(3#Y$''##48#Y$3'##(9#Y$&'$#(>#Z$''##?B#Z$>'##(C$#Z$&'$.$%#N$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_an_operand_block.knv"]; const ENCODED: &'static str = r"'$#@D$#%;'##(E$#%&'$#7;#&+'##(<#&&'$&$%#$$'-#D$M$#*G$'##N$O$#*Q$'##D$P$#*F$'%&8:#*F$#%(84#*>'#)L$5#*9'$#4:#)4'$,02#)4'&0,(#)/'#2()#)&'$5$%#($'*#0A#.5'&#@I$#/C$'##J$K$#/M$'##@L$#/B'%&46#/B#%(40#/:'#)01#/5'$,,.#-3%$-,(#-/'#/()#-&'$2$%#,$'+#48#3:'##;D$#3@'##E$F$#3J$'##;G$#3?###4G$#3?'$#4E$#46'$#48#5>###4A#56'$'02#34'&+,(#3/'#-()#3&'$0$%#2$'*#F$G$#8@'##4N$#8;'##Q$R$#8C$###4R$#88'$#4D$#:8'&#D$M$#;F$'##N$O$#;P$'##D$P$#;E$'%&8:#;E$#%(84#;='#)45#;8'%#9@#<;'##4A#<6'$.02#84'&2,(#8/'#4()#8&'$7$%#7$'+#49#@@'##<E$#@A'##F$G$#@K$'##<H$#@@###4H$#@@'$#49#@@###4B#@8'$&02#@4'&*,(#@/'#,()#?&'$/$%#>$'(#(0#C$''##14#C$0'##(5#C$&'$#(9#D$''##:=#D$9'##(>#D$&'$#(:#E$''##;>#E$:'##(?#E$&'$#(3#F$''##47#F$3'##(8#F$&'$#(3#G$''##48#G$3'##(9#G$&'$#(>#H$''##?B#H$>'##(C$#H$&'$,$%#B$"; }

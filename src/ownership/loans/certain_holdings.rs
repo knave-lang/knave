@@ -20,7 +20,7 @@ use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_borrows::{CopiedReferences, KeptBorrows};
+use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::{PassedCall, PositionTie, TypedBinder, TypedExpr, TypedPattern, TypedProgram};
 
@@ -95,14 +95,11 @@ impl HoldingRules for CertainHoldings<'_> {
 
     fn dereferenced(
         &self,
-        reference: &TypedExpr,
-        copies: &BorrowedCopies<'_>,
+        _reference: &TypedExpr,
+        _copies: &BorrowedCopies<'_>,
         held: Holdings,
     ) -> Holdings {
-        match self.kept.copied_references() {
-            CopiedReferences::KeepTheirLoans => held.referent(),
-            CopiedReferences::LoseTheirLoans => copies.dereferenced(reference, held),
-        }
+        held.referent()
     }
 
     fn field_read<'w>(
@@ -188,14 +185,11 @@ impl HoldingRules for CertainHoldings<'_> {
 
     fn coerced<'w>(
         &self,
-        walk: &mut dyn ExpressionWalk<'w>,
+        _walk: &mut dyn ExpressionWalk<'w>,
         value: &'w TypedExpr,
         walked: Walked,
     ) -> Walked {
-        if self.kept.references_share_a_lifetime_in(value) {
-            return walked;
-        }
-        walked.beneath(walk.rules().coercions().references_copied_away_by(value))
+        walked.beneath(self.kept.layers_coerced_away(value))
     }
 
     fn arguments(&self) -> &dyn ArgumentRules {
@@ -204,10 +198,6 @@ impl HoldingRules for CertainHoldings<'_> {
 }
 
 impl ArgumentRules for CertainHoldings<'_> {
-    fn copied_references(&self) -> CopiedReferences {
-        self.kept.copied_references()
-    }
-
     fn lent(&self, value: &TypedExpr, held: Holdings, _changes: &mut LayerChanges<'_>) -> Holdings {
         self.stored_references().held_by_a_borrow_of(value, held)
     }

@@ -3,7 +3,6 @@ use super::holdings::Holdings;
 use super::item_source::ItemSource;
 use super::loan_id::LoanId;
 
-#[derive(Clone)]
 pub struct PassedHoldings {
     held: Holdings,
     lent: Holdings,

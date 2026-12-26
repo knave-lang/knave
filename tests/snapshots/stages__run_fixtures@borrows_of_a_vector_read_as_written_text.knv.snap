@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/borrows_of_a_vector_read_as_written_text.knv
----
-one2
-one

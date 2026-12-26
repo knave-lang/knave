@@ -5,7 +5,9 @@ impl GenericId {
     const OPEN_ARGUMENT: u32 = 1 << 31;
 
     pub fn new(index: usize) -> Self {
-        Self(u32::try_from(index).expect("fewer than 2^32 generic parameters"))
+        let id = u32::try_from(index).ok().map(Self);
+        id.filter(|id| id.open_argument_position().is_none())
+            .expect("fewer than 2^31 generic parameters")
     }
 
     pub(in crate::types) fn of_open_argument(position: usize) -> Self {
@@ -31,5 +33,17 @@ mod tests {
     #[test]
     fn a_declared_generic_has_no_open_argument_position() {
         assert_eq!(GenericId::new(3).open_argument_position(), None);
+    }
+
+    #[test]
+    #[should_panic(expected = "fewer than 2^31 generic parameters")]
+    fn an_index_that_marks_an_open_argument_is_refused() {
+        GenericId::new(1 << 31);
+    }
+
+    #[test]
+    fn the_last_index_below_the_open_arguments_is_a_declared_generic() {
+        let last = GenericId::new((1 << 31) - 1);
+        assert_eq!(last.open_argument_position(), None);
     }
 }

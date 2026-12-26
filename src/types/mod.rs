@@ -406,8 +406,8 @@ pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
-    FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
-    WrittenRoot,
+    AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
+    FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
@@ -473,9 +473,9 @@ pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{
-    AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
-    TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
+    Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm,
+    TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPath,
     TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;

@@ -74,8 +74,8 @@ impl<'w> BodyWalk<'w> {
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
-            TypedExprKind::Assoc(collection, keys, item) => {
-                let written = keys.iter().chain(std::iter::once(item.as_ref()));
+            TypedExprKind::Assoc(collection, path, item) => {
+                let written = path.keys.iter().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
             }
             _ => self.sequence(expr.children().into_iter(), at),

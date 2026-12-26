@@ -1,6 +1,8 @@
 use super::assigned_place::AssignedPlace;
-use crate::core::{BindingArena, BindingId, Literal, ReferenceKind};
-use crate::types::{TypedAssignment, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::core::{BindingArena, BindingId, FieldLabel, Literal, ReferenceKind};
+use crate::types::{
+    AccessStep, TypedAssignment, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
+};
 
 pub struct PlaceText<'a> {
     bindings: &'a BindingArena,
@@ -13,9 +15,14 @@ impl<'a> PlaceText<'a> {
 
     pub fn assigned(&self, assignment: &TypedAssignment) -> Option<AssignedPlace<'a>> {
         let mut place = self.place(&assignment.place().value)?;
-        for key in assignment.keys() {
-            let key = self.key(&key.value, &mut place.locals)?;
-            place.written = format!("(at {} {key})", place.written);
+        for (step, key) in assignment.path.with_keys(assignment.keys()) {
+            place.written = match (step, key) {
+                (AccessStep::Field(_, label), _) => Self::field_of(label, &place.written),
+                (_, key) => {
+                    let key = self.key(&key?.value, &mut place.locals)?;
+                    format!("(at {} {key})", place.written)
+                }
+            };
         }
         Some(place)
     }
@@ -27,13 +34,17 @@ impl<'a> PlaceText<'a> {
                 locals: vec![self.name(*binding)],
             }),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.wrapped(owner, |inner| format!("(:{} {inner})", label.name))
+                self.wrapped(owner, |inner| Self::field_of(label, inner))
             }
             TypedExprKind::Borrow(ReferenceKind::Mutable, inner) => {
                 self.wrapped(inner, |inner| format!("(mut {inner})"))
             }
             _ => None,
         }
+    }
+
+    fn field_of(label: &FieldLabel, owner: &str) -> String {
+        format!("(:{} {owner})", label.name)
     }
 
     fn wrapped(

@@ -2,11 +2,11 @@ use super::{OpenSetAtSelection, OpenSetAtTyping, SyntheticCall};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::fields::{AccessPath, AccessStep};
 use crate::types::open_write::OpenWrite;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
-use crate::types::typed::AssignmentPath;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct OpenSetAt<'e> {
@@ -26,7 +26,7 @@ impl<'e> OpenSetAt<'e> {
         path: &KeyedPath,
         value: &TypedExpr,
     ) -> bool {
-        path.keys.len() == Self::ONE_KEY
+        path.steps.len() == Self::ONE_KEY
             && !context.is_vector_base(value.span)
             && !context.defaults_literal_parameters()
             && context.is_open(&context.resolve(&value.ty))
@@ -49,7 +49,8 @@ impl<'e> OpenSetAt<'e> {
             open.item.clone(),
         ];
         context.defer_open_write(open);
-        let template = SyntheticTemplate::set_at(Self::ONE_KEY);
+        let path = AccessPath::new(vec![AccessStep::Index]);
+        let template = SyntheticTemplate::set_at(&path);
         let arguments = self.path.keys_and_item();
         let call = SyntheticCall {
             signature: SyntheticSignature {
@@ -61,16 +62,17 @@ impl<'e> OpenSetAt<'e> {
             arguments: &arguments,
             span: self.span,
         };
-        context.type_place_write(call, AssignmentPath::Elements)
+        context.type_place_write(call, path)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::OpenSetAt;
-    use crate::core::{Expr, KeyedPath, Literal};
+    use crate::core::{Expr, KeyedPath, Literal, PathStep};
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
+    use crate::types::fields::AccessPath;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -78,9 +80,8 @@ mod tests {
         UnknownResolution, Unknowns, VectorBases,
     };
     use crate::types::open_write::OpenWrite;
-    use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;
-    use crate::types::typed::{AssignmentPath, TypedExpr};
+    use crate::types::typed::TypedExpr;
 
     struct OpenFixture {
         vector_base: bool,
@@ -129,7 +130,9 @@ mod tests {
         fn path(keys: usize) -> KeyedPath {
             KeyedPath {
                 value: Box::new(Self::truth()),
-                keys: (0..keys).map(|_| Self::truth_at(Self::KEY_AT)).collect(),
+                steps: (0..keys)
+                    .map(|_| PathStep::Key(Self::truth_at(Self::KEY_AT)))
+                    .collect(),
                 item: Box::new(Self::truth_at(Self::ITEM_AT)),
             }
         }
@@ -200,7 +203,7 @@ mod tests {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            _path: AssignmentPath,
+            _path: AccessPath,
         ) -> Result<TypedExpr, Diagnostic> {
             self.calls.push(WriteCall {
                 template: call.signature.template.to_string(),
@@ -283,7 +286,7 @@ mod tests {
     fn an_open_write_calls_the_one_key_set_at_template_for_unit() {
         let mut fixture = OpenFixture::default();
         let _ = fixture.write();
-        let expected = SyntheticTemplate::set_at(1);
+        let expected = "{0}[{index 1}] = {2}";
         assert!(matches!(
             fixture.calls.as_slice(),
             [call] if call.template == expected && call.result == Type::unit()

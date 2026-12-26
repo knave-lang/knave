@@ -275,8 +275,11 @@
   (match (pair 1 2) ((pair left _) left))
   => 1")
 
-(document (assoc-at value key ... item)
-  "Returns the collection with the item stored at a path of keys.
+(document (assoc-at value step ... item)
+  "Returns the value with the item stored at a path of steps.
+
+  A step is a field keyword, an index or a map key. A map key is the last
+  step.
 
   The collection's inferred type picks the Rust, for a vector, a sorted map
   or a hash map. [assoc] and [assoc-in] expand to it.
@@ -313,10 +316,11 @@
     items)
   => (vec 1 2)")
 
-(document (set-at! place key ... item)
-  "Assigns the item at a path of keys inside a place.
+(document (set-at! place step ... item)
+  "Assigns the item at a path of steps inside a place.
 
-  With no keys, it assigns the whole place. It emits an assignment. [set!]
+  A step is a field keyword, an index or a map key. A map key is the last
+  step. With no steps, it assigns the whole place. It emits an assignment. [set!]
   expands to it.
 
   ```

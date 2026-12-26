@@ -25,6 +25,7 @@ mod field_label;
 mod implementor_rows;
 mod imported_bindings;
 mod kernel;
+mod keyed_path;
 mod keyword;
 mod lambda_origin;
 mod lexeme;
@@ -107,7 +108,7 @@ pub use drop_trait::DropTrait;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};

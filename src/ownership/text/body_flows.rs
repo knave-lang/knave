@@ -23,7 +23,7 @@ use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
     PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr, WrappedFunction,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPath, TypedStructExpr, WrappedFunction,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -124,7 +124,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
                 ConstructionFlows::new(&mut self.context, expr).variant(*binding, &placed)
             }
             TypedExprKind::Try { value, conversion } => self.tried(value, *conversion, expr),
-            TypedExprKind::Assoc(base, keys, item) => self.associated(base, (keys, item), expr),
+            TypedExprKind::Assoc(base, path, item) => self.associated(base, (path, item), expr),
             _ => {
                 expr.children().into_iter().for_each(|child| {
                     self.value(child);
@@ -327,12 +327,12 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
     fn associated(
         &mut self,
         base: &TypedExpr,
-        (keys, item): (&[TypedExpr], &TypedExpr),
+        (path, item): (&TypedPath, &TypedExpr),
         expr: &TypedExpr,
     ) -> TextValue {
         let base = self.value(base);
-        let keys = self.values(keys.iter());
+        let keys = self.values(path.keys.iter());
         let item = self.value(item);
-        AssocFlows::new(&mut self.context, expr).value(&base, (&keys, &item))
+        AssocFlows::new(&mut self.context, expr).value(&base, (&path.access, &keys, &item))
     }
 }

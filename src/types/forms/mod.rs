@@ -18,12 +18,14 @@ mod conditional;
 mod copied_items;
 mod copied_option;
 mod dereference;
+mod entered_field;
 mod expected_child;
 mod expected_function;
 mod expression_form;
 mod field_access;
 #[cfg(test)]
 mod field_fixture;
+mod field_step;
 #[cfg(test)]
 mod form_fixtures;
 mod function_value_wrapping;
@@ -42,7 +44,6 @@ mod map_iteration;
 mod map_key_rules;
 mod map_lookup;
 mod map_update;
-mod map_write;
 #[cfg(test)]
 mod match_fixture;
 mod matched_text;
@@ -51,7 +52,10 @@ mod open_set_at;
 mod pair_part_read;
 mod passed_argument;
 mod passed_query;
+mod path_walk;
+mod path_write;
 mod pattern_match;
+mod place_type;
 mod place_write;
 mod propagation;
 mod recurrence;
@@ -66,10 +70,11 @@ mod struct_fixture;
 mod struct_update;
 mod synthetic_call;
 mod type_text_request;
+mod updated_owner;
 mod variable_reference;
 mod variant_construction;
 mod vector_push;
-mod vector_write;
+mod walked_path;
 mod whole_place_write;
 mod write_collection;
 
@@ -86,29 +91,31 @@ pub(super) use capabilities::{
     CopiedOptionTyping, CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues,
     DeclaredFieldReads, DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows,
     ExpectedChildTyping, FieldAccessTyping, FieldMoves, FieldOwnerTyping, FieldReadSources,
-    FunctionFrames, FunctionValueWrappers, FunctionValues, GlobalReferences,
-    IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows, LiteralChecks,
-    LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns, LocalScope,
-    LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeyTraits, MapKeys,
-    MapLookupTyping, MapWriteTyping, MatchJudging, MissingTraitReports, Obligations,
-    OpenSetAtSelection, OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes,
-    PairPartTyping, PairParts, PairShapes, ParameterSharing, PastedTypes, PatternLowering,
-    PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays, ProgramRustTypeLookups,
-    RecurTargets, RecursiveTryWarnings, ReferenceLayers, ReferentCollections, ReportedErrors,
-    SchemeInstantiation, ShallowResolution, SharedPassingRules, SliceGetTyping,
-    SliceIterationTyping, SliceShapes, SmallCopies, StringPushTyping, StringViewRules, StructBases,
-    StructConstructionTyping, StructDeclarations, StructUpdateTyping, SyntheticCallSteps,
-    SyntheticCalls, TemplateSchemes, TextViewing, TraitSatisfaction, TryConversions, TrySources,
-    TryTargets, TypeArguments, TypeCoercions, TypeDisplays, TypeFitting, TypeTextRecords,
-    TypeUnification, UnificationTrials, UnknownResolution, Unknowns, UpdateBounds, VariableTyping,
-    VariantArms, VariantOwners, VariantSites, VectorBases, VectorPushTyping, VectorShapes,
-    VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    FieldStepTyping, FieldSteps, FunctionFrames, FunctionValueWrappers, FunctionValues,
+    GlobalReferences, IteratedArgumentTyping, IteratedArguments, IteratorShapes, KeyBorrows,
+    LiteralChecks, LiteralDefaultNotes, LiteralKinds, LiteralParameterDefaults, LiteralUnknowns,
+    LocalScope, LocalTypes, MacroFieldReads, MacroOriginLookups, MapIterationTyping, MapKeyTraits,
+    MapKeys, MapLookupTyping, MatchJudging, MissingTraitReports, Obligations, OpenSetAtSelection,
+    OpenSetAtTyping, OpenUnknowns, OpenWrites, OperandTyping, OptionShapes, PairPartTyping,
+    PairParts, PairShapes, ParameterSharing, PastedTypes, PathWalkTyping, PathWalks,
+    PathWriteTyping, PatternLowering, PipelineShapes, PlaceReads, PlaceWrites, PlainTypeDisplays,
+    ProgramRustTypeLookups, RecurTargets, RecursiveTryWarnings, ReferenceLayers,
+    ReferentCollections, ReportedErrors, SchemeInstantiation, ShallowResolution,
+    SharedPassingRules, SliceGetTyping, SliceIterationTyping, SliceShapes, SmallCopies,
+    StringPushTyping, StringViewRules, StructBases, StructConstructionTyping, StructDeclarations,
+    StructUpdateTyping, SyntheticCallSteps, SyntheticCalls, TemplateSchemes, TextViewing,
+    TraitSatisfaction, TryConversions, TrySources, TryTargets, TypeArguments, TypeCoercions,
+    TypeDisplays, TypeFitting, TypeTextRecords, TypeUnification, UnificationTrials,
+    UnknownResolution, Unknowns, UpdateBounds, VariableTyping, VariantArms, VariantOwners,
+    VariantSites, VectorBases, VectorPushTyping, VectorShapes, WholePlaceWriteTyping,
+    WriteCollectionTyping,
 };
 pub(super) use closure_literal::ClosureLiteral;
 pub(super) use collection_iteration::CollectionIteration;
 pub(super) use conditional::Conditional;
 pub(super) use copied_items::CopiedItems;
 pub(super) use dereference::Dereference;
+pub(super) use entered_field::EnteredField;
 pub(super) use expected_child::ExpectedChild;
 pub(super) use expected_function::ExpectedFunction;
 pub(super) use expression_form::ExpressionForm;
@@ -122,11 +129,12 @@ pub(super) use map_iteration::MapIteration;
 pub(super) use map_key_rules::MapKeyRules;
 pub(super) use map_lookup::MapLookup;
 pub(super) use map_update::MapUpdate;
-pub(super) use map_write::MapWrite;
 pub(super) use matched_text::MatchedText;
 pub(super) use open_set_at::OpenSetAt;
 pub(super) use pair_part_read::PairPartRead;
+pub(super) use path_write::PathWrite;
 pub(super) use pattern_match::PatternMatch;
+pub(super) use place_type::PlaceType;
 pub(super) use propagation::Propagation;
 pub(super) use recurrence::Recurrence;
 pub(super) use sequence::Sequence;
@@ -140,6 +148,6 @@ pub(super) use type_text_request::TypeTextRequest;
 pub(super) use variable_reference::VariableReference;
 pub(super) use variant_construction::VariantConstruction;
 pub(super) use vector_push::VectorPush;
-pub(super) use vector_write::VectorWrite;
+pub(super) use walked_path::WalkedPath;
 pub(super) use whole_place_write::WholePlaceWrite;
 pub(super) use write_collection::WriteCollection;

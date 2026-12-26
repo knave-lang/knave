@@ -3,7 +3,7 @@ use super::declared_paths::DeclaredPaths;
 use super::field_values::FieldValues;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::{TypedExprKind, TypedProgram, TypedStructExpr};
+use crate::types::{AccessPath, AccessStep, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub(super) struct ValueSources<'p> {
     fields: FieldValues<'p>,
@@ -28,8 +28,37 @@ impl<'p> ValueSources<'p> {
                 self.parts_read(*variant, &payloads, part)
             }
             TypedExprKind::Struct(structure) => self.of_struct(structure, read),
+            TypedExprKind::Assoc(base, path, item) => {
+                let item = ScopedValue::whole(item, scope);
+                std::iter::once(ScopedValue::whole(base, scope).with_part(part.clone()))
+                    .chain(
+                        self.parts_at(&path.access, part)
+                            .iter()
+                            .map(|at| item.with_part(at.clone())),
+                    )
+                    .collect()
+            }
             _ => Self::operands_of(read),
         }
+    }
+
+    fn parts_at(&self, path: &AccessPath, read: &ValuePart) -> Vec<ValuePart> {
+        (path.steps().iter()).fold(vec![read.clone()], |parts, step| {
+            (parts.iter())
+                .flat_map(|part| self.parts_after(step, part))
+                .collect()
+        })
+    }
+
+    fn parts_after(&self, step: &AccessStep, read: &ValuePart) -> Vec<ValuePart> {
+        let AccessStep::Field(owner, label) = step else {
+            return vec![read.below(1)];
+        };
+        let written = self.fields.position(*owner, label);
+        (self.types.read_in(*owner, read).into_iter())
+            .filter(|(position, _)| Some(*position) == written)
+            .map(|(_, part)| part)
+            .collect()
     }
 
     fn operands_of(read: &ScopedValue<'p>) -> Vec<ScopedValue<'p>> {
@@ -39,10 +68,6 @@ impl<'p> ValueSources<'p> {
                 vec![ScopedValue::whole(inner, scope).with_part(part.clone())]
             }
             TypedExprKind::Try { value: tried, .. } => vec![read.within_a_holder(tried)],
-            TypedExprKind::Assoc(base, path, item) => vec![
-                ScopedValue::whole(base, scope).with_part(part.clone()),
-                ScopedValue::whole(item, scope).with_part(part.below(path.len())),
-            ],
             _ => Vec::new(),
         }
     }

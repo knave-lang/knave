@@ -1,8 +1,8 @@
 use super::{
     AssociationTyping, ChildTyping, CollectionIterationTyping, MapIterationTyping, MapKeyTraits,
-    MapLookupTyping, MapWriteTyping, MissingTraitReports, OpenSetAtSelection, OpenSetAtTyping,
-    PairPartTyping, PlainTypeDisplays, SliceGetTyping, StringPushTyping, TraitSatisfaction,
-    VectorPushTyping, VectorWriteTyping, WholePlaceWriteTyping, WriteCollectionTyping,
+    MapLookupTyping, MissingTraitReports, OpenSetAtSelection, OpenSetAtTyping, PairPartTyping,
+    PathWriteTyping, PlainTypeDisplays, SliceGetTyping, StringPushTyping, TraitSatisfaction,
+    VectorPushTyping, WholePlaceWriteTyping, WriteCollectionTyping,
 };
 
 pub(in crate::types) trait CollectionCallTyping:
@@ -11,7 +11,6 @@ pub(in crate::types) trait CollectionCallTyping:
     + CollectionIterationTyping
     + MapIterationTyping
     + MapLookupTyping
-    + MapWriteTyping
     + MapKeyTraits
     + MissingTraitReports
     + OpenSetAtSelection
@@ -22,7 +21,7 @@ pub(in crate::types) trait CollectionCallTyping:
     + StringPushTyping
     + TraitSatisfaction
     + VectorPushTyping
-    + VectorWriteTyping
+    + PathWriteTyping
     + WholePlaceWriteTyping
     + WriteCollectionTyping
 {
@@ -34,7 +33,6 @@ impl<C> CollectionCallTyping for C where
         + CollectionIterationTyping
         + MapIterationTyping
         + MapLookupTyping
-        + MapWriteTyping
         + MapKeyTraits
         + MissingTraitReports
         + OpenSetAtSelection
@@ -45,7 +43,7 @@ impl<C> CollectionCallTyping for C where
         + StringPushTyping
         + TraitSatisfaction
         + VectorPushTyping
-        + VectorWriteTyping
+        + PathWriteTyping
         + WholePlaceWriteTyping
         + WriteCollectionTyping
 {

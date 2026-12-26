@@ -51,6 +51,7 @@ mod item_info;
 mod item_kind;
 mod item_lifetimes;
 mod item_order;
+mod item_store;
 mod item_visibilities;
 mod items;
 mod lender_lifetimes;

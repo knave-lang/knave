@@ -129,7 +129,7 @@ impl<'a> MoveChecker<'a> {
         match kind {
             TypedExprKind::Recur(arguments) => self.recur(arguments),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.assoc(value, &path.keys, item),
             TypedExprKind::TraitObject(value, _) => self.expr(value, ReadUsage::Move),
             _ => self.value_kind(expr, kind),
         }

@@ -120,7 +120,7 @@ impl StructDeclarations for StructFixture {
         matches!(ty, Type::Named(Self::POINT, _))
     }
 
-    fn structs_with_fields(&self, _fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+    fn structs_with_fields(&self, _fields: &[&FieldLabel]) -> Vec<BindingId> {
         self.candidates.clone()
     }
 }

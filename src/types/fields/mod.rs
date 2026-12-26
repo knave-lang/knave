@@ -1,3 +1,4 @@
+mod access_path;
 mod field_bound_problems;
 mod field_bounds;
 mod field_changes;
@@ -25,6 +26,7 @@ mod open_field_reads;
 mod struct_field_traits;
 mod written_root;
 
+pub use access_path::{AccessPath, AccessStep};
 pub(super) use field_bound_problems::FieldBoundProblems;
 pub(super) use field_bounds::FieldBounds;
 pub(super) use field_changes::FieldChanges;

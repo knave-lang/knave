@@ -1,18 +1,16 @@
 (use prelude/syntax let)
 
-(use code bool-not empty? first keyword? len list list? nth
-          rest symbol? value-eq)
+(use code empty? first keyword? len list list? nth symbol?
+          value-eq)
 
-(export base-binding bound-root? keyword-steps read-root
-        rebased-read)
+(export base-binding bound-root? read-root rebased-read
+        starts-with-field?)
 
 (def bound-root?
   (fn (root value path)
     (if (symbol? root)
       false
-      (if (value-eq root value)
-        (bool-not (empty? (keyword-steps path)))
-        true))))
+      (if (value-eq root value) (starts-with-field? path) true))))
 
 (def read-root
   (fn (form)
@@ -37,10 +35,8 @@
       (list (first form)
             (rebased-read (nth form 1) root)))))
 
-(def keyword-steps
+(def starts-with-field?
   (fn (path)
     (if (empty? path)
-      path
-      (if (keyword? (first path))
-        path
-        (keyword-steps (rest path))))))
+      false
+      (keyword? (first path)))))

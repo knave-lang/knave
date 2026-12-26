@@ -1,0 +1,23 @@
+(use code list)
+
+(defstruct item
+  :name string)
+
+(defstruct row
+  :labels (vec string)
+  :title string)
+
+(defstruct table
+  :rows (vec row))
+
+(defmacro read-field (source field) (list field source))
+
+(defn main ()
+  (local table
+    (->table (vec (->row (vec (str "old")) (str "first")))))
+  (local source (->item (str "plum")))
+  (set! (:title (at (:rows table) 0))
+        (read-field (ref source) :name))
+  (set! (at (:labels (at (:rows table) 0)) 0)
+        (read-field (ref source) :name))
+  (println (len (:rows table))))

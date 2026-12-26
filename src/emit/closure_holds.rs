@@ -7,8 +7,8 @@ use super::plan::EmitPlan;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::Subtree;
 use crate::types::{
-    DeclaredHolders, ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedPattern, TypedProgram, TypedStructExpr,
+    AccessPath, DeclaredHolders, ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedPattern, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ClosureHolds<'a> {
@@ -64,7 +64,7 @@ impl<'a> ClosureHolds<'a> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
-            TypedExprKind::Assoc(base, keys, item) => self.of_assoc(base, keys.len(), item),
+            TypedExprKind::Assoc(base, path, item) => self.of_assoc(base, &path.access, item),
             TypedExprKind::Try { value, .. } => self.of_tried(value),
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
@@ -79,10 +79,9 @@ impl<'a> ClosureHolds<'a> {
         }
     }
 
-    fn of_assoc(&self, base: &TypedExpr, depth: usize, item: &TypedExpr) -> HeldClosures {
-        let mut held = self.of(base);
-        AssociatedItem::new(self.of(item)).join_in(&mut held, depth);
-        held.borrowed()
+    fn of_assoc(&self, base: &TypedExpr, path: &AccessPath, item: &TypedExpr) -> HeldClosures {
+        let item = AssociatedItem::new(self.holders, self.of(item));
+        self.of(base).joined(&item.held_along(path)).borrowed()
     }
 
     fn of_tried(&self, tried: &TypedExpr) -> HeldClosures {

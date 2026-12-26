@@ -1,0 +1,9 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defn main ()
+  (let (owned (->point 3 4)
+        points (vec (ref owned)))
+    (set! (:y (at points 0)) 3)
+    (println (len points))))

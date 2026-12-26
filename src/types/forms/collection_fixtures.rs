@@ -23,6 +23,7 @@ impl CollectionFixtures {
         let mut rust_types = RustTypeTable::default();
         rust_types.add(Self::MAP, RustType::spelled(Self::HASH_MAP_TEMPLATE));
         rust_types.add(Self::VECTOR, RustType::vector());
+        rust_types.add(Self::SLICE, RustType::spelled(RustType::SLICE_TEMPLATE));
         rust_types.add(Self::PAIR, RustType::pair());
         rust_types.add(
             Self::SORTED_MAP,

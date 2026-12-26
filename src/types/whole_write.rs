@@ -1,6 +1,6 @@
 use super::fields::FieldPlace;
 use super::owned_place::OwnedPlace;
-use super::typed::{AssignmentPath, TypedArgument, TypedAssignment, TypedExpr};
+use super::typed::{TypedArgument, TypedAssignment, TypedExpr};
 use super::typed::{TypedExprKind, TypedLeaf};
 use crate::core::BindingId;
 
@@ -10,7 +10,7 @@ pub struct WholeWrite<'a> {
 
 impl<'a> WholeWrite<'a> {
     pub fn of(assignment: &'a TypedAssignment) -> Option<Self> {
-        (assignment.path == AssignmentPath::Whole).then(|| Self {
+        (assignment.path.is_the_whole_place()).then(|| Self {
             place: assignment.place(),
         })
     }
@@ -37,10 +37,11 @@ mod tests {
     use crate::core::{BindingId, Literal, ReferenceKind};
     use crate::source::{SourceId, Span};
     use crate::types::ClosureKind;
+    use crate::types::fields::{AccessPath, AccessStep};
     use crate::types::rust_leaf::RustLeaf;
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::Type;
-    use crate::types::typed::{AssignmentPath, Borrow, TypedArgument, TypedAssignment};
+    use crate::types::typed::{Borrow, TypedArgument, TypedAssignment};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
     struct WholeFixture;
@@ -80,7 +81,7 @@ mod tests {
             }
         }
 
-        fn assignment(path: AssignmentPath, place: TypedExpr, borrow: Borrow) -> TypedAssignment {
+        fn assignment(path: AccessPath, place: TypedExpr, borrow: Borrow) -> TypedAssignment {
             let signature = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()));
             let template =
                 RustLeaf::new(SyntheticTemplate::ASSIGN.text()).typed(signature, Self::span());
@@ -92,7 +93,7 @@ mod tests {
         }
 
         fn replaced(place: TypedExpr, borrow: Borrow) -> Option<BindingId> {
-            let assignment = Self::assignment(AssignmentPath::Whole, place, borrow);
+            let assignment = Self::assignment(AccessPath::default(), place, borrow);
             let replaced = WholeWrite::of(&assignment)?.replaced_place()?;
             (!replaced.reads_field()).then_some(replaced.root)
         }
@@ -133,7 +134,11 @@ mod tests {
     #[test]
     fn a_keyed_write_replaces_no_local() {
         let place = WholeFixture::local(Type::bool());
-        let assignment = WholeFixture::assignment(AssignmentPath::Elements, place, Borrow::Mutable);
+        let assignment = WholeFixture::assignment(
+            AccessPath::new(vec![AccessStep::Index]),
+            place,
+            Borrow::Mutable,
+        );
         assert!(WholeWrite::of(&assignment).is_none());
     }
 
@@ -146,7 +151,7 @@ mod tests {
     #[test]
     fn a_whole_write_names_its_local_even_through_a_reference() {
         let place = WholeFixture::local(Type::mutable(Type::bool()));
-        let assignment = WholeFixture::assignment(AssignmentPath::Whole, place, Borrow::Mutable);
+        let assignment = WholeFixture::assignment(AccessPath::default(), place, Borrow::Mutable);
         let local = WholeWrite::of(&assignment).and_then(|write| write.local());
         assert_eq!(local, Some(WholeFixture::LOCAL));
     }

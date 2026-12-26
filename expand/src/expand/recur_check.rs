@@ -95,7 +95,7 @@ impl RecurCheck {
 
     fn keyed(&self, path: &KeyedPath) -> Result<(), Diagnostic> {
         self.expr(&path.value, TailPosition::NotTail)?;
-        self.arguments(path.keys.iter())?;
+        self.arguments(path.keys())?;
         self.expr(&path.item, TailPosition::NotTail)
     }
 

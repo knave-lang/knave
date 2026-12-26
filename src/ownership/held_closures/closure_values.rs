@@ -199,9 +199,10 @@ impl HeldValues<'_> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.raise_from(held, inner),
             TypedExprKind::Try { value, .. } => self.raise_from_tried(held, value),
-            TypedExprKind::Assoc(base, keys, item) => {
+            TypedExprKind::Assoc(base, path, item) => {
                 self.raise_from(held, base);
-                self.raise_from_item(held, keys.len(), item);
+                let item = self.ty_when_taken(item);
+                (self.closures.parts).raise_along(held, path.access.steps(), &item);
             }
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
@@ -215,10 +216,6 @@ impl HeldValues<'_> {
             | TypedExprKind::Assign(_)
             | TypedExprKind::TraitObject(..) => {}
         }
-    }
-
-    fn raise_from_item(&self, held: &mut Type, depth: usize, item: &TypedExpr) {
-        HeldClosureKinds::of(&self.ty_when_taken(item)).raise_item_in(held, depth);
     }
 
     fn success_type(&self, tried: &TypedExpr) -> Option<Type> {

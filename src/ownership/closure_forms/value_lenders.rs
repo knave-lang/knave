@@ -22,9 +22,9 @@ impl<'s, 'e> ValueLenders<'s, 'e> {
     pub(super) fn of(&self, value: &'e TypedExpr) -> Vec<LendingValue<'e>> {
         match &value.kind {
             TypedExprKind::Try { value: tried, .. } => vec![self.owner(tried, &value.ty)],
-            TypedExprKind::Assoc(collection, keys, item) => {
+            TypedExprKind::Assoc(collection, path, item) => {
                 let mut parts = self.passed([collection.as_ref(), item], Passage::Certain);
-                parts.extend(self.passed(keys, Passage::Possible));
+                parts.extend(self.passed(&path.keys, Passage::Possible));
                 parts
             }
             TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {

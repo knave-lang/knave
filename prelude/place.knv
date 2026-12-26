@@ -1,5 +1,5 @@
-(use code concat empty? first list list? rest same-binding?
-          symbol?)
+(use code concat empty? first keyword? len list list? nth
+          same-binding? symbol? value-eq)
 
 (use prelude/macros defmacro module)
 (use prelude/internal/macros reversed)
@@ -20,30 +20,45 @@
           false))
       false)))
 
-(def at-base
+(def field-read?
+  (fn (form)
+    (if (list? form)
+      (if (value-eq (len form) 2)
+        (keyword? (first form))
+        false)
+      false)))
+
+(def element-part?
   (fn (form)
     (if (at-form? form)
-      (recur (first (rest form)))
-      form)))
+      true
+      (if (field-read? form)
+        (recur (nth form 1))
+        false))))
 
-(def at-indices
+(def assignment
+  (fn (place outermost-first-steps value)
+    (if (element-part? place)
+      (recur (nth place 1)
+             (concat outermost-first-steps (list (outermost-step place)))
+             value)
+      (concat (list (quote set-at!) place)
+              (reversed outermost-first-steps)
+              (list value)))))
+
+(def outermost-step
   (fn (form)
-    (reversed (outermost-first-indices (list) form))))
-
-(def outermost-first-indices
-  (fn (indices form)
-    (if (at-form? form)
-      (recur (concat indices
-                     (list (first (rest (rest form)))))
-             (first (rest form)))
-      indices)))
+    (if (keyword? (first form))
+      (first form)
+      (nth form 2))))
 
 (defmacro set! (target value)
   "Changes a local, a field or an element in place.
 
   The target is a name, a field read such as `(:x (:start line))`, an `at`
-  form such as `(at (:items order) 0)`, or a `(mut a)`. A field of an `at`
-  form, as in `(:x (at points 0))`, is an error, and so is any other target.
+  form such as `(at (:items order) 0)`, a field of an `at` form such as
+  `(:x (at points 0))`, or a `(mut a)`. Any other target is an error, and so
+  is a field of a map's value, as in `(:x (at places \"home\"))`.
 
   An [at] index is an [int], and a vector panics when the index is negative or
   out of bounds. A map panics on a missing key. A map key must fit the map's
@@ -82,6 +97,4 @@
   (let (total 1) (bump! total) total)
   => 2
   ```"
-  (concat (list (quote set-at!) (at-base target))
-          (at-indices target)
-          (list value)))
+  (assignment target (list) value))

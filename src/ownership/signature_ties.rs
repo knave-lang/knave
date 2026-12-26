@@ -17,6 +17,13 @@ impl SignatureTies {
         Self::Named(lambda.positions_of(&regions.sharing()))
     }
 
+    pub fn share(&self, positions: [usize; 2]) -> bool {
+        match self {
+            Self::Named(sharing) => positions.iter().all(|position| sharing.contains(position)),
+            Self::Elided => false,
+        }
+    }
+
     pub fn are_named(&self) -> bool {
         matches!(self, Self::Named(_))
     }

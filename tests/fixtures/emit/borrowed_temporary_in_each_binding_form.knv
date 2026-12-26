@@ -1,0 +1,54 @@
+(deftype file (rust "std::fs::File"))
+
+(def open-file
+  (rust "std::fs::File::open({0}).unwrap()"
+    (fn ((ref str)) file)))
+
+(def view
+  (rust "std::convert::identity({0})"
+    (fn ((ref file)) (ref file))))
+
+(type matched (fn ((ref str)) unit))
+
+(defn matched (s)
+  (let-match ((pair a b) (pair (as-str (str "zz")) s))
+    (println a b)))
+
+(defn looped ()
+  (loop (p (as-str (str "zz"))
+         i 0)
+    (if (< i 1)
+      (recur p (+ i 1))
+      (println p))))
+
+(defn called ()
+  ((fn (p) (println p))
+   (as-str (str "zz"))))
+
+(type matched-in-a-loop
+  (fn ((ref str)) unit))
+
+(defn matched-in-a-loop (s)
+  (loop (i 0)
+    (let-match ((pair a b) (pair (as-str (str "zz" i)) s))
+      (println a b)
+      (if (< i 2)
+        (recur (+ i 1))
+        (println "end")))))
+
+(defn given-out ()
+  (println (loop (p (as-str (str "zz"))) p)))
+
+(defn unused ()
+  (let-match ((pair _ n) (pair (view (open-file "a")) 1))
+    (println n))
+  (let (p (view (open-file "b")))
+    (println "unused")))
+
+(defn main ()
+  (matched "a")
+  (looped)
+  (called)
+  (matched-in-a-loop "a")
+  (given-out)
+  (unused))

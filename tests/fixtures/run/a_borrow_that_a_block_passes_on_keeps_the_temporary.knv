@@ -1,0 +1,100 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct label
+  :guard (ref guard)
+  :count int)
+
+(def keep-guard
+  (rust "{{ {0}.guard = {1}; {2} }}"
+    (where ('a 'b)
+      (fn ((mut label)
+           (ref 'a guard)
+           (ref 'b str))
+        (ref 'b str)))))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell))
+    (let (x (do
+              (local g (peek (lock-it c)))
+              (loop (i 0)
+                (if (< i 2) (recur (+ i 1)) g))))
+      (println "loop" (held x) (free? c)))
+    (let (x (do
+              (local g (peek (lock-it c)))
+              ((fn (y) (println y) g) 1)))
+      (println "called closure" (held x) (free? c)))
+    (let (x (do
+              (local g (peek (lock-it c)))
+              (local f (fn () g))
+              (f)))
+      (println "named closure" (held x) (free? c)))
+    (let (b (->label :guard (peek (lock-it d)) :count 1))
+      (let (x (do
+                (local g (peek (lock-it c)))
+                (assoc b :guard g)))
+        (println "assoc"
+                 (held (:guard x))
+                 (free? c))))
+    (let (x (do
+              (local g (peek (lock-it c)))
+              (local r (ref g))
+              (deref r)))
+      (println "deref" (held x) (free? c)))
+    (let (x (do
+              (local r (pair (peek (lock-it c)) 1))
+              (local g (pair (peek (lock-it d)) 2))
+              (set! r g)
+              r))
+      (println "set" (second x) (free? d)))
+    (let (x (do
+              (local v (vec))
+              (local g (peek (lock-it c)))
+              (push! v g)
+              v))
+      (println "push" (len x) (free? c)))
+    (let (x (do
+              (local v (vec))
+              (local g (vec (peek (lock-it c))))
+              (for-each (iter g)
+                (fn (y) (push! v (deref y))))
+              v))
+      (println "push in a closure" (len x) (free? c)))
+    (let (x (let-match ((pair v _) (pair (vec) 1))
+              (local g (peek (lock-it c)))
+              (push! v g)
+              v))
+      (println "push in an arm" (len x) (free? c)))
+    (let (x (do
+              (local b
+                (->label :guard (peek (lock-it d)) :count 1))
+              (local g (peek (lock-it c)))
+              (keep-guard b g "")
+              b))
+      (println "field"
+               (held (:guard x))
+               (free? c)))
+    (let (b (->label :guard (peek (lock-it d)) :count 1))
+      (let (x (keep-guard b (peek (lock-it c)) "field of an outer name"))
+        (println x (held (:guard b)) (free? c))))))

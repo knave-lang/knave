@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_captured_borrow_goes_on_when_a_call_gives_it_out.knv
+---
+returned by a function, let: 7 false
+stored by a function, local: 1 1 false
+1
+returned by a prelude function, match: 7 false
+stored by a prelude function, loop: 1 1 false
+returned by a fallback, closure: 7 false
+stored by a fallback, let: 1 1 false
+returned by a direct call, local: 7 false
+1
+stored by a direct call, match: 1 1 false
+returned by a function that gives it back, loop: 7 false
+stored by a function that gives it back, closure: 1 1 false
+given out by a block, let: 1 false
+given out by a match, local: 1 false
+1
+given out by a one-arm match, match: 1 false
+given out by a loop, loop: 7 false
+given out by a branch, closure: 7 false
+given out by nested closures, let: 7 false
+returned in a pair, local: 7 false
+1
+returned in a pair again, match: 7 false
+returned in an option, loop: 7 false
+returned in an option again, closure: 7 false
+returned by a closure from a template, let: 7 false
+stored by a closure from a template, loop: 1 1 false
+returned by a borrowed closure, let: 7 false

@@ -1,12 +1,16 @@
 use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
+use crate::emit::bound_names::BoundNames;
+use crate::emit::emitted_value::EmittedValue;
+use crate::emit::expression_statement::ExpressionStatement;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::recur_argument::RecurArgument;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedMatch,
+    TypedExprKind, TypedLeaf, TypedMatch, TypedPattern,
 };
 
 impl ExpressionEmitter<'_> {
@@ -172,7 +176,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = self.sole_sure_arm(matched) {
+        if let Some(arm) = TypedPattern::sole_sure_arm(matched, self.program) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -202,14 +206,10 @@ impl ExpressionEmitter<'_> {
 
     fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
         let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+        let value = self.scrutinee(value, &arm.pattern);
         self.locals.enter();
         let pattern = self.pattern(&arm.pattern, place);
-        let mut fragments = vec![Fragment::Text("let ".to_string())];
-        fragments.extend(pattern.code.fragments);
-        fragments.push(Fragment::Text(" = ".to_string()));
-        fragments.extend(value.fragments);
-        fragments.push(Fragment::Text(";".to_string()));
+        let mut fragments = value.bind(&pattern.code.text());
         let body = self.loop_block(&arm.body);
         fragments.extend(Self::with_prologue(body, &pattern.prologue));
         self.locals.leave();
@@ -256,32 +256,19 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_return(&mut self, tail: &TypedExpr) -> Vec<Fragment> {
-        let value = self.expr(tail);
+        let exit = self.loop_exit;
+        let statement = ExpressionStatement::tail(tail);
+        let preceded = self.preceded(&statement, statement.names(), |emitter, statement| {
+            exit.with_value(emitter.expr(statement.expression()), &tail.ty)
+        });
         let mut fragments = vec![Fragment::Newline];
-        if tail.ty == Type::unit() {
-            fragments.extend(value.fragments);
-            fragments.push(Fragment::Text(";".to_string()));
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(format!("{};", self.loop_exit.keyword())));
-        } else {
-            fragments.push(Fragment::Text(format!("{} ", self.loop_exit.keyword())));
-            fragments.extend(value.fragments);
-            fragments.push(Fragment::Text(";".to_string()));
-        }
+        fragments.extend(preceded.into_statement().fragments);
         fragments
     }
 
     fn next_iteration(&mut self, arguments: &[TypedArgument]) -> Vec<Fragment> {
-        let params = self
-            .tail_loop
-            .as_ref()
-            .map(|tail_loop| tail_loop.parameters().to_vec())
-            .unwrap_or_default();
-        let changed: Vec<(BindingId, &TypedArgument)> = params
-            .into_iter()
-            .zip(arguments)
-            .filter(|(param, argument)| !argument.passes_local(*param))
-            .collect();
+        let tail_loop = self.tail_loop.as_ref();
+        let changed = tail_loop.map_or_else(Vec::new, |tail_loop| tail_loop.changed(arguments));
         let mut fragments = match changed.as_slice() {
             [] => Vec::new(),
             [(param, argument)] => self.single_assignment(*param, argument),
@@ -323,7 +310,15 @@ impl ExpressionEmitter<'_> {
         if self.writes_through(param, argument) {
             self.expr(&argument.value)
         } else {
-            self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary)
+            let passed = RecurArgument::new(argument);
+            self.preceded(&passed, BoundNames::Unbound, |emitter, passed| {
+                emitter.argument(
+                    passed.argument(),
+                    TypeContext::Known,
+                    ArgumentRole::Ordinary,
+                )
+            })
+            .into_body()
         }
     }
 

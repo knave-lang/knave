@@ -1,0 +1,123 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defrule pick-now
+  ((g text)
+   ((rust "std::convert::identity(({0}, {1})).1"
+      (where ('a 'b)
+        (fn ((ref 'a guard) (ref 'b str))
+          (ref 'b str))))
+    g text)))
+
+(defrule keep-now
+  ((g text)
+   ((rust "std::convert::identity(({0}, {1})).0"
+      (where ('a 'b)
+        (fn ((ref 'a guard) (ref 'b str))
+          (ref 'a guard))))
+    g text)))
+
+(defn at-a-loop-start (c)
+  (loop (x ((rust "std::convert::identity(({0}, {1})).1"
+              (where ('a 'b)
+                (fn ((ref 'a guard) (ref 'b str))
+                  (ref 'b str))))
+            (peek (lock-it c))
+            "s"))
+    (println "loop start" x (free? c))))
+
+(defn in-a-sure-match (c)
+  (match (pair ((rust "std::convert::identity(({0}, {1})).1"
+                  (where ('a 'b)
+                    (fn ((ref 'a guard) (ref 'b str))
+                      (ref 'b str))))
+                (peek (lock-it c))
+                "s")
+               1)
+    ((pair x k) (println "sure match" x k (free? c)))))
+
+(defn in-a-called-closure (c)
+  ((fn (x)
+     (println "called closure" x (free? c)))
+   ((rust "std::convert::identity(({0}, {1})).1"
+      (where ('a 'b)
+        (fn ((ref 'a guard) (ref 'b str))
+          (ref 'b str))))
+    (peek (lock-it c))
+    "s")))
+
+(defn through-a-rule (c)
+  (loop (x (pick-now (peek (lock-it c)) "s"))
+    (println "rule" x (free? c))))
+
+(defn from-a-vector-literal (c)
+  (loop (x (second (at (vec (pair (peek (lock-it c)) "s"))
+                       0)))
+    (println "vector literal" x (free? c))))
+
+(defn from-an-item-of-a-vector-literal (c)
+  (loop (x (second (unwrap (get (vec (pair (peek (lock-it c)) "s"))
+                                0))))
+    (println "vector item" x (free? c))))
+
+(defn from-an-item-of-a-map-literal (c)
+  (loop (x (second (unwrap (get (hash-map 1
+                                          (pair (peek (lock-it c)) "s"))
+                                1))))
+    (println "map item" x (free? c))))
+
+(defn tied-to-a-template (c)
+  (let (x ((rust "std::convert::identity(({0}, {1})).0"
+             (where ('a 'b)
+               (fn ((ref 'a guard) (ref 'b str))
+                 (ref 'a guard))))
+           (peek (lock-it c))
+           "s"))
+    (println "tied template" (held x) (free? c))))
+
+(defn tied-through-a-rule (c)
+  (let (x (keep-now (peek (lock-it c)) "s"))
+    (println "tied rule" (held x) (free? c))))
+
+(defn tied-to-a-vector-literal (c)
+  (let (x (first (at (vec (pair (peek (lock-it c)) "s"))
+                     0)))
+    (println "tied vector literal" (held x) (free? c))))
+
+(defn tied-to-an-item-of-a-vector-literal (c)
+  (let (x (first (unwrap (get (vec (pair (peek (lock-it c)) "s"))
+                              0))))
+    (println "tied vector item" (held x) (free? c))))
+
+(defn main ()
+  (at-a-loop-start (new-cell))
+  (in-a-sure-match (new-cell))
+  (in-a-called-closure (new-cell))
+  (through-a-rule (new-cell))
+  (from-a-vector-literal (new-cell))
+  (from-an-item-of-a-vector-literal (new-cell))
+  (from-an-item-of-a-map-literal (new-cell))
+  (tied-to-a-template (new-cell))
+  (tied-through-a-rule (new-cell))
+  (tied-to-a-vector-literal (new-cell))
+  (tied-to-an-item-of-a-vector-literal (new-cell)))

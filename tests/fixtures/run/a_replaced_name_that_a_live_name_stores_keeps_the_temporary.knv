@@ -1,0 +1,79 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type push-view
+  (where ('a)
+    (fn ((mut (vec (ref 'a guard)))
+         (ref 'a guard))
+      (ref 'a guard))))
+
+(defn push-view (v g)
+  (push! v g)
+  g)
+
+(defn stored (c)
+  (let (v (vec))
+    (let (h (vec (peek (lock-it c))))
+      (set! h (vec))
+      (push! v h)
+      (println "stored: " (len v) " " (free? c)))))
+
+(defn stored-in-a-replaced-name (c)
+  (let (u (vec)
+        v (vec))
+    (let (_g (push-view v (peek (lock-it c))))
+      (set! v (vec))
+      (push! u v)
+      (println "stored in a replaced name: "
+               (len u)
+               " "
+               (free? c)))))
+
+(defn stored-before-the-name (c)
+  (let (v (vec))
+    (let (h (vec (peek (lock-it c))))
+      (set! h (vec))
+      (set! v h)
+      (println "stored before the name: " (len v) " " (free? c)))))
+
+(defn stored-after-the-name (c)
+  (let (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (let (w (vec))
+      (push! w h)
+      (println "stored after the name: " (len w) " " (free? c)))))
+
+(defn given-out-by-a-passed-closure (c)
+  (let (h (unwrap (map-some (some (vec (peek (lock-it c))))
+                    (fn (g) (set! g (vec)) g))))
+    (println "given out by a passed closure: "
+             (len h)
+             " "
+             (free? c))))
+
+(defn main ()
+  (stored (new-cell))
+  (stored-in-a-replaced-name (new-cell))
+  (stored-before-the-name (new-cell))
+  (stored-after-the-name (new-cell))
+  (given-out-by-a-passed-closure (new-cell)))

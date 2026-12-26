@@ -1,0 +1,316 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type run-it
+  (where (b) (fn ((fn () b)) b)))
+
+(defn run-it (f) (f))
+
+(defstruct boxed
+  :items (vec (ref guard))
+  :count int)
+
+(defn read (c yes k0)
+  (let (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (println (len h))
+    (println "read, let: " (free? c))))
+
+(defn read-in-a-branch (c yes k0)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (if yes (println (len h)) (do))
+    (println "read in a branch, local: " (free? c))))
+
+(defn read-in-a-loop (c yes k0)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (set! h (vec))
+    (loop (i 0)
+      (println (len h))
+      (if (< i 1) (recur (+ i 1)) (do)))
+    (println "read in a loop, match: " (free? c))))
+
+(defn read-in-a-closure (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (println (run-it (fn () (len h))))
+    (println "read in a closure, loop: " (free? c))))
+
+(defn set (c yes k0)
+  ((fn (h)
+     (set! h (vec))
+     (println "set, closure: " (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn set-in-both-branches (c yes k0)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (set! h (vec)))
+    (println (len h))
+    (println "set in both branches, match: " (free? c))))
+
+(defn set-in-both-branches-at-a-loop-start (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (set! h (vec)))
+    (println (len h))
+    (println "set in both branches at a loop start, loop: "
+             (free? c))))
+
+(defn set-in-both-branches-of-a-called-closure (c yes k0)
+  ((fn (h)
+     (if yes (set! h (vec)) (set! h (vec)))
+     (println (len h))
+     (println "set in both branches of a called closure, closure: "
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn set-in-each-arm (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (match (if yes 1 2)
+      (1 (set! h (vec)))
+      (_ (set! h (vec))))
+    (println (len h))
+    (println "set in each arm, loop: " (free? c))))
+
+(defn set-in-a-loop (c yes k0)
+  ((fn (h)
+     (loop (i 0)
+       (set! h (vec))
+       (if (< i 1) (recur (+ i 1)) (do)))
+     (println (len h))
+     (println "set in a loop, closure: " (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn set-in-a-called-closure (c yes k0)
+  (let (h (vec (peek (lock-it c))))
+    ((fn (n) (set! h (vec)) (println n)) 1)
+    (println (len h))
+    (println "set in a called closure, let: " (free? c))))
+
+(defn set-twice (c yes k0)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (set! h (vec))
+    (println (len h))
+    (println "set twice, local: " (free? c))))
+
+(defn set-of-a-field (c yes k0)
+  (let (h (->boxed :items (vec (peek (lock-it c)))
+                   :count 1))
+    (set! h (->boxed :items (vec) :count 2))
+    (set! (:count h) 3)
+    (println (:count h) (len (:items h)))
+    (println "set of a field, let: " (free? c))))
+
+(defn set-of-a-field-in-a-branch (c yes k0)
+  (let-match ((pair h k) (pair (->boxed :items (vec (peek (lock-it c)))
+                                        :count 1)
+                               1))
+    (println k)
+    (set! h (->boxed :items (vec) :count 2))
+    (if yes (set! (:count h) 3) (do))
+    (println (:count h))
+    (println "set of a field in a branch, match: " (free? c))))
+
+(defn set-of-a-field-in-a-loop (c yes k0)
+  (loop (h (->boxed :items (vec (peek (lock-it c)))
+                    :count 1))
+    (set! h (->boxed :items (vec) :count 2))
+    (loop (i 0)
+      (set! (:count h) i)
+      (if (< i 1) (recur (+ i 1)) (do)))
+    (println (:count h))
+    (println "set of a field in a loop, loop: " (free? c))))
+
+(defn set-of-a-field-in-a-closure (c yes k0)
+  ((fn ((h boxed))
+     (set! h (->boxed :items (vec) :count 2))
+     (run-it (fn () (set! (:count h) 3)))
+     (println (:count h))
+     (println "set of a field in a closure, closure: " (free? c)))
+   (->boxed :items (vec (peek (lock-it c)))
+            :count 1)))
+
+(defn push (c yes k0)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (push! h k0)
+    (println (len h))
+    (println "push, local: " (free? c))))
+
+(defn push-in-a-branch (c yes k0)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (set! h (vec))
+    (if yes (push! h k0) (do))
+    (println (len h))
+    (println "push in a branch, match: " (free? c))))
+
+(defn push-in-a-loop (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (loop (i 0)
+      (push! h k0)
+      (if (< i 1) (recur (+ i 1)) (do)))
+    (println (len h))
+    (println "push in a loop, loop: " (free? c))))
+
+(defn push-in-a-closure (c yes k0)
+  ((fn (h)
+     (set! h (vec))
+     (run-it (fn () (push! h k0)))
+     (println (len h))
+     (println "push in a closure, closure: " (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn capture-in-a-branch (c yes k0)
+  (let (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (if yes
+      (println (run-it (fn () (len h))))
+      (do))
+    (println "capture in a branch, let: " (free? c))))
+
+(defn capture-in-a-loop (c yes k0)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (loop (i 0)
+      (println (run-it (fn () (+ i (len h)))))
+      (if (< i 1) (recur (+ i 1)) (do)))
+    (println "capture in a loop, local: " (free? c))))
+
+(defn capture-in-a-closure (c yes k0)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (set! h (vec))
+    (println (run-it (fn () (run-it (fn () (len h))))))
+    (println "capture in a closure, match: " (free? c))))
+
+(defn recur-past-the-name (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (loop (i 0
+           w h)
+      (println i (len w))
+      (if (< i 1) (recur (+ i 1) w) (do)))
+    (println "recur past the name, loop: " (free? c))))
+
+(defn recur-in-a-branch (c yes k0)
+  ((fn (h)
+     (set! h (vec))
+     (if yes
+       (loop (i 0)
+         (if (< i 1)
+           (recur (+ i (len h) 1))
+           (println i)))
+       (do))
+     (println "recur in a branch, closure: " (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn recur-in-a-loop (c yes k0)
+  (let (h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (loop (i 0)
+      (loop (j 0)
+        (if (< j 1)
+          (recur (+ j (len h) 1))
+          (println j)))
+      (if (< i 1) (recur (+ i 1)) (do)))
+    (println "recur in a loop, let: " (free? c))))
+
+(defn recur-in-a-closure (c yes k0)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (set! h (vec))
+    (println (run-it (fn ()
+                       (loop (i 0)
+                         (if (< i 1) (recur (+ i (len h) 1)) i)))))
+    (println "recur in a closure, local: " (free? c))))
+
+(defn shadow (c yes k0)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (let (h 3) (println h))
+    (println "shadow, match: " (free? c))))
+
+(defn shadow-in-a-branch (c yes k0)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes (let (h 3) (println h)) (do))
+    (println "shadow in a branch, loop: " (free? c))))
+
+(defn shadow-in-a-loop (c yes k0)
+  ((fn (h)
+     (loop (i 0)
+       (let (h i) (println h))
+       (if (< i 1) (recur (+ i 1)) (do)))
+     (println "shadow in a loop, closure: " (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn shadow-in-a-closure (c yes k0)
+  (let (h (vec (peek (lock-it c))))
+    (println (run-it (fn () (let (h 3) h))))
+    (println "shadow in a closure, let: " (free? c))))
+
+(defn main ()
+  (local c0 (new-cell))
+  (local k0 (lock-it c0))
+  (read (new-cell) true (ref k0))
+  (read-in-a-branch (new-cell) true (ref k0))
+  (read-in-a-loop (new-cell) true (ref k0))
+  (read-in-a-closure (new-cell) true (ref k0))
+  (set (new-cell) true (ref k0))
+  (set-in-both-branches (new-cell) true (ref k0))
+  (set-in-both-branches-at-a-loop-start (new-cell)
+                                        true
+                                        (ref k0))
+  (set-in-both-branches-of-a-called-closure (new-cell)
+                                            true
+                                            (ref k0))
+  (set-in-each-arm (new-cell) true (ref k0))
+  (set-in-a-loop (new-cell) true (ref k0))
+  (set-in-a-called-closure (new-cell) true (ref k0))
+  (set-twice (new-cell) true (ref k0))
+  (set-of-a-field (new-cell) true (ref k0))
+  (set-of-a-field-in-a-branch (new-cell) true (ref k0))
+  (set-of-a-field-in-a-loop (new-cell) true (ref k0))
+  (set-of-a-field-in-a-closure (new-cell) true (ref k0))
+  (push (new-cell) true (ref k0))
+  (push-in-a-branch (new-cell) true (ref k0))
+  (push-in-a-loop (new-cell) true (ref k0))
+  (push-in-a-closure (new-cell) true (ref k0))
+  (capture-in-a-branch (new-cell) true (ref k0))
+  (capture-in-a-loop (new-cell) true (ref k0))
+  (capture-in-a-closure (new-cell) true (ref k0))
+  (recur-past-the-name (new-cell) true (ref k0))
+  (recur-in-a-branch (new-cell) true (ref k0))
+  (recur-in-a-loop (new-cell) true (ref k0))
+  (recur-in-a-closure (new-cell) true (ref k0))
+  (shadow (new-cell) true (ref k0))
+  (shadow-in-a-branch (new-cell) true (ref k0))
+  (shadow-in-a-loop (new-cell) true (ref k0))
+  (shadow-in-a-closure (new-cell) true (ref k0)))

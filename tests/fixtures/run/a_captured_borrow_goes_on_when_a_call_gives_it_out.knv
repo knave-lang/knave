@@ -1,0 +1,306 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type run-it
+  (where (b) (fn ((fn () b)) b)))
+
+(defn run-it (f) (f))
+
+(def stop
+  (rust "panic!()" (where (t) (fn () t))))
+
+(type give-back (where (a) (fn (a) a)))
+
+(defn give-back (f) f)
+
+(def keep-in
+  (rust "{{ let kept = {0}; move || kept }}"
+    (where (t)
+      (fn ((ref t)) (fn () (ref t))))))
+
+(def keep-for
+  (rust "{{ let kept = {0}; move |into: &mut Vec<_>| {{ into.push(kept); into.len() as i64 }} }}"
+    (where ('a)
+      (fn ((ref 'a guard))
+        (fn ((mut (vec (ref 'a guard)))) int)))))
+
+(def run-borrowed
+  (rust "{0}()"
+    (where (b) (fn ((ref (fn () b))) b))))
+
+(defn returned-by-a-function (c yes)
+  (let (h (run-it ((fn ((g (ref guard))) (fn () g))
+                   (peek (lock-it c)))))
+    (println "returned by a function, let: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-function (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (do
+      (local h
+        (run-it ((fn ((g (ref guard)))
+                   (fn () (push! kept g) 1))
+                 (peek (lock-it c)))))
+      (println "stored by a function, local: " h " "
+               (len kept)
+               " "
+               (free? c)))))
+
+(defn returned-by-a-prelude-function (c yes)
+  (let-match ((pair h k) (pair (unwrap (map-some (some 1)
+                                                 ((fn ((g (ref guard)))
+                                                    (fn (n) g))
+                                                  (peek (lock-it c)))))
+                               1))
+    (println k)
+    (println "returned by a prelude function, match: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-prelude-function (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (loop ((h int) (unwrap (map-some (some 1)
+                                     ((fn ((g (ref guard)))
+                                        (fn (n) (push! kept g) 1))
+                                      (peek (lock-it c))))))
+      (println "stored by a prelude function, loop: " h " "
+               (len kept)
+               " "
+               (free? c)))))
+
+(defn returned-by-a-fallback (c yes)
+  ((fn ((h (ref guard)))
+     (println "returned by a fallback, closure: "
+              (held h)
+              " "
+              (free? c)))
+   (unwrap-or-else (the (option (ref guard)) none)
+                   ((fn ((g (ref guard))) (fn () g))
+                    (peek (lock-it c))))))
+
+(defn stored-by-a-fallback (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (let (h (unwrap-or-else (the (option int) none)
+                            ((fn ((g (ref guard)))
+                               (fn () (push! kept g) 1))
+                             (peek (lock-it c)))))
+      (println "stored by a fallback, let: " h " "
+               (len kept)
+               " "
+               (free? c)))))
+
+(defn returned-by-a-direct-call (c yes)
+  (do
+    (local h
+      (((fn ((g (ref guard))) (fn () g))
+        (peek (lock-it c)))))
+    (println "returned by a direct call, local: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-direct-call (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (let-match ((pair h k) (pair (((fn ((g (ref guard)))
+                                     (fn () (push! kept g) 1))
+                                   (peek (lock-it c))))
+                                 1))
+      (println k)
+      (println "stored by a direct call, match: " h " "
+               (len kept)
+               " "
+               (free? c)))))
+
+(defn returned-by-a-function-that-gives-it-back (c yes)
+  (loop ((h (ref guard)) ((give-back ((fn ((g (ref guard))) (fn () g))
+                                      (peek (lock-it c))))))
+    (println "returned by a function that gives it back, loop: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-function-that-gives-it-back (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    ((fn ((h int))
+       (println "stored by a function that gives it back, closure: "
+                h " "
+                (len kept)
+                " "
+                (free? c)))
+     ((give-back ((fn ((g (ref guard)))
+                    (fn () (push! kept g) 1))
+                  (peek (lock-it c))))))))
+
+(defn given-out-by-a-block (c yes)
+  (let (h (run-it (do
+                    (local g (vec (peek (lock-it c))))
+                    (fn () g))))
+    (println "given out by a block, let: "
+             (len h)
+             " "
+             (free? c))))
+
+(defn given-out-by-a-match (c yes)
+  (do
+    (local h
+      (run-it (match (some (vec (peek (lock-it c))))
+                ((some g) (fn () g))
+                (none (stop)))))
+    (println "given out by a match, local: "
+             (len h)
+             " "
+             (free? c))))
+
+(defn given-out-by-a-one-arm-match (c yes)
+  (let-match ((pair h k) (pair (run-it (let-match ((pair g _) (pair (vec (peek
+                                                                           (lock-it
+                                                                             c)))
+                                                                    1))
+                                         (fn () g)))
+                               1))
+    (println k)
+    (println "given out by a one-arm match, match: "
+             (len h)
+             " "
+             (free? c))))
+
+(defn given-out-by-a-loop (c yes)
+  (loop ((h (ref guard)) (run-it (loop ((g (ref guard)) (peek (lock-it c))
+                                        i 0)
+                                   (if (< i 1) (recur g (+ i 1)) (fn () g)))))
+    (println "given out by a loop, loop: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn given-out-by-a-branch (c yes)
+  ((fn ((h (ref guard)))
+     (println "given out by a branch, closure: "
+              (held h)
+              " "
+              (free? c)))
+   (run-it ((fn ((g (ref guard)))
+              (if yes (fn () g) (stop)))
+            (peek (lock-it c))))))
+
+(defn given-out-by-nested-closures (c yes)
+  (let (h (run-it ((fn ((a (ref guard)))
+                     ((fn ((g (ref guard))) (fn () g)) a))
+                   (peek (lock-it c)))))
+    (println "given out by nested closures, let: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn returned-in-a-pair (c yes)
+  (do
+    (local h
+      (run-it ((fn ((g (ref guard)))
+                 (fn () (pair g 1)))
+               (peek (lock-it c)))))
+    (println "returned in a pair, local: "
+             (held (first h))
+             " "
+             (free? c))))
+
+(defn returned-in-a-pair-again (c yes)
+  (let-match ((pair h k) (pair (run-it ((fn ((g (ref guard)))
+                                          (fn () (pair g 1)))
+                                        (peek (lock-it c))))
+                               1))
+    (println k)
+    (println "returned in a pair again, match: "
+             (held (first h))
+             " "
+             (free? c))))
+
+(defn returned-in-an-option (c yes)
+  (loop ((h (option (ref guard))) (run-it ((fn ((g (ref guard)))
+                                             (fn () (some g)))
+                                           (peek (lock-it c)))))
+    (println "returned in an option, loop: "
+             (held (unwrap h))
+             " "
+             (free? c))))
+
+(defn returned-in-an-option-again (c yes)
+  ((fn ((h (option (ref guard))))
+     (println "returned in an option again, closure: "
+              (held (unwrap h))
+              " "
+              (free? c)))
+   (run-it ((fn ((g (ref guard))) (fn () (some g)))
+            (peek (lock-it c))))))
+
+(defn returned-by-a-closure-from-a-template (c yes)
+  (let (h ((keep-in (peek (lock-it c)))))
+    (println "returned by a closure from a template, let: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn stored-by-a-closure-from-a-template (c yes)
+  (let (kept (the (vec (ref guard)) (vec)))
+    (loop (h ((keep-for (peek (lock-it c)))
+              (mut kept)))
+      (println "stored by a closure from a template, loop: "
+               h " "
+               (len kept)
+               " "
+               (free? c)))))
+
+(defn returned-by-a-borrowed-closure (c yes)
+  (let (h (run-borrowed (ref ((fn ((g (ref guard))) (fn () g))
+                              (peek (lock-it c))))))
+    (println "returned by a borrowed closure, let: "
+             (held h)
+             " "
+             (free? c))))
+
+(defn main ()
+  (returned-by-a-function (new-cell) true)
+  (stored-by-a-function (new-cell) true)
+  (returned-by-a-prelude-function (new-cell) true)
+  (stored-by-a-prelude-function (new-cell) true)
+  (returned-by-a-fallback (new-cell) true)
+  (stored-by-a-fallback (new-cell) true)
+  (returned-by-a-direct-call (new-cell) true)
+  (stored-by-a-direct-call (new-cell) true)
+  (returned-by-a-function-that-gives-it-back (new-cell) true)
+  (stored-by-a-function-that-gives-it-back (new-cell) true)
+  (given-out-by-a-block (new-cell) true)
+  (given-out-by-a-match (new-cell) true)
+  (given-out-by-a-one-arm-match (new-cell) true)
+  (given-out-by-a-loop (new-cell) true)
+  (given-out-by-a-branch (new-cell) true)
+  (given-out-by-nested-closures (new-cell) true)
+  (returned-in-a-pair (new-cell) true)
+  (returned-in-a-pair-again (new-cell) true)
+  (returned-in-an-option (new-cell) true)
+  (returned-in-an-option-again (new-cell) true)
+  (returned-by-a-closure-from-a-template (new-cell) true)
+  (stored-by-a-closure-from-a-template (new-cell) true)
+  (returned-by-a-borrowed-closure (new-cell) true))

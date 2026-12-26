@@ -21,6 +21,7 @@ mod captured_part;
 mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
+mod carried;
 mod carried_closures;
 mod changed_locals;
 mod changed_places;
@@ -190,6 +191,7 @@ mod taken_whole;
 mod tested_parts;
 mod text;
 mod tied_parts;
+mod trait_method_signatures;
 mod trait_slices;
 mod typed_part;
 mod uncoerced_parameters;
@@ -216,9 +218,6 @@ mod written_modes;
 mod written_update;
 mod written_updates;
 
-use rustc_hash::FxHashSet;
-
-use crate::core::BindingId;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::owners::BuiltParts;
 use crate::types::{
@@ -255,12 +254,10 @@ use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
 use returned::ReturnedBorrows;
 use returned_closure_uses::ReturnedClosureUses;
-use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
 use slices::ShrinkSelection;
 use stored::StoredClosures;
 use stored_lending::StoredLending;
-use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
@@ -268,6 +265,10 @@ use written_modes::WrittenModes;
 
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
+};
+pub use carried::{
+    CalledSignature, CarriedDefinition, CarriedType, FollowedArgument, FunctionFlow,
+    PassedFunctions, UnknownFunctions,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
@@ -277,6 +278,7 @@ pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
+pub use promoted_constants::PromotedConstants;
 pub use reach_search::ReachSearch;
 pub use refused_ownership::RefusedOwnership;
 use regions::RegionAnalysis;
@@ -287,6 +289,7 @@ pub use signatures::{
 pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
+pub use trait_method_signatures::TraitMethodSignatures;
 pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
 
@@ -356,7 +359,7 @@ impl OwnershipChecker {
         diagnostics.extend(changed_values.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
-        Self::sink_then_mark_closures(program, &destroyed);
+        ClosureMarks::sink_then_mark(program, &destroyed);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
         program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -413,15 +416,6 @@ impl OwnershipChecker {
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
             .with_postponed(postponed.distinct())
             .with_warnings(ChangingFunctionNames::check(program).distinct())
-    }
-
-    fn sink_then_mark_closures(program: &mut TypedProgram, destroyed: &FxHashSet<BindingId>) {
-        let mut returned = ReturnedClosures::in_program(program);
-        while let Some(sunk) = SunkClosures::among(&returned, program, destroyed) {
-            sunk.sink(program);
-            returned = ReturnedClosures::in_program(program);
-        }
-        ClosureMarks::of(&returned, program).write(program);
     }
 
     fn apply_kinds(program: &mut TypedProgram, report: KindReport, diagnostics: &mut Diagnostics) {

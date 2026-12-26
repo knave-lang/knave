@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_block_and_an_iterator_keep_the_text_that_they_borrow.knv
+---
+d
+first
+second
+22
+2
+2

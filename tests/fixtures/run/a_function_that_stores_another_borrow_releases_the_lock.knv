@@ -1,0 +1,66 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defn note! (g log t)
+  (push! log t)
+  (println (held g))
+  t)
+
+(defn keep! (g log)
+  (push! log g)
+  (len log))
+
+(type put-text!
+  (where ('a 'b)
+    (fn ((mut (vec (ref 'b str)))
+         (pair (ref 'a guard) (ref 'b str)))
+      (ref 'b str))))
+
+(defn put-text! (log p)
+  (push! log (second p))
+  (second p))
+
+(defn main ()
+  (let (c (new-cell)
+        s (str "text")
+        log (vec)
+        locks (vec))
+    (let (x (note! (lock-it c) log (as-str s)))
+      (println "let" x (free? c)))
+    (do
+      (local x
+        (note! (lock-it c) log (as-str s)))
+      (println "local" x (free? c)))
+    (let-match ((pair x n) (pair (note! (lock-it c) log (as-str s))
+                                 1))
+      (println "match" x n (free? c)))
+    (loop (x (note! (lock-it c) log (as-str s)))
+      (println "loop" x (free? c)))
+    ((fn (x) (println "closure" x (free? c)))
+     (note! (lock-it c) log (as-str s)))
+    (loop (x (put-text! log
+                        (pair (peek (lock-it c)) (as-str s))))
+      (println "part" x (free? c)))
+    (println (len log))
+    (let (n (keep! (lock-it c) locks))
+      (println "stored" n (free? c) (len locks)))))

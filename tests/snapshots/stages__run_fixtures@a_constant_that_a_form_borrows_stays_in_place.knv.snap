@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_constant_that_a_form_borrows_stays_in_place.knv
+---
+1356
+1

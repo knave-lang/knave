@@ -1,0 +1,287 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def die
+  (rust "panic!(\"{{}}\", {0})"
+    (fn ((ref str)) unit)))
+
+(def never
+  (rust "unreachable!()" (fn () unit)))
+
+(def later
+  (rust "todo!()" (fn () unit)))
+
+(def missing
+  (rust "unimplemented!()" (fn () unit)))
+
+(def quit
+  (rust "std::process::exit({0})" (fn (i32) unit)))
+
+(def stop
+  (rust "std::process::abort()" (fn () unit)))
+
+(def give-back
+  (rust "return {0}" (fn (unit) unit)))
+
+(def say-and-die
+  (rust "{{ println!(\"bye\"); panic!(\"{{}}\", {0}) }}"
+    (fn ((ref str)) unit)))
+
+(def wait-forever
+  (rust "loop {{ }}" (fn () unit)))
+
+(def leave-either-way
+  (rust "if {0} {{ return; }} else {{ panic!() }}"
+    (fn (bool) unit)))
+
+(defn a-panic-in-a-branch-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (die "x"))
+    (println (len h))
+    (println "a panic in a branch, match:" (free? c))))
+
+(defn a-panic-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (die "x"))
+    (println (len h))
+    (println "a panic in a branch, loop:" (free? c))))
+
+(defn a-panic-in-a-branch-closure (c yes n)
+  ((fn (h)
+     (if yes (set! h (vec)) (die "x"))
+     (println (len h))
+     (println "a panic in a branch, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-panic-in-a-branch-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (die "x"))
+    (println (len h))
+    (println "a panic in a branch, let:" (free? c))))
+
+(defn a-panic-in-a-branch-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (die "x"))
+    (println (len h))
+    (println "a panic in a branch, local:" (free? c))))
+
+(defn unreachable-in-a-branch-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (never))
+    (println (len h))
+    (println "unreachable in a branch, match:" (free? c))))
+
+(defn todo-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (later))
+    (println (len h))
+    (println "todo in a branch, loop:" (free? c))))
+
+(defn unimplemented-in-a-branch-closure (c yes n)
+  ((fn (h)
+     (if yes (set! h (vec)) (missing))
+     (println (len h))
+     (println "unimplemented in a branch, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn an-exit-in-a-branch-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (quit 3))
+    (println (len h))
+    (println "an exit in a branch, match:" (free? c))))
+
+(defn an-exit-in-an-arm-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (match n
+      (1 (set! h (vec)))
+      (2 (set! h (vec)))
+      (_ (quit 3)))
+    (println (len h))
+    (println "an exit in an arm, loop:" (free? c))))
+
+(defn an-exit-in-a-nested-do-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (set! h (vec))
+       (do (println "x") (do (quit 3))))
+     (println (len h))
+     (println "an exit in a nested do, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn an-abort-in-a-branch-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (stop))
+    (println (len h))
+    (println "an abort in a branch, match:" (free? c))))
+
+(defn a-return-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes (set! h (vec)) (give-back (do)))
+    (println (len h))
+    (println "a return in a branch, loop:" (free? c))))
+
+(defn a-return-in-an-arm-closure (c yes n)
+  ((fn (h)
+     (match n
+       (1 (set! h (vec)))
+       (2 (set! h (vec)))
+       (_ (give-back (do))))
+     (println (len h))
+     (println "a return in an arm, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-return-in-a-nested-do-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes
+      (set! h (vec))
+      (do (println "x") (do (give-back (do)))))
+    (println (len h))
+    (println "a return in a nested do, match:" (free? c))))
+
+(defn a-panic-after-a-form-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (set! h (vec))
+      (say-and-die "x"))
+    (println (len h))
+    (println "a panic after a form in a branch, loop:"
+             (free? c))))
+
+(defn a-loop-with-no-way-out-in-a-branch-closure (c yes n)
+  ((fn (h)
+     (if yes (set! h (vec)) (wait-forever))
+     (println (len h))
+     (println "a loop with no way out in a branch, closure:"
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-loop-with-no-way-out-in-an-arm-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (match n
+      (1 (set! h (vec)))
+      (2 (set! h (vec)))
+      (_ (wait-forever)))
+    (println (len h))
+    (println "a loop with no way out in an arm, match:"
+             (free? c))))
+
+(defn a-loop-with-no-way-out-in-a-nested-do-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (set! h (vec))
+      (do (println "x") (do (wait-forever))))
+    (println (len h))
+    (println "a loop with no way out in a nested do, loop:"
+             (free? c))))
+
+(defn a-leaving-branch-pair-in-a-branch-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (set! h (vec))
+       (leave-either-way yes))
+     (println (len h))
+     (println "a leaving branch pair in a branch, closure:"
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-panic-in-an-arm-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (match n
+      (1 (set! h (vec)))
+      (2 (set! h (vec)))
+      (_ (die "x")))
+    (println (len h))
+    (println "a panic in an arm, match:" (free? c))))
+
+(defn a-panic-in-a-nested-do-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (set! h (vec))
+      (do (println "x") (do (die "x"))))
+    (println (len h))
+    (println "a panic in a nested do, loop:" (free? c))))
+
+(defn a-panic-in-a-called-closure-closure (c yes n)
+  ((fn (h)
+     ((fn (m)
+        (if (> m 1) (set! h (vec)) (die "x")))
+      n)
+     (println (len h))
+     (println "a panic in a called closure, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-return-in-a-called-closure-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    ((fn (m)
+       (if (> m 1)
+         (set! h (vec))
+         (give-back (do))))
+     n)
+    (println (len h))
+    (println "a return in a called closure, match:" (free? c))))
+
+(defn a-recur-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (set! h (vec))
+      (loop () (recur)))
+    (println (len h))
+    (println "a recur in a branch, loop:" (free? c))))
+
+(defn main ()
+  (let (c (new-cell))
+    (a-panic-in-a-branch-match c true 2)
+    (a-panic-in-a-branch-loop c true 2)
+    (a-panic-in-a-branch-closure c true 2)
+    (a-panic-in-a-branch-let c true 2)
+    (a-panic-in-a-branch-local c true 2)
+    (unreachable-in-a-branch-match c true 2)
+    (todo-in-a-branch-loop c true 2)
+    (unimplemented-in-a-branch-closure c true 2)
+    (an-exit-in-a-branch-match c true 2)
+    (an-exit-in-an-arm-loop c true 2)
+    (an-exit-in-a-nested-do-closure c true 2)
+    (an-abort-in-a-branch-match c true 2)
+    (a-return-in-a-branch-loop c true 2)
+    (a-return-in-an-arm-closure c true 2)
+    (a-return-in-a-nested-do-match c true 2)
+    (a-panic-after-a-form-in-a-branch-loop c true 2)
+    (a-loop-with-no-way-out-in-a-branch-closure c true 2)
+    (a-loop-with-no-way-out-in-an-arm-match c true 2)
+    (a-loop-with-no-way-out-in-a-nested-do-loop c true 2)
+    (a-leaving-branch-pair-in-a-branch-closure c true 2)
+    (a-panic-in-an-arm-match c true 2)
+    (a-panic-in-a-nested-do-loop c true 2)
+    (a-panic-in-a-called-closure-closure c true 2)
+    (a-return-in-a-called-closure-match c true 2)
+    (a-recur-in-a-branch-loop c true 2)
+    (println (held (peek (lock-it c))))))

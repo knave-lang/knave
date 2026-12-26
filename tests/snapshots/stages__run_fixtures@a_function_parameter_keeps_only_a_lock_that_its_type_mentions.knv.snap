@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_function_parameter_keeps_only_a_lock_that_its_type_mentions.knv
+---
+8
+inferred lettexttrue
+8
+written lettexttrue
+8
+inferred localtexttrue
+8
+written matchtext1true
+8
+inferred pairtext1true
+8
+written looptexttrue
+8
+inferred closuretexttrue
+watcher2
+dropwatcher
+destructortext3true
+linked7false

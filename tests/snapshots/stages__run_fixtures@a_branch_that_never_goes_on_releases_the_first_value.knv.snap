@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_branch_that_never_goes_on_releases_the_first_value.knv
+---
+1
+0
+a panic in a branch, match:true
+0
+a panic in a branch, loop:true
+0
+a panic in a branch, closure:true
+0
+a panic in a branch, let:true
+0
+a panic in a branch, local:true
+1
+0
+unreachable in a branch, match:true
+0
+todo in a branch, loop:true
+0
+unimplemented in a branch, closure:true
+1
+0
+an exit in a branch, match:true
+0
+an exit in an arm, loop:true
+0
+an exit in a nested do, closure:true
+1
+0
+an abort in a branch, match:true
+0
+a return in a branch, loop:true
+0
+a return in an arm, closure:true
+1
+0
+a return in a nested do, match:true
+0
+a panic after a form in a branch, loop:true
+0
+a loop with no way out in a branch, closure:true
+1
+0
+a loop with no way out in an arm, match:true
+0
+a loop with no way out in a nested do, loop:true
+0
+a leaving branch pair in a branch, closure:true
+1
+0
+a panic in an arm, match:true
+0
+a panic in a nested do, loop:true
+0
+a panic in a called closure, closure:true
+1
+0
+a return in a called closure, match:true
+0
+a recur in a branch, loop:true
+7

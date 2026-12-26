@@ -1,0 +1,160 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type leave
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn leave (g text) text)
+
+(type keep
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'a guard))))
+
+(defn keep (g text) g)
+
+(def leave-in-rust
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def keep-in-rust
+  (rust "std::convert::identity(({0}, {1})).0"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'a guard)))))
+
+(defstruct lock
+  :guard guard)
+
+(deftrait lent
+  (lent-lock
+    (fn ((ref self)) (ref lock))))
+
+(impl lent lock (lent-lock (lock) lock))
+
+(defn kept-by-a-function (c)
+  (let (x (keep (peek (lock-it c)) "s"))
+    (println "a function" (held x) (free? c))))
+
+(defn kept-by-a-template-with-a-name (c)
+  (let (x (keep-in-rust (peek (lock-it c)) "s"))
+    (println "a template with a name" (held x) (free? c))))
+
+(defn kept-by-a-template-in-place (c)
+  (let (x ((rust "std::convert::identity(({0}, {1})).0"
+             (where ('a 'b)
+               (fn ((ref 'a guard) (ref 'b str))
+                 (ref 'a guard))))
+           (peek (lock-it c))
+           "s"))
+    (println "a template in place" (held x) (free? c))))
+
+(defn kept-by-an-if (c yes)
+  (let (x ((if yes keep keep)
+           (peek (lock-it c))
+           "s"))
+    (println "an if" (held x) (free? c))))
+
+(defn kept-by-a-match (c n)
+  (let (x ((match n (1 keep) (_ keep))
+           (peek (lock-it c))
+           "s"))
+    (println "a match" (held x) (free? c))))
+
+(defn kept-by-a-block (c)
+  (let (x ((do (println "block") keep)
+           (peek (lock-it c))
+           "s"))
+    (println "a block" (held x) (free? c))))
+
+(defn kept-by-a-loop (c)
+  (let (x ((loop (i 0)
+             (if (< i 2) (recur (+ i 1)) keep))
+           (peek (lock-it c))
+           "s"))
+    (println "a loop" (held x) (free? c))))
+
+(defn kept-by-a-called-closure (c)
+  (let (x (((fn () keep)) (peek (lock-it c)) "s"))
+    (println "a called closure" (held x) (free? c))))
+
+(defn kept-by-a-choice-within-a-block (c yes n)
+  (let (x ((do
+             (println "block")
+             (if yes
+               keep
+               (match n (1 keep) (_ keep))))
+           (peek (lock-it c))
+           "s"))
+    (println "a choice within a block" (held x) (free? c))))
+
+(defn kept-by-a-closure (c)
+  (let (x ((fn ((g (ref guard)))
+             (println "closure")
+             g)
+           (peek (lock-it c))))
+    (println "a closure" (held x) (free? c))))
+
+(defn kept-by-a-trait-method (c)
+  (let (x (lent-lock (peek (->lock :guard (lock-it c)))))
+    (println "a trait method"
+             (held (:guard x))
+             (free? c))))
+
+(defn kept-by-a-read-of-an-item (c)
+  (let (x (first (unwrap (get (vec (pair (peek (lock-it c)) "s"))
+                              0))))
+    (println "a read of an item" (held x) (free? c))))
+
+(defn kept-by-a-function-without-a-body (c)
+  (let (x ((unwrap (some leave))
+           (peek (lock-it c))
+           "s"))
+    (println "a function without a body" x (free? c))))
+
+(defn kept-by-a-function-with-a-local-name (c)
+  (let (call (fn ((g (ref guard)))
+               (println (held g))
+               "s"))
+    (let (x (call (peek (lock-it c))))
+      (println "a function with a local name" x (free? c)))))
+
+(defn main ()
+  (kept-by-a-function (new-cell))
+  (kept-by-a-template-with-a-name (new-cell))
+  (kept-by-a-template-in-place (new-cell))
+  (kept-by-an-if (new-cell) true)
+  (kept-by-a-match (new-cell) 2)
+  (kept-by-a-block (new-cell))
+  (kept-by-a-loop (new-cell))
+  (kept-by-a-called-closure (new-cell))
+  (kept-by-a-choice-within-a-block (new-cell) true 2)
+  (kept-by-a-closure (new-cell))
+  (kept-by-a-trait-method (new-cell))
+  (kept-by-a-read-of-an-item (new-cell))
+  (kept-by-a-function-without-a-body (new-cell))
+  (kept-by-a-function-with-a-local-name (new-cell)))

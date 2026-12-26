@@ -1,0 +1,145 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type leave
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn leave (g text) text)
+
+(type keep
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'a guard))))
+
+(defn keep (g text) g)
+
+(def leave-in-rust
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def keep-in-rust
+  (rust "std::convert::identity(({0}, {1})).0"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'a guard)))))
+
+(defstruct page
+  :name string)
+
+(deftrait titled
+  (title
+    (fn ((ref self) (ref guard)) (ref str))))
+
+(impl titled page
+  (title (page g) (as-str (:name page))))
+
+(defn released-by-a-function (c)
+  (loop (x (leave (peek (lock-it c)) "s"))
+    (println "a function" x (free? c))))
+
+(defn released-by-a-template-with-a-name (c)
+  (loop (x (leave-in-rust (peek (lock-it c)) "s"))
+    (println "a template with a name" x (free? c))))
+
+(defn released-by-a-template-in-place (c)
+  (loop (x ((rust "std::convert::identity(({0}, {1})).1"
+              (where ('a 'b)
+                (fn ((ref 'a guard) (ref 'b str))
+                  (ref 'b str))))
+            (peek (lock-it c))
+            "s"))
+    (println "a template in place" x (free? c))))
+
+(defn released-by-an-if (c yes)
+  (loop (x ((if yes leave leave)
+            (peek (lock-it c))
+            "s"))
+    (println "an if" x (free? c))))
+
+(defn released-by-a-match (c n)
+  (loop (x ((match n (1 leave) (_ leave))
+            (peek (lock-it c))
+            "s"))
+    (println "a match" x (free? c))))
+
+(defn released-by-a-block (c)
+  (loop (x ((do (println "block") leave)
+            (peek (lock-it c))
+            "s"))
+    (println "a block" x (free? c))))
+
+(defn released-by-a-loop (c)
+  (loop (x ((loop (i 0)
+              (if (< i 2) (recur (+ i 1)) leave))
+            (peek (lock-it c))
+            "s"))
+    (println "a loop" x (free? c))))
+
+(defn released-by-a-called-closure (c)
+  (loop (x (((fn () leave)) (peek (lock-it c)) "s"))
+    (println "a called closure" x (free? c))))
+
+(defn released-by-a-choice-within-a-block (c yes n)
+  (loop (x ((do
+              (println "block")
+              (if yes
+                leave
+                (match n (1 leave) (_ leave))))
+            (peek (lock-it c))
+            "s"))
+    (println "a choice within a block" x (free? c))))
+
+(defn released-by-a-closure (c)
+  (loop (x ((fn ((g (ref guard)))
+              (println (held g))
+              "s")
+            (peek (lock-it c))))
+    (println "a closure" x (free? c))))
+
+(defn released-by-a-trait-method (c page)
+  (loop (x (title (ref page) (peek (lock-it c))))
+    (println "a trait method" x (free? c))))
+
+(defn released-by-a-read-of-an-item (c)
+  (loop (x (second (unwrap (get (vec (pair (peek (lock-it c)) "s"))
+                                0))))
+    (println "a read of an item" x (free? c))))
+
+(defn main ()
+  (released-by-a-function (new-cell))
+  (released-by-a-template-with-a-name (new-cell))
+  (released-by-a-template-in-place (new-cell))
+  (released-by-an-if (new-cell) true)
+  (released-by-a-match (new-cell) 2)
+  (released-by-a-block (new-cell))
+  (released-by-a-loop (new-cell))
+  (released-by-a-called-closure (new-cell))
+  (released-by-a-choice-within-a-block (new-cell) true 2)
+  (released-by-a-closure (new-cell))
+  (released-by-a-trait-method (new-cell)
+                              (->page :name (str "s")))
+  (released-by-a-read-of-an-item (new-cell)))

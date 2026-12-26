@@ -1,0 +1,331 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defn note! (log g text)
+  (push! log text)
+  (println (held g))
+  text)
+
+(type pick
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn pick (g text) text)
+
+(defn hoists-a-plain (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (peek (lock-it c))
+                   (note! logs (peek (lock-it d)) "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        (peek (lock-it c))
+                                        (note! logs (peek (lock-it d)) "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    (peek (lock-it c))
+                    (note! logs (peek (lock-it d)) "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            (peek (lock-it c))
+            (note! logs (peek (lock-it d)) "s")))))
+
+(defn hoists-a-if (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (if yes
+                     (peek (lock-it c))
+                     (peek (lock-it d)))
+                   (note! logs
+                          (if yes
+                            (peek (lock-it d))
+                            (peek (lock-it d)))
+                          "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        (if yes
+                                          (peek (lock-it c))
+                                          (peek (lock-it d)))
+                                        (note! logs
+                                               (if yes
+                                                 (peek (lock-it d))
+                                                 (peek (lock-it d)))
+                                               "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    (if yes
+                      (peek (lock-it c))
+                      (peek (lock-it d)))
+                    (note! logs
+                           (if yes
+                             (peek (lock-it d))
+                             (peek (lock-it d)))
+                           "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            (if yes
+              (peek (lock-it c))
+              (peek (lock-it d)))
+            (note! logs
+                   (if yes
+                     (peek (lock-it d))
+                     (peek (lock-it d)))
+                   "s")))))
+
+(defn hoists-a-match (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (match yes
+                     (true (peek (lock-it c)))
+                     (false (peek (lock-it d))))
+                   (note! logs
+                          (match yes
+                            (true (peek (lock-it d)))
+                            (false (peek (lock-it d))))
+                          "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        (match yes
+                                          (true (peek (lock-it c)))
+                                          (false (peek (lock-it d))))
+                                        (note! logs
+                                               (match yes
+                                                 (true (peek (lock-it d)))
+                                                 (false (peek (lock-it d))))
+                                               "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    (match yes
+                      (true (peek (lock-it c)))
+                      (false (peek (lock-it d))))
+                    (note! logs
+                           (match yes
+                             (true (peek (lock-it d)))
+                             (false (peek (lock-it d))))
+                           "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            (match yes
+              (true (peek (lock-it c)))
+              (false (peek (lock-it d))))
+            (note! logs
+                   (match yes
+                     (true (peek (lock-it d)))
+                     (false (peek (lock-it d))))
+                   "s")))))
+
+(defn hoists-a-do (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (do (println "do") (peek (lock-it c)))
+                   (note! logs
+                          (do (println "do") (peek (lock-it d)))
+                          "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        (do (println "do") (peek (lock-it c)))
+                                        (note!
+                                          logs
+                                          (do (println "do") (peek (lock-it d)))
+                                          "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    (do (println "do") (peek (lock-it c)))
+                    (note! logs
+                           (do (println "do") (peek (lock-it d)))
+                           "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            (do (println "do") (peek (lock-it c)))
+            (note! logs
+                   (do (println "do") (peek (lock-it d)))
+                   "s")))))
+
+(defn hoists-a-loop (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (loop (h (peek (lock-it c))
+                          i 0)
+                     (if (< i 1) (recur h (+ i 1)) h))
+                   (note! logs
+                          (loop (h (peek (lock-it d))
+                                 i 0)
+                            (if (< i 1) (recur h (+ i 1)) h))
+                          "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        (loop (h (peek (lock-it c))
+                                               i 0)
+                                          (if (< i 1) (recur h (+ i 1)) h))
+                                        (note!
+                                          logs
+                                          (loop (h (peek (lock-it d))
+                                                 i 0)
+                                            (if (< i 1) (recur h (+ i 1)) h))
+                                          "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    (loop (h (peek (lock-it c))
+                           i 0)
+                      (if (< i 1) (recur h (+ i 1)) h))
+                    (note! logs
+                           (loop (h (peek (lock-it d))
+                                  i 0)
+                             (if (< i 1) (recur h (+ i 1)) h))
+                           "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            (loop (h (peek (lock-it c))
+                   i 0)
+              (if (< i 1) (recur h (+ i 1)) h))
+            (note! logs
+                   (loop (h (peek (lock-it d))
+                          i 0)
+                     (if (< i 1) (recur h (+ i 1)) h))
+                   "s")))))
+
+(defn hoists-a-closure (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   ((fn (h) h) (peek (lock-it c)))
+                   (note! logs
+                          ((fn (h) h) (peek (lock-it d)))
+                          "s")))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (note! logs
+                                        ((fn (h) h) (peek (lock-it c)))
+                                        (note! logs
+                                               ((fn (h) h) (peek (lock-it d)))
+                                               "s"))
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (note! logs
+                    ((fn (h) h) (peek (lock-it c)))
+                    (note! logs
+                           ((fn (h) h) (peek (lock-it d)))
+                           "s")))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (note! logs
+            ((fn (h) h) (peek (lock-it c)))
+            (note! logs
+                   ((fn (h) h) (peek (lock-it d)))
+                   "s")))))
+
+(defn picks-a-branch (c d yes)
+  (let (x (pick (if yes
+                  (peek (lock-it c))
+                  (peek (lock-it d)))
+                "s"))
+    (println x (free? c)))
+  (do
+    (local x
+      (pick (if yes
+              (peek (lock-it c))
+              (peek (lock-it d)))
+            "s"))
+    (println x (free? c)))
+  (let-match ((pair x k) (pair (pick (if yes
+                                       (peek (lock-it c))
+                                       (peek (lock-it d)))
+                                     "s")
+                               1))
+    (println k)
+    (println x (free? c)))
+  (loop (x (pick (if yes
+                   (peek (lock-it c))
+                   (peek (lock-it d)))
+                 "s"))
+    (println x (free? c)))
+  ((fn (x) (println x (free? c)))
+   (pick (if yes
+           (peek (lock-it c))
+           (peek (lock-it d)))
+         "s")))
+
+(type give!
+  (where ('a 'b)
+    (fn ((mut (vec (ref 'b str)))
+         (ref 'a guard)
+         (ref 'b str))
+      (ref 'a guard))))
+
+(defn give! (log g text)
+  (push! log text)
+  g)
+
+(defn hoists-what-an-outer-call-leaves-out (c d)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (pick (give! logs
+                         (peek (lock-it c))
+                         (note! logs (peek (lock-it d)) "s"))
+                  "t"))
+      (println x (free? c)))
+    (let-match ((pair x k) (pair (pick (give!
+                                         logs
+                                         (peek (lock-it c))
+                                         (note! logs (peek (lock-it d)) "s"))
+                                       "t")
+                                 1))
+      (println k)
+      (println x (free? c)))
+    (loop (x (pick (give! logs
+                          (peek (lock-it c))
+                          (note! logs (peek (lock-it d)) "s"))
+                   "t"))
+      (println x (free? c)))
+    ((fn (x) (println x (free? c)))
+     (pick (give! logs
+                  (peek (lock-it c))
+                  (note! logs (peek (lock-it d)) "s"))
+           "t"))))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell)
+        yes true)
+    (hoists-a-plain (ref c) (ref d) yes)
+    (hoists-a-if (ref c) (ref d) yes)
+    (hoists-a-match (ref c) (ref d) yes)
+    (hoists-a-do (ref c) (ref d) yes)
+    (hoists-a-loop (ref c) (ref d) yes)
+    (hoists-a-closure (ref c) (ref d) yes)
+    (picks-a-branch (ref c) (ref d) yes)
+    (hoists-what-an-outer-call-leaves-out (ref c) (ref d))))

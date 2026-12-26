@@ -64,6 +64,16 @@ impl TailLoop {
         &self.params
     }
 
+    pub fn changed<'e>(
+        &self,
+        arguments: &'e [TypedArgument],
+    ) -> Vec<(BindingId, &'e TypedArgument)> {
+        (self.params.iter().copied())
+            .zip(arguments)
+            .filter(|(param, argument)| !argument.passes_local(*param))
+            .collect()
+    }
+
     pub fn reassigns(&self, param: BindingId) -> bool {
         self.reassigned.contains(&param)
     }

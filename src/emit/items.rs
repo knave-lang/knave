@@ -23,6 +23,7 @@ use super::main_start::MainStart;
 use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::outer_references::OuterReferences;
+use super::owner_rules::OwnerRules;
 use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
@@ -1342,13 +1343,10 @@ impl<'a> ItemEmitter<'a> {
             .filter_map(|binding| self.plan.item(*binding))
             .map(|item| item.name.clone());
         let locals = LocalNames::new(reserved);
-        ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
-            .within(value)
-            .with_expected_types(ExpectedTypes::of(
-                self.program,
-                &self.generic_callees,
-                value,
-            ))
+        let owner_rules = OwnerRules::new(self.program, self.plan, value);
+        ExpressionEmitter::new(owner_rules, self.types, module, locals).with_expected_types(
+            ExpectedTypes::of(self.program, &self.generic_callees, value),
+        )
     }
 
     fn absorb(&mut self, emitter: ExpressionEmitter) {

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_part_beside_an_unwritten_lifetime_releases_the_lock_of_the_generic_part.knv
+---
+structntrue
+structn1true
+structntrue
+patternntrue
+patternn1true
+patternntrue
+variantktrue
+variantk1true
+variantktrue
+typed functionntrue
+nestedqtrue
+typed partptrue
+generic part7false

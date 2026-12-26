@@ -1,0 +1,104 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (open-note a)
+  :item a
+  :text (ref str))
+
+(defstruct label
+  :text (ref str)
+  :size int)
+
+(defstruct (labeled a)
+  :item a
+  :label label)
+
+(defenum (entry a)
+  (keyed a (ref str))
+  (bare a))
+
+(type noted
+  (where (a)
+    (fn (a (ref str)) (open-note a))))
+
+(defn noted (item text) (->open-note :item item :text text))
+
+(def second-of
+  (rust "std::convert::identity({0}.1)"
+    (where (a)
+      (fn ((pair a (ref str))) (ref str)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (loop (a (:text (->open-note :item (peek (lock-it c)) :text "n")))
+      (println "struct" a (free? c)))
+    (let-match ((pair a k) (pair (:text (->open-note :item (peek (lock-it c))
+                                                     :text "n"))
+                                 1))
+      (println "struct" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "struct" a (free? c)))
+     (:text (->open-note :item (peek (lock-it c)) :text "n")))
+    (loop (a (let-match ((open-note :item _ :text t) (->open-note :item (peek (lock-it
+                                                                                c))
+                                                                  :text "n"))
+               t))
+      (println "pattern" a (free? c)))
+    (let-match ((pair a k) (pair
+                             (let-match ((open-note :item _ :text t) (->open-note
+                                                                       :item (peek
+                                                                               (lock-it c))
+                                                                       :text "n"))
+                               t)
+                             1))
+      (println "pattern" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "pattern" a (free? c)))
+     (let-match ((open-note :item _ :text t) (->open-note :item (peek (lock-it
+                                                                        c))
+                                                          :text "n"))
+       t))
+    (loop (a (match (entry/keyed (peek (lock-it c)) "k")
+               ((entry/keyed _ k) k)
+               ((entry/bare _) "z")))
+      (println "variant" a (free? c)))
+    (let-match ((pair a k) (pair (match (entry/keyed (peek (lock-it c)) "k")
+                                   ((entry/keyed _ k) k)
+                                   ((entry/bare _) "z"))
+                                 1))
+      (println "variant" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "variant" a (free? c)))
+     (match (entry/keyed (peek (lock-it c)) "k")
+       ((entry/keyed _ k) k)
+       ((entry/bare _) "z")))
+    (loop (a (:text (noted (peek (lock-it c)) "n")))
+      (println "typed function" a (free? c)))
+    (loop (a (:text (:label (->labeled :item (peek (lock-it c))
+                                       :label (->label :text "q" :size 1)))))
+      (println "nested" a (free? c)))
+    (loop (a (second-of (pair (peek (lock-it c)) "p")))
+      (println "typed part" a (free? c)))
+    ((fn ((a (ref guard)))
+       (println "generic part" (held a) (free? c)))
+     (:item (->open-note :item (peek (lock-it c)) :text "n")))))

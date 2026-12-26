@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_part_read_from_a_built_value_keeps_only_its_own_lock.knv
+---
+secondntrue
+read lock7false
+firstntrue
+one partn1true
+written fieldntrue
+open fieldntrue
+read field7false
+nestedntrue
+vectorntrue
+armntrue
+casentrue
+blockntrue
+block in a loopntrue
+lent fieldt1true

@@ -1,0 +1,92 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct watcher
+  :names (ref (vec int)))
+
+(impl destructor watcher
+  (drop (self)
+    (println "dropped" (len (:names self)))))
+
+(type watch
+  (fn ((ref (vec int))) watcher))
+
+(defn watch (names) (->watcher :names names))
+
+(defn push-view! (kept g)
+  (push! kept g)
+  g)
+
+(def push-in-rust!
+  (rust "{{ {0}.push({1}); {1} }}"
+    (where ('a)
+      (fn ((mut (vec (ref 'a guard)))
+           (ref 'a guard))
+        (ref 'a guard)))))
+
+(defstruct label
+  :guard (ref guard)
+  :count int)
+
+(def keep-guard
+  (rust "{{ {0}.guard = {1}; {2} }}"
+    (where ('a 'b)
+      (fn ((mut label)
+           (ref 'a guard)
+           (ref 'b str))
+        (ref 'b str)))))
+
+(defn keep! (kept item)
+  (push! kept item)
+  item)
+
+(defn main ()
+  (let (c (new-cell)
+        v (vec))
+    (let (x (push-view! v (peek (lock-it c))))
+      (println "let" (len v) (free? c))))
+  (let (c (new-cell)
+        v (vec))
+    (local x
+      (push-view! v (peek (lock-it c))))
+    (println "local" (len v) (free? c)))
+  (let (c (new-cell)
+        v (vec))
+    (let (x (push-in-rust! v (peek (lock-it c))))
+      (println "template" (len v) (free? c))))
+  (let (c (new-cell)
+        d (new-cell))
+    (let (b (->label :guard (peek (lock-it d)) :count 1))
+      (let (x (keep-guard b (peek (lock-it c)) "k"))
+        (println "field"
+                 (held (:guard b))
+                 (free? c)))))
+  (let (names (vec 1 2)
+        kept (vec))
+    (let (added (keep! kept (peek (watch names))))
+      (println "watched" (len kept))))
+  (let (c (new-cell)
+        v (vec))
+    (println (len v))
+    (let (x (push-view! v (peek (lock-it c))))
+      (println "stored for nothing" (free? c)))))

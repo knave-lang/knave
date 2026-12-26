@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_called_in_place_keeps_a_temporary_that_its_argument_borrows.knv
+---
+zz
+meyy
+1xx
+round00
+round11
+end

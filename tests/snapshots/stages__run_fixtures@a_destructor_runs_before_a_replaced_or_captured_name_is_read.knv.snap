@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_destructor_runs_before_a_replaced_or_captured_name_is_read.knv
+---
+drop match
+body 02
+drop loop
+body 0
+drop closure
+body 0
+first 1
+body 0
+drop read
+body given out
+drop given out
+body borrowed
+drop borrowed
+before
+body after a form
+drop after a form
+read only read
+drop only read
+body 1

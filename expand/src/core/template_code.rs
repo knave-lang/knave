@@ -1,7 +1,9 @@
 use super::lexeme::Lexeme;
 use super::piece::Piece;
+use super::standard_macro::StandardMacro;
 use super::template::ParsedTemplate;
 use super::template_lexer::TemplateLexer;
+use super::template_scan::{TemplatePlaces, TemplateScan};
 
 pub struct TemplateCode<'t> {
     lexemes: Vec<Lexeme<'t>>,
@@ -16,13 +18,14 @@ impl<'t> TemplateCode<'t> {
         Lexeme::Symbol('['),
         Lexeme::Symbol('{'),
     ];
-    const MACROS_THAT_EVALUATE_EACH_ARGUMENT: [&'static str; 8] = [
-        "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
-    ];
 
     pub fn of(template: &'t ParsedTemplate) -> Self {
+        Self::of_pieces(template.pieces())
+    }
+
+    pub(super) fn of_pieces(pieces: &'t [Piece]) -> Self {
         let mut lexer = TemplateLexer::default();
-        let lexemes = (template.pieces().iter())
+        let lexemes = (pieces.iter())
             .flat_map(|piece| match piece {
                 Piece::Literal(literal) => lexer.lex(literal),
                 Piece::Placeholder { index, .. } if lexer.in_code() => {
@@ -32,6 +35,10 @@ impl<'t> TemplateCode<'t> {
             })
             .collect();
         Self { lexemes }
+    }
+
+    pub(super) fn places(&self) -> TemplatePlaces {
+        TemplateScan::new(&self.lexemes).places()
     }
 
     pub fn surely_writes(&self, argument: usize) -> bool {
@@ -53,7 +60,8 @@ impl<'t> TemplateCode<'t> {
             matches!(call, [Lexeme::Word(name), mark, opener]
                 if *mark == Self::MACRO_MARK
                     && Self::MACRO_OPENERS.contains(opener)
-                    && !Self::MACROS_THAT_EVALUATE_EACH_ARGUMENT.contains(name))
+                    && !StandardMacro::named(name)
+                        .is_some_and(StandardMacro::evaluates_each_argument))
         })
     }
 }

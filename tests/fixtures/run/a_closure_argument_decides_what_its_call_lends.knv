@@ -1,0 +1,111 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(type apply-it
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-it (value change) (change value))
+
+(defn mapped-option (c)
+  (loop (x (unwrap (map-some (some (peek (lock-it c)))
+                     (fn (g) (println (held g)) "s"))))
+    (println "map-some" x (free? c))))
+
+(defn part-of-a-mapped-option (c)
+  (loop (x (second (unwrap (map-some (some (peek (lock-it c)))
+                             (fn (g) (pair g "s"))))))
+    (println "part of map-some" x (free? c))))
+
+(defn mapped-result (c)
+  (loop (x (unwrap-ok (map-ok (ok-or (some (peek (lock-it c))) 1)
+                        (fn (g) (println (held g)) "s"))))
+    (println "map-ok" x (free? c))))
+
+(defn chained-option (c)
+  (loop (x (unwrap (then-some (some (peek (lock-it c)))
+                     (fn (g) (println (held g)) (some "s")))))
+    (println "then-some" x (free? c))))
+
+(defn applied-by-the-program (c)
+  (loop (x (apply-it (peek (lock-it c))
+             (fn (g) (println (held g)) "s")))
+    (println "apply-it" x (free? c))))
+
+(defn with-an-early-return (c)
+  (loop (x (unwrap (then-some (some (peek (lock-it c)))
+                     (fn (g)
+                       (let (h (try (some g)))
+                         (println (held h)))
+                       (some "s")))))
+    (println "early return" x (free? c))))
+
+(defn stored-in-a-vector-of-the-closure (c)
+  (loop (x (apply-it (peek (lock-it c))
+             (fn (g)
+               (local seen (vec))
+               (push! seen g)
+               (if (empty? seen) "none" "s"))))
+    (println "inner store" x (free? c))))
+
+(defn returned-by-the-closure (c)
+  (let (x (unwrap (map-some (some (peek (lock-it c)))
+                    (fn (g) g))))
+    (println "returned" (held x) (free? c))))
+
+(defn returned-to-the-program (c)
+  (let (x (apply-it (peek (lock-it c)) (fn (g) g)))
+    (println "returned by apply-it" (held x) (free? c))))
+
+(defn returned-early (c)
+  (let (x (then-some (some (peek (lock-it c)))
+            (fn (g)
+              (let (h (try (some g))) (some h)))))
+    (println "returned early"
+             (held (unwrap x))
+             (free? c))))
+
+(defn stored-by-the-closure (c)
+  (let (kept (vec))
+    (let (x (unwrap (map-some (some (peek (lock-it c)))
+                      (fn (g) (push! kept g) "s"))))
+      (println "stored" x (free? c) (len kept)))))
+
+(defn stored-for-the-program (c)
+  (let (kept (vec))
+    (let (x (apply-it (peek (lock-it c))
+              (fn (g) (push! kept g) "s")))
+      (println "stored by apply-it" x (free? c) (len kept)))))
+
+(defn main ()
+  (mapped-option (new-cell))
+  (part-of-a-mapped-option (new-cell))
+  (mapped-result (new-cell))
+  (chained-option (new-cell))
+  (applied-by-the-program (new-cell))
+  (with-an-early-return (new-cell))
+  (stored-in-a-vector-of-the-closure (new-cell))
+  (returned-by-the-closure (new-cell))
+  (returned-to-the-program (new-cell))
+  (returned-early (new-cell))
+  (stored-by-the-closure (new-cell))
+  (stored-for-the-program (new-cell)))

@@ -17,15 +17,6 @@ pub struct DefinitionLocals<'p> {
 }
 
 impl<'p> DefinitionLocals<'p> {
-    pub fn none_in(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            mutable: FxHashSet::default(),
-            borrowed_functions: BorrowedFunctions::none_in(program),
-            reused: ReusedLocals::default(),
-        }
-    }
-
     pub fn of(program: &'p TypedProgram, definition: &TypedExpr) -> Self {
         let borrowed_functions = BorrowedFunctions::of(program, definition);
         let reused = ReusedLocals::of(program, definition);
@@ -76,9 +67,13 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(template) = template_of(call.callee) {
             return CallForm::Template(template);
         }
-        match ConflictingArguments::of(call).last(&self.mutable) {
+        match self.last_conflict(&ConflictingArguments::of(call)) {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }
+    }
+
+    pub fn last_conflict(&self, arguments: &ConflictingArguments<'_>) -> Option<usize> {
+        arguments.last(&self.mutable)
     }
 }

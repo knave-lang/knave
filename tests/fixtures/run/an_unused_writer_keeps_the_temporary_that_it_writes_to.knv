@@ -1,0 +1,25 @@
+(deftype out (rust "std::io::Stdout"))
+
+(deftype (writer target) (rust "std::io::BufWriter<{0}>"))
+
+(def make-out
+  (rust "std::io::stdout()" (fn () out)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def wrap-writer
+  (rust "std::io::BufWriter::new({0})"
+    (fn ((ref out)) (writer (ref out)))))
+
+(defn main ()
+  (let-match ((pair w k) (pair (wrap-writer (peek (make-out))) 1))
+    (println k))
+  (loop (w (wrap-writer (peek (make-out)))
+         i 0)
+    (println "body" i)
+    (if (< i 1) (recur w (+ i 1)) (do)))
+  ((fn (w) (println "closure"))
+   (wrap-writer (peek (make-out))))
+  (println "end"))

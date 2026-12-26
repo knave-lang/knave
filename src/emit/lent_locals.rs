@@ -1,30 +1,57 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::borrow_reach::BorrowReach;
+use super::closure_search::ClosureSearch;
+use super::followed_call::FollowedCall;
+use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
+use crate::ownership::CarriedType;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    LentPlaces, PassedCall, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedStructExpr,
 };
 
-pub struct LentLocals<'p, 'b> {
-    program: &'p TypedProgram,
-    values: FxHashMap<BindingId, &'b TypedExpr>,
+#[derive(Default)]
+pub struct LentLocals {
     lent: FxHashSet<BindingId>,
 }
 
-impl<'p, 'b> LentLocals<'p, 'b> {
-    pub fn of(program: &'p TypedProgram, block: &'b TypedBlock) -> FxHashSet<BindingId> {
-        let mut search = Self {
-            program,
-            values: Self::bound_values(block),
-            lent: FxHashSet::default(),
+impl LentLocals {
+    pub fn of(rules: &OwnerRules<'_>, block: &TypedBlock, reach: &BorrowReach<'_, '_>) -> Self {
+        let mut search = LentLocalSearch {
+            rules,
+            values: LentLocalSearch::bound_values(block),
+            found: Self {
+                lent: FxHashSet::default(),
+            },
+            followed: FxHashSet::default(),
         };
         if let Some(tail) = block.tail() {
             search.flow(tail);
         }
-        search.lent
+        let mut found = search.found;
+        (found.lent).retain(|local| reach.lends_to_the_value(*local));
+        found
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.lent.is_empty()
+    }
+
+    pub fn lends(&self, local: BindingId) -> bool {
+        self.lent.contains(&local)
+    }
+}
+
+struct LentLocalSearch<'r, 'p, 'b> {
+    rules: &'r OwnerRules<'p>,
+    values: FxHashMap<BindingId, &'b TypedExpr>,
+    found: LentLocals,
+    followed: FxHashSet<BindingId>,
+}
+
+impl<'b> LentLocalSearch<'_, '_, 'b> {
     fn bound_values(block: &'b TypedBlock) -> FxHashMap<BindingId, &'b TypedExpr> {
         block
             .items
@@ -37,13 +64,34 @@ impl<'p, 'b> LentLocals<'p, 'b> {
     }
 
     fn flow(&mut self, expr: &'b TypedExpr) {
-        if !self.program.type_holds_borrow(&expr.ty) {
+        if !self.rules.program().type_holds_borrow(&expr.ty) {
             return;
         }
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.flow_from_local(*binding),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
+                if !LentPlaces::new(self.rules.program()).lends_field(
+                    &owner.ty,
+                    &label.name,
+                    &expr.ty,
+                ) =>
+            {
+                self.flow(owner)
+            }
+            _ if let Some(call) = PassedCall::of(expr) => self.flow_from_call(call),
             _ => LendingExpression::new(expr)
                 .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
+        }
+    }
+
+    fn flow_from_call(&mut self, call: PassedCall<'b>) {
+        let closures = ClosureSearch::new(self.rules);
+        let known = closures.functions();
+        for (position, argument) in call.arguments.iter().enumerate() {
+            let result = FollowedCall::new(known, call).result_of(position, CarriedType::Whole);
+            if !result.is_free() {
+                self.take(Loan::of_argument(argument));
+            }
         }
     }
 
@@ -68,13 +116,15 @@ impl<'p, 'b> LentLocals<'p, 'b> {
 
     fn lend_local(&mut self, binding: BindingId) {
         if self.values.contains_key(&binding) {
-            self.lent.insert(binding);
+            self.found.lent.insert(binding);
         }
         self.flow_from_local(binding);
     }
 
     fn flow_from_local(&mut self, binding: BindingId) {
-        if let Some(value) = self.values.get(&binding).copied() {
+        if let Some(value) = self.values.get(&binding).copied()
+            && self.followed.insert(binding)
+        {
             self.flow(value);
         }
     }
@@ -82,7 +132,8 @@ impl<'p, 'b> LentLocals<'p, 'b> {
 
 #[cfg(test)]
 mod tests {
-    use super::LentLocals;
+    use super::{BorrowReach, LentLocals};
+    use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedControl, TypedExprKind};
 
@@ -124,6 +175,26 @@ mod tests {
               (local t (do (local page (make-page name)) (some (ref page)))) t)
             (defn structure (name)
               (local t (do (local page (make-page name)) (->shelf :page (ref page)))) t)
+            (type apply-it (where (a b) (fn (a (fn (a) b)) b)))
+            (defn apply-it (value change) (change value))
+            (defn read-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it (ref page) (fn (p) (println (:title p)) \"none\")))) t)
+            (defn returned-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it (ref page) (fn (p) (title-of p))))) t)
+            (defn captured-by-a-closure (name)
+              (local t (do (local page (make-page name)) (apply-it 1 (fn (n) (println n (:title page)) \"none\")))) t)
+            (defn returned-from-a-capture (name)
+              (local t (do (local page (make-page name)) (second (pair (ref page) (apply-it 1 (fn (n) (println n) (title-of (ref page)))))))) t)
+            (type stash! (where ('a) (fn ((mut (vec (ref 'a page))) (ref 'a page)) unit)))
+            (defn stash! (kept p) (push! kept p))
+            (defn stored (name)
+              (local t (do (local page (make-page name)) (local kept (vec)) (stash! (mut kept) page) (second (pair (ref page) (pop! kept))))) t)
+            (defn returned-by-a-called-closure (name)
+              (local t (do (local page (make-page name)) ((fn ((p (ref page))) (title-of p)) page))) t)
+            (defn beside-a-called-closure (name (spare page))
+              (local t (do (local page (make-page name)) (second (pair (ref page) ((fn ((p (ref page))) (title-of p)) spare))))) t)
+            (defn part (name)
+              (local t (do (local page (make-page name)) (second (pair (ref page) \"none\")))) t)
             (type tried (fn ((ref str)) (result int io-error)))
             (defn tried (name)
               (local t (do (local page (make-page name)) (try (checked (title-of (ref page))))))
@@ -146,7 +217,12 @@ mod tests {
                 panic!("the local's value is a block");
             };
             let program = self.program.program();
-            let mut names: Vec<_> = LentLocals::of(program, block)
+            let plan = self.program.plan();
+            let rules = OwnerRules::new(program, &plan, self.program.last_let_value(function));
+            let value = self.program.last_let_value(function);
+            let reach = BorrowReach::of(&rules, value, block);
+            let mut names: Vec<_> = LentLocals::of(&rules, block, &reach)
+                .lent
                 .into_iter()
                 .map(|binding| program.bindings.get(binding).name())
                 .collect();
@@ -208,6 +284,36 @@ mod tests {
     #[test]
     fn a_tried_call_lends_its_local() {
         assert_eq!(LentFixture::new().lent("tried"), ["page"]);
+    }
+
+    #[test]
+    fn a_local_that_only_a_closure_or_another_part_borrows_is_not_lent() {
+        let fixture = LentFixture::new();
+        for function in [
+            "read-by-a-closure",
+            "captured-by-a-closure",
+            "part",
+            "beside-a-called-closure",
+        ] {
+            assert!(fixture.lent(function).is_empty(), "{function}");
+        }
+    }
+
+    #[test]
+    fn a_borrow_that_the_value_takes_from_another_place_lends_the_local() {
+        assert_eq!(LentFixture::new().lent("stored"), ["page"]);
+    }
+
+    #[test]
+    fn a_closure_that_returns_a_borrow_lends_the_local() {
+        let fixture = LentFixture::new();
+        for function in [
+            "returned-by-a-closure",
+            "returned-from-a-capture",
+            "returned-by-a-called-closure",
+        ] {
+            assert_eq!(fixture.lent(function), ["page"], "{function}");
+        }
     }
 
     #[test]

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_is_released_when_its_part_of_a_pattern_is_unused.knv
+---
+pair7s
+unread7s
+nested72s
+nested and used7falses
+struct7s
+loop7s
+loop7s
+fixed field27
+generictrue3

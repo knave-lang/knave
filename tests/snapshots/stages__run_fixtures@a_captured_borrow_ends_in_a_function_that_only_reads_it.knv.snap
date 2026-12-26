@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_captured_borrow_ends_in_a_function_that_only_reads_it.knv
+---
+7
+read by a function, let: 1 true
+7
+read by a prelude function, local: 1 true
+7
+1
+read by a fallback, match: 1 true
+7
+read by a direct call, loop: 1 true
+7
+read by a function that gives it back, closure: 1 true
+7
+given out by a block, let: 1 true
+7
+given out by a match, local: 1 true
+7
+1
+given out by a one-arm match, match: 1 true
+7
+given out by a loop, loop: 1 true
+7
+given out by a branch, closure: 1 true
+7
+given out by nested closures, let: 1 true
+left out of a pair, local: 1 true
+1
+stored in an inner name, match: 1 true
+0
+given out by a replaced name, loop: 1 true
+7
+read by a borrowed closure, let: 1 true

@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/each_form_keeps_a_text_that_its_value_lends.knv
+---
+hi a
+bothboth
+first
+inner
+1a
+reordereda
+a
+nothing bound
+4
+trimmed
+renamed
+arm
+zz
+yya0
+aa1
+1
+do
+ifblock0
+ifblock1
+zzzzyy
+taila
+loopeda
+zzayya

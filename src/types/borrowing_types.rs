@@ -18,4 +18,8 @@ impl<'p> BorrowingTypes<'p> {
     pub fn keeps_borrow(&self, ty: &Type) -> bool {
         self.program.type_holds_borrow(ty) || self.pipelines.holds_an_iterator(ty)
     }
+
+    pub fn may_carry_borrow(&self, ty: &Type) -> bool {
+        self.program.type_holds_borrow(ty) || self.pipelines.may_hold_a_closure(ty)
+    }
 }

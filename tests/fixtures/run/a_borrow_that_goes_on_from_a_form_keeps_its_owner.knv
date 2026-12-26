@@ -1,0 +1,480 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (view 'a 'b)
+  :lock (ref 'a guard)
+  :text (ref 'b str))
+
+(defstruct settings
+  :size i64
+  :name string)
+
+(type leave-out
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'b str))))
+
+(defn leave-out (g text) text)
+
+(type size-of (fn ((ref guard)) i64))
+
+(defn size-of (g) (held g))
+
+(type give!
+  (where ('a 'b)
+    (fn ((mut (vec (ref 'b str)))
+         (ref 'a guard)
+         (ref 'b str))
+      (ref 'a guard))))
+
+(defn give! (log g text)
+  (push! log text)
+  g)
+
+(defn note! (log text)
+  (push! log text)
+  text)
+
+(defn named (:lock (ref guard) :size i64)
+  (println size)
+  (held lock))
+
+(defn named-lock (:lock (ref guard) :text (ref str))
+  (println text)
+  lock)
+
+(def in-braces
+  (rust "{{ let _ = 1; std::convert::identity(({0}, {1})).1 }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def in-place
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def bound
+  (rust "{{ let a = {0}; let _ = a; {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(def thrice
+  (rust "{{ let mut total = 0; for _ in 0..3 {{ total += {0}; }} total }}"
+    (fn (i64) i64)))
+
+(def keeps-in-place
+  (rust "std::convert::identity(({0}, {1})).0"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'a guard)))))
+
+(def keeps-in-braces
+  (rust "{{ let _ = 1; std::convert::identity(({0}, {1})).0 }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'a guard)))))
+
+(def keeps-bound
+  (rust "{{ let a = {0}; let _ = {1}; a }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'a guard)))))
+
+(defn goes-on-from-an-argument-in-place (c d yes)
+  (let (x (keeps-in-place (if yes
+                            (peek (lock-it c))
+                            (peek (lock-it d)))
+                          "s"))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (keeps-in-place (if yes
+                                                 (peek (lock-it c))
+                                                 (peek (lock-it d)))
+                                               "s")
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (keeps-in-place (if yes
+                     (peek (lock-it c))
+                     (peek (lock-it d)))
+                   "s"))
+  (println (free? c)))
+
+(defn goes-on-from-an-argument-in-braces (c d yes)
+  (let (x (keeps-in-braces (if yes
+                             (peek (lock-it c))
+                             (peek (lock-it d)))
+                           "s"))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (keeps-in-braces (if yes
+                                                  (peek (lock-it c))
+                                                  (peek (lock-it d)))
+                                                "s")
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (keeps-in-braces (if yes
+                      (peek (lock-it c))
+                      (peek (lock-it d)))
+                    "s"))
+  (println (free? c)))
+
+(defn goes-on-from-a-bound-argument (c d yes)
+  (let (x (keeps-bound (if yes
+                         (peek (lock-it c))
+                         (peek (lock-it d)))
+                       "s"))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (keeps-bound (if yes
+                                              (peek (lock-it c))
+                                              (peek (lock-it d)))
+                                            "s")
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (keeps-bound (if yes
+                  (peek (lock-it c))
+                  (peek (lock-it d)))
+                "s"))
+  (println (free? c)))
+
+(defn goes-on-from-a-hoisted-argument (c d yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (give! logs
+                   (if yes
+                     (peek (lock-it c))
+                     (peek (lock-it d)))
+                   (note! logs "s")))
+      (println (held x) (free? c)))
+    (let-match ((pair x k) (pair (give! logs
+                                        (if yes
+                                          (peek (lock-it c))
+                                          (peek (lock-it d)))
+                                        (note! logs "s"))
+                                 1))
+      (println k)
+      (println (held x) (free? c)))
+    ((fn ((x (ref guard)))
+       (println (held x) (free? c)))
+     (give! logs
+            (if yes
+              (peek (lock-it c))
+              (peek (lock-it d)))
+            (note! logs "s"))))
+  (println (free? c)))
+
+(defn goes-on-from-a-reordered-argument (c d yes)
+  (let (x (named-lock :text (leave-out (peek (lock-it d)) "s")
+                      :lock (if yes
+                              (peek (lock-it c))
+                              (peek (lock-it d)))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (named-lock :text (leave-out (peek (lock-it d))
+                                                            "s")
+                                           :lock (if yes
+                                                   (peek (lock-it c))
+                                                   (peek (lock-it d))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (named-lock :text (leave-out (peek (lock-it d)) "s")
+               :lock (if yes
+                       (peek (lock-it c))
+                       (peek (lock-it d)))))
+  (println (free? c)))
+
+(defn goes-on-from-a-block (c d yes)
+  (let (x (do
+            (println "block")
+            (if yes
+              (peek (lock-it c))
+              (peek (lock-it d)))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (do
+                                 (println "block")
+                                 (if yes
+                                   (peek (lock-it c))
+                                   (peek (lock-it d))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (do
+     (println "block")
+     (if yes
+       (peek (lock-it c))
+       (peek (lock-it d)))))
+  (println (free? c)))
+
+(defn goes-on-from-a-branch (c d yes)
+  (let (x (if yes
+            (peek (lock-it c))
+            (peek (lock-it d))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (if yes
+                                 (peek (lock-it c))
+                                 (peek (lock-it d)))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (if yes
+     (peek (lock-it c))
+     (peek (lock-it d))))
+  (println (free? c)))
+
+(defn goes-on-from-a-match-arm (c d yes)
+  (let (x (match (size-of (peek (lock-it d)))
+            (7 (peek (lock-it c)))
+            (_ (peek (lock-it d)))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (match (size-of (peek (lock-it d)))
+                                 (7 (peek (lock-it c)))
+                                 (_ (peek (lock-it d))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (match (size-of (peek (lock-it d)))
+     (7 (peek (lock-it c)))
+     (_ (peek (lock-it d)))))
+  (println (free? c)))
+
+(defn goes-on-from-a-matched-value (c d yes)
+  (let (x (match (pair (if yes
+                         (peek (lock-it c))
+                         (peek (lock-it d)))
+                       7)
+            ((pair g 7) g)
+            ((pair g _) g)))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (match (pair (if yes
+                                              (peek (lock-it c))
+                                              (peek (lock-it d)))
+                                            7)
+                                 ((pair g 7) g)
+                                 ((pair g _) g))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (match (pair (if yes
+                  (peek (lock-it c))
+                  (peek (lock-it d)))
+                7)
+     ((pair g 7) g)
+     ((pair g _) g)))
+  (println (free? c)))
+
+(defn goes-on-from-a-loop-result (c d yes)
+  (let (x (loop (h (if yes
+                     (peek (lock-it c))
+                     (peek (lock-it d)))
+                 i 0)
+            (if (< i 1) (recur h (+ i 1)) h)))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (loop (h (if yes
+                                          (peek (lock-it c))
+                                          (peek (lock-it d)))
+                                      i 0)
+                                 (if (< i 1) (recur h (+ i 1)) h))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (loop (h (if yes
+              (peek (lock-it c))
+              (peek (lock-it d)))
+          i 0)
+     (if (< i 1) (recur h (+ i 1)) h)))
+  (println (free? c)))
+
+(defn goes-on-from-a-called-closure (c d yes)
+  (let (x ((fn (h) h)
+           (if yes
+             (peek (lock-it c))
+             (peek (lock-it d)))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair ((fn (h) h)
+                                (if yes
+                                  (peek (lock-it c))
+                                  (peek (lock-it d))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   ((fn (h) h)
+    (if yes
+      (peek (lock-it c))
+      (peek (lock-it d)))))
+  (println (free? c)))
+
+(defn goes-on-from-an-update (c d yes)
+  (let (x (:lock (assoc (->view :lock (peek (lock-it c)) :text "a")
+                        :text "b")))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (:lock (assoc (->view :lock (peek (lock-it c))
+                                                     :text "a")
+                                             :text "b"))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (:lock (assoc (->view :lock (peek (lock-it c)) :text "a")
+                 :text "b")))
+  (println (free? c)))
+
+(defn goes-on-from-a-vector-update (c d yes)
+  (let (x (unwrap (first (assoc (vec (peek (lock-it d)))
+                                0
+                                (peek (lock-it c))))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (unwrap (first (assoc (vec (peek (lock-it d)))
+                                                     0
+                                                     (peek (lock-it c)))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (unwrap (first (assoc (vec (peek (lock-it d)))
+                         0
+                         (peek (lock-it c))))))
+  (println (free? c)))
+
+(defn goes-on-from-a-map-update (c d yes)
+  (let (x (unwrap (get (update (hash-map "k" (peek (lock-it d)))
+                               "z"
+                               (fn (g) g)
+                               (peek (lock-it c)))
+                       "z")))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (unwrap (get (update
+                                              (hash-map "k" (peek (lock-it d)))
+                                              "z"
+                                              (fn (g) g)
+                                              (peek (lock-it c)))
+                                            "z"))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (unwrap (get (update (hash-map "k" (peek (lock-it d)))
+                        "z"
+                        (fn (g) g)
+                        (peek (lock-it c)))
+                "z")))
+  (println (free? c)))
+
+(type keeper
+  (where ('a)
+    (fn ((ref 'a guard))
+      (fn (i64) (ref 'a guard)))))
+
+(defn keeper (g) (fn (n) (println n) g))
+
+(defn goes-on-from-a-called-value (c d yes)
+  (let (one 1)
+    (let (x ((keeper (peek (lock-it c))) one))
+      (println (held x) (free? c)))
+    (let-match ((pair x k) (pair ((keeper (peek (lock-it c))) one)
+                                 1))
+      (println k)
+      (println (held x) (free? c)))
+    ((fn ((x (ref guard)))
+       (println (held x) (free? c)))
+     ((keeper (peek (lock-it c))) one))
+    (let (x ((keeper (if yes
+                       (peek (lock-it c))
+                       (peek (lock-it d))))
+             one))
+      (println (held x) (free? c)))
+    (let-match ((pair x k) (pair ((keeper (if yes
+                                            (peek (lock-it c))
+                                            (peek (lock-it d))))
+                                  one)
+                                 1))
+      (println k)
+      (println (held x) (free? c)))
+    ((fn ((x (ref guard)))
+       (println (held x) (free? c)))
+     ((keeper (if yes
+                (peek (lock-it c))
+                (peek (lock-it d))))
+      one))
+    (println (free? c))))
+
+(defn goes-on-from-an-updated-field (c d yes)
+  (let (x (:lock (assoc (->view :lock (peek (lock-it d)) :text "a")
+                        :lock (peek (lock-it c)))))
+    (println (held x) (free? c)))
+  (let-match ((pair x k) (pair (:lock (assoc (->view :lock (peek (lock-it d))
+                                                     :text "a")
+                                             :lock (peek (lock-it c))))
+                               1))
+    (println k)
+    (println (held x) (free? c)))
+  ((fn ((x (ref guard)))
+     (println (held x) (free? c)))
+   (:lock (assoc (->view :lock (peek (lock-it d)) :text "a")
+                 :lock (peek (lock-it c)))))
+  (println (free? c)))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell)
+        yes true)
+    (goes-on-from-an-argument-in-place (ref c) (ref d) yes)
+    (goes-on-from-an-argument-in-braces (ref c) (ref d) yes)
+    (goes-on-from-a-bound-argument (ref c) (ref d) yes)
+    (goes-on-from-a-hoisted-argument (ref c) (ref d) yes)
+    (goes-on-from-a-reordered-argument (ref c) (ref d) yes)
+    (goes-on-from-a-block (ref c) (ref d) yes)
+    (goes-on-from-a-branch (ref c) (ref d) yes)
+    (goes-on-from-a-match-arm (ref c) (ref d) yes)
+    (goes-on-from-a-matched-value (ref c) (ref d) yes)
+    (goes-on-from-a-loop-result (ref c) (ref d) yes)
+    (goes-on-from-a-called-closure (ref c) (ref d) yes)
+    (goes-on-from-an-update (ref c) (ref d) yes)
+    (goes-on-from-a-vector-update (ref c) (ref d) yes)
+    (goes-on-from-a-map-update (ref c) (ref d) yes)
+    (goes-on-from-a-called-value (ref c) (ref d) yes)
+    (goes-on-from-an-updated-field (ref c) (ref d) yes)))

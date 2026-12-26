@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_that_the_result_leaves_out_is_released_at_once.knv
+---
+strue
+s1true
+strue
+strue
+strue
+s1true
+strue
+strue
+strue
+s1true
+7
+strue
+s1true
+tail
+s1

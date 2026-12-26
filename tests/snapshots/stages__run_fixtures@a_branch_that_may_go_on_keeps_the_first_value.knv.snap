@@ -1,0 +1,55 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_branch_that_may_go_on_keeps_the_first_value.knv
+---
+1
+1
+a panic after the set, match:false
+1
+a panic after the set, loop:false
+1
+a panic after the set, closure:false
+1
+a panic after the set, let:false
+1
+a panic after the set, local:false
+1
+1
+a return after the set in a branch, match:false
+1
+a return after the set in an arm, loop:false
+1
+an exit after the set in a branch, closure:false
+1
+1
+an exit after the set in an arm, match:false
+1
+a loop with no way out after the set in a branch, loop:false
+1
+a loop with no way out after the set in an arm, closure:false
+1
+0
+a panic that may not come, match:false
+0
+a function that never returns, loop:false
+0
+a panic in a passed closure, closure:false
+1
+0
+a return in a passed closure, match:false
+1
+a set in one branch beside a panic, loop:false
+1
+a recur after the set, closure:false
+1
+0
+a try in a branch, match:false
+true
+0
+a try in an arm, loop:false
+true
+0
+a try in a nested do, closure:false
+true
+7

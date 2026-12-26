@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loop_start_keeps_a_temporary_that_its_binder_borrows.knv
+---
+q
+zz
+hi a
+hi a
+hi a
+hi a
+hi a
+a
+4
+passed on
+swapped
+captured
+inner
+earlier3

@@ -1,0 +1,42 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def split
+  (rust "{{ let _ = 1; ({0}, {1}) }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (pair (ref 'a guard) (ref 'b str))))))
+
+(def chosen
+  (rust "if true {{ ({0}, {1}) }} else {{ panic!() }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (pair (ref 'a guard) (ref 'b str))))))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (x (split (peek (lock-it c)) "s"))
+      (println "block" (free? c)))
+    (let (x (chosen (peek (lock-it c)) "s"))
+      (println "branch" (free? c)))
+    (println (free? c))))

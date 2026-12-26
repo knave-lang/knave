@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_chosen_callee_releases_what_every_choice_leaves_out.knv
+---
+pick7
+two untiedstrue
+two untied by a matchstrue
+do
+pick7
+blockstrue
+one tied beside one untied7false

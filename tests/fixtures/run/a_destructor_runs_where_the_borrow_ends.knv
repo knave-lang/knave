@@ -1,0 +1,105 @@
+(defstruct file
+  :size i64)
+
+(impl destructor file
+  (drop (self)
+    (println "drop" (:size self))))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def bound
+  (rust "{{ let a = {0}; println!(\"{{}}\", a.size); {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a file) (ref 'b str))
+        (ref 'b str)))))
+
+(def twice
+  (rust "{{ let _ = ({0}, {0}); {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a file) (ref 'b str))
+        (ref 'b str)))))
+
+(defn note! (log f text)
+  (push! log text)
+  (println "note" (:size f))
+  text)
+
+(defn give! (log f text)
+  (push! log text)
+  f)
+
+(defn leaves-a-bound-argument (yes)
+  (let (x (bound (peek (->file :size 1)) "s"))
+    (println "body" x))
+  (do
+    (local x
+      (bound (peek (->file :size 1)) "s"))
+    (println "body" x))
+  (let-match ((pair x k) (pair (bound (peek (->file :size 1)) "s")
+                               1))
+    (println k)
+    (println "body" x))
+  (loop (x (bound (peek (->file :size 1)) "s"))
+    (println "body" x))
+  ((fn (x) (println "body" x))
+   (bound (peek (->file :size 1)) "s")))
+
+(defn leaves-an-argument-used-twice (yes)
+  (let (x (twice (if yes
+                   (peek (->file :size 1))
+                   (peek (->file :size 2)))
+                 "s"))
+    (println "body" x))
+  (loop (x (twice (if yes
+                    (peek (->file :size 1))
+                    (peek (->file :size 2)))
+                  "s"))
+    (println "body" x)))
+
+(defn leaves-a-hoisted-argument (yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (note! logs
+                   (if yes
+                     (peek (->file :size 1))
+                     (peek (->file :size 2)))
+                   (note! logs (peek (->file :size 3)) "s")))
+      (println "body" x))
+    (let-match ((pair x k) (pair (note!
+                                   logs
+                                   (if yes
+                                     (peek (->file :size 1))
+                                     (peek (->file :size 2)))
+                                   (note! logs (peek (->file :size 3)) "s"))
+                                 1))
+      (println k)
+      (println "body" x))
+    (loop (x (note! logs
+                    (if yes
+                      (peek (->file :size 1))
+                      (peek (->file :size 2)))
+                    (note! logs (peek (->file :size 3)) "s")))
+      (println "body" x))
+    ((fn (x) (println "body" x))
+     (note! logs
+            (if yes
+              (peek (->file :size 1))
+              (peek (->file :size 2)))
+            (note! logs (peek (->file :size 3)) "s")))))
+
+(defn keeps-a-hoisted-argument (yes)
+  (let (logs (the (vec (ref str)) (vec)))
+    (let (x (give! logs
+                   (if yes
+                     (peek (->file :size 1))
+                     (peek (->file :size 2)))
+                   (note! logs (peek (->file :size 3)) "s")))
+      (println "body" (:size x)))))
+
+(defn main ()
+  (let (yes true)
+    (leaves-a-bound-argument yes)
+    (leaves-an-argument-used-twice yes)
+    (leaves-a-hoisted-argument yes)
+    (keeps-a-hoisted-argument yes)))

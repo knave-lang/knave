@@ -1,0 +1,50 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defn push-view! (kept g)
+  (push! kept g)
+  g)
+
+(defn main ()
+  (let (c (new-cell)
+        v (vec))
+    (let (y (do
+              (local g
+                (push-view! v (peek (lock-it c))))
+              (println (held g))
+              "s"))
+      (println y (len v) (free? c))))
+  (let (c (new-cell)
+        v (vec))
+    (let (y (match (some (peek (lock-it c)))
+              ((some g) (push! v g) "stored in an arm")
+              (none "none")))
+      (println y (len v) (free? c))))
+  (let (c (new-cell))
+    (let (y (do
+              (local v (vec))
+              (local g
+                (push-view! v (peek (lock-it c))))
+              (println (held g) (len v))
+              "stored inside"))
+      (println y (free? c)))))

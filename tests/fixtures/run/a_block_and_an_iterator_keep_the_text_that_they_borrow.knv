@@ -1,0 +1,30 @@
+(type first-letter
+  (fn ((ref str)) (ref str)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(def iterate-lines
+  (rust "{0}.lines()"
+    (where ('a)
+      (fn ((ref 'a str))
+        (iterator (ref 'a str))))))
+
+(defn read-notes () (str "first" "\n" "second"))
+
+(defn main ()
+  (local dir "dir")
+  (local w
+    (do
+      (local x 1)
+      (first-letter (as-str (str dir x)))))
+  (println w)
+  (let (lines (iterate-lines (as-str (read-notes))))
+    (for-each lines
+      (fn (line) (println line))))
+  (let-match ((pair lines n) (pair (iterate-lines (as-str (read-notes)))
+                                   2))
+    (println n (count lines)))
+  (loop (lines (iterate-lines (as-str (read-notes))))
+    (println (count lines)))
+  ((fn (lines) (println (count lines)))
+   (iterate-lines (as-str (read-notes)))))

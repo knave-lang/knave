@@ -7,7 +7,6 @@ use crate::types::{
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
-#[derive(Default)]
 pub(super) struct ReusedLocals {
     reuses: FxHashMap<BindingId, Reuse>,
 }

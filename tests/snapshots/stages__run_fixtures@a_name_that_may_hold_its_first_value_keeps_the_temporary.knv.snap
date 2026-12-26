@@ -1,0 +1,82 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_name_that_may_hold_its_first_value_keeps_the_temporary.knv
+---
+1
+read, let: false
+1
+read in a branch, local: false
+1
+1
+1
+read in a loop, match: false
+1
+read before the set, loop: false
+1
+1
+set in one branch, match: false
+1
+set in one branch at a loop start, loop: false
+1
+set in one branch of a called closure, closure: false
+1
+1
+set in one arm, match: false
+1
+0
+read by a loop before the set, loop: false
+1
+set that a loop may skip, closure: false
+1
+set to a value that reads the name, let: false
+0
+set in a passed closure, local: false
+0
+set of a field, let: false
+1
+3
+set of a field in a branch, match: false
+1
+set of a field in a loop, loop: false
+3
+set of a field in a closure, closure: false
+push, local: false
+1
+push in a branch, match: false
+push in a loop, loop: false
+push in a closure, closure: false
+1
+capture before the set, let: false
+1
+capture in a branch, local: false
+1
+1
+2
+capture in a loop, match: false
+1
+capture in a closure, loop: false
+01
+11
+recur with the name, closure: false
+1
+recur in a branch, let: false
+1
+1
+recur in a loop, local: false
+1
+1
+recur in a closure, match: false
+3
+1
+read after a shadow, loop: false
+3
+1
+read after a shadow in a branch, closure: false
+0
+1
+1
+read after a shadow in a loop, let: false
+3
+1
+read after a shadow in a closure, local: false

@@ -11,7 +11,7 @@ use crate::types::{
 };
 
 #[derive(Clone, Copy)]
-pub(super) struct PromotedConstants<'p> {
+pub struct PromotedConstants<'p> {
     program: &'p TypedProgram,
     values: ConstantValues<'p>,
     definitions: PromotedDefinitions<'p>,

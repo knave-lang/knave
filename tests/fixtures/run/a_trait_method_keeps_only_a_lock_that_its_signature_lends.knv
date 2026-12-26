@@ -1,0 +1,107 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(deftrait reader
+  (title
+    (fn ((ref self) (ref guard)) (ref str)))
+
+  (longest
+    (fn ((ref self) (ref guard) (ref str))
+      (ref str)))
+
+  (same
+    (fn ((ref self) (ref guard))
+      (ref guard)))
+
+  (named (fn ((ref self) (ref guard)) (ref str))
+    "default")
+
+  (shown
+    (fn ((ref guard) (ref str) (ref self))
+      (ref str)))
+
+  (counted
+    (fn (self (ref str) (ref guard)) int)))
+
+(defstruct page
+  :name string)
+
+(impl reader page
+  (title (p g)
+    (println (held g))
+    (as-str (:name p)))
+
+  (longest (p g t)
+    (println (held g))
+    t)
+
+  (same (p g) g)
+
+  (shown (g t p)
+    (println (held g))
+    t)
+
+  (counted (p t g)
+    (println (held g))
+    (len t)))
+
+(type through-a-bound
+  (where ((r reader))
+    (fn ((ref r) (ref cell)) unit)))
+
+(defn through-a-bound (r c)
+  (loop (a (title r (lock-it c)))
+    (println "bound" a (free? c))))
+
+(defn main ()
+  (let (c (new-cell)
+        text (str "t")
+        page (->page :name (str "w")))
+    (loop (a (title (ref page) (lock-it c)))
+      (println "self" a (free? c)))
+    (let-match ((pair a k) (pair (title (ref page) (lock-it c)) 1))
+      (println "self" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "self" a (free? c)))
+     (title (ref page) (lock-it c)))
+    (loop (a (longest (ref page)
+                      (lock-it c)
+                      (as-str text)))
+      (println "argument" a (free? c)))
+    (let-match ((pair a k) (pair (longest (ref page)
+                                          (lock-it c)
+                                          (as-str text))
+                                 1))
+      (println "argument" a k (free? c)))
+    ((fn ((a (ref str)))
+       (println "argument" a (free? c)))
+     (longest (ref page)
+              (lock-it c)
+              (as-str text)))
+    (loop (a (named (ref page) (lock-it c)))
+      (println "default" a (free? c)))
+    (let (a (same (ref page) (lock-it c)))
+      (println "lock" (held a) (free? c)))
+    (let (a (shown (lock-it c)
+                   (as-str text)
+                   (ref page)))
+      (println "one lifetime" a (free? c)))
+    (through-a-bound (ref page) c)
+    (let (a (counted page (as-str text) (lock-it c)))
+      (println "number" a (free? c)))))

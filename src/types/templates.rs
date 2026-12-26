@@ -75,7 +75,7 @@ impl TemplateBorrows {
             }
             TemplateName::Inline(template, carried) => {
                 self.inline.register(template, scheme, ties);
-                self.inline.record_carried(template, carried);
+                self.inline.record_written(template, scheme, carried);
             }
         }
     }

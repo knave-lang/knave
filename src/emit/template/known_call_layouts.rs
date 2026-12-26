@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::call_layout::TemplateCallLayout;
+use super::call_layout::{CalledText, TemplateCallLayout};
 use crate::core::BindingId;
 use crate::emit::memo::Memo;
 
@@ -8,6 +8,7 @@ use crate::emit::memo::Memo;
 pub struct KnownCallLayouts {
     of_callees: Memo<BindingId, TemplateCallLayout>,
     of_inline_templates: Memo<Rc<str>, TemplateCallLayout>,
+    called_texts: Memo<Rc<str>, Rc<CalledText>>,
 }
 
 impl KnownCallLayouts {
@@ -25,5 +26,13 @@ impl KnownCallLayouts {
         layout_of: impl FnOnce() -> TemplateCallLayout,
     ) -> TemplateCallLayout {
         self.of_inline_templates.get_or_insert_with(text, layout_of)
+    }
+
+    pub fn called_text(
+        &self,
+        text: &Rc<str>,
+        read: impl FnOnce() -> Rc<CalledText>,
+    ) -> Rc<CalledText> {
+        self.called_texts.get_or_insert_with(text, read)
     }
 }

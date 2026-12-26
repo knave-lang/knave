@@ -1,0 +1,264 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def die
+  (rust "panic!(\"{{}}\", {0})"
+    (fn ((ref str)) unit)))
+
+(def never
+  (rust "unreachable!()" (fn () unit)))
+
+(def quit
+  (rust "std::process::exit({0})" (fn (i32) unit)))
+
+(def give-back
+  (rust "return {0}" (fn (unit) unit)))
+
+(def wait-forever
+  (rust "loop {{ }}" (fn () unit)))
+
+(def die-if
+  (rust "if {0} {{ panic!() }}" (fn (bool) unit)))
+
+(defn die-in-a-function () (never))
+
+(type run-it
+  (where (b) (fn ((fn () b)) b)))
+
+(defn run-it (f) (f))
+
+(def is-some?
+  (rust "{0}.is_some()"
+    (where (a) (fn ((option a)) bool))))
+
+(defn a-panic-after-the-set-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes
+      (do)
+      (do (set! h (vec)) (die "x")))
+    (println (len h))
+    (println "a panic after the set, match:" (free? c))))
+
+(defn a-panic-after-the-set-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (do)
+      (do (set! h (vec)) (die "x")))
+    (println (len h))
+    (println "a panic after the set, loop:" (free? c))))
+
+(defn a-panic-after-the-set-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (do)
+       (do (set! h (vec)) (die "x")))
+     (println (len h))
+     (println "a panic after the set, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-panic-after-the-set-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (if yes
+      (do)
+      (do (set! h (vec)) (die "x")))
+    (println (len h))
+    (println "a panic after the set, let:" (free? c))))
+
+(defn a-panic-after-the-set-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (if yes
+      (do)
+      (do (set! h (vec)) (die "x")))
+    (println (len h))
+    (println "a panic after the set, local:" (free? c))))
+
+(defn a-return-after-the-set-in-a-branch-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes
+      (do)
+      (do (set! h (vec)) (give-back (do))))
+    (println (len h))
+    (println "a return after the set in a branch, match:"
+             (free? c))))
+
+(defn a-return-after-the-set-in-an-arm-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (match n
+      (1 (set! h (vec)))
+      (2 (do))
+      (_ (give-back (do))))
+    (println (len h))
+    (println "a return after the set in an arm, loop:"
+             (free? c))))
+
+(defn an-exit-after-the-set-in-a-branch-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (do)
+       (do (set! h (vec)) (quit 3)))
+     (println (len h))
+     (println "an exit after the set in a branch, closure:"
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn an-exit-after-the-set-in-an-arm-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (match n
+      (1 (set! h (vec)))
+      (2 (do))
+      (_ (quit 3)))
+    (println (len h))
+    (println "an exit after the set in an arm, match:"
+             (free? c))))
+
+(defn a-loop-with-no-way-out-after-the-set-in-a-branch-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (do)
+      (do (set! h (vec)) (wait-forever)))
+    (println (len h))
+    (println "a loop with no way out after the set in a branch, loop:"
+             (free? c))))
+
+(defn a-loop-with-no-way-out-after-the-set-in-an-arm-closure (c yes n)
+  ((fn (h)
+     (match n
+       (1 (set! h (vec)))
+       (2 (do))
+       (_ (wait-forever)))
+     (println (len h))
+     (println "a loop with no way out after the set in an arm, closure:"
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-panic-that-may-not-come-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes (set! h (vec)) (die-if false))
+    (println (len h))
+    (println "a panic that may not come, match:" (free? c))))
+
+(defn a-function-that-never-returns-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (set! h (vec))
+      (die-in-a-function))
+    (println (len h))
+    (println "a function that never returns, loop:" (free? c))))
+
+(defn a-panic-in-a-passed-closure-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (set! h (vec))
+       (run-it (fn () (die "x"))))
+     (println (len h))
+     (println "a panic in a passed closure, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-return-in-a-passed-closure-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (run-it (fn ()
+              (if yes (set! h (vec)) (give-back (do)))))
+    (println (len h))
+    (println "a return in a passed closure, match:" (free? c))))
+
+(defn a-set-in-one-branch-beside-a-panic-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (if yes
+      (do)
+      (if yes (set! h (vec)) (die "x")))
+    (println (len h))
+    (println "a set in one branch beside a panic, loop:"
+             (free? c))))
+
+(defn a-recur-after-the-set-closure (c yes n)
+  ((fn (h)
+     (if yes
+       (do)
+       (do (set! h (vec)) (loop () (recur))))
+     (println (len h))
+     (println "a recur after the set, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-try-in-a-branch-match (c yes)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (if yes
+      (set! h (vec))
+      (println (try (the (option i64) none))))
+    (println (len h))
+    (println "a try in a branch, match:" (free? c))
+    (the (option i64) (some 1))))
+
+(defn a-try-in-an-arm-loop (c yes)
+  (loop (h (vec (peek (lock-it c))))
+    (match yes
+      (true (set! h (vec)))
+      (false (println (try (the (option i64) none)))))
+    (println (len h))
+    (println "a try in an arm, loop:" (free? c))
+    (the (option i64) (some 1))))
+
+(defn a-try-in-a-nested-do-closure (c yes)
+  ((fn (h)
+     (if yes
+       (set! h (vec))
+       (do
+         (println "x")
+         (do
+           (println (try (the (option i64) none))))))
+     (println (len h))
+     (println "a try in a nested do, closure:" (free? c))
+     (the (option i64) (some 1)))
+   (vec (peek (lock-it c)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (a-panic-after-the-set-match c true 2)
+    (a-panic-after-the-set-loop c true 2)
+    (a-panic-after-the-set-closure c true 2)
+    (a-panic-after-the-set-let c true 2)
+    (a-panic-after-the-set-local c true 2)
+    (a-return-after-the-set-in-a-branch-match c true 2)
+    (a-return-after-the-set-in-an-arm-loop c true 2)
+    (an-exit-after-the-set-in-a-branch-closure c true 2)
+    (an-exit-after-the-set-in-an-arm-match c true 2)
+    (a-loop-with-no-way-out-after-the-set-in-a-branch-loop
+      c true 2)
+    (a-loop-with-no-way-out-after-the-set-in-an-arm-closure
+      c true 2)
+    (a-panic-that-may-not-come-match c true 2)
+    (a-function-that-never-returns-loop c true 2)
+    (a-panic-in-a-passed-closure-closure c true 2)
+    (a-return-in-a-passed-closure-match c true 2)
+    (a-set-in-one-branch-beside-a-panic-loop c true 2)
+    (a-recur-after-the-set-closure c true 2)
+    (println (is-some? (a-try-in-a-branch-match c true)))
+    (println (is-some? (a-try-in-an-arm-loop c true)))
+    (println (is-some? (a-try-in-a-nested-do-closure c true)))
+    (println (held (peek (lock-it c))))))

@@ -1,0 +1,70 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (both a b)
+  :one a
+  :two b)
+
+(defstruct view
+  :guard (ref guard)
+  :count int)
+
+(defn show (c value)
+  (let-match ((pair _ k) (pair (peek (lock-it c)) value))
+    (println "generic" (free? c) k)))
+
+(defn main ()
+  (let (c (new-cell)
+        s (str "s"))
+    (let-match ((pair _ k) (pair (peek (lock-it c)) (as-str s)))
+      (println "pair"
+               (held (peek (lock-it c)))
+               k))
+    (let-match ((pair g k) (pair (peek (lock-it c)) (as-str s)))
+      (println "unread"
+               (held (peek (lock-it c)))
+               k))
+    (let-match ((pair (pair _ i) k) (pair (pair (peek (lock-it c)) 2)
+                                          (as-str s)))
+      (println "nested"
+               (held (peek (lock-it c)))
+               i k))
+    (let-match ((pair (pair g _) k) (pair (pair (peek (lock-it c)) 2)
+                                          (as-str s)))
+      (println "nested and used" (held g) (free? c) k))
+    (let-match ((both :two k :one _) (->both :two (as-str s)
+                                             :one (peek (lock-it c))))
+      (println "struct"
+               (held (peek (lock-it c)))
+               k))
+    (loop (i 0)
+      (let-match ((pair _ k) (pair (peek (lock-it c)) (as-str s)))
+        (println "loop"
+                 (held (peek (lock-it c)))
+                 k)
+        (if (< i 1) (recur (+ i 1)) (do))))
+    (let-match ((view :guard _ :count n) (->view :guard (peek (lock-it c))
+                                                 :count 2))
+      (println "fixed field" n
+               (held (peek (lock-it c)))))
+    (show c 3)))

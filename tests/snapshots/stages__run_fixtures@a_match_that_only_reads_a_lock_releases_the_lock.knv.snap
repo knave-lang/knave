@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_match_that_only_reads_a_lock_releases_the_lock.knv
+---
+big7
+s7
+closure7
+let7
+returned7false
+dropped2
+many3

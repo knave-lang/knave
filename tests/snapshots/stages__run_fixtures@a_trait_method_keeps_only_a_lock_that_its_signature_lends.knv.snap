@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_trait_method_keeps_only_a_lock_that_its_signature_lends.knv
+---
+7
+selfwtrue
+7
+selfw1true
+7
+selfwtrue
+7
+argumentttrue
+7
+argumentt1true
+7
+argumentttrue
+defaultdefaulttrue
+lock7false
+7
+one lifetimetfalse
+7
+boundwtrue
+7
+number1true

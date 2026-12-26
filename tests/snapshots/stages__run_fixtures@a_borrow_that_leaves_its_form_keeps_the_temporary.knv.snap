@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_leaves_its_form_keeps_the_temporary.knv
+---
+loop
+match
+b
+closure
+8
+bound
+builtleft
+left
+none
+builtarm
+a

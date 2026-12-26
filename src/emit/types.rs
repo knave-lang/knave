@@ -13,15 +13,9 @@ use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type,
+    TypePosition, TypedProgram,
 };
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TypePosition {
-    Signature,
-    StaticResult,
-    Value,
-}
 
 #[derive(Default, Clone)]
 pub struct LifetimeScope {
@@ -247,7 +241,7 @@ impl<'a> RustTypes<'a> {
         format!(
             "&{}{mutability}{}",
             self.outer_lifetime(lifetime, position, scope),
-            self.show_in(inner, Self::inner(position), &scope.entering_reference())
+            self.show_in(inner, position.inner(), &scope.entering_reference())
         )
     }
 
@@ -310,7 +304,7 @@ impl<'a> RustTypes<'a> {
             None => {
                 let mut arguments: Vec<String> = arguments
                     .iter()
-                    .map(|argument| self.show_in(argument, Self::inner(position), scope))
+                    .map(|argument| self.show_in(argument, position.inner(), scope))
                     .collect();
                 let lifetime_arguments = self.lifetime_parameter_count(binding);
                 for _ in 0..lifetime_arguments {
@@ -343,7 +337,7 @@ impl<'a> RustTypes<'a> {
             .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
         format!(
             "<{} as {trait_path}>::{}",
-            self.show_in(owner, Self::inner(position), scope),
+            self.show_in(owner, position.inner(), scope),
             associated.rust_name
         )
     }
@@ -378,7 +372,7 @@ impl<'a> RustTypes<'a> {
             .map(|piece| match piece {
                 Piece::Literal(text) => text.to_string(),
                 Piece::Placeholder { index, .. } => {
-                    self.show_in(&arguments[*index], Self::inner(position), &argument_scope)
+                    self.show_in(&arguments[*index], position.inner(), &argument_scope)
                 }
                 Piece::TypePlaceholder { .. }
                 | Piece::TypeNamePlaceholder { .. }
@@ -463,11 +457,10 @@ impl<'a> RustTypes<'a> {
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        let keyword = match position {
-            TypePosition::Signature | TypePosition::StaticResult => {
-                format!("impl {binder}{}", kind.keyword())
-            }
-            TypePosition::Value => format!("{binder}fn"),
+        let keyword = if position.hides_functions() {
+            format!("impl {binder}{}", kind.keyword())
+        } else {
+            format!("{binder}fn")
         };
         format!(
             "{keyword}{}",
@@ -625,13 +618,6 @@ impl<'a> RustTypes<'a> {
 
     pub fn binding_lifetime(program: &TypedProgram, binding: BindingId) -> String {
         NameMangler::lifetime(program.bindings.get(binding).name())
-    }
-
-    fn inner(position: TypePosition) -> TypePosition {
-        match position {
-            TypePosition::StaticResult => TypePosition::StaticResult,
-            TypePosition::Signature | TypePosition::Value => TypePosition::Value,
-        }
     }
 
     pub fn struct_path(&self, binding: BindingId) -> String {

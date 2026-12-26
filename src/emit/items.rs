@@ -28,20 +28,20 @@ use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes};
 use super::unlent_parameters::UnlentParameters;
 use super::untied_borrows::{ShownMethod, UntiedBorrows};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, ResultPositions,
+    SharedLifetimes, TraitMethodElisions,
 };
 use crate::source::Span;
 use crate::types::{
     Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
+    RestoredGeneric, ResultRegions, Scheme, Type, TypePosition, TypedAssociatedType, TypedBinder,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda,
     TypedProgram, TypedTraitMethod, VariantDefinition,
 };
@@ -380,7 +380,11 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    self.result_position(parameters, inferred.as_deref()),
+                    ResultPositions::new(self.program).of_method(
+                        &method_signature,
+                        &lifetimes,
+                        parameters,
+                    ),
                     &scope,
                 )
             )
@@ -685,7 +689,11 @@ impl<'a> ItemEmitter<'a> {
                     )
                 }),
         );
-        let position = self.result_position(shown_parameters, inferred.as_deref());
+        let position = ResultPositions::new(self.program).of_method(
+            &method_signature,
+            &lifetimes,
+            shown_parameters,
+        );
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
@@ -920,8 +928,8 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
-                let lending = self.lending_parameters(lambda, parameters);
-                let position = self.result_position(&lending, inferred.as_deref());
+                let position =
+                    ResultPositions::new(self.program).of_function(definition, lambda, parameters);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -1173,14 +1181,6 @@ impl<'a> ItemEmitter<'a> {
         format!("<{}>", names.join(", "))
     }
 
-    fn lending_parameters(&self, lambda: &TypedLambda, parameters: &[Type]) -> Vec<Type> {
-        ResultRegions::of(&self.program.ownership.regions, lambda)
-            .lending_positions()
-            .into_iter()
-            .filter_map(|position| parameters.get(position).cloned())
-            .collect()
-    }
-
     fn result_capture<'l>(
         &self,
         lambda: &'l TypedLambda,
@@ -1197,18 +1197,6 @@ impl<'a> ItemEmitter<'a> {
             parameters_beside_opaque_result,
         );
         ResultCapture::of(unlent, &regions.kept(), plan)
-    }
-
-    fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {
-        let holds_borrow = parameters
-            .iter()
-            .any(|parameter| self.program.type_holds_borrow(parameter));
-        let shares_lifetime = inferred.is_some();
-        if holds_borrow || shares_lifetime {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
     }
 
     fn function_lifetime(

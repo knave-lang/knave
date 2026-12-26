@@ -279,8 +279,8 @@ pub use reach_search::ReachSearch;
 pub use refused_ownership::RefusedOwnership;
 use regions::RegionAnalysis;
 pub use signatures::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, ResultPositions,
+    SharedLifetimes, TraitMethodElisions,
 };
 pub use subtree::Subtree;
 pub use text::TextDecisions;

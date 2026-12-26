@@ -1,6 +1,6 @@
 use super::fragment::{Code, Fragment, Precedence};
-use super::types::{RustTypes, TypePosition};
-use crate::types::{Type, TypedLambda};
+use super::types::RustTypes;
+use crate::types::{Type, TypePosition, TypedLambda};
 
 pub(super) struct TryScope {
     result_type: String,

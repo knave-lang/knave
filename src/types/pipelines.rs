@@ -1,3 +1,6 @@
+mod type_position;
+
+pub use self::type_position::TypePosition;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
 

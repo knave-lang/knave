@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::lender_lifetimes::LenderLifetimes;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::{GenericParam, Pipelines, Type, TypeLifetimes, TypedBinder};
+use crate::types::{GenericParam, Pipelines, Type, TypeLifetimes, TypePosition, TypedBinder};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum CapturePlan {

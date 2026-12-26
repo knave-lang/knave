@@ -8,12 +8,12 @@ use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
 use super::items::ItemEmitter;
 use super::plan::EmitPlan;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingArena, BindingId, ModuleId, ModulePath, StructuralKey, StructuralValues};
 use crate::types::{
     Bound, BoxedPayload, GenericParam, PayloadPosition, StructuralTrait, StructuralUse, Type,
-    TypedProgram, VariantDefinition, VariantPayload,
+    TypePosition, TypedProgram, VariantDefinition, VariantPayload,
 };
 
 #[derive(Default)]

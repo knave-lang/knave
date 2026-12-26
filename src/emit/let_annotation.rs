@@ -1,7 +1,7 @@
 use super::rust_fallback::RustFallback;
 use super::type_context::TypeContext;
-use super::types::{RustTypes, TypePosition};
-use crate::types::{OpaqueTypes, Type, TypedBinder, TypedProgram};
+use super::types::RustTypes;
+use crate::types::{OpaqueTypes, Type, TypePosition, TypedBinder, TypedProgram};
 
 pub(super) struct LetAnnotation<'a> {
     program: &'a TypedProgram,

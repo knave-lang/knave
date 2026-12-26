@@ -1,0 +1,9 @@
+(use kernel field struct)
+
+(struct car (year i64))
+
+(deftrait garage
+  (year-of (fn (car) i64)
+    (field argument-0 year))
+
+  (double (fn (i64) i64) (* 2 argument-0)))

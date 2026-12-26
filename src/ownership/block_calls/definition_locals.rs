@@ -6,7 +6,9 @@ use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
 use crate::core::BindingId;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram};
+use crate::types::{
+    PassedCall, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+};
 
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
@@ -16,15 +18,6 @@ pub struct DefinitionLocals<'p> {
 }
 
 impl<'p> DefinitionLocals<'p> {
-    pub fn none_in(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            mutable: FxHashSet::default(),
-            borrowed_functions: BorrowedFunctions::none_in(program),
-            reused: ReusedLocals::default(),
-        }
-    }
-
     pub fn of(program: &'p TypedProgram, definition: &TypedExpr) -> Self {
         let borrowed_functions = BorrowedFunctions::of(program, definition);
         let reused = ReusedLocals::of(program, definition);
@@ -43,6 +36,14 @@ impl<'p> DefinitionLocals<'p> {
 
     pub fn is_mutable(&self, local: BindingId) -> bool {
         self.mutable.contains(&local)
+    }
+
+    pub fn changes_in_place(&self, param: &TypedBinder) -> bool {
+        self.is_mutable(param.binding)
+            && !param.ty.is_reference()
+            && (self.borrowed_functions())
+                .parameter_borrow(param.binding)
+                .is_none()
     }
 
     pub fn borrowed_functions(&self) -> &BorrowedFunctions<'p> {

@@ -1,0 +1,50 @@
+(deftrait aged
+  (age (fn ((ref self) int) int))
+
+  (label (fn ((ref self)) string))
+
+  (born (fn (int) self)))
+
+(defstruct person
+  :year int)
+
+(impl aged person
+  (age (self now) (- now (:year self)))
+
+  (label (self)
+    (str "born in " (:year self)))
+
+  (born (year) (->person year)))
+
+(defn show ((make (fn () int)))
+  (println (make)))
+
+(defn ages (flag someone)
+  (if flag
+    (fn () (age someone 2019))
+    (fn () (age someone 2020))))
+
+(defn main ()
+  (let (someone (->person 1990)
+        year 2019
+        month 3
+        flag (> year 2000))
+    (println ((if flag
+                (fn () (age someone 2019))
+                (fn () (age someone 2020)))))
+    (println ((match month
+                (3 (fn () (label someone)))
+                (_ (fn () (str "month " month))))))
+    (println ((if flag
+                (fn () (age (->person 1990) year))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (:year (the person (born year))))
+                (fn () (+ 1 year)))))
+    (show (if flag
+            (fn () (age someone 2019))
+            (fn () (+ 1 (age someone 2019)))))
+    (let (held (pair (fn () (age someone 2019)) 1)
+          make (if flag (first held) (fn () 0)))
+      (println (make)))
+    (println ((ages flag (->person 1980))))))

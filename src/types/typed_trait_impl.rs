@@ -14,3 +14,9 @@ pub struct TypedTraitImpl {
     pub module: ModuleId,
     pub methods: Vec<TypedImplMethod>,
 }
+
+impl TypedTraitImpl {
+    pub fn implements_with(&self, body: BindingId) -> bool {
+        self.methods.iter().any(|method| method.binding == body)
+    }
+}

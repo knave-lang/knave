@@ -1,0 +1,53 @@
+(deftrait steps
+  (after
+    (fn ((ref self) int) (fn () int)))
+
+  (before
+    (fn ((ref self) int) (fn () int))))
+
+(defstruct walk
+  :start int)
+
+(defstruct jump
+  :start int)
+
+(defstruct (held a)
+  :item a)
+
+(impl steps jump
+  (after (self n) (fn () n))
+
+  (before (self n) (fn () n)))
+
+(impl steps walk
+  (after (self n)
+    (if (= n 0)
+      (fn () n)
+      (after (->jump 1) (- n 1))))
+
+  (before (self n)
+    (if (= n 0)
+      (fn () n)
+      (after self (- n 1)))))
+
+(impl steps (held a)
+  (after (self n)
+    (if (= n 0)
+      (fn () n)
+      (after (->held "x") (- n 1))))
+
+  (before (self n) (fn () n)))
+
+(defn even-one (n)
+  (if (= n 0) (fn () n) (odd-one (- n 1))))
+
+(defn odd-one (n)
+  (match n
+    (0 (fn () n))
+    (_ (even-one (- n 1)))))
+
+(defn main ()
+  (println ((after (->walk 3) 4)))
+  (println ((before (->walk 3) 4)))
+  (println ((after (->held 3) 4)))
+  (println ((even-one 3))))

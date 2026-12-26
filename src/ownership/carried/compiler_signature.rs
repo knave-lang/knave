@@ -1,6 +1,9 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::{GenericId, SyntheticTemplate, Type, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::RustTemplate;
+use crate::types::{
+    GenericId, SyntheticTemplate, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf,
+};
 
 pub struct CompilerSignature {
     pub parameters: Vec<Type>,
@@ -8,6 +11,8 @@ pub struct CompilerSignature {
 }
 
 impl CompilerSignature {
+    const COLLECTION: usize = 0;
+
     pub fn of(callee: &TypedExpr) -> Option<Self> {
         let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &callee.kind else {
             return None;
@@ -15,7 +20,7 @@ impl CompilerSignature {
         let Type::Function(_, parameters, result) = &callee.ty else {
             return None;
         };
-        if !SyntheticTemplate::lends_from_a_collection(template) {
+        if !Self::lends_from_the_collection(template) {
             return None;
         }
         let parts = Self::parts_of(parameters.first()?);
@@ -24,6 +29,13 @@ impl CompilerSignature {
             parameters: parameters.iter().map(generalized).collect(),
             result: generalized(result),
         })
+    }
+
+    fn lends_from_the_collection(template: &RustTemplate) -> bool {
+        let from_the_collection = TemplateTies::new(&[Self::COLLECTION], &[]);
+        !template.has_written_type()
+            && SyntheticTemplate::named(&template.template)
+                .is_some_and(|known| known.ties() == from_the_collection)
     }
 
     fn parts_of(collection: &Type) -> FxHashMap<&Type, GenericId> {

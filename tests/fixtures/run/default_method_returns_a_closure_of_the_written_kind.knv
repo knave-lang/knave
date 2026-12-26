@@ -1,0 +1,23 @@
+(deftrait named
+  (namer (fn ((ref self)) (fn-once () string))
+    (fn () (str "tool"))))
+
+(defstruct wrench
+  :size int)
+
+(defstruct saw
+  :size int)
+
+(impl named wrench)
+
+(impl named saw
+  (namer (self)
+    (local name (str "saw"))
+    (fn () name)))
+
+(defn main ()
+  (local wrench (->wrench 1))
+  (local saw (->saw 2))
+  (local name-wrench (namer (ref wrench)))
+  (local name-saw (namer (ref saw)))
+  (println (name-wrench) (name-saw)))

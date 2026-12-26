@@ -30,11 +30,13 @@ impl CarriedErrors {
         if self.is_empty() {
             return Ok(typed);
         }
-        let mut errors = self
-            .kept_values
-            .joined_to(self.postponed.joined_to(typed.warnings));
+        Err(self.joined_to(typed.warnings))
+    }
+
+    pub(super) fn joined_to(self, found: Diagnostics) -> Diagnostics {
+        let mut errors = self.kept_values.joined_to(self.postponed.joined_to(found));
         errors.extend(self.part_moves);
-        Err(errors)
+        errors
     }
 
     fn is_empty(&self) -> bool {

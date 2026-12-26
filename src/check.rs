@@ -91,7 +91,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
         let first = self.open_run()?;
         let last = self.finish(first)?;
-        let mut typed = self.with_final_type_texts(last)?;
+        let mut typed = match self.with_final_type_texts(last) {
+            Ok(typed) => typed,
+            Err(refused) => return Err(self.carried.joined_to(refused)),
+        };
         typed.checking.inferred_expressions = self.inferred_expressions;
         self.carried.checked(typed)
     }

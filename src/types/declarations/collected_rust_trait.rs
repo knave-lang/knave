@@ -24,6 +24,7 @@ impl<'a> CollectedRustTrait<'a> {
                     trait_binding: declaration.binding,
                     rust_name: Rc::clone(&declaration.path),
                     receiver: signature.receiver(),
+                    self_place: signature.self_place(),
                 };
                 (method.binding, info)
             })

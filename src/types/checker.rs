@@ -252,7 +252,6 @@ impl TypeChecker {
             unifier: &mut self.unifier,
             generics: &mut self.generics,
             records: &mut self.records,
-            schemes: &self.schemes.schemes,
             reports: &mut self.reports,
             open_annotations: &mut self.deferred.open_annotations,
         };
@@ -296,7 +295,8 @@ impl TypeChecker {
         let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
             .map(|errors| errors.including(copies.failed()));
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
-        FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
+        let fixed = FixedTypes::new(&self.unifier, &self.declarations);
+        fixed.rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.session().open_collections().unsettled();
         let typed_modules = program

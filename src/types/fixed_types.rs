@@ -1,5 +1,7 @@
 use rustc_hash::FxHashMap;
 
+use super::declarations::Declarations;
+use super::impls::ImplSelector;
 use super::open_round_end::OpenRoundEnd;
 use super::ty::Type;
 use super::type_slots::TypeSlots;
@@ -10,11 +12,15 @@ use crate::core::BindingId;
 
 pub(super) struct FixedTypes<'u> {
     unifier: &'u Unifier,
+    selector: ImplSelector<'u>,
 }
 
 impl<'u> FixedTypes<'u> {
-    pub(super) fn new(unifier: &'u Unifier) -> Self {
-        Self { unifier }
+    pub(super) fn new(unifier: &'u Unifier, declarations: &'u Declarations) -> Self {
+        Self {
+            unifier,
+            selector: ImplSelector::new(declarations),
+        }
     }
 
     pub(super) fn rewrite_fixed(
@@ -47,6 +53,7 @@ impl<'u> FixedTypes<'u> {
 
     fn expr(&self, expr: &mut TypedExpr) {
         TypeSlots::of(expr).visit(&mut |_, ty| self.resolve(ty));
+        self.selector.record(expr);
         for child in expr.children_mut() {
             self.expr(child);
         }
@@ -65,12 +72,14 @@ mod tests {
 
     use super::FixedTypes;
     use crate::core::{BindingId, PrimitiveType};
+    use crate::types::declarations::DeclarationsFixture;
     use crate::types::generalization::GeneralizationFixture;
+    use crate::types::impls::ImplSelection;
     use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::type_text::TypeTextOperand;
     use crate::types::typed::{
-        ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+        ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
         WrappedFunction,
     };
     use crate::types::typing_records::TypingRecords;
@@ -78,17 +87,28 @@ mod tests {
     use crate::types::{ClosureFacts, ClosureKind, Type};
 
     struct FixedTypesFixture {
+        declarations: DeclarationsFixture,
         unifier: Unifier,
         item: TypeVar,
     }
 
     impl FixedTypesFixture {
+        const SOURCE: &str = "
+            (use kernel trait)
+            (trait weighed (weight (fn (self) int)))
+            (impl weighed int (weight (n) n))
+            (defn main ())";
+
         fn new() -> Self {
             let mut unifier = Unifier::default();
             let Type::Var(item) = unifier.fresh() else {
                 unreachable!("fresh makes a variable")
             };
-            Self { unifier, item }
+            Self {
+                declarations: DeclarationsFixture::new(Self::SOURCE),
+                unifier,
+                item,
+            }
         }
 
         fn fix_item(&mut self) {
@@ -122,6 +142,18 @@ mod tests {
                 kind: ClosureKind::Fn,
                 facts: ClosureFacts::default(),
             };
+            self.definition(TypedExprKind::Fn(Rc::new(lambda)))
+        }
+
+        fn method(&self) -> BindingId {
+            let weighed = self.declarations.trait_named("weighed");
+            let methods = self.declarations.traits().methods();
+            let mut bindings = methods.method_bindings();
+            let method = bindings.find(|method| methods.trait_defining(*method) == Some(weighed));
+            method.expect("the trait declares a method")
+        }
+
+        fn definition(&self, kind: TypedExprKind) -> TypedDefinition {
             TypedDefinition {
                 binding: GeneralizationFixture::named_binding(),
                 scheme: Scheme {
@@ -130,7 +162,7 @@ mod tests {
                     body: self.open_function(),
                 },
                 value: TypedExpr {
-                    kind: TypedExprKind::Fn(Rc::new(lambda)),
+                    kind,
                     ty: self.open_function(),
                     span: GeneralizationFixture::span(),
                 },
@@ -144,7 +176,8 @@ mod tests {
             definitions: &mut FxHashMap<BindingId, TypedDefinition>,
             records: &mut TypingRecords,
         ) {
-            FixedTypes::new(&self.unifier).rewrite(definitions, records);
+            FixedTypes::new(&self.unifier, self.declarations.declarations())
+                .rewrite(definitions, records);
         }
 
         fn records() -> TypingRecords {
@@ -183,6 +216,21 @@ mod tests {
         fixture.rewrite(&mut FxHashMap::default(), &mut records);
         let operand = &records.type_texts.operands_of(binding)[0];
         assert_eq!(operand.value.ty, FixedTypesFixture::fixed_function());
+    }
+
+    #[test]
+    fn a_method_selects_the_impl_of_its_fixed_type() {
+        let mut fixture = FixedTypesFixture::new();
+        let method = TypedLeaf::Global(fixture.method(), Some(ImplSelection::NotFound));
+        let definition = fixture.definition(TypedExprKind::Leaf(method));
+        let mut definitions = FxHashMap::from_iter([(definition.binding, definition)]);
+        fixture.fix_item();
+        fixture.rewrite(&mut definitions, &mut FixedTypesFixture::records());
+        let value = &definitions[&GeneralizationFixture::named_binding()].value;
+        assert!(matches!(
+            value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Global(_, Some(ImplSelection::Written(_))))
+        ));
     }
 
     #[test]

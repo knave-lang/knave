@@ -38,6 +38,18 @@ impl<'t> ImplSearch<'t> {
         })
     }
 
+    pub(in crate::types) fn is_in_a_row(
+        &self,
+        trait_binding: BindingId,
+        implementor: &Type,
+    ) -> bool {
+        let rows = self.traits.table().rows(trait_binding);
+        rows.candidate_rows(implementor).any(|row| {
+            let fit = ImplementorMatch::match_pattern(row, &row.scheme.body, implementor);
+            matches!(fit, PatternMatch::Matched(_))
+        })
+    }
+
     fn arguments(implementation: &TypedTraitImpl, implementor: &Type) -> Option<Vec<Type>> {
         if !implementation.implementor.shares_head_with(implementor) {
             return None;

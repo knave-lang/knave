@@ -174,7 +174,7 @@ impl<'c> Finalizer<'c> {
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);
-            (self.sources.impl_selector(self.state.schemes)).record(expr);
+            self.sources.impl_selector().record(expr);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {

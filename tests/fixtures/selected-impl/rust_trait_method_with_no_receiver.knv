@@ -1,0 +1,14 @@
+(deftrait blank
+  (rust "Default")
+  (method default (fn () self))
+  int string)
+
+(defstruct pot
+  :size int)
+
+(impl blank pot
+  (default () (->pot :size 4)))
+
+(defn main ()
+  (println (:size (the pot (default))))
+  (println (the int (default))))

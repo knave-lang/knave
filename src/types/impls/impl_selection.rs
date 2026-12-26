@@ -5,7 +5,8 @@ use crate::types::ty::GenericId;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ImplSelection {
     Written(ImplPosition),
-    Provided,
+    RustImpl,
     TypeParameter(GenericId),
     TraitObject(BindingId),
+    NotFound,
 }

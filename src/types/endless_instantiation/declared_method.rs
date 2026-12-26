@@ -1,7 +1,6 @@
 use crate::core::BindingId;
-use crate::types::impls::MethodImplementor;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedDefinition, TypedProgram};
+use crate::types::typed::TypedProgram;
 use crate::types::typed_trait_method::TypedTraitMethod;
 
 pub(super) struct DeclaredMethod<'p> {
@@ -30,7 +29,8 @@ impl<'p> DeclaredMethod<'p> {
         program.trait_method_bodies(self.trait_binding, name)
     }
 
-    pub(super) fn implementor(&self, method: &TypedDefinition, called: &Type) -> Option<Type> {
-        MethodImplementor::new(&method.scheme, self.trait_binding).at(called)
+    pub(super) fn implementor<'t>(&self, called: &'t Type) -> Option<&'t Type> {
+        let self_place = self.declaration.self_place.as_ref()?;
+        Some(self_place.implementor(called)?.innermost_referent())
     }
 }

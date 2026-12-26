@@ -43,7 +43,8 @@ impl<'p> SelectedImplReport<'p> {
     fn chosen(&self, selected: ImplSelection) -> String {
         match selected {
             ImplSelection::Written(position) => self.written(position),
-            ImplSelection::Provided => "provided by the trait".to_string(),
+            ImplSelection::RustImpl => "impl of Rust".to_string(),
+            ImplSelection::NotFound => "no impl found".to_string(),
             ImplSelection::TypeParameter(parameter) => {
                 format!("chosen by the type parameter {}", self.parameter(parameter))
             }

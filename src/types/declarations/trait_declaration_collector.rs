@@ -71,6 +71,7 @@ impl<'c> TraitDeclarationCollector<'c> {
                 TypedTraitMethod {
                     binding: method.binding,
                     receiver: signature.receiver(),
+                    self_place: signature.self_place(),
                     default: method.default,
                     returns_self: signature.returns_self(),
                 }

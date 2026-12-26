@@ -166,7 +166,7 @@ impl<'r> FieldReadSettlement<'r> {
 
     fn open_refusal(reads: &Result<ReachingReadSet, WrittenRefusal>) -> ReadRefusal {
         match reads {
-            Ok(found) if found.reads_function() => ReadRefusal::Function,
+            Ok(found) if let Some(function) = found.function_refusal() => function,
             Ok(found) if found.differ() => ReadRefusal::Differing,
             _ => ReadRefusal::Open,
         }

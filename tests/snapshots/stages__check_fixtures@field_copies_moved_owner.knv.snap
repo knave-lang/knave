@@ -10,7 +10,11 @@ error[L0501]: use of moved value `b`
    |            - value moved here
 10 |   (local d b)
    |            ^ value used here after it moved
+...
+15 |   (println (f (->pet 2 (vec 1)))))
+   |            --------------------- this call passes a `pet`
    |
+   = note: `b` is not Copy because `f` is called with `pet`
 help: clone the value if both places need it
    |
  9 -   (local c b)

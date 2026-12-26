@@ -1,11 +1,9 @@
+use super::sited_use::SitedUse;
 use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use super::use_types::UseTypes;
-use crate::core::BindingId;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::ty::{GenericId, Type};
-
-pub type SitedUse<Used> = (BindingId, Option<Used>);
 
 pub(in crate::types) struct FunctionUses {
     target: InstantiationTarget,
@@ -54,7 +52,7 @@ impl FunctionUses {
     ) -> impl Iterator<Item = SitedUse<&Type>> {
         self.sited(generic)
             .zip(&self.uses)
-            .map(move |(site, used)| (site.enclosing, used.given_to(generic)))
+            .map(move |(site, used)| site.passing(used.given_to(generic)))
     }
 
     pub(in crate::types) fn passed_types(
@@ -63,7 +61,7 @@ impl FunctionUses {
     ) -> impl Iterator<Item = SitedUse<Type>> {
         self.sited(generic).map(move |site| {
             let types = self.target.types_given(&site.actual);
-            (site.enclosing, types.given_to(generic).cloned())
+            site.passing(types.given_to(generic).cloned())
         })
     }
 

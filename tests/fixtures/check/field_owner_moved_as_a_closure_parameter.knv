@@ -1,0 +1,36 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(defstruct (boxed a)
+  :age a)
+
+(defstruct tag
+  :age str)
+
+(defn age-of (x)
+  (local y x)
+  (:age y))
+
+(defn f (b)
+  (local g
+    (fn (z) (+ (age-of z) (age-of z))))
+  (+ (:age b) (g b)))
+
+(defn shown (b)
+  (local g
+    (fn (z)
+      (local y z)
+      (local x z)
+      (str (:age y))))
+  (println (:age b))
+  (g b))
+
+(defn main ()
+  (println (f (->cat 1)))
+  (println (f (->pet 1 (vec 1))))
+  (println (shown (->boxed 1)))
+  (println (shown (->tag "t"))))

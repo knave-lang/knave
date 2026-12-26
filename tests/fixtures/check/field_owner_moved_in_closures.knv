@@ -1,0 +1,27 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(defn age-of (x)
+  (local y x)
+  (:age y))
+
+(defn passed (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                  (fn (n) (age-of b))))))
+
+(defn twice (b)
+  (println (:age b))
+  (local g (fn () (age-of b)))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (passed (->cat 1)))
+  (println (passed (->pet 2 (vec 1))))
+  (println (twice (->cat 1)))
+  (println (twice (->pet 2 (vec 1)))))

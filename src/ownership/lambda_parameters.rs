@@ -42,6 +42,10 @@ impl LambdaParameters {
         self.all.contains(&binding)
     }
 
+    pub fn is_written(&self, binding: BindingId) -> bool {
+        self.contains(binding) && !self.is_unwritten_here_or_nested(binding)
+    }
+
     pub fn is_unwritten_here_or_nested(&self, binding: BindingId) -> bool {
         self.unwritten_here_or_nested.contains(&binding)
     }

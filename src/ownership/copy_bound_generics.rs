@@ -45,7 +45,7 @@ impl<'p> CopyBoundGenerics<'p> {
 
     fn passed_to(&self, generic: GenericId) -> Vec<GenericId> {
         (self.instantiations.passed_types_of(generic))
-            .filter_map(|(_, passed)| passed)
+            .filter_map(|used| used.passed)
             .filter(|passed| self.is_copy_with_copy_parts(passed))
             .flat_map(|passed| Self::generics_in(&passed))
             .collect()

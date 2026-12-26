@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_behind_a_recursive_group.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_behind_a_recursive_group.knv:10:12
+   |
+ 9 |   (local c b)
+   |            - value moved here
+10 |   (local d b)
+   |            ^ value used here after it moved
+...
+28 |   (println (first-in (->pet 2 (vec 1)) 2)))
+   |            ------------------------------ this call passes a `pet`
+   |
+   = note: `b` is not Copy because `f` is called with `pet`
+   = note: `first-in` passes `x` to `second-in`
+   = note: `second-in` passes `y` to `third-in`
+   = note: `third-in` passes `z` to `f`
+help: clone the value if both places need it
+   |
+ 9 -   (local c b)
+ 9 +   (local c (clone b))
+   |
+   = note: run `knave doc L0501` for an explanation

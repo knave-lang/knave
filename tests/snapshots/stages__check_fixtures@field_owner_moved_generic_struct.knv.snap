@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_generic_struct.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_generic_struct.knv:14:12
+   |
+13 |   (local c b)
+   |            - value moved here
+14 |   (local d b)
+   |            ^ value used here after it moved
+...
+23 |   (println (get (->boxed 5)))
+   |            ----------------- this call passes a `boxed`
+   |
+   = note: `b` is not Copy because `get` is called with `boxed`, which is not Copy for every `a`
+help: clone the value if both places need it
+   |
+13 -   (local c b)
+13 +   (local c (clone b))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_generic_struct.knv:19:12
+   |
+18 |   (local c b)
+   |            - value moved here
+19 |   (local d b)
+   |            ^ value used here after it moved
+...
+25 |   (println (name-of (->duo 1 2)))
+   |            --------------------- this call passes a `duo`
+   |
+   = note: `b` is not Copy because `name-of` is called with `duo`, which is not Copy for every `a` and `b`
+help: clone the value if both places need it
+   |
+18 -   (local c b)
+18 +   (local c (clone b))
+   |
+   = note: run `knave doc L0501` for an explanation

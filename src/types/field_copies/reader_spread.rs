@@ -123,8 +123,8 @@ impl<'r> ReaderSpread<'r> {
     fn generic_callers<Used: Borrow<Type>>(
         uses: impl Iterator<Item = SitedUse<Used>>,
     ) -> FxHashSet<OwnerKey> {
-        uses.filter_map(|(enclosing, used)| match Unborrowed::of(used?.borrow()) {
-            Type::Generic(caller) => Some((enclosing, *caller)),
+        uses.filter_map(|used| match Unborrowed::of(used.passed?.borrow()) {
+            Type::Generic(caller) => Some((used.enclosing, *caller)),
             _ => None,
         })
         .collect()

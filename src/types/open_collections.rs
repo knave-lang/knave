@@ -190,7 +190,8 @@ impl<'a> SequenceUses<'a> {
             return true;
         }
         let report = self.report;
-        (report.sited_uses_of(generic)).all(|(_, used)| used.is_some_and(|ty| self.is_sequence(ty)))
+        (report.sited_uses_of(generic))
+            .all(|used| used.passed.is_some_and(|ty| self.is_sequence(ty)))
     }
 
     fn is_sequence(&mut self, ty: &Type) -> bool {

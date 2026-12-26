@@ -49,8 +49,8 @@ impl<'r> ReachingStructs<'r> {
             return;
         }
         let report = self.report;
-        for (_, passed) in report.passed_types_of(generic) {
-            match passed.as_ref().map(Unborrowed::of) {
+        for used in report.passed_types_of(generic) {
+            match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Generic(caller)) => self.walk_passed(*caller),
                 Some(Type::Named(owner, arguments)) => {
                     self.structs.push((*owner, arguments.clone()));
@@ -62,8 +62,8 @@ impl<'r> ReachingStructs<'r> {
 
     fn walk(&mut self, generic: GenericId) {
         let report = self.report;
-        for (_, used) in report.sited_uses_of(generic) {
-            match used.map(Unborrowed::of) {
+        for used in report.sited_uses_of(generic) {
+            match used.passed.map(Unborrowed::of) {
                 Some(Type::Named(owner, arguments)) => {
                     self.structs.push((*owner, arguments.clone()))
                 }

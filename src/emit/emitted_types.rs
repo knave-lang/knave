@@ -60,7 +60,8 @@ mod tests {
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
     use crate::types::{
-        BoxedPayload, DefinitionTable, GenericId, PayloadPosition, Type, TypedProgram, TypedSource,
+        BoxedPayload, DefinitionTable, GenericId, InstantiationReport, PayloadPosition, Type,
+        TypedProgram, TypedSource,
     };
 
     struct MeasureFixture {
@@ -90,7 +91,8 @@ mod tests {
         fn calling(main: &str) -> Self {
             let source = format!("{}\n{main}", Self::MEASURE);
             let mut program = TypedSource::expand(&source).typed();
-            OwnershipChecker::check(&mut program).expect("the fixture checks");
+            OwnershipChecker::check(&mut program, &InstantiationReport::default())
+                .expect("the fixture checks");
             Self { program }
         }
 

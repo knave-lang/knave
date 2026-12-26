@@ -170,6 +170,11 @@ mod tests {
         }
         let open = fixture.pair_of(Type::unit(), Type::shared(PartsFixture::open()));
         assert!(!fixture.is_known_at(LoanLayer::TOP, &open));
+        let open_beside_known = fixture.pair_of(
+            Type::shared(PartsFixture::open()),
+            Type::shared(Type::unit()),
+        );
+        assert!(!fixture.is_known_at(LoanLayer::TOP, &open_beside_known));
     }
 
     #[test]

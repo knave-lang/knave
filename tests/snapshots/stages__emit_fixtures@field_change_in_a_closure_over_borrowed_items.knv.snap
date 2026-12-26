@@ -25,12 +25,44 @@ fn make_dog(age: i64, items: Vec<i64>, name: String) -> Dog {
     Dog { age, items, name }
 }
 
+fn act_on_each<'a>(act: impl FnMut(&'a i64), items: &'a [i64]) {
+    items.iter().for_each(act)
+}
+
 fn grow_by_its_items_cat(x: &mut Cat) {
     x.items.iter().for_each(|t: &i64| x.age += *t)
 }
 
 fn grow_by_its_items_dog(x: &mut Dog) {
     x.items.iter().for_each(|t: &i64| x.age += *t)
+}
+
+fn keep_its_items_cat(x: &mut Cat) {
+    let mut kept: Vec<&i64> = Vec::new();
+    x.items.iter().for_each(|t: &i64| kept.push(t));
+    x.age = 5;
+    println!("{}", crate::rt::length(kept.len()))
+}
+
+fn keep_its_items_dog(x: &mut Dog) {
+    let mut kept: Vec<&i64> = Vec::new();
+    x.items.iter().for_each(|t: &i64| kept.push(t));
+    x.age = 5;
+    println!("{}", crate::rt::length(kept.len()))
+}
+
+fn keep_its_items_given_last_cat(x: &mut Cat) {
+    let mut kept: Vec<&i64> = Vec::new();
+    act_on_each(|t: &i64| kept.push(t), &x.items);
+    x.age = 6;
+    println!("{}", crate::rt::length(kept.len()))
+}
+
+fn keep_its_items_given_last_dog(x: &mut Dog) {
+    let mut kept: Vec<&i64> = Vec::new();
+    act_on_each(|t: &i64| kept.push(t), &x.items);
+    x.age = 6;
+    println!("{}", crate::rt::length(kept.len()))
 }
 
 fn main() {
@@ -40,6 +72,10 @@ fn main() {
     let mut rex = make_dog(2, vec![4_i64], "rex".to_string());
     grow_by_its_items_cat(&mut tom);
     grow_by_its_items_dog(&mut rex);
+    keep_its_items_cat(&mut tom);
+    keep_its_items_dog(&mut rex);
+    keep_its_items_given_last_cat(&mut tom);
+    keep_its_items_given_last_dog(&mut rex);
     println!("{}{}{}{}", tom.age, tom.name, rex.age, rex.name);
     println!(
         "{} {}",
@@ -304,6 +340,22 @@ mod rt {
 
     pub struct PanicReport;
 
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
     mod panic_hook {
         pub struct PanicSpanEncoding;
 
@@ -445,4 +497,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_in_a_closure_over_borrowed_items.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(/#/0###(6#/0'##J$O$#0B'##T$U$#0K$'##S$U$#0K$$##J$U$#0?'##@U$#0(###(V$#/&'$%$%#.$'&#(/#/0###(6#/0'##J$O$#0B'##T$U$#0K$'##S$U$#0K$$##J$U$#0?'##@U$#0(###(V$#/&'$%$%#.$'(#6>#4('##?@#4/'##G$L$#46'##BM$#41'##O$`$#49'##6a$#4('$#6>#6('##?@#6/'##G$L$#66'##BM$#61'##O$`$#69'##6a$#6('$#(=#7''##C$F$#7:'##>F$#7:'##(G$#7&'$#(=#8''##C$F$#8:'##>F$#8:'##(G$#8&'$#=D$#9/'##F$N$#:/'##P$W$#;/'##Y$a$#</'##(b$#9&'&#=G$#=+'$#=G$#=8'$'()#=&'$0$%#2$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_in_a_closure_over_borrowed_items.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(-#4L$###(4#4L$'##>A#4R$###(B#4B'$%$%#4$'&#(/#70###(6#70'##J$O$#8B'##T$U$#8K$'##S$U$#8K$$##J$U$#8?'##@U$#8(###(V$#7&'$%$%#6$'&#(/#70###(6#70'##J$O$#8B'##T$U$#8K$'##S$U$#8K$$##J$U$#8?'##@U$#8(###(V$#7&'$%$%#6$'&#BL$#;2'$#(/#<0###(6#<0'##J$N$#=7'##T$U$#=<###J$V$#=0'##@V$#=(###(W$#<&'$#(-#>,'##01#>5###(1#>&'$#I$M$#?4'##7T$#?/'##(U$#?&'$($%#:$'&#BL$#;2'$#(/#<0###(6#<0'##J$N$#=7'##T$U$#=<###J$V$#=0'##@V$#=(###(W$#<&'$#(-#>,'##01#>5###(1#>&'$#I$M$#?4'##7T$#?/'##(U$#?&'$($%#:$'&#BL$#B2'$#(3#C$''##>B#C$B'##H$I$#C$G$###>J$#C$;'##4J$#C$3'##L$T$#D$3'##(U$#C$&'$#(-#E$,'##01#E$5###(1#E$&'$#I$M$#F$4'##7T$#F$/'##(U$#F$&'$($%#A$'&#BL$#B2'$#(3#C$''##>B#C$B'##H$I$#C$G$###>J$#C$;'##4J$#C$3'##L$T$#D$3'##(U$#C$&'$#(-#E$,'##01#E$5###(1#E$&'$#I$M$#F$4'##7T$#F$/'##(U$#F$&'$($%#A$'(#6>#J$('##?@#J$/'##G$L$#J$6'##BM$#J$1'##O$`$#J$9'##6a$#J$('$#6>#L$('##?@#L$/'##G$L$#L$6'##BM$#L$1'##O$`$#L$9'##6a$#L$('$#(=#M$''##C$F$#M$:'##>F$#M$:'##(G$#M$&'$#(=#N$''##C$F$#N$:'##>F$#N$:'##(G$#N$&'$#(:#O$''##@C$#O$7'##;C$#O$7'##(D$#O$&'$#(:#P$''##@C$#P$7'##;C$#P$7'##(D$#P$&'$#(E$#Q$''##K$N$#Q$B'##F$N$#Q$B'##(O$#Q$&'$#(E$#R$''##K$N$#R$B'##F$N$#R$B'##(O$#R$&'$#=D$#S$/'##F$N$#T$/'##P$W$#U$/'##Y$a$#V$/'##(b$#S$&'&#=G$#W$+'$#=G$#W$8'$'()#W$&'$4$%#H$$"; }

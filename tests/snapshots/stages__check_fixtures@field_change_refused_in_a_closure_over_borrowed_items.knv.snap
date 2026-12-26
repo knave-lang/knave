@@ -4,10 +4,28 @@ expression: report
 input_file: tests/fixtures/check/field_change_refused_in_a_closure_over_borrowed_items.knv
 ---
 error[L0427]: this function changes `:age` through a `has` bound while it holds a borrow of the same value
-  --> check/field_change_refused_in_a_closure_over_borrowed_items.knv:18:20
+  --> check/field_change_refused_in_a_closure_over_borrowed_items.knv:26:20
    |
-18 |     (fn (t) (set! (:age x) (+ (:age x) t)))))
+26 |     (fn (t) (set! (:age x) (+ (:age x) t)))))
    |                    ^^^^ this read goes through the `has` bound
+   |
+   = help: end the borrow before the change, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:age` through a `has` bound while it holds a borrow of the same value
+  --> check/field_change_refused_in_a_closure_over_borrowed_items.knv:37:10
+   |
+37 |   (set! (:age x) 5)
+   |          ^^^^ this read goes through the `has` bound
+   |
+   = help: end the borrow before the change, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:age` through a `has` bound while it holds a borrow of the same value
+  --> check/field_change_refused_in_a_closure_over_borrowed_items.knv:49:10
+   |
+49 |   (set! (:age x) 6)
+   |          ^^^^ this read goes through the `has` bound
    |
    = help: end the borrow before the change, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation

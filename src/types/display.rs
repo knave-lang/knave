@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::bounds::BoundOrigins;
 use super::declarations::Declarations;
 use super::needed_trait::NeededTrait;
+use super::passing::ParameterNames;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use crate::core::{BindingArena, BindingId, PrimitiveType};
@@ -70,10 +71,10 @@ impl<'a> TypeDisplay<'a> {
     fn show_unprojected(&self, shown: &Type) -> String {
         match shown {
             Type::Var(_) => Self::UNKNOWN.to_string(),
-            Type::Generic(generic) => self
-                .generics
-                .get(generic)
-                .map_or_else(|| Self::UNKNOWN.to_string(), |param| param.name.to_string()),
+            Type::Generic(generic) => self.generics.get(generic).map_or_else(
+                || Self::undeclared(*generic),
+                |param| param.name.to_string(),
+            ),
             Type::Primitive(primitive) => self.primitive(*primitive).to_string(),
             Type::Named(binding, arguments) => self.named(*binding, arguments),
             Type::Function(_, parameters, result) => self.function(parameters, result),
@@ -82,6 +83,11 @@ impl<'a> TypeDisplay<'a> {
             }
             Type::TraitObject(binding) => self.bindings.get(*binding).name().to_string(),
         }
+    }
+
+    fn undeclared(generic: GenericId) -> String {
+        let open_argument = generic.open_argument_position().map(ParameterNames::at);
+        open_argument.unwrap_or_else(|| Self::UNKNOWN.to_string())
     }
 
     fn primitive(&self, primitive: PrimitiveType) -> &'static str {

@@ -1,0 +1,22 @@
+(defstruct shoe
+  :size int
+  :width int)
+
+(defstruct label
+  :size string
+  :width string)
+
+(defstruct crate
+  :in shoe)
+
+(defstruct envelope
+  :in label)
+
+(defn total (x)
+  (+ (:size (:in x)) (:width (:in x))))
+
+(defn unused ()
+  (total (->envelope (->label (str "a") (str "b")))))
+
+(defn main ()
+  (println (total (->crate (->shoe 1 2)))))

@@ -437,7 +437,7 @@ pub use passing::{
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
-pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics};
+pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use pipelines::Pipelines;
 pub use position_tie::PositionTie;
 pub use program_definitions::ProgramDefinitions;
@@ -448,7 +448,7 @@ pub use receiver_kind::ReceiverKind;
 pub use regions::Regions;
 pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
-pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RunRules};
+pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::RustLeaf;
 pub use rust_types::{OpaqueTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;

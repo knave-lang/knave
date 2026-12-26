@@ -1,0 +1,88 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(def passed-on
+  (rust "{0}" (where (a) (fn (a) a))))
+
+(defn unwrapped (b)
+  (println (:age b))
+  (local g
+    (unwrap (some (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn unwrapped-local (b)
+  (println (:age b))
+  (local made (some (fn () (own b))))
+  (local g (unwrap made))
+  (println (g))
+  (g))
+
+(defn expected (b)
+  (println (:age b))
+  (local g
+    (expect (some (fn () (own b)))
+            "a closure"))
+  (println (g))
+  (g))
+
+(defn fallback (b)
+  (println (:age b))
+  (local g
+    (unwrap-or none (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn popped (b)
+  (println (:age b))
+  (local made (vec (fn () (own b))))
+  (local g (unwrap (pop! made)))
+  (println (g))
+  (g))
+
+(defn popped-out-of-a-borrow (b)
+  (println (:age b))
+  (local made (vec (fn () (own b))))
+  (match (pop! (mut made))
+    ((some g) (println (g)) (g))
+    (none (str "none"))))
+
+(defn over-an-unwrap (b)
+  (println (:age b))
+  (local h
+    (unwrap (some (fn () (own b)))))
+  (local g (fn () (h)))
+  (println (g))
+  (g))
+
+(defn through-a-template (b)
+  (println (:age b))
+  (local g (passed-on (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (unwrapped (->boxed 5)))
+  (println (unwrapped (->crate "t" 1)))
+  (println (unwrapped-local (->boxed 5)))
+  (println (unwrapped-local (->crate "t" 1)))
+  (println (expected (->boxed 5)))
+  (println (expected (->crate "t" 1)))
+  (println (fallback (->boxed 5)))
+  (println (fallback (->crate "t" 1)))
+  (println (popped (->boxed 5)))
+  (println (popped (->crate "t" 1)))
+  (println (popped-out-of-a-borrow (->boxed 5)))
+  (println (popped-out-of-a-borrow (->crate "t" 1)))
+  (println (over-an-unwrap (->boxed 5)))
+  (println (over-an-unwrap (->crate "t" 1)))
+  (println (through-a-template (->boxed 5)))
+  (println (through-a-template (->crate "t" 1))))

@@ -1,0 +1,75 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(def swapped
+  (rust "{{ let held = {0}; Duo {{ left: held.right, right: held.left }} }}"
+    (where (a c) (fn ((duo a c)) (duo c a)))))
+
+(def maybe-swapped
+  (rust "{{ let held = {0}; Some(Duo {{ left: held.right, right: held.left }}) }}"
+    (where (a c)
+      (fn ((duo a c)) (option (duo c a))))))
+
+(deftrait opener
+  (open-it (fn (self) self)))
+
+(impl opener (option a)
+  (open-it (held) held))
+
+(defn alternated (n f g)
+  (if (> n 0) (alternated (- n 1) g f) f))
+
+(defn tried (b)
+  (println (:age b))
+  (local g (try (some (fn () (own b)))))
+  (println (g))
+  (some (g)))
+
+(defn opened (b)
+  (println (:age b))
+  (match (open-it (some (fn () (own b))))
+    ((some g) (println (g)) (g))
+    (none (str "none"))))
+
+(defn from-a-recursion (b)
+  (println (:age b))
+  (match (alternated 1 none
+                     (some (fn () (own b))))
+    ((some g) (println (g)) (g))
+    (none (str "none"))))
+
+(defn from-the-other-side (b)
+  (println (:age b))
+  (match (swapped (->duo (fn () (str "right"))
+                    (fn () (own b))))
+    ((duo g _) (println (g)) (g))))
+
+(defn out-of-a-swap (b)
+  (println (:age b))
+  (match (unwrap (maybe-swapped (->duo (fn () (str "right"))
+                                  (fn () (own b)))))
+    ((duo g _) (println (g)) (g))))
+
+(defn main ()
+  (println (unwrap (tried (->boxed 5))))
+  (println (unwrap (tried (->crate "t" 1))))
+  (println (opened (->boxed 5)))
+  (println (opened (->crate "t" 1)))
+  (println (from-a-recursion (->boxed 5)))
+  (println (from-a-recursion (->crate "t" 1)))
+  (println (from-the-other-side (->boxed 5)))
+  (println (from-the-other-side (->crate "t" 1)))
+  (println (out-of-a-swap (->boxed 5)))
+  (println (out-of-a-swap (->crate "t" 1))))

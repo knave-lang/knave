@@ -1,0 +1,54 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn labeler (s)
+  (fn () (local kept s) (str "kept")))
+
+(defn same (x) x)
+
+(defn labels-another-type (b)
+  (println (:age b))
+  (local g
+    (if (> (len (vec 1)) 5)
+      (labeler (vec 1))
+      (labeler b)))
+  (println (g))
+  (g))
+
+(defn passes-another-closure (b)
+  (println (:age b))
+  (local g
+    (if (> (len (vec 1)) 5)
+      (same (fn () (str "none")))
+      (same (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn reads-both-parts (b)
+  (println (:age b))
+  (match (same (->duo (fn () (str "left"))
+                 (fn () (own b))))
+    ((duo f h)
+     (local g (fn () (println (f)) (h)))
+     (println (g))
+     (g))))
+
+(defn main ()
+  (println (labels-another-type (->boxed 5)))
+  (println (labels-another-type (->crate "t" 1)))
+  (println (passes-another-closure (->boxed 5)))
+  (println (passes-another-closure (->crate "t" 1)))
+  (println (reads-both-parts (->boxed 5)))
+  (println (reads-both-parts (->crate "t" 1))))

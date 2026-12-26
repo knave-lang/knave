@@ -1,13 +1,14 @@
 use crate::core::BindingId;
+use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 
-#[derive(Clone, Copy)]
-pub(super) struct PartStep {
-    pub(super) holder: BindingId,
-    pub(super) position: usize,
+#[derive(Clone, PartialEq)]
+pub(super) enum PartStep {
+    Held(BindingId, usize),
+    Inside(Type),
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub(super) struct ValuePart {
     steps: Vec<PartStep>,
 }
@@ -23,8 +24,8 @@ impl ValuePart {
             TypedPatternKind::Variant(holder, parts) | TypedPatternKind::Struct(holder, parts) => {
                 (parts.iter().enumerate())
                     .flat_map(|(position, part)| {
-                        let holder = *holder;
-                        (self.then([PartStep { holder, position }])).bound_by(part)
+                        self.of_part(&Self::held_by(*holder, position))
+                            .bound_by(part)
                     })
                     .collect()
             }
@@ -32,21 +33,43 @@ impl ValuePart {
         }
     }
 
-    pub(super) fn of_part(&self, inner: &Self) -> Self {
-        self.then(inner.steps.iter().copied())
-    }
-
-    fn then(&self, steps: impl IntoIterator<Item = PartStep>) -> Self {
+    pub(super) fn held_by(holder: BindingId, position: usize) -> Self {
         Self {
-            steps: self.steps.iter().copied().chain(steps).collect(),
+            steps: vec![PartStep::Held(holder, position)],
         }
     }
 
-    pub(super) fn split_outermost(&self) -> Option<(PartStep, Self)> {
+    pub(super) fn of_any(ty: Type) -> Self {
+        Self {
+            steps: vec![PartStep::Inside(ty)],
+        }
+    }
+
+    pub(super) fn of_part(&self, inner: &Self) -> Self {
+        Self {
+            steps: [self.steps.as_slice(), &inner.steps].concat(),
+        }
+    }
+
+    pub(super) fn in_value_of(&self, ty: &Type) -> Self {
+        match self.split_outermost() {
+            Some((PartStep::Inside(sought), inner)) if sought == ty => inner,
+            _ => self.clone(),
+        }
+    }
+
+    pub(super) fn sought_inside(&self) -> Self {
+        match self.steps.first() {
+            Some(PartStep::Inside(_)) => self.clone(),
+            _ => Self::default(),
+        }
+    }
+
+    pub(super) fn split_outermost(&self) -> Option<(&PartStep, Self)> {
         let (outermost, inner) = self.steps.split_first()?;
         let inner = Self {
             steps: inner.to_vec(),
         };
-        Some((*outermost, inner))
+        Some((outermost, inner))
     }
 }

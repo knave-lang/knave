@@ -1,4 +1,6 @@
 mod call_scope;
+mod field_values;
+mod followed_calls;
 mod group_path;
 mod held_owners;
 mod local_bindings;
@@ -9,6 +11,7 @@ mod moving_owners;
 mod owner_parameters;
 mod owner_pass;
 mod owner_passes;
+mod passed_part;
 mod value_part;
 mod yielded_closures;
 

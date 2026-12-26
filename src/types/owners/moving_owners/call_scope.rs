@@ -5,10 +5,9 @@ use rustc_hash::FxHashMap;
 use super::local_bindings::LocalBindings;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::passing::PassedCall;
 use crate::types::scheme_bindings::SchemeBindings;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedLambda};
+use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(super) struct CallScope<'p> {
     bindings: Rc<LocalBindings<'p>>,
@@ -26,6 +25,7 @@ pub(super) struct ScopedValue<'p> {
 
 #[derive(Clone)]
 pub(super) struct ScopedClosure<'p> {
+    value: &'p TypedExpr,
     pub(super) lambda: &'p TypedLambda,
     pub(super) scope: Rc<CallScope<'p>>,
 }
@@ -71,7 +71,23 @@ impl<'p> CallScope<'p> {
         Some(self.in_reader_types(self.bindings.type_of(binding)?))
     }
 
-    fn in_reader_types(&self, ty: &Type) -> Type {
+    pub(super) fn result(self: &Rc<Self>) -> Option<ScopedValue<'p>> {
+        let tail = self.entered.last()?.body.tail()?;
+        Some(ScopedValue::whole(tail, self))
+    }
+
+    pub(super) fn is_same_call(&self, other: &Self) -> bool {
+        self.is_in_the_function_of(other)
+            && self.generics == other.generics
+            && self.arguments == other.arguments
+    }
+
+    fn is_in_the_function_of(&self, other: &Self) -> bool {
+        let functions = self.entered.last().zip(other.entered.last());
+        functions.is_some_and(|(function, other)| std::ptr::eq(*function, *other))
+    }
+
+    pub(super) fn in_reader_types(&self, ty: &Type) -> Type {
         ty.substitute(&self.generics)
     }
 }
@@ -84,34 +100,98 @@ impl<'p> ScopedValue<'p> {
             scope: Rc::clone(scope),
         }
     }
+
+    pub(super) fn with_part(&self, part: ValuePart) -> Self {
+        Self {
+            value: self.value,
+            part,
+            scope: Rc::clone(&self.scope),
+        }
+    }
+
+    pub(super) fn bound_value(&self) -> Option<Self> {
+        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &self.value.kind else {
+            return None;
+        };
+        let bound = self.scope.value_of(*binding)?;
+        Some(bound.with_part(bound.part.of_part(&self.part)))
+    }
+
+    pub(super) fn with_part_of_its_type(&self) -> Self {
+        self.with_part(self.part.in_value_of(&self.ty()))
+    }
+
+    pub(super) fn within_a_holder(&self) -> Self {
+        if self.part == ValuePart::default() {
+            return self.clone();
+        }
+        self.with_part(ValuePart::of_any(self.ty()).of_part(&self.part))
+    }
+
+    pub(super) fn may_hold_a_closure(&self) -> bool {
+        self.ty().holds_function()
+    }
+
+    pub(super) fn is_a_function(&self) -> bool {
+        matches!(self.ty(), Type::Function(..))
+    }
+
+    fn ty(&self) -> Type {
+        self.scope.in_reader_types(&self.value.ty)
+    }
+}
+
+impl PartialEq for ScopedValue<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.value, other.value)
+            && self.part == other.part
+            && Rc::ptr_eq(&self.scope, &other.scope)
+    }
 }
 
 impl<'p> ScopedClosure<'p> {
-    pub(super) fn result_of(
+    pub(super) fn written_as(value: &'p TypedExpr, scope: &Rc<CallScope<'p>>) -> Option<Self> {
+        Some(Self {
+            value,
+            lambda: value.lambda_value()?,
+            scope: Rc::clone(scope),
+        })
+    }
+
+    pub(super) fn as_value(&self) -> ScopedValue<'p> {
+        ScopedValue::whole(self.value, &self.scope)
+    }
+
+    pub(super) fn is_same(&self, other: &Self) -> bool {
+        std::ptr::eq(self.lambda, other.lambda) && Rc::ptr_eq(&self.scope, &other.scope)
+    }
+
+    pub(super) fn called_with(
         &self,
-        call: &PassedCall<'p>,
-        caller: &Rc<CallScope<'p>>,
-    ) -> Option<ScopedValue<'p>> {
+        arguments: Vec<ScopedValue<'p>>,
+        caller: &CallScope<'p>,
+    ) -> Option<Rc<CallScope<'p>>> {
         let is_entered = |entered: &&TypedLambda| std::ptr::eq(*entered, self.lambda);
         if caller.entered.iter().any(is_entered) {
             return None;
         }
-        let result = self.lambda.body.tail()?;
-        Some(ScopedValue::whole(result, &self.entered_by(call, caller)))
-    }
-
-    fn entered_by(&self, call: &PassedCall<'p>, caller: &Rc<CallScope<'p>>) -> Rc<CallScope<'p>> {
-        let mut arguments = self.scope.arguments.clone();
-        for (param, argument) in self.lambda.params.iter().zip(call.arguments) {
-            let argument = ScopedValue::whole(&argument.value, caller);
-            arguments.insert(param.binding, argument);
-        }
         let entered = caller.entered.iter().copied().chain([self.lambda]);
-        Rc::new(CallScope {
+        Some(Rc::new(CallScope {
             bindings: Rc::clone(&self.scope.bindings),
             generics: self.scope.generics.clone(),
-            arguments,
+            arguments: self.bound_arguments(arguments),
             entered: entered.collect(),
-        })
+        }))
+    }
+
+    fn bound_arguments(
+        &self,
+        arguments: Vec<ScopedValue<'p>>,
+    ) -> FxHashMap<BindingId, ScopedValue<'p>> {
+        let params = self.lambda.params.iter().map(|param| param.binding);
+        let passed = (params.zip(arguments)).filter(|(_, argument)| argument.may_hold_a_closure());
+        (self.scope.arguments.clone().into_iter())
+            .chain(passed)
+            .collect()
     }
 }

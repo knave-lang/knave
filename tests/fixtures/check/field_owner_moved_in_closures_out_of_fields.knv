@@ -1,0 +1,75 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn popped-from-a-field (b)
+  (println (:age b))
+  (local held
+    (->duo 1 (vec (fn () (own b)))))
+  (local g (unwrap (pop! (:right held))))
+  (println (g))
+  (g))
+
+(defn popped-behind-a-borrow (b)
+  (println (:age b))
+  (local held
+    (->duo (vec (fn () (own b))) 1))
+  (local lent (mut held))
+  (local g (unwrap (pop! (:left lent))))
+  (println (g))
+  (g))
+
+(defn kept-by-an-update (b)
+  (println (:age b))
+  (local held (->duo (fn () (own b)) 1))
+  (match (assoc held :right 2)
+    ((duo g _) (println (g)) (g))))
+
+(defn written-by-an-update (b)
+  (println (:age b))
+  (local held (->duo 1 none))
+  (match (assoc held
+                :right (some (fn () (own b))))
+    ((duo _ (some g)) (println (g)) (g))
+    (_ (str "none"))))
+
+(defn out-of-an-update (b)
+  (println (:age b))
+  (local held (->duo (fn () (own b)) 1))
+  (match (unwrap (some (assoc held :right 2)))
+    ((duo g _) (println (g)) (g))))
+
+(defn put-in-a-vector (b)
+  (println (:age b))
+  (local made
+    (assoc (vec none)
+           0
+           (some (fn () (own b)))))
+  (match (pop! made)
+    ((some (some g)) (println (g)) (g))
+    (_ (str "none"))))
+
+(defn main ()
+  (println (popped-from-a-field (->boxed 5)))
+  (println (popped-from-a-field (->crate "t" 1)))
+  (println (popped-behind-a-borrow (->boxed 5)))
+  (println (popped-behind-a-borrow (->crate "t" 1)))
+  (println (kept-by-an-update (->boxed 5)))
+  (println (kept-by-an-update (->crate "t" 1)))
+  (println (written-by-an-update (->boxed 5)))
+  (println (written-by-an-update (->crate "t" 1)))
+  (println (out-of-an-update (->boxed 5)))
+  (println (out-of-an-update (->crate "t" 1)))
+  (println (put-in-a-vector (->boxed 5)))
+  (println (put-in-a-vector (->crate "t" 1))))

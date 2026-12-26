@@ -1,0 +1,59 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:38:10
+   |
+37 |   (println (g))
+   |             - value moved here
+38 |   (some (g)))
+   |          ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:43:30
+   |
+43 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:50:30
+   |
+50 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:57:31
+   |
+57 |     ((duo g _) (println (g)) (g))))
+   |                          -    ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_calls_without_a_body.knv:63:31
+   |
+63 |     ((duo g _) (println (g)) (g))))
+   |                          -    ^ value used here after it moved
+   |                          |
+   |                          value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

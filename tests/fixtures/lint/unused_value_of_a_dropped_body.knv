@@ -1,0 +1,8 @@
+(defn nested (x)
+  (let (y 1) (println y) (+ x y))
+  (do (do (- x 1)))
+  (do)
+  (do (local z (+ x 1)) (println z))
+  x)
+
+(defn main () (println (nested 3)))

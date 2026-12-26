@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_of_a_struct_or_a_template.knv
+---
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_a_struct_or_a_template.knv:19:3
+   |
+19 |   (->point 1 2)
+   |   ^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_a_struct_or_a_template.knv:20:3
+   |
+20 |   (->point :x 1 :y 2)
+   |   ^^^^^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_a_struct_or_a_template.knv:21:3
+   |
+21 |   (origin-at 1 2)
+   |   ^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_of_a_struct_or_a_template.knv:22:3
+   |
+22 | /   ((rust "{0} + {1}" (fn (int int) int))
+23 | |    1 2)
+   | |_______^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

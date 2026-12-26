@@ -1,0 +1,31 @@
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self)
+    (println "closed " (:id self))))
+
+(defn drop-values ()
+  (let (open (->session 1)
+        other (->session 2)
+        count 3)
+    "text"
+    (infer open)
+    (ref open)
+    (deref (ref count))
+    (= open other)
+    (not true)
+    (+ count 1)
+    (println "after")))
+
+(defn drop-map-reads ()
+  (let (sessions (sorted-map 1 (->session 4)))
+    (get sessions 1)
+    (keys sessions)
+    (vals sessions)
+    (iter sessions)
+    (println "last")))
+
+(defn main ()
+  (drop-values)
+  (drop-map-reads))

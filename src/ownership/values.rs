@@ -7,7 +7,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::constructor_fields::ConstructorFields;
-use super::copied_reads::{ChangedCopy, CopiedMutReads};
+use super::copied_reads::CopiedMutReads;
 use super::function_value::FunctionParts;
 use super::function_values::FunctionValues;
 use super::parameter_adjustments::{Adjustment, ParameterAdjustments};
@@ -299,7 +299,9 @@ impl<'a> FunctionValueModes<'a> {
                     && self.mismatch(value, parts, expected, parameter);
             }
         };
-        if let Some((position, changed)) = self.lost_change(parts.binding, &adjustments) {
+        if let Some((position, changed)) =
+            self.copied_reads.lost_change(parts.binding, &adjustments)
+        {
             let lost = LostChange {
                 function: parts,
                 expected_parameters,
@@ -349,7 +351,10 @@ impl<'a> FunctionValueModes<'a> {
             || self
                 .released
                 .may_leave_a_borrow_in_the_result_of(parts, self.program)
-            || self.lost_change(parts.binding, adjustments).is_some()
+            || self
+                .copied_reads
+                .lost_change(parts.binding, adjustments)
+                .is_some()
     }
 
     fn wrap_value(
@@ -387,22 +392,6 @@ impl<'a> FunctionValueModes<'a> {
             ));
         *value = actual.value(value.span);
         true
-    }
-
-    fn lost_change(
-        &self,
-        binding: BindingId,
-        adjustments: &[Adjustment],
-    ) -> Option<(usize, ChangedCopy)> {
-        adjustments
-            .iter()
-            .enumerate()
-            .filter(|(_, adjustment)| **adjustment == Adjustment::Mutable)
-            .find_map(|(position, _)| {
-                self.copied_reads
-                    .changed_at(binding, position)
-                    .map(|changed| (position, changed))
-            })
     }
 
     fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) -> bool {

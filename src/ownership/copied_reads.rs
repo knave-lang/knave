@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::functions::{FunctionTable, ParamMode};
+use super::parameter_adjustments::Adjustment;
 use super::value_kinds::ValueKind;
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::{BindingId, ReferenceKind};
@@ -71,7 +72,22 @@ impl CopiedMutReads {
             .collect()
     }
 
-    pub fn changed_at(&self, function: BindingId, position: usize) -> Option<ChangedCopy> {
+    pub(super) fn lost_change(
+        &self,
+        function: BindingId,
+        adjustments: &[Adjustment],
+    ) -> Option<(usize, ChangedCopy)> {
+        adjustments
+            .iter()
+            .enumerate()
+            .filter(|(_, adjustment)| **adjustment == Adjustment::Mutable)
+            .find_map(|(position, _)| {
+                self.changed_at(function, position)
+                    .map(|changed| (position, changed))
+            })
+    }
+
+    fn changed_at(&self, function: BindingId, position: usize) -> Option<ChangedCopy> {
         self.positions.get(&(function, position)).copied()
     }
 

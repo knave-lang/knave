@@ -43,6 +43,7 @@ A positional constructor that every call passes a function to emits `fn make_she
 
 The constructor keeps its type parameter in these cases:
 
+- two fields share the type parameter, directly or in a holder: `(->duo seven eight)` with `(defstruct (duo a) :first a :last a)` emits `fn make_duo<A>(first: A, last: A) -> Duo<A>`
 - a second function shares a place with a function in the result of the constructor
 - a written `fn` type reaches that result
 - a parameter holds a borrow, or takes a named function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`

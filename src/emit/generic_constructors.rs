@@ -47,7 +47,9 @@ impl<'p> GenericConstructors<'p> {
         let shared = self.shared();
         (self.pinned.iter())
             .filter(|(binding, constructor)| {
-                shared.contains(binding) || constructor.borrows_beside_a_function(self.program)
+                shared.contains(binding)
+                    || constructor.shares_a_function_type_between_fields()
+                    || constructor.borrows_beside_a_function(self.program)
             })
             .map(|(_, constructor)| constructor.generic())
             .collect()

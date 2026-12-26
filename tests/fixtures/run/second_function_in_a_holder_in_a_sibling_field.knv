@@ -1,0 +1,20 @@
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (shift a b)
+  :early a
+  :late (option a)
+  :label b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->crew seven (vec eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->shift seven (some eight) "a")
+    ((shift :early early :late late :label label)
+     (println (early) ((unwrap late)) label))))

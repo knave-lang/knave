@@ -57,6 +57,16 @@ impl<'p> PinnedConstructor<'p> {
             .collect()
     }
 
+    pub(super) fn shares_a_function_type_between_fields(&self) -> bool {
+        (self.function_params().iter()).any(|param| self.fields_that_mention(param) > 1)
+    }
+
+    fn fields_that_mention(&self, param: &GenericParam) -> usize {
+        (self.structure.fields.iter())
+            .filter(|(_, field)| field.mentions(param.id))
+            .count()
+    }
+
     pub(super) fn borrows_beside_a_function(&self, program: &TypedProgram) -> bool {
         let parameters = self.definition.scheme.body.parameters().unwrap_or_default();
         let is_function = |ty: &Type| matches!(ty, Type::Function(..));

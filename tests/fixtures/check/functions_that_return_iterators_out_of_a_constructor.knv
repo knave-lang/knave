@@ -1,0 +1,18 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn raised ((numbers (ref (slice int))))
+  (map (iter numbers)
+    (fn (number) (+ number 1))))
+
+(defn lowered ((numbers (ref (slice int))))
+  (map (iter numbers)
+    (fn (number) (- number 1))))
+
+(defn main ()
+  (let (early (> (len "ab") 1)
+        numbers (vec 1 2))
+    (match (->shelf raised 0)
+      ((shelf :item item :size _)
+       (println (count ((if early item lowered) (ref numbers))))))))

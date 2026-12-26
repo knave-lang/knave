@@ -168,7 +168,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         match leaf {
             TypedLeaf::Local(local) => self.locals.of(*local),
             TypedLeaf::Global(function, _) if matches!(ty, Type::Function(..)) => {
-                ClosureShape::Function(ClosureIdentity::NamedFunction(*function))
+                ClosureShape::Function(self.called.named(*function))
             }
             TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {
                 ClosureShape::Function(ClosureIdentity::PlainFunction)

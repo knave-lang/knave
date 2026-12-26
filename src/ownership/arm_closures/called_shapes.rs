@@ -8,7 +8,9 @@ use super::instantiated_call::InstantiatedCall;
 use super::parameter_shapes::ParameterShapes;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
+use super::stored_functions::StoredFunctions;
 use super::template_call::TemplateCall;
+use crate::core::BindingId;
 use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::regions::UserRust;
 use crate::ownership::slots::DeclaredSlots;
@@ -35,6 +37,23 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         }
     }
 
+    pub fn named(&self, function: BindingId) -> ClosureIdentity<'p> {
+        if self.changes_a_parameter(function) {
+            ClosureIdentity::ChangingFunction(function)
+        } else {
+            ClosureIdentity::NamedFunction(function)
+        }
+    }
+
+    fn changes_a_parameter(&self, function: BindingId) -> bool {
+        let modes = &self.results.program().ownership.parameter_modes;
+        (self.results.definition(function))
+            .and_then(|definition| definition.value.lambda_value())
+            .is_some_and(|lambda| {
+                (lambda.params.iter()).any(|parameter| modes.changes(parameter.binding))
+            })
+    }
+
     pub fn result_of(
         &self,
         callee: &TypedExpr,
@@ -42,12 +61,14 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         passed: &[ClosureShape<'p>],
     ) -> ClosureShape<'p> {
         match called.function() {
-            Some(ClosureIdentity::NamedFunction(function))
-                if self.enclosing.is_reached_by(*function, &callee.ty) =>
-            {
-                ClosureShape::Unknown
-            }
-            Some(ClosureIdentity::NamedFunction(function)) => (self.results)
+            Some(
+                ClosureIdentity::NamedFunction(function)
+                | ClosureIdentity::ChangingFunction(function),
+            ) if self.enclosing.is_reached_by(*function, &callee.ty) => ClosureShape::Unknown,
+            Some(
+                ClosureIdentity::NamedFunction(function)
+                | ClosureIdentity::ChangingFunction(function),
+            ) => (self.results)
                 .definition(*function)
                 .map_or(ClosureShape::Unknown, |definition| {
                     self.result_of_definition(definition, &callee.ty, passed)
@@ -86,7 +107,8 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             return TemplateCall::new(&definition.scheme.body, passed).result();
         }
         if let Some(constructor) = StoringConstructor::of(definition) {
-            return ConstructorCall::new(constructor, parameters, returned)
+            let stored = StoredFunctions::new(self.results.program(), returned);
+            return ConstructorCall::new(constructor, parameters, stored)
                 .built(&DeclaredSlots::new(self.results.program()), passed);
         }
         let mut bindings = ShapeBindings::new(returned);

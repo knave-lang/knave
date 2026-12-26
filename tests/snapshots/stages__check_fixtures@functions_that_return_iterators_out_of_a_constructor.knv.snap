@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/functions_that_return_iterators_out_of_a_constructor.knv
+---
+error[L0458]: Rust cannot name the type `(iterator int)` here
+ --> check/functions_that_return_iterators_out_of_a_constructor.knv:1:1
+  |
+1 | / (defstruct (shelf a)
+2 | |   :item a
+3 | |   :size int)
+  | |____________^ this holds `(iterator int)` inside a function type
+  |
+  = note: Rust names this type only as the type of a function's own parameter or result
+  = help: pass a value whose type Rust can name instead, such as the collection the items come from
+  = note: run `knave doc L0458` for an explanation
+
+error[L0458]: Rust cannot name the type `(iterator int)` here
+ --> check/functions_that_return_iterators_out_of_a_constructor.knv:2:3
+  |
+2 |   :item a
+  |   ^^^^^ this holds `(iterator int)` inside a function type
+  |
+  = note: Rust names this type only as the type of a function's own parameter or result
+  = help: pass a value whose type Rust can name instead, such as the collection the items come from
+  = note: run `knave doc L0458` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_iterators_out_of_a_constructor.knv:18:25
+   |
+18 |        (println (count ((if early item lowered) (ref numbers))))))))
+   |                         ^^^^^^^^^^----^-------^
+   |                         |         |    |
+   |                         |         |    this is a plain function
+   |                         |         `make-shelf` returns this closure with a type of its own
+   |                         one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

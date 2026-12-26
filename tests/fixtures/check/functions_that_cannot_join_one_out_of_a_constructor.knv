@@ -1,0 +1,45 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (crate a)
+  :item a
+  :size int)
+
+(defstruct (cart a)
+  :item a
+  :size int)
+
+(defstruct counter
+  :next (fn () int))
+
+(defn raised! (n)
+  (set! n (+ n 1))
+  n)
+
+(defn same (n) n)
+
+(defn main ()
+  (let (early (> (len "ab") 1)
+        steps (->counter (fn () 3)))
+    (match (->crate (some raised!) 0)
+      ((crate :item (some item) :size _)
+       (println ((if early item same) 1)))
+      (_ (println 0)))
+    (match (->shelf same 0)
+      ((shelf :item item :size _)
+       (println ((if early item raised!) 1))
+       (println ((if early raised! item) 1))
+       (println ((match (len "ab")
+                   (1 raised!)
+                   (2 (fn (n) (+ n 1)))
+                   (_ item))
+                 1))))
+    (match (->cart (:next steps) 0)
+      ((cart :item item :size _)
+       (println (some? (if early (some item) (some (fn () 4)))))))
+    (match (->cart (fn () 5) 0)
+      ((cart :item item :size _)
+       (println (some? (if early
+                         (some item)
+                         (some (:next steps)))))))))

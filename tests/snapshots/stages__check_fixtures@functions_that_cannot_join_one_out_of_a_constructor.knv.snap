@@ -1,0 +1,93 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/functions_that_cannot_join_one_out_of_a_constructor.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:27:18
+   |
+27 |        (println ((if early item same) 1)))
+   |                  ^^^^^^^^^^----^----^
+   |                  |         |    |
+   |                  |         |    this is a plain function
+   |                  |         `make-crate` returns this closure with a type of its own
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:31:18
+   |
+31 |        (println ((if early item raised!) 1))
+   |                  ^^^^^^^^^^----^-------^
+   |                  |         |    |
+   |                  |         |    `raised!` changes its argument
+   |                  |         this function comes out of a constructor call
+   |                  one value cannot have the types of both functions
+   |
+   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:32:18
+   |
+32 |        (println ((if early raised! item) 1))
+   |                  ^^^^^^^^^^-------^----^
+   |                  |         |       |
+   |                  |         |       this function comes out of a constructor call
+   |                  |         `raised!` changes its argument
+   |                  one value cannot have the types of both functions
+   |
+   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:33:18
+   |
+33 |          (println ((match (len "ab")
+   |  __________________^
+34 | |                    (1 raised!)
+   | |                       ------- `raised!` changes its argument
+35 | |                    (2 (fn (n) (+ n 1)))
+36 | |                    (_ item))
+   | |_______________________----_^ one value cannot have the types of both functions
+   |                         |
+   |                         this function comes out of a constructor call
+   |
+   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:40:24
+   |
+40 |        (println (some? (if early (some item) (some (fn () 4)))))))
+   |                        ^^^^^^^^^^-----------^^^^^^^---------^^
+   |                        |         |                 |
+   |                        |         |                 this closure captures nothing
+   |                        |         `make-cart` returns this closure with a type of its own
+   |                        one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_cannot_join_one_out_of_a_constructor.knv:43:24
+   |
+43 |          (println (some? (if early
+   |  ________________________^
+44 | |                          (some item)
+   | |                          ----------- this function comes out of a constructor call
+45 | |                          (some (:next steps)))))))))
+   | |__________________________--------------------^ one value cannot have the types of both functions
+   |                            |
+   |                            this is a plain function
+   |
+   = note: a function that comes out of a constructor call has another type than a function with a written `fn` type
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

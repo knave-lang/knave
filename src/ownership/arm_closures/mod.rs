@@ -21,6 +21,7 @@ mod returned_closure;
 mod shape_bindings;
 mod shape_pair;
 mod shape_walk;
+mod stored_functions;
 mod template_call;
 mod type_argument;
 

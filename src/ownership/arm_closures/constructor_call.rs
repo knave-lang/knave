@@ -1,25 +1,25 @@
-use super::closure_identity::ClosureIdentity;
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
+use super::stored_functions::StoredFunctions;
 use crate::ownership::slots::DeclaredSlots;
 use crate::types::{StoringConstructor, Type};
 
-pub struct ConstructorCall<'c, 'p> {
+pub struct ConstructorCall<'c, 'p, 'd> {
     constructor: StoringConstructor<'c>,
     parameters: &'c [Type],
-    returned: ClosureShape<'p>,
+    functions: StoredFunctions<'p, 'd>,
 }
 
-impl<'c, 'p> ConstructorCall<'c, 'p> {
+impl<'c, 'p, 'd> ConstructorCall<'c, 'p, 'd> {
     pub fn new(
         constructor: StoringConstructor<'c>,
         parameters: &'c [Type],
-        returned: ClosureShape<'p>,
+        functions: StoredFunctions<'p, 'd>,
     ) -> Self {
         Self {
             constructor,
             parameters,
-            returned,
+            functions,
         }
     }
 
@@ -44,24 +44,10 @@ impl<'c, 'p> ConstructorCall<'c, 'p> {
     fn stored(&self, position: usize, shape: &ClosureShape<'p>) -> Option<ClosureShape<'p>> {
         let parameter = self.parameters.get(position)?;
         Some(if parameter.holds_function() {
-            self.kept(shape)
+            self.functions.kept(shape, parameter)
         } else {
             shape.clone()
         })
-    }
-
-    fn kept(&self, shape: &ClosureShape<'p>) -> ClosureShape<'p> {
-        match shape {
-            ClosureShape::Unknown => ClosureShape::Unknown,
-            ClosureShape::Function(function) if function.becomes_a_pointer() => {
-                ClosureShape::Function(ClosureIdentity::PlainFunction)
-            }
-            ClosureShape::Function(_) => self.returned.clone(),
-            ClosureShape::Holder(owner, parts) => {
-                let parts = parts.iter().map(|part| self.kept(part));
-                ClosureShape::holder(*owner, parts.collect())
-            }
-        }
     }
 
     fn has_a_type_of_its_own(shape: &ClosureShape<'p>) -> bool {

@@ -3,41 +3,16 @@ use knave::types::{
     GenericId, ImplPosition, ImplSelection, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
-pub struct SelectedImplReport<'p> {
+use super::expression_report::ExpressionLine;
+
+pub struct SelectedImplLine<'p> {
     program: &'p TypedProgram,
     sources: &'p SourceMap,
 }
 
-impl<'p> SelectedImplReport<'p> {
+impl<'p> SelectedImplLine<'p> {
     pub fn new(program: &'p TypedProgram, sources: &'p SourceMap) -> Self {
         Self { program, sources }
-    }
-
-    pub fn text(&self) -> String {
-        self.program
-            .entry_module()
-            .definitions
-            .iter()
-            .map(|definition| self.of_expression(&definition.value))
-            .collect()
-    }
-
-    fn of_expression(&self, expr: &TypedExpr) -> String {
-        let children = expr.children().into_iter();
-        self.line(expr).unwrap_or_default()
-            + &children
-                .map(|child| self.of_expression(child))
-                .collect::<String>()
-    }
-
-    fn line(&self, expr: &TypedExpr) -> Option<String> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(method, Some(selected))) = &expr.kind else {
-            return None;
-        };
-        let position = self.sources.locations().start_of(expr.span);
-        let name = self.program.bindings.get(*method).name();
-        let chosen = self.chosen(*selected);
-        Some(format!("{position} {name}: {chosen}\n"))
     }
 
     fn chosen(&self, selected: ImplSelection) -> String {
@@ -68,5 +43,16 @@ impl<'p> SelectedImplReport<'p> {
 
     fn source_text(&self, span: Span) -> &str {
         &self.sources.file(span.source()).text()[span.range()]
+    }
+}
+
+impl ExpressionLine for SelectedImplLine<'_> {
+    fn line(&self, expr: &TypedExpr) -> Option<String> {
+        let TypedExprKind::Leaf(TypedLeaf::Global(method, Some(selected))) = &expr.kind else {
+            return None;
+        };
+        let name = self.program.bindings.get(*method).name();
+        let chosen = self.chosen(*selected);
+        Some(format!("{name}: {chosen}"))
     }
 }

@@ -52,7 +52,7 @@ impl<'a> FunctionSlotSearch<'a> {
 
     fn definition(&mut self, definition: &TypedExpr) {
         let TypedExprKind::Fn(lambda) = &definition.kind else {
-            self.expr(definition, TypeReach::Written);
+            self.stored(definition);
             return;
         };
         let parameters: Vec<Type> = (lambda.params.iter())
@@ -60,6 +60,12 @@ impl<'a> FunctionSlotSearch<'a> {
             .collect();
         self.bind_params(lambda, &parameters);
         self.looping(parameters, &lambda.body, TypeReach::Open);
+    }
+
+    fn stored(&mut self, definition: &TypedExpr) {
+        let value = self.expr(definition, TypeReach::Written);
+        let place = self.shapes().holding(&definition.ty, SlotType::Pointer);
+        self.flows().flow(&value, &place, TypeReach::Written);
     }
 
     fn call(&mut self, call: &PassedCall, expr: &TypedExpr, reach: TypeReach) -> Type {

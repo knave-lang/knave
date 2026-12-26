@@ -45,7 +45,7 @@ The constructor keeps its type parameter in these cases:
 
 - two fields share the type parameter, and at least one of them stores it directly: `(->duo seven eight)` with `(defstruct (duo a) :first a :last a)` emits `fn make_duo<A>(first: A, last: A) -> Duo<A>`
 - a second function shares a place with a function in the result of the constructor
-- a written `fn` type reaches that result
+- a written `fn` type reaches that result, as in a `def`: `(def stored (->shelf seven 1))` emits a static of type `Shelf<fn() -> i64>` and `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>`
 - a parameter holds a borrow, or takes a named function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
 
 If each field that shares the type parameter is a holder, and no other case applies, the parameters take the `fn` type: `(->options (some seven) (some eight))` with `(defstruct (options a) :first (option a) :last (option a))` emits `fn make_options(first: Option<fn() -> i64>, last: Option<fn() -> i64>) -> Options<impl Fn() -> i64>`.
@@ -85,7 +85,7 @@ rustc also reports these functions with no second function beside them:
 
 - **A function that returns a closure or an iterator, in a place whose type the compiler writes**, because the written type does not name the `impl` result: `(loop (held (some mk) turns 0) (if (= turns 1) (some? held) (recur held (+ turns 1))))`. The two paragraphs after this list name the places.
 - **A function parameter whose function returns a borrow, in the result of a `defn`**, as in `(defn keep (action) (some action))` with `(keep first-name)`, because the emitted result names no lifetime of the parameter.
-- **A closure that returns a borrow of its parameter, as an argument of a positional constructor**, as in `(->shelf (fn ((t (ref str))) t) 0)`, because rustc gives the parameter and the result of the closure different lifetimes.
+- **A closure that returns a borrow of its parameter, as an argument of a positional constructor**, as in `(->shelf (fn ((t (ref str))) t) 0)`, because rustc gives the parameter and the result of the closure different lifetimes. The call compiles where the closure takes a written `fn` type, such as in a `def`, beside a second function, or in a holder whose field is declared as that holder.
 
 For a function that returns an iterator, the place is a loop binding or a `def`.
 
@@ -108,10 +108,10 @@ An enum payload, a branch or a block stores two kinds of function under their ow
 rustc reports these cases of a function that is stored under its own signature:
 
 - a call that passes the parameter by value, as in `((unwrap (some label-of)) badge)`
-- a place whose type the compiler writes, such as a loop binding or a parameter of a `defn`
+- a place whose type the compiler writes, such as a loop binding, a `def`, a parameter of a `defn` or an argument of a positional constructor
 - a function that borrows a parameter, takes a function and returns a closure, when nothing calls the stored value, because no call says which function it takes
 
-A `let`, an argument or a `vec` of only bare names puts a lending function in a closure that owns the parameter. `knave` refuses it with `L0510` or `L0520`. If the function returns an iterator that its type does not show to hold a borrow, as in `(let (reader raised) ...)`, rustc reports it.
+A `let`, an argument or a `vec` of only bare names puts a lending function in a closure that owns the parameter. `knave` refuses it with `L0510` or `L0520`, except in a `def`, where rustc reports it. If the function returns an iterator that its type does not show to hold a borrow, as in `(let (reader raised) ...)`, rustc reports it.
 
 rustc also reports a `let` of a generic function that borrows a parameter, when a call passes it a function and the result can hold that function: `(let (note noted) (note seven badge))` with `(defn noted (value badge) (println (:label badge)) value)`, when other calls make `value` generic.
 

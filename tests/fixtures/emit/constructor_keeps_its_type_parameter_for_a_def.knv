@@ -1,0 +1,23 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (local a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (= 1 1)
+    (->shelf seven 1)
+    (->shelf eight 2)))
+
+(def bound (let (action seven) action))
+
+(defn main ()
+  (println (:size chosen) (bound))
+  (match (->local seven 1)
+    ((local :item item :size size) (println (item) size))))

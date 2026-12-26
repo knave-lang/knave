@@ -9,8 +9,7 @@ pub struct OperandUses {
 impl OperandUses {
     pub fn of(template: &ParsedTemplate) -> Self {
         let written = OperandUse::of_each(template);
-        let is_called_by_name = written.is_empty() && template.operation().is_path();
-        let unwritten = if is_called_by_name {
+        let unwritten = if template.operation().is_path() {
             OperandUse::Taken
         } else {
             OperandUse::Untouched

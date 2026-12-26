@@ -228,10 +228,7 @@ impl TemplateLexer {
     }
 
     fn word_length(rest: &str) -> usize {
-        let raw = rest
-            .strip_prefix(Self::RAW_WORD_PREFIX)
-            .filter(|word| word.starts_with(Self::starts_word));
-        match raw {
+        match rest.strip_prefix(Self::RAW_WORD_PREFIX) {
             Some(word) => Self::RAW_WORD_PREFIX.len() + Self::alphanumeric_length(word),
             None => Self::alphanumeric_length(rest),
         }

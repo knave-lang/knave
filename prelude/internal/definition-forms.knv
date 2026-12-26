@@ -1,11 +1,11 @@
 (use prelude/internal/macros note-docstring value-doc-key)
 
-(use code drop empty? fail first len list nth number-lt
-          prepend rest string? symbol? value-eq)
+(use code drop empty? fail first keyword? len list list? nth
+          number-lt prepend rest string? symbol? value-eq)
 
 (export docstring-before-body? docstring-before-parameters
         documented-body? holds-folder? kernel-definition
-        whole-pairs?)
+        keyword-parameters? whole-pairs?)
 
 (def holds-folder?
   (fn (folders folder)
@@ -53,6 +53,14 @@
               (nth form 1)
               (nth form 3)))
       (prepend (quote def) (rest form)))))
+
+(def keyword-parameters?
+  (fn (parameters)
+    (if (list? parameters)
+      (if (empty? parameters)
+        false
+        (keyword? (first parameters)))
+      false)))
 
 (def whole-pairs?
   (fn (arguments)

@@ -3,7 +3,8 @@ use crate::types::TypedExpr;
 
 pub struct ReachedValue<'e> {
     value: &'e TypedExpr,
-    holders: Vec<BindingId>,
+    owner: Option<BindingId>,
+    locals_outward: Vec<BindingId>,
     views: Vec<&'e TypedExpr>,
 }
 
@@ -11,7 +12,8 @@ impl<'e> ReachedValue<'e> {
     pub fn of(value: &'e TypedExpr) -> Self {
         Self {
             value,
-            holders: value.place_root().into_iter().collect(),
+            owner: value.place_root(),
+            locals_outward: Vec::new(),
             views: Vec::new(),
         }
     }
@@ -19,9 +21,10 @@ impl<'e> ReachedValue<'e> {
     pub fn bound_to(mut self, local: &TypedExpr, bound: &TypedExpr) -> Self {
         let moves_into_local = std::ptr::eq(self.value, bound);
         if moves_into_local {
-            self.holders.clear();
+            self.owner = local.place_root();
+        } else {
+            self.locals_outward.extend(local.place_root());
         }
-        self.holders.extend(local.place_root());
         self
     }
 
@@ -34,8 +37,12 @@ impl<'e> ReachedValue<'e> {
         self.value
     }
 
-    pub fn holders(&self) -> &[BindingId] {
-        &self.holders
+    pub fn innermost_local(&self) -> Option<BindingId> {
+        self.locals().next()
+    }
+
+    pub fn locals(&self) -> impl Iterator<Item = BindingId> {
+        (self.owner.into_iter()).chain(self.locals_outward.iter().copied())
     }
 
     pub fn views(&self) -> &[&'e TypedExpr] {

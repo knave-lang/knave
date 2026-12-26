@@ -77,14 +77,13 @@ impl<'p> KeptValues<'p> {
 
 impl KeptByArgument<'_> {
     fn report(self, local_borrows: &LocalBorrowsInRun, places: &ArgumentPlaces) -> KeptValueReport {
-        let holders = self.reached.holders();
         let value = places.temporary(self.reached.value());
         let views = (self.reached.views().iter()).map(|view| places.temporary(view));
         let is_local_borrow = local_borrows.name_the_place(self.argument);
         KeptValueReport {
-            storage: (holders.first()).map_or(value, |local| StoragePlace::Local(*local)),
-            places: (holders.iter())
-                .map(|local| StoragePlace::Local(*local))
+            storage: (self.reached.innermost_local()).map_or(value, StoragePlace::Local),
+            places: (self.reached.locals())
+                .map(StoragePlace::Local)
                 .chain(views)
                 .chain([value])
                 .collect(),

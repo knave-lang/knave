@@ -33,10 +33,8 @@ impl StoredItems {
 impl LayerChange for StoredItems {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
         let source = match (self, LayerMarks::from(layer).source) {
-            (_, ItemSource::UnnamedField) => ItemSource::StoredUnnamedField,
-            (_, ItemSource::BorrowedTemporary) | (Self::BehindAFieldRead, _) => {
-                ItemSource::StoredReference
-            }
+            (_, ItemSource::UnnamedField | ItemSource::BorrowedTemporary)
+            | (Self::BehindAFieldRead, _) => ItemSource::StoredReference,
             (Self::BehindAReference, _) => ItemSource::Unknown,
         };
         vec![layer & source]
@@ -45,7 +43,7 @@ impl LayerChange for StoredItems {
 
 #[cfg(test)]
 mod tests {
-    use super::StoredItems;
+    use super::{ItemSource, LayerChange, LayerMarks, LoanLayer, LoanShapes, StoredItems};
     use crate::ownership::lambda_source::LambdaSource;
 
     #[test]
@@ -66,5 +64,18 @@ mod tests {
         assert_eq!(items("lent"), Some(StoredItems::BehindAReference));
         assert_eq!(items("field"), Some(StoredItems::BehindAFieldRead));
         assert_eq!(items("copied"), Some(StoredItems::BehindAReference));
+    }
+
+    #[test]
+    fn a_reference_to_an_unnamed_value_marks_each_item_as_stored() {
+        let source = LambdaSource::new("(defn main () (println 1))");
+        let shapes = LoanShapes::new(source.program());
+        for unnamed in [ItemSource::UnnamedField, ItemSource::BorrowedTemporary] {
+            let stored = StoredItems::BehindAReference.change(LoanLayer::TOP & unnamed, &shapes);
+            let sources: Vec<ItemSource> = (stored.into_iter())
+                .map(|layer| LayerMarks::from(layer).source)
+                .collect();
+            assert_eq!(sources, [ItemSource::StoredReference]);
+        }
     }
 }

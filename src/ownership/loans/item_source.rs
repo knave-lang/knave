@@ -7,7 +7,6 @@ pub enum ItemSource {
     BorrowedTemporary,
     UnnamedField,
     StoredReference,
-    StoredUnnamedField,
     NamedReference,
     NamedCollection,
     CallbackOverAName,
@@ -17,7 +16,7 @@ impl ItemSource {
     pub fn then(self, later: Self) -> Self {
         match (self, later) {
             (_, Self::Unknown)
-            | (Self::StoredReference | Self::StoredUnnamedField, _)
+            | (Self::StoredReference, _)
             | (
                 Self::NamedCollection,
                 Self::BorrowedPlace | Self::BorrowedTemporary | Self::UnnamedField,
@@ -30,10 +29,6 @@ impl ItemSource {
             (_, Self::NamedReference) => Self::NamedCollection,
             _ => later,
         }
-    }
-
-    pub fn has_a_name(self) -> bool {
-        matches!(self, Self::NamedReference | Self::NamedCollection)
     }
 
     pub fn through_a_callback(self) -> Self {
@@ -110,12 +105,11 @@ mod tests {
 
     #[test]
     fn a_stored_reference_never_takes_a_name() {
-        for stored in [ItemSource::StoredReference, ItemSource::StoredUnnamedField] {
-            for later in [ItemSource::NamedReference, ItemSource::BorrowedPlace] {
-                assert_eq!(stored.then(later), stored);
-            }
-            assert!(!stored.is_named());
+        let stored = ItemSource::StoredReference;
+        for later in [ItemSource::NamedReference, ItemSource::BorrowedPlace] {
+            assert_eq!(stored.then(later), stored);
         }
+        assert!(!stored.is_named());
     }
 
     #[test]

@@ -113,11 +113,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     }
 
     fn read_from(&mut self, source: ItemSource, items: Holdings) -> Holdings {
-        if source.has_a_name() {
-            ChangedHoldings::new(items, self.changes).by(ItemsFrom { source })
-        } else {
-            items
-        }
+        ChangedHoldings::new(items, self.changes).by(ItemsFrom { source })
     }
 
     fn moved(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {

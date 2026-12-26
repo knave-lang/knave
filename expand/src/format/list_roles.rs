@@ -24,7 +24,7 @@ impl ListRoles {
             Some(ListRole::BindingList) => ListPlan::binding_list(list),
             Some(ListRole::Method) => self.method_plan(list, shapes),
             Some(ListRole::Arm) | None => {
-                let shape = list.head_name().and_then(|name| shapes.of(name));
+                let shape = list.form_name().and_then(|name| shapes.of(name));
                 self.shaped_plan(list, shape, shapes)
             }
         }

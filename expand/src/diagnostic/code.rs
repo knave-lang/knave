@@ -1,20 +1,9 @@
 use std::borrow::Cow;
 
+use super::code_table::diagnostic_codes;
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct DiagnosticCode(Cow<'static, str>);
-
-macro_rules! diagnostic_codes {
-    ($($constant:ident = $code:literal,)*) => {
-        impl DiagnosticCode {
-            $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
-
-            pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-                const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];
-                NAMED.iter().map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
-            }
-        }
-    };
-}
 
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
@@ -262,6 +251,7 @@ diagnostic_codes! {
     KEPT_TEMPORARY_ARGUMENT = "L0520",
     DEFERRED_TEMPORARY_ARGUMENT = "L0521",
     MOVED_OUT_OF_DESTRUCTOR_TYPE = "L0522",
+    DIFFERENT_CLOSURES = "L0523",
 
     MISSING_MAIN = "L0601",
     NAME_COLLISION = "L0602",
@@ -320,6 +310,10 @@ diagnostic_codes! {
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
     EXPORTED_FOR_TESTS = "L0812",
+    NESTING_DEPTH = "L0813",
+    FUNCTION_ARGUMENTS = "L0814",
+    MODULE_LINES = "L0815",
+    FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
 }
 

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/rust_trait_method_given_a_borrow_of_a_borrow.knv
+---
+16:4 to-string: impl labeled pear

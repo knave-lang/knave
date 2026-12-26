@@ -34,12 +34,14 @@
     (if (list? term)
       (if (empty? term)
         false
-        (if (dir-listing? term)
-          true
-          (if (value-eq (first term) (quote apropos))
-            true
-            (value-eq (first term) (quote find-doc)))))
+        (if (dir-listing? term) true (search-listing? term)))
       false)))
+
+(def search-listing?
+  (fn (term)
+    (if (value-eq (first term) (quote apropos))
+      true
+      (value-eq (first term) (quote find-doc)))))
 
 (def listing-part
   (fn (part term)

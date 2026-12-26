@@ -1,0 +1,62 @@
+(def seven
+  (rust "7" (where (a) (fn (a) int))))
+
+(def noted
+  (rust "{{ /* {0} */ 5 }}"
+    (where (a) (fn (a) int))))
+
+(def former
+  (rust "{0}" (where (a b) (fn (a b) a))))
+
+(def unreached
+  (rust "unreachable!()"
+    (where (a) (fn (a) a))))
+
+(defenum (couple a b)
+  (rust "({0}, /* {1} */)")
+  (of a b))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (println (seven (if flag
+                      (fn () year)
+                      (fn () (+ 1 year)))))
+    (println (seven (match flag
+                      (true (fn () year))
+                      (_ (fn () 6)))))
+    (println (seven ((if flag
+                       (fn () year)
+                       (fn () (+ 1 year))))))
+    (println ((rust "7" (where (a) (fn (a) int)))
+              (if flag
+                (fn () year)
+                (fn () (+ 1 year)))))
+    (println ((rust "7" (where (a) (fn (a) int)))
+              (match flag
+                (true (fn () year))
+                (_ (fn () 6)))))
+    (println (noted (if flag
+                      (fn () year)
+                      (fn () (+ 1 year)))))
+    (println (former 3
+                     (if flag
+                       (fn () year)
+                       (fn () (+ 1 year)))))
+    (println (former 4
+                     (seven (match flag
+                              (true (fn () year))
+                              (_ (fn () 6))))))
+    (println ((if flag
+                (fn () 6)
+                (unreached (fn () year)))))
+    (println (match (couple/of 1
+                               (if flag
+                                 (fn () year)
+                                 (fn () (+ 1 year))))
+               ((couple/of kept _) kept)))
+    (println (match (couple/of 2
+                               (match flag
+                                 (true (fn () year))
+                                 (_ (fn () 6))))
+               ((couple/of kept _) kept)))))

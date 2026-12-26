@@ -14,10 +14,9 @@
   (collect (map (vec (str n))
              (fn (x)
                (let (read (if (= n 1)
-                            (fn ((long bool))
-                              (if long (as-str x) "short"))
-                            (fn ((long bool)) "none")))
-                 (read true))))))
+                            (fn ((y (ref string))) (as-str y))
+                            (fn ((y (ref string))) "none")))
+                 (read x))))))
 
 (defn collected-through-an-outer-closure (n)
   (let (read (fn ((y (ref string))) (as-str y)))

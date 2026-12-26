@@ -47,8 +47,8 @@ impl ProgramReach {
         &self.written
     }
 
-    pub fn maps(&self) -> PreludeMaps {
-        self.maps
+    pub fn maps(&self) -> &PreludeMaps {
+        &self.maps
     }
 }
 
@@ -69,7 +69,7 @@ impl<'p> DefinitionGraph<'p> {
         let walked =
             ReferenceWalk::new(&program.bindings, &deferred).run(Self::definitions_in(program));
         let maps = PreludeMaps::of(program);
-        let reached_traits = TraitReach::of(&program.modules, maps, walked.values());
+        let reached_traits = TraitReach::of(&program.modules, &maps, walked.values());
         let mut definitions = Vec::with_capacity(Self::item_count(program));
         definitions.extend(
             Self::definitions_in(program)

@@ -35,7 +35,7 @@ impl<'a> TypeAnchor<'a> {
             return Certainty::Unfixed;
         }
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_) | TypedLeaf::Global(_)) => Certainty::Name,
+            TypedExprKind::Leaf(TypedLeaf::Local(_) | TypedLeaf::Global(_, _)) => Certainty::Name,
             TypedExprKind::Fn(_) => Certainty::Closure,
             TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(_))) => Certainty::Literal,
             _ => Certainty::Expression,
@@ -44,7 +44,7 @@ impl<'a> TypeAnchor<'a> {
 
     fn fixes_no_type(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.callees.positions_of(*binding).is_some()
             }
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => matches!(value.ty, Type::Function(..)),

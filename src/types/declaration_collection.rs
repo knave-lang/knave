@@ -6,11 +6,10 @@ use super::collection_capabilities::{
     DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
     TraitRequirements,
 };
-use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
 use super::graph::DefinitionGraph;
-use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
 use super::structural::StructuralTraitPass;
@@ -47,7 +46,7 @@ where
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
-        self.context.record_maps(graph.reach().maps());
+        self.context.record_maps(graph.reach().maps().clone());
         AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();
@@ -92,7 +91,8 @@ where
         } else {
             RustTrait::unreached(declaration)
         };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let collector = self.context.trait_collector();
+        let collected = collector.collect_rust_trait(declaration, rust_trait);
         self.context.enter_rust_trait(collected);
         Ok(())
     }

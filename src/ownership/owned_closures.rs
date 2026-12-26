@@ -38,7 +38,7 @@ impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
         match &function.kind {
             TypedExprKind::Fn(closure) => closure.body.tail().is_some_and(|tail| self.owns(tail)),
             TypedExprKind::Leaf(TypedLeaf::Local(other)) => self.bound.is_maker(*other),
-            TypedExprKind::Leaf(TypedLeaf::Global(named)) => self.results.is_made_by(*named),
+            TypedExprKind::Leaf(TypedLeaf::Global(named, _)) => self.results.is_made_by(*named),
             _ => false,
         }
     }

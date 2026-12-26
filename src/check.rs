@@ -409,6 +409,24 @@ mod tests {
         const LOCAL_WITH_A_WRITTEN_TYPE: &str = "
             (defn main () (let ((year int) 2025) (println year)))";
 
+        const OPEN_COLLECTION_PASSED_ONE_TYPE: &str = "
+            (defn put-first! (items item) (set! (at items 0) item))
+            (defn main ()
+              (local years (vec 2024))
+              (local days (vec 12))
+              (put-first! (mut years) 2025)
+              (put-first! (mut days) 13)
+              (println (len years) (len days)))";
+
+        const OPEN_COLLECTION_PASSED_ONLY_SEQUENCES: &str = "
+            (defn put-first! (items item) (set! (at items 0) item))
+            (defn main ()
+              (local years (vec 2024))
+              (local names (vec \"Ana\"))
+              (put-first! (mut years) 2025)
+              (put-first! (mut names) \"Leo\")
+              (println (len years) (len names)))";
+
         const RECURSIVE_IMPL_WITHOUT_A_BODY_BOUND: &str = "
             (defstruct (chain a) :value a :depth int)
             (deftrait walk (walk (fn ((ref self)) bool)))
@@ -645,6 +663,18 @@ mod tests {
     fn the_round_for_an_impl_body_bound_adds_to_the_work_of_the_last_round() {
         let one_round = RunsFixture::new(RunsFixture::RECURSIVE_IMPL_WITHOUT_A_BODY_BOUND);
         let two_rounds = RunsFixture::new(RunsFixture::RECURSIVE_IMPL_WITH_A_BODY_BOUND);
+        assert_eq!(
+            two_rounds.inferred_expressions_of_the_open_run(),
+            2 * one_round.inferred_expressions_of_the_open_run()
+        );
+    }
+
+    #[test]
+    fn the_round_for_a_vector_base_adds_to_the_work_of_the_last_round() {
+        let one_round = RunsFixture::new(RunsFixture::OPEN_COLLECTION_PASSED_ONE_TYPE);
+        let two_rounds = RunsFixture::new(RunsFixture::OPEN_COLLECTION_PASSED_ONLY_SEQUENCES);
+        assert_eq!(one_round.rounds_of_the_open_run(), 1);
+        assert_eq!(two_rounds.rounds_of_the_open_run(), 2);
         assert_eq!(
             two_rounds.inferred_expressions_of_the_open_run(),
             2 * one_round.inferred_expressions_of_the_open_run()

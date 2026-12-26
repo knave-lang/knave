@@ -64,7 +64,7 @@ impl<'p> PromotedConstants<'p> {
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 block.tail().is_none_or(|tail| self.is_promoted(tail))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.values.definition_value(*binding).is_some_and(|value| {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })

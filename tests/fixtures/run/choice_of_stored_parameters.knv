@@ -1,0 +1,9 @@
+(defstruct counter
+  :next (fn () int))
+
+(defn chosen (flag (left (fn () int))
+                   (right (fn () int)))
+  (->counter (if flag left right)))
+
+(defn main ()
+  (println ((:next (chosen true (fn () 1) (fn () 2))))))

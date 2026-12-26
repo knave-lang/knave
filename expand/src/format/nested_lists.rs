@@ -86,7 +86,7 @@ mod tests {
 
         fn shape(&self) -> Option<Shape> {
             self.list()
-                .head_name()
+                .form_name()
                 .and_then(|name| self.shapes.of(name))
         }
 

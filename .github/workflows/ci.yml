@@ -540,3 +540,6 @@ jobs:
         run: |
           read -ra accepted <<< "$ACCEPTED_PROGRAMS"
           nix develop .#ci -c cargo xtask bench check-instructions target/bench/baseline.tsv target/bench/candidate.tsv "${accepted[@]/#/--instructions-accepted=}"
+      - name: Check scaling
+        if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
+        run: nix develop .#ci -c cargo xtask scaling

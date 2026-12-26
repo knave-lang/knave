@@ -30,7 +30,7 @@ impl<'p> MethodTies<'p> {
     }
 
     fn trait_method(&self, callee: &TypedExpr) -> Option<BindingId> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(name)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(name, _)) = callee.kind else {
             return None;
         };
         let methods = self.program.declarations.traits().methods();

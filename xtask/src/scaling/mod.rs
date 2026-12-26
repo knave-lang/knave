@@ -1,6 +1,7 @@
 mod failure;
 mod growth;
 mod known_slowdown;
+mod module_file;
 mod program_files;
 mod program_growth;
 mod program_meter;

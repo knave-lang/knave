@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use super::program_files::{ModuleFile, ProgramFiles};
+use super::module_file::ModuleFile;
+use super::program_files::ProgramFiles;
 use crate::bench::RunOutcome;
 
 pub struct ScaledProgram {

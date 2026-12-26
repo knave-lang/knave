@@ -1,16 +1,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::module_file::ModuleFile;
 use crate::failure::TaskFailure;
 
 pub struct ProgramFiles {
     entry: String,
     modules: Vec<ModuleFile>,
-}
-
-pub struct ModuleFile {
-    pub name: String,
-    pub text: String,
 }
 
 impl ProgramFiles {

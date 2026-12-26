@@ -1,3 +1,9 @@
+(defstruct person
+  :name string
+  :age int)
+
+(defn size (p) (len (:name p)))
+
 (defstruct session
   :name string
   :id int)
@@ -45,8 +51,41 @@
       k))
   (println (g)))
 
+(defn fields-of-an-update ()
+  (local g
+    (let (p (->person :name (str "a") :age 1)
+          h (ref (:name p)))
+      (local k
+        (fn () (:age (assoc p :age 4))))
+      (println (len h))
+      k))
+  (println (g)))
+
+(defn part-before-the-whole ()
+  (local g
+    (let (p (->person :name (str "a") :age 1)
+          h (ref (:name p)))
+      (local k
+        (fn () (+ (len (:name p)) (size p))))
+      (println (len h))
+      k))
+  (println (g)))
+
+(defn whole-before-a-part ()
+  (local g
+    (let (p (->person :name (str "a") :age 1)
+          h (ref (:name p)))
+      (local k
+        (fn () (+ (size p) (len (:name p)))))
+      (println (len h))
+      k))
+  (println (g)))
+
 (defn main ()
   (made-closure)
   (iterator)
   (written-borrow)
-  (part-of-a-destructor-type))
+  (part-of-a-destructor-type)
+  (fields-of-an-update)
+  (part-before-the-whole)
+  (whole-before-a-part))

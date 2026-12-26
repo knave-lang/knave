@@ -67,6 +67,50 @@
   (println (g))
   (fn () (assoc p :age 5)))
 
+(defn compared-by-a-closure ()
+  (local p (pair 1 (str "b")))
+  (local g (fn () (first p)))
+  (local take
+    (fn ()
+      (match p ((pair 1 b) b) ((pair _ b) b))))
+  (println (take))
+  (println (g)))
+
+(defn read-by-the-closure-that-takes-another ()
+  (local p (pair (str "a") (str "b")))
+  (local take
+    (fn ()
+      (println (len (first p)))
+      (second p)))
+  (println (first p))
+  (println (take))
+  (println (first p)))
+
+(defn beside-a-compared-text ()
+  (local p (pair (str "a") 5))
+  (local g (fn () (second p)))
+  (match p
+    ((pair "x" _) (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn compared-whole ()
+  (local s (str "b"))
+  (local g (fn () (len s)))
+  (match s
+    ("x" (println 1))
+    (_ (println 2)))
+  (println (g)))
+
+(defn compared-through-a-borrow ()
+  (local p (pair (str "a") 1))
+  (local v (ref p))
+  (local g (fn () (len (first p))))
+  (match v
+    ((pair "x" _) (println 1))
+    (_ (println 2)))
+  (println (g)))
+
 (defn main ()
   (copied-part)
   (moved-part)
@@ -76,4 +120,9 @@
   (used-after-the-match)
   (borrowed-by-a-match)
   (taken-by-a-closure)
-  (println (:age ((taken-by-an-update)))))
+  (println (:age ((taken-by-an-update))))
+  (compared-by-a-closure)
+  (read-by-the-closure-that-takes-another)
+  (beside-a-compared-text)
+  (compared-whole)
+  (compared-through-a-borrow))

@@ -19,7 +19,7 @@ pub struct MatchedPart {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PartReading {
     Tested,
-    Bound,
+    Taken,
 }
 
 impl<'a> MatchedPlace<'a> {
@@ -69,8 +69,11 @@ impl<'a> MatchedPlace<'a> {
     fn pattern(&mut self, pattern: &TypedPattern, place_type: &Type, path: &FieldPath) {
         match &pattern.kind {
             TypedPatternKind::Wildcard => {}
-            TypedPatternKind::Bind(_) => self.reads(PartReading::Bound, place_type, path),
-            TypedPatternKind::Literal(..) => self.reads(PartReading::Tested, place_type, path),
+            TypedPatternKind::Bind(_) => self.reads(PartReading::Taken, place_type, path),
+            TypedPatternKind::Literal(..) => {
+                self.reads(PartReading::Tested, place_type, path);
+                self.taken_parts(pattern, path);
+            }
             TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
                 match PartTypes::new(self.types).in_every_value(place_type) {
                     Some(held) => self.held_parts(parts, &held, path),
@@ -82,8 +85,21 @@ impl<'a> MatchedPlace<'a> {
 
     fn undivided_part(&mut self, pattern: &TypedPattern, part_type: &Type, path: &FieldPath) {
         self.reads(PartReading::Tested, part_type, path);
-        for binder in pattern.binders() {
-            self.reads(PartReading::Bound, &binder.ty, path);
+        self.taken_parts(pattern, path);
+    }
+
+    fn taken_parts(&mut self, pattern: &TypedPattern, path: &FieldPath) {
+        match &pattern.kind {
+            TypedPatternKind::Wildcard => {}
+            TypedPatternKind::Bind(binder) => self.reads(PartReading::Taken, &binder.ty, path),
+            TypedPatternKind::Literal(_, literal_type) => {
+                self.reads(PartReading::Taken, literal_type, path);
+            }
+            TypedPatternKind::Variant(_, parts) | TypedPatternKind::Struct(_, parts) => {
+                for part in parts {
+                    self.taken_parts(part, path);
+                }
+            }
         }
     }
 

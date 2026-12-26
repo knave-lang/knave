@@ -28,7 +28,8 @@ impl<'w> ClosureCaptures<'w> {
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
-        let ClosureParts { lent, taken } = ClosureParts::of(self.lambda, self.rules.move_rules());
+        let ClosureParts { lent, taken, .. } =
+            ClosureParts::of(self.lambda, self.rules.move_rules());
         let result_captures = self.lambda.facts.result_captures();
         let (kept, others): (Vec<_>, Vec<_>) =
             (lent.into_iter()).partition(|part| result_captures.contains(&part.place.root()));

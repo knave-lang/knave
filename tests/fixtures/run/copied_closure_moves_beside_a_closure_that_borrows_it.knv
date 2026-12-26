@@ -94,6 +94,22 @@
        (println (g))
        a))))
 
+(defn with-its-own-text ()
+  (local a
+    (let (k 1)
+      (fn ()
+        (let (t (str "xy")) (+ k (len t))))))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn read-from-a-pair (n)
+  (local held (pair (fn () n) 1))
+  (local a (first held))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
 (defn main ()
   (println ((from-a-function 3)))
   (println ((without-captures)))
@@ -107,4 +123,6 @@
   (println ((first (in-a-pair 12))))
   (println ((beside-a-text 13)))
   (println ((from-a-closure-with-locals 14)))
-  (println ((from-a-matched-parameter (pair inc 15)) 1)))
+  (println ((from-a-matched-parameter (pair inc 15)) 1))
+  (println ((with-its-own-text)))
+  (println ((read-from-a-pair 17))))

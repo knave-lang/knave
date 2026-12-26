@@ -1,0 +1,47 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/match_arm_moves_the_text_it_compares.knv
+---
+error[L0519]: `p.0` moves while `g` still borrows it
+ --> check/match_arm_moves_the_text_it_compares.knv:4:19
+  |
+3 |   (local g (fn () (len (first p))))
+  |                        --------- `g` borrows `p.0` here
+4 |   (println (match p
+  |                   ^ `p.0` moves here
+...
+7 |   (println (g)))
+  |             - `g` is used here, after the move
+  |
+  = help: finish using `g` before moving `p.0`, or copy what you need out of `p.0` first
+  = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `o` moves while `g` still borrows it
+  --> check/match_arm_moves_the_text_it_compares.knv:12:10
+   |
+11 |   (local g (fn () (some? o)))
+   |                          - `g` borrows `o` here
+12 |   (match o
+   |          ^ `o` moves here
+...
+15 |   (println (g)))
+   |             - `g` is used here, after the move
+   |
+   = help: finish using `g` before moving `o`, or copy what you need out of `o` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `p.0` moves while `g` still borrows it
+  --> check/match_arm_moves_the_text_it_compares.knv:22:14
+   |
+19 |   (local g (fn () (len (first p))))
+   |                        --------- `g` borrows `p.0` here
+...
+22 |       (match p
+   |              ^ the closure uses `p.0` here, so it takes the value when it is made
+...
+26 |   (println (g)))
+   |             - `g` is used here, after the move
+   |
+   = help: finish using `g` before moving `p.0`, or copy what you need out of `p.0` first
+   = note: run `knave doc L0519` for an explanation

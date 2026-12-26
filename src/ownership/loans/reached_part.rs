@@ -47,8 +47,8 @@ impl<'r, 'l> ReachedParts<'r, 'l> {
     }
 
     pub fn taken_by_a_call(&self) -> Vec<ReachedPart<'l>> {
-        let bound = |reading| reading == PartReading::Bound;
-        self.undivided(self.parts_of(self.captured(), bound))
+        let taken = |reading| reading == PartReading::Taken;
+        self.undivided(self.parts_of(self.captured(), taken))
     }
 
     fn captured(&self) -> CapturedValue<'l> {

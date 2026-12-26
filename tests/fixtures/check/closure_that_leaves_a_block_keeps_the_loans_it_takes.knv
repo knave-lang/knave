@@ -1,3 +1,7 @@
+(defstruct person
+  :name string
+  :age int)
+
 (defn number-changes ()
   (local n 1)
   (local g
@@ -21,7 +25,37 @@
   (push! v 5)
   (println (g)))
 
+(defn borrowed-pair-matched ()
+  (local p (pair (str "a") 1))
+  (local g
+    (let (r (ref p))
+      (fn () (match r ((pair a _) (len a))))))
+  (set! p (pair (str "b") 2))
+  (println (g))
+  (println (second p)))
+
+(defn borrowed-pair-matched-in-place ()
+  (local p (pair (str "a") 1))
+  (local r (ref p))
+  (local g
+    (fn () (match r ((pair a _) (len a)))))
+  (set! p (pair (str "b") 2))
+  (println (g))
+  (println (second p)))
+
+(defn field-of-a-borrowed-struct ()
+  (local p (->person :name (str "a") :age 1))
+  (local g
+    (let (r (ref p))
+      (fn () (len (:name r)))))
+  (set! p (->person :name (str "b") :age 2))
+  (println (g))
+  (println (:age p)))
+
 (defn main ()
   (number-changes)
   (text-moves)
-  (borrow-in-a-pair))
+  (borrow-in-a-pair)
+  (borrowed-pair-matched)
+  (borrowed-pair-matched-in-place)
+  (field-of-a-borrowed-struct))

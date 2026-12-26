@@ -18,11 +18,10 @@ pub struct CopiedClosures {
 
 impl CopiedClosures {
     pub fn bind_parameters(&mut self, parameters: &[TypedBinder]) {
-        let holders_of_pointers = (parameters.iter()).filter(|parameter| {
-            !matches!(parameter.ty, Type::Function(..)) && parameter.ty.holds_function()
-        });
+        let without_impl =
+            (parameters.iter()).filter(|parameter| !matches!(parameter.ty, Type::Function(..)));
         self.bindings
-            .extend(holders_of_pointers.map(|parameter| parameter.binding));
+            .extend(without_impl.map(|parameter| parameter.binding));
     }
 
     pub fn bind(&mut self, binding: BindingId, value: &TypedExpr, rules: &LoanRules<'_>) {

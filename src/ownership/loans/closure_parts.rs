@@ -1,3 +1,5 @@
+use std::mem;
+
 use super::capture_uses::{CaptureUse, CaptureUses};
 use super::move_rules::MoveRules;
 use super::reached_part::{ReachedPart, ReachedParts};
@@ -9,6 +11,7 @@ use crate::types::{ClosureFacts, TypedLambda};
 pub struct ClosureParts<'l> {
     pub lent: Vec<ReachedPart<'l>>,
     pub taken: Vec<ReachedPart<'l>>,
+    beside_a_move: Vec<ReachedPart<'l>>,
 }
 
 impl<'l> ClosureParts<'l> {
@@ -20,8 +23,17 @@ impl<'l> ClosureParts<'l> {
         for used in captured.filter(|used| !own.contains(&used.place.root())) {
             parts.reach(facts, &ReachedParts::new(rules, &used), &used);
         }
+        parts.take_what_overlaps_a_move();
         parts.taken = Self::without_covered(parts.taken);
         parts
+    }
+
+    fn take_what_overlaps_a_move(&mut self) {
+        let (taken, lent): (Vec<_>, Vec<_>) = mem::take(&mut self.beside_a_move)
+            .into_iter()
+            .partition(|part| (self.taken.iter()).any(|moved| moved.place.overlaps(&part.place)));
+        self.taken.extend(taken);
+        self.lent.extend(lent);
     }
 
     fn reach(
@@ -36,6 +48,8 @@ impl<'l> ClosureParts<'l> {
             self.taken.extend(reached.taken_when_made());
         } else if Self::is_moved_by(facts, used) {
             self.taken.extend(reached.taken_by_a_call());
+        } else {
+            self.beside_a_move.extend(reached.borrowed());
         }
     }
 

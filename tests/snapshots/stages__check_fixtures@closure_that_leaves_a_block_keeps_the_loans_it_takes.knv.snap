@@ -4,41 +4,83 @@ expression: report
 input_file: tests/fixtures/check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv
 ---
 error[L0518]: `n` changes while `g` still borrows it
- --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:5:9
-  |
-4 |     (let (l (fn () n)) (fn () (l))))
-  |                    - `g` borrows `n` here
-5 |   (set! n 5)
-  |         ^ `n` changes here
-6 |   (println (g)))
-  |             - `g` is used here, after the change
-  |
-  = help: finish using `g` before changing `n`, or copy what you need out of `n` first
-  = note: run `knave doc L0518` for an explanation
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:9:9
+   |
+ 8 |     (let (l (fn () n)) (fn () (l))))
+   |                    - `g` borrows `n` here
+ 9 |   (set! n 5)
+   |         ^ `n` changes here
+10 |   (println (g)))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `n`, or copy what you need out of `n` first
+   = note: run `knave doc L0518` for an explanation
 
 error[L0519]: `s` moves while `g` still borrows it
-  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:12:12
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:16:12
    |
-11 |     (let (l (fn () (len s))) (fn () (l))))
+15 |     (let (l (fn () (len s))) (fn () (l))))
    |                         - `g` borrows `s` here
-12 |   (local t s)
+16 |   (local t s)
    |            ^ `s` moves here
-13 |   (println (g))
+17 |   (println (g))
    |             - `g` is used here, after the move
    |
    = help: finish using `g` before moving `s`, or copy what you need out of `s` first
    = note: run `knave doc L0519` for an explanation
 
 error[L0518]: `v` changes while `g` still borrows it
-  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:21:10
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:25:10
    |
-19 |     (let (p (pair (ref v) 1))
+23 |     (let (p (pair (ref v) 1))
    |                        - `g` borrows `v` here
-20 |       (fn () (len (first p)))))
-21 |   (push! v 5)
+24 |       (fn () (len (first p)))))
+25 |   (push! v 5)
    |          ^ `v` changes here
-22 |   (println (g)))
+26 |   (println (g)))
    |             - `g` is used here, after the change
    |
    = help: finish using `g` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:33:9
+   |
+31 |     (let (r (ref p))
+   |                  - `g` borrows `p` here
+32 |       (fn () (match r ((pair a _) (len a))))))
+33 |   (set! p (pair (str "b") 2))
+   |         ^ `p` changes here
+34 |   (println (g))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `p`, or copy what you need out of `p` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:42:9
+   |
+39 |   (local r (ref p))
+   |                 - `g` borrows `p` here
+...
+42 |   (set! p (pair (str "b") 2))
+   |         ^ `p` changes here
+43 |   (println (g))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `p`, or copy what you need out of `p` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `g` still borrows it
+  --> check/closure_that_leaves_a_block_keeps_the_loans_it_takes.knv:51:9
+   |
+49 |     (let (r (ref p))
+   |                  - `g` borrows `p` here
+50 |       (fn () (len (:name r)))))
+51 |   (set! p (->person :name (str "b") :age 2))
+   |         ^ `p` changes here
+52 |   (println (g))
+   |             - `g` is used here, after the change
+   |
+   = help: finish using `g` before changing `p`, or copy what you need out of `p` first
    = note: run `knave doc L0518` for an explanation

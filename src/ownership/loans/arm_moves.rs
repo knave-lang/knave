@@ -26,22 +26,24 @@ impl<'a> ArmMoves<'a> {
     }
 
     pub fn take_from(&self, lender: &mut Lender<'_>) {
-        if let TypedPatternKind::Bind(_) = self.pattern.kind {
-            (MovedPart::of(self.scrutinee, self.rules).into_iter())
-                .for_each(|moved| lender.move_out(moved));
-        } else {
-            (self.moved_parts().into_iter()).for_each(|moved| lender.move_part_out(moved));
+        match self.pattern.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
+            TypedPatternKind::Bind(_) => (MovedPart::of(self.scrutinee, self.rules).into_iter())
+                .for_each(|moved| lender.move_out(moved)),
+            TypedPatternKind::Variant(..) | TypedPatternKind::Struct(..) => {
+                (self.moved_parts().into_iter()).for_each(|moved| lender.move_part_out(moved));
+            }
         }
     }
 
     fn moved_parts(&self) -> Vec<MovedPart> {
-        let Some(matched) = LoanPlace::of(self.scrutinee).filter(|_| self.binds_a_moved_value())
-        else {
+        let moved = LoanPlace::of(self.scrutinee).filter(|_| self.rules.moves(&self.scrutinee.ty));
+        let Some(matched) = moved else {
             return Vec::new();
         };
         MatchedPlace::of_pattern(self.pattern, self.scrutinee, self.rules.types())
             .into_parts()
-            .filter(|part| part.reading == PartReading::Bound)
+            .filter(|part| part.reading == PartReading::Taken)
             .filter_map(|part| {
                 Some(MovedPart {
                     place: matched.at(matched.path().joined(&part.path)),
@@ -51,9 +53,5 @@ impl<'a> ArmMoves<'a> {
                 })
             })
             .collect()
-    }
-
-    fn binds_a_moved_value(&self) -> bool {
-        (self.pattern.binders().iter()).any(|binder| self.rules.moves(&binder.ty))
     }
 }

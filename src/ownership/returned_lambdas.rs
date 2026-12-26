@@ -1,4 +1,5 @@
 mod inner_block;
+mod lent_captures;
 
 use rustc_hash::FxHashMap;
 
@@ -7,8 +8,11 @@ use super::lambda_address::LambdaAddress;
 use super::outer_captures::OuterCaptures;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
-use crate::types::{CaptureMode, ClosureFacts, CopyRules, ReturnedValues, TypedProgram};
+use crate::types::{
+    CaptureMode, ClosureFacts, CopyRules, ReturnedValues, TypedLambda, TypedProgram,
+};
 use inner_block::InnerBlock;
+use lent_captures::LentCaptures;
 
 pub struct ReturnedLambdas {
     copied: FxHashMap<LambdaAddress, Vec<BindingId>>,
@@ -22,10 +26,13 @@ impl ReturnedLambdas {
             copied: FxHashMap::default(),
         };
         let values = ReturnedValues::new(program);
+        let lent = LentCaptures::new(&values, &copy);
         for control in returned.nesting().controls_around_closures() {
             for inner in InnerBlock::each_with_leaving_closures(control, &values) {
                 let owned = inner.owned(&mut definitions);
-                lambdas.record_leaving(&inner, &OuterCaptures::new(&owned, &copy));
+                let taking = (inner.closures_over_its_locals())
+                    .filter(|closure| !lent.leave_a_call_of(closure));
+                lambdas.record_taking(taking, &OuterCaptures::new(&owned, &copy));
             }
         }
         for closures in returned.iter() {
@@ -46,12 +53,14 @@ impl ReturnedLambdas {
         }
     }
 
-    fn record_leaving(&mut self, inner: &InnerBlock<'_>, outer: &OuterCaptures<'_>) {
-        for closure in inner.closures_over_its_locals() {
-            if outer.may_be_copied_by(closure) {
-                self.copied
-                    .insert(LambdaAddress::of(closure), outer.copied_by(closure));
-            }
+    fn record_taking<'p>(
+        &mut self,
+        closures: impl Iterator<Item = &'p TypedLambda>,
+        outer: &OuterCaptures<'_>,
+    ) {
+        for closure in closures.filter(|closure| outer.may_be_copied_by(closure)) {
+            self.copied
+                .insert(LambdaAddress::of(closure), outer.copied_by(closure));
         }
     }
 
@@ -61,11 +70,7 @@ impl ReturnedLambdas {
             .iter()
             .filter_map(|value| Some((value.lambda_value()?, value.span)))
             .filter(|&(closure, made)| !returned.returning.reads_a_change_of(closure, made))
-            .map(|(closure, _)| closure)
-            .filter(|closure| outer.may_be_copied_by(closure));
-        for closure in copying {
-            self.copied
-                .insert(LambdaAddress::of(closure), outer.copied_by(closure));
-        }
+            .map(|(closure, _)| closure);
+        self.record_taking(copying, outer);
     }
 }

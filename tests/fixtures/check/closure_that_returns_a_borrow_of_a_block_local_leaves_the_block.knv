@@ -1,0 +1,20 @@
+(defn same (f) f)
+
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn from-the-closure ()
+  (local g
+    (let (s (str "ada"))
+      (fn () (fn () (len s)))))
+  (println ((g))))
+
+(defn through-another-closure ()
+  (println (call-once (let (s (str "ada")
+                            c (fn () (fn () (len s))))
+                        (fn () (call-once (c)))))))
+
+(defn main ()
+  (from-the-closure)
+  (through-another-closure))

@@ -15,7 +15,7 @@ impl<'a> OuterCaptures<'a> {
     }
 
     pub fn may_be_copied_by(&self, closure: &TypedLambda) -> bool {
-        !self.changes_any(closure) && self.all_copy(closure)
+        !self.changes_any(closure) && self.are_all_copy_in(closure)
     }
 
     pub fn copied_by(&self, closure: &TypedLambda) -> Vec<BindingId> {
@@ -33,7 +33,7 @@ impl<'a> OuterCaptures<'a> {
             })
     }
 
-    fn all_copy(&self, closure: &TypedLambda) -> bool {
+    pub fn are_all_copy_in(&self, closure: &TypedLambda) -> bool {
         self.outer_reads(closure)
             .into_iter()
             .all(|(_, ty)| self.copy.is_copy(ty))

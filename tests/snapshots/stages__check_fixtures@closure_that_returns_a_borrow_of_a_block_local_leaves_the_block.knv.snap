@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_returns_a_borrow_of_a_block_local_leaves_the_block.knv
+---
+error[L0510]: `s` is dropped while a closure still borrows it
+  --> check/closure_that_returns_a_borrow_of_a_block_local_leaves_the_block.knv:10:26
+   |
+ 9 |     (let (s (str "ada"))
+   |           - `s` is dropped at the end of its block
+10 |       (fn () (fn () (len s)))))
+   |                          ^ the closure borrows `s` here
+   |
+   = help: bind `s` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `s` is dropped while a closure still borrows it
+  --> check/closure_that_returns_a_borrow_of_a_block_local_leaves_the_block.knv:15:50
+   |
+14 |   (println (call-once (let (s (str "ada")
+   |                             - `s` is dropped at the end of its block
+15 |                             c (fn () (fn () (len s))))
+   |                                                  ^ the closure borrows `s` here
+   |
+   = help: bind `s` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_beside_a_renamed_local.knv
+---
+5
+6
+5
+7
+2019

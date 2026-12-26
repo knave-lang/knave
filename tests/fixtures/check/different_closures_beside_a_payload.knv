@@ -1,0 +1,13 @@
+(defenum shape
+  (circle int)
+  point)
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        draw (if flag
+               (fn () (shape/circle year))
+               (fn () shape/point)))
+    (match (draw)
+      ((shape/circle size) (println size))
+      (shape/point (println 0)))))

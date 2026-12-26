@@ -1,5 +1,6 @@
 mod code;
 mod code_stage;
+mod code_table;
 mod collection;
 mod counted;
 mod definition_errors;

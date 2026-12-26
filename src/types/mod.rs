@@ -388,7 +388,7 @@ pub use called_function::CalledFunction;
 pub use changed_root::ChangedRoot;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
-pub use closures::{ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures};
+pub use closures::{ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure};
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
 pub use constant_answers::ConstantAnswers;

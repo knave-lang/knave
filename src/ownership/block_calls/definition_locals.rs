@@ -5,10 +5,9 @@ use super::call_form::CallForm;
 use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
+use super::trait_method_callee::TraitMethodCallee;
 use crate::core::BindingId;
-use crate::types::{
-    PassedCall, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
-};
+use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct DefinitionLocals<'p> {
     program: &'p TypedProgram,
@@ -71,7 +70,7 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(lambda) = TypedLambda::inlinable_literal(call.callee) {
             return CallForm::InlinedLiteral(lambda);
         }
-        if let Some(method) = self.trait_method(call.callee) {
+        if let Some(method) = TraitMethodCallee::method(self.program, call.callee) {
             return CallForm::TraitMethod(method);
         }
         if let Some(template) = template_of(call.callee) {
@@ -81,13 +80,5 @@ impl<'p> DefinitionLocals<'p> {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }
-    }
-
-    fn trait_method(&self, callee: &TypedExpr) -> Option<BindingId> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
-            return None;
-        };
-        let methods = self.program.declarations.traits().methods();
-        methods.get(&binding).map(|_| binding)
     }
 }

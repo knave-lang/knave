@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_that_a_template_of_the_program_hides.knv
+---
+(type seven (where (a) (fn (a) int)))
+(type none-like (where (a) (fn (a) (option a))))
+(type main (fn () unit))

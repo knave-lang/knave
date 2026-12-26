@@ -1,0 +1,25 @@
+(deftype meters (rust "i64"))
+
+(deftype feet (rust "i64"))
+
+(def to-meters
+  (rust "{0}" (fn (int) meters)))
+
+(def to-feet
+  (rust "{0}" (fn (int) feet)))
+
+(defn keep (length)
+  (fn () (let (_kept (ref length)) 5)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (println ((if flag
+                (keep (to-meters 1))
+                (keep (to-feet 2)))))
+    (println ((match flag
+                (true (keep (to-meters 1)))
+                (_ (keep 2)))))
+    (println ((if flag
+                (keep (some (to-meters 1)))
+                (keep (some 2)))))))

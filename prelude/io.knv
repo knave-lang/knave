@@ -19,7 +19,7 @@
   (rust "std::io::Stdin")
   (drop none))
 
-(def stdin (rust "std::io::stdin()" stdin))
+(def stdin (rust "std::io::stdin()" stdin (native stdin)))
 
 (deftrait source
   (rust "crate::rt::Source")
@@ -29,6 +29,7 @@
   (rust "crate::rt::Source::slurp({0})"
     (where ((s source))
       (fn ((ref s)) (result string io-error)))
+    (native slurp)
     (str "std::fs::read_to_string({0})")
     (string "std::fs::read_to_string({0})")
     (stdin "std::io::Write::flush(&mut std::io::stdout()).and_then(|()| std::io::read_to_string({0}))")))
@@ -36,25 +37,31 @@
 (def spit
   (rust "std::fs::write({0}, {1})"
     (fn ((ref str) (ref str))
-      (result unit io-error))))
+      (result unit io-error))
+    (native spit)))
 
 (def line-seq
   (rust "crate::rt::lines({0})"
     (where ('input)
       (fn ((ref 'input stdin))
-        (iterator (result string io-error))))))
+        (iterator (result string io-error))))
+    (native line-seq)))
 
 (def read-line
   (rust "crate::rt::read_line()"
     (fn ()
-      (result (option string) io-error))))
+      (result (option string) io-error))
+    (native read-line)))
 
 (def command-line-args
   (rust "std::env::args().skip(1).collect::<Vec<String>>()"
-    (fn () (vec string))))
+    (fn () (vec string))
+    (native command-line-args)))
 
 (def exit
-  (rust "crate::rt::exit({0})" (fn (i32) unit)))
+  (rust "crate::rt::exit({0})"
+    (fn (i32) unit)
+    (native exit)))
 
 (deftype duration
   (rust "std::time::Duration")
@@ -63,41 +70,59 @@
 (deftype instant (rust "std::time::Instant"))
 
 (def sleep
-  (rust "std::thread::sleep({0})" (fn (duration) unit)))
+  (rust "std::thread::sleep({0})"
+    (fn (duration) unit)
+    (native sleep)))
 
 (def now
-  (rust "std::time::Instant::now()" (fn () instant)))
+  (rust "std::time::Instant::now()"
+    (fn () instant)
+    (native now)))
 
 (def elapsed
-  (rust "{0}.elapsed()" (fn (instant) duration)))
+  (rust "{0}.elapsed()"
+    (fn (instant) duration)
+    (native elapsed)))
 
 (def literal-seconds
   (rust "std::time::Duration::from_secs({0})"
-    (fn (u64) duration)))
+    (fn (u64) duration)
+    (native literal-seconds)))
 
 (def literal-millis
   (rust "std::time::Duration::from_millis({0})"
-    (fn (u64) duration)))
+    (fn (u64) duration)
+    (native literal-millis)))
 
 (def literal-micros
   (rust "std::time::Duration::from_micros({0})"
-    (fn (u64) duration)))
+    (fn (u64) duration)
+    (native literal-micros)))
 
 (def literal-nanos
   (rust "std::time::Duration::from_nanos({0})"
-    (fn (u64) duration)))
+    (fn (u64) duration)
+    (native literal-nanos)))
 
 (def counted-seconds
-  (rust "crate::rt::seconds({0})" (fn (int) duration)))
+  (rust "crate::rt::seconds({0})"
+    (fn (int) duration)
+    (native counted-seconds)))
 
 (def counted-millis
-  (rust "crate::rt::millis({0})" (fn (int) duration)))
+  (rust "crate::rt::millis({0})"
+    (fn (int) duration)
+    (native counted-millis)))
 
 (def counted-micros
-  (rust "crate::rt::micros({0})" (fn (int) duration)))
+  (rust "crate::rt::micros({0})"
+    (fn (int) duration)
+    (native counted-micros)))
 
 (def counted-nanos
-  (rust "crate::rt::nanos({0})" (fn (int) duration)))
+  (rust "crate::rt::nanos({0})"
+    (fn (int) duration)
+    (native counted-nanos)))
 
 (def duration-call
   (fn (form literal counted)

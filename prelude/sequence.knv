@@ -11,7 +11,8 @@
 (def empty?
   (rust "{0}.is_empty()"
     (where ((collection sequence))
-      (fn ((ref collection)) bool))))
+      (fn ((ref collection)) bool))
+    (native empty?)))
 
 (deftrait contains
   (rust "crate::rt::Contains")
@@ -29,13 +30,15 @@
   (rust "{0}.contains(&{&1})"
     (where ((whole (contains part)) part)
       (fn ((ref whole) part) bool))
+    (native contains?)
     (str "{0}.contains({1})")
     (string "{0}.contains({1})")))
 
 (def len
   (rust "crate::rt::length({0}.len())"
     (where ((a sequence))
-      (fn ((ref a)) int))))
+      (fn ((ref a)) int))
+    (native len)))
 
 (document (empty? collection)
   "Returns whether a collection has no items.

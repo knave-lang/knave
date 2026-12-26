@@ -112,7 +112,11 @@ impl dyn Passing {
         let Some(moving) = rules.move_rules().moving(&argument.value.ty) else {
             return &Holds;
         };
-        match (rules.value_uses().by(target), moving) {
+        let used = match LoanPlace::of(&argument.value) {
+            Some(_) => rules.value_uses().by(target),
+            None => OperandUse::Taken,
+        };
+        match (used, moving) {
             (OperandUse::Untouched, _) => &Stays,
             (OperandUse::Borrowed, _) => &Touches::READ,
             (OperandUse::PossiblyTaken, _) => &Moves::POSSIBLY,

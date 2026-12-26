@@ -1,5 +1,4 @@
-use std::cell::{OnceCell, RefCell};
-use std::collections::BTreeMap;
+use std::cell::OnceCell;
 use std::rc::Rc;
 
 use super::synthetic_template::SyntheticTemplate;
@@ -12,7 +11,7 @@ pub struct RegisteredTemplate {
     author: TemplateAuthor,
     ties: Option<TemplateTies>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
-    operand_uses: RefCell<BTreeMap<usize, OperandUse>>,
+    operand_uses: OnceCell<Vec<OperandUse>>,
 }
 
 impl RegisteredTemplate {
@@ -22,7 +21,7 @@ impl RegisteredTemplate {
             author: TemplateAuthor::User,
             ties,
             parsed: OnceCell::new(),
-            operand_uses: RefCell::default(),
+            operand_uses: OnceCell::new(),
         }
     }
 
@@ -63,8 +62,8 @@ impl RegisteredTemplate {
     }
 
     fn written_use(&self, parsed: &ParsedTemplate, position: usize) -> OperandUse {
-        *(self.operand_uses.borrow_mut().entry(position))
-            .or_insert_with(|| OperandUse::of(parsed, position))
+        let uses = (self.operand_uses).get_or_init(|| OperandUse::of_each(parsed));
+        uses.get(position).copied().unwrap_or(OperandUse::Untouched)
     }
 
     #[cfg(test)]

@@ -12,15 +12,16 @@ pub enum OperandUse {
 }
 
 impl OperandUse {
-    pub fn of(template: &ParsedTemplate, argument: usize) -> Self {
-        if template.borrows(argument) {
-            return Self::Borrowed;
-        }
+    pub fn of_each(template: &ParsedTemplate) -> Vec<Self> {
         let operation = template.operation();
-        match operation.expression() {
-            Ok(expression) => OperandSearch { argument }.value(expression),
-            Err(_) => Self::PossiblyTaken,
-        }
+        let written = template.placeholders().max().map_or(0, |last| last + 1);
+        (0..written)
+            .map(|argument| match operation.expression() {
+                _ if template.borrows(argument) => Self::Borrowed,
+                Ok(expression) => OperandSearch { argument }.value(expression),
+                Err(_) => Self::PossiblyTaken,
+            })
+            .collect()
     }
 }
 
@@ -52,7 +53,6 @@ impl OperandSearch {
 
     fn value(&self, expression: &TemplateExpression) -> OperandUse {
         match expression {
-            TemplateExpression::Group(value) => self.value(value),
             TemplateExpression::Placeholder(index) if *index == self.argument => OperandUse::Taken,
             TemplateExpression::Reference { value, .. }
             | TemplateExpression::Unary(UnaryOperator::Dereference, value)
@@ -150,7 +150,8 @@ mod tests {
         fn assert_first_argument(used: OperandUse, templates: &[&str]) {
             for text in templates {
                 let template = ParsedTemplate::parse(text).expect("a valid template");
-                assert_eq!(OperandUse::of(&template, 0), used, "{text}");
+                let first = OperandUse::of_each(&template).first().copied();
+                assert_eq!(first.unwrap_or(OperandUse::Untouched), used, "{text}");
             }
         }
     }

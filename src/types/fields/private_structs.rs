@@ -24,6 +24,12 @@ impl PrivateStructs {
         self.by_binding.get(&binding).map(|module| &module.path)
     }
 
+    pub(super) fn defining_ids(&self, structs: &[BindingId]) -> impl Iterator<Item = ModuleId> {
+        (structs.iter())
+            .filter_map(|binding| self.by_binding.get(binding))
+            .map(|module| module.id)
+    }
+
     pub(in crate::types) fn hide(&self, binding: BindingId, label: &FieldLabel) -> bool {
         (self.by_binding.get(&binding)).is_some_and(|module| !module.shows(label))
     }

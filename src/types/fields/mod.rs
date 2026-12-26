@@ -4,6 +4,7 @@ mod field_bounds;
 mod field_changes;
 mod field_getter_name;
 mod field_implementor;
+mod field_openness;
 mod field_order;
 mod field_owner;
 mod field_owner_problems;

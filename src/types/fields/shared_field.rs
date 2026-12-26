@@ -1,18 +1,21 @@
+use std::cell::OnceCell;
+
+use super::field_openness::FieldOpenness;
 use super::private_structs::PrivateStructs;
 use crate::core::{BindingId, FieldLabel};
 
 pub struct SharedField {
     trait_binding: BindingId,
     declarers: Box<[BindingId]>,
+    openness: OnceCell<FieldOpenness>,
 }
 
 impl SharedField {
-    const FEWEST_DECLARERS: usize = 2;
-
     pub fn new(trait_binding: BindingId, declarers: Box<[BindingId]>) -> Self {
         Self {
             trait_binding,
             declarers,
+            openness: OnceCell::new(),
         }
     }
 
@@ -25,7 +28,12 @@ impl SharedField {
         label: &FieldLabel,
         private: &PrivateStructs,
     ) -> bool {
-        self.declarers.len() - self.hidden_count(label, private) >= Self::FEWEST_DECLARERS
+        self.is_open_to(label, private) || self.has_two_seen_by(label, private)
+    }
+
+    fn has_two_seen_by(&self, label: &FieldLabel, private: &PrivateStructs) -> bool {
+        let mut seen = (self.declarers.iter()).filter(|declarer| !private.hide(**declarer, label));
+        seen.next().is_some() && seen.next().is_some()
     }
 
     pub(in crate::types) fn is_partly_hidden(
@@ -33,12 +41,13 @@ impl SharedField {
         label: &FieldLabel,
         private: &PrivateStructs,
     ) -> bool {
-        self.hidden_count(label, private) > 0
+        !self.is_open_to(label, private)
+            && (self.declarers.iter()).any(|declarer| private.hide(*declarer, label))
     }
 
-    fn hidden_count(&self, label: &FieldLabel, private: &PrivateStructs) -> usize {
-        (self.declarers.iter())
-            .filter(|declarer| private.hide(**declarer, label))
-            .count()
+    fn is_open_to(&self, label: &FieldLabel, private: &PrivateStructs) -> bool {
+        (self.openness)
+            .get_or_init(|| FieldOpenness::of(private.defining_ids(&self.declarers)))
+            .includes(label)
     }
 }

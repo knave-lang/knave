@@ -11,7 +11,7 @@
 (impl named wrench)
 
 (impl named saw
-  (namer (self)
+  (namer (_self)
     (local name (str "saw"))
     (fn () name)))
 

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use super::Expander;
 use crate::core::{CoreModule, Expr, ExprKind, ItemKind, Leaf, ModulePath, Native};
 use crate::modules::{EmbeddedModules, ModuleSources};
-use crate::reader::{Form, FormKind, Reader};
+use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
 
 struct PreludeNativeAudit {
@@ -64,12 +64,10 @@ impl PreludeNativeAudit {
     }
 
     fn is_template(items: &[Form]) -> bool {
-        let [head, template, parts @ ..] = items else {
+        let [head, _, parts @ ..] = items else {
             return false;
         };
-        Self::is_symbol(head, "rust")
-            && matches!(template.kind(), FormKind::String(_) | FormKind::List(_))
-            && !parts.iter().all(Self::is_part_of_a_type_definition)
+        Self::is_symbol(head, "rust") && !parts.iter().all(Self::is_part_of_a_type_definition)
     }
 
     fn is_part_of_a_type_definition(part: &Form) -> bool {
@@ -162,6 +160,7 @@ fn a_template_without_a_native_is_reported() {
     for text in [
         "(def add (rust \"{0} + {1}\" (fn (int int) int)))",
         "(def pi (rust \"PI\" f64))",
+        "(rust text string)",
         "(template (rust (unquote text) string (i64 \"{0}\")))",
         "(list (quote rust) text (quote string))",
         "(prepend (quote rust) parts)",

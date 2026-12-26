@@ -31,17 +31,17 @@ impl<'f> NativeClause<'f> {
 
     pub(super) fn named_in(self, modules: &ModuleRegistry) -> Result<Option<Native>, Diagnostic> {
         match self.written {
-            Some(clause) if !Self::is_written_in_the_prelude(clause.head, modules) => {
+            Some(clause) if !Self::is_written_in_the_prelude(clause.head(), modules) => {
                 Err(NativeClauseProblems::outside_the_prelude(&clause))
             }
-            written => Ok(written.map(|clause| Native::named(clause.word))),
+            written => Ok(written.map(|clause| Native::named(clause.word()))),
         }
     }
 
     fn is_written_in_the_prelude(head: &Symbol, modules: &ModuleRegistry) -> bool {
         modules.records().any(|module| {
             head.scopes().contains(module.scopes().base())
-                && ModuleSources::is_prelude(module.path())
+                && ModuleSources::is_embedded_prelude(module.path())
         })
     }
 }

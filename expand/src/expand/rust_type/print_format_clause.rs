@@ -22,8 +22,8 @@ impl PrintFormatClause {
     }
 
     fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<PrintFormat, Diagnostic> {
-        PrintFormat::named(clause.word)
-            .ok_or_else(|| shape.malformed_with_help(clause.form, Self::one_format_help(shape)))
+        PrintFormat::named(clause.word())
+            .ok_or_else(|| shape.malformed_with_help(clause.form(), Self::one_format_help(shape)))
     }
 
     fn one_format_help(shape: &Shape<'_>) -> String {

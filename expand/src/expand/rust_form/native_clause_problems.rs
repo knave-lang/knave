@@ -10,11 +10,11 @@ impl NativeClauseProblems {
         Diagnostic::error(
             DiagnosticCode::NATIVE_CLAUSE_OUTSIDE_PRELUDE,
             "only the prelude can name the native of a `rust` form",
-            Label::new(clause.form.span(), "this clause names a native"),
+            Label::new(clause.span(), "this clause names a native"),
         )
         .with_help(format!(
             "remove `(native {})`: the template alone states what the form does",
-            clause.word
+            clause.word()
         ))
     }
 

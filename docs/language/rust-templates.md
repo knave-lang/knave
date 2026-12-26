@@ -129,7 +129,7 @@ The native is the operation that the interpreter of [RFC 0063](../../rfcs/0063-i
 
 The clause belongs to the kernel form because a prelude macro builds many templates at the call, so no definition's name can stand for them.
 
-The clause changes no emitted Rust.
+The clause changes no Rust that a template emits.
 
 `knave expand` does not print the clause, because a program that holds the printed form could not write it.
 
@@ -137,7 +137,9 @@ Every `rust` form of the prelude and every template that a prelude macro builds 
 
 Templates that do one operation share its name, as the empty and the filled `vec` do.
 
-Only the prelude writes the clause: a clause that a program writes, itself or through a macro, is `L0265`.
+Only a module that the compiler embeds in the prelude writes the clause: a clause that a program or its macro writes is `L0265`, in a program's own module under `prelude/` too.
+
+The module that wrote the word `native` decides, so a program's macro can still move a clause that it takes from the expansion of a prelude call.
 
 A second clause is `L0210`.
 

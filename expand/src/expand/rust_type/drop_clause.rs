@@ -42,11 +42,11 @@ impl DropClause {
     }
 
     fn stated_by(shape: &Shape<'_>, clause: &WordClause<'_>) -> Result<Self, Diagnostic> {
-        let stated = RustDrop::named(clause.word)
-            .ok_or_else(|| DropClauseProblems::unknown_word(shape, clause.form))?;
+        let stated = RustDrop::named(clause.word())
+            .ok_or_else(|| DropClauseProblems::unknown_word(shape, clause.form()))?;
         Ok(Self {
             stated,
-            span: Some(clause.form.span()),
+            span: Some(clause.span()),
         })
     }
 }

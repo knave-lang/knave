@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(pub(super) Cow<'static, str>);
+use super::DiagnosticCode;
 
 impl DiagnosticCode {
     pub fn from_text(code: String) -> Self {

@@ -1,9 +1,10 @@
 use crate::reader::{Form, Symbol};
+use crate::source::Span;
 
 pub(in crate::expand) struct WordClause<'f> {
-    pub(in crate::expand) form: &'f Form,
-    pub(in crate::expand) head: &'f Symbol,
-    pub(in crate::expand) word: &'f str,
+    form: &'f Form,
+    head: &'f Symbol,
+    word: &'f str,
 }
 
 impl<'f> WordClause<'f> {
@@ -14,5 +15,21 @@ impl<'f> WordClause<'f> {
         let head = head.as_symbol().filter(|head| head.name() == name)?;
         let word = word.as_symbol()?.name();
         Some(Self { form, head, word })
+    }
+
+    pub(in crate::expand) fn span(&self) -> Span {
+        self.form.span()
+    }
+
+    pub(in crate::expand) fn form(&self) -> &'f Form {
+        self.form
+    }
+
+    pub(in crate::expand) fn head(&self) -> &'f Symbol {
+        self.head
+    }
+
+    pub(in crate::expand) fn word(&self) -> &'f str {
+        self.word
     }
 }

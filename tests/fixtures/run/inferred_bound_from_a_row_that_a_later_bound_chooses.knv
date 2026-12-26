@@ -1,0 +1,25 @@
+(deftrait made
+  (rust "crate::Made")
+  (where ((item display))
+    (with (vec item) i64))
+  (where ((item clone))
+    (with (vec item) str)))
+
+(deftrait gives
+  (rust "crate::Gives")
+  (where (item) (with (vec item) i64)))
+
+(def measure
+  (rust "Some(std::mem::size_of_val(&{0}) as i64)"
+    (where ((held (made found) (gives found))
+            found)
+      (fn (held) (option found)))))
+
+(defn is-measured (value)
+  (match (measure (vec value))
+    ((some _) true)
+    (none false)))
+
+(defn main ()
+  (println (is-measured 1))
+  (println (is-measured "a")))

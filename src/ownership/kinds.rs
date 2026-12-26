@@ -15,12 +15,12 @@ use super::held_closures::{
     KnownKinds, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
+use super::kind_mismatch::{KindMismatch, KindMismatches};
 use super::kind_sources::KindSources;
 use super::lambda_address::LambdaAddress;
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
-use super::read_usage::ReadUsage;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
@@ -31,8 +31,8 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, DeclaredHolders, FieldCopies, FieldPlace, JudgedDefinitions, PassedCall,
-    Pipelines, TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
+    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
+    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
     TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
     TypedModule, TypedPattern, TypedStructExpr,
 };
@@ -55,7 +55,7 @@ impl LocalClosure {
 
 pub struct KindReport {
     pub mutable_bindings: FxHashSet<BindingId>,
-    pub diagnostics: Vec<Diagnostic>,
+    pub mismatches: Vec<KindMismatch>,
 }
 
 pub struct ClosureKinds<'a> {
@@ -101,7 +101,7 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    pub fn run(mut self, modules: &mut [TypedModule], copies: &FieldCopies) -> KindReport {
+    pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
         let closure_takers = ClosureTakers::of(modules);
         self.settle_kept_limits(&closure_takers.lambdas_in(modules));
         loop {
@@ -113,12 +113,12 @@ impl<'a> ClosureKinds<'a> {
                 break;
             }
         }
-        let diagnostics = self.check_calls(copies, modules);
+        let mismatches = self.check_calls(modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
         self.patch_types(modules);
         KindReport {
             mutable_bindings,
-            diagnostics,
+            mismatches,
         }
     }
 
@@ -1110,30 +1110,29 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn check_calls(&self, copies: &FieldCopies, modules: &[TypedModule]) -> Vec<Diagnostic> {
-        let mut diagnostics = Vec::new();
-        let judged = JudgedDefinitions::new(copies).of(modules);
-        judged.for_each(|judged| self.check_expression(&judged.value, &mut diagnostics));
-        diagnostics
+    fn check_calls(&self, modules: &[TypedModule]) -> Vec<KindMismatch> {
+        KindMismatches::in_each(modules, |value, mismatches| {
+            self.check_expression(value, mismatches);
+        })
     }
 
-    fn check_expression(&self, expr: &TypedExpr, diagnostics: &mut Vec<Diagnostic>) {
+    fn check_expression(&self, expr: &TypedExpr, mismatches: &mut KindMismatches) {
         match &expr.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.check_call(callee, arguments, diagnostics);
-                self.check_expression(callee, diagnostics);
+                self.check_call(callee, arguments, mismatches);
+                self.check_expression(callee, mismatches);
                 for argument in arguments {
-                    self.check_expression(&argument.value, diagnostics);
+                    self.check_expression(&argument.value, mismatches);
                 }
             }
             TypedExprKind::Fn(lambda) => {
                 for child in lambda.body.expressions() {
-                    self.check_expression(child, diagnostics);
+                    self.check_expression(child, mismatches);
                 }
             }
             _ => {
                 for child in expr.children() {
-                    self.check_expression(child, diagnostics);
+                    self.check_expression(child, mismatches);
                 }
             }
         }
@@ -1143,7 +1142,7 @@ impl<'a> ClosureKinds<'a> {
         &self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        diagnostics: &mut Vec<Diagnostic>,
+        mismatches: &mut KindMismatches,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
             if !Self::is_function(&argument.value.ty)
@@ -1154,7 +1153,7 @@ impl<'a> ClosureKinds<'a> {
             let required = self.expected_kind(callee, position);
             let actual = self.values().kinds(&argument.value).named();
             if !actual.meets(required) {
-                self.report_mismatch(callee, argument, actual, required, diagnostics);
+                self.report_mismatch(callee, argument, actual, required, mismatches);
             }
         }
     }
@@ -1165,7 +1164,7 @@ impl<'a> ClosureKinds<'a> {
         argument: &TypedArgument,
         actual: ClosureKind,
         required: ClosureKind,
-        diagnostics: &mut Vec<Diagnostic>,
+        mismatches: &mut KindMismatches,
     ) {
         let capture = self.values().capture(&argument.value);
         let callee_name = self.callee_name(callee);
@@ -1183,7 +1182,7 @@ impl<'a> ClosureKinds<'a> {
             ),
             None => self.capture_mismatch(argument, capture, actual, required, callee_name),
         };
-        diagnostics.push(diagnostic);
+        mismatches.add(&argument.value, diagnostic);
     }
 
     fn capture_mismatch(

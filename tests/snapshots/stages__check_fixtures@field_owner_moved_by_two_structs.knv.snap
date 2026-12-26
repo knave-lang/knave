@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_by_two_structs.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_by_two_structs.knv:14:12
+   |
+13 |   (local c b)
+   |            - value moved here
+14 |   (local d b)
+   |            ^ value used here after it moved
+...
+19 |   (println (f (->pet 2 (vec 1))))
+   |            --------------------- this call passes a `pet`
+   |
+   = note: `b` is not Copy because `f` is called with `pet`
+help: clone the value if both places need it
+   |
+13 -   (local c b)
+13 +   (local c (clone b))
+   |
+   = note: run `knave doc L0501` for an explanation

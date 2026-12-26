@@ -1,0 +1,78 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_chosen_closures.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_chosen_closures.knv:17:4
+   |
+16 |   (println (g))
+   |             - value moved here
+17 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_chosen_closures.knv:24:4
+   |
+23 |   (println (g))
+   |             - value moved here
+24 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/field_owner_moved_in_chosen_closures.knv:29:5
+   |
+29 | /     (if (> (len (vec 1)) 0)
+30 | |       (fn () (str "none"))
+   | |       -------------------- this closure captures nothing
+31 | |       (fn () (own b))))
+   | |_______---------------^ one value cannot have the types of both functions
+   |         |
+   |         this closure captures `b`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_chosen_closures.knv:33:4
+   |
+32 |   (println (g))
+   |             - value moved here
+33 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/field_owner_moved_in_chosen_closures.knv:38:5
+   |
+38 | /     (match (some 1)
+39 | |       ((some _) (fn () (own b)))
+   | |                 --------------- this closure captures `b`
+40 | |       (none (fn () (str "none")))))
+   | |_____________--------------------_^ one value cannot have the types of both functions
+   |               |
+   |               this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_chosen_closures.knv:42:4
+   |
+41 |   (println (g))
+   |             - value moved here
+42 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

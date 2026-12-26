@@ -1,0 +1,16 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defn show-v (x) (str (:v x)))
+
+(defn f (x y)
+  (str (:v x) (show-v (->box y))))
+
+(defn main ()
+  (println (f (->cat (str "a")) 1))
+  (println (f (->cat (str "a")) "t"))
+  (println (f (->box 3) 2))
+  (println (show-v (->cat (str "c")))))

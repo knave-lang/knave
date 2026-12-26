@@ -7,7 +7,6 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
-mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -18,6 +17,7 @@ mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod effect_free_operator;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -38,6 +38,7 @@ mod module_id;
 mod module_path;
 mod named_types;
 mod namespace;
+mod native;
 mod number_literal;
 mod operator_shape;
 mod owned_text_literal;
@@ -78,6 +79,7 @@ mod text_origin;
 mod text_view;
 mod types;
 mod unnamed_part_path;
+mod writing_module;
 mod written_types;
 
 pub use access::Access;
@@ -90,7 +92,6 @@ pub use binder_renames::BinderRenames;
 pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
 };
-pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
@@ -103,6 +104,7 @@ pub use declaration::Declaration;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
+pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
     Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
@@ -135,6 +137,7 @@ pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
 pub use namespace::Namespace;
+pub use native::Native;
 pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;
 pub use owned_text_literal::OwnedTextLiteral;
@@ -171,4 +174,5 @@ pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
+pub use writing_module::WritingModule;
 pub use written_types::WrittenTypes;

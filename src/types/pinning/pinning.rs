@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::source::Span;
 use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
@@ -12,6 +13,7 @@ use crate::types::ty::{GenericId, Type};
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 use crate::types::written_signatures::WrittenSignatures;
 
+#[derive(Default)]
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
@@ -94,7 +96,7 @@ impl<'t> UseCollection<'t> {
     }
 
     fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
-        for definition in ProgramDefinitions::new(self.typed).iter() {
+        for definition in ProgramDefinitions::new(self.typed).reached() {
             let operands = self.typed.type_texts.operands_of(definition.binding);
             for checked in std::iter::once(&definition.value)
                 .chain(operands.iter().map(|operand| &operand.value))
@@ -107,7 +109,7 @@ impl<'t> UseCollection<'t> {
 
     fn expr(&mut self, expr: &TypedExpr, enclosing: BindingId) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            self.callee(callee, enclosing);
+            self.callee(callee, enclosing, expr.span);
             for argument in arguments {
                 self.expr(&argument.value, enclosing);
             }
@@ -116,6 +118,7 @@ impl<'t> UseCollection<'t> {
         if let Some(named) = expr.function_value() {
             let site = UseSite {
                 enclosing,
+                span: expr.span,
                 actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
@@ -127,11 +130,12 @@ impl<'t> UseCollection<'t> {
         }
     }
 
-    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId) {
+    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId, call: Span) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let site = UseSite {
                     enclosing,
+                    span: call,
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };

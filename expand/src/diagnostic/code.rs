@@ -1,9 +1,9 @@
-use std::borrow::Cow;
+mod text;
 
 use super::code_table::diagnostic_codes;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(Cow<'static, str>);
+pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
 
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
@@ -79,6 +79,7 @@ diagnostic_codes! {
     LIBRARY_WITHOUT_ROOT_MODULE = "L0262",
     UNKNOWN_SHAPE_MODULE = "L0263",
     DROP_CLAUSE_OUTSIDE_PRELUDE = "L0264",
+    NATIVE_CLAUSE_OUTSIDE_PRELUDE = "L0265",
 
     MACRO_FAILED = "L0301",
     MACRO_RESULT_NOT_FORM = "L0302",
@@ -185,13 +186,13 @@ diagnostic_codes! {
     UNKEPT_FIELD_BOUND = "L0427",
     TRY_TARGET = "L0428",
     TRY_NOT_RESULT_OR_OPTION = "L0429",
-    TRY_NO_CONVERSION = "L0437",
     AMBIGUOUS_CASE = "L0430",
     UNKNOWN_CASE = "L0431",
     WRONG_PATTERN_COUNT = "L0432",
     NON_EXHAUSTIVE_MATCH = "L0433",
     DERIVE_ON_RUST_TYPE = "L0435",
     CASE_ARM_VALUE = "L0436",
+    TRY_NO_CONVERSION = "L0437",
     ENUM_RUST_TEMPLATE = "L0438",
     RECURSIVELY_USED_TYPE_PARAMETER = "L0439",
     MISSING_BOUND = "L0440",
@@ -315,14 +316,6 @@ diagnostic_codes! {
     MODULE_LINES = "L0815",
     FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
-}
-
-impl DiagnosticCode {
-    pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
+    UNUSED_VALUE = "L0818",
+    LOOP_WITHOUT_RECUR = "L0819",
 }

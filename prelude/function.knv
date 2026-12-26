@@ -7,7 +7,9 @@
 (export complement identity)
 
 (def identity
-  (rust "{0}" (where (a) (fn (a) a))))
+  (rust "{0}"
+    (where (a) (fn (a) a))
+    (native identity)))
 
 (defrule complement
   ((test) (fn (item) (not (test item)))))

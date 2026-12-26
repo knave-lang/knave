@@ -1,0 +1,22 @@
+(defstruct (boxed a)
+  :title a
+  :n int)
+
+(defstruct film
+  :title string
+  :n u8)
+
+(defn bump! (x)
+  (set! (:n x) (+ (:n x) 1)))
+
+(defn both (v)
+  (local b (->boxed v 1))
+  (bump! b)
+  (println (:n b) (:title b)))
+
+(defn main ()
+  (both 1)
+  (both "s")
+  (local f (->film (str "x") 3))
+  (bump! f)
+  (println (:n f)))

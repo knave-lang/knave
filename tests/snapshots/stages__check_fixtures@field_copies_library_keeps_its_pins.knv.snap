@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_library_keeps_its_pins.knv
+---
+(derive drone clone copy)
+(type ->drone (fn (u8 (fn (u8) u8)) drone))
+(type double (fn (u8) u8))
+(type act-on (fn (drone) u8))
+(type show-drone (fn () unit))

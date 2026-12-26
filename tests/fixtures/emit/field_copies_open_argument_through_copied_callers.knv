@@ -1,0 +1,17 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn cmp (x y) (< (:v x) (:v y)))
+
+(defn mid (x y) (cmp x (->box (:v y))))
+
+(defn top (v w)
+  (mid (->box v) (->box w)))
+
+(defn main ()
+  (println (top 1 2))
+  (println (top (str "b") (str "a")))
+  (println (mid (->dog 1) (->dog 2))))

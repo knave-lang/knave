@@ -1,0 +1,44 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn after-print (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (do (println "making") (fn (n) (own b)))))))
+
+(defn beside-local (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (let (k 1) (fn (n) (println k) (own b)))))))
+
+(defn chosen (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (if (> (len (vec 1)) 0)
+                       (fn (n) (str "none"))
+                       (fn (n) (own b)))))))
+
+(defn matched (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (match (some 1)
+                       ((some _) (fn (n) (own b)))
+                       (none (fn (n) (str "none"))))))))
+
+(defn main ()
+  (println (after-print (->boxed 5)))
+  (println (after-print (->crate "t" 1)))
+  (println (beside-local (->boxed 5)))
+  (println (beside-local (->crate "t" 1)))
+  (println (chosen (->boxed 5)))
+  (println (chosen (->crate "t" 1)))
+  (println (matched (->boxed 5)))
+  (println (matched (->crate "t" 1))))

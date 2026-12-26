@@ -15,6 +15,7 @@ mod rule_name;
 mod severity;
 mod similar_name;
 mod source_window;
+mod written_explanations;
 
 pub use code::DiagnosticCode;
 pub use code_stage::CodeStage;

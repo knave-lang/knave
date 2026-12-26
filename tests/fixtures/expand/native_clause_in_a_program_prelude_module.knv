@@ -1,0 +1,3 @@
+(use prelude/program-natives twice)
+
+(defn main () (println (twice 4)))

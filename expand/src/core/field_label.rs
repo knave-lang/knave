@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{BoundField, Keyword, MapOperation, PairPosition};
+use super::{Keyword, MapOperation, PairPosition, WritingModule};
 use crate::mangle::NameMangler;
 use crate::source::Span;
 
@@ -10,6 +10,7 @@ pub struct FieldLabel {
     pub name: Rc<str>,
     pub span: Span,
     pub spelling: FieldSpelling,
+    pub written_in: WritingModule,
 }
 
 impl FieldLabel {
@@ -29,16 +30,6 @@ impl FieldLabel {
     }
 }
 
-impl From<&BoundField> for FieldLabel {
-    fn from(field: &BoundField) -> Self {
-        Self {
-            name: Rc::clone(&field.name),
-            span: field.span,
-            spelling: FieldSpelling::Keyword,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum FieldSpelling {
     Bare,
@@ -48,8 +39,10 @@ pub enum FieldSpelling {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use super::{FieldLabel, FieldSpelling};
-    use crate::core::PairPosition;
+    use crate::core::{PairPosition, WritingModule};
     use crate::source::{SourceId, Span};
 
     struct LabelFixture;
@@ -60,6 +53,7 @@ mod tests {
                 name: name.into(),
                 span: Span::new(SourceId::new(0), 0..0),
                 spelling,
+                written_in: WritingModule::default(),
             }
         }
     }
@@ -80,5 +74,12 @@ mod tests {
     fn a_pair_label_keeps_its_name() {
         let label = LabelFixture::label("0", FieldSpelling::Pair(PairPosition::First));
         assert_eq!(label.rust_name(), "0");
+    }
+
+    #[test]
+    fn the_spelling_and_the_module_fit_beside_the_name_and_the_span() {
+        let name_and_span = size_of::<(Rc<str>, Span)>();
+        assert_eq!(size_of::<FieldLabel>(), name_and_span);
+        assert_eq!(size_of::<Option<FieldLabel>>(), name_and_span);
     }
 }

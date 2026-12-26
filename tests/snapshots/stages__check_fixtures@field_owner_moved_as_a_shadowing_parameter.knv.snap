@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_as_a_shadowing_parameter.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_as_a_shadowing_parameter.knv:14:35
+   |
+ 9 |   (local y x)
+   |            - `age-of` owns `x` because of this use
+...
+14 |     (fn (b) (+ (age-of b) (age-of b))))
+   |                        -          ^ value used here after it moved
+   |                        |
+   |                        value moved here
+...
+19 |   (println (f (->cat 3) (->pet 4 (vec 1)))))
+   |            ------------------------------- this call passes a `pet`
+   |
+   = note: `b` is not Copy because `f` is called with `pet`
+help: clone the value if both places need it
+   |
+14 -     (fn (b) (+ (age-of b) (age-of b))))
+14 +     (fn (b) (+ (age-of (clone b)) (age-of b))))
+   |
+   = note: run `knave doc L0501` for an explanation

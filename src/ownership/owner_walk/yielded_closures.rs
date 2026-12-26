@@ -10,7 +10,7 @@ use super::passed_parts::PassedParts;
 use super::scoped_call::ScopedCall;
 use super::value_part::ValuePart;
 use super::value_sources::ValueSources;
-use super::visited_calls::VisitedCalls;
+use super::walk_memory::WalkMemory;
 use crate::core::BindingId;
 use crate::types::{
     ProgramDefinitions, ReturnedValues, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -59,7 +59,22 @@ impl<'p> YieldedClosures<'p> {
         if let Some(closure) = ScopedClosure::written_as(chosen.value, &chosen.scope) {
             return (visit.on_closure)(closure);
         }
+        if let Some(bound) = chosen.bound_value() {
+            return self.visit_bound(&bound, visit);
+        }
         self.visit_each(&self.sources.of(chosen), visit)
+    }
+
+    fn visit_bound(
+        &self,
+        bound: &ScopedValue<'p>,
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        if visit.memory.includes_bound_value(bound) {
+            return ControlFlow::Continue(());
+        }
+        visit.memory.record_bound_value(bound);
+        self.visit(bound, visit)
     }
 
     fn visit_each(
@@ -94,10 +109,10 @@ impl<'p> YieldedClosures<'p> {
         visit: &mut ClosureVisit<'_, 'p>,
     ) -> ControlFlow<()> {
         let part = &call.value.part;
-        if visit.visited.include(entered, part) || !self.budget.take_call() {
+        if visit.memory.includes_call(entered, part) || !self.budget.take_call() {
             return ControlFlow::Continue(());
         }
-        visit.visited.record(entered, part);
+        visit.memory.record_call(entered, part);
         (entered.result().into_iter())
             .try_for_each(|result| self.visit(&result.with_part(part.clone()), visit))
     }
@@ -210,7 +225,7 @@ impl<'p> YieldedClosures<'p> {
             }
         };
         let mut visit = ClosureVisit {
-            visited: &VisitedCalls::default(),
+            memory: &WalkMemory::default(),
             on_closure: &mut collect,
         };
         let _ = self.visit(value, &mut visit);

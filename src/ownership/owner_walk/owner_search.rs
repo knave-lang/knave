@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedClosure, ScopedValue};
 use super::closure_visit::ClosureVisit;
-use super::visited_calls::VisitedCalls;
+use super::walk_memory::WalkMemory;
 use super::yielded_closures::YieldedClosures;
 use crate::core::BindingId;
 use crate::types::{GenericId, Type, TypedProgram};
@@ -12,7 +12,7 @@ use crate::types::{GenericId, Type, TypedProgram};
 pub(super) struct OwnerSearch<'s, 'p> {
     moving: &'s [GenericId],
     closures: YieldedClosures<'p>,
-    visited: VisitedCalls<'p>,
+    memory: WalkMemory<'p>,
     asked: RefCell<Vec<ScopedClosure<'p>>>,
 }
 
@@ -21,7 +21,7 @@ impl<'s, 'p> OwnerSearch<'s, 'p> {
         Self {
             moving,
             closures: YieldedClosures::new(program),
-            visited: VisitedCalls::default(),
+            memory: WalkMemory::default(),
             asked: RefCell::default(),
         }
     }
@@ -36,7 +36,7 @@ impl<'s, 'p> OwnerSearch<'s, 'p> {
 
     pub(super) fn reaches_value(&self, value: &ScopedValue<'p>) -> bool {
         let mut visit = ClosureVisit {
-            visited: &self.visited,
+            memory: &self.memory,
             on_closure: &mut |closure| self.ask_about(closure),
         };
         self.closures.visit(value, &mut visit).is_break()
@@ -87,7 +87,7 @@ mod tests {
     }
 
     impl GrowingChain {
-        const LINKS: usize = 20;
+        const LINKS: usize = 22;
         const CALLS_OF_LOCALS: usize = 3 * (Self::LINKS - 1);
         const CLOSURES_OF_BRANCHES: usize = 2 * Self::LINKS + 1;
         const TAKING: &str = "(fn () (own b))";
@@ -130,6 +130,16 @@ mod tests {
             Self::chosen("", &format!("(local g-0 {innermost}) {branches}"))
         }
 
+        fn of_equal_branches(innermost: &str) -> Self {
+            let choices: String = (1..=Self::LINKS)
+                .map(|link| {
+                    let next = link - 1;
+                    format!("(local g-{link} (if c g-{next} g-{next}))")
+                })
+                .collect();
+            Self::chosen("", &format!("(local g-0 {innermost}) {choices}"))
+        }
+
         fn chosen(functions: &str, locals: &str) -> Self {
             let mut program = TypedProgramFixture::new(&format!(
                 "(defn own (x) (local y x) 1)
@@ -153,6 +163,10 @@ mod tests {
 
         fn finds_an_owner_after_closures(&self) -> (bool, usize) {
             self.searched(|search| search.asked.borrow().len())
+        }
+
+        fn finds_an_owner_after_locals(&self) -> (bool, usize) {
+            self.searched(|search| search.memory.followed_locals())
         }
 
         fn searched(&self, count: impl Fn(&OwnerSearch<'_, '_>) -> usize) -> (bool, usize) {
@@ -206,6 +220,26 @@ mod tests {
             chain.finds_an_owner_after_closures(),
             (false, GrowingChain::CLOSURES_OF_BRANCHES)
         );
+    }
+
+    #[test]
+    fn a_chain_of_equal_branches_follows_each_local_once() {
+        let chain = GrowingChain::of_equal_branches(GrowingChain::FREE);
+        assert_eq!(
+            chain.finds_an_owner_after_locals(),
+            (false, GrowingChain::LINKS)
+        );
+    }
+
+    #[test]
+    fn each_part_that_is_read_from_one_local_is_followed() {
+        let locals = format!(
+            "(local held (->duo {} {})) (local g (if c (:left held) (:right held)))",
+            GrowingChain::FREE,
+            GrowingChain::TAKING
+        );
+        let chosen = GrowingChain::chosen("(defstruct (duo f g) :left f :right g)", &locals);
+        assert!(chosen.finds_an_owner_after_locals().0);
     }
 
     #[test]

@@ -13,7 +13,7 @@ mod scoped_call;
 mod standing_problems;
 mod value_part;
 mod value_sources;
-mod visited_calls;
+mod walk_memory;
 mod yielded_closures;
 
 pub(super) use moved_bindings::MovedBindings;

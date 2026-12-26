@@ -3,7 +3,7 @@ use super::declared_paths::DeclaredPaths;
 use super::field_values::FieldValues;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::{TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
+use crate::types::{TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub(super) struct ValueSources<'p> {
     fields: FieldValues<'p>,
@@ -21,7 +21,6 @@ impl<'p> ValueSources<'p> {
     pub(super) fn of(&self, read: &ScopedValue<'p>) -> Vec<ScopedValue<'p>> {
         let ScopedValue { value, part, scope } = read;
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => read.bound_value().into_iter().collect(),
             TypedExprKind::Variant(variant, payloads, order) => {
                 let payloads: Vec<_> = (order.in_field_order(payloads).into_iter())
                     .map(|payload| ScopedValue::whole(payload, scope))

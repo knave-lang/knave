@@ -12,7 +12,6 @@ use crate::types::fields::FieldReadSelection;
 use crate::types::obligation_queue::Obligation;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
-use crate::types::unborrowed::Unborrowed;
 use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct ObligationSolver<'a> {
@@ -54,7 +53,7 @@ impl<'a> ObligationSolver<'a> {
         let traits = &self.sources.declarations.traits().table;
         let implementor = FieldReadSelection::owner(traits, &bound, &resolved).clone();
         let passed =
-            Unborrowed::references_around(&resolved) - Unborrowed::references_around(&implementor);
+            resolved.depth_of_references_and_muts() - implementor.depth_of_references_and_muts();
         (bound.origins).replace_reads(|read| read.through(passed));
         match implementor {
             Type::Var(var) => self.unifier.add_bound(var, bound),

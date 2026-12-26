@@ -52,15 +52,11 @@ impl Demand {
     }
 
     pub(super) fn combined(self, other: Self) -> Self {
-        let head_arrival = ([self, other].into_iter())
-            .filter(|demand| demand.need.head().is_read())
-            .map(|demand| demand.arrivals.head())
-            .min();
         let settled = self.arrivals.settled().max(other.arrivals.settled());
         Self {
             need: Need::of(self.need.settling().max(other.need.settling()))
                 .with_head(self.need.head().max(other.need.head())),
-            arrivals: Arrivals::settled_at(settled).with_head(head_arrival.unwrap_or(Arrival::Now)),
+            arrivals: Arrivals::settled_at(settled),
         }
     }
 }

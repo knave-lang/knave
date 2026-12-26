@@ -1331,7 +1331,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
         if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
             let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = self.global_paths().trait_name(info);
+            let path = self.global_paths().traits().name(info);
             return Code::atom(format!("{path}::{name}"));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
@@ -1424,7 +1424,7 @@ impl<'a> ExpressionEmitter<'a> {
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
-                let (program, paths) = (self.program, self.global_paths());
+                let (program, paths) = (self.program, self.global_paths().traits());
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),

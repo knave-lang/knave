@@ -4,9 +4,9 @@ use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
 use super::fragment::{Code, Precedence};
-use super::global_paths::GlobalPaths;
 use super::indexed_element::IndexedElement;
 use super::prefixed_code::PrefixedCode;
+use super::trait_paths::TraitPaths;
 use super::trait_receiver::{ReceiverSpelling, TraitReceiver};
 use super::type_context::TypeContext;
 use crate::core::BindingId;
@@ -27,14 +27,14 @@ pub(super) trait TraitCallWriter {
 
 pub(super) struct TraitCall<'w, 'a> {
     writer: &'w mut dyn TraitCallWriter,
-    paths: GlobalPaths<'a>,
+    paths: TraitPaths<'a>,
     method: BindingId,
 }
 
 impl<'w, 'a> TraitCall<'w, 'a> {
     pub(super) fn new(
         writer: &'w mut dyn TraitCallWriter,
-        paths: GlobalPaths<'a>,
+        paths: TraitPaths<'a>,
         method: BindingId,
     ) -> Self {
         Self {
@@ -51,14 +51,13 @@ impl<'w, 'a> TraitCall<'w, 'a> {
             .expect("a trait method call names a method");
         let name = NameMangler::value(program.bindings.get(self.method).name());
         let Some(kind) = method.receiver else {
-            let path = self.paths.trait_path(method);
+            let path = self.paths.path(method);
             return self.applied(format!("{path}::{name}"), Vec::new(), arguments);
         };
         let (receiver, rest) = arguments
             .split_first()
             .expect("a receiver method has a receiver argument");
-        let path = format!("{}::{name}", self.paths.trait_name(method));
-        let trait_receiver = TraitReceiver::of(program, self.method, self.paths.trait_scope());
+        let trait_receiver = TraitReceiver::of(program, self.method, self.paths.scope());
         match self.spelling(&trait_receiver, receiver, kind) {
             ReceiverSpelling::Method => {
                 let receiver = AtomicCode::of(self.place(receiver, kind));
@@ -68,7 +67,8 @@ impl<'w, 'a> TraitCall<'w, 'a> {
             ReceiverSpelling::TraitArgument { prefix } => {
                 let element = self.writer.indexed_place(&receiver.value);
                 let borrowed = PrefixedCode::of(&prefix, element).spanned(receiver.value.span);
-                self.applied(path, vec![borrowed], rest)
+                let path = self.paths.name(method);
+                self.applied(format!("{path}::{name}"), vec![borrowed], rest)
             }
         }
     }

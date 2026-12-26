@@ -428,7 +428,7 @@ pub use mut_borrows::MutBorrows;
 pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
-pub use ownership_facts::OwnershipFacts;
+pub use ownership_facts::{OwnershipFacts, ReturnedTemporaryBorrows};
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
     ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,

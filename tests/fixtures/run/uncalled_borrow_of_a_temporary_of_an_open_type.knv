@@ -1,0 +1,27 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn of-a-struct (s)
+  (in-of (->box :in s :k 1)))
+
+(defn bound-by-a-let (s)
+  (let (read (in-of (->box :in s :k 1)))
+    read))
+
+(defn of-a-call (s) (in-of (boxed s)))
+
+(defn of-an-update (s t)
+  (in-of (assoc (->box :in s :k 1) :in t)))
+
+(defn in-a-closure (s)
+  (let (read (fn (z) (in-of (->box :in z :k 1))))
+    (read s)))
+
+(defn passed-on (s) (of-a-struct s))
+
+(defn main () (println 1))

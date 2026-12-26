@@ -1,3 +1,5 @@
+mod returned_temporaries;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::field_copies::FieldCopies;
@@ -6,7 +8,8 @@ use super::program_reach::ProgramReach;
 use super::regions::Regions;
 use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostics;
+
+pub use returned_temporaries::ReturnedTemporaryBorrows;
 
 #[derive(Default)]
 pub struct OwnershipFacts {
@@ -19,7 +22,7 @@ pub struct OwnershipFacts {
     pub single_instantiations: SingleInstantiations,
     pub field_copies: FieldCopies,
     pub stored_lenders: StoredLenders,
-    pub returned_temporaries: Diagnostics,
+    pub returned_temporaries: ReturnedTemporaryBorrows,
 }
 
 #[derive(Default)]

@@ -66,6 +66,8 @@ The check reports no borrow of a temporary that reached the result through a cop
 
 A borrow of a local has no such exception, so with `v` bound to `(vec s)`, `(tidy (at v 0))` is the error.
 
+The check reports no borrow of a temporary in a function that nothing calls while the type of the borrowed part is open, because only a call settles whether the read borrows or copies: with `(defstruct (box a) :in a)` and `(defn in-of (b) (:in b))`, the function `(defn f (s) (in-of (->box s)))` passes on its own and with `(f 4)`, and is the error with `(f (str 4))`.
+
 The check reports no borrow of a temporary where it cannot tell which part of a value holds the borrow, as when a callback reads one part of an item: `(collect (map (zip (split (as-str (str s)) ",") (split s ",")) (fn (p) (first p))))` holds a borrow of the created text, and rustc reports it.
 
 When an iterator step reads an item out of a collection that a name binds, and a function returns a part of the item, the check reports the borrow, whichever part the callback reads.

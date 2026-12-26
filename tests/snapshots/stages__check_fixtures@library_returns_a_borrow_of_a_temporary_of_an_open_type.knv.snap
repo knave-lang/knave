@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/library_returns_a_borrow_of_a_temporary_of_an_open_type.knv
+---
+(derive box clone copy partial-eq eq hash show)
+(type ->box (where (a) (fn (a int) (box a))))
+(type in-of (where (a) (fn ((ref (box a))) (ref a))))
+(type of-a-struct (where (a) (fn (a) (ref a))))

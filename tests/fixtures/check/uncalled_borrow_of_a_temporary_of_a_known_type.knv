@@ -1,0 +1,22 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn tidy (s) (trim s))
+
+(defn of-an-open-type (s)
+  (in-of (->box :in s :k 1)))
+
+(defn of-a-written-type ((s string))
+  (in-of (->box :in s :k 1)))
+
+(defn beside-an-open-value (s n)
+  (pair s (tidy (as-str (str " a" n)))))
+
+(defn beside-an-open-borrow ((s (ref (box string))) t)
+  (pair (pair (in-of s) t)
+        (tidy (as-str (str " a" 1)))))
+
+(defn main () (println 1))

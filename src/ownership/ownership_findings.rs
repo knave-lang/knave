@@ -3,12 +3,12 @@ use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
 use crate::diagnostic::Diagnostics;
-use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
+use crate::types::{InferredCopies, ReturnedTemporaryBorrows, TypedProgram, UnreachedBodies};
 
 pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
-    returned_temporaries: Diagnostics,
+    returned_temporaries: ReturnedTemporaryBorrows,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
@@ -23,7 +23,7 @@ impl OwnershipFindings {
         Self {
             inferred_copies,
             refusals,
-            returned_temporaries: Diagnostics::default(),
+            returned_temporaries: ReturnedTemporaryBorrows::default(),
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),

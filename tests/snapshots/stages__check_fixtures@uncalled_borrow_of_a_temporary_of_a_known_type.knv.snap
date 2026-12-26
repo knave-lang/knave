@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/uncalled_borrow_of_a_temporary_of_a_known_type.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/uncalled_borrow_of_a_temporary_of_a_known_type.knv:13:10
+   |
+13 |   (in-of (->box :in s :k 1)))
+   |          ^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/uncalled_borrow_of_a_temporary_of_a_known_type.knv:16:25
+   |
+16 |   (pair s (tidy (as-str (str " a" n)))))
+   |                         ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/uncalled_borrow_of_a_temporary_of_a_known_type.knv:20:23
+   |
+20 |         (tidy (as-str (str " a" 1)))))
+   |                       ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

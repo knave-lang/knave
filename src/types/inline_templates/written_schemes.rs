@@ -150,6 +150,7 @@ mod tests {
             [Type::unit(), Type::bool()],
             [Type::bool(), Type::unit()],
             [Type::unit(), Type::unit()],
+            [Type::bool(), Type::shared(Type::bool())],
         ] {
             let fixture = WrittenFixture::recording(&bodies);
             let kept = fixture.bodies(WrittenSchemes::scheme);

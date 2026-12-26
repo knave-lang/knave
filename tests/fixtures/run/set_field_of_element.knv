@@ -1,0 +1,24 @@
+(use kernel set-at!)
+
+(defstruct car
+  :make str
+  :year int)
+
+(defstruct garage
+  :name string
+  :bays (vec car))
+
+(defn rename! (garage bay make)
+  (set! (:make (at (:bays garage) bay))
+        make))
+
+(defn main ()
+  (let (g (->garage (str "North")
+                    (vec (->car "Honda" 2019) (->car "Mazda" 2020))))
+    (set! (:make (at (:bays g) 0)) "Nissan")
+    (prn g)
+    (set-at! g :bays 0 :make "Tesla")
+    (rename! g 1 "Volvo")
+    (set! (:year (at (:bays g) 1))
+          (+ (:year (at (:bays g) 1)) 1))
+    (prn g)))

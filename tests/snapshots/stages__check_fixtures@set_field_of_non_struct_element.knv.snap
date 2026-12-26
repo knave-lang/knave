@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_field_of_non_struct_element.knv
+---
+error[L0410]: `str` has no fields
+ --> check/set_field_of_non_struct_element.knv:3:12
+  |
+3 |     (set! (:length (at names 0)) 3)
+  |            ^^^^^^^ only structs have fields
+  |
+  = note: run `knave doc L0410` for an explanation

@@ -2,10 +2,11 @@ use super::{SyntheticCall, WholePlaceWriteTyping};
 use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::fields::AccessPath;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
-use crate::types::typed::{AssignmentPath, TypedExpr};
+use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct WholePlaceWrite<'e> {
     path: &'e KeyedPath,
@@ -34,39 +35,32 @@ impl<'e> WholePlaceWrite<'e> {
             arguments: &arguments,
             span: self.span,
         };
-        context.type_place_write(call, AssignmentPath::Whole)
+        context.type_place_write(call, AccessPath::default())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::WholePlaceWrite;
-    use crate::core::{Expr, KeyedPath, Literal};
+    use crate::core::Literal;
     use crate::diagnostic::Diagnostic;
+    use crate::types::fields::AccessPath;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{PlaceWrites, SyntheticCall, Unknowns};
     use crate::types::synthetic_template::SyntheticTemplate;
     use crate::types::ty::{Type, TypeVar};
-    use crate::types::typed::{AssignmentPath, TypedExpr};
+    use crate::types::typed::TypedExpr;
 
     #[derive(Default)]
     struct WholeFixture {
-        writes: Vec<(String, Vec<Type>, AssignmentPath)>,
+        writes: Vec<(String, Vec<Type>, AccessPath)>,
     }
 
     impl WholeFixture {
         fn write(&mut self) -> Result<TypedExpr, Diagnostic> {
-            let path = KeyedPath {
-                value: Box::new(Self::truth()),
-                keys: Vec::new(),
-                item: Box::new(Self::truth()),
-            };
+            let path = FormFixtures::keyed_path(0);
             let place = FormFixtures::typed_leaf(Literal::Bool(true), Type::bool());
             WholePlaceWrite::new(&path, FormFixtures::span()).type_with(self, place)
-        }
-
-        fn truth() -> Expr {
-            FormFixtures::leaf(Literal::Bool(true))
         }
 
         fn item() -> Type {
@@ -84,7 +78,7 @@ mod tests {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            path: AssignmentPath,
+            path: AccessPath,
         ) -> Result<TypedExpr, Diagnostic> {
             let template = call.signature.template.to_string();
             self.writes
@@ -99,7 +93,7 @@ mod tests {
         let _ = fixture.write();
         let (template, _, path) = &fixture.writes[0];
         assert_eq!(template, SyntheticTemplate::ASSIGN.text());
-        assert_eq!(*path, AssignmentPath::Whole);
+        assert!(path.is_the_whole_place());
     }
 
     #[test]

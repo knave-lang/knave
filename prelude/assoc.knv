@@ -4,16 +4,16 @@
 (use prelude/internal/assoc-arguments unpaired-key-error)
 
 (use prelude/internal/update-base base-binding bound-root?
-                                  keyword-steps read-root
-                                  rebased-read)
+                                  read-root rebased-read
+                                  starts-with-field?)
 
 (use prelude/internal/update-forms collection-update
                                    collection-updates
                                    field-update
                                    struct-update)
 
-(use code concat empty? fail first keyword-name keyword?
-          list prepend rest symbol)
+(use code concat empty? first keyword-name keyword? list
+          prepend rest symbol)
 
 (module
   "Returns structs and collections with new values at their keys.
@@ -65,15 +65,17 @@
 
   An index step names a vector element, as in `(assoc-in grid (1 0) 7)`. An
   index is an [int], and the call panics when it is negative or out of bounds.
-  A keyword step after an index step is an error.
+
+  Keyword and index steps come in any order, as in
+  `(assoc-in garage (:bays 0 :make) \"Ford\")`.
 
   A map key step names a map's value, as in `(assoc-in scores (\"ana\") 7)` or
   `(assoc-in team (:scores \"ana\") 7)`, and adds a missing key. It is the
-  last step, and it follows only keyword steps. Its key has the type of the
+  last step, so a step after it is an error. Its key has the type of the
   map's keys: a string literal is a `(ref str)`, so a [string] key takes
   `(str \"name\")`, and a `(ref str)` key takes a literal or `(as-str name)`.
 
-  A path of only index or map key steps moves the collection.
+  A path that starts with an index or a map key moves the collection.
 
   (assoc-in (vec (vec 1 2) (vec 3))
             (1 0)
@@ -91,15 +93,11 @@
 
 (def path-update
   (fn (base path item)
-    (local fields (keyword-steps path))
-    (if (empty? fields)
+    (if (starts-with-field? path)
+      (field-step base (first path) (rest path) item)
       (concat (list (quote assoc-at) base)
               path
-              (list item))
-      (if (keyword? (first path))
-        (field-step base (first path) (rest path) item)
-        (fail "a field step cannot follow an index step"
-          (first fields))))))
+              (list item)))))
 
 (def field-step
   (fn (base key path item)

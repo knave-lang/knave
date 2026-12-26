@@ -1,12 +1,13 @@
 use super::{PlaceWrites, SyntheticCall, SyntheticCalls};
 use crate::diagnostic::Diagnostic;
-use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
+use crate::types::fields::AccessPath;
+use crate::types::typed::{TypedAssignment, TypedExpr, TypedExprKind};
 
 impl<C: SyntheticCalls> PlaceWrites for C {
     fn type_place_write(
         &mut self,
         call: SyntheticCall<'_>,
-        path: AssignmentPath,
+        path: AccessPath,
     ) -> Result<TypedExpr, Diagnostic> {
         let written = self.type_synthetic_call(call)?;
         let TypedExprKind::Call(template, arguments) = written.kind else {

@@ -11,4 +11,4 @@
   (local garage
     (->garage (str "North")
               (vec (->car "Honda" (str "Civic") 2019))))
-  (assoc-in garage (:bays 0 :make) "Nissan"))
+  (prn (assoc-in garage (:bays 0 :make) "Ford")))

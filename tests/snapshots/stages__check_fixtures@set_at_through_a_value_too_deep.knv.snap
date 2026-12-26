@@ -7,7 +7,7 @@ error[L0401]: mismatched types
  --> check/set_at_through_a_value_too_deep.knv:6:12
   |
 6 |   (set-at! (vec 1 2) 0 0 9))
-  |            ^^^^^^^^^ expected `(slice (vec _))`, found `(vec _)`
+  |            ^^^^^^^^^ expected `(vec (vec _))`, found `(vec _)`
   |
   = note: run `knave doc L0401` for an explanation
 
@@ -15,6 +15,6 @@ error[L0401]: mismatched types
  --> check/set_at_through_a_value_too_deep.knv:9:12
   |
 9 |   (set-at! (make-row) 0 0 9))
-  |            ^^^^^^^^^^ expected `(slice (vec _))`, found `(vec _)`
+  |            ^^^^^^^^^^ expected `(vec (vec _))`, found `(vec _)`
   |
   = note: run `knave doc L0401` for an explanation

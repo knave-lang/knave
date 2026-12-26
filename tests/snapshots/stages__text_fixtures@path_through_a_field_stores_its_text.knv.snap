@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/path_through_a_field_stores_its_text.knv
+---
+struct car
+  make: owned, written a view
+  parts[0]: a 'static view, written a view
+  parts[1]: owned, written a view
+struct bike
+  make: owned, written a view
+struct shelf
+  labels[0]: a 'static view, written a view
+  labels[1]: owned, written a view
+defn main
+  local ford: owned
+  local blue: owned
+  local giant: owned
+  local jam: owned
+needs owned text
+  text/path_through_a_field_stores_its_text.knv:15:50
+  text/path_through_a_field_stores_its_text.knv:16:61
+  text/path_through_a_field_stores_its_text.knv:21:19
+  text/path_through_a_field_stores_its_text.knv:26:19

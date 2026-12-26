@@ -9,6 +9,7 @@ mod lifetime_problems;
 mod literal_default_problems;
 mod mut_borrow_problems;
 mod open_item_problems;
+mod path_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 mod quoted_names;
@@ -28,6 +29,7 @@ pub(super) use lifetime_problems::LifetimeProblems;
 pub(super) use literal_default_problems::LiteralDefaultProblems;
 pub(super) use mut_borrow_problems::MutBorrowProblems;
 pub(super) use open_item_problems::OpenItemProblems;
+pub(super) use path_problems::PathProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use quoted_names::QuotedNames;
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;

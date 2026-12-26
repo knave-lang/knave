@@ -6,7 +6,8 @@ use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind,
+    AccessStep, DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedMatch, TypedPattern,
+    TypedPatternKind,
 };
 
 #[derive(Clone, Copy)]
@@ -38,6 +39,28 @@ impl<'a> HolderParts<'a> {
     ) {
         if let Some(declared) = self.field(holder, label) {
             Self::raise_from_parts(holder, &declared, std::slice::from_ref(value));
+        }
+    }
+
+    pub(in crate::ownership) fn raise_along(
+        &self,
+        holder: &mut Type,
+        steps: &[AccessStep],
+        item: &Type,
+    ) {
+        match (steps.split_first(), holder) {
+            (Some((AccessStep::Field(_, label), later)), holder) => {
+                if let Some(mut field) = self.field_type(holder, label) {
+                    self.raise_along(&mut field, later, item);
+                    self.raise_from_field(holder, label, &field);
+                }
+            }
+            (Some((_, later)), Type::Named(_, parts)) => {
+                if let Some(held) = parts.last_mut() {
+                    self.raise_along(held, later, item);
+                }
+            }
+            (_, holder) => HeldClosureKinds::of(item).raise_in(holder),
         }
     }
 
@@ -120,5 +143,72 @@ impl<'a> HolderParts<'a> {
             Type::Named(owner, _) => self.declared.field(*owner, label),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HolderParts;
+    use crate::types::{
+        ClosureKind, DeclaredHolders, Type, TypedExprKind, TypedPath, TypedProgramFixture,
+    };
+
+    struct PathFixture {
+        source: TypedProgramFixture,
+    }
+
+    impl PathFixture {
+        fn with_path(path: &str) -> Self {
+            let source = format!(
+                "(defstruct (trip action)
+                   :name str
+                   :drives (vec action)
+                   :spares (sorted-map str action))
+                 (defn main ()
+                   (local drive (fn () 1))
+                   (local trips
+                     (vec (->trip \"north\" (vec drive) (sorted-map \"a\" drive))))
+                   (local changed (assoc-in trips {path} drive))
+                   (println (len changed)))"
+            );
+            Self {
+                source: TypedProgramFixture::new(&source),
+            }
+        }
+
+        fn raised_from(&self, item: ClosureKind) -> Type {
+            let changed = self.source.last_let_value("main");
+            let TypedExprKind::Assoc(_, TypedPath { access, .. }, _) = &changed.kind else {
+                panic!("the last local holds the update");
+            };
+            let program = self.source.program();
+            let declared = DeclaredHolders::new(program.declarations.types(), &program.bindings);
+            let mut holder = changed.ty.clone();
+            let item = Type::Function(item, Vec::new(), Box::new(Type::unit()));
+            HolderParts::new(declared).raise_along(&mut holder, access.steps(), &item);
+            holder
+        }
+
+        fn kind_in(trips: &Type) -> Option<ClosureKind> {
+            match trips {
+                Type::Function(kind, _, _) => Some(*kind),
+                Type::Named(_, parts) => parts.last().and_then(Self::kind_in),
+                _ => None,
+            }
+        }
+    }
+
+    #[test]
+    fn an_item_put_in_a_field_after_an_index_raises_the_closure_of_the_element() {
+        for path in ["(0 :drives 0)", "(0 :spares \"b\")"] {
+            let raised = PathFixture::with_path(path).raised_from(ClosureKind::FnMut);
+            assert_eq!(PathFixture::kind_in(&raised), Some(ClosureKind::FnMut));
+        }
+    }
+
+    #[test]
+    fn an_item_that_changes_nothing_raises_nothing() {
+        let raised = PathFixture::with_path("(0 :drives 0)").raised_from(ClosureKind::Fn);
+        assert_eq!(PathFixture::kind_in(&raised), Some(ClosureKind::Fn));
     }
 }

@@ -1,0 +1,8 @@
+(defstruct player
+  :name string
+  :score int)
+
+(defn main ()
+  (let (players (sorted-map "ana" (->player (str "Ana") 3)))
+    (set! (:score (at players "ana")) 7)
+    (println (len players))))

@@ -1,9 +1,10 @@
-use super::typed::{AssignmentPath, TypedArgument, TypedAssignment, TypedExpr};
+use super::typed::{TypedArgument, TypedAssignment, TypedExpr};
+use crate::types::fields::AccessPath;
 
 impl TypedAssignment {
     const PLACE_POSITION: usize = 0;
 
-    pub fn new(path: AssignmentPath, template: TypedExpr, arguments: Vec<TypedArgument>) -> Self {
+    pub fn new(path: AccessPath, template: TypedExpr, arguments: Vec<TypedArgument>) -> Self {
         Self {
             path,
             template,
@@ -33,9 +34,10 @@ mod tests {
     use crate::core::Literal;
     use crate::source::{SourceId, Span};
     use crate::types::ClosureKind;
+    use crate::types::fields::{AccessPath, AccessStep};
     use crate::types::rust_leaf::RustLeaf;
     use crate::types::ty::Type;
-    use crate::types::typed::{AssignmentPath, TypedAssignment};
+    use crate::types::typed::TypedAssignment;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
     struct WriteFixture;
@@ -43,7 +45,7 @@ mod tests {
     impl WriteFixture {
         const TEMPLATE: &'static str = "{0}[{index 1}] = {2}";
 
-        fn assignment(path: AssignmentPath) -> TypedAssignment {
+        fn assignment(path: AccessPath) -> TypedAssignment {
             let signature = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()));
             let template = RustLeaf::new(Self::TEMPLATE).typed(signature, Self::span(0));
             let arguments = (0..3).map(Self::argument).collect();
@@ -74,17 +76,17 @@ mod tests {
 
     #[test]
     fn an_assignment_keeps_its_path_and_template() {
-        let assignment = WriteFixture::assignment(AssignmentPath::MapEntry);
+        let assignment = WriteFixture::assignment(AccessPath::new(vec![AccessStep::MapKey]));
         let TypedExprKind::Leaf(TypedLeaf::Rust(template)) = &assignment.template.kind else {
             panic!("the template is a Rust leaf");
         };
         assert_eq!(&*template.template, WriteFixture::TEMPLATE);
-        assert_eq!(assignment.path, AssignmentPath::MapEntry);
+        assert!(matches!(assignment.path.steps(), [AccessStep::MapKey]));
     }
 
     #[test]
     fn an_assignment_names_its_place_and_keys() {
-        let assignment = WriteFixture::assignment(AssignmentPath::Elements);
+        let assignment = WriteFixture::assignment(AccessPath::new(vec![AccessStep::Index]));
         assert_eq!(assignment.place().value.span.range().start, 0);
         assert_eq!(WriteFixture::starts(assignment.keys()), [1]);
     }

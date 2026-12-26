@@ -9,5 +9,5 @@ error[L0210]: malformed `set-at!`
 5 |   (set-at! cells))
   |   ^^^^^^^^^^^^^^^ this does not fit the shape of `set-at!`
   |
-  = help: write it as `(set-at! place key ... item)`
+  = help: write it as `(set-at! place step ... item)`
   = note: run `knave doc L0210` for an explanation

@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::fields::{FieldOrder, FieldPlace};
+use super::fields::{AccessPath, FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
@@ -93,7 +93,7 @@ pub enum TypedExprKind {
     Control(TypedControl),
     Struct(TypedStructExpr),
     Variant(BindingId, Vec<TypedExpr>, FieldOrder),
-    Assoc(Box<TypedExpr>, Vec<TypedExpr>, Box<TypedExpr>),
+    Assoc(Box<TypedExpr>, TypedPath, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
 }
@@ -162,16 +162,15 @@ pub enum Borrow {
     Pending(usize),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AssignmentPath {
-    Whole,
-    Elements,
-    MapEntry,
+#[derive(Clone, Debug)]
+pub struct TypedPath {
+    pub access: AccessPath,
+    pub keys: Vec<TypedExpr>,
 }
 
 #[derive(Clone, Debug)]
 pub struct TypedAssignment {
-    pub path: AssignmentPath,
+    pub path: AccessPath,
     pub template: TypedExpr,
     pub arguments: Vec<TypedArgument>,
 }

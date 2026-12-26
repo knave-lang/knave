@@ -1,0 +1,45 @@
+(use kernel assoc-at)
+
+(defstruct cell
+  :alive bool
+  :type string)
+
+(defstruct row
+  :cells (vec cell)
+  :scores (sorted-map str int))
+
+(defstruct board
+  :rows (vec row))
+
+(defn new-cell (kind)
+  (->cell false (str kind)))
+
+(defn new-board ()
+  (->board (vec (->row (vec (new-cell "a") (new-cell "b"))
+                       (sorted-map "ana" 1)))))
+
+(defn revive! (cells i)
+  (set! (:alive (at cells i)) true))
+
+(defn revived (board row cell)
+  (assoc-in board (:rows row :cells cell :alive) true))
+
+(defn main ()
+  (let (board (revived (new-board) 0 1)
+        cells (vec (new-cell "c")))
+    (revive! cells 0)
+    (prn cells)
+    (set! (:type (at (:cells (at (:rows board) 0)) 0))
+          (str "z"))
+    (set! (at (:scores (at (:rows board) 0))
+              "ana")
+          7)
+    (prn board)
+    (prn (assoc-in board (:rows 0 :scores "bo") 9)))
+  (prn (assoc-in (vec (new-cell "d"))
+                 (0 :type)
+                 (str "e")))
+  (prn (assoc-at (new-board) :rows 0 :cells 1 :alive true))
+  (let (maps (vec (sorted-map "a" 1)))
+    (set! (at (at maps 0) "a") 2)
+    (prn (assoc-in maps (0 "b") 3))))

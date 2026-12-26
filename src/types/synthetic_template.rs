@@ -1,5 +1,10 @@
+mod path_template;
+
+use path_template::PathTemplate;
+
+use super::fields::AccessPath;
 use super::template_ties::TemplateTies;
-use crate::core::{Conversion, RustTemplate};
+use crate::core::RustTemplate;
 
 pub struct SyntheticTemplate {
     text: &'static str,
@@ -17,7 +22,6 @@ impl SyntheticTemplate {
     pub const VALUES: Self = Self::borrowing("{0}.values()");
     pub const PUSH: Self = Self::untied("{0}.push({1})");
     pub const PUSH_TEXT: Self = Self::untied("{0}.push_str({1})");
-    pub const SET_AT_KEY: Self = Self::untied("*{0}.get_mut({1}).unwrap() = {2}");
     pub const ASSIGN: Self = Self::untied("*{0} = {1}");
     pub const MAP_UPDATE: Self = Self {
         text: "@map-update",
@@ -62,17 +66,13 @@ impl SyntheticTemplate {
         }
     }
 
-    pub fn set_at(depth: usize) -> String {
-        let indexes: String = (1..=depth)
-            .map(|index| format!("[{}]", Conversion::Index.placeholder(index)))
-            .collect();
-        format!("{{0}}{indexes} = {{{}}}", depth + 1)
+    pub fn set_at(path: &AccessPath) -> String {
+        PathTemplate::text(path)
     }
 
     pub fn builds(template: &RustTemplate) -> bool {
         let text = &*template.template;
-        !template.has_written_type()
-            && (Self::named(text).is_some() || text == Self::set_at(text.matches('[').count()))
+        !template.has_written_type() && (Self::named(text).is_some() || PathTemplate::writes(text))
     }
 
     pub fn stores_item(template: &RustTemplate) -> bool {

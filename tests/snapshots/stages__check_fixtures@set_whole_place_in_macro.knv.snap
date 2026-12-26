@@ -9,9 +9,9 @@ error[L0306]: `set!` belongs to the program, so macro code cannot run it
  1 | (defmacro reset-entry (m) (set! m 1))
    |                           ^^^^^^^^^^ macro code runs this
    |
-  ::: prelude/place.knv:41:11
+  ::: prelude/place.knv:55:11
    |
-41 | (defmacro set! (target value)
+55 | (defmacro set! (target value)
    |           ---- `set!` expands to Rust code that runs in the program
    |
    = help: to compute this in the program, return it as code from the macro, for example with `quote`

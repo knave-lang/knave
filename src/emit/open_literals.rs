@@ -73,7 +73,7 @@ impl OpenLiteralSearch<'_> {
             TypedExprKind::Try { value, .. }
             | TypedExprKind::Deref(value)
             | TypedExprKind::TraitObject(value, _) => self.expr(value, TypeContext::Known),
-            TypedExprKind::Assoc(value, keys, item) => self.association(value, keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.association(value, &path.keys, item),
             _ => {}
         }
     }

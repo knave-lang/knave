@@ -1,4 +1,6 @@
-use crate::core::{CollectionForm, Expr, ExprKind, KeyedPath, MapOperation, Push};
+use crate::core::{
+    CollectionForm, Expr, ExprKind, KeyedPath, MapOperation, PathStep, Push, StructExpr,
+};
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::shape::Shape;
@@ -24,15 +26,51 @@ impl<'e, 'x> CollectionLowering<'e, 'x> {
             CollectionForm::Assoc => self.keyed(shape).map(ExprKind::Assoc),
             CollectionForm::MapAt => self.map_at(shape),
             CollectionForm::PushAt => self.push_at(shape),
-            CollectionForm::SetAt => self.keyed(shape).map(ExprKind::SetAt),
+            CollectionForm::SetAt => {
+                let path = self.keyed(shape)?;
+                Ok(ExprKind::SetAt(Self::with_leading_fields_in_the_place(
+                    path,
+                )))
+            }
         }
     }
 
     fn keyed(&mut self, shape: &Shape) -> Result<KeyedPath, Diagnostic> {
         let items = shape.at_least(Self::MINIMUM_KEYED_FORM_LENGTH)?;
+        let last = items.len() - 1;
         let value = self.expander.lower_expr(&items[1])?;
-        let keys_and_item = self.expressions(&items[2..])?;
-        Ok(KeyedPath::from_arguments(value, keys_and_item))
+        let steps = (items[2..last].iter())
+            .map(|step| self.step(step))
+            .collect::<Result<_, _>>()?;
+        Ok(KeyedPath {
+            value: Box::new(value),
+            steps,
+            item: Box::new(self.expander.lower_expr(&items[last])?),
+        })
+    }
+
+    fn step(&mut self, step: &Form) -> Result<PathStep, Diagnostic> {
+        match Expander::written_field_keyword(step) {
+            Some(field) => Ok(PathStep::Field(Expander::keyword_label(field, step.span()))),
+            None => self.expander.lower_expr(step).map(PathStep::Key),
+        }
+    }
+
+    fn with_leading_fields_in_the_place(path: KeyedPath) -> KeyedPath {
+        let mut steps = path.steps.into_iter().peekable();
+        let mut place = path.value;
+        while let Some(PathStep::Field(label)) =
+            steps.next_if(|step| matches!(step, PathStep::Field(_)))
+        {
+            let span = label.span;
+            let read = ExprKind::Struct(StructExpr::Field(place, label));
+            place = Box::new(Expr::new(read, span));
+        }
+        KeyedPath {
+            value: place,
+            steps: steps.collect(),
+            item: path.item,
+        }
     }
 
     fn map_at(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {

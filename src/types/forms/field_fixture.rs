@@ -137,7 +137,7 @@ impl StructDeclarations for FieldFixture {
         unreachable!("a field read peels its owner's borrows")
     }
 
-    fn structs_with_fields(&self, _fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+    fn structs_with_fields(&self, _fields: &[&FieldLabel]) -> Vec<BindingId> {
         unreachable!("a field read takes its candidates from the open reads")
     }
 }

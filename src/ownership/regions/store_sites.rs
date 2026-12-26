@@ -1,6 +1,8 @@
 use super::region_rules::RegionRules;
 use super::stored_arguments::{Store, StoredArguments};
-use crate::types::{PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{
+    PassedCall, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+};
 
 pub(super) struct StoreSite<'e> {
     pub target: &'e TypedExpr,
@@ -25,6 +27,9 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     }
 
     fn expr(&mut self, expr: &'e TypedExpr) {
+        if let TypedExprKind::Assign(assignment) = &expr.kind {
+            self.assignment(assignment);
+        }
         if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
             self.call(callee, arguments);
         }
@@ -33,9 +38,17 @@ impl<'r, 'e> StoreSites<'r, 'e> {
         }
     }
 
+    fn assignment(&mut self, assignment: &'e TypedAssignment) {
+        self.site(&assignment.place().value, &assignment.value().value);
+    }
+
     fn call(&mut self, callee: &TypedExpr, arguments: &'e [TypedArgument]) {
         for store in self.stores_of(callee) {
-            self.site(&store, arguments);
+            if let (Some(target), Some(value)) =
+                (arguments.get(store.target), arguments.get(store.value))
+            {
+                self.site(&target.value, &value.value);
+            }
         }
     }
 
@@ -47,16 +60,9 @@ impl<'r, 'e> StoreSites<'r, 'e> {
         stores
     }
 
-    fn site(&mut self, store: &Store, arguments: &'e [TypedArgument]) {
-        let (Some(target), Some(value)) = (arguments.get(store.target), arguments.get(store.value))
-        else {
-            return;
-        };
-        if self.rules.carries_borrow(&value.value.ty) {
-            self.sites.push(StoreSite {
-                target: &target.value,
-                value: &value.value,
-            });
+    fn site(&mut self, target: &'e TypedExpr, value: &'e TypedExpr) {
+        if self.rules.carries_borrow(&value.ty) {
+            self.sites.push(StoreSite { target, value });
         }
     }
 }

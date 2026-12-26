@@ -2,7 +2,7 @@ use super::form_reader::FormReader;
 use super::spanned_forms::SpannedForms;
 use crate::core::{
     BindingId, CollectionForm, Expr, ExprKind, ExpressionForm, FieldLabel, KernelForm, KeyedPath,
-    Push, StructExpr, StructForm,
+    PathStep, Push, StructExpr, StructForm,
 };
 use crate::reader::Form;
 use crate::source::Span;
@@ -157,8 +157,15 @@ impl CompositeForms {
             KernelForm::Expression(ExpressionForm::Collection(form)),
             span,
         );
-        let mut parts = vec![head];
-        parts.extend(path.arguments().into_iter().map(|part| forms.expr(part)));
+        let mut parts = vec![head, forms.expr(&path.value)];
+        parts.extend(path.steps.iter().map(|step| match step {
+            PathStep::Field(label) => forms.writer().leaf(SpannedForms::symbol(
+                &label.spelled(&label.name),
+                label.span,
+            )),
+            PathStep::Key(key) => forms.expr(key),
+        }));
+        parts.push(forms.expr(&path.item));
         forms.writer().close(row, parts, span)
     }
 }

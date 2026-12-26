@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/path_with_negative_index.knv
+---
+error[L0466]: the value `-1` is negative
+ --> check/path_with_negative_index.knv:6:29
+  |
+6 |     (set! (:alive (at cells -1)) true)
+  |                             ^^ an index or a size is at least 0
+  |
+  = help: count the position from the front, starting at 0
+  = note: run `knave doc L0466` for an explanation
+
+error[L0466]: the value `-2` is negative
+ --> check/path_with_negative_index.knv:7:36
+  |
+7 |     (println (len (assoc-in cells (-2 :alive) true)))))
+  |                                    ^^ an index or a size is at least 0
+  |
+  = help: count the position from the front, starting at 0
+  = note: run `knave doc L0466` for an explanation

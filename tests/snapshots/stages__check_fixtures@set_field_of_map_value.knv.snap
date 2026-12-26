@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_field_of_map_value.knv
+---
+error[L0479]: a map key must be the last step of a path
+ --> check/set_field_of_map_value.knv:7:12
+  |
+7 |     (set! (:score (at players "ana")) 7)
+  |            ^^^^^^             ----- this key names a value of a map
+  |            |
+  |            this step follows a map key
+  |
+  = help: read the value at the key, change it, and store it at the key
+  = note: run `knave doc L0479` for an explanation

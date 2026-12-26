@@ -1,11 +1,10 @@
 use super::struct_fields::StructFields;
+use super::updated_owner::UpdatedOwner;
 use super::{ExpressionForm, StructUpdateTyping};
-use crate::core::{BindingId, Expr, FieldLabel};
+use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::fields::FieldOwnerProblems;
-use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -23,43 +22,6 @@ impl<'e> StructUpdate<'e> {
     ) -> Self {
         Self { base, fields, span }
     }
-
-    fn owner<C: StructUpdateTyping>(
-        &self,
-        context: &mut C,
-        base: &TypedExpr,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let owner = context.shallow(&base.ty);
-        match owner {
-            Type::Named(binding, arguments) if context.is_struct(binding) => {
-                Ok((binding, arguments))
-            }
-            Type::Var(_) => self.owner_from_fields(context, &owner),
-            Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => Err(
-                TypeProblems::borrowed_update_base(&context.show(&inner), base.span),
-            ),
-            other => Err(context.unbound_update(&other, base.span)),
-        }
-    }
-
-    fn owner_from_fields<C: StructUpdateTyping>(
-        &self,
-        context: &mut C,
-        owner: &Type,
-    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        let candidates = context.structs_with_fields(self.fields);
-        let [binding] = candidates.as_slice() else {
-            let (first, _) = self
-                .fields
-                .first()
-                .expect("the expander requires a field in an update");
-            return Err(FieldOwnerProblems::ambiguous(&first.name, first.span));
-        };
-        let arguments = context.fresh_arguments(*binding);
-        let expected = Type::Named(*binding, arguments.clone());
-        context.fit(Expectation::plain(&expected), owner, self.span)?;
-        Ok((*binding, arguments))
-    }
 }
 
 impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
@@ -70,7 +32,9 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
     ) -> Result<TypedExpr, Diagnostic> {
         let base = context.type_child(self.base)?;
         let base = context.moved_base(base);
-        let (binding, arguments) = self.owner(context, &base)?;
+        let labels: Vec<_> = self.fields.iter().map(|(label, _)| label).collect();
+        let owner = UpdatedOwner::new(&labels, self.span);
+        let (binding, arguments) = owner.resolve(context, &base.ty, base.span)?;
         let fields = StructFields::declared_by(context, binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
         Ok(TypedExpr {

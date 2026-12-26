@@ -151,8 +151,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_ref())
-                .chain(keys)
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_ref())
+                .chain(&path.keys)
                 .chain(std::iter::once(item.as_ref()))
                 .collect(),
             _ => Vec::new(),
@@ -171,8 +171,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children_mut(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter_mut().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_mut())
-                .chain(keys.iter_mut())
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_mut())
+                .chain(path.keys.iter_mut())
                 .chain(std::iter::once(item.as_mut()))
                 .collect(),
             TypedExprKind::Assign(assignment) => std::iter::once(&mut assignment.template)

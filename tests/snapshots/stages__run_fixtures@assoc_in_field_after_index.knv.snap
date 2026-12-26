@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/assoc_in_field_after_index.knv
+---
+(->garage :name "North" :bays (vec (->car :make "Ford" :model "Civic" :year 2019)))

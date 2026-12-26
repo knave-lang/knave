@@ -191,12 +191,7 @@ impl<'a> CorePrinter<'a> {
     }
 
     fn keyed(&mut self, head: &str, path: &KeyedPath) -> String {
-        let parts = path
-            .arguments()
-            .into_iter()
-            .map(|part| self.expr(part))
-            .collect();
-        Self::list(head, parts)
+        Self::list(head, path.written(|part| self.expr(part)))
     }
 
     fn map_at(&mut self, operation: MapOperation, value: &Expr, arguments: &[Expr]) -> String {

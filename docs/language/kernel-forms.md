@@ -17,10 +17,10 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `match` | `(match value (pattern body...)...)` | `match` | value: expression. patterns: a wildcard, a literal, a bare name, `(case pattern...)`, `(case :field pattern...)`, `(type-name pattern...)` or `(type-name :field pattern...)`. arms: a pattern and any number of body forms, read as `do`. |
 | `derive` | `(derive type trait...)` | `#[derive(...)]` | type: reference to a `struct` or `enum` of this module. traits: references to traits. |
 | `new` | `(new name (field value)...)` or `(new _ base (field value)...)` | struct literal or struct update | name: type, or `_` with a base expression. base: expression. fields: field labels with expressions. A label is a field name or a keyword, as in `(new car (:year 2025))`. |
-| `assoc-at` | `(assoc-at value key... item)` | block | value: expression. keys: expressions. item: expression. |
+| `assoc-at` | `(assoc-at value step... item)` | block | value: expression. steps: expressions or field keywords. item: expression. |
 | `map-at` | `(map-at operation value argument...)` | method call or block | operation: `get`, `keys`, `vals`, `iter`, `update`, `first` or `second`. value: expression. arguments: expressions. |
 | `push-at!` | `(push-at! target item)` | method call | target: expression. item: expression. |
-| `set-at!` | `(set-at! place key... item)` | assignment | place: expression. keys: expressions. item: expression. |
+| `set-at!` | `(set-at! place step... item)` | assignment | place: expression. steps: expressions or field keywords. item: expression. |
 | `field` | `(field value name)` | `value.name` | value: expression. name: field label. |
 | `ref` | `(ref value)` | `&value` | value: expression. |
 | `mut` | `(mut place)` | `&mut place` | place: expression. |
@@ -100,9 +100,13 @@ The prelude cannot express them as functions: one signature cannot return the pa
 
 The prelude macros expand to these forms, and the collection rules for `assoc-at`, `map-at` and `set-at!` share the map type test.
 
-`assoc-at` and `set-at!` write their keys inline: the first argument is the collection or place, the last is the item, and the arguments between them are the path, so `(set-at! grid 2 3 9)` stores `9` at row 2, column 3. Each argument is one form, so a key that is a call is written as itself, as in `(assoc-at m (key-of user) 2)` ([RFC 0087](../../rfcs/0087-assignment-form.md)).
+`assoc-at` and `set-at!` write their steps inline: the first argument is the collection or place, the last is the item, and the arguments between them are the path, so `(set-at! grid 2 3 9)` stores `9` at row 2, column 3.
 
-`set-at!` with no keys, `(set-at! place value)`, assigns the whole place.
+A keyword is a field step, so `(set-at! garage :bays 0 :make "Nissan")` stores a field of an element. A map key is the last step, and a step after it is `L0479`.
+
+Each argument is one form, so a key that is a call is written as itself, as in `(assoc-at m (key-of user) 2)` ([RFC 0087](../../rfcs/0087-assignment-form.md)).
+
+`set-at!` with no steps, `(set-at! place value)`, assigns the whole place.
 
 It is part of the kernel form because only an assignment statement ends the borrows that the old value held, and the checker must know which forms are assignments.
 

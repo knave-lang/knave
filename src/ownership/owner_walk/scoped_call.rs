@@ -1,6 +1,6 @@
 use super::call_scope::ScopedValue;
 use super::value_part::ValuePart;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{TypedArgument, TypedExpr, TypedExprKind};
 
 pub(super) struct ScopedCall<'p> {
     pub(super) callee: ScopedValue<'p>,

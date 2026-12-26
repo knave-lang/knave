@@ -1,7 +1,8 @@
 use super::moving_owner_problems::MovingOwnerProblems;
+use super::owner_walk::{HeldOwners, MovedBindings};
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::owners::{HeldOwners, MovingOwners};
+use crate::types::owners::MovingOwners;
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedExpr, TypedModule, TypedProgram};
 
 pub struct KindMismatch {
@@ -58,7 +59,8 @@ impl KindMismatch {
         let is_reported =
             !readers.contains(&self.definition) || self.moves_an_owner(definition, program, owners);
         is_reported.then(|| {
-            let cause = owners.cause_in_value(definition, &self.passed);
+            let moved = MovedBindings::in_function(program, definition).behind_value(&self.passed);
+            let cause = owners.cause(definition, moved);
             MovingOwnerProblems::explained(self.diagnostic, cause.as_ref())
         })
     }

@@ -1,14 +1,12 @@
 use super::value_part::{PartStep, ValuePart};
 use crate::core::BindingId;
-use crate::types::declared_types::{DeclaredHolders, DeclaredParts};
-use crate::types::ty::Type;
-use crate::types::typed::TypedProgram;
+use crate::types::{DeclaredHolders, DeclaredParts, Type, TypedProgram};
 
-pub(super) struct PartTypes<'p> {
+pub(super) struct DeclaredPaths<'p> {
     holders: DeclaredHolders<'p>,
 }
 
-impl<'p> PartTypes<'p> {
+impl<'p> DeclaredPaths<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             holders: DeclaredHolders::new(program.declarations.types(), &program.bindings),

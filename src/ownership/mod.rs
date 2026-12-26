@@ -133,6 +133,7 @@ mod owned_functions;
 mod owned_next_values;
 mod owned_parameters;
 mod owned_values;
+mod owner_walk;
 mod ownership_cause;
 mod ownership_findings;
 mod owning_parameter;

@@ -1,20 +1,19 @@
 use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedValue};
-use super::moving_owners::MovingOwners;
 use super::owner_search::OwnerSearch;
 use crate::core::BindingId;
-use crate::types::ty::GenericId;
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::owners::MovingOwners;
+use crate::types::{GenericId, TypedDefinition, TypedExpr, TypedProgram};
 
-pub struct HeldOwners<'p> {
+pub(in crate::ownership) struct HeldOwners<'p> {
     program: &'p TypedProgram,
     moving: Vec<GenericId>,
     scope: Rc<CallScope<'p>>,
 }
 
 impl<'p> HeldOwners<'p> {
-    pub fn in_function(
+    pub(in crate::ownership) fn in_function(
         program: &'p TypedProgram,
         function: &'p TypedDefinition,
         owners: &MovingOwners,
@@ -27,11 +26,11 @@ impl<'p> HeldOwners<'p> {
         }
     }
 
-    pub fn are_in_binding(&self, binding: BindingId) -> bool {
+    pub(in crate::ownership) fn are_in_binding(&self, binding: BindingId) -> bool {
         self.search().reaches_local(binding, &self.scope)
     }
 
-    pub fn are_in_closure(&self, closure: &'p TypedExpr) -> bool {
+    pub(in crate::ownership) fn are_in_closure(&self, closure: &'p TypedExpr) -> bool {
         (self.search()).reaches_value(&ScopedValue::whole(closure, &self.scope))
     }
 

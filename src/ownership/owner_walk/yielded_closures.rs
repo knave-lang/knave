@@ -3,18 +3,17 @@ use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedClosure, ScopedValue};
 use super::closure_visit::ClosureVisit;
+use super::declared_paths::DeclaredPaths;
 use super::entered_calls::EnteredCalls;
-use super::part_types::PartTypes;
 use super::passed_parts::PassedParts;
 use super::scoped_call::ScopedCall;
 use super::value_part::ValuePart;
 use super::value_sources::ValueSources;
 use super::visited_calls::VisitedCalls;
 use crate::core::BindingId;
-use crate::types::program_definitions::ProgramDefinitions;
-use crate::types::returned_values::ReturnedValues;
-use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    ProgramDefinitions, ReturnedValues, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 pub(super) struct YieldedClosures<'p> {
     program: &'p TypedProgram,
@@ -106,7 +105,7 @@ impl<'p> YieldedClosures<'p> {
         call: &ScopedCall<'p>,
         visit: &mut ClosureVisit<'_, 'p>,
     ) -> ControlFlow<()> {
-        let types = PartTypes::new(self.program);
+        let types = DeclaredPaths::new(self.program);
         let passed = (self.signature_of(call.callee.value))
             .and_then(|signature| PassedParts::through(signature, &types, &call.value.part));
         let parts = passed.map_or_else(Vec::new, |passed| passed.of_each_argument());
@@ -206,10 +205,9 @@ impl<'p> YieldedClosures<'p> {
 #[cfg(test)]
 mod tests {
     use super::YieldedClosures;
-    use crate::types::owners::moving_owners::call_scope::{CallScope, ScopedValue};
-    use crate::types::owners::moving_owners::value_part::ValuePart;
-    use crate::types::ty::Type;
-    use crate::types::typed_program_fixture::TypedProgramFixture;
+    use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
+    use crate::ownership::owner_walk::value_part::ValuePart;
+    use crate::types::{Type, TypedProgramFixture};
 
     struct ChainFixture {
         program: TypedProgramFixture,

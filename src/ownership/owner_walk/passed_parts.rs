@@ -1,6 +1,6 @@
-use super::part_types::PartTypes;
+use super::declared_paths::DeclaredPaths;
 use super::value_part::ValuePart;
-use crate::types::ty::Type;
+use crate::types::Type;
 
 pub(super) struct PassedParts<'s> {
     parameters: &'s [Type],
@@ -10,7 +10,7 @@ pub(super) struct PassedParts<'s> {
 impl<'s> PassedParts<'s> {
     pub(super) fn through(
         signature: &'s Type,
-        types: &PartTypes<'_>,
+        types: &DeclaredPaths<'_>,
         read: &ValuePart,
     ) -> Option<Self> {
         let Type::Function(_, parameters, result) = signature else {

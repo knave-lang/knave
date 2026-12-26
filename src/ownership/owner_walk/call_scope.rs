@@ -5,9 +5,10 @@ use rustc_hash::FxHashMap;
 use super::local_bindings::LocalBindings;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::scheme_bindings::SchemeBindings;
-use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use crate::types::{
+    GenericId, SchemeBindings, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf,
+};
 
 pub(super) struct CallScope<'p> {
     bindings: Rc<LocalBindings<'p>>,

@@ -7,8 +7,7 @@ use super::closure_visit::ClosureVisit;
 use super::visited_calls::VisitedCalls;
 use super::yielded_closures::YieldedClosures;
 use crate::core::BindingId;
-use crate::types::ty::{GenericId, Type};
-use crate::types::typed::TypedProgram;
+use crate::types::{GenericId, Type, TypedProgram};
 
 pub(super) struct OwnerSearch<'s, 'p> {
     moving: &'s [GenericId],
@@ -80,11 +79,10 @@ mod tests {
 
     use super::OwnerSearch;
     use crate::core::BindingId;
+    use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
+    use crate::ownership::owner_walk::entered_calls::EnteredCalls;
     use crate::source::Span;
-    use crate::types::owners::moving_owners::call_scope::{CallScope, ScopedValue};
-    use crate::types::owners::moving_owners::entered_calls::EnteredCalls;
-    use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::typed_program_fixture::TypedProgramFixture;
+    use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgramFixture};
 
     struct GrowingChain {
         program: TypedProgramFixture,

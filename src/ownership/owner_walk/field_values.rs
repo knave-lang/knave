@@ -3,8 +3,7 @@ use std::rc::Rc;
 use super::call_scope::{CallScope, ScopedValue};
 use super::value_part::ValuePart;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedProgram};
 
 pub(super) struct FieldValues<'p> {
     program: &'p TypedProgram,

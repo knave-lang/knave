@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
 use super::group_path::GroupPath;
-use super::moved_bindings::MovedBindings;
 use super::moving_owner::{MovingOwner, PassingCaller};
 use super::owner_parameters::OwnerParameters;
 use super::owner_pass::{CallerStep, OwnerPass};
@@ -11,7 +10,7 @@ use crate::types::copy::CopyRules;
 use crate::types::pinning::InstantiationReport;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub struct MovingOwners<'r> {
     report: &'r InstantiationReport,
@@ -33,25 +32,7 @@ impl<'r> MovingOwners<'r> {
             && (self.passes(owner).iter()).any(|pass| !self.copies(&pass.passed))
     }
 
-    pub fn cause(&self, function: &TypedDefinition, moved: BindingId) -> Option<MovingOwner> {
-        let bindings = MovedBindings::in_function(self.program, function);
-        self.first_cause(function, bindings.behind_binding(moved))
-    }
-
-    pub fn cause_in_value(
-        &self,
-        function: &TypedDefinition,
-        moved: &TypedExpr,
-    ) -> Option<MovingOwner> {
-        let bindings = MovedBindings::in_function(self.program, function);
-        self.first_cause(function, bindings.behind_value(moved))
-    }
-
-    fn first_cause(
-        &self,
-        function: &TypedDefinition,
-        moved: Vec<BindingId>,
-    ) -> Option<MovingOwner> {
+    pub fn cause(&self, function: &TypedDefinition, moved: Vec<BindingId>) -> Option<MovingOwner> {
         let causes: Option<Vec<MovingOwner>> = (moved.into_iter())
             .map(|moved| self.cause_of(function, moved))
             .collect();

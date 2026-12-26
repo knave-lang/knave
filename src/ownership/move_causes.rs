@@ -1,16 +1,19 @@
 use super::move_problem::MoveProblem;
 use super::moving_owner_problems::MovingOwnerProblems;
 use super::moving_read::MovingRead;
+use super::owner_walk::MovedBindings;
 use super::owning_parameter::OwningParameter;
 use super::owning_parameter_problems::OwningParameterProblems;
 use super::owning_parameters::OwningParameters;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::owners::MovingOwners;
+use crate::types::owners::{MovingOwner, MovingOwners};
 use crate::types::{
     PassedCall, ReturnedValues, TypedArgument, TypedDefinition, TypedExpr, TypedProgram,
 };
 
 pub struct MoveCauses<'p> {
+    program: &'p TypedProgram,
     values: ReturnedValues<'p>,
     parameters: &'p OwningParameters<'p>,
     owners: &'p MovingOwners<'p>,
@@ -23,6 +26,7 @@ impl<'p> MoveCauses<'p> {
         owners: &'p MovingOwners<'p>,
     ) -> Self {
         Self {
+            program,
             values: ReturnedValues::new(program),
             parameters,
             owners,
@@ -36,8 +40,13 @@ impl<'p> MoveCauses<'p> {
             .and_then(|owner| OwningParameterProblems::inferred_cause_label(&owner))
             .into_iter()
             .fold(problem.diagnostic, Diagnostic::with_label);
-        let owner = (problem.used).and_then(|used| self.owners.cause(definition, used));
+        let owner = (problem.used).and_then(|used| self.cause_of(used, definition));
         MovingOwnerProblems::explained(labeled, owner.as_ref())
+    }
+
+    fn cause_of(&self, used: BindingId, definition: &TypedDefinition) -> Option<MovingOwner> {
+        let moved = MovedBindings::in_function(self.program, definition).behind_binding(used);
+        self.owners.cause(definition, moved)
     }
 
     fn owner_of_moved(&self, expr: &TypedExpr, moved: MovingRead) -> Option<OwningParameter<'p>> {

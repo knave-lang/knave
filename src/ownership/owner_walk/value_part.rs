@@ -1,6 +1,5 @@
 use crate::core::BindingId;
-use crate::types::ty::Type;
-use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
+use crate::types::{Type, TypedBinder, TypedPattern, TypedPatternKind};
 
 #[derive(Clone, PartialEq)]
 pub(super) enum PartStep {

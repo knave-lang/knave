@@ -1,28 +1,30 @@
 use crate::core::BindingId;
-use crate::types::returned_values::ReturnedValues;
-use crate::types::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::{ReturnedValues, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram};
 
-pub(super) struct MovedBindings<'p> {
+pub(in crate::ownership) struct MovedBindings<'p> {
     values: ReturnedValues<'p>,
     function: &'p TypedDefinition,
 }
 
 impl<'p> MovedBindings<'p> {
-    pub(super) fn in_function(program: &'p TypedProgram, function: &'p TypedDefinition) -> Self {
+    pub(in crate::ownership) fn in_function(
+        program: &'p TypedProgram,
+        function: &'p TypedDefinition,
+    ) -> Self {
         Self {
             values: ReturnedValues::new(program),
             function,
         }
     }
 
-    pub(super) fn behind_value(&self, value: &TypedExpr) -> Vec<BindingId> {
+    pub(in crate::ownership) fn behind_value(&self, value: &TypedExpr) -> Vec<BindingId> {
         let moved = self
             .captured_by(value)
             .unwrap_or_else(|| value.place_root().into_iter().collect());
         self.behind_each(moved)
     }
 
-    pub(super) fn behind_binding(&self, moved: BindingId) -> Vec<BindingId> {
+    pub(in crate::ownership) fn behind_binding(&self, moved: BindingId) -> Vec<BindingId> {
         match self
             .value_of(moved)
             .and_then(|value| self.captured_by(value))

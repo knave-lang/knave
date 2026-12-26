@@ -2,8 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::ty::Type;
-use crate::types::typed::{TypedControl, TypedDefinition, TypedExpr, TypedExprKind};
+use crate::types::{Type, TypedControl, TypedDefinition, TypedExpr, TypedExprKind};
 
 #[derive(Default)]
 pub(super) struct LocalBindings<'p> {

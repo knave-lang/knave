@@ -4,7 +4,7 @@ use super::move_rules::MoveRules;
 use super::moves::MoveChecker;
 use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
-use crate::types::owners::HeldOwners;
+use super::owner_walk::HeldOwners;
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {

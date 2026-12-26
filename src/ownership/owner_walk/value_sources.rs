@@ -1,20 +1,20 @@
 use super::call_scope::ScopedValue;
+use super::declared_paths::DeclaredPaths;
 use super::field_values::FieldValues;
-use super::part_types::PartTypes;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::typed::{TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
+use crate::types::{TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
 
 pub(super) struct ValueSources<'p> {
     fields: FieldValues<'p>,
-    types: PartTypes<'p>,
+    types: DeclaredPaths<'p>,
 }
 
 impl<'p> ValueSources<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             fields: FieldValues::new(program),
-            types: PartTypes::new(program),
+            types: DeclaredPaths::new(program),
         }
     }
 

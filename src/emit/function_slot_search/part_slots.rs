@@ -22,12 +22,8 @@ impl<'s, 'a, S: SlotSearch<'a>> PartSlots<'s, S> {
     }
 
     pub(super) fn one(&mut self, value: &TypedExpr, declared: &Type, reach: TypeReach) {
-        let is_begun = self.search.flows().is_begun(declared);
-        let reach = match reach {
-            TypeReach::Open | TypeReach::Let(_) if is_begun => TypeReach::AfterSibling,
-            _ => reach,
-        };
-        let shape = self.search.expr(value, reach);
-        self.search.flows().flow(&shape, declared, reach);
+        let reach = self.search.flows().part_reach(declared, reach);
+        let shape = self.search.expr(value, reach.value);
+        self.search.flows().flow(&shape, declared, reach.entry);
     }
 }

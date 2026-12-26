@@ -1,5 +1,6 @@
 use super::empty_let::EmptyLet;
 use super::function_slot::FunctionSlot;
+use super::part_reach::PartReach;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_view::SlotView;
@@ -118,8 +119,18 @@ impl<'s> SlotFlows<'s> {
             .collect()
     }
 
-    pub(super) fn is_begun(&self, declared: &Type) -> bool {
-        self.holds_begun(declared) || self.returns_begun(declared)
+    pub(super) fn part_reach(&self, declared: &Type, reach: TypeReach) -> PartReach {
+        let entry = if self.holds_begun(declared) {
+            reach.after_sibling()
+        } else {
+            reach
+        };
+        let value = if self.returns_begun(declared) {
+            entry.after_sibling()
+        } else {
+            entry
+        };
+        PartReach { entry, value }
     }
 
     fn holds_begun(&self, shape: &Type) -> bool {

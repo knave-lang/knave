@@ -1,0 +1,24 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (chosen a)
+  :item a
+  :size int)
+
+(defstruct (listed a)
+  :item a
+  :size int)
+
+(defn main ()
+  (let (held (->shelf (fn () (fn () 1)) 1))
+    (set! held
+          (->shelf (fn () (fn () 2)) 2))
+    (match held
+      ((shelf :item item :size size) (println ((item)) size))))
+  (match (if (= 1 2)
+           (->chosen (fn () (fn () 3)) 3)
+           (->chosen (fn () (fn () 4)) 4))
+    ((chosen :item item :size size) (println ((item)) size)))
+  (println (len (vec (->listed (fn () (fn () 5)) 5)
+                     (->listed (fn () (fn () 6)) 6)))))

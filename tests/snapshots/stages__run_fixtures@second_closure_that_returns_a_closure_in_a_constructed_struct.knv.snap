@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_closure_that_returns_a_closure_in_a_constructed_struct.knv
+---
+22
+44
+2

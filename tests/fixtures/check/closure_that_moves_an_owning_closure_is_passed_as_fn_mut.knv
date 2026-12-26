@@ -1,0 +1,62 @@
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn over-a-text ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s)))
+                         (fn () (call-once c))))))
+
+(defn over-another-closure ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s))
+                             d (fn () (c)))
+                         (fn () (call-once d))))))
+
+(defn over-a-matched-text ()
+  (println (call-twice (let (o (some (str "ada"))
+                             c (fn () (match o ((some _) 1) (none 0))))
+                         (fn () (call-once c))))))
+
+(defn from-a-do ()
+  (println (call-twice (do
+                         (local s (str "ada"))
+                         (local c (fn () (len s)))
+                         (fn () (call-once c))))))
+
+(defn from-a-match-arm ()
+  (println (call-twice (match (str "ada")
+                         (s (let (c (fn () (len s))) (fn () (call-once c))))))))
+
+(defn from-a-local-closure ()
+  (local make
+    (fn (s)
+      (let (c (fn () (len s)))
+        (fn () (call-once c)))))
+  (println (call-twice (make (str "ada")))))
+
+(defn into-a-vector ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s)))
+                         (fn () (len (vec c)))))))
+
+(defn into-a-pair ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s)))
+                         (fn () (let (p (pair c 1)) ((first p))))))))
+
+(defn into-a-let ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s)))
+                         (fn () (let (d c) (d)))))))
+
+(defn main ()
+  (over-a-text)
+  (over-another-closure)
+  (over-a-matched-text)
+  (from-a-do)
+  (from-a-match-arm)
+  (from-a-local-closure)
+  (into-a-vector)
+  (into-a-pair)
+  (into-a-let))

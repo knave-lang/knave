@@ -10,9 +10,9 @@ use super::closure_takers::ClosureTakers;
 use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closures::{
-    BindingClosures, CallSignatures, CaptureReport, ChangedHolders, ClosureValue, ClosureValues,
-    Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap, KindMaps,
-    KnownKinds, ParameterKinds,
+    BindingClosures, BoundClosures, CallSignatures, CaptureCopies, CaptureReport, ChangedHolders,
+    ClosureCopying, ClosureValue, ClosureValues, FoundClosures, HeldClosureKinds, HeldTypes,
+    HolderParts, KindMap, KindMaps, KnownKinds, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
 use super::kind_mismatch::{KindMismatch, KindMismatches};
@@ -31,7 +31,7 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
+    Borrow, ClosureKind, Copying, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
     TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
     TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
     TypedModule, TypedPattern, TypedStructExpr,
@@ -156,6 +156,7 @@ impl<'a> ClosureKinds<'a> {
             let report = self.analyze_lambda(lambda);
             lambda.kind = report.kind();
             report.write_facts(&mut lambda.facts);
+            lambda.facts.taken_captures = self.copies().of_captures(lambda);
             if let Type::Function(kind, _, _) = &mut expr.ty {
                 *kind = lambda.kind;
             }
@@ -282,15 +283,10 @@ impl<'a> ClosureKinds<'a> {
         match read.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) if ReadUsage::Move.may_move_field(read, &place) => {
-                self.take_place(&place, read.span, self.copying_of_read(read))
+                self.take_place(&place, read.span, self.copies().of_read(read))
             }
             _ => self.scan_nested(read, &read.kind, own),
         }
-    }
-
-    fn copying_of_read(&self, read: &TypedExpr) -> Copying {
-        let held = self.values().held_type(read);
-        self.copy.of_type(held.as_ref().unwrap_or(&read.ty))
     }
 
     fn scan_leaf(
@@ -305,7 +301,11 @@ impl<'a> ClosureKinds<'a> {
             && !own.contains(binding)
             && usage == ReadUsage::Move
         {
-            report.take(*binding, expr.span, self.copying(*binding, &expr.ty));
+            report.take(
+                *binding,
+                expr.span,
+                self.copies().of_binding(*binding, &expr.ty),
+            );
         }
         report
     }
@@ -448,8 +448,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn take_place(&self, place: &FieldPlace, span: Span, copying: Copying) -> CaptureReport {
         let mut report = CaptureReport::default();
-        let of_root = self.copying(place.root, place.root_type);
-        report.take(place.root, span, copying.min(of_root));
+        report.take(place.root, span, self.copies().of_part(place, copying));
         report
     }
 
@@ -494,7 +493,7 @@ impl<'a> ClosureKinds<'a> {
         if kinds.taken() == ClosureKind::FnMut {
             report.change(root, callee.span);
         }
-        report.take(root, callee.span, Copying::of_called(kinds));
+        report.take(root, callee.span, ClosureCopying::of(kinds).when_called());
     }
 
     fn scan_arguments(
@@ -624,38 +623,20 @@ impl<'a> ClosureKinds<'a> {
         match matched.value.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) if !TestedParts::hold_the_whole_value(matched) => {
-                let copying = self.copying_of_matched_parts(matched, held);
+                let copying = (self.copies())
+                    .of_matched_parts(matched, self.parts().types_bound_in(matched, held));
                 self.take_place(&place, matched.value.span, copying)
             }
             _ => self.scan_expression(&matched.value, own, ReadUsage::Move),
         }
     }
 
-    fn copying_of_matched_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
-        if TestedParts::move_in(matched, self.copy.program()) {
-            return Copying::Moves;
-        }
-        (self.copy).of_parts(self.parts().types_bound_in(matched, held))
-    }
-
-    fn copying(&self, binding: BindingId, ty: &Type) -> Copying {
-        if !Self::is_function(ty) {
-            let held = self.binding_closures.held_by(binding);
-            return self.copy.of_type(held.unwrap_or(ty));
-        }
-        if self.is_kept_closure(binding) {
-            return Copying::Moves;
-        }
-        Copying::of_closure(self.values().binding_kinds(binding))
-    }
-
-    fn is_kept_closure(&self, binding: BindingId) -> bool {
-        let kept_limit = self.parameters.kept_limit(binding);
-        (self.passes.carried()).is_moved(self.passes.origin(binding), kept_limit)
-    }
-
-    fn is_moved_unless_called(&self, binding: BindingId) -> bool {
-        self.is_kept_closure(binding) && self.kind_of(binding) != ClosureKind::FnOnce
+    fn copies(&self) -> CaptureCopies<'_> {
+        CaptureCopies::new(
+            self.values(),
+            &self.copy,
+            BoundClosures::new(&self.binding_closures, &self.passes, &self.parameters),
+        )
     }
 
     fn kind_of(&self, binding: BindingId) -> ClosureKind {
@@ -1214,7 +1195,9 @@ impl<'a> ClosureKinds<'a> {
             actual,
             required,
             captured
-                .place(capture, |closure| self.is_moved_unless_called(closure))
+                .place(capture, |closure| {
+                    self.copies().is_moved_unless_called(closure)
+                })
                 .as_ref(),
             callee_name.as_deref(),
             argument.value.span,

@@ -1,3 +1,5 @@
+mod copying;
+
 use rustc_hash::FxHashMap;
 
 use super::declarations::Declarations;
@@ -7,6 +9,7 @@ use super::traits::TraitTable;
 use super::ty::{GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
 use crate::source::Span;
+pub use copying::Copying;
 
 #[derive(Clone, Debug, Default)]
 pub struct InferredCopies {

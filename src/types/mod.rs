@@ -393,7 +393,7 @@ pub use collection_kind::CollectionKind;
 pub use constant_answers::ConstantAnswers;
 pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;
-pub use copy::{CopyRules, InferredCopies};
+pub use copy::{CopyRules, Copying, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
 pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
 pub use definition_entry::DefinitionEntry;

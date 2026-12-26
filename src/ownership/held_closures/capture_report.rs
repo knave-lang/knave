@@ -2,10 +2,9 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashSet;
 
-use super::copying::Copying;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{ClosureFacts, ClosureKind};
+use crate::types::{ClosureFacts, ClosureKind, Copying};
 
 #[derive(Clone, Copy)]
 struct CaptureMove {

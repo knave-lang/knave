@@ -94,6 +94,12 @@ When the argument is itself a parameter, its kind follows from its own callers.
 
 A closure that passes a captured function parameter to a call, or a captured name that a `let` or a `local` binds to a closure that a program function returned, moves it and is `FnOnce`, because Rust does not copy an `impl Fn` value: with `(defn call2 (f) (+ (f) (f)))`, the closure in `(defn in-place (q) (fn () (call2 q)))` is `FnOnce`.
 
+A closure that passes, stores or rebinds a captured closure that a `let` or a `local` binds follows the captures of that closure.
+
+When the captured closure takes a value that is not Copy, directly or through another closure that it takes, it moves, so the outer closure is `FnOnce`. When every value that it takes is Copy, Rust copies it, and the outer closure keeps its kind.
+
+With `(let (s (str "ada") c (fn () (len s))) (fn () (call-once c)))`, the returned closure can be called once: a second call is `L0501`, and a pass to a parameter that calls it twice is `L0509`.
+
 A closure that moves such a parameter out of its captures, as `(fn () (len (vec action)))` does, is `FnOnce`, unless the parameter is emitted as a `fn` pointer, which is Copy.
 
 A borrow such as `(ref action)` is not counted as a use.

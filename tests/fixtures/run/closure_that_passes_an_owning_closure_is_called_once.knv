@@ -1,0 +1,55 @@
+(defn same (f) f)
+
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn once ()
+  (println (call-once (let (s (str "ada")
+                            c (fn () (len s)))
+                        (fn () (call-once c)))))
+  (println (call-once (let (s (str "ada")
+                            c (fn () (len s))
+                            d (fn () (c)))
+                        (fn () (call-once d)))))
+  (println (call-once (let (s (str "ada")
+                            c (fn () (len s)))
+                        (fn () (len (vec c))))))
+  (println (call-once (let (s (str "ada")
+                            c (fn () (len s)))
+                        (fn () (let (d c) (d)))))))
+
+(defn copied-captures (n)
+  (println (call-twice (let (m 2
+                             c (fn () (+ m n)))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (m 2
+                             c (fn () m)
+                             d (fn () (c)))
+                         (fn () (call-once d)))))
+  (println (call-twice (let (b (->boat (str "gull") 4)
+                             c (fn () (:crew b)))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (p (pair 5 (str "x"))
+                             c (fn () (match p ((pair x _) x))))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (o (some 6)
+                             c (fn () (match o ((some x) x) (none 0))))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (text "ada"
+                             c (fn () (len text)))
+                         (fn () (call-once c))))))
+
+(defn called-by-name ()
+  (println (call-twice (let (s (str "ada")
+                             c (fn () (len s)))
+                         (fn () (c))))))
+
+(defn main ()
+  (once)
+  (copied-captures 1)
+  (called-by-name))

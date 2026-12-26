@@ -1,0 +1,13 @@
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn over-a-text ()
+  (local g
+    (let (s (str "ada")
+          c (fn () (len s)))
+      (fn () (call-once c))))
+  (println (g))
+  (println (g)))
+
+(defn main () (over-a-text))

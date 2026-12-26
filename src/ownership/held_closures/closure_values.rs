@@ -47,7 +47,8 @@ impl<'k> ClosureValues<'k> {
 
     fn function_kinds(&self, value: &TypedExpr) -> GivenKinds {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken),
+            TypedExprKind::Fn(lambda) => GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken)
+                .taking(lambda.facts.taken_captures),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kinds(*binding),
             TypedExprKind::Call(callee, arguments) => self.call_kinds(value, callee, arguments),
             TypedExprKind::Control(control) => self.control_kinds(control),

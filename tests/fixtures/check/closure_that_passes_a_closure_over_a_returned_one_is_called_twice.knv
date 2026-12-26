@@ -1,0 +1,15 @@
+(defn same (f) f)
+
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn over-a-returned-closure (n)
+  (local g
+    (let (a (same (fn () n))
+          c (fn () (a)))
+      (fn () (call-once c))))
+  (println (g))
+  (println (g)))
+
+(defn main () (over-a-returned-closure 1))

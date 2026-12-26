@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_moves_a_closure_over_a_returned_one_is_passed_as_fn_mut.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_a_closure_over_a_returned_one_is_passed_as_fn_mut.knv:8:24
+   |
+ 8 |     (println (call-twice (let (a (same (fn () n))
+   |  ________________________^
+ 9 | |                              c (fn () (a)))
+10 | |                          (fn () (call-once c))))))
+   | |_______________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

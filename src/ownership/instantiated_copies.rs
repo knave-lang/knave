@@ -1,8 +1,7 @@
 use std::borrow::Borrow;
 
-use super::held_closures::Copying;
 use super::undecided_copies::UndecidedCopies;
-use crate::types::{ClosureKind, CopyRules, SingleInstantiations, Type, TypedProgram};
+use crate::types::{ClosureKind, CopyRules, Copying, SingleInstantiations, Type, TypedProgram};
 
 pub struct InstantiatedCopies<'a> {
     copy: CopyRules<'a>,

@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:6:24
+  |
+6 |     (println (call-twice (let (s (str "ada")
+  |  ________________________^
+7 | |                              c (fn () (len s)))
+8 | |                          (fn () (call-once c))))))
+  | |_______________________________________________^ this closure is stronger than the parameter accepts
+  |
+  = help: clone the closure's captures, or borrow them instead
+  = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:11:24
+   |
+11 |     (println (call-twice (let (s (str "ada")
+   |  ________________________^
+12 | |                              c (fn () (len s))
+13 | |                              d (fn () (c)))
+14 | |                          (fn () (call-once d))))))
+   | |_______________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:17:24
+   |
+17 |     (println (call-twice (let (o (some (str "ada"))
+   |  ________________________^
+18 | |                              c (fn () (match o ((some _) 1) (none 0))))
+19 | |                          (fn () (call-once c))))))
+   | |_______________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:22:24
+   |
+22 |     (println (call-twice (do
+   |  ________________________^
+23 | |                          (local s (str "ada"))
+24 | |                          (local c (fn () (len s)))
+25 | |                          (fn () (call-once c))))))
+   | |_______________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:28:24
+   |
+28 |     (println (call-twice (match (str "ada")
+   |  ________________________^
+29 | |                          (s (let (c (fn () (len s))) (fn () (call-once c))))))))
+   | |_____________________________________________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:36:24
+   |
+36 |   (println (call-twice (make (str "ada")))))
+   |                        ^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:39:24
+   |
+39 |     (println (call-twice (let (s (str "ada")
+   |  ________________________^
+40 | |                              c (fn () (len s)))
+41 | |                          (fn () (len (vec c)))))))
+   | |_______________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:44:24
+   |
+44 |     (println (call-twice (let (s (str "ada")
+   |  ________________________^
+45 | |                              c (fn () (len s)))
+46 | |                          (fn () (let (p (pair c 1)) ((first p))))))))
+   | |__________________________________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_that_moves_an_owning_closure_is_passed_as_fn_mut.knv:49:24
+   |
+49 |     (println (call-twice (let (s (str "ada")
+   |  ________________________^
+50 | |                              c (fn () (len s)))
+51 | |                          (fn () (let (d c) (d)))))))
+   | |_________________________________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

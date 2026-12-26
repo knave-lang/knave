@@ -3,38 +3,47 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/def_value_reads_itself.knv
 ---
-error[L0479]: the value of `total` needs itself
+error[L0481]: the value of `total` needs itself
  --> check/def_value_reads_itself.knv:1:15
   |
 1 | (def total (+ total 1))
   |               ^^^^^ this reads `total` before it has a value
   |
   = help: write a value that does not read `total`
-  = note: run `knave doc L0479` for an explanation
+  = note: run `knave doc L0481` for an explanation
 
-error[L0479]: the value of `alias` needs itself
+error[L0481]: the value of `alias` needs itself
  --> check/def_value_reads_itself.knv:3:12
   |
 3 | (def alias alias)
   |            ^^^^^ this reads `alias` before it has a value
   |
   = help: write a value that does not read `alias`
-  = note: run `knave doc L0479` for an explanation
+  = note: run `knave doc L0481` for an explanation
 
-error[L0479]: the value of `nested` needs itself
+error[L0481]: the value of `nested` needs itself
  --> check/def_value_reads_itself.knv:5:18
   |
 5 | (def nested (vec nested))
   |                  ^^^^^^ this reads `nested` before it has a value
   |
   = help: write a value that does not read `nested`
-  = note: run `knave doc L0479` for an explanation
+  = note: run `knave doc L0481` for an explanation
 
-error[L0479]: the value of `chosen` needs itself
+error[L0481]: the value of `chosen` needs itself
  --> check/def_value_reads_itself.knv:7:24
   |
 7 | (def chosen (if true 1 chosen))
   |                        ^^^^^^ this reads `chosen` before it has a value
   |
   = help: write a value that does not read `chosen`
-  = note: run `knave doc L0479` for an explanation
+  = note: run `knave doc L0481` for an explanation
+
+error[L0481]: the value of `looped` needs itself
+  --> check/def_value_reads_itself.knv:13:17
+   |
+13 |     (if (> i 3) looped (recur (+ i 1)))))
+   |                 ^^^^^^ this reads `looped` before it has a value
+   |
+   = help: write a value that does not read `looped`
+   = note: run `knave doc L0481` for an explanation

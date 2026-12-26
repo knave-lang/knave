@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::{ValueCycle, ValueUse};
 use crate::core::{BindingId, Expr, ExprKind, Leaf};
 use crate::types::graph::Definition;
+use crate::types::strongly_connected::StronglyConnected;
 
 pub(super) struct ValueReads {
     in_source_order: Vec<BindingId>,
@@ -33,10 +34,12 @@ impl ValueReads {
     }
 
     pub(super) fn cycles(&self) -> Vec<ValueCycle> {
+        let cyclic = self.members_of_a_cycle();
         let mut found: FxHashSet<BindingId> = FxHashSet::default();
         let mut cycles = Vec::new();
         for start in &self.in_source_order {
-            if !found.contains(start)
+            if cyclic.contains(start)
+                && !found.contains(start)
                 && let Some(cycle) = self.shortest_cycle_from(*start)
             {
                 found.extend(cycle.members());
@@ -46,9 +49,23 @@ impl ValueReads {
         cycles
     }
 
+    fn members_of_a_cycle(&self) -> FxHashSet<BindingId> {
+        let used: FxHashMap<BindingId, Vec<BindingId>> = (self.reads.iter())
+            .map(|(user, reads)| (*user, reads.iter().map(|read| read.used).collect()))
+            .collect();
+        StronglyConnected::new(&used)
+            .run(&self.in_source_order)
+            .into_iter()
+            .filter(|component| match component.as_slice() {
+                [only] => used[only].contains(only),
+                _ => true,
+            })
+            .flatten()
+            .collect()
+    }
+
     fn collect(&mut self, user: BindingId, value: &Expr) {
         match value.kind() {
-            ExprKind::Fn(_) => {}
             ExprKind::Leaf(Leaf::Var(used)) if self.reads.contains_key(used) => {
                 let read = ValueUse {
                     user,
@@ -57,10 +74,21 @@ impl ValueReads {
                 };
                 self.reads.entry(user).or_default().push(read);
             }
-            _ => value
-                .children()
+            _ => Self::parts_that_run(value)
                 .into_iter()
                 .for_each(|child| self.collect(user, child)),
+        }
+    }
+
+    fn parts_that_run(value: &Expr) -> Vec<&Expr> {
+        match value.kind() {
+            ExprKind::Fn(_) => Vec::new(),
+            ExprKind::Call(callee, _) if matches!(callee.kind(), ExprKind::Fn(_)) => {
+                let mut parts = value.children();
+                parts.extend(callee.children());
+                parts
+            }
+            _ => value.children(),
         }
     }
 

@@ -280,6 +280,7 @@ mod spelled_apart;
 mod stored_flows;
 mod string_view_calls;
 mod string_views;
+mod strongly_connected;
 mod struct_trait_help;
 mod structs;
 mod structural;

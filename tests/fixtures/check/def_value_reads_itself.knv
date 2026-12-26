@@ -6,6 +6,12 @@
 
 (def chosen (if true 1 chosen))
 
+(type looped int)
+
+(def looped
+  (loop (i 0)
+    (if (> i 3) looped (recur (+ i 1)))))
+
 (defn main ()
   (println total)
   (println alias)

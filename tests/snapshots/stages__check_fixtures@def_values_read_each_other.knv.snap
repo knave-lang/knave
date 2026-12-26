@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/def_values_read_each_other.knv
 ---
-error[L0479]: the value of `net-price` needs itself
+error[L0481]: the value of `net-price` needs itself
  --> check/def_values_read_each_other.knv:1:19
   |
 1 | (def net-price (- gross-price 5))
@@ -13,9 +13,9 @@ error[L0479]: the value of `net-price` needs itself
   |                     --------- the value of `gross-price` needs `net-price`
   |
   = help: write one of these values without the name marked in it
-  = note: run `knave doc L0479` for an explanation
+  = note: run `knave doc L0481` for an explanation
 
-error[L0479]: the value of `first-stop` needs itself
+error[L0481]: the value of `first-stop` needs itself
   --> check/def_values_read_each_other.knv:7:20
    |
  7 | (def first-stop (+ second-stop 1))
@@ -28,4 +28,4 @@ error[L0479]: the value of `first-stop` needs itself
    |                    ---------- the value of `third-stop` needs `first-stop`
    |
    = help: write one of these values without the name marked in it
-   = note: run `knave doc L0479` for an explanation
+   = note: run `knave doc L0481` for an explanation

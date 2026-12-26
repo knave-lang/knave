@@ -2,11 +2,11 @@
 
 ## A value that needs itself
 
-A `def` whose value reads the `def` itself, directly or through the values of other definitions, is `L0479`, as `(def total (+ total 1))` is.
+A `def` whose value reads the `def` itself, directly or through the values of other definitions, is `L0481`, as `(def total (+ total 1))` is.
 
-A read in a function's body does not count, because the function runs later: a function may call itself, and `(def steps (vec count-steps))` may sit beside a `count-steps` that reads `steps`.
+A read in the body of a `loop`, or of a function that the value writes and calls on the spot, counts. A read in any other function's body does not, because the function runs later: a function may call itself, and `(def steps (vec count-steps))` may sit beside a `count-steps` that reads `steps`.
 
-The compiler does not follow a call from the value into a function that reads the `def`. That program stops when it first needs the value.
+The compiler does not follow a call from the value into a function that reads the `def`. That program never finishes: it waits for the value without end when it first needs it.
 
 ## Integer arithmetic
 

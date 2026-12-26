@@ -4,8 +4,7 @@ use super::TypeChecker;
 use crate::core::BindingId;
 use crate::types::TypedDefinition;
 use crate::types::component::DefinitionContext;
-use crate::types::impl_absorption::ImplAbsorption;
-use crate::types::impl_position::ImplPosition;
+use crate::types::impls::{ImplAbsorption, ImplPosition};
 
 impl DefinitionContext for TypeChecker {
     fn reported_count(&self) -> usize {

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/type_that_a_rust_trait_leaves_out.knv
+---
+7:22 default: impl of Rust
+8:23 default: no impl found

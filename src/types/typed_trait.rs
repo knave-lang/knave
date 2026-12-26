@@ -21,6 +21,7 @@ impl TypedTrait {
             trait_binding: self.binding,
             rust_name: self.rust_name.clone(),
             receiver: method.receiver,
+            self_place: method.self_place.clone(),
         }
     }
 }

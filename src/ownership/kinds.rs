@@ -1095,7 +1095,7 @@ impl<'a> ClosureKinds<'a> {
                 .and_then(|params| params.get(position))
                 .map(|param| self.kind_of(*param))
                 .unwrap_or(ClosureKind::Fn),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _)) => {
                 match self.function_parameters.target(callee, position) {
                     Some(target) => self.kind_of(target),
                     None => self.signatures.parameter_kind(callee, position),
@@ -1267,7 +1267,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<String> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding))
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
             | TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 Some(self.bindings.get(*binding).name().to_string())
             }

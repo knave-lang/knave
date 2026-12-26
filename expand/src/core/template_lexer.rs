@@ -49,6 +49,17 @@ impl TemplateLexer {
         lexemes
     }
 
+    pub fn lex_with_ends<'t>(&mut self, literal: &'t str) -> Vec<(Lexeme<'t>, usize)> {
+        let mut lexemes = Vec::new();
+        let mut ends = Vec::new();
+        let mut rest = literal;
+        while !rest.is_empty() {
+            rest = self.advance(rest, &mut lexemes);
+            ends.resize(lexemes.len(), literal.len() - rest.len());
+        }
+        lexemes.into_iter().zip(ends).collect()
+    }
+
     fn advance<'t>(&mut self, rest: &'t str, lexemes: &mut Vec<Lexeme<'t>>) -> &'t str {
         let ended = match self.context {
             Context::Code => return self.past_code(rest, lexemes),
@@ -340,6 +351,14 @@ mod tests {
         assert_eq!(
             LexerFixture::lexed("\"a\\\"b\" x"),
             [Lexeme::Text, Lexeme::Word("x")]
+        );
+    }
+
+    #[test]
+    fn gives_where_each_lexeme_ends() {
+        assert_eq!(
+            TemplateLexer::default().lex_with_ends(" ab /* c */ { "),
+            [(Lexeme::Word("ab"), 3), (Lexeme::Symbol('{'), 13)]
         );
     }
 

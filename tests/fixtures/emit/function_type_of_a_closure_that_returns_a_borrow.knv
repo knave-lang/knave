@@ -83,6 +83,12 @@
     (run (fn ((text (ref str))) text))
     (println (len (vec (some run) (some measure))))))
 
+(defn called-through-a-second-local ()
+  (let (run show
+        again run)
+    (again (fn ((text (ref str))) text))
+    (println (len (vec (some again) (some measure))))))
+
 (defn out-of-a-constructor (early)
   (match (->shelf (fn ((text (ref str))) text) 0)
     ((shelf :item item :size _)
@@ -103,4 +109,5 @@
   (names-in-an-empty-vec)
   (pointer-in-an-empty-vec)
   (called-before-it-shares-a-place)
+  (called-through-a-second-local)
   (out-of-a-constructor true))

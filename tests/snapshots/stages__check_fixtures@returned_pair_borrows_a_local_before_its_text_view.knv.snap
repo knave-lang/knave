@@ -11,5 +11,5 @@ error[L0510]: cannot return a borrow of a local value
 8 |     (pair (viewer kept)
   |                   ^^^^ this borrows a local value
   |
-  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
   = note: run `knave doc L0510` for an explanation

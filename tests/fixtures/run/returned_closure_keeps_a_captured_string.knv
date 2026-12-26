@@ -1,0 +1,9 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk (name)
+  (let (show (fn () (copier name)))
+    (show)))
+
+(defn main ()
+  (println ((mk (str "Leaf")))))

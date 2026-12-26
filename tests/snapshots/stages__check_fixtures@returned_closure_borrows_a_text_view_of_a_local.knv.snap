@@ -12,5 +12,5 @@ error[L0510]: cannot return a borrow of a temporary value
   |     |       this temporary value is dropped when the function returns
   |     this borrows a temporary value
   |
-  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
   = note: run `knave doc L0510` for an explanation

@@ -1,10 +1,11 @@
 use super::kept_value_report::KeptValueReport;
 use super::storage_place::StoragePlace;
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostic, Diagnostics, HelpReplacement};
 
 #[derive(Debug)]
 pub(super) struct LocalBorrowReport {
     pub(super) place: StoragePlace,
+    pub(super) diagnostic: Diagnostic,
 }
 
 #[derive(Debug, Default)]
@@ -34,12 +35,26 @@ impl KeptValueReports {
         self
     }
 
-    pub fn joined_to(self, mut found: Diagnostics) -> Diagnostics {
-        let kept_values: Diagnostics = (self.shown().into_iter())
+    pub fn joined_to(self, found: Diagnostics) -> Diagnostics {
+        let mut joined = found.map(|diagnostic| self.with_replaced_helps(diagnostic));
+        let shown = self.shown();
+        let kept_values: Diagnostics = (shown.into_iter())
             .filter_map(|report| report.diagnostic)
             .collect();
-        found.extend(kept_values.distinct());
-        found
+        joined.extend(kept_values.distinct());
+        joined
+    }
+
+    fn with_replaced_helps(&self, diagnostic: Diagnostic) -> Diagnostic {
+        let borrowed: Vec<StoragePlace> = (self.local_borrows.iter())
+            .filter(|borrow| borrow.prints_as(&diagnostic))
+            .flat_map(|borrow| self.storages_reached_through(borrow))
+            .collect();
+        let replaced = (self.reports.iter())
+            .filter(|report| borrowed.contains(&report.storage))
+            .filter_map(|report| report.diagnostic.as_ref());
+        HelpReplacement::of_each_different(replaced.flat_map(Diagnostic::helps))
+            .applied_to(diagnostic)
     }
 
     fn shown(self) -> Vec<KeptValueReport> {
@@ -66,6 +81,13 @@ impl KeptValueReports {
     }
 }
 
+impl LocalBorrowReport {
+    fn prints_as(&self, diagnostic: &Diagnostic) -> bool {
+        self.diagnostic.title() == diagnostic.title()
+            && self.diagnostic.labels().eq(diagnostic.labels())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::kept_argument::KeptArgument;
@@ -86,7 +108,10 @@ mod tests {
                 storage: Self::local(local),
                 places: vec![Self::local(local)],
                 arguments: vec![argument],
-                diagnostic: Some(Self::error(title)),
+                diagnostic: Some(
+                    Self::error(DiagnosticCode::KEPT_TEMPORARY_ARGUMENT, title, 0)
+                        .with_help(format!("help of {title}")),
+                ),
             };
             KeptValueReports::new(vec![report], Vec::new())
         }
@@ -105,18 +130,32 @@ mod tests {
         fn borrow_of(local: u32) -> KeptValueReports {
             let borrow = LocalBorrowReport {
                 place: Self::local(local),
+                diagnostic: Self::local_borrow(),
             };
             KeptValueReports::new(Vec::new(), vec![borrow])
         }
 
-        fn error(title: &str) -> Diagnostic {
-            let label = Label::new(Span::new(SourceId::new(0), 0..1), "here");
-            Diagnostic::error(DiagnosticCode::KEPT_TEMPORARY_ARGUMENT, title, label)
+        fn local_borrow() -> Diagnostic {
+            Self::error(DiagnosticCode::LOCAL_BORROW, "borrowed", 0).with_help("own help")
+        }
+
+        fn error(code: DiagnosticCode, title: &str, start: usize) -> Diagnostic {
+            let span = Span::new(SourceId::new(0), start..start + 1);
+            Diagnostic::error(code, title, Label::new(span, "here"))
         }
 
         fn titles(reports: KeptValueReports) -> Vec<String> {
             (reports.joined_to(Diagnostics::default()).into_iter())
                 .map(|diagnostic| diagnostic.title().to_string())
+                .collect()
+        }
+
+        fn helps_of_the_local_borrow(reports: KeptValueReports) -> Vec<String> {
+            let joined = reports.joined_to(Self::local_borrow().into());
+            (joined.into_iter())
+                .filter(|diagnostic| diagnostic.code() == Some(&DiagnosticCode::LOCAL_BORROW))
+                .flat_map(Diagnostic::helps)
+                .map(|help| help.message().to_string())
                 .collect()
         }
     }
@@ -165,5 +204,24 @@ mod tests {
             .followed_by(direct)
             .followed_by(ReportsFixture::borrow_of(7));
         assert!(ReportsFixture::titles(kept).is_empty());
+    }
+
+    #[test]
+    fn a_local_borrow_takes_each_different_help_of_the_reports_it_replaces_once() {
+        let again = ReportsFixture::kept("first", 0, KeptArgument::of_call(1));
+        let other = ReportsFixture::kept("second", 0, KeptArgument::of_call(2));
+        let kept = ReportsFixture::kept_by(0, "first")
+            .followed_by(again)
+            .followed_by(other)
+            .followed_by(ReportsFixture::borrow_of(0));
+        let helps = ReportsFixture::helps_of_the_local_borrow(kept);
+        assert_eq!(helps, ["help of first", "help of second"]);
+    }
+
+    #[test]
+    fn a_local_borrow_that_replaces_no_report_keeps_its_help() {
+        let kept = ReportsFixture::kept_by(1, "kept").followed_by(ReportsFixture::borrow_of(0));
+        let helps = ReportsFixture::helps_of_the_local_borrow(kept);
+        assert_eq!(helps, ["own help"]);
     }
 }

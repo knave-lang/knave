@@ -47,6 +47,7 @@ impl<'p> KeptValues<'p> {
         let local_borrows = (local_borrows.into_iter())
             .map(|borrow| LocalBorrowReport {
                 place: places.storage(&borrow.dropped),
+                diagnostic: borrow.diagnostic,
             })
             .collect();
         KeptValueReports::new(reports, local_borrows)

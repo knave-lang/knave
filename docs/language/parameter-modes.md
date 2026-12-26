@@ -72,7 +72,7 @@ A `loop` binder owns its value, so for a `loop` binder that the parameter moves 
 
 When the result's own type shows the borrow of a parameter or a local of the returning function or closure, as `(fn (xs) (first-of xs))` or `(fn (xs) (let (ys xs) (first-of ys)))` for a `first-of` whose closure returns a reference, the return is an `L0510` instead, and no `L0520` repeats it.
 
-The same holds for each other argument that keeps the value, as `(as-str k)` in `(pair (viewer k) (sizer (as-str k)))` for a `viewer` whose closure returns a reference, in either order of the calls.
+The same holds for each other argument that keeps the value, as `(as-str k)` in `(pair (viewer k) (sizer (as-str k)))` for a `viewer` whose closure returns a reference, in either order of the calls. The `L0510` then prints the help of the `L0520` it replaces.
 
 An argument that holds two values, as `(vec (as-str k) (as-str (str n)))`, keeps the `L0520` of the value that no `L0510` reports.
 

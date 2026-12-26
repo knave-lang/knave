@@ -12,5 +12,5 @@ error[L0510]: cannot return a borrow of a local value
 11 |                  (pair (shower lent) (copier kept)))))
    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value
    |
-   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
    = note: run `knave doc L0510` for an explanation

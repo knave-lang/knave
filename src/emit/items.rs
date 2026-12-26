@@ -887,12 +887,7 @@ impl<'a> ItemEmitter<'a> {
         let outer_references = OuterReferences::of_store_targets(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
-        let parameter_lifetimes = ParameterLifetimes::new(
-            result_capture.as_ref(),
-            &sharing,
-            regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
-        );
-        let parameter_type = |param: &TypedBinder, lender_lifetimes: &LenderLifetimes| {
+        let show = |param: &TypedBinder, names: &ParameterLifetimes, lenders: &LenderLifetimes| {
             let scope = Self::naming_parameter_lifetimes(
                 outer_references.scope_of(
                     param,
@@ -908,13 +903,18 @@ impl<'a> ItemEmitter<'a> {
                 &higher_ranked,
                 &param.binding,
             );
-            let scope = parameter_lifetimes.naming(param.binding, scope, lender_lifetimes);
+            let scope = names.naming(param.binding, scope, lenders);
             emitter.parameter_type(param, TypePosition::Signature, &scope)
         };
         let parameter_types = opaque_lifetimes.foreseeing(|| {
             let lenders = LenderLifetimes::new(Rc::clone(&opaque_lifetimes), inferred.clone());
+            let names = ParameterLifetimes::new(
+                result_capture.as_ref(),
+                &sharing,
+                regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()),
+            );
             (lambda.params.iter())
-                .map(|param| parameter_type(param, &lenders))
+                .map(|param| show(param, &names, &lenders))
                 .collect()
         });
         let params: Vec<String> = (lambda.params.iter().zip(&parameter_types))

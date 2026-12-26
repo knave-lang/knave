@@ -1,0 +1,19 @@
+(defn from-an-option (flag year)
+  (let (held (some (fn () year))
+        make (try held))
+    (some (if flag make (fn () (+ year 1))))))
+
+(defn from-a-result (flag year (failure (result int string)))
+  (let (year-of (try failure)
+        (held (result _ string)) (ok (fn () year))
+        make (try held))
+    (ok (+ year-of
+           ((if flag make (fn () (+ year 1))))))))
+
+(defn main ()
+  (match (from-an-option true 2019)
+    ((some make) (println (make)))
+    (none (println 0)))
+  (match (from-a-result true 2019 (ok 1))
+    ((ok year) (println year))
+    ((err message) (println message))))

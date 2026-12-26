@@ -3,11 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/native_clause_repeated.knv
 ---
-error[L0210]: malformed `rust`
- --> check/native_clause_repeated.knv:5:5
+error[L0265]: only the prelude can name the native of a `rust` form
+ --> check/native_clause_repeated.knv:4:5
   |
-5 |     (native double)))
-  |     ^^^^^^^^^^^^^^^ this does not fit the shape of `rust`
+4 |     (native twice)
+  |     ^^^^^^^^^^^^^^ this clause names a native
   |
-  = help: remove it: a `rust` form names one native
-  = note: run `knave doc L0210` for an explanation
+  = help: remove `(native twice)`: the template alone states what the form does
+  = note: run `knave doc L0265` for an explanation

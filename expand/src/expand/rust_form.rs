@@ -2,7 +2,6 @@ mod native_clause;
 mod native_clause_problems;
 mod rust_clauses;
 mod template_origin;
-mod word_clause;
 
 use std::rc::Rc;
 
@@ -14,7 +13,6 @@ use crate::reader::Form;
 use native_clause::NativeClause;
 use rust_clauses::ClausedTemplate;
 pub(super) use template_origin::TemplateOrigin;
-pub(super) use word_clause::WordClause;
 
 pub(super) struct RustForm<'e, 'x, 's, 'f> {
     expander: &'e mut Expander<'x>,
@@ -34,7 +32,7 @@ impl<'e, 'x, 's, 'f> RustForm<'e, 'x, 's, 'f> {
         self.expander
             .check_template_type_placeholders(&template, &type_expr, items[1].span())?;
         let claused = ClausedTemplate::of(&template, &type_expr, items);
-        let (native, clauses) = self.lower_clauses(&claused, &items[Expander::RUST_PARTS..])?;
+        let (native, clauses) = self.lower_clauses(&claused, items)?;
         Ok(ExprKind::Leaf(Leaf::Rust(Rc::new(RustTemplate {
             template: text.into(),
             type_expr,
@@ -47,13 +45,14 @@ impl<'e, 'x, 's, 'f> RustForm<'e, 'x, 's, 'f> {
     fn lower_clauses(
         &mut self,
         claused: &ClausedTemplate<'_>,
-        written: &[Form],
+        items: &[Form],
     ) -> Result<(Option<Native>, Vec<RustClause>), Diagnostic> {
-        let (native, clauses) = NativeClause::split(self.shape, written)?;
-        let native = native.named_in(&self.expander.modules)?;
-        let clauses = self
-            .expander
-            .lower_rust_clauses(self.shape, claused, &clauses)?;
+        let (native, items) = NativeClause::new(self.shape, &self.expander.modules).split(items)?;
+        let clauses = self.expander.lower_rust_clauses(
+            self.shape,
+            claused,
+            &items[Expander::RUST_PARTS..],
+        )?;
         Ok((native, clauses))
     }
 }

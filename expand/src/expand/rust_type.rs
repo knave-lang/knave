@@ -2,7 +2,6 @@ mod drop_clause;
 mod drop_clause_problems;
 mod print_format_clause;
 mod stated_clauses;
-mod word_clauses;
 
 use std::rc::Rc;
 

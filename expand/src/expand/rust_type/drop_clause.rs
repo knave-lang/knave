@@ -1,9 +1,7 @@
 use super::drop_clause_problems::DropClauseProblems;
-use super::word_clauses::WordClauses;
 use crate::core::{ModuleId, RustDrop};
 use crate::diagnostic::Diagnostic;
-use crate::expand::rust_form::WordClause;
-use crate::expand::shape::Shape;
+use crate::expand::shape::{Shape, WordClause, WordClauses};
 use crate::modules::{ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::source::Span;

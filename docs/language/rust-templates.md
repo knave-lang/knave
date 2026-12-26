@@ -137,11 +137,17 @@ Every `rust` form of the prelude and every template that a prelude macro builds 
 
 Templates that do one operation share its name, as the empty and the filled `vec` do.
 
+A `text-view` template has no native, because its kernel form has no place for one.
+
 Only a module that the compiler embeds in the prelude writes the clause: a clause that a program or its macro writes is `L0265`, in a program's own module under `prelude/` too.
 
 The module that wrote the word `native` decides, so a program's macro can still move a clause that it takes from the expansion of a prelude call.
 
-A second clause is `L0210`.
+For the same reason, the compiler accepts a clause whose word `native` a program's macro builds with `module-symbol` from a prelude module.
+
+A second clause is `L0210` in the prelude.
+
+A form with a clause that a program wrote is `L0265`, however many clauses it has.
 
 In `(native "template")` the second part is a string, so the clause is an ordinary one whose target is a type named `native`.
 

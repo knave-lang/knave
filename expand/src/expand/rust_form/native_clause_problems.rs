@@ -1,7 +1,5 @@
-use super::word_clause::WordClause;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
-use crate::expand::shape::Shape;
-use crate::reader::Form;
+use crate::expand::shape::{Shape, WordClause};
 
 pub(super) struct NativeClauseProblems;
 
@@ -18,7 +16,7 @@ impl NativeClauseProblems {
         ))
     }
 
-    pub(super) fn repeated(shape: &Shape<'_>, clause: &Form) -> Diagnostic {
-        shape.malformed_with_help(clause, "remove it: a `rust` form names one native")
+    pub(super) fn repeated(shape: &Shape<'_>, clause: &WordClause<'_>) -> Diagnostic {
+        shape.malformed_with_help(clause.form(), "remove it: a `rust` form names one native")
     }
 }

@@ -1,0 +1,30 @@
+(deftrait echo
+  (echoed
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct tool
+  :id i64)
+
+(impl echo tool (echoed (self text) text))
+
+(deftrait named
+  (name-beside
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct label
+  :name string)
+
+(impl named label
+  (name-beside (self text)
+    (println text)
+    (:name self)))
+
+(defn echo-beside-created ((text (ref str)))
+  (echoed (->tool (len (str "abc"))) text))
+
+(defn name-beside-created ((label (ref label)))
+  (name-beside label (as-str (str "beside"))))
+
+(defn main ()
+  (println (echo-beside-created "kept"))
+  (println (name-beside-created (->label (str "saw")))))

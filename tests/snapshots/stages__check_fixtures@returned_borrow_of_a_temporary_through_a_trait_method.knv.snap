@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_temporary_through_a_trait_method.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_through_a_trait_method.knv:24:38
+   |
+24 |                 (echoed tool (as-str (str "own"))))))
+   |                                      ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_through_a_trait_method.knv:27:16
+   |
+27 |   (name-beside (->label (str "saw")) "beside"))
+   |                ^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

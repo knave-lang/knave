@@ -120,8 +120,6 @@ mod held_generics;
 mod held_types_walk;
 mod held_unknowns;
 mod held_view_borrow;
-mod impl_item;
-mod impl_overlap;
 mod implementation_check;
 mod implementation_collector;
 mod implementation_verdict;

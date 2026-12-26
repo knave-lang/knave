@@ -66,6 +66,8 @@ rustc checks a later element of another form, such as an `if`, against the type 
 
 ## What the rule does not cover
 
+In the branches of an `if` or the arms of a `match`, `knave` reports a second function as `L0523` where [closure choices](closure-choices.md) says that the check is certain. Everywhere else, rustc reports the cases of this section.
+
 A closure that captures has no `fn` type, so rustc reports a second function beside it. rustc also reports such a closure alone in a place whose type the compiler writes, as in `(->shelf (some (fn () n)) 1)`.
 
 A `defn` that borrows a parameter and returns a function in a holder writes the `fn` type of that function in its result, such as `Option<fn() -> i64>`. rustc reports such a `defn` in two cases:

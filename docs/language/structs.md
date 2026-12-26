@@ -85,9 +85,27 @@ A reader in another module names the trait `crate::field_traits::HasName`, which
 
 When every such struct is Copy, the owner is also `Copy`.
 
-The function may only read the field. `L0427` reports a function in each of these cases:
+A function can also change the field, with `set!`, `push!` or another form that changes a place, and can pass the owner to a function that changes the field. Passing the field to a function that changes its parameter changes the field too, whether or not that parameter has a written type.
 
-- It changes the field.
+**A written `has` bound is an exception to a written signature being exact.** When the body changes the field, the compiler widens the bound from reading the field to changing it, and `(has :age int)` stays the only spelling of the bound.
+
+The widened bound is a second trait, `trait HasAgeMut: HasAge { fn age_mut(&mut self) -> &mut i64; }`, so `(defn birthday! (x) (set! (:age x) (+ (:age x) (:bonus x))))` emits `fn birthday<A: field_traits::HasAgeMut + field_traits::HasBonus>(x: &mut A)`, whose body is `*field_traits::HasAgeMut::age_mut(x) += field_traits::HasBonus::bonus(x)`.
+
+The compiler emits the second trait only when a function that uses the field trait changes the field, and only the structs that reach such a function implement it.
+
+The reading getter of such a field carries `#[allow(dead_code)]`, because a function that only changes the field never calls it.
+
+`knave types` and `infer` print the bound as `(has :age int)`, whether or not the function changes the field.
+
+An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`.
+
+A call that passes a struct that stores the field as a borrow, such as `:name str`, to a function that changes the field is `L0467` at the argument, because that struct does not own the value. When the function's bound is written, as in `(has :name string)`, such a struct does not meet the bound, and the argument is `L0404`.
+
+`L0427` reports a function with a written bound in each of these cases:
+
+- It changes the field while it holds a borrow of the same value that it still uses.
+- It changes the field, and the field's type holds a borrow, as a struct with a `:name str` field does.
+- It changes the field of a value that it takes by `ref`.
 - It moves a value that is not Copy.
 - It lets a borrow of the field leave the function.
 - It reads a function field.
@@ -99,7 +117,7 @@ The function may only read the field. `L0427` reports a function in each of thes
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
-In the two cases about the structs that reach it, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+In the two cases about the structs that reach it, or when it changes the field in one of the first two cases of the list, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
 
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
@@ -120,6 +138,8 @@ It is also copied when two or more structs reach it and one has a type argument 
 A copy keeps the generics and the bounds that its struct leaves open, and ties the arguments that the call ties. With `(defstruct (duo a b) :x a :y b)`, `(= (:x d) (:y d))` reached with `(->duo v v)` emits `fn same_duo_a_a<A: PartialEq>(d: &Duo<A, A>) -> bool`.
 
 Structs that differ only in the names of their generic arguments share one copy.
+
+A function is also copied when it changes a field while it holds a borrow of the same value that it still uses, or when it changes a field whose type holds a borrow, because the getter of the changing trait borrows the whole value.
 
 A function whose structs agree keeps the field's trait beside it.
 

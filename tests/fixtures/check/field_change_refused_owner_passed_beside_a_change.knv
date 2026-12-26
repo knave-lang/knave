@@ -1,0 +1,29 @@
+(defstruct cat
+  :name string
+  :age int
+  :log (vec int))
+
+(defstruct dog
+  :name string
+  :age int
+  :log (vec int))
+
+(type older!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn older! (x) (set! (:age x) 5))
+
+(type reset!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn reset! (x)
+  (let (age (mut (:age x)))
+    (older! x)
+    (set! age 1)))
+
+(defn main ()
+  (local c (->cat (str "a") 1 (vec)))
+  (reset! c)
+  (println (:age c)))

@@ -1,0 +1,32 @@
+(defstruct cat
+  :name string
+  :age int)
+
+(defstruct dog
+  :name string
+  :age int)
+
+(defn grow! (age) (set! age (+ age 1)))
+
+(defn keep! (held name) (push! held name))
+
+(defn grow-then-name! (x)
+  (let (name (ref (:name x)))
+    (grow! (:age x))
+    (println name)))
+
+(defn keep-then-grow! (x)
+  (local first (str "first"))
+  (local held (vec (ref first)))
+  (keep! held (:name x))
+  (set! (:age x) 9)
+  (println (len held)))
+
+(defn main ()
+  (local tom (->cat (str "tom") 1))
+  (local rex (->dog (str "rex") 2))
+  (grow-then-name! tom)
+  (grow-then-name! rex)
+  (keep-then-grow! tom)
+  (keep-then-grow! rex)
+  (println (:age tom) (:age rex)))

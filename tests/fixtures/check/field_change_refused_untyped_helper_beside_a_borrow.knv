@@ -1,0 +1,25 @@
+(defstruct cat
+  :name string
+  :age int)
+
+(defstruct dog
+  :name string
+  :age int)
+
+(defn grow! (age) (set! age (+ age 1)))
+
+(type grow-then-name!
+  (where ((a (has :name string) (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grow-then-name! (x)
+  (let (name (ref (:name x)))
+    (grow! (:age x))
+    (println name)))
+
+(defn main ()
+  (local tom (->cat (str "tom") 1))
+  (local rex (->dog (str "rex") 2))
+  (grow-then-name! tom)
+  (grow-then-name! rex)
+  (println (:age tom) (:age rex)))

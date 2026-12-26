@@ -161,8 +161,7 @@ mod method_signature;
 mod mismatch_helps;
 mod missing_annotations;
 mod missing_read;
-mod mode_demands;
-mod mode_walk;
+pub mod modes;
 mod mut_borrows;
 mod named_functions;
 mod needed_trait;
@@ -406,8 +405,8 @@ pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
-    FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
-    WrittenRoot,
+    ChangingFieldTrait, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
+    FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
@@ -422,8 +421,6 @@ pub use lifetime_ties::LifetimeTies;
 pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
 pub use map_type::MapType;
-pub use mode_demands::ModeDemands;
-pub use mode_walk::ModeWalk;
 pub use mut_borrows::MutBorrows;
 pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
@@ -431,8 +428,8 @@ pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
-    ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
-    Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
+    ArgumentBorrow, ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes,
+    ParameterRole, Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;

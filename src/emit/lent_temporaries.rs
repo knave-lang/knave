@@ -6,6 +6,7 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
+use super::lending_types::LendingTypes;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
@@ -47,7 +48,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.program, self.plan);
+        let search = TemporarySearch::within::<T>(self.program, self.plan);
         let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
@@ -73,10 +74,9 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
             .outlives_its_statement()
             .then(|| self.keep_block_owners(value.expression()))
             .flatten();
-        let value = value.expression();
         match kept {
             Some(kept) => {
-                let (declarations, block) = kept.into_parts(value);
+                let (declarations, block) = kept.into_parts(value.expression());
                 (declarations, Some(block))
             }
             None => (Vec::new(), None),
@@ -172,7 +172,7 @@ impl KeptBlock {
 }
 
 struct TemporarySearch<'p, 'e> {
-    program: &'p TypedProgram,
+    lending_types: LendingTypes<'p>,
     short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     written_type_calls: WrittenTypeCall<'p>,
@@ -183,9 +183,9 @@ struct TemporarySearch<'p, 'e> {
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+    fn within<T: EmittedValue>(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
-            program,
+            lending_types: T::lending_types(program),
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
@@ -256,7 +256,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.program.type_holds_borrow(&expr.ty) {
+        if self.lending_types.include(&expr.ty) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
     }

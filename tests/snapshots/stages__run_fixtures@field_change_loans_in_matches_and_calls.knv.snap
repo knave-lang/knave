@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_loans_in_matches_and_calls.knv
+---
+2
+2
+sly
+sly
+tom
+rex
+4
+4
+tom
+4
+rex
+4
+2
+2
+5tom
+(vec 3 4)
+(vec)
+5

@@ -276,10 +276,10 @@ impl<'a> RustTypes<'a> {
         NameMangler::type_name(&param.name)
     }
 
-    pub(super) fn trait_path(&self, bound: &Bound) -> Option<String> {
+    pub(super) fn trait_path(&self, bound: &Bound, owner: GenericId) -> Option<String> {
         let rust_trait = self.traits.get(bound.binding)?;
         if rust_trait.reads_field {
-            return FieldTraitPath::new(self.program).of(bound.binding, self.module);
+            return FieldTraitPath::new(self.program).bound(bound.binding, owner, self.module);
         }
         let path = rust_trait.path.to_string();
         Some(match (&bound.argument, &rust_trait.associated) {
@@ -343,8 +343,7 @@ impl<'a> RustTypes<'a> {
             .expect("a projection names a declared associated type");
         let owner = &arguments[0];
         let trait_path = self
-            .owner_bound(owner, associated.trait_binding)
-            .and_then(|bound| self.trait_path(bound))
+            .owner_trait_path(owner, associated.trait_binding)
             .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
         format!(
             "<{} as {trait_path}>::{}",
@@ -353,16 +352,13 @@ impl<'a> RustTypes<'a> {
         )
     }
 
-    fn owner_bound(&self, owner: &Type, trait_binding: BindingId) -> Option<&Bound> {
+    fn owner_trait_path(&self, owner: &Type, trait_binding: BindingId) -> Option<String> {
         let Type::Generic(generic) = owner else {
             return None;
         };
-        self.program
-            .generics
-            .get(generic)?
-            .bounds
-            .iter()
-            .find(|bound| bound.binding == trait_binding)
+        let mut bounds = self.program.generics.get(generic)?.bounds.iter();
+        let bound = bounds.find(|bound| bound.binding == trait_binding)?;
+        self.trait_path(bound, *generic)
     }
 
     fn rust_type(

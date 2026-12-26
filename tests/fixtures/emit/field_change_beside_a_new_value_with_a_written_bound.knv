@@ -1,0 +1,176 @@
+(defstruct cat
+  :age int
+  :items (vec int)
+  :name string)
+
+(defstruct dog
+  :age int
+  :items (vec int)
+  :name string)
+
+(type add-all!
+  (fn ((mut (vec int)) (ref (slice int)))
+    unit))
+
+(defn add-all! (items more)
+  (for-each more
+    (fn (item) (push! items item))))
+
+(type add-from!
+  (fn ((mut (vec int)) (iterator int))
+    unit))
+
+(defn add-from! (items more) (extend! items more))
+
+(type add-text!
+  (fn ((mut string) (ref str)) unit))
+
+(defn add-text! (name more) (push! name more))
+
+(type raised
+  (fn ((ref (slice int))) (iterator int)))
+
+(defn raised (items)
+  (map items (fn (item) (+ item 10))))
+
+(type only (fn (int) (vec int)))
+
+(defn only (item) (vec item))
+
+(type extend-with-a-new-vector!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-new-vector! (x)
+  (extend! (:items x) (only (:age x))))
+
+(type extend-with-a-clone!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-clone! (x)
+  (push! (:items x) 5)
+  (extend! (:items x) (clone (:items x))))
+
+(type extend-with-a-pipeline!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-pipeline! (x)
+  (extend! (:items x)
+           (map (only (:age x))
+             (fn (item) (+ item 1)))))
+
+(type extend-with-a-returned-iterator!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-returned-iterator! (x)
+  (extend! (:items x)
+           (raised (only (:age x)))))
+
+(type extend-with-a-branch!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-branch! (x)
+  (extend! (:items x)
+           (if (> (:age x) 1)
+             (only (:age x))
+             (only 1))))
+
+(type extend-with-a-range!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn extend-with-a-range! (x)
+  (extend! (:items x) (range 0 (:age x))))
+
+(type push-the-text-of-a-new-value!
+  (where ((a (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn push-the-text-of-a-new-value! (x)
+  (push! (:name x)
+         (as-str (str (:name x) "!"))))
+
+(type push-a-trimmed-new-value!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn push-a-trimmed-new-value! (x)
+  (push! (:name x)
+         (trim (as-str (str " " (:age x) " ")))))
+
+(type pass-an-iterator!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn pass-an-iterator! (x)
+  (add-from! (:items x) (only (:age x))))
+
+(type pass-a-slice!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn pass-a-slice! (x)
+  (add-all! (:items x) (only (:age x))))
+
+(type pass-a-written-borrow!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn pass-a-written-borrow! (x)
+  (add-all! (:items x)
+            (ref (only (:age x)))))
+
+(type pass-a-written-borrow-of-text!
+  (where ((a (has :age int) (has :name string)))
+    (fn ((mut a)) unit)))
+
+(defn pass-a-written-borrow-of-text! (x)
+  (add-text! (:name x)
+             (ref (str (:age x)))))
+
+(defn main ()
+  (local tom
+    (->cat 1 (vec 3) (str "tom")))
+  (local rex
+    (->dog 2 (vec 4) (str "rex")))
+  (extend-with-a-new-vector! tom)
+  (extend-with-a-new-vector! rex)
+  (extend-with-a-clone! tom)
+  (extend-with-a-clone! rex)
+  (extend-with-a-pipeline! tom)
+  (extend-with-a-pipeline! rex)
+  (extend-with-a-returned-iterator! tom)
+  (extend-with-a-returned-iterator! rex)
+  (extend-with-a-branch! tom)
+  (extend-with-a-branch! rex)
+  (extend-with-a-range! tom)
+  (extend-with-a-range! rex)
+  (push-the-text-of-a-new-value! tom)
+  (push-the-text-of-a-new-value! rex)
+  (push-a-trimmed-new-value! tom)
+  (push-a-trimmed-new-value! rex)
+  (pass-an-iterator! tom)
+  (pass-an-iterator! rex)
+  (pass-a-slice! tom)
+  (pass-a-slice! rex)
+  (pass-a-written-borrow! tom)
+  (pass-a-written-borrow! rex)
+  (pass-a-written-borrow-of-text! tom)
+  (pass-a-written-borrow-of-text! rex)
+  (println (:age tom)
+           (:name tom)
+           (:age rex)
+           (:name rex))
+  (prn (:items tom) (:items rex)))

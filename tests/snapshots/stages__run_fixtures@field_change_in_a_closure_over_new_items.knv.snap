@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_in_a_closure_over_new_items.knv
+---
+7tomab8rexab
+(vec 8 7 3 5 6 5 6 1 2 9 8 7 3 5 6 5 6 1 2 9) (vec 8 7 4 5 6 5 6 1 2 9 8 7 4 5 6 5 6 1 2 9)

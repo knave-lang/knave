@@ -1,0 +1,37 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defn age-from-items! (x)
+  (set! (:age x) (at (:items x) 0)))
+
+(defn repeat-first! (x)
+  (push! (:items x) (at (:items x) 0)))
+
+(defn insert-second! (x)
+  (insert-at! (:items x)
+              0
+              (at (:items x) 1)))
+
+(defn age-from-first! (x)
+  (match (first (:items x))
+    ((some n) (set! (:age x) n))
+    (none (set! (:age x) 0))))
+
+(defn main ()
+  (local tom (->cat 1 (vec 7 8)))
+  (local rex (->dog 2 (vec 9 4)))
+  (age-from-items! tom)
+  (age-from-items! rex)
+  (repeat-first! tom)
+  (repeat-first! rex)
+  (insert-second! tom)
+  (insert-second! rex)
+  (age-from-first! tom)
+  (age-from-first! rex)
+  (println (:age tom) (:age rex))
+  (prn (:items tom) (:items rex)))

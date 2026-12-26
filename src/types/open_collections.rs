@@ -136,7 +136,7 @@ impl UnsettledCollections {
             if report.has_no_uses(owner) || Self::is_pinned(&report, owner, *generic) {
                 continue;
             }
-            if SequenceUses::new(&report, typed).reach_only_sequences(owner, *generic) {
+            if SequenceUses::new(&report, typed).reach_only_sequences(*generic) {
                 vector_bases.insert(*span);
             } else {
                 diagnostics.push(TypeProblems::unknown_collection(*span));
@@ -185,22 +185,18 @@ impl<'a> SequenceUses<'a> {
         }
     }
 
-    fn reach_only_sequences(&mut self, owner: BindingId, generic: GenericId) -> bool {
+    fn reach_only_sequences(&mut self, generic: GenericId) -> bool {
         if !self.visited.insert(generic) {
             return true;
         }
-        self.report
-            .sited_uses_of(owner, generic)
-            .iter()
-            .all(|used| (used.passed.as_ref()).is_some_and(|ty| self.is_sequence(ty)))
+        let report = self.report;
+        (report.sited_uses_of(generic))
+            .all(|used| used.passed.is_some_and(|ty| self.is_sequence(ty)))
     }
 
     fn is_sequence(&mut self, ty: &Type) -> bool {
         match ty.referent() {
-            Type::Generic(caller_generic) => {
-                UnsettledCollections::owner(self.typed, *caller_generic)
-                    .is_some_and(|caller| self.reach_only_sequences(caller, *caller_generic))
-            }
+            Type::Generic(caller_generic) => self.reach_only_sequences(*caller_generic),
             passed => Collection::of_referent(passed, self.typed.declarations.types().rust_types())
                 .is_some_and(|collection| collection.key_conversion().is_some()),
         }

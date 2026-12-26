@@ -1,0 +1,23 @@
+(defstruct user
+  :age int
+  :name str)
+
+(defstruct pet
+  :age int
+  :name string)
+
+(defn grow-to-six! (x)
+  (when (< (:age x) 6) (rename! x)))
+
+(defn rename! (x)
+  (set! (:age x) (+ (:age x) 1))
+  (set! (:name x) (str "bob"))
+  (grow-to-six! x))
+
+(defn grow! (x) (grow-to-six! x))
+
+(defn main ()
+  (let (c (->user 1 "a")
+        d (->pet 4 (str "b")))
+    (grow! d)
+    (grow! c)))

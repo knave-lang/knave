@@ -1,0 +1,24 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defn grow-to-six! (x)
+  (when (< (:age x) 6) (add-one! x)))
+
+(defn add-one! (x)
+  (set! (:age x) (+ (:age x) 1))
+  (grow-to-six! x))
+
+(defn grow! (x) (grow-to-six! x))
+
+(defn grow-aloud! (x)
+  (grow! x)
+  (println (:age x)))
+
+(defn main ()
+  (let (c (->cat 1)
+        d (->dog 4))
+    (grow-aloud! c)
+    (grow-aloud! d)))

@@ -12,6 +12,7 @@ use crate::source::Span;
 use crate::types::fields::FieldReader;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
+use crate::types::reader_shape::ReaderShape;
 use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct CopyingReaders<'r> {
@@ -60,8 +61,13 @@ impl<'r> CopyingReaders<'r> {
             .collect();
         let open_reads = Self::spans(surveyed.iter().filter(|found| found.is_open()));
         let blocked = Self::blocked(&surveyed, &open_reads);
+        let shapes = ReaderShape::new(self.program);
         let differing: Vec<&SurveyedReader> = (surveyed.iter())
-            .filter(|found| found.needs_a_copy_per_struct() || found.disagrees_with(&surveyed))
+            .filter(|found| {
+                found.needs_a_copy_per_struct()
+                    || found.disagrees_with(&surveyed)
+                    || found.cannot_share_its_change(&surveyed, &shapes)
+            })
             .collect();
         let starts = (differing.iter())
             .map(|start| start.reader().binding)

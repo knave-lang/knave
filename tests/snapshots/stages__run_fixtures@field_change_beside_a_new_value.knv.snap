@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_new_value.knv
+---
+1tomtom!112rexrex!22
+(vec 3 1 5 3 1 5 2 11 1 0 1 1 1) (vec 4 2 5 4 2 5 3 12 2 0 1 2 2 2)

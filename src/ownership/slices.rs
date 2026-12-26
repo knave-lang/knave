@@ -1,14 +1,14 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::refusals::Refusals;
 use super::shrinkable_functions::ShrinkableFunctions;
 use super::shrunk_parameters::ShrunkParameters;
 use super::trait_slices::{TraitSlot, TraitSlotCollector};
 use crate::core::{BindingId, PrimitiveType};
+use crate::types::modes::{FunctionInfo, FunctionTable, ParamSlot};
 use crate::types::{
-    GenericAnswer, GenericId, Lifetime, PassedCall, RustType, Type, TypedArgument, TypedBlock,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    GenericAnswer, GenericId, Lifetime, ParamMode, PassedCall, RustType, Type, TypedArgument,
+    TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone)]
@@ -508,10 +508,7 @@ mod tests {
 
     use super::ShrinkSelection;
     use crate::core::BindingId;
-    use crate::ownership::copied_parameters::CopiedParameters;
-    use crate::ownership::functions::FunctionTable;
-    use crate::ownership::inferred_modes::InferredModes;
-    use crate::ownership::modes::ModeInference;
+    use crate::types::modes::{CopiedParameters, FunctionTable, InferredModes, ModeInference};
     use crate::types::{CopyRules, TypedProgram, TypedSource};
 
     struct SelectionFixture {

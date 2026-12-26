@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_written_after_a_borrow.knv
+---
+sly
+9
+sly
+3
+4
+7
+1
+87
+7
+2
+5
+
+tom
+tom
+2

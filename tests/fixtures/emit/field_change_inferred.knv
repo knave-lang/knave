@@ -1,0 +1,18 @@
+(defstruct cat
+  :age int
+  :bonus int)
+
+(defstruct dog
+  :age int
+  :bonus int)
+
+(defn birthday! (x)
+  (set! (:age x) (+ (:age x) (:bonus x))))
+
+(defn main ()
+  (let (c (->cat 1 2)
+        d (->dog 3 4))
+    (birthday! c)
+    (birthday! d)
+    (println (:age c))
+    (println (:age d))))

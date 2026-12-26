@@ -1,0 +1,23 @@
+(defstruct cat
+  :age int
+  :log (vec int))
+
+(defstruct dog
+  :age int
+  :log (vec int))
+
+(defn twice! (x)
+  (let (bump (fn () (set! (:age x) (+ (:age x) 1))))
+    (bump)
+    (bump)
+    (push! (:log x) (:age x))
+    (sort! (:log x))
+    (when (> (:age x) 2) (set! (:age x) 0))))
+
+(defn main ()
+  (let (c (->cat 1 (vec))
+        d (->dog 2 (vec 9)))
+    (twice! c)
+    (twice! d)
+    (println (len (:log c)))
+    (println (at (:log d) 0))))

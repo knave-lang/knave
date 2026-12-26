@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_in_a_closure_over_new_items.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (int (vec int) str) cat))
+(type ->dog (fn (int (vec int) str) dog))
+(type grow-by! (fn ((mut int) int) unit))
+(type add! (fn ((mut (vec int)) int) unit))
+(type grow-each! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type push-each! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type push-each-deref! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type insert-each! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type push-each-text! (where ((a (has :name str))) (fn ((mut a)) unit)))
+(type grow-each-in-a-helper! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type add-each-in-a-helper! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type push-each-clone! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type main (fn () unit))

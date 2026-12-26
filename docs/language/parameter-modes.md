@@ -182,7 +182,7 @@ The label and the notes come with a second use of the parameter itself. They als
 
 Any other closure, such as one behind an alias, a pattern or a call, gets the error without the label and the notes.
 
-A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`.
+A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`. A written `has` bound is the exception, as [structs](structs.md#field-keywords) says.
 
 ## Written types
 

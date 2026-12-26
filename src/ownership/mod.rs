@@ -14,7 +14,6 @@ mod call_result_sources;
 mod call_ties;
 mod callback;
 mod callee_parameters;
-mod callers;
 mod captured_extent;
 mod captured_move;
 mod captured_part;
@@ -39,7 +38,6 @@ mod closure_uses;
 mod constant_values;
 mod constructor_fields;
 mod copied_owners;
-mod copied_parameters;
 mod copied_reads;
 mod copy_bound_generics;
 mod declared_function_slots;
@@ -63,7 +61,6 @@ mod function_parameters;
 mod function_slot;
 mod function_value;
 mod function_values;
-mod functions;
 mod gate;
 mod held;
 mod held_closures;
@@ -72,7 +69,6 @@ mod helper_closure;
 mod helper_closures;
 mod helper_kinds;
 mod helper_value;
-mod inferred_modes;
 mod instantiated_copies;
 mod joined_map;
 mod kept_borrows;
@@ -101,7 +97,6 @@ mod map_field;
 mod marked_lambda_walk;
 mod matched_place;
 mod method_definitions;
-mod modes;
 mod move_causes;
 mod move_problem;
 mod move_reconciliation;
@@ -130,7 +125,6 @@ mod outer_captures;
 mod owned_bindings;
 mod owned_closures;
 mod owned_functions;
-mod owned_next_values;
 mod owned_parameters;
 mod owned_values;
 mod owner_walk;
@@ -208,25 +202,23 @@ mod update_move;
 mod update_moves;
 mod update_order;
 mod updated_value;
-mod usage;
 mod use_counts;
 mod value_flows;
-mod value_kinds;
 mod values;
 mod verdict;
 mod view_passing;
 mod whole_value_changes;
-mod worklist;
 mod written_functions;
 mod written_modes;
 mod written_update;
 mod written_updates;
 
 use crate::diagnostic::DiagnosticCode;
+use crate::types::modes::{CopiedParameters, FunctionTable, ModeInference};
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, ParameterModes,
-    Pipelines, ProgramDefinitions, TypedProgram,
+    CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, Pipelines,
+    ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use arm_closures::ArmClosures;
@@ -237,19 +229,16 @@ use closure_arguments::ClosureArguments;
 use closure_forms::ClosureFormChoice;
 use closure_marking::ClosureMarking;
 use closure_results::ClosureResults;
-use copied_parameters::CopiedParameters;
 use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
 use escaping_lambdas::EscapingLambdas;
-use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
 use kind_mismatch::KindMismatch;
 use kind_sources::KindSources;
 use kinds::ClosureKinds;
-use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::{MoveReconciliation, ReconciledMoves};
 use move_rules::MoveRules;
@@ -334,7 +323,7 @@ impl OwnershipChecker {
         )
         .run();
         let modes = inferred.modes();
-        program.ownership.parameter_modes = ParameterModes::new(modes.clone());
+        program.ownership.parameter_modes = inferred.recorded(&functions);
         let mut diagnostics = WrittenModes::new(program, &functions, modes).check();
         let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())

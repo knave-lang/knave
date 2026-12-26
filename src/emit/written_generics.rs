@@ -183,7 +183,7 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
                     other.binding != bound.binding && self.traits.implies(other, bound, param.id)
                 })
             })
-            .filter_map(|bound| self.types.trait_path(bound))
+            .filter_map(|bound| self.types.trait_path(bound, param.id))
             .collect()
     }
 
@@ -202,7 +202,7 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
             {
                 continue;
             }
-            if let Some(path) = self.types.trait_path(implied)
+            if let Some(path) = self.types.trait_path(implied, param.id)
                 && !RuntimeSupertraits::cover(&path, bounds)
             {
                 bounds.push(path);

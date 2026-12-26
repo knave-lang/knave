@@ -1,3 +1,5 @@
+use std::borrow::Borrow;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::reader_pool::ReaderPool;
@@ -71,7 +73,7 @@ impl<'r> ReaderSpread<'r> {
 
     fn link_callers(&mut self) {
         self.link_each_caller(
-            InstantiationReport::passed_types_of,
+            |report, generic| Self::generic_callers(report.passed_types_of(generic)),
             |spread, passed, caller| {
                 let from = SpreadStep::OwnerFromCaller(passed.0, passed.1);
                 spread.link_owner(
@@ -85,7 +87,7 @@ impl<'r> ReaderSpread<'r> {
 
     fn link_receivers(&mut self) {
         self.link_each_caller(
-            InstantiationReport::sited_uses_of,
+            |report, generic| Self::generic_callers(report.sited_uses_of(generic)),
             |spread, passed, caller| {
                 let from = SpreadStep::ReadToReceiver(caller.1);
                 spread.link_owner(from, SpreadStep::ReadToReceiver(passed.1), passed);
@@ -95,14 +97,14 @@ impl<'r> ReaderSpread<'r> {
 
     fn link_each_caller(
         &mut self,
-        uses_of: impl Fn(&InstantiationReport, BindingId, GenericId) -> Vec<SitedUse>,
+        callers_of: impl Fn(&InstantiationReport, GenericId) -> FxHashSet<OwnerKey>,
         link: impl Fn(&mut Self, OwnerKey, OwnerKey),
     ) {
         let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
         let mut linked = FxHashSet::default();
         while let Some(passed) = pending.pop() {
             if linked.insert(passed) {
-                let callers = Self::generic_callers(uses_of(self.report, passed.0, passed.1));
+                let callers = callers_of(self.report, passed.1);
                 for caller in &callers {
                     link(self, passed, *caller);
                 }
@@ -118,13 +120,14 @@ impl<'r> ReaderSpread<'r> {
         }
     }
 
-    fn generic_callers(uses: Vec<SitedUse>) -> FxHashSet<OwnerKey> {
-        (uses.iter())
-            .filter_map(|used| match Unborrowed::of(used.passed.as_ref()?) {
-                Type::Generic(caller) => Some((used.enclosing, *caller)),
-                _ => None,
-            })
-            .collect()
+    fn generic_callers<Used: Borrow<Type>>(
+        uses: impl Iterator<Item = SitedUse<Used>>,
+    ) -> FxHashSet<OwnerKey> {
+        uses.filter_map(|used| match Unborrowed::of(used.passed?.borrow()) {
+            Type::Generic(caller) => Some((used.enclosing, *caller)),
+            _ => None,
+        })
+        .collect()
     }
 }
 

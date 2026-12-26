@@ -1,0 +1,95 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defn grow! (age) (set! age (+ age 1)))
+
+(defn add! (items) (push! items 3))
+
+(defn drop-last! (items) (pop! items))
+
+(defn grow-through! (age) (grow! age))
+
+(defn add-through! (items) (add! items))
+
+(defn drop-last-through! (items) (drop-last! items))
+
+(defn grow-by! (age years)
+  (if (> years 0)
+    (do
+      (set! age (+ age 1))
+      (grow-by! age (- years 1)))
+    (do)))
+
+(type grown!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grown! (x) (grow! (:age x)))
+
+(type added!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn added! (x) (add! (:items x)))
+
+(type dropped!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn dropped! (x)
+  (drop-last! (:items x))
+  (do))
+
+(type grown-through!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grown-through! (x)
+  (grow-through! (:age x)))
+
+(type added-through!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn added-through! (x)
+  (add-through! (:items x)))
+
+(type dropped-through!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn dropped-through! (x)
+  (drop-last-through! (:items x))
+  (do))
+
+(type grown-by!
+  (where ((a (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn grown-by! (x)
+  (grow-by! (:age x) 2))
+
+(defn main ()
+  (local tom (->cat 1 (vec 7 8)))
+  (local rex (->dog 2 (vec 9 4)))
+  (grown! tom)
+  (grown! rex)
+  (added! tom)
+  (added! rex)
+  (dropped! tom)
+  (dropped! rex)
+  (grown-through! tom)
+  (grown-through! rex)
+  (added-through! tom)
+  (added-through! rex)
+  (dropped-through! tom)
+  (dropped-through! rex)
+  (grown-by! tom)
+  (grown-by! rex)
+  (println (:age tom) (:age rex))
+  (prn (:items tom) (:items rex)))

@@ -1,3 +1,4 @@
+mod generic_functions;
 mod known_unreached;
 mod open_scheme;
 #[allow(clippy::module_inception)]

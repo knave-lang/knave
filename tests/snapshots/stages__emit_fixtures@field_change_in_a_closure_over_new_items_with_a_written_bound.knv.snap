@@ -1,0 +1,612 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_change_in_a_closure_over_new_items_with_a_written_bound.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+    items: Vec<i64>,
+    name: String,
+}
+
+fn make_cat(age: i64, items: Vec<i64>, name: String) -> Cat {
+    Cat { age, items, name }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Dog {
+    age: i64,
+    items: Vec<i64>,
+    name: String,
+}
+
+fn make_dog(age: i64, items: Vec<i64>, name: String) -> Dog {
+    Dog { age, items, name }
+}
+
+fn grow_by(age: &mut i64, years: i64) {
+    *age += years
+}
+
+fn add(items: &mut Vec<i64>, item: i64) {
+    items.push(item)
+}
+
+fn pair_of(first: i64, second: i64) -> Vec<i64> {
+    vec![first, second]
+}
+
+fn grow_each<A: field_traits::HasAgeMut>(x: &mut A) {
+    pair_of(1, 2)
+        .iter()
+        .for_each(|t: &i64| *field_traits::HasAgeMut::age_mut(x) += *t)
+}
+
+fn push_each<A: field_traits::HasItemsMut>(x: &mut A) {
+    pair_of(5, 6)
+        .iter()
+        .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).push(*t))
+}
+
+fn push_each_deref<A: field_traits::HasItemsMut>(x: &mut A) {
+    pair_of(5, 6)
+        .iter()
+        .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).push(*t))
+}
+
+fn insert_each<A: field_traits::HasItemsMut>(x: &mut A) {
+    pair_of(7, 8)
+        .iter()
+        .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).insert(0, *t))
+}
+
+fn grow_each_in_a_helper<A: field_traits::HasAgeMut>(x: &mut A) {
+    pair_of(1, 2)
+        .iter()
+        .for_each(|t: &i64| grow_by(field_traits::HasAgeMut::age_mut(x), *t))
+}
+
+fn add_each_in_a_helper<A: field_traits::HasItemsMut>(x: &mut A) {
+    pair_of(1, 2)
+        .iter()
+        .for_each(|t: &i64| add(field_traits::HasItemsMut::items_mut(x), *t))
+}
+
+fn push_each_clone<A: field_traits::HasItemsMut>(x: &mut A) {
+    field_traits::HasItemsMut::items_mut(x).push(9);
+    field_traits::HasItems::items(x)
+        .clone()
+        .iter()
+        .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).push(*t))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    let mut tom = make_cat(1, vec![3_i64], "tom".to_string());
+    let mut rex = make_dog(2, vec![4_i64], "rex".to_string());
+    grow_each(&mut tom);
+    grow_each(&mut rex);
+    push_each(&mut tom);
+    push_each(&mut rex);
+    push_each_deref(&mut tom);
+    push_each_deref(&mut rex);
+    insert_each(&mut tom);
+    insert_each(&mut rex);
+    grow_each_in_a_helper(&mut tom);
+    grow_each_in_a_helper(&mut rex);
+    add_each_in_a_helper(&mut tom);
+    add_each_in_a_helper(&mut rex);
+    push_each_clone(&mut tom);
+    push_each_clone(&mut rex);
+    println!("{}{}{}{}", tom.age, tom.name, rex.age, rex.name);
+    println!(
+        "{} {}",
+        crate::rt::Shown(&tom.items),
+        crate::rt::Shown(&rex.items)
+    )
+}
+
+mod field_traits {
+    pub trait HasAge {
+        #[allow(dead_code)]
+        fn age(&self) -> i64;
+    }
+
+    impl<T: HasAge + ?Sized> HasAge for &T {
+        fn age(&self) -> i64 {
+            T::age(self)
+        }
+    }
+
+    impl<T: HasAge + ?Sized> HasAge for &mut T {
+        fn age(&self) -> i64 {
+            T::age(self)
+        }
+    }
+
+    pub trait HasAgeMut: HasAge {
+        fn age_mut(&mut self) -> &mut i64;
+    }
+
+    impl<T: HasAgeMut + ?Sized> HasAgeMut for &mut T {
+        fn age_mut(&mut self) -> &mut i64 {
+            T::age_mut(self)
+        }
+    }
+
+    pub trait HasItems {
+        #[allow(dead_code)]
+        fn items(&self) -> &Vec<i64>;
+    }
+
+    impl<T: HasItems + ?Sized> HasItems for &T {
+        fn items(&self) -> &Vec<i64> {
+            T::items(self)
+        }
+    }
+
+    impl<T: HasItems + ?Sized> HasItems for &mut T {
+        fn items(&self) -> &Vec<i64> {
+            T::items(self)
+        }
+    }
+
+    pub trait HasItemsMut: HasItems {
+        fn items_mut(&mut self) -> &mut Vec<i64>;
+    }
+
+    impl<T: HasItemsMut + ?Sized> HasItemsMut for &mut T {
+        fn items_mut(&mut self) -> &mut Vec<i64> {
+            T::items_mut(self)
+        }
+    }
+}
+
+impl field_traits::HasAge for Cat {
+    fn age(&self) -> i64 {
+        self.age
+    }
+}
+
+impl field_traits::HasAge for Dog {
+    fn age(&self) -> i64 {
+        self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Cat {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Dog {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
+    }
+}
+
+impl field_traits::HasItems for Cat {
+    fn items(&self) -> &Vec<i64> {
+        &self.items
+    }
+}
+
+impl field_traits::HasItems for Dog {
+    fn items(&self) -> &Vec<i64> {
+        &self.items
+    }
+}
+
+impl field_traits::HasItemsMut for Cat {
+    fn items_mut(&mut self) -> &mut Vec<i64> {
+        &mut self.items
+    }
+}
+
+impl field_traits::HasItemsMut for Dog {
+    fn items_mut(&mut self) -> &mut Vec<i64> {
+        &mut self.items
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    use std::fmt::{Display, Formatter, Result, Write};
+
+    pub trait Show {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result;
+    }
+
+    pub struct Shown<'v, T: Show + ?Sized>(pub &'v T);
+
+    impl<T: Show + ?Sized> Display for Shown<'_, T> {
+        fn fmt(&self, out: &mut Formatter<'_>) -> Result {
+            self.0.write_form(out)
+        }
+    }
+
+    pub struct Record<'r, 'f> {
+        out: &'r mut Formatter<'f>,
+        written: Result,
+    }
+
+    impl<'r, 'f> Record<'r, 'f> {
+        pub fn open(out: &'r mut Formatter<'f>, head: &str) -> Self {
+            let written = write!(out, "({head}");
+            Record { out, written }
+        }
+
+        pub fn part<T: Show + ?Sized>(self, value: &T) -> Self {
+            self.write(|out| {
+                out.write_char(' ')?;
+                value.write_form(out)
+            })
+        }
+
+        pub fn text(self, written: &str) -> Self {
+            self.write(|out| write!(out, " {written}"))
+        }
+
+        pub fn close(self) -> Result {
+            self.written?;
+            self.out.write_char(')')
+        }
+
+        fn write(mut self, part: impl FnOnce(&mut Formatter<'f>) -> Result) -> Self {
+            self.written = self.written.and_then(|()| part(self.out));
+            self
+        }
+    }
+
+    struct Quoted<'t>(&'t str);
+
+    impl Display for Quoted<'_> {
+        fn fmt(&self, out: &mut Formatter<'_>) -> Result {
+            out.write_char('"')?;
+            for character in self.0.chars() {
+                match character {
+                    '"' => out.write_str("\\\"")?,
+                    '\\' => out.write_str("\\\\")?,
+                    '\n' => out.write_str("\\n")?,
+                    '\r' => out.write_str("\\r")?,
+                    '\t' => out.write_str("\\t")?,
+                    '\0' => out.write_str("\\0")?,
+                    control if control.is_control() => write!(out, "\\u{{{:x}}}", control as u32)?,
+                    printable => out.write_char(printable)?,
+                }
+            }
+            out.write_char('"')
+        }
+    }
+
+    macro_rules! shown_as_display {
+        ($($shown:ty),*) => {
+            $(
+                impl Show for $shown {
+                    fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+                        write!(out, "{self}")
+                    }
+                }
+            )*
+        };
+    }
+
+    shown_as_display!(
+        bool, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+    );
+
+    macro_rules! shown_as_float {
+        ($($shown:ty),*) => {
+            $(
+                impl Show for $shown {
+                    fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+                        if self.is_nan() {
+                            out.write_str("(/ 0.0 0.0)")
+                        } else if self.is_infinite() && self.is_sign_positive() {
+                            out.write_str("(/ 1.0 0.0)")
+                        } else if self.is_infinite() {
+                            out.write_str("(/ -1.0 0.0)")
+                        } else {
+                            write!(out, "{self:?}")
+                        }
+                    }
+                }
+            )*
+        };
+    }
+
+    shown_as_float!(f32, f64);
+
+    macro_rules! shown_as_message {
+        ($($shown:ty => $head:literal),*) => {
+            $(
+                impl Show for $shown {
+                    fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+                        Record::open(out, $head).part(self.to_string().as_str()).close()
+                    }
+                }
+            )*
+        };
+    }
+
+    shown_as_message!(
+        std::io::Error => "io-error",
+        std::str::ParseBoolError => "parse-bool-error",
+        std::char::ParseCharError => "parse-char-error",
+        std::num::ParseIntError => "parse-int-error",
+        std::num::ParseFloatError => "parse-float-error"
+    );
+
+    impl Show for std::convert::Infallible {
+        fn write_form(&self, _: &mut Formatter<'_>) -> Result {
+            match *self {}
+        }
+    }
+
+    impl Show for char {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            let mut text = [0; 4];
+            Record::open(out, "char")
+                .part(&*self.encode_utf8(&mut text))
+                .close()
+        }
+    }
+
+    impl Show for str {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            write!(out, "{}", Quoted(self))
+        }
+    }
+
+    impl Show for String {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            self.as_str().write_form(out)
+        }
+    }
+
+    impl Show for () {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            out.write_str("(do)")
+        }
+    }
+
+    impl<T: Show + ?Sized> Show for &T {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            T::write_form(self, out)
+        }
+    }
+
+    impl<T: Show + ?Sized> Show for Box<T> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            Record::open(out, "box").part(&**self).close()
+        }
+    }
+
+    impl<T: Show> Show for [T] {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            self.iter()
+                .fold(Record::open(out, "vec"), Record::part)
+                .close()
+        }
+    }
+
+    impl<T: Show> Show for Vec<T> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            self.as_slice().write_form(out)
+        }
+    }
+
+    impl<T: Show> Show for Option<T> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            match self {
+                Some(value) => Record::open(out, "some").part(value).close(),
+                None => out.write_str("none"),
+            }
+        }
+    }
+
+    impl<T: Show, E: Show> Show for std::result::Result<T, E> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            match self {
+                Ok(value) => Record::open(out, "ok").part(value).close(),
+                Err(error) => Record::open(out, "err").part(error).close(),
+            }
+        }
+    }
+
+    impl<A: Show, B: Show> Show for (A, B) {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            Record::open(out, "pair")
+                .part(&self.0)
+                .part(&self.1)
+                .close()
+        }
+    }
+
+    impl<K: Show, V: Show> Show for std::collections::BTreeMap<K, V> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            self.iter()
+                .fold(Record::open(out, "sorted-map"), |record, (key, value)| {
+                    record.part(key).part(value)
+                })
+                .close()
+        }
+    }
+
+    impl<K: Show, V: Show, S> Show for std::collections::HashMap<K, V, S> {
+        fn write_form(&self, out: &mut Formatter<'_>) -> Result {
+            let mut entries: Vec<(String, &V)> = self
+                .iter()
+                .map(|(key, value)| (Shown(key).to_string(), value))
+                .collect();
+            entries.sort_by(|(left, _), (right, _)| left.cmp(right));
+            entries
+                .iter()
+                .fold(Record::open(out, "hash-map"), |record, (key, value)| {
+                    record.text(key).part(*value)
+                })
+                .close()
+        }
+    }
+
+    pub struct PanicReport;
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_in_a_closure_over_new_items_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(,#/3'##05#/7$##(5#/0'$%$%#.$'&#(-#1C$'##37#1I$###(8#1<'$%$%#1$'&#-2#5F$'##4:#5L$'##(;#5A'$%$%#5$'&#(/#<1'##01#<9'##34#<;'$$(,#<0#$%(,#<0'##@D%#=6'##I%J%#=K$'##H%J%#=K$$##@J%#=?'##6J%#=(##%(K%#<&'$'$%#;$'&#(/#D$1'##01#D$9'##34#D$;'$$(,#D$0#$%(,#D$0'##@G%#E$7'##N%O%#E$B'##M%O%#E$B###@P%#E$0'##6P%#E$(##%(Q%#D$&'$'$%#C$$'&#(/#L$1'##01#L$9'##34#L$;'$$(,#L$0#$%(,#L$0'##@G%#M$7'##M%O%#M$B###@P%#M$0'##6P%#M$(##%(Q%#L$&'$'$%#K$$'&#(/#T$1'##01#T$9'##34#T$;'$$(,#T$0#$%(,#T$0'##@G%#U$<'##S%T%#U$I$'##R%T%#U$I$###@U%#U$0'##6U%#U$(##%(V%#T$&'$'$%#S$$'&#(/#\$1'##01#\$9'##34#\$;'$$(,#\$0#$%(,#\$0'##@G$#]$1'##H$K%#]$:'##N%O%#]$C$'##M%O%#]$C$'##@P%#]$0'##6P%#]$(##%(Q%#\$&'$'$%#[$$'&#(/#D%1'##01#D%9'##34#D%;'$$(,#D%0#$%(,#D%0'##@C$#E%1'##D$K%#E%6'##N%O%#E%A'##M%O%#E%A'##@P%#E%0'##6P%#E%(##%(Q%#D%&'$'$%#C%$'&#(O$#L%-'##U$V$#L%8###(W$#L%&'%$(,#M%7#$%(,#M%0#$&(,#M%0'##@G%#N%7'##N%O%#N%B'##M%O%#N%B###@P%#N%0'##6P%#N%(##&(Q%#M%&'$)$%#K%$'(#6>#R%('##?@#R%/'##G$L$#R%6'##BM$#R%1'##O$`$#R%9'##6a$#R%('$#6>#T%('##?@#T%/'##G$L$#T%6'##BM$#T%1'##O$`$#T%9'##6a$#T%('$#(1#U%''##7:#U%2'##2:#U%2'##(;#U%&'$#(1#V%''##7:#V%2'##2:#V%2'##(;#V%&'$#(1#W%''##7:#W%2'##2:#W%2'##(;#W%&'$#(1#X%''##7:#X%2'##2:#X%2'##(;#X%&'$#(7#Y%''##=@#Y%8'##8@#Y%8'##(A#Y%&'$#(7#Z%''##=@#Z%8'##8@#Z%8'##(A#Z%&'$#(3#[%''##9<#[%4'##4<#[%4'##(=#[%&'$#(3#\%''##9<#\%4'##4<#\%4'##(=#\%&'$#(=#]%''##C$F$#]%>'##>F$#]%>'##(G$#]%&'$#(=#^%''##C$F$#^%>'##>F$#^%>'##(G$#^%&'$#(<#_%''##BE$#_%='##=E$#_%='##(F$#_%&'$#(<#`%''##BE$#`%='##=E$#`%='##(F$#`%&'$#(7#a%''##=@#a%8'##8@#a%8'##(A#a%&'$#(7#b%''##=@#b%8'##8@#b%8'##(A#b%&'$#=D$#C&/'##F$N$#D&/'##P$W$#E&/'##Y$a$#F&/'##(b$#C&&'&#=G$#G&+'$#=G$#G&8'$'()#G&&'$<$%#P%$"; }

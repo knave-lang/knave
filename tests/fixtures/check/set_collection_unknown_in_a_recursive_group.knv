@@ -1,0 +1,14 @@
+(defn rename! (models key model n)
+  (set! (at models key) model)
+  (when (> n 0)
+    (rename-again! models key model (- n 1))))
+
+(defn rename-again! (models key model n)
+  (rename! models key model n))
+
+(defn main ()
+  (local models (hash-map "leaf" "Nissan Leaf"))
+  (rename-again! (mut models) "leaf" "Nissan Leaf Plus" 1)
+  (local years (vec 2011))
+  (rename! (mut years) 0 2024 1)
+  (println (at years 0)))

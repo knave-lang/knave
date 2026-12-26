@@ -1,13 +1,12 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::functions::{FunctionTable, ParamMode};
-use super::value_kinds::ValueKind;
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
+use crate::types::modes::{FunctionTable, ValueKind};
 use crate::types::{
-    CopyRules, PassedCallMut, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    CopyRules, ParamMode, PassedCallMut, Type, TypedArgument, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]

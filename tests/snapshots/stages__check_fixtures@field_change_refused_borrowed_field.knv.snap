@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_borrowed_field.knv
+---
+error[L0467]: `rename!` changes `:name`, but `user` stores its `:name` as a borrow
+  --> check/field_change_refused_borrowed_field.knv:13:14
+   |
+ 8 |   (set! (:name x) "bob"))
+   |         --------- the function changes `:name` here
+...
+13 |     (rename! c)
+   |              ^ this `user` stores its `:name` as `str`
+   |
+   = help: pass a struct that owns its `:name`
+   = note: run `knave doc L0467` for an explanation
+
+error[L0467]: `rename!` changes `:name`, but `pet` stores its `:name` as a borrow
+  --> check/field_change_refused_borrowed_field.knv:14:14
+   |
+ 8 |   (set! (:name x) "bob"))
+   |         --------- the function changes `:name` here
+...
+14 |     (rename! d)
+   |              ^ this `pet` stores its `:name` as `str`
+   |
+   = help: pass a struct that owns its `:name`
+   = note: run `knave doc L0467` for an explanation

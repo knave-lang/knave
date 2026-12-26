@@ -1,5 +1,7 @@
 use rustc_hash::FxHashMap;
 
+use super::changing_readers::ChangingReaders;
+use super::field_change_plan::FieldChangePlan;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_read_site::FieldReadSite;
 use super::field_reader::FieldReader;
@@ -36,6 +38,7 @@ struct Tally {
     errors: Diagnostics,
     plans: FxHashMap<BindingId, FieldTraitPlan>,
     inherited: InheritedRefusals,
+    changing: ChangingReaders,
 }
 
 impl<'r> FieldReadSettlement<'r> {
@@ -52,7 +55,10 @@ impl<'r> FieldReadSettlement<'r> {
         if readers.is_empty() {
             return Ok(());
         }
-        let mut tally = Tally::default();
+        let mut tally = Tally {
+            changing: ChangingReaders::of(self.report, program, &readers),
+            ..Tally::default()
+        };
         for reader in readers {
             self.count(program, reader, &mut tally);
         }
@@ -74,7 +80,6 @@ impl<'r> FieldReadSettlement<'r> {
         if let Err(refusal) = planned {
             let refusals = self.refusals(program, &reader, refusal);
             let passed = refusal.passed_cause().map(|cause| RefusedRead {
-                function: reader.binding,
                 owner: reader.owner,
                 field_trait: reader.trait_binding,
                 cause,
@@ -123,6 +128,7 @@ impl<'r> FieldReadSettlement<'r> {
                 read: reached.read.read,
                 kind: reached.read.kind,
                 implementors: Vec::new(),
+                changes: FieldChangePlan::default(),
             });
             if !found.implementors.contains(&implementor) {
                 found.implementors.push(implementor);
@@ -207,8 +213,11 @@ impl Tally {
         &mut self,
         program: &TypedProgram,
         reader: &FieldReader,
-        plan: FieldTraitPlan,
+        mut plan: FieldTraitPlan,
     ) -> Result<(), WrittenRefusal> {
+        if self.changing.contain(reader) {
+            plan.changes = FieldChangePlan::of(reader.owner, plan.implementors.clone());
+        }
         let shape = ReaderShape::new(program);
         if let Some(refusal) = shape.refusal(reader, &plan) {
             return Err(refusal);
@@ -231,6 +240,7 @@ impl Tally {
         if known.read != plan.read {
             return Err(WrittenRefusal::Read(ReadRefusal::Otherwise));
         }
+        known.changes.join(plan.changes);
         for implementor in plan.implementors {
             if !known.implementors.contains(&implementor) {
                 known.implementors.push(implementor);

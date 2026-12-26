@@ -1,5 +1,8 @@
 macro_rules! diagnostic_codes {
     ($($constant:ident = $code:literal,)*) => {
+        #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+        pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
+
         impl DiagnosticCode {
             $(pub const $constant: Self = Self(std::borrow::Cow::Borrowed($code));)*
             const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_in_a_closure_over_borrowed_items.knv
+---
+1
+1
+1
+1
+6tom6rex
+(vec 3) (vec 4)

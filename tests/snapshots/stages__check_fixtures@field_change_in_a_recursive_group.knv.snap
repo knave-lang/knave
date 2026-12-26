@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_in_a_recursive_group.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (int) cat))
+(type ->dog (fn (int) dog))
+(type grow-to-six! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type add-one! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type grow! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type grow-aloud! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type main (fn () unit))

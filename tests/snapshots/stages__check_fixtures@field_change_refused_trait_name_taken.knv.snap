@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_trait_name_taken.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_change_refused_trait_name_taken.knv:10:10
+   |
+10 |   (set! (:age x)
+   |          ^^^^ this read of `:age` infers a `has` bound
+   |
+   = note: the bound `(has :age int)` inferred from this read cannot be kept: the Rust trait `HasAgeMut` or its method `age_mut`, which change `:age`, would take a name the program already uses
+   = help: rename what the program names that way, or write one function for each struct
+   = note: run `knave doc L0407` for an explanation

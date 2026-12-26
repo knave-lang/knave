@@ -11,7 +11,9 @@ impl WrittenRefusal {
     pub(super) fn passed_cause(self) -> Option<PassedCause> {
         match self {
             Self::Read(_) => Some(PassedCause::Read),
-            Self::Use(UseRefusal::NameTaken) => Some(PassedCause::NameTaken),
+            Self::Use(UseRefusal::NameTaken | UseRefusal::ChangingNameTaken) => {
+                Some(PassedCause::NameTaken)
+            }
             Self::Use(_) => None,
         }
     }
@@ -35,11 +37,19 @@ pub(super) enum ReadRefusal {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UseRefusal {
-    ChangesField,
+    Changes(ChangeRefusal),
     MovesOwner(Span),
     BorrowLeaves,
     ValueLeaves,
     NameTaken,
+    ChangingNameTaken,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ChangeRefusal {
+    LendsWhileChanging,
+    BorrowingField,
+    SharedOwner,
 }
 
 impl UseRefusal {

@@ -2,9 +2,6 @@ mod text;
 
 use super::code_table::diagnostic_codes;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
-
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
     UNMATCHED_CLOSE = "L0102",
@@ -222,6 +219,7 @@ diagnostic_codes! {
     COVERED_CLAUSE = "L0464",
     REQUIREMENT_CYCLE = "L0465",
     NEGATIVE_INDEX = "L0466",
+    CHANGED_BORROWED_FIELD = "L0467",
     SECOND_MISMATCH_HELP = "L0468",
     UNNAMED_RESULT_BORROW = "L0469",
     SECOND_TEXT_VIEW = "L0470",

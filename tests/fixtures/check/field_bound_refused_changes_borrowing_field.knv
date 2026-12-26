@@ -1,0 +1,23 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct cat
+  :owner user)
+
+(defstruct dog
+  :owner user)
+
+(type older!
+  (where ((a (has :owner user)))
+    (fn ((mut a)) unit)))
+
+(defn older! (x)
+  (set! (:age (:owner x)) 9))
+
+(defn main ()
+  (local c (->cat (->user "a" 1)))
+  (local d (->dog (->user "b" 2)))
+  (older! c)
+  (older! d)
+  (println (:age (:owner c))))

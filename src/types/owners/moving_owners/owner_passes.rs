@@ -40,7 +40,8 @@ impl<'r> OwnerPasses<'r> {
     fn follow(&mut self, generic: GenericId, steps: &[CallerStep]) {
         for definition in ProgramDefinitions::new(self.program).generic_over(generic) {
             let callee = definition.binding;
-            for used in self.report.passed_types_of(callee, generic) {
+            let uses = self.report.uses_of(callee).into_iter();
+            for used in uses.flat_map(|uses| uses.passed_types(generic)) {
                 if !self.is_in_a_copy(&used) {
                     self.record(callee, &used, steps);
                 }

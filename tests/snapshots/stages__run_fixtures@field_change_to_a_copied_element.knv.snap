@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_to_a_copied_element.knv
+---
+84
+(vec 8 7 8 7) (vec 4 9 4 9)

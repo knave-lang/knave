@@ -215,7 +215,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
 
     fn wrapped_function(&mut self, wrapped: &WrappedFunction, wrapper: &TypedExpr) -> TextValue {
         let function = TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding, None)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(wrapped.binding, wrapped.selected)),
             ty: wrapped.ty.clone(),
             span: wrapper.span,
         };

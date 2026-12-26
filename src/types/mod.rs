@@ -166,6 +166,7 @@ mod missing_read;
 mod mode_demands;
 mod mode_walk;
 mod mut_borrows;
+mod named_functions;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
@@ -359,7 +360,6 @@ mod vector_parameters;
 mod view_coercion;
 mod walk;
 mod whole_write;
-mod wrapper;
 mod written_argument;
 mod written_bodies;
 mod written_borrows;
@@ -414,7 +414,7 @@ pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
-pub use impls::{FunctionSelection, ImplPosition, ImplSelection};
+pub use impls::{ImplPosition, ImplSelection};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;
@@ -425,6 +425,7 @@ pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
 pub use mut_borrows::MutBorrows;
+pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
@@ -475,7 +476,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;
@@ -490,5 +491,4 @@ pub use typed_trait_method::TypedTraitMethod;
 pub use unborrowed::Unborrowed;
 pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;
-pub use wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 pub use written_borrows::WrittenBorrows;

@@ -10,10 +10,10 @@ use super::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionSelection, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut,
-    SpelledApart, StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock,
-    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram, TypedStructExpr,
+    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, SpelledApart,
+    StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 struct WrappedType<'a> {
@@ -322,7 +322,7 @@ impl<'a> FunctionValueModes<'a> {
         }
         if !function.needs_wrapper(expected, &adjustments) {
             if matches!(value.kind, TypedExprKind::Fn(_)) {
-                self.unwrap(value, binding, actual);
+                *value = Self::unwrapped(value, binding, actual);
             }
             return false;
         }
@@ -370,7 +370,7 @@ impl<'a> FunctionValueModes<'a> {
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
             ));
-        self.unwrap(value, binding, actual);
+        *value = Self::unwrapped(value, binding, actual);
         true
     }
 
@@ -427,7 +427,7 @@ impl<'a> FunctionValueModes<'a> {
             ),
         };
         self.diagnostics.push(diagnostic);
-        self.unwrap(value, lost.function, lost.actual);
+        *value = Self::unwrapped(value, lost.function, lost.actual);
         true
     }
 
@@ -440,13 +440,10 @@ impl<'a> FunctionValueModes<'a> {
         Type::Function(*kind, parameters, result.clone())
     }
 
-    fn unwrap(&self, value: &mut TypedExpr, binding: BindingId, actual: &Type) {
-        *value = Self::unwrapped(value, binding, actual);
-    }
-
     fn unwrapped(value: &TypedExpr, binding: BindingId, actual: &Type) -> TypedExpr {
+        let selected = value.function_value().and_then(|named| named.selected);
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding, FunctionSelection::of(value))),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)),
             ty: actual.clone(),
             span: value.span,
         }

@@ -160,11 +160,11 @@ mod tests {
         BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
         ReportedErrors, TypeFitting, UnknownResolution,
     };
+    use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 
     #[derive(Default)]
     struct WrappingFixture {

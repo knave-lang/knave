@@ -59,8 +59,8 @@ impl<'u, 'p> FunctionValueUses<'u, 'p> {
     }
 
     fn value(&mut self, expr: &TypedExpr) {
-        if let Some((function, _)) = expr.function_value() {
-            self.used.insert(function);
+        if let Some(named) = expr.function_value() {
+            self.used.insert(named.binding);
         }
         for child in expr.children() {
             self.expr(child);

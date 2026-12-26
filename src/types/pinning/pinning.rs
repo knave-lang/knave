@@ -113,13 +113,13 @@ impl<'t> UseCollection<'t> {
             }
             return;
         }
-        if let Some((binding, actual)) = expr.function_value() {
+        if let Some(named) = expr.function_value() {
             let site = UseSite {
                 enclosing,
-                actual: actual.clone(),
+                actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
-            self.record(binding, site);
+            self.record(named.binding, site);
             return;
         }
         for child in expr.children() {

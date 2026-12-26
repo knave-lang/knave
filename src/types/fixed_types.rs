@@ -75,12 +75,12 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
     use crate::types::generalization::GeneralizationFixture;
     use crate::types::impls::ImplSelection;
+    use crate::types::named_functions::WrappedFunction;
     use crate::types::templates::TemplateBorrows;
     use crate::types::ty::{Scheme, TypeVar};
     use crate::types::type_text::TypeTextOperand;
     use crate::types::typed::{
         ClosureType, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-        WrappedFunction,
     };
     use crate::types::typing_records::TypingRecords;
     use crate::types::unifier::Unifier;
@@ -137,6 +137,7 @@ mod tests {
                 body: TypedBlock { items: Vec::new() },
                 wraps: Some(WrappedFunction {
                     binding: GeneralizationFixture::named_binding(),
+                    selected: None,
                     ty: self.open_function(),
                 }),
                 kind: ClosureKind::Fn,
@@ -241,7 +242,7 @@ mod tests {
         fixture.fix_item();
         fixture.rewrite(&mut definitions, &mut FixedTypesFixture::records());
         let value = &definitions[&GeneralizationFixture::named_binding()].value;
-        let (_, wrapped) = value.function_value().expect("the value wraps a function");
-        assert_eq!(*wrapped, FixedTypesFixture::fixed_function());
+        let wrapped = value.function_value().expect("the value wraps a function");
+        assert_eq!(*wrapped.ty, FixedTypesFixture::fixed_function());
     }
 }

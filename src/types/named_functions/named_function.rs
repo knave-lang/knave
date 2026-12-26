@@ -1,23 +1,17 @@
-use super::ImplSelection;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::BindingId;
+use crate::types::impls::ImplSelection;
+use crate::types::ty::Type;
 
-pub struct FunctionSelection;
-
-impl FunctionSelection {
-    pub fn of(function: &TypedExpr) -> Option<ImplSelection> {
-        match &function.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_, selected)) => *selected,
-            TypedExprKind::Fn(lambda) => lambda
-                .wrapped_call()
-                .and_then(|(wrapped, _)| Self::of(wrapped)),
-            _ => None,
-        }
-    }
+#[derive(Clone, Copy, Debug)]
+pub struct NamedFunction<'e> {
+    pub binding: BindingId,
+    pub selected: Option<ImplSelection>,
+    pub ty: &'e Type,
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{FunctionSelection, ImplSelection};
+    use crate::types::impls::ImplSelection;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
     #[test]
@@ -35,15 +29,15 @@ mod tests {
         let call = typed.last_let_value("main").children();
         let wrapper = call.last().expect("the call passes the method");
         assert!(wrapper.lambda_value().is_some());
-        assert!(matches!(
-            FunctionSelection::of(wrapper),
-            Some(ImplSelection::Written(_))
-        ));
+        let wrapped = wrapper
+            .function_value()
+            .expect("the wrapper names the method");
+        assert!(matches!(wrapped.selected, Some(ImplSelection::Written(_))));
     }
 
     #[test]
-    fn a_literal_selects_no_impl() {
+    fn a_literal_names_no_function() {
         let typed = TypedProgramFixture::new("(defn main () (local one 1) (println one))");
-        assert_eq!(FunctionSelection::of(typed.last_let_value("main")), None);
+        assert!(typed.last_let_value("main").function_value().is_none());
     }
 }

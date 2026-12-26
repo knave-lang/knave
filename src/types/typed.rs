@@ -6,6 +6,7 @@ use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
+use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
@@ -36,13 +37,14 @@ impl TypedExpr {
         self.place_root().is_some()
     }
 
-    pub fn function_value(&self) -> Option<(BindingId, &Type)> {
+    pub fn function_value(&self) -> Option<NamedFunction<'_>> {
         match &self.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some((*binding, &self.ty)),
-            TypedExprKind::Fn(lambda) => lambda
-                .wraps
-                .as_ref()
-                .map(|wrapped| (wrapped.binding, &wrapped.ty)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)) => Some(NamedFunction {
+                binding: *binding,
+                selected: *selected,
+                ty: &self.ty,
+            }),
+            TypedExprKind::Fn(lambda) => lambda.wraps.as_ref().map(WrappedFunction::named),
             _ => None,
         }
     }
@@ -196,12 +198,6 @@ pub struct TypedLambda {
     pub wraps: Option<WrappedFunction>,
     pub kind: ClosureKind,
     pub facts: ClosureFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct WrappedFunction {
-    pub binding: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug, Default)]

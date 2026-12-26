@@ -1,10 +1,12 @@
+use std::rc::Rc;
+
 use super::impl_search::ImplSearch;
 use super::impl_selection::ImplSelection;
 use crate::core::BindingId;
 use crate::types::boxed_object_bounds::BoxedObjectBounds;
 use crate::types::declarations::Declarations;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 #[derive(Clone, Copy)]
 pub(in crate::types) struct ImplSelector<'c> {
@@ -17,8 +19,18 @@ impl<'c> ImplSelector<'c> {
     }
 
     pub(in crate::types) fn record(&self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function, selected)) = &mut expr.kind {
-            *selected = self.of_global(*function, &expr.ty);
+        match &mut expr.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, selected)) => {
+                *selected = self.of_global(*function, &expr.ty);
+            }
+            TypedExprKind::Fn(lambda) => self.record_wrapped(lambda),
+            _ => {}
+        }
+    }
+
+    fn record_wrapped(&self, lambda: &mut Rc<TypedLambda>) {
+        if let Some(wrapped) = &mut Rc::make_mut(lambda).wraps {
+            wrapped.selected = self.of_global(wrapped.binding, &wrapped.ty);
         }
     }
 

@@ -63,3 +63,4 @@ pub use judged_definitions::JudgedDefinitions;
 pub use placed_copies::{PlacedCopies, PlacedCopy};
 pub(super) use planned_copy::PlannedCopy;
 pub(super) use reached_calls::ReachedCalls;
+pub(super) use read_generics::ReadGenerics;

@@ -4,16 +4,15 @@ use super::copying_definitions::CopyingDefinitions;
 use super::disputed_reads::DisputedReads;
 use super::pooled_reads::PooledReads;
 use super::reached_calls::ReachedCalls;
+use super::read_generics::ReadGenerics;
 use super::reader_pool::ReaderPool;
 use super::reader_spread::ReaderSpread;
 use super::surveyed_reader::{SurveyedReader, SurveyedReads};
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::fields::FieldReader;
-use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
-use crate::types::ty::GenericId;
 
 pub(in crate::types) struct CopyingReaders<'r> {
     report: &'r InstantiationReport,
@@ -40,9 +39,9 @@ impl<'r> CopyingReaders<'r> {
         is_pinned: impl Fn(&FieldReader) -> bool,
     ) -> CopyingDefinitions {
         let pools = PooledReads::new(self.calls, readers).by_pool(readers, &self.groups);
-        let read_owners = Self::read_owners(readers);
+        let read_owners = ReadGenerics::read_from_another_owner(readers);
         let reads_of = |reader: &FieldReader| {
-            if read_owners.contains(&(reader.binding, reader.owner)) {
+            if read_owners.contain(reader.owner) {
                 &SurveyedReads::ReadFromOwner
             } else {
                 &pools[&ReaderPool::of(reader, &self.groups)]
@@ -71,16 +70,6 @@ impl<'r> CopyingReaders<'r> {
         let withheld = &spread.copying_unless_blocked(&starts) - &copying;
         let disputed = DisputedReads::new(open_reads, Self::spans(differing.into_iter()));
         CopyingDefinitions::new(copying, withheld, disputed)
-    }
-
-    fn read_owners(readers: &[FieldReader]) -> FxHashSet<(BindingId, GenericId)> {
-        let read = readers.iter().flat_map(|reader| {
-            let generics = MentionedGenerics::of(&reader.read).into_ids().into_iter();
-            generics
-                .filter(|generic| *generic != reader.owner)
-                .map(|generic| (reader.binding, generic))
-        });
-        read.collect()
     }
 
     fn spans<'s>(found: impl Iterator<Item = &'s SurveyedReader<'s>>) -> FxHashSet<Span> {

@@ -7,7 +7,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
-use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReachedCalls};
+use super::field_copies::{
+    CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReachedCalls, ReadGenerics,
+};
 use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
@@ -42,6 +44,7 @@ struct PinnedRead {
 }
 
 struct ReadTally {
+    read_owners: ReadGenerics,
     settled: FxHashMap<Span, SettledRead>,
     pinned: Vec<PinnedRead>,
     waiting_reads: FxHashSet<Span>,
@@ -113,7 +116,10 @@ impl<'p> OpenReadSettlement<'p> {
             plan: &plan,
         };
         let survey = ReaderSurvey::new(&report, typed, copies);
-        let mut tally = ReadTally::new(self.facts.learned().settled_reads().as_ref().clone());
+        let mut tally = ReadTally::new(
+            ReadGenerics::read_from_another_owner(&open),
+            self.facts.learned().settled_reads().as_ref().clone(),
+        );
         for reader in open {
             let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
             tally.add(&reader, survey.read(&reader, owner));
@@ -147,8 +153,9 @@ impl<'p> OpenReadSettlement<'p> {
 }
 
 impl ReadTally {
-    fn new(settled: FxHashMap<Span, SettledRead>) -> Self {
+    fn new(read_owners: ReadGenerics, settled: FxHashMap<Span, SettledRead>) -> Self {
         Self {
+            read_owners,
             settled,
             pinned: Vec::new(),
             waiting_reads: FxHashSet::default(),
@@ -173,7 +180,9 @@ impl ReadTally {
             ReaderRead::Unreached | ReaderRead::Copied => {}
             ReaderRead::Waiting(refusal) => {
                 self.waiting_reads.extend(spans);
-                self.waiting_functions.insert(reader.binding);
+                if !self.read_owners.contain(reader.owner) {
+                    self.waiting_functions.insert(reader.binding);
+                }
                 self.verdicts.wait(refusal)
             }
             ReaderRead::RefusedWhileOpen(refusal) => self.verdicts.refuse(spans, refusal),

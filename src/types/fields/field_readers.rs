@@ -13,6 +13,13 @@ impl FieldReaders {
         !field_traits.bindings().is_empty()
     }
 
+    pub(in crate::types) fn of_reached(program: &TypedProgram) -> Vec<FieldReader> {
+        let unreached = &program.ownership.reach.unreached;
+        let mut readers = Self::of(program);
+        readers.retain(|reader| !unreached.include(reader.binding));
+        readers
+    }
+
     pub(in crate::types) fn of(program: &TypedProgram) -> Vec<FieldReader> {
         if !Self::may_exist(&program.declarations) {
             return Vec::new();

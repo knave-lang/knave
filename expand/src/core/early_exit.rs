@@ -1,5 +1,4 @@
 use super::PromotedCalls;
-use super::lexeme::Lexeme;
 use super::macro_arguments::MacroArguments;
 use super::template_expression::TemplateExpression;
 use super::template_tokens::Unsupported;
@@ -7,28 +6,19 @@ use super::template_tokens::Unsupported;
 pub(super) struct EarlyExit;
 
 impl EarlyExit {
-    const LEXEMES: [Lexeme<'static>; 4] = [
-        Lexeme::Word("break"),
-        Lexeme::Word("continue"),
-        Lexeme::Word("return"),
-        Lexeme::Symbol('?'),
-    ];
-
-    pub(super) fn may_happen_in(
-        lexemes: &[Lexeme],
-        expression: &Result<TemplateExpression, Unsupported>,
-    ) -> bool {
-        lexemes.iter().any(|lexeme| Self::LEXEMES.contains(lexeme))
-            || expression
-                .as_ref()
-                .map_or(true, Self::calls_an_unknown_macro)
+    pub(super) fn may_happen_in(expression: &Result<TemplateExpression, Unsupported>) -> bool {
+        expression
+            .as_ref()
+            .map_or(true, Self::calls_an_unknown_macro)
     }
 
     fn calls_an_unknown_macro(expression: &TemplateExpression) -> bool {
         match expression {
             TemplateExpression::Macro(path, arguments) => {
                 !Self::is_known(path, expression)
-                    || arguments.iter().any(Self::calls_an_unknown_macro)
+                    || arguments.as_ref().map_or(true, |arguments| {
+                        arguments.iter().any(Self::calls_an_unknown_macro)
+                    })
             }
             _ => expression
                 .children()
@@ -61,8 +51,9 @@ mod tests {
             "{0} + {1}",
             "{0}.max({1})",
             "std::format!(\"{{}}?\", {0})",
-            "vec![{0}; 2]",
+            "vec![{0}, {1}]",
             "stringify!({0})",
+            "stringify!({0}?)",
         ] {
             assert!(!ExitFixture::may_exit(text), "{text}");
         }
@@ -72,8 +63,13 @@ mod tests {
     fn a_template_that_may_leave_the_function_exits() {
         for text in [
             "return {0}",
+            "vec![return {0}]",
+            "{{ if {0} {{ break }} 1 }}",
+            "{{ if {0} {{ continue }} 1 }}",
             "{0}?",
             "vec![{0}?; 2]",
+            "vec![{0}; 2]",
+            "vec![return_early!({0}); 2]",
             "vec![bail!({0})]",
             "{{ let x = {0}; bail!(x) }}",
             "{{ while {0} {{}} }}",

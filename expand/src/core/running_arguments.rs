@@ -35,7 +35,7 @@ impl RunningArguments {
             TemplateExpression::Assignment(_, place, value) => vec![value, place],
             TemplateExpression::If(first, ..) | TemplateExpression::Match(first, _) => vec![first],
             TemplateExpression::Closure(_) => Vec::new(),
-            TemplateExpression::Macro(_, arguments) => arguments.iter().collect(),
+            TemplateExpression::Macro(_, arguments) => arguments.iter().flatten().collect(),
             _ => expression.children(),
         }
     }

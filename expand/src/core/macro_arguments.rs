@@ -20,11 +20,11 @@ impl MacroArguments {
     pub(super) fn of<'l, 't: 'l>(
         path: &[&str],
         mut reader: impl BranchReader<'l, 't>,
-    ) -> Vec<TemplateExpression<'t>> {
+    ) -> Result<Vec<TemplateExpression<'t>>, Unsupported> {
         if Self::evaluates_each(path) {
-            Self::read(&mut reader).unwrap_or_default()
+            Self::read(&mut reader)
         } else {
-            Vec::new()
+            Ok(Vec::new())
         }
     }
 

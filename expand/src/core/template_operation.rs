@@ -39,7 +39,7 @@ impl<'t> TemplateOperation<'t> {
             .collect();
         let expression = TemplateExpression::parse(&lexemes);
         Self {
-            may_exit_early: EarlyExit::may_happen_in(&lexemes, &expression),
+            may_exit_early: EarlyExit::may_happen_in(&expression),
             expression,
             quotes_an_argument,
         }

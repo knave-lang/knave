@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::types::generic_registry::{GenericMark, GenericRegistry};
+use crate::types::generic_registry::GenericRegistry;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
 use crate::types::unifier::Unifier;
@@ -37,15 +37,14 @@ impl<'a> GenericDeclarations<'a> {
         bounds: Vec<Bound>,
     ) -> GenericParam {
         let param = self.declare(name, bounds);
-        self.registry.mark(param.id, GenericMark::Inferred);
+        self.registry.origins_mut().mark_inferred(param.id);
         self.unifier.bind(var, Type::Generic(param.id));
         param
     }
 
     pub(in crate::types) fn declare_associated_type(&mut self, name: &str) -> GenericParam {
         let param = self.declare(name, Vec::new());
-        self.registry
-            .mark(param.id, GenericMark::AssociatedType(Rc::from(name)));
+        (self.registry.origins_mut()).name_associated_type(param.id, Rc::from(name));
         param
     }
 

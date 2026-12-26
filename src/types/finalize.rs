@@ -285,7 +285,7 @@ impl<'c> Finalizer<'c> {
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
                 self.state.reports.diagnostics.push(diagnostic);
             }
-            Type::Generic(generic) if self.state.generics.literal(*generic).is_none() => {
+            Type::Generic(generic) if self.state.generics.origins().literal(*generic).is_none() => {
                 self.check_generic_literal(number, *generic, span);
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

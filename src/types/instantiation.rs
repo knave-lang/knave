@@ -27,7 +27,7 @@ impl<'a> Instantiation<'a> {
 
     pub(super) fn instantiate(&mut self, scheme: &Scheme) -> Type {
         let fresh: Vec<Type> = (scheme.params.iter())
-            .map(|param| self.fresh_instance(self.generics.literal(param.id)))
+            .map(|param| self.fresh_instance(self.generics.origins().literal(param.id)))
             .collect();
         self.instance_of(scheme, &fresh, self.implied)
     }
@@ -83,7 +83,7 @@ mod tests {
     use super::Instantiation;
     use crate::core::BindingId;
     use crate::types::bounds::ImpliedBounds;
-    use crate::types::generic_registry::{GenericMark, GenericRegistry};
+    use crate::types::generic_registry::GenericRegistry;
     use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
     use crate::types::unifier::{LiteralKind, Unifier};
 
@@ -154,7 +154,8 @@ mod tests {
         let mut fixture = InstantiationFixture::new();
         fixture
             .registry
-            .mark(fixture.param.id, GenericMark::Literal(LiteralKind::Integer));
+            .origins_mut()
+            .mark_literal(fixture.param.id, LiteralKind::Integer);
         let var = fixture.instance();
         assert_eq!(
             fixture.unifier.literal_kind(var),

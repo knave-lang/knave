@@ -38,7 +38,7 @@ impl<'a> VectorParameters<'a> {
     pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
         match self.unifier.resolve(ty) {
             Type::Var(open) => self.unifier.literal_kind(open).is_none(),
-            Type::Generic(generic) => self.generics.literal(generic).is_none(),
+            Type::Generic(generic) => self.generics.origins().literal(generic).is_none(),
             Type::Named(binding, _) => self.rust_types.is_vector(binding),
             _ => false,
         }
@@ -52,7 +52,7 @@ impl<'a> VectorParameters<'a> {
 #[cfg(test)]
 mod tests {
     use super::VectorParameters;
-    use crate::types::generic_registry::{GenericMark, GenericRegistry};
+    use crate::types::generic_registry::GenericRegistry;
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
     use crate::types::unifier::{LiteralKind, Unifier};
@@ -163,7 +163,8 @@ mod tests {
         let year = fixture.generics.declare("year", Vec::new()).id;
         fixture
             .generics
-            .mark(year, GenericMark::Literal(LiteralKind::Integer));
+            .origins_mut()
+            .mark_literal(year, LiteralKind::Integer);
         assert!(!fixture.may_be_a_vector(&Type::Generic(year)));
     }
 }

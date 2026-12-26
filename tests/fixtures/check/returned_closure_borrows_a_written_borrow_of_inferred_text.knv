@@ -3,7 +3,9 @@
 
 (defn mk (name)
   (let (show (fn (shown)
-               (let (kept shown) (copier (ref kept)))))
+               (let (kept shown
+                     made (copier (ref kept)))
+                 made)))
     (show name)))
 
 (defn main () (println ((mk "Leaf"))))

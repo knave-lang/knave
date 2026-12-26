@@ -176,6 +176,16 @@ mod tests {
     }
 
     #[test]
+    fn a_label_that_update_passes_through_belongs_to_the_module_of_the_user() {
+        let mut sources = SourceMap::default();
+        let fixture = LabelsFixture::new(
+            &mut sources,
+            "(defn widen (value) (update value :width inc))",
+        );
+        assert_eq!(fixture.function_label().written_in, Some(fixture.user));
+    }
+
+    #[test]
     fn a_declared_field_belongs_to_the_module_of_its_struct() {
         let mut sources = SourceMap::default();
         let fixture = LabelsFixture::new(&mut sources, "");

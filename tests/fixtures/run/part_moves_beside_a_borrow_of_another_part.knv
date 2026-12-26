@@ -140,14 +140,13 @@
 
 (defn beside-a-part-that-holds-a-closure ()
   (local n 1)
-  (local v (vec 1))
   (local g
-    (let (r (ref v)
-          p (labeled (fn () n)))
-      (fn () (+ (len (second p)) (len r)))))
+    (let (inner (fn () n)
+          p (labeled inner))
+      (fn () (+ (len (second p)) (inner)))))
   (println (g))
-  (push! v 2)
-  (println (len v)))
+  (set! n 5)
+  (println n))
 
 (defn text-compared-behind-a-borrow ()
   (local p (pair (str "a") 1))

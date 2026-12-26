@@ -14,6 +14,11 @@
   :item a
   :size int)
 
+(defstruct (duo a)
+  :first a
+  :last a
+  :size int)
+
 (defn seven () 7)
 
 (defn eight () 8)
@@ -35,9 +40,15 @@
   (vec (->many (fn () 1) 1)
        (->many (fn () 2) 2)))
 
+(def makers
+  (->duo (fn () (fn () 1))
+         (fn () (fn () 2))
+         3))
+
 (defn main ()
   (println (:size chosen))
   (println (len all) (:size (at all 1)))
   (println (:size chosen-closure))
   (println (len all-closures)
-           (:size (at all-closures 1))))
+           (:size (at all-closures 1)))
+  (println (:size makers)))

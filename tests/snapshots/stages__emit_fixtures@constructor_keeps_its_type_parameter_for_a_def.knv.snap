@@ -41,8 +41,12 @@ fn eight() -> i64 {
     8
 }
 
+fn early(hour: i64) -> bool {
+    hour < 12
+}
+
 static CHOSEN: std::sync::LazyLock<Shelf<fn() -> i64>> = std::sync::LazyLock::new(|| {
-    if 1_i64 == 1_i64 {
+    if early(9) {
         make_shelf(seven, 1)
     } else {
         make_shelf(eight, 2)
@@ -51,18 +55,20 @@ static CHOSEN: std::sync::LazyLock<Shelf<fn() -> i64>> = std::sync::LazyLock::ne
 
 static BOUND: std::sync::LazyLock<fn() -> i64> = std::sync::LazyLock::new(|| {
     let action = seven;
+    println!("bound");
     action
 });
 
-static MAKERS: std::sync::LazyLock<Duo<fn() -> fn() -> i64>> =
-    std::sync::LazyLock::new(|| make_duo(|| (move || 1) as fn() -> i64, || move || 2));
+static PAIR: std::sync::LazyLock<Duo<fn() -> i64>> =
+    std::sync::LazyLock::new(|| make_duo(|| 1, || 2));
 
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}{}", (*CHOSEN).size, (*BOUND)());
+    println!("{}", (*BOUND)());
     {
-        let _kept = &*MAKERS;
+        let _chosen = &*CHOSEN;
+        let _pair = &*PAIR;
         println!("{}", 1_i64)
     }
     let Local { item, size } = make_local(seven, 1);
@@ -228,4 +234,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/constructor_keeps_its_type_parameter_for_a_def.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#$3#(0'$#./#),'$#.1#*,''#04#)&'##6:#*&'##(<#($'$%$%#($'&#$1#,0'$#/0#--'$#./#.,''#.3#-&'##59#.&'##(;#,$'$%$%#,$'&#()#03'$%$%#0$'&#()#23'$%$%#2$'&#+0#5-'##49#5/###+9#5*'$#,6#6('##7<#61'##>?#67'##,@#6('%#,6#7('##7<#71'##>?#77'##,@#7('%((%#5&'#)$'#4$'&#5:#9<'$#(.#9C$'$&Q%%#9/'#&$'#9$'&#D$L$#<&'##Y$Z$#<;'##P$J%#<4'##M$J%#<-'##W%X%#=6'##O%X%#=/'##L%X%#=('##D$Y%#<&'#$$[%#;$'(#9G$#@/'##I$Q$#@?'##I$S$#@>'##(T$#@&'%#8@#A2'$#;@#AI$'##,A#A@'$&()#A&'$#C$M$#B-'##N$S$#B6'##U$V$#B<'##C$W$#B-'$#9=#C$Q$'##9?#C$P$'##AE$#C$W$'##(F$#C$G$'$-$%#?$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/constructor_keeps_its_type_parameter_for_a_def.knv"]; const ENCODED: &'static str = r"'$#$3#$0'$#./#%,'$#.1#&,''#04#%&'##6:#&&'##(<#$$'$%$%#$$'&#$3#(0'$#./#),'$#.1#*,''#04#)&'##6:#*&'##(<#($'$%$%#($'&#$1#,0'$#/0#--'$#./#.,''#.3#-&'##59#.&'##(;#,$'$%$%#,$'&#()#03'$%$%#0$'&#()#23'$%$%#2$'&#(,#4:'##/1#4?###(1#47'$%$%#4$'&#+0#7+'##12#71'##+3#7*'$#,6#8('##7<#81'##>?#87'##,@#8('%#,6#9('##7<#91'##>?#97'##,@#9('%((%#7&'#)$'#6$'&#5:#<3'$#(9#<:'$#(.#<L$'$'Q%%#<&'#'$'#;$'&#D$L$#>.'##P$Q$#><'##M$Q$#>5'##V$W$#>F$'##S$W$#>?'##D$X$#>.'#$$Z$#>$'(#7?#A0'##7A#A/'##(B#A&'%#:B#B4'$#8>#C$2'$#;@#D$1'##,A#D$('$'()#B&'$#C$M$#E$-'##N$S$#E$6'##U$V$#E$<'##C$W$#E$-'$#9=#F$Q$'##9?#F$P$'##AE$#F$W$'##(F$#F$G$'$.$%#@$"; }

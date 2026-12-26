@@ -14,19 +14,22 @@
 
 (defn eight () 8)
 
+(defn early (hour) (< hour 12))
+
 (def chosen
-  (if (= 1 1)
+  (if (early 9)
     (->shelf seven 1)
     (->shelf eight 2)))
 
-(def bound (let (action seven) action))
+(def bound
+  (let (action seven) (println "bound") action))
 
-(def makers
-  (->duo (fn () (fn () 1))
-    (fn () (fn () 2))))
+(def pair (->duo (fn () 1) (fn () 2)))
 
 (defn main ()
-  (println (:size chosen) (bound))
-  (let (_kept (ref makers)) (println 1))
+  (println (bound))
+  (let (_chosen (ref chosen)
+        _pair (ref pair))
+    (println 1))
   (match (->local seven 1)
     ((local :item item :size size) (println (item) size))))

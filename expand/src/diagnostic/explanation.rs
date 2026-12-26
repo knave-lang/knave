@@ -1,14 +1,6 @@
 use super::DiagnosticCode;
+use super::explanation_table::written_explanations;
 use crate::language::Language;
-
-macro_rules! written_explanations {
-    ($($code:literal,)*) => {
-        impl Explanation {
-            const WRITTEN: &[(&str, &str)] =
-                &[$(($code, include_str!(concat!("explanations/", $code, ".md")))),*];
-        }
-    };
-}
 
 written_explanations! {
     "L0101",

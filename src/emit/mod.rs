@@ -19,6 +19,8 @@ mod constructed_types;
 mod constructor_template;
 mod converted_argument;
 mod declared_payloads;
+mod deferred_argument;
+mod deferred_owners;
 mod destructured_wrapper;
 mod double_negation;
 mod emitted_code;

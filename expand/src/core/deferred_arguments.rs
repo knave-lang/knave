@@ -31,6 +31,10 @@ impl DeferredArguments {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.positions.is_empty()
+    }
+
     pub fn defers(&self, position: usize) -> bool {
         self.positions.binary_search(&position).is_ok()
     }

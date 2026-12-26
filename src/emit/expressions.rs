@@ -7,6 +7,7 @@ use super::argument_roles::ArgumentRoles;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
+use super::deferred_owners::{DeferredOwners, OwnedCall};
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -1426,6 +1427,12 @@ impl<'a> ExpressionEmitter<'a> {
                 .report_bad_template(TemplateProblems::CLAUSES_WITHOUT_DEFINITION, callee.span);
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
+        let mut names = |base: &str| self.locals.temporary(base);
+        let owned = DeferredOwners::new(self.program, self.plan, &mut names)
+            .declare(callee, (template, arguments));
+        let (template, arguments) = owned
+            .as_ref()
+            .map_or((template, arguments), OwnedCall::parts);
         let types = self.callee_type_arguments(callee);
         let array = self.expected_types.array_template(template, span);
         self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)

@@ -8,6 +8,10 @@ pub trait EmittedValue: Clone {
     fn outlives_its_statement(&self) -> bool {
         true
     }
+
+    fn is_deferred(&self) -> bool {
+        false
+    }
 }
 
 impl EmittedValue for TypedExpr {

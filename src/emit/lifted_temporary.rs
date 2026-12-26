@@ -30,6 +30,13 @@ impl LiftedTemporary {
         }
     }
 
+    pub fn into_declared_name(self) -> String {
+        match (self.declaration, self.value) {
+            (Declaration::Temporary(name), None) => name,
+            _ => unreachable!("an owner in a deferred argument is assigned in place"),
+        }
+    }
+
     pub fn declared_local(binder: TypedBinder, value: TypedExpr) -> (Self, TypedExpr) {
         let local = TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Local(binder.binding)),

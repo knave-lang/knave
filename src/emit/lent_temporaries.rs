@@ -17,7 +17,7 @@ use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
+use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TiedLoans};
 use crate::types::{
     PassedCall, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -46,7 +46,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
     pub fn lift<'v, T: EmittedValue>(mut self, value: &'v T) -> LiftedValue<'v, T> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
-        let search = TemporarySearch::new(self.program, self.plan);
+        let search = TemporarySearch::new(self.program, self.plan, value);
         let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
@@ -123,19 +123,21 @@ struct TemporarySearch<'p, 'e> {
     written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
+    keeps_untied_owners: bool,
     lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
-    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+    fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>, value: &impl EmittedValue) -> Self {
         Self {
             program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
-            root: Some(0),
+            root: (!value.is_deferred()).then_some(0),
+            keeps_untied_owners: !value.is_deferred(),
             lifted: FxHashSet::default(),
             lifts: Vec::new(),
         }
@@ -161,7 +163,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
-        if layout.binds_arguments() {
+        if layout.binds_arguments() && self.keeps_owners_of(expr) {
             self.visit(expr, TemporaryScope::Binding);
         }
         match PassedCall::of(expr) {
@@ -171,6 +173,12 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             }
             None => self.child_binding_blocks(expr.children(), &layout),
         }
+    }
+
+    fn keeps_owners_of(&self, template_call: &TypedExpr) -> bool {
+        self.keeps_untied_owners
+            || PassedCall::of(template_call)
+                .is_some_and(|call| !TiedLoans::positions(self.program, &call).is_empty())
     }
 
     fn child_binding_blocks(

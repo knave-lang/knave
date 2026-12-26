@@ -1,0 +1,33 @@
+(use prelude/foreign foreign-names)
+(use code list)
+
+(def pair-up (fn (x) (list x x)))
+
+(foreign-names pair-up "pair a form" :python (twin))
+
+(defn area (width) (* width width))
+
+(foreign-names area
+  "square a width"
+  :python (squared)
+  :clojure (twin))
+
+(def measured (fn (width) (area width)))
+
+(foreign-names measured "measure a width" :python (gauge))
+
+(defmacro twinned (x) (twin x))
+
+(defmacro gauged (x) (gauge x))
+
+(defmacro squared-form (x) (squared x))
+
+(defmacro measured-form (x) (measured x))
+
+(defmacro mended (x) (cracked x))
+
+(defmacro mend (x) (no-such-helper x))
+
+(foreign-names mend "mend a form" :python (cracked))
+
+(defn main () (println (twin 1)))

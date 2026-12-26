@@ -52,6 +52,10 @@ An unknown name also matches a `:rust` name that holds a letter when both give o
 
 A stated name counts only when the term's own name, written where the unknown name is, refers to the term. A help never names a definition that the program cannot use there.
 
+In a macro body, a term counts only if macro code can run it, by the check that reports `L0306`, `L0316` and `L0317`. So `vector` gets no help there, and `lambda` still gets `fn`. A name inside a `template` is code of the program, so `vector` there gets `vec`.
+
+If every term that the name fits is dropped this way, the error shows no help and no similar name.
+
 One help names every language that shares the name and the term, in the order that the forms state them.
 
 The help writes the foreign name as the form states it, so `push_str!` gets "which Rust calls `push-str`". The error's title keeps the name that the program wrote.

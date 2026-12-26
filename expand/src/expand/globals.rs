@@ -14,7 +14,7 @@ use crate::reader::Form;
 use crate::scope::Phase;
 use crate::source::Span;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 enum GlobalState {
     Pending { value: Form, budget: BudgetId },
     Lowering,
@@ -23,7 +23,7 @@ enum GlobalState {
     FailedDefinition(Declaration),
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct GlobalTable {
     states: FxHashMap<BindingId, GlobalState>,
     values: FxHashMap<BindingId, Value>,
@@ -33,7 +33,7 @@ pub struct GlobalTable {
     saved_lowered: LoweredGlobals,
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 struct LoweredGlobals(Vec<BindingId>);
 
 #[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

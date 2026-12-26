@@ -1,0 +1,139 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_in_macro_code.knv
+---
+error[L0201]: cannot find `vector` in this scope
+ --> check/foreign_names_in_macro_code.knv:1:26
+  |
+1 | (defmacro collected (x) (vector x x))
+  |                          ^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `string-append` in this scope
+ --> check/foreign_names_in_macro_code.knv:3:23
+  |
+3 | (defmacro joined (x) (string-append x x))
+  |                       ^^^^^^^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `any` in this scope
+ --> check/foreign_names_in_macro_code.knv:5:23
+  |
+5 | (defmacro tested (x) (any x x))
+  |                       ^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `nil` in this scope
+ --> check/foreign_names_in_macro_code.knv:7:22
+  |
+7 | (defmacro absent (x) nil)
+  |                      ^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `case` in this scope
+ --> check/foreign_names_in_macro_code.knv:9:25
+  |
+9 | (defmacro compared (x) (case x (1 2)))
+  |                         ^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `push` in this scope
+  --> check/foreign_names_in_macro_code.knv:11:23
+   |
+11 | (defmacro pushed (x) (push x x))
+   |                       ^^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `lambda` in this scope
+  --> check/foreign_names_in_macro_code.knv:14:4
+   |
+14 |   (lambda (y) (list y x)))
+   |    ^^^^^^ not found in this scope
+   |
+help: knave calls Common Lisp's, Scheme's and Racket's `lambda` `fn`
+   |
+14 -   (lambda (y) (list y x)))
+14 +   (fn (y) (list y x)))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `return` in this scope
+  --> check/foreign_names_in_macro_code.knv:16:25
+   |
+16 | (defmacro returned (x) (return x))
+   |                         ^^^^^^ not found in this scope
+   |
+   = help: knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `if-not` in this scope
+  --> check/foreign_names_in_macro_code.knv:18:25
+   |
+18 | (defmacro branched (x) (if-not true x x))
+   |                         ^^^^^^ not found in this scope
+   |
+   = help: knave has no `if-not`, which Clojure uses: write `(if test then else)` with the branches swapped
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `True` in this scope
+  --> check/foreign_names_in_macro_code.knv:20:27
+   |
+20 | (defmacro flagged (x) (if True x x))
+   |                           ^^^^ not found in this scope
+   |
+help: knave calls Python's `True` `true`
+   |
+20 - (defmacro flagged (x) (if True x x))
+20 + (defmacro flagged (x) (if true x x))
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `let*` in this scope
+  --> check/foreign_names_in_macro_code.knv:22:22
+   |
+22 | (defmacro bound (x) (let* ((y x)) y))
+   |                      ^^^^ not found in this scope
+   |
+   = help: knave has no `let*`, which Common Lisp, Scheme and Racket use: `let` takes a flat list and binds each name in order, as in `(let (x 1 y 2) ...)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `while` in this scope
+  --> check/foreign_names_in_macro_code.knv:24:25
+   |
+24 | (defmacro repeated (x) (while true x))
+   |                         ^^^^^ not found in this scope
+   |
+   = help: knave has no `while`, which Rust, Python and JavaScript use: `loop` with `recur` repeats while a test holds
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `for` in this scope
+  --> check/foreign_names_in_macro_code.knv:26:23
+   |
+26 | (defmacro looped (x) (for (y x) y))
+   |                       ^^^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `vector` in this scope
+  --> check/foreign_names_in_macro_code.knv:29:14
+   |
+29 |   (template (vector (unquote x))))
+   |              ^^^^^^ not found in this scope
+...
+32 |   (println (len (emitted 1))))
+   |                 ----------- in this macro call
+   |
+   = note: in this expansion of `emitted`
+help: to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector`
+   |
+29 -   (template (vector (unquote x))))
+29 +   (template (vec (unquote x))))
+   |
+   = note: run `knave doc L0201` for an explanation

@@ -2,15 +2,13 @@ mod entry;
 mod hint;
 
 use crate::core::{BindingId, Namespace};
-use crate::diagnostic::Diagnostic;
-use crate::expand::ExpandProblems;
 use crate::expand::bindings::Bindings;
 use crate::expand::module_notes::ModuleNotes;
 use crate::modules::ModuleRegistry;
 use crate::reader::Symbol;
-use crate::source::Span;
 use entry::ForeignEntry;
-use hint::{ForeignNameHint, ForeignTerm};
+pub(super) use hint::ForeignNameHint;
+use hint::ForeignTerm;
 
 pub(super) struct ForeignNames<'t> {
     modules: &'t ModuleRegistry,
@@ -31,18 +29,7 @@ impl<'t> ForeignNames<'t> {
         }
     }
 
-    pub(super) fn report(
-        &self,
-        unknown: &Symbol,
-        namespace: Namespace,
-        span: Span,
-    ) -> Option<Diagnostic> {
-        let hint = self.hint(unknown, namespace)?;
-        let unbound = ExpandProblems::unbound(unknown.name(), namespace, span, None);
-        Some(hint.added_to(unbound, span))
-    }
-
-    fn hint(&self, unknown: &Symbol, namespace: Namespace) -> Option<ForeignNameHint> {
+    pub(super) fn terms(&self, unknown: &Symbol, namespace: Namespace) -> Vec<ForeignTerm> {
         let mut terms: Vec<(BindingId, ForeignTerm)> = Vec::new();
         for entry in self.entries_written_as(unknown.name()) {
             let Some(binding) = self.visible_term(&entry, unknown, namespace) else {
@@ -53,8 +40,7 @@ impl<'t> ForeignNames<'t> {
                 None => terms.push((binding, ForeignTerm::of(entry))),
             }
         }
-        let terms = terms.into_iter().map(|(_, term)| term).collect();
-        ForeignNameHint::new(terms)
+        terms.into_iter().map(|(_, term)| term).collect()
     }
 
     fn entries_written_as(&self, written: &str) -> Vec<ForeignEntry> {

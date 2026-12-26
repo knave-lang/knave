@@ -3,6 +3,7 @@ mod similar_names;
 
 use super::Expander;
 use super::binder_site::BinderSite;
+use super::compile_time_check::MacroCodeTrial;
 use super::context::DefinitionContext;
 use super::hidden_kernel_type::HiddenKernelType;
 use super::macro_call_lookup::MacroCallLookup;
@@ -15,12 +16,12 @@ use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
 use crate::source::Span;
-use foreign_names::ForeignNames;
+use foreign_names::{ForeignNameHint, ForeignNames};
 use similar_names::SimilarNames;
 
 impl Expander<'_> {
     pub(super) fn resolve_use(
-        &self,
+        &mut self,
         symbol: &Symbol,
         namespace: Namespace,
         span: Span,
@@ -188,7 +189,12 @@ impl Expander<'_> {
         }
     }
 
-    pub(super) fn unbound(&self, symbol: &Symbol, namespace: Namespace, span: Span) -> Diagnostic {
+    pub(super) fn unbound(
+        &mut self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        span: Span,
+    ) -> Diagnostic {
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
         let diagnostic = self.unbound_with_suggestion(symbol, namespace, primary);
@@ -204,19 +210,27 @@ impl Expander<'_> {
     }
 
     fn unbound_with_suggestion(
-        &self,
+        &mut self,
         symbol: &Symbol,
         namespace: Namespace,
         span: Span,
     ) -> Diagnostic {
-        ForeignNames::new(&self.modules, &self.tables.module_notes, self.bindings())
-            .report(symbol, namespace, span)
-            .unwrap_or_else(|| {
-                let similar =
-                    SimilarNames::new(&self.modules, self.bindings(), self.current_module)
-                        .closest(symbol, namespace);
-                ExpandProblems::unbound(symbol.name(), namespace, span, similar)
-            })
+        let mut terms =
+            ForeignNames::new(&self.modules, &self.tables.module_notes, self.bindings())
+                .terms(symbol, namespace);
+        if terms.is_empty() {
+            let similar = SimilarNames::new(&self.modules, self.bindings(), self.current_module)
+                .closest(symbol, namespace);
+            return ExpandProblems::unbound(symbol.name(), namespace, span, similar);
+        }
+        if self.phase == Phase::CompileTime {
+            terms.retain(|term| MacroCodeTrial::new(self, symbol, span).runs(term.shared_name()));
+        }
+        let unbound = ExpandProblems::unbound(symbol.name(), namespace, span, None);
+        match ForeignNameHint::new(terms) {
+            Some(hint) => hint.added_to(unbound, span),
+            None => unbound,
+        }
     }
 
     pub(super) fn definition_module(&self, binding: BindingId) -> Option<ModuleId> {

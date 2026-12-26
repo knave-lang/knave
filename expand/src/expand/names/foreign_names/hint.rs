@@ -5,7 +5,7 @@ use crate::diagnostic::{Diagnostic, Suggestion};
 use crate::language::Language;
 use crate::source::Span;
 
-pub(super) struct ForeignTerm {
+pub(in crate::expand::names) struct ForeignTerm {
     name: Rc<str>,
     foreign_name: Rc<str>,
     advice: ForeignAdvice,
@@ -20,6 +20,10 @@ impl ForeignTerm {
             advice: entry.advice,
             languages: vec![entry.language],
         }
+    }
+
+    pub(in crate::expand::names) fn shared_name(&self) -> Rc<str> {
+        Rc::clone(&self.name)
     }
 
     pub(super) fn add_language(&mut self, language: Rc<str>) {
@@ -63,13 +67,13 @@ impl ForeignTerm {
     }
 }
 
-pub(super) struct ForeignNameHint {
+pub(in crate::expand::names) struct ForeignNameHint {
     first: ForeignTerm,
     others: Vec<ForeignTerm>,
 }
 
 impl ForeignNameHint {
-    pub(super) fn new(mut terms: Vec<ForeignTerm>) -> Option<Self> {
+    pub(in crate::expand::names) fn new(mut terms: Vec<ForeignTerm>) -> Option<Self> {
         terms.sort_by(|left, right| left.name.cmp(&right.name));
         let mut terms = terms.into_iter();
         Some(Self {
@@ -78,7 +82,11 @@ impl ForeignNameHint {
         })
     }
 
-    pub(super) fn added_to(&self, diagnostic: Diagnostic, unknown: Span) -> Diagnostic {
+    pub(in crate::expand::names) fn added_to(
+        &self,
+        diagnostic: Diagnostic,
+        unknown: Span,
+    ) -> Diagnostic {
         if !self.others.is_empty() {
             return diagnostic.with_help(self.choices());
         }

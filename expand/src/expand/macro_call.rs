@@ -24,14 +24,14 @@ use crate::reader::Form;
 use crate::scope::{Phase, Scope, ScopeKind};
 use crate::source::Span;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 enum MacroState {
     Pending(Form),
     Ready(Rc<Closure>),
     Failed,
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct MacroTable {
     states: FxHashMap<BindingId, MacroState>,
 }

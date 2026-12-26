@@ -19,7 +19,7 @@ pub struct OwnershipFacts {
     pub single_instantiations: SingleInstantiations,
     pub field_copies: FieldCopies,
     pub stored_lenders: StoredLenders,
-    pub final_run_refusals: Diagnostics,
+    pub returned_temporaries: Diagnostics,
 }
 
 #[derive(Default)]

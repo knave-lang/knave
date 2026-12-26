@@ -8,7 +8,7 @@ use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
 pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
-    final_run_refusals: Diagnostics,
+    returned_temporaries: Diagnostics,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
@@ -23,7 +23,7 @@ impl OwnershipFindings {
         Self {
             inferred_copies,
             refusals,
-            final_run_refusals: Diagnostics::default(),
+            returned_temporaries: Diagnostics::default(),
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),
@@ -33,7 +33,7 @@ impl OwnershipFindings {
     pub(super) fn with_escaped_temporaries(self, escaped: EscapedTemporaries) -> Self {
         let labeled = LabeledSpans::of(&self.refusals);
         Self {
-            final_run_refusals: escaped.unlabeled(&labeled),
+            returned_temporaries: escaped.unlabeled(&labeled),
             ..self
         }
     }
@@ -59,7 +59,7 @@ impl OwnershipFindings {
             return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
         }
         program.warnings.extend(self.warnings);
-        program.ownership.final_run_refusals = self.final_run_refusals;
+        program.ownership.returned_temporaries = self.returned_temporaries;
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,

@@ -57,7 +57,6 @@ mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
 mod field_read_use;
-mod final_run;
 mod found_move;
 mod function_parameters;
 mod function_slot;
@@ -273,7 +272,6 @@ pub use block_calls::{
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
-pub use final_run::FinalRun;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;

@@ -1,6 +1,7 @@
 mod changed_copies;
 mod checked_program;
 mod final_errors;
+mod final_run;
 mod ownership_run;
 mod refused_program;
 mod run_memory;
@@ -12,6 +13,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
 use final_errors::FinalErrors;
+use final_run::FinalRun;
 use ownership_run::OwnershipRun;
 use refused_program::RefusedProgram;
 use run_memory::RunMemory;
@@ -19,11 +21,11 @@ use run_memory::RunMemory;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{FinalRun, OwnershipGate, PostponedErrors};
+use crate::ownership::{OwnershipGate, PostponedErrors};
 use crate::types::{
-    CheckRun, DefinitionGraph, DroppedInlineSchemes, FormResult, FormResults, InferredCopies,
-    InheritedRules, InstantiationReport, LearnedFacts, MainResult, ParameterBorrows, Pinning,
-    RefusedRun, RunRules, Type, TypedProgram,
+    CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FormResult,
+    FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts, MainResult,
+    ParameterBorrows, Pinning, RefusedRun, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -34,7 +36,11 @@ impl ProgramChecker {
         CheckRuns::<Gate>::new(program, LearnedFacts::default())
             .typed()
             .and_then(MainResult::check)
-            .and_then(FinalRun::check)
+            .and_then(|typed| {
+                FinalRun::new(typed)
+                    .judged_by(|| Self::check_with_every_function_reached::<Gate>(program))
+            })
+            .and_then(EndlessInstantiationCheck::check)
     }
 
     fn check_with_every_function_reached<Gate: OwnershipGate>(

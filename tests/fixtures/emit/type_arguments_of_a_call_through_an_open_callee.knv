@@ -102,4 +102,5 @@
         n (port))
     (println (f (at bs 0) n))
     (println (- n))
-    (println (take n))))
+    (println (take n)))
+  (println (area (boxed))))

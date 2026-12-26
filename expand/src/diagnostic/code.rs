@@ -1,3 +1,5 @@
+mod text;
+
 use std::borrow::Cow;
 
 use super::code_table::diagnostic_codes;
@@ -316,14 +318,4 @@ diagnostic_codes! {
     MODULE_LINES = "L0815",
     FUNCTION_LINES = "L0816",
     FOLDER_MODULES = "L0817",
-}
-
-impl DiagnosticCode {
-    pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
 }

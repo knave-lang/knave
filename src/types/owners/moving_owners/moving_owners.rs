@@ -63,7 +63,7 @@ impl<'r> MovingOwners<'r> {
         let (copied, moving): (Vec<OwnerPass>, Vec<OwnerPass>) =
             (self.passes(owner).into_iter()).partition(|pass| self.copies(&pass.passed));
         (moving.into_iter())
-            .min_by_key(OwnerPass::source_order)
+            .min_by_key(OwnerPass::struct_then_call_order)
             .filter(|_| !copied.is_empty())
     }
 
@@ -91,18 +91,19 @@ impl<'r> MovingOwners<'r> {
         let mut entered = pass.callee;
         let mut steps = Vec::new();
         for step in &pass.steps {
-            steps.extend(self.steps_in_group(step.generic, [entered, step.caller]));
+            steps.extend(self.steps_in_group(step.generic, entered, step.caller));
             steps.push(step.clone());
             entered = step.callee;
         }
-        steps.extend(self.steps_in_group(owner, [entered, reader]));
+        steps.extend(self.steps_in_group(owner, entered, reader));
         steps.iter().map(|step| self.caller(step)).collect()
     }
 
     fn steps_in_group(
         &self,
         owner: GenericId,
-        [entered, reached]: [BindingId; 2],
+        entered: BindingId,
+        reached: BindingId,
     ) -> Vec<CallerStep> {
         GroupPath::through(self.program, owner).steps(entered, reached)
     }

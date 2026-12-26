@@ -40,7 +40,7 @@ impl OwnerPass {
         }
     }
 
-    pub(super) fn source_order(&self) -> (Option<BindingId>, usize, usize) {
+    pub(super) fn struct_then_call_order(&self) -> (Option<BindingId>, usize, usize) {
         let (source, start) = (self.span.source().index(), self.span.range().start);
         (self.passed_struct(), source, start)
     }

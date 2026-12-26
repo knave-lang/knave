@@ -1,27 +1,26 @@
-use super::argument_places::KeptArgument;
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use super::kept_value_report::KeptValueReport;
+use super::storage_place::StoragePlace;
+use crate::diagnostic::Diagnostics;
 
 #[derive(Debug)]
-pub(super) struct KeptValueReport {
-    pub(super) argument: KeptArgument,
-    pub(super) diagnostic: Diagnostic,
+pub(super) struct LocalBorrowReport {
+    pub(super) place: StoragePlace,
 }
 
 #[derive(Debug, Default)]
 pub struct KeptValueReports {
     reports: Vec<KeptValueReport>,
-    returned_borrows: Vec<KeptArgument>,
+    local_borrows: Vec<LocalBorrowReport>,
 }
 
 impl KeptValueReports {
     pub(super) fn new(
-        mut reports: Vec<KeptValueReport>,
-        returned_borrows: Vec<KeptArgument>,
+        reports: Vec<KeptValueReport>,
+        local_borrows: Vec<LocalBorrowReport>,
     ) -> Self {
-        reports.retain(|report| !returned_borrows.contains(&report.argument));
         Self {
             reports,
-            returned_borrows,
+            local_borrows,
         }
     }
 
@@ -30,57 +29,93 @@ impl KeptValueReports {
     }
 
     pub fn followed_by(mut self, later: Self) -> Self {
-        let mut unknown = later.reports;
-        unknown.retain(|report| !self.knows(report));
-        self.reports.extend(unknown);
-        self.returned_borrows.extend(later.returned_borrows);
-        Self::new(self.reports, self.returned_borrows)
-    }
-
-    fn knows(&self, report: &KeptValueReport) -> bool {
-        (self.reports.iter()).any(|known| known.argument == report.argument)
+        self.reports.extend(later.reports);
+        self.local_borrows.extend(later.local_borrows);
+        self
     }
 
     pub fn joined_to(self, mut found: Diagnostics) -> Diagnostics {
-        let reports: Diagnostics = self
-            .reports
-            .into_iter()
-            .map(|report| report.diagnostic)
+        let kept_values: Diagnostics = (self.shown().into_iter())
+            .filter_map(|report| report.diagnostic)
             .collect();
-        found.extend(reports.distinct());
+        found.extend(kept_values.distinct());
         found
+    }
+
+    fn shown(self) -> Vec<KeptValueReport> {
+        let borrowed: Vec<StoragePlace> = (self.local_borrows.iter())
+            .flat_map(|borrow| self.storages_reached_through(borrow))
+            .collect();
+        let mut shown: Vec<KeptValueReport> = Vec::new();
+        for report in self.reports {
+            let repeats = (shown.iter()).any(|earlier| report.shares_an_argument_with(earlier));
+            if !repeats && !borrowed.contains(&report.storage) {
+                shown.push(report);
+            }
+        }
+        shown
+    }
+
+    fn storages_reached_through(
+        &self,
+        borrow: &LocalBorrowReport,
+    ) -> impl Iterator<Item = StoragePlace> {
+        (self.reports.iter())
+            .filter(|report| report.places.contains(&borrow.place))
+            .map(|report| report.storage)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{KeptArgument, KeptValueReport, KeptValueReports};
+    use super::super::kept_argument::KeptArgument;
+    use super::{KeptValueReport, KeptValueReports, LocalBorrowReport, StoragePlace};
+    use crate::core::BindingId;
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
     use crate::source::{SourceId, Span};
 
     struct ReportsFixture;
 
     impl ReportsFixture {
-        fn kept_by(call: usize, title: &str) -> KeptValueReports {
-            let label = Label::new(Span::new(SourceId::new(0), 0..1), "here");
+        fn local(index: u32) -> StoragePlace {
+            StoragePlace::Local(BindingId::from_index(index))
+        }
+
+        fn kept(title: &str, local: u32, argument: KeptArgument) -> KeptValueReports {
             let report = KeptValueReport {
-                argument: KeptArgument::of_call(call),
-                diagnostic: Diagnostic::error(
-                    DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
-                    title,
-                    label,
-                ),
+                storage: Self::local(local),
+                places: vec![Self::local(local)],
+                arguments: vec![argument],
+                diagnostic: Some(Self::error(title)),
             };
             KeptValueReports::new(vec![report], Vec::new())
         }
 
-        fn returned_by(call: usize) -> KeptValueReports {
-            KeptValueReports::new(Vec::new(), vec![KeptArgument::of_call(call)])
+        fn kept_by(call: u8, title: &str) -> KeptValueReports {
+            Self::kept(title, call.into(), KeptArgument::of_call(call.into()))
+        }
+
+        fn kept_through(view: u32, mut reports: KeptValueReports) -> KeptValueReports {
+            for report in &mut reports.reports {
+                report.places.push(Self::local(view));
+            }
+            reports
+        }
+
+        fn borrow_of(local: u32) -> KeptValueReports {
+            let borrow = LocalBorrowReport {
+                place: Self::local(local),
+            };
+            KeptValueReports::new(Vec::new(), vec![borrow])
+        }
+
+        fn error(title: &str) -> Diagnostic {
+            let label = Label::new(Span::new(SourceId::new(0), 0..1), "here");
+            Diagnostic::error(DiagnosticCode::KEPT_TEMPORARY_ARGUMENT, title, label)
         }
 
         fn titles(reports: KeptValueReports) -> Vec<String> {
-            let joined = reports.joined_to(Diagnostics::default());
-            (joined.in_source_order().into_iter())
+            (reports.joined_to(Diagnostics::default()).into_iter())
                 .map(|diagnostic| diagnostic.title().to_string())
                 .collect()
         }
@@ -101,16 +136,34 @@ mod tests {
 
     #[test]
     fn a_later_report_of_the_same_argument_adds_no_report() {
-        let later = ReportsFixture::kept_by(0, "moved label");
+        let later = ReportsFixture::kept("moved label", 1, KeptArgument::of_call(0));
         let kept = ReportsFixture::kept_by(0, "first").followed_by(later);
         assert_eq!(ReportsFixture::titles(kept), ["first"]);
     }
 
     #[test]
-    fn a_later_returned_borrow_drops_only_the_report_of_its_value() {
+    fn a_later_local_borrow_drops_only_the_report_of_its_value() {
         let kept = ReportsFixture::kept_by(0, "returned")
             .followed_by(ReportsFixture::kept_by(1, "kept"))
-            .followed_by(ReportsFixture::returned_by(0));
+            .followed_by(ReportsFixture::borrow_of(0));
         assert_eq!(ReportsFixture::titles(kept), ["kept"]);
+    }
+
+    #[test]
+    fn the_other_value_of_an_argument_stays_when_a_local_borrow_drops_the_first() {
+        let other = ReportsFixture::kept("other", 1, KeptArgument::of_call(0));
+        let kept = ReportsFixture::kept_by(0, "returned")
+            .followed_by(other)
+            .followed_by(ReportsFixture::borrow_of(0));
+        assert_eq!(ReportsFixture::titles(kept), ["other"]);
+    }
+
+    #[test]
+    fn a_local_borrow_of_a_view_drops_each_report_of_the_viewed_value() {
+        let direct = ReportsFixture::kept("direct", 0, KeptArgument::of_call(1));
+        let kept = ReportsFixture::kept_through(7, ReportsFixture::kept_by(0, "viewed"))
+            .followed_by(direct)
+            .followed_by(ReportsFixture::borrow_of(7));
+        assert!(ReportsFixture::titles(kept).is_empty());
     }
 }

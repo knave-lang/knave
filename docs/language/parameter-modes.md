@@ -72,6 +72,10 @@ A `loop` binder owns its value, so for a `loop` binder that the parameter moves 
 
 When the result's own type shows the borrow of a parameter or a local of the returning function or closure, as `(fn (xs) (first-of xs))` or `(fn (xs) (let (ys xs) (first-of ys)))` for a `first-of` whose closure returns a reference, the return is an `L0510` instead, and no `L0520` repeats it.
 
+The same holds for each other argument that keeps the value, as `(as-str k)` in `(pair (viewer k) (sizer (as-str k)))` for a `viewer` whose closure returns a reference, in either order of the calls.
+
+An argument that holds two values, as `(vec (as-str k) (as-str (str n)))`, keeps the `L0520` of the value that no `L0510` reports.
+
 A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporary.
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.

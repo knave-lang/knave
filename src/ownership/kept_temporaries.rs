@@ -21,7 +21,6 @@ pub struct KeptTemporaries<'p> {
     regions: &'p Regions,
     parts: &'p BuiltParts<'p>,
     temporaries: LentTemporary<'p>,
-    local_borrows: &'p ReportedLocalBorrows<'p>,
     kept_values: KeptValues<'p>,
 }
 
@@ -32,7 +31,7 @@ struct OutlivingCall<'o, 'p> {
 }
 
 impl<'p> KeptTemporaries<'p> {
-    pub fn new(tables: ProgramTables<'p>, local_borrows: &'p ReportedLocalBorrows<'p>) -> Self {
+    pub fn new(tables: ProgramTables<'p>) -> Self {
         let program = tables.program;
         Self {
             program,
@@ -40,16 +39,15 @@ impl<'p> KeptTemporaries<'p> {
             parts: tables.parts,
             regions: &program.ownership.regions,
             temporaries: LentTemporary::new(program, CallResultSources::new(program), tables.parts),
-            local_borrows,
             kept_values: KeptValues::default(),
         }
     }
 
-    pub fn check(mut self) -> KeptValueReports {
+    pub fn check_beside(mut self, local_borrows: ReportedLocalBorrows<'p>) -> KeptValueReports {
         for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.definition(&definition.value);
         }
-        self.kept_values.reports_of(self.program)
+        self.kept_values.reports_beside(local_borrows, self.program)
     }
 
     fn definition(&mut self, value: &'p TypedExpr) {
@@ -165,13 +163,12 @@ impl<'p> KeptTemporaries<'p> {
             .zip(call.called.arguments)
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
-                let returned = self.local_borrows.include(&argument.value, call.scope);
-                let lent = self.lent(call, parameter, &argument.value);
-                let value = lent.map(|lent| (lent.kept, self.diagnostic(call, parameter, &lent)));
-                (returned || value.is_some()).then_some(KeptByArgument {
+                let lent = self.lent(call, parameter, &argument.value)?;
+                let diagnostic = self.diagnostic(call, parameter, &lent);
+                Some(KeptByArgument {
                     argument: &argument.value,
-                    returned,
-                    value,
+                    reached: lent.reached,
+                    diagnostic,
                 })
             })
             .collect()

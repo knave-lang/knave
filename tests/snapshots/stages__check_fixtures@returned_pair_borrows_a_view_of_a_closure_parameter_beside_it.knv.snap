@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_pair_borrows_a_view_of_a_closure_parameter_beside_it.knv:9:16
+   |
+ 9 | /                (pair (shower shown)
+10 | |                      (copier (as-str shown)))))
+   | |______________________________--------------_^ this borrows a temporary value
+   |                                |
+   |                                this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

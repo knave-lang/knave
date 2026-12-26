@@ -1,11 +1,13 @@
+mod reported_local_borrow;
 mod reported_local_borrows;
 
+pub use reported_local_borrow::{DroppedStorage, ReportedLocalBorrow};
 pub use reported_local_borrows::ReportedLocalBorrows;
 
 use rustc_hash::FxHashSet;
 
 use super::lent_borrows::LentBorrows;
-use super::local_borrows::{BorrowHolder, LocalBorrow, LocalBorrows};
+use super::local_borrows::{BorrowHolder, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
@@ -37,11 +39,22 @@ impl<'p> ReturnedBorrows<'p> {
     }
 
     pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
+        self.local_borrows(definition)
+            .map(|borrow| borrow.diagnostic)
+            .chain(self.lent_borrows(definition))
+            .collect()
+    }
+
+    pub(super) fn local_borrows<'d>(
+        &self,
+        definition: &'d TypedDefinition,
+    ) -> impl Iterator<Item = ReportedLocalBorrow<'d>>
+    where
+        'p: 'd,
+    {
         self.checked_functions(definition)
             .into_iter()
             .filter_map(|(lambda, owner)| self.check(lambda, owner))
-            .chain(self.lent_borrows(definition))
-            .collect()
     }
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
@@ -88,27 +101,27 @@ impl<'p> ReturnedBorrows<'p> {
             .contains(&definition.binding)
     }
 
-    fn check(&self, lambda: &TypedLambda, owner: ParameterOwner) -> Option<Diagnostic> {
-        let found = self.local_borrow(lambda, owner)?;
+    fn check<'d>(
+        &self,
+        lambda: &'d TypedLambda,
+        owner: ParameterOwner,
+    ) -> Option<ReportedLocalBorrow<'d>>
+    where
+        'p: 'd,
+    {
+        let tail = LocalBorrows::tail_of(&lambda.body)?;
+        let found = LocalBorrows::dropped_in(lambda, owner, self.constants).returned(tail)?;
         let storage = found.holders.iter().find_map(|holder| self.storage(holder));
-        Some(match storage {
+        let diagnostic = match storage {
             Some(storage) => {
                 OwnershipProblems::stored_local_borrow(found.span, &found.dropped, &storage)
             }
             None => OwnershipProblems::local_borrow(found.span, &found.dropped),
+        };
+        Some(ReportedLocalBorrow {
+            dropped: DroppedStorage::of(found.borrowed),
+            diagnostic,
         })
-    }
-
-    pub(super) fn local_borrow<'e>(
-        &self,
-        lambda: &'e TypedLambda,
-        owner: ParameterOwner,
-    ) -> Option<LocalBorrow<'e>>
-    where
-        'p: 'e,
-    {
-        let tail = LocalBorrows::tail_of(&lambda.body)?;
-        LocalBorrows::dropped_in(lambda, owner, self.constants).returned(tail)
     }
 
     fn storage(&self, holder: &BorrowHolder) -> Option<BorrowedStorage> {

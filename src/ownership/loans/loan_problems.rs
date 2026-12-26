@@ -36,11 +36,8 @@ impl LoanProblems {
         )
     }
 
-    pub fn escaping_locals(&self) -> FxHashSet<BindingId> {
-        self.0
-            .iter()
-            .filter_map(|problem| problem.escaping)
-            .collect()
+    pub fn escapes(&self) -> impl Iterator<Item = (BindingId, &Diagnostic)> {
+        (self.0.iter()).filter_map(|problem| Some((problem.escaping?, &problem.diagnostic)))
     }
 
     pub fn into_diagnostics(self) -> Diagnostics {

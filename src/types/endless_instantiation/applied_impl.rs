@@ -4,13 +4,13 @@ use crate::types::ty::Type;
 use crate::types::typed_trait::TypedTrait;
 use crate::types::typed_trait_method::TypedTraitMethod;
 
-pub(super) struct SelectedImpl<'p> {
+pub(super) struct AppliedImpl<'p> {
     source: ImplSource<'p>,
     arguments: Vec<Type>,
     implementor: Type,
 }
 
-impl<'p> SelectedImpl<'p> {
+impl<'p> AppliedImpl<'p> {
     pub(super) fn new(source: ImplSource<'p>, arguments: Vec<Type>, implementor: Type) -> Self {
         Self {
             source,

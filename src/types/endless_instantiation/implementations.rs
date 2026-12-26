@@ -1,4 +1,4 @@
-use super::{DeclaredMethod, ImplSource, Instance, SelectedImpl};
+use super::{AppliedImpl, DeclaredMethod, ImplSource, Instance};
 use crate::core::BindingId;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::impls::ImplSearch;
@@ -37,7 +37,7 @@ impl<'p> Implementations<'p> {
         &self,
         trait_binding: BindingId,
         implementor: &Type,
-    ) -> Option<SelectedImpl<'p>> {
+    ) -> Option<AppliedImpl<'p>> {
         let traits = self.program.declarations.traits();
         let found = ImplSearch::new(traits).find(trait_binding, implementor)?;
         let implementation = found.position.among(traits.impls());
@@ -46,7 +46,7 @@ impl<'p> Implementations<'p> {
             declaring: self.declaring(implementation.trait_binding),
             bindings: &self.program.bindings,
         };
-        Some(SelectedImpl::new(
+        Some(AppliedImpl::new(
             source,
             found.arguments,
             implementor.clone(),
@@ -67,7 +67,7 @@ impl<'p> Implementations<'p> {
         declaring.map_or(&[], |declaring| &declaring.supertraits)
     }
 
-    pub(super) fn boxed_methods(&self, selected: &SelectedImpl<'p>) -> Vec<Instance> {
+    pub(super) fn boxed_methods(&self, selected: &AppliedImpl<'p>) -> Vec<Instance> {
         let Some(declaring) = selected.declaring() else {
             return selected.only_method().into_iter().collect();
         };

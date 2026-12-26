@@ -3,6 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/borrowed_template_result_beside_a_loop_head.knv
 ---
+kept
 ii
 ii
 ii

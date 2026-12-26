@@ -48,6 +48,11 @@
     (where ('a)
       (fn ((ref 'a str)) (ref 'a str)))))
 
+(def last-over-an-open-range
+  (rust "{{ let mut last = \"\"; for i in 0.. {{ if i > 2 {{ break; }} last = {0}; }} last }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
 (type announced (fn ((ref str)) string))
 
 (defn announced (text)
@@ -55,6 +60,7 @@
   (str text))
 
 (defn over-an-open-range ()
+  (println (last-over-an-open-range "kept"))
   (println (length-over-an-open-range (first-of "h" (as-str (announced "ii")))))
   (println (length-over-an-open-range (longer (as-str (announced "k")) "l"))))
 

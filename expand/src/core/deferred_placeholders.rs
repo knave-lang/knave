@@ -138,6 +138,14 @@ mod tests {
     }
 
     #[test]
+    fn a_while_loop_repeats_each_argument_beside_a_let() {
+        assert_eq!(
+            DeferralFixture::deferred("while {0} && let Some(x) = next({1}) {{ use(x); }}"),
+            [0, 1]
+        );
+    }
+
+    #[test]
     fn a_block_after_a_word_that_starts_no_loop_runs_once() {
         assert!(DeferralFixture::deferred("if {0} {{ {1} }} else {{ {2} }}").is_empty());
     }

@@ -234,15 +234,16 @@ mod tests {
     struct HeadFixture;
 
     impl HeadFixture {
-        const HEADS: [&str; 5] = [
+        const HEADS: [&str; 6] = [
             "for step in",
             "while",
             "while let Some(step) =",
             "while ready && let Some(step) =",
+            "while let Some(row) = next && let Row {{ step }} =",
             "while if ready {{ 1 }} else {{ 2 }} ==",
         ];
 
-        const OPERAND_ENDS: [&str; 29] = [
+        const OPERAND_ENDS: [&str; 30] = [
             "steps",
             "self",
             "r#match",
@@ -264,6 +265,7 @@ mod tests {
             "row as *const Steps<u8>",
             "row as *const *mut step::Steps<u8>",
             "row as &'a Steps<u8, u8>",
+            "row as &&Steps<u8>",
             "0..",
             "..",
             "break",

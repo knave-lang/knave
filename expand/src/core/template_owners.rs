@@ -278,6 +278,60 @@ mod tests {
     }
 
     #[test]
+    fn a_comma_after_an_arrow_between_generics_keeps_a_closure_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("map(|_| f::<fn(u8) -> u8, u8>({0}), 1)"),
+            "map(|_| {{ let owner; f::<fn(u8) -> u8, u8>({0}) }}, 1)"
+        );
+    }
+
+    #[test]
+    fn an_outer_attribute_keeps_a_body_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("loop {{ #[allow(a)] let x = {0}; }}"),
+            "loop {{ let owner; #[allow(a)] let x = {0}; }}"
+        );
+    }
+
+    #[test]
+    fn a_struct_after_a_guard_keeps_a_closure_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("match n {{ k if k > 1 => || Row {{ step: {0} }}, _ => f }}"),
+            "match n {{ k if k > 1 => || {{ let owner; Row {{ step: {0} }} }}, _ => f }}"
+        );
+    }
+
+    #[test]
+    fn a_comma_between_the_parameters_of_an_inner_closure_keeps_the_outer_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("keep(|x| {0}.run = |y, z| y)"),
+            "keep(|x| {{ let owner; {0}.run = |y, z| y }})"
+        );
+    }
+
+    #[test]
+    fn a_block_in_a_closure_of_a_loop_head_keeps_the_closure_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("while let f = |n| n + {{ 1 }} + {0} {{ g(); }}"),
+            "while let f = |n| {{ let owner; n + {{ 1 }} + {0}  }}{{ g(); }}"
+        );
+    }
+
+    #[test]
+    fn a_comma_after_a_comparison_beside_a_cast_ends_a_closure() {
+        for operator in ["+", "*", "&"] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "map(|n| n as usize {operator} width < {{0}}.len(), 1)"
+                )),
+                format!(
+                    "map(|n| {{{{ let owner; n as usize {operator} width < {{0}}.len() }}}}, 1)"
+                )
+            );
+        }
+    }
+
+    #[test]
     fn a_comma_after_a_comparison_with_a_name_ends_a_closure() {
         assert_eq!(
             OwnersFixture::with_owner("map(|_| {!name} < {0}.len(), 1)"),

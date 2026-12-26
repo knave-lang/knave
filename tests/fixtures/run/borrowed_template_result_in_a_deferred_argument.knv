@@ -51,7 +51,7 @@
     (u8 "{0} as i64 + 100 * {1}.len() as i64")))
 
 (def add-lengths!
-  (rust "{{ for _ in 0..2 {{ *{0} += {1}.len() + {1}.len(); }} *{0} += 1 }}"
+  (rust "{{ *{0} += 1; for _ in 0..2 {{ *{0} += {1}.len() + {1}.len(); }} }}"
     (fn ((mut usize) (ref str)) unit)))
 
 (def first-of
@@ -73,7 +73,7 @@
     (fn ((ref str)) usize)))
 
 (def add-longest!
-  (rust "{{ for _ in 0..2 {{ *{0} += std::cmp::max({1}, {1}).len(); }} *{0} += 1 }}"
+  (rust "{{ for _ in 0..2 {{ *{0} += std::cmp::max({1}, {1}).len(); }} }}"
     (fn ((mut usize) (ref str)) unit)))
 
 (type announced (fn ((ref str)) string))

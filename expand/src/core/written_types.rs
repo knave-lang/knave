@@ -86,6 +86,7 @@ mod tests {
             template: "{0}.len()".into(),
             type_expr: WrittenTypesFixture::named(1),
             clauses: Vec::new(),
+            native: None,
             origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));
@@ -147,6 +148,7 @@ mod tests {
                 template: "{0}.size()".into(),
                 passing: ClausePassing::default(),
             }],
+            native: None,
             origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));

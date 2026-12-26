@@ -329,7 +329,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::TypeChecker;
-    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
+    use crate::core::{BindingArena, FieldLabel, FieldSpelling, WritingModule};
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
@@ -361,6 +361,7 @@ mod tests {
                 name: Rc::from("name"),
                 span: MacroCallSites::span(label),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);

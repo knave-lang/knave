@@ -13,7 +13,7 @@ use super::written_type_variables::WrittenTypeVariables;
 use crate::core::{
     BindingArena, BindingId, BindingInfo, BindingKind, ClosureKind, FieldLabel, FieldSpelling,
     ModuleId, PrimitiveType, ReferenceKind, RustTraitDeclaration, TypeBinder, TypeBound, TypeExpr,
-    TypeExprKind, VariantDeclaration, VariantPayload,
+    TypeExprKind, VariantDeclaration, VariantPayload, WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::{SourceId, Span};
@@ -152,6 +152,7 @@ impl WrittenTypeFixture {
             name: name.into(),
             span: Self::span(),
             spelling: FieldSpelling::Bare,
+            written_in: WritingModule::default(),
         }
     }
 

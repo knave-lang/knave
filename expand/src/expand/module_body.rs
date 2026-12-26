@@ -944,7 +944,7 @@ impl Expander<'_> {
             return Err(shape.malformed(field));
         };
         Ok((
-            self.field_label(shape, label)?,
+            self.field_labels().bare(shape, label)?,
             self.lower_type(field_type)?,
         ))
     }

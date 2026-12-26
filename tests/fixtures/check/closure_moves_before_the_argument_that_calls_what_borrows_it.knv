@@ -1,0 +1,8 @@
+(defn added (f n) (+ (f) n))
+
+(defn main ()
+  (local size
+    (let (name (str "ada"))
+      (fn () (len name))))
+  (local read (fn () (size)))
+  (println (added size (read))))

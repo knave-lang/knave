@@ -1,5 +1,5 @@
+use super::certainty::Certainty;
 use super::signature_slot::SignatureSlot;
-use super::type_anchor::{Certainty, TypeAnchor};
 use super::type_context::TypeContext;
 use crate::core::{BindingId, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::{GenericParam, Type};
@@ -196,7 +196,7 @@ impl GenericPositions {
     }
 
     fn anchor(&self, generic: usize, certainties: &[Certainty]) -> Option<usize> {
-        TypeAnchor::among(
+        Certainty::position_of_the_surest(
             self.parameters
                 .iter()
                 .zip(certainties)

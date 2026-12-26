@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::bound_literal::BoundLiteral;
+use super::certainty::Certainty;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -201,9 +202,9 @@ impl OpenLiteralSearch<'_> {
         outer: TypeContext,
     ) -> Vec<TypeContext> {
         let anchor =
-            TypeAnchor::among(tails.iter().enumerate().filter_map(|(branch, tail)| {
-                tail.map(|tail| (branch, self.anchor.certainty(tail)))
-            }));
+            Certainty::position_of_the_surest(tails.iter().enumerate().filter_map(
+                |(branch, tail)| tail.map(|tail| (branch, self.anchor.certainty(tail))),
+            ));
         (0..tails.len())
             .map(|branch| {
                 if anchor == Some(branch) {

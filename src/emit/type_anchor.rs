@@ -1,15 +1,7 @@
+use super::certainty::Certainty;
 use super::generic_callees::GenericCallees;
 use crate::core::Literal;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Certainty {
-    Name,
-    Closure,
-    Expression,
-    Literal,
-    Unfixed,
-}
 
 pub(super) struct TypeAnchor<'a> {
     callees: &'a GenericCallees<'a>,
@@ -18,12 +10,6 @@ pub(super) struct TypeAnchor<'a> {
 impl<'a> TypeAnchor<'a> {
     pub(super) fn new(callees: &'a GenericCallees<'a>) -> Self {
         Self { callees }
-    }
-
-    pub(super) fn among(candidates: impl Iterator<Item = (usize, Certainty)>) -> Option<usize> {
-        candidates
-            .min_by_key(|(_, certainty)| *certainty)
-            .map(|(position, _)| position)
     }
 
     pub(super) fn certainties(&self, values: &[&TypedExpr]) -> Vec<Certainty> {

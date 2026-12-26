@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/dropped_value_that_runs_a_destructor.knv
+---
+warning[L0818]: this value is never used
+  --> lint/dropped_value_that_runs_a_destructor.knv:25:5
+   |
+25 |     (+ 1 2)
+   |     ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

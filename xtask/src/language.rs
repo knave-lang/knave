@@ -14,6 +14,7 @@ impl LanguageSource {
     const FILE: &'static str = "language.rs";
     const TYPE: &'static str = "Language";
     const EXTENSION_CONSTANT: &'static str = "EXTENSION";
+    const NAME_CONSTANT: &'static str = "NAME";
 
     pub fn find(workspace: &CargoWorkspace) -> Result<Self, TaskFailure> {
         workspace
@@ -29,7 +30,11 @@ impl LanguageSource {
         self.constant(Self::EXTENSION_CONSTANT)
     }
 
-    pub fn constant(&self, name: &str) -> Result<String, TaskFailure> {
+    pub fn name(&self) -> Result<String, TaskFailure> {
+        self.constant(Self::NAME_CONSTANT)
+    }
+
+    fn constant(&self, name: &str) -> Result<String, TaskFailure> {
         let text = fs::read_to_string(&self.path)
             .map_err(|error| TaskFailure::unreadable(&self.path, error))?;
         let syntax =

@@ -29,7 +29,7 @@ impl<'p> CalleeSignatures<'p> {
 
     pub fn of(&self, callee: &TypedExpr) -> Option<Rc<CalledSignature<'p>>> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.of_definition(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.of_definition(*binding),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(callee, template),
             _ => None,
         }

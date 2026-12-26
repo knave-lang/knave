@@ -2,6 +2,7 @@ mod agreed_removals;
 mod agreed_warnings;
 mod binder_origins;
 mod binding_symbols;
+mod body_findings;
 mod bound_names;
 mod by_value_signature;
 mod by_value_signatures;
@@ -16,12 +17,17 @@ mod definition_key;
 mod definition_reach;
 mod derive_declaration;
 mod derived_traits;
+mod discarded_values;
+mod effect_free_functions;
+mod effect_free_values;
+mod entry_forms;
 mod export_readers;
 mod export_use;
 mod file_role;
 mod form_reader;
 mod form_table;
 mod function_declaration;
+mod implemented_rust_traits;
 mod keyed_candidates;
 mod library_declarations;
 mod linted_module;
@@ -29,7 +35,9 @@ mod linted_modules;
 mod linted_program;
 mod linter;
 mod listed_names;
+mod macro_copies;
 mod module_alone_search;
+mod module_expressions;
 mod module_findings;
 mod module_folder;
 mod module_table;
@@ -60,12 +68,22 @@ mod removal;
 mod removal_search;
 mod removal_trial;
 mod row_index;
+mod rule_budget;
 mod rule_call;
 mod rule_failure;
+mod rule_group;
 mod rule_host;
+mod rule_names;
 mod rule_program;
+mod rule_run;
 mod rule_target;
+mod shared_run;
+mod single_pass_calls;
 mod spanned_forms;
+mod symbol_role;
+mod table_entry;
+mod target_checker;
+mod target_tables;
 mod test_only_exports;
 mod trial_candidate;
 mod trial_face;
@@ -100,10 +118,14 @@ pub use trial_lint_levels::TrialLintLevels;
 pub use trial_lints::TrialLints;
 
 #[cfg(test)]
+mod built_prelude;
+#[cfg(test)]
 mod declaration_need;
 #[cfg(test)]
 mod expanded_source;
 #[cfg(test)]
 mod import_kind_table;
+#[cfg(test)]
+mod prelude_lints;
 #[cfg(test)]
 mod trial_lint_fixture;

@@ -1,0 +1,103 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_beside_a_destructor.knv
+---
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:12:5
+   |
+12 |     "text"
+   |     ^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:13:5
+   |
+13 |     (infer open)
+   |     ^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:14:5
+   |
+14 |     (ref open)
+   |     ^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:15:5
+   |
+15 |     (deref (ref count))
+   |     ^^^^^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:16:5
+   |
+16 |     (= open other)
+   |     ^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:17:5
+   |
+17 |     (not true)
+   |     ^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:18:5
+   |
+18 |     (+ count 1)
+   |     ^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:23:5
+   |
+23 |     (get sessions 1)
+   |     ^^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:24:5
+   |
+24 |     (keys sessions)
+   |     ^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:25:5
+   |
+25 |     (vals sessions)
+   |     ^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_a_destructor.knv:26:5
+   |
+26 |     (iter sessions)
+   |     ^^^^^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

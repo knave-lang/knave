@@ -1,4 +1,5 @@
 mod aggregate_types;
+mod applied_impl;
 mod body_needs;
 mod called_definitions;
 mod called_templates;
@@ -37,13 +38,13 @@ mod repeated_growth;
 mod required_instances;
 mod run_arguments;
 mod run_parameters;
-mod selected_impl;
 mod template_bounds;
 mod template_signature;
 mod type_shape;
 mod valueless_types;
 
 use aggregate_types::AggregateTypes;
+use applied_impl::AppliedImpl;
 use body_needs::BodyNeeds;
 use called_definitions::CalledDefinitions;
 use called_templates::CalledTemplates;
@@ -82,7 +83,6 @@ use repeated_growth::RepeatedGrowth;
 use required_instances::RequiredInstances;
 use run_arguments::RunArguments;
 use run_parameters::RunParameters;
-use selected_impl::SelectedImpl;
 use template_bounds::TemplateBounds;
 use template_signature::TemplateSignature;
 use type_shape::TypeShape;

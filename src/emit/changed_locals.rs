@@ -16,7 +16,7 @@ impl<'r, 'p> ChangedLocals<'r, 'p> {
 
     pub fn of_callee<'e>(self, callee: &TypedExpr) -> Option<StoreTarget<'e>> {
         let may_change = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => false,
+            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_)) => false,
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
                 self.may_change_elsewhere(*local, &callee.ty)
             }

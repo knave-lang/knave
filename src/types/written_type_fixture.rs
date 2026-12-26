@@ -6,6 +6,7 @@ use super::declarations::CollectedEnum;
 use super::declarations::CollectedRustTrait;
 use super::declarations::CollectedStruct;
 use super::declarations::DeclaredGenerics;
+use super::projection::ProjectionTable;
 use super::traits::TraitFixture;
 use super::ty::{Bound, GenericId, Type};
 use super::written_type_variables::WrittenTypeVariables;
@@ -139,7 +140,8 @@ impl WrittenTypeFixture {
         let binding = self.named_trait("shown");
         let declaration = TraitFixture::declaration(binding, Vec::new());
         let rust_trait = rust_trait(&declaration);
-        let collected = CollectedRustTrait::new(&declaration, rust_trait);
+        let collected =
+            CollectedRustTrait::new(&declaration, rust_trait, &ProjectionTable::default());
         let traits = self.checker.declarations.open_builder().traits();
         traits.enter_rust_trait(collected, &mut self.checker.collected.synthetic_bindings);
         binding

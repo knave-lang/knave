@@ -3,6 +3,7 @@ use super::body_held_types::BodyHeldTypes;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::generic_registry::GenericRegistry;
+use super::impls::ImplSelector;
 use super::index_checks::IndexChecks;
 use super::passing::ViewArgumentBorrows;
 use super::templates::TemplateBorrows;
@@ -28,6 +29,10 @@ impl<'c> FinalizerSources<'c> {
             bindings,
             body_held_types,
         }
+    }
+
+    pub(super) fn impl_selector(&self) -> ImplSelector<'c> {
+        ImplSelector::new(self.declarations)
     }
 
     pub(super) fn display<'a>(&self, generics: &'a GenericRegistry) -> TypeDisplay<'a>

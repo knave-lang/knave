@@ -193,7 +193,7 @@ impl PassingFixture {
 
     pub(in crate::types) fn call_result(&self, ty: Type) -> TypedExpr {
         let main = self.declarations.binding("main");
-        Self::expression(TypedExprKind::Leaf(TypedLeaf::Global(main)), ty)
+        Self::expression(TypedExprKind::Leaf(TypedLeaf::Global(main, None)), ty)
     }
 
     pub(in crate::types) fn written_borrow(&self, ty: Type) -> TypedExpr {

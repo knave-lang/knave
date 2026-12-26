@@ -5,8 +5,7 @@ use super::implied_bounds::ImpliedBounds;
 use crate::core::BindingId;
 use crate::types::declarations::Declarations;
 use crate::types::declarations::GenericDeclarations;
-use crate::types::impl_absorption::ImplAbsorption;
-use crate::types::impl_position::ImplPosition;
+use crate::types::impls::{ImplAbsorption, ImplPosition};
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::typed::TypedDefinition;
 

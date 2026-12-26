@@ -75,11 +75,25 @@ The table's entries run in the order `knave expand` prints their forms, each lis
 
 A rule on a module can also read the module's source as written: the table that the reader read, with an entry for each form in source order, each macro call as written instead of its expansion, and each list's entry before the entries of its parts, those of a `quote` included.
 
+Each of those entries also holds the number of lines that its form spans.
+
 A symbol there refers to no binding, so a rule matches a head by its name.
 
 `knave lint` reads a source for the rules only if `source-rule-names` of `prelude/lint` names a rule.
 
-Each rule of `rule-names` runs once per definition and once per module, and each rule of `project-rule-names` once per project, over its folders, under the macro step limit of one top-level form, `StepBudget::DEFAULT_LIMIT`.
+The rules that it names run together, in one call of `check-source` per module.
+
+The rules that `definition-rule-names` names run together too, in one call of `check-definition` per definition.
+
+Every other rule of `rule-names` runs once per module, in a call of `check-module`.
+
+Each rule of `project-rule-names` runs once per project, over its folders, in a call of `check-project`.
+
+Each call gets the macro step limit of one top-level form, `StepBudget::DEFAULT_LIMIT`.
+
+If `check-source` or `check-definition` passes that limit, `knave lint` drops the warnings of the call and runs each of its rules alone with `check-rule`, under the same limit for each.
+
+`L0805` then names only the rules that pass the limit alone.
 
 A lint's `L08xx` code says that it is a lint, not which stage reports it, though a code's first digit names the stage of every other diagnostic.
 
@@ -96,7 +110,13 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | `L0810` | `test-outside-tests` | A `deftest` in a file of a project outside its `tests/` directory, labeled at the test's name. |
 | `L0811` | `needless-derive` | Off unless the `lints` section writes `(needless-derive warn)` or `deny`. |
 | `L0812` | `exported-for-tests` | An exported function or value of a project that at least one definition outside its module reads, when each such reader is test code, labeled at its name. |
+| `L0813` | `nesting-depth` | The fourth of four nested decision forms, labeled at its name. |
+| `L0814` | `function-arguments` | A `defn` of more than 3 parameters, labeled at its parameter list. |
+| `L0815` | `module-lines` | A module whose file holds more than 150 lines, labeled at the start of the form that `L0805` labels for a module. |
+| `L0816` | `function-lines` | A `defn` that spans more than 15 lines, labeled at its name. |
 | `L0817` | `folder-modules` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. Off unless the `lints` section writes `(folder-modules warn)` or `deny`. |
+| `L0818` | `unused-value` | A form before the last one of a body that only computes a value, labeled at the form. |
+| `L0819` | `loop-without-recur` | A `loop` whose body never calls `recur`, labeled at the `loop`. |
 
 `L0801`: A parameter of a `fn` applied where it is written, as the head of a call, is such a binding, so both shapes of `loop` report here.
 
@@ -206,6 +226,28 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 
 `L0812`: The rule runs only in a project, and while any program of the project fails it reports nothing.
 
+`L0813`: The decision forms are `if`, `when`, `unless`, `cond`, `match`, `let-match` and `let-try`.
+
+`L0813`: A closure, a `let` and a call add no depth, and a decision form inside one still counts.
+
+`L0813`: A form nested deeper inside a reported one is not reported.
+
+`L0813`: A decision form that a macro's expansion adds does not count.
+
+`L0814`: A list of keyword parameters counts its keywords, not their types, and the `...` of a template does not count.
+
+`L0814`: A closure, a method and a macro are left out.
+
+`L0815`: Every line counts, docstrings, comments and blank lines included.
+
+`L0816`: Every line from its `(` to its `)` counts, its docstring, comments and blank lines included.
+
+`L0813` to `L0816` are the size rules.
+
+The size rules measure the source as written, so they know a form by its name alone, and `L0813`, `L0814` and `L0816` read nothing inside a `quote` or a `comment`.
+
+A project cannot change the limits of the size rules, but its `lints` section sets their levels.
+
 `L0817`: It counts the files that `knave lint` lints, so the project's top folder, `tests/`, `tasks/` and `examples/` count, and the project file, hidden folders, the build folder and nested projects do not.
 
 `L0817`: A file in a subfolder counts for that subfolder alone, and a folder that the walk reaches both directly and through a link counts once, at its direct path.
@@ -215,3 +257,5 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 `L0817`: It still runs while a program of the project fails, because the count reads no program, and reports nothing when a folder of the project cannot be walked.
 
 `L0817`: A file linted outside a project has no folders to count.
+
+[Lints of a body](body-lints.md) holds the rules of `L0818` and `L0819`.

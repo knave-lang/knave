@@ -367,7 +367,7 @@ impl ExpressionEmitter<'_> {
     }
 
     pub(super) fn compound_operator(&self, callee: &TypedExpr, ty: &Type) -> Option<&'static str> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return None;
         };
         let types = self.types();

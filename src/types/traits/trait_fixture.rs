@@ -2,6 +2,7 @@ use crate::core::{
     BindingId, BindingKind, ImplementorRows, RustTraitDeclaration, TraitMethod, TraitRelations,
     TypeExpr,
 };
+use crate::types::collection_capabilities::DeclarationLowerings;
 use crate::types::declarations::CollectedRustTrait;
 use crate::types::declarations::CollectedTrait;
 use crate::types::declarations::TraitDeclarationCollector;
@@ -61,7 +62,7 @@ impl TraitFixture {
     }
 
     pub(in crate::types) fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
-        TraitDeclarationCollector::new(self.types.checker.written_types())
+        DeclarationLowerings::trait_collector(&mut self.types.checker)
     }
 
     pub(in crate::types) fn enter_trait(&mut self, collected: CollectedTrait) {

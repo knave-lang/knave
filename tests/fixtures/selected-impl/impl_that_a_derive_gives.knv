@@ -1,0 +1,14 @@
+(defstruct seed
+  :name string)
+
+(derive seed show)
+
+(defstruct packet
+  :seed seed)
+
+(impl show packet
+  (write-form (self out)
+    (write-form (:seed self) out)))
+
+(defn main ()
+  (prn (->packet :seed (->seed :name (str "pear")))))

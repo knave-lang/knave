@@ -22,7 +22,7 @@ impl<'p> TemplateCallLayouts<'p> {
         };
         let known = self.plan.templates().call_layouts();
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 known.of_callee(*binding, || self.callee_layout(*binding))
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {

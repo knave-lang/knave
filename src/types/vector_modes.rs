@@ -41,7 +41,7 @@ impl VectorModes {
     }
 
     pub(super) fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return false;
         };
         self.modes_of(function).get(position) == Some(&ParamMode::Mut)

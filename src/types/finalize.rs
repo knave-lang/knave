@@ -1,24 +1,21 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::admissible::Admissible;
 use super::definition_records::DefinitionRecords;
 use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
-use super::literal_fit::LiteralFit;
+use super::literal_defaults::NumberLiterals;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
-use super::ty::{GenericId, Type, TypeVar};
+use super::ty::{Type, TypeVar};
 use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::type_variables::TypeVariables;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use super::unifier::LiteralKind;
-use crate::core::{BindingId, Literal, PrimitiveType};
+use crate::core::{BindingId, Literal};
 use crate::diagnostic::Diagnostic;
-use crate::reader::Number;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
@@ -161,8 +158,9 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.holds_open_literal(&callee.ty) {
-                self.default_literals(&callee.ty, callee.span);
+            let mut literals = self.number_literals();
+            if literals.holds_open_literal(&callee.ty) {
+                literals.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
             for argument in arguments.iter_mut() {
@@ -176,24 +174,12 @@ impl<'c> Finalizer<'c> {
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);
+            self.sources.impl_selector().record(expr);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
-            self.check_range(number, &expr.ty.clone(), expr.span);
-        }
-    }
-
-    fn holds_open_literal(&self, value: &Type) -> bool {
-        match value {
-            Type::Var(_) => match self.state.unifier.shallow(value) {
-                Type::Var(last) => self.state.unifier.literal_kind(last).is_some(),
-                bound => self.holds_open_literal(&bound),
-            },
-            Type::Named(_, parts) | Type::Function(_, parts, _) => {
-                parts.iter().any(|part| self.holds_open_literal(part))
-            }
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
-            _ => false,
+            self.number_literals()
+                .check_range(number, &expr.ty, expr.span);
         }
     }
 
@@ -222,14 +208,6 @@ impl<'c> Finalizer<'c> {
         self.recorded.note_closure(expr);
     }
 
-    fn default_literals(&mut self, ty: &Type, span: Span) {
-        for var in TypeVariables::new(self.state.unifier).free_in(ty) {
-            if let Some(kind) = self.state.unifier.literal_kind(var) {
-                self.default_literal(var, kind, span);
-            }
-        }
-    }
-
     fn finalize_type(&mut self, ty: &mut Type, site: OpenSite) {
         for var in TypeVariables::new(self.state.unifier).free_in(ty) {
             self.default_var(var, site, ty);
@@ -239,24 +217,13 @@ impl<'c> Finalizer<'c> {
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         match self.state.unifier.literal_kind(var) {
-            Some(kind) => self.default_literal(var, kind, site.span()),
+            Some(kind) => (self.number_literals()).default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
     }
 
-    fn default_literal(&mut self, var: TypeVar, kind: LiteralKind, span: Span) {
-        let default = match kind {
-            LiteralKind::Integer => PrimitiveType::I64,
-            LiteralKind::Float => PrimitiveType::F64,
-        };
-        let defaulted = self
-            .state
-            .unifier
-            .unify(&Type::Var(var), &Type::Primitive(default), span);
-        debug_assert!(
-            defaulted.is_ok(),
-            "a literal variable accepts its default type"
-        );
+    fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
+        NumberLiterals::new(&mut self.state, self.sources)
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
@@ -275,60 +242,6 @@ impl<'c> Finalizer<'c> {
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
-        }
-    }
-
-    fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {
-        match ty {
-            _ if !LiteralFit::is_representable(number.value()) => {
-                let widest = PrimitiveType::F64.names().shown();
-                let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
-                self.state.reports.diagnostics.push(diagnostic);
-            }
-            Type::Generic(generic) if self.state.generics.literal(*generic).is_none() => {
-                self.check_generic_literal(number, *generic, span);
-            }
-            Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
-                let diagnostic =
-                    TypeProblems::out_of_range(number.text(), primitive.names().shown(), span);
-                self.state.reports.diagnostics.push(diagnostic);
-            }
-            _ => {}
-        }
-    }
-
-    fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
-        let display = self.sources.display(self.state.generics);
-        let parameter = display.show(&Type::Generic(generic));
-        let diagnostic = match self
-            .sources
-            .admissible_types(self.state.generics)
-            .of(generic)
-        {
-            Admissible::Unbounded => Some(TypeProblems::literal_of_any_type(
-                number.text(),
-                &parameter,
-                span,
-            )),
-            Admissible::Open(types) | Admissible::Closed(types) => types
-                .iter()
-                .find(|candidate| !LiteralFit::fits(number.value(), candidate))
-                .map(|misfit| {
-                    let names: Vec<String> = types
-                        .iter()
-                        .map(|candidate| display.show(candidate))
-                        .collect();
-                    TypeProblems::literal_misfit(
-                        number.text(),
-                        &parameter,
-                        &display.show(misfit),
-                        &names,
-                        span,
-                    )
-                }),
-        };
-        if let Some(diagnostic) = diagnostic {
-            self.state.reports.diagnostics.push(diagnostic);
         }
     }
 }

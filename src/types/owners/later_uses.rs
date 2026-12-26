@@ -148,7 +148,7 @@ mod tests {
 
         fn change<'e>(&self, expr: &'e TypedExpr) -> Option<&'e TypedExpr> {
             if let TypedExprKind::Call(callee, _) = &expr.kind
-                && let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = &callee.kind
+                && let TypedExprKind::Leaf(TypedLeaf::Global(callee, _)) = &callee.kind
                 && self.typed.program().bindings.get(*callee).name() == "change!"
             {
                 return Some(expr);

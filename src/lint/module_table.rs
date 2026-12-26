@@ -1,10 +1,13 @@
+use super::body_findings::BodyFindings;
 use super::definition_reach::UnreachedDefinition;
+use super::effect_free_values::EffectFreeValues;
 use super::export_use::ExportUse;
 use super::linted_module::LintedModule;
 use super::module_findings::ModuleFindings;
 use super::note_forms::NoteForms;
 use super::rule_target::RuleTarget;
 use super::spanned_forms::SpannedForms;
+use super::target_tables::TargetTables;
 use std::rc::Rc;
 
 use crate::core::{
@@ -13,7 +16,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
-use crate::interpret::ListNesting;
+use crate::interpret::{ListNesting, Value};
 use crate::reader::Form;
 use crate::source::{SourceMap, Span};
 
@@ -21,6 +24,7 @@ pub struct ModuleTable<'p> {
     program: &'p Program,
     sources: &'p SourceMap,
     findings: ModuleFindings<'p>,
+    effect_free_values: EffectFreeValues<'p>,
 }
 
 impl<'p> ModuleTable<'p> {
@@ -36,13 +40,14 @@ impl<'p> ModuleTable<'p> {
             program,
             sources,
             findings,
+            effect_free_values: EffectFreeValues::new(program),
         }
     }
 
     pub fn target(
         &self,
         linted: &LintedModule,
-        written: Vec<Form>,
+        source: Option<Value>,
     ) -> Result<RuleTarget, Diagnostic> {
         let module = linted.module();
         let recorded = module.lint_facts.imports();
@@ -55,19 +60,26 @@ impl<'p> ModuleTable<'p> {
             .map(|definition| self.definition(definition, span))
             .collect();
         let imports = recorded.iter().map(|import| self.import(import)).collect();
+        let bodies = BodyFindings::of(module, self.program, &self.effect_free_values);
         let parts = vec![
             SpannedForms::list(definitions, span),
             SpannedForms::list(imports, span),
             SpannedForms::list(NoteForms::of(module, span), span),
             SpannedForms::list(self.test_only_exports(module, span), span),
-            SpannedForms::list(written, span),
+            SpannedForms::number(self.line_count(module) as i128, span.start()),
+            SpannedForms::list(bodies.discarded_values, span),
+            SpannedForms::list(bodies.single_pass_calls, span),
         ];
-        let table = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
-        Ok(RuleTarget::for_module(
-            table,
+        let facts = ListNesting::form_list(parts, span).map_err(|deep| deep.at(span))?;
+        Ok(RuleTarget::new(
+            TargetTables::Module { facts, source },
             module.path.as_str().into(),
             span,
         ))
+    }
+
+    fn line_count(&self, module: &CoreModule) -> usize {
+        self.sources.file(module.source).text().lines().count()
     }
 
     fn test_only_exports(&self, module: &CoreModule, span: Span) -> Vec<Form> {

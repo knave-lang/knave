@@ -12,6 +12,7 @@ use crate::types::fields::FieldReadSelection;
 use crate::types::obligation_queue::Obligation;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
+use crate::types::unborrowed::Unborrowed;
 use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct ObligationSolver<'a> {
@@ -48,10 +49,13 @@ impl<'a> ObligationSolver<'a> {
     }
 
     fn discharge(&mut self, obligation: Obligation) {
-        let bound = self.unifier.resolve_bound(&obligation.bound);
+        let mut bound = self.unifier.resolve_bound(&obligation.bound);
         let resolved = self.unifier.resolve(&obligation.implementor);
         let traits = &self.sources.declarations.traits().table;
         let implementor = FieldReadSelection::owner(traits, &bound, &resolved).clone();
+        let passed =
+            Unborrowed::references_around(&resolved) - Unborrowed::references_around(&implementor);
+        (bound.origins).replace_reads(|read| read.through(passed));
         match implementor {
             Type::Var(var) => self.unifier.add_bound(var, bound),
             Type::Generic(generic) => self.settle_generic(generic, bound, obligation.site.span),

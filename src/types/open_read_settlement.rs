@@ -15,7 +15,7 @@ use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::{InstantiationReport, UnreachedFunctions};
 use super::runs::RoundFacts;
-use super::settled_read::SettledRead;
+use super::settled_read::{PinnedStruct, SettledRead};
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
@@ -40,7 +40,7 @@ enum OpenReadOutcome {
 struct PinnedRead {
     function: BindingId,
     read: Span,
-    owner: BindingId,
+    owner: PinnedStruct,
 }
 
 struct ReadTally {
@@ -172,11 +172,13 @@ impl ReadTally {
             ReaderRead::Agreed(read) => {
                 (self.agreed).extend(spans.map(|span| (span, read.clone())));
             }
-            ReaderRead::Pinned(owner) => self.pinned.extend(spans.map(|read| PinnedRead {
-                function: reader.binding,
-                read,
-                owner,
-            })),
+            ReaderRead::Pinned(owner) => {
+                (self.pinned).extend(reader.inferred_at.reads().map(|read| PinnedRead {
+                    function: reader.binding,
+                    read: read.read(),
+                    owner: PinnedStruct::new(owner, read.references()),
+                }))
+            }
             ReaderRead::Unreached | ReaderRead::Copied => {}
             ReaderRead::Waiting(refusal) => {
                 self.waiting_reads.extend(spans);

@@ -55,7 +55,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::diagnostic::Diagnostics;
     use crate::source::{SourceId, Span};
-    use crate::types::settled_read::SettledRead;
+    use crate::types::settled_read::{PinnedStruct, SettledRead};
 
     struct RefusedRuns;
 
@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn a_refused_run_from_a_settled_read_starts_again() {
         let mut learned = LearnedFacts::default();
-        let owner = SettledRead::Owner(BindingId::from_index(0));
+        let owner = SettledRead::Owner(PinnedStruct::by_value(BindingId::from_index(0)));
         learned.settle_reads([(RefusedRuns::site(), owner)].into_iter().collect());
         assert_eq!(RefusedRuns::started_from(&learned), 2);
     }

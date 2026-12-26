@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
 use std::rc::Rc;
 
+use super::call_budget::CallBudget;
 use super::call_scope::{CallScope, ScopedClosure, ScopedValue};
 use super::closure_visit::ClosureVisit;
 use super::declared_paths::DeclaredPaths;
@@ -19,6 +20,7 @@ pub(super) struct YieldedClosures<'p> {
     program: &'p TypedProgram,
     sources: ValueSources<'p>,
     calls: EnteredCalls<'p>,
+    budget: CallBudget,
 }
 
 impl<'p> YieldedClosures<'p> {
@@ -27,6 +29,7 @@ impl<'p> YieldedClosures<'p> {
             program,
             sources: ValueSources::new(program),
             calls: EnteredCalls::default(),
+            budget: CallBudget::default(),
         }
     }
 
@@ -91,11 +94,10 @@ impl<'p> YieldedClosures<'p> {
         visit: &mut ClosureVisit<'_, 'p>,
     ) -> ControlFlow<()> {
         let part = &call.value.part;
-        if self.calls.are_exhausted() || visit.visited.include(entered, part) {
+        if visit.visited.include(entered, part) || !self.budget.take_call() {
             return ControlFlow::Continue(());
         }
         visit.visited.record(entered, part);
-        self.calls.count_followed();
         (entered.result().into_iter())
             .try_for_each(|result| self.visit(&result.with_part(part.clone()), visit))
     }
@@ -141,7 +143,7 @@ impl<'p> YieldedClosures<'p> {
 
     fn source_of(&self, passed: ScopedValue<'p>) -> ScopedValue<'p> {
         if passed.is_a_function()
-            && let [only] = self.first_closures(&passed, 2).as_slice()
+            && let Some(only) = self.only_closure(&passed)
         {
             return only.as_value();
         }
@@ -162,7 +164,7 @@ impl<'p> YieldedClosures<'p> {
             TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 (self.definition_called(*function, callee).into_iter()).collect()
             }
-            _ => self.first_closures(callee, usize::MAX),
+            _ => self.every_closure(callee),
         }
     }
 
@@ -178,19 +180,33 @@ impl<'p> YieldedClosures<'p> {
 
     #[cfg(test)]
     pub(super) fn followed_calls(&self) -> usize {
-        self.calls.followed()
+        self.budget.followed()
     }
 
-    fn first_closures(&self, value: &ScopedValue<'p>, count: usize) -> Vec<ScopedClosure<'p>> {
+    fn only_closure(&self, value: &ScopedValue<'p>) -> Option<ScopedClosure<'p>> {
+        let mut found = self.closures_until(value, |found| found.len() > 1);
+        let only = found.pop();
+        only.filter(|_| found.is_empty())
+    }
+
+    fn every_closure(&self, value: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
+        self.closures_until(value, |_| false)
+    }
+
+    fn closures_until(
+        &self,
+        value: &ScopedValue<'p>,
+        is_answered: impl Fn(&[ScopedClosure<'p>]) -> bool,
+    ) -> Vec<ScopedClosure<'p>> {
         let mut found: Vec<ScopedClosure<'p>> = Vec::new();
         let mut collect = |closure: ScopedClosure<'p>| {
             if !found.iter().any(|known| known.is_same(&closure)) {
                 found.push(closure);
             }
-            if found.len() < count {
-                ControlFlow::Continue(())
-            } else {
+            if is_answered(&found) {
                 ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
             }
         };
         let mut visit = ClosureVisit {
@@ -243,7 +259,7 @@ mod tests {
             let closures = YieldedClosures::new(self.program.program());
             let scope = CallScope::of(self.program.definition("chained"));
             let chained = ScopedValue::whole(self.program.last_let_value("chained"), &scope);
-            let yielded = closures.first_closures(&chained, usize::MAX).len();
+            let yielded = closures.every_closure(&chained).len();
             (closures.followed_calls(), yielded)
         }
     }
@@ -278,9 +294,7 @@ mod tests {
         let closures = YieldedClosures::new(program.program());
         let yielded = [0, 1].map(|position| {
             let part = ValuePart::held_by(duo, position);
-            closures
-                .first_closures(&held.with_part(part), usize::MAX)
-                .len()
+            closures.every_closure(&held.with_part(part)).len()
         });
         assert_eq!(yielded, [1, 0]);
     }

@@ -79,8 +79,8 @@ mod tests {
 
     use super::OwnerSearch;
     use crate::core::BindingId;
+    use crate::ownership::owner_walk::call_budget::CallBudget;
     use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
-    use crate::ownership::owner_walk::entered_calls::EnteredCalls;
     use crate::source::Span;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgramFixture};
 
@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn a_chain_of_functions_without_an_owner_is_followed_up_to_the_maximum() {
         let chain = GrowingChain::of_functions(GrowingChain::FREE);
-        let maximum = EnteredCalls::MAXIMUM_FOLLOWED;
+        let maximum = CallBudget::MAXIMUM_FOLLOWED;
         assert_eq!(chain.finds_an_owner_after(), (false, maximum));
     }
 

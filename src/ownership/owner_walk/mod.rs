@@ -1,3 +1,4 @@
+mod call_budget;
 mod call_scope;
 mod closure_visit;
 mod declared_paths;

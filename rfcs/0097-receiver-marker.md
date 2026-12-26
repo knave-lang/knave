@@ -108,6 +108,8 @@ The project owner added an exception for trait methods on 2026-12-25 (decision r
 
 The same holds when the element's type is a type parameter. Rust gives every type an `into`, and a bound such as `Ord` adds methods such as `max`, so `items[0].into()` can run Rust's method. The call emits `Doubled::into(&items[0])`.
 
+The project owner extended the exception to the program's own types on 2026-12-26 (decision rm-9e70, option `path-on-shared-name`). A call on a struct or an enum names the trait when the method has the name of a method of a trait that Rust's prelude brings into every file, such as `Into`, `Ord` or `Iterator`. With a trait method `into` that doubles a copy struct of weight 21, `crates[0].into()` runs Rust's `Into::into` and gives 21, where `Doubled::into(&crates[0])` gives 42. The name alone decides, so a struct that does not implement the Rust trait gets the longer form too. The compiler holds the list of names, and a test compares the list with the installed Rust. The rejected list below is a different one: it would say which of Rust's methods borrow, for every type and crate.
+
 A marked receiver takes its type as an unmarked one does, so `(clone (ref r))` is a `string` for `r : (ref string)` with a `"{&0}.clone()"` template as with a `"{0}.clone()"` one.
 
 ## Rejected options and why

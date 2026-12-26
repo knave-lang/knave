@@ -9,7 +9,7 @@ use super::prefixed_code::PrefixedCode;
 use super::trait_receiver::{ReceiverSpelling, TraitReceiver};
 use super::type_context::TypeContext;
 use crate::core::BindingId;
-use crate::types::{ReceiverKind, TraitMethodInfo, TypedArgument, TypedExpr, TypedProgram};
+use crate::types::{ReceiverKind, TypedArgument, TypedExpr, TypedProgram};
 
 pub(super) trait TraitCallWriter {
     fn indexes_in_place(&self, value: &TypedExpr) -> bool;
@@ -55,7 +55,8 @@ impl<'w, 'a> TraitCall<'w, 'a> {
             .split_first()
             .expect("a receiver method has a receiver argument");
         let path = format!("{}::{name}", self.paths.trait_name(method));
-        match self.spelling(program, method, receiver) {
+        let trait_receiver = TraitReceiver::of(program, method.trait_binding, &name);
+        match self.spelling(&trait_receiver, receiver, kind) {
             ReceiverSpelling::Method => {
                 let receiver = AtomicCode::of(self.place(receiver, kind));
                 let call = self.applied(format!(".{name}"), Vec::new(), rest);
@@ -78,13 +79,12 @@ impl<'w, 'a> TraitCall<'w, 'a> {
 
     fn spelling(
         &self,
-        program: &TypedProgram,
-        method: &TraitMethodInfo,
+        trait_receiver: &TraitReceiver,
         receiver: &TypedArgument,
+        kind: ReceiverKind,
     ) -> ReceiverSpelling {
-        let is_shared = method.receiver == Some(ReceiverKind::Shared);
-        if is_shared && self.writer.indexes_in_place(&receiver.value) {
-            TraitReceiver::of(program, method.trait_binding).element(receiver)
+        if kind == ReceiverKind::Shared && self.writer.indexes_in_place(&receiver.value) {
+            trait_receiver.element(receiver)
         } else {
             ReceiverSpelling::Method
         }

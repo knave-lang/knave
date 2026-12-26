@@ -18,6 +18,10 @@ A trait method needs no marker, because its `(ref self)` or `(mut self)` receive
 
 A `(ref self)` trait method on an indexed element of the program's own struct or enum is a method call, so `(size (at crates 0))` emits `crates[0].size()`.
 
+If a trait that Rust's prelude brings into every file has a method of that name, such as `into`, `max` or `clone`, the call names its trait instead, because Rust could pick its own method: `(into (at crates 0))` emits `Doubled::into(&crates[0])` (decision rm-9e70).
+
+The method's name alone decides this, so the call names its trait even when the struct or enum does not implement the Rust trait.
+
 On an indexed element whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round (at xs 0))` emits `Shaped::round(&xs[0])`.
 
 An indexed `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*boxes[0])`.

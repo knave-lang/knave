@@ -1,0 +1,22 @@
+(defstruct crate
+  :weight int)
+
+(deftrait measured
+  (size (fn ((ref self)) int))
+
+  (into (fn ((ref self)) int)))
+
+(impl measured crate
+  (size (c) (:weight c))
+
+  (into (c) (* 2 (:weight c))))
+
+(type loads (fn () (vec crate)))
+
+(defn loads ()
+  (vec (->crate :weight 21)))
+
+(defn main ()
+  (local crates (loads))
+  (println (size (at crates 0)))
+  (println (into (at crates 0))))

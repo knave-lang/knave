@@ -1,3 +1,4 @@
+use super::rust_prelude_methods::RustPreludeMethods;
 use crate::core::BindingId;
 use crate::types::{Borrow, RustDefinedTypes, Type, TypedArgument, TypedProgram};
 
@@ -11,13 +12,19 @@ pub(super) enum ReceiverSpelling {
 pub(super) struct TraitReceiver<'p> {
     program: &'p TypedProgram,
     trait_binding: BindingId,
+    rust_name: &'p str,
 }
 
 impl<'p> TraitReceiver<'p> {
-    pub(super) fn of(program: &'p TypedProgram, trait_binding: BindingId) -> Self {
+    pub(super) fn of(
+        program: &'p TypedProgram,
+        trait_binding: BindingId,
+        rust_name: &'p str,
+    ) -> Self {
         Self {
             program,
             trait_binding,
+            rust_name,
         }
     }
 
@@ -38,7 +45,9 @@ impl<'p> TraitReceiver<'p> {
 
     fn rust_may_have_the_method(&self, element: &Type) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
-        matches!(element, Type::Generic(_)) || RustDefinedTypes::new(rust_types).include(element)
+        matches!(element, Type::Generic(_))
+            || RustDefinedTypes::new(rust_types).include(element)
+            || RustPreludeMethods::include(self.rust_name)
     }
 
     fn is_implemented_for(&self, element: &Type) -> bool {

@@ -123,6 +123,7 @@ mod runtime_source;
 mod runtime_supertraits;
 mod rust_fallback;
 mod rust_positions;
+mod rust_prelude_methods;
 mod rust_template_local;
 mod scanned_part;
 mod short_form;
@@ -168,6 +169,7 @@ mod written_generics;
 mod written_type_call;
 
 pub use runtime::RuntimeModule;
+pub use rust_prelude_methods::RustPreludeMethods;
 pub use writer::SpanMap;
 
 use crate::diagnostic::Diagnostics;

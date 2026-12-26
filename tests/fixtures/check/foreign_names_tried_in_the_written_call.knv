@@ -39,6 +39,11 @@
 
 (foreign-names kept-by "keep a value" :python (keep))
 
+(defmacro bound-in (binding body)
+  (template (let (unquote binding) (unquote body))))
+
+(foreign-names bound-in "bind a value" :python (bind))
+
 (defmacro price (cents) cents)
 
 (foreign-names price "state a price" :python (Price))
@@ -72,6 +77,9 @@
 
 (defmacro inner-binding (x)
   (lambda (y) (choose y (cost y) x)))
+
+(defmacro unknown-in-binding (x)
+  (bind (y (cost x)) y))
 
 (defmacro broken-argument (x)
   (choose true (if) x))

@@ -7,7 +7,6 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
-mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -80,6 +79,7 @@ mod text_origin;
 mod text_view;
 mod types;
 mod unnamed_part_path;
+mod writing_module;
 mod written_types;
 
 pub use access::Access;
@@ -92,7 +92,6 @@ pub use binder_renames::BinderRenames;
 pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
 };
-pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
@@ -175,4 +174,5 @@ pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
+pub use writing_module::WritingModule;
 pub use written_types::WrittenTypes;

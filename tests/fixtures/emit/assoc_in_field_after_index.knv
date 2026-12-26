@@ -10,8 +10,11 @@
 (defn repainted (garage)
   (assoc-in garage (:bays 0 :make) "Nissan"))
 
+(defn replaced (garage)
+  (assoc-in garage (:bays 0 :make) "Ford"))
+
 (defn main ()
   (local garage
     (->garage (str "North")
               (vec (->car "Honda" (str "Civic") 2019))))
-  (println (len (:bays (repainted garage)))))
+  (println (len (:bays (replaced (repainted garage))))))

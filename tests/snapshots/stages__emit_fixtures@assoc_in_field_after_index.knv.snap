@@ -33,6 +33,15 @@ fn repainted(garage: Garage<'_>) -> Garage<'_> {
     Garage { bays, ..garage }
 }
 
+fn replaced(garage: Garage<'_>) -> Garage<'_> {
+    let bays = {
+        let mut value = garage.bays;
+        value[0].make = "Ford";
+        value
+    };
+    Garage { bays, ..garage }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -40,7 +49,10 @@ fn main() {
         "North".to_string(),
         vec![make_car("Honda", "Civic".to_string(), 2019)],
     );
-    println!("{}", crate::rt::length(repainted(garage).bays.len()))
+    println!(
+        "{}",
+        crate::rt::length(replaced(repainted(garage)).bays.len())
+    )
 }
 
 mod rt {
@@ -218,4 +230,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assoc_in_field_after_index.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#/5#&-'$#.1#',''#.2#%&'##49#&&'##;?#'&'##(A#$$'$%$%#$$'&#$5#)/'$#.4#*,'$#.:#+,''#15#*&'##7;#+&'##(=#)$'$%$%#)$''#<G$#.&'$#<D$#.G$'%'3)#.&'$#15#.&'##9?#.0'##(A#.&'$*$%#-$'(#5@#2('$#,?#22'$#19#37'##:A#3>'##C$V$#3F$'##X$\$#3T$'##1]$#37'$$,(#32'#&5)#2('$#I$R$#4<'##S$Y$#4F$'##I$Z$#4;###I$_$#44'##7F%#4/'##(G%#4&'$+$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assoc_in_field_after_index.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#.5#%,'$#/5#&-'$#.1#',''#.2#%&'##49#&&'##;?#'&'##(A#$$'$%$%#$$'&#$5#)/'$#.4#*,'$#.:#+,''#15#*&'##7;#+&'##(=#)$'$%$%#)$''#<G$#.&'$#<D$#.G$'%'3)#.&'$#15#.&'##9?#.0'##(A#.&'$*$%#-$''#<G$#1&'$#<B#1G$'%'3)#1&'$#15#1&'##9?#10'##(A#1&'$*$%#0$'(#5@#5('$#,?#52'$#19#67'##:A#6>'##C$V$#6F$'##X$\$#6T$'##1]$#67'$$,(#62'#&5)#5('&#>F$#7<'##G$P$#7F$'##Q$W$#7P$'##G$X$#7E$'##>Y$#7;###>^$#74'$$,(#7/'#&()#7&'$.$%#3$"; }

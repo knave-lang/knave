@@ -7,8 +7,12 @@
   :name string
   :bays (vec car))
 
+(defn new-garage ()
+  (->garage (str "North")
+            (vec (->car "Honda" (str "Civic") 2019))))
+
 (defn main ()
-  (local garage
-    (->garage (str "North")
-              (vec (->car "Honda" (str "Civic") 2019))))
-  (prn (assoc-in garage (:bays 0 :make) "Ford")))
+  (local garage (new-garage))
+  (prn (assoc-in garage (:bays 0 :make) "Ford"))
+  (local garage (new-garage))
+  (prn (assoc-in garage (:bays 0 :make) "Nissan")))

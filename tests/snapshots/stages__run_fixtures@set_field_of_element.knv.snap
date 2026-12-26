@@ -4,4 +4,5 @@ expression: report
 input_file: tests/fixtures/run/set_field_of_element.knv
 ---
 (->garage :name "North" :bays (vec (->car :make "Nissan" :year 2019) (->car :make "Mazda" :year 2020)))
-(->garage :name "North" :bays (vec (->car :make "Tesla" :year 2019) (->car :make "Volvo" :year 2021)))
+(->garage :name "North" :bays (vec (->car :make "Volvo" :year 2019) (->car :make "Mazda" :year 2021)))
+(->garage :name "North" :bays (vec (->car :make "Nissan" :year 2019) (->car :make "Mazda" :year 2021)))

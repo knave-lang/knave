@@ -138,7 +138,7 @@ A chain of field reads rooted in a form that is not a name binds that form with 
 
 From the first index step or map key on, every step updates one place, because Rust cannot move an element out of a vector to update it. `(assoc-in garage (:bays 0 :make) "Nissan")` emits `{ let bays = { let mut value = garage.bays; value[0].make = "Nissan"; value }; Garage { bays, ..garage } }`.
 
-A field step after an index or a map key needs the struct that owns the field. If the element's type is open, the one struct with that field decides it, and a field that several structs declare is `L0407`. A `has` bound does not let a step change the field of a generic element.
+A field step after an index needs the struct that owns the field. If the element's type is open, the one struct with that field decides it, and a field that several structs declare is `L0407`. A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.
 

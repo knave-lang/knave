@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::changed_arguments::ChangedArguments;
 use super::changed_owner::ChangedOwner;
 use super::field_changes::FieldChanges;
 use super::field_reader::FieldReader;
@@ -27,12 +28,19 @@ impl<'p> OverlappingLoans<'p> {
     }
 
     pub(in crate::types) fn within(&self, value: &TypedExpr) -> bool {
-        let roots = FieldChanges::new(self.reader).changed_roots(value);
+        let modes = &self.program.ownership.parameter_modes;
+        let changes = || FieldChanges::new(self.reader, modes);
+        let roots = changes().changed_roots(value);
         roots.into_iter().any(|root| {
-            let owner = ChangedOwner::new(FieldChanges::new(self.reader), root);
+            let owner = ChangedOwner::new(changes(), root);
             let loans = LiveLoans {
                 program: self.program,
-                held: LoanSpread::new(LoanTypes::new(self.program), &owner).through(value),
+                held: LoanSpread::new(
+                    LoanTypes::new(self.program),
+                    &owner,
+                    ChangedArguments::new(modes),
+                )
+                .through(value),
                 owner: &owner,
             };
             loans.overlap_in(value, &Holders::default())

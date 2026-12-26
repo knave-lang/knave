@@ -213,8 +213,8 @@ use crate::diagnostic::{DiagnosticCode, Diagnostics};
 use crate::types::modes::{CopiedParameters, FunctionTable, ModeInference};
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, ParamMode, ParameterModes,
-    PendingModeCheck, Pipelines, ProgramDefinitions, TypedProgram,
+    CopyRules, DefinitionTable, Destructors, InferredCopies, ParamMode, PendingModeCheck,
+    Pipelines, ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use borrowing_lambdas::BorrowingLambdas;
@@ -310,7 +310,7 @@ impl OwnershipChecker {
         )
         .run();
         let modes = inferred.modes();
-        program.ownership.parameter_modes = ParameterModes::new(modes.clone());
+        program.ownership.parameter_modes = inferred.recorded(&functions);
         let mut diagnostics = Diagnostics::default();
         Self::check_written_modes(
             &program.pending_mode_checks,

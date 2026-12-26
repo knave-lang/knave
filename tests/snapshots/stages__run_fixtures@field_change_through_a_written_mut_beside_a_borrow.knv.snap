@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_through_a_written_mut_beside_a_borrow.knv
+---
+2
+2
+55

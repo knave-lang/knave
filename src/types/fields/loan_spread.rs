@@ -1,5 +1,5 @@
+use super::changed_arguments::ChangedArguments;
 use super::changed_owner::ChangedOwner;
-use super::field_changes::FieldChanges;
 use super::held_loans::HeldLoans;
 use super::lent_loans::LentLoans;
 use super::loan_types::LoanTypes;
@@ -13,15 +13,21 @@ use crate::types::typed::{
 pub(super) struct LoanSpread<'p> {
     types: LoanTypes<'p>,
     owner: &'p ChangedOwner<'p>,
+    changed: ChangedArguments<'p>,
     held: HeldLoans,
     has_grown: bool,
 }
 
 impl<'p> LoanSpread<'p> {
-    pub(super) fn new(types: LoanTypes<'p>, owner: &'p ChangedOwner<'p>) -> Self {
+    pub(super) fn new(
+        types: LoanTypes<'p>,
+        owner: &'p ChangedOwner<'p>,
+        changed: ChangedArguments<'p>,
+    ) -> Self {
         Self {
             types,
             owner,
+            changed,
             held: HeldLoans::default(),
             has_grown: false,
         }
@@ -85,7 +91,7 @@ impl<'p> LoanSpread<'p> {
             self.spread_arguments(call.arguments, &lambda.params);
         }
         let lent = self.lent().lent_by_arguments(call.arguments);
-        for (_, place) in FieldChanges::changed_arguments(call) {
+        for (_, place) in self.changed.of(call) {
             if self.types.may_hold(&place.ty)
                 && let Some(root) = place.place_root()
             {

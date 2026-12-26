@@ -1,3 +1,4 @@
+mod called_definitions;
 mod callers;
 mod copied_parameters;
 mod functions;
@@ -10,6 +11,7 @@ mod usage;
 mod value_kinds;
 mod worklist;
 
+pub(super) use called_definitions::CalledDefinitions;
 pub use callers::Callers;
 pub use copied_parameters::CopiedParameters;
 pub use functions::{FunctionInfo, FunctionTable, ParamSlot};

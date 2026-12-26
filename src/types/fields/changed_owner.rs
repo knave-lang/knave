@@ -30,13 +30,13 @@ impl<'r> ChangedOwner<'r> {
     }
 
     pub(super) fn is_changed_through(&self, call: PassedCall) -> bool {
-        (FieldChanges::changed_arguments(call).into_iter())
-            .any(|(_, place)| self.is_changed_by(place))
+        (self.changes.arguments_of(call).into_iter()).any(|(_, place)| self.is_changed_by(place))
     }
 
     pub(super) fn arguments_lending_a_change(&self, call: PassedCall) -> Vec<usize> {
         let is_field = |place: &TypedExpr| matches!(place.kind, TypedExprKind::Struct(_));
-        FieldChanges::changed_arguments(call)
+        self.changes
+            .arguments_of(call)
             .into_iter()
             .filter(|(_, place)| is_field(place) && place.place_root() == Some(self.root))
             .map(|(position, _)| position)

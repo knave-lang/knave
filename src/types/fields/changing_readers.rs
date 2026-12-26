@@ -36,7 +36,8 @@ impl ChangingReaders {
 
     fn own_change(program: &TypedProgram, reader: &FieldReader) -> Option<Span> {
         let definition = ProgramDefinitions::new(program).find(reader.binding)?;
-        let places = FieldChanges::new(reader).places(&definition.value);
+        let places =
+            FieldChanges::new(reader, &program.ownership.parameter_modes).places(&definition.value);
         places.first().map(|place| place.span)
     }
 

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_untyped_helper_beside_a_borrow.knv
+---
+error[L0427]: this function changes `:age` through a `has` bound while it holds a borrow of the same value
+  --> check/field_change_refused_untyped_helper_beside_a_borrow.knv:17:13
+   |
+17 |     (grow! (:age x))
+   |             ^^^^ this read goes through the `has` bound
+   |
+   = help: end the borrow before the change, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

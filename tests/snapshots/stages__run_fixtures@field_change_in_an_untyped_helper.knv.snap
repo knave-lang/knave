@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_in_an_untyped_helper.knv
+---
+56
+(vec 7 8) (vec 9 4)

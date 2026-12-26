@@ -49,7 +49,9 @@ impl<'a> ModeInference<'a> {
     }
 
     fn seed(&self) -> Worklist {
-        Worklist::of(self.functions.sorted_definition_bindings().into_iter())
+        let mut bindings: Vec<BindingId> = self.functions.definition_bindings().collect();
+        bindings.sort_unstable();
+        Worklist::of(bindings.into_iter())
     }
 
     fn initial_modes(&self) -> FxHashMap<BindingId, ParamMode> {

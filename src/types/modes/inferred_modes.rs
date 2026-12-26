@@ -1,10 +1,11 @@
 use rustc_hash::FxHashMap;
 
 use super::copied_parameters::CopiedParameters;
-use super::functions::ParamMode;
+use super::functions::{FunctionTable, ParamMode};
 use super::usage::Usage;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::ParameterModes;
 
 pub struct InferredModes {
     modes: FxHashMap<BindingId, ParamMode>,
@@ -21,6 +22,15 @@ impl InferredModes {
 
     pub fn modes(&self) -> &FxHashMap<BindingId, ParamMode> {
         &self.modes
+    }
+
+    pub fn recorded(&self, functions: &FunctionTable) -> ParameterModes {
+        let changed = functions.iter().flat_map(|(function, info)| {
+            (info.params.iter().enumerate())
+                .filter(|(_, slot)| self.modes[&slot.binding] == ParamMode::Mut)
+                .map(|(position, _)| (*function, position))
+        });
+        ParameterModes::new(self.modes.clone(), changed.collect())
     }
 
     pub fn first_owning_use(&self, parameter: BindingId) -> Option<Span> {

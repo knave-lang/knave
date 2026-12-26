@@ -8,7 +8,9 @@ use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders};
-use super::fields::{BorrowedFieldChanges, ChangingReaders, FieldReader, FieldReaders};
+use super::fields::{
+    BorrowedFieldChanges, ChangingReaders, FieldReader, FieldReaders, LendingReaders,
+};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
@@ -66,8 +68,8 @@ impl<'p> OpenReadSettlement<'p> {
         }
     }
 
-    fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
-        match self.settle(&typed) {
+    fn round(&self, mut typed: Box<TypedProgram>) -> CheckRound {
+        match self.settle(&mut typed) {
             OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
@@ -78,15 +80,20 @@ impl<'p> OpenReadSettlement<'p> {
         }
     }
 
-    fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
-        match self.settle(&typed) {
+    fn after_failure(&self, mut typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
+        match self.settle(&mut typed) {
             OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
         }
     }
 
-    fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
+    fn settle(&self, typed: &mut TypedProgram) -> OpenReadOutcome {
         let readers = FieldReaders::of(typed);
+        typed.ownership.parameter_modes = LendingReaders::new(typed).parameter_modes(&readers);
+        self.settle_readers(typed, readers)
+    }
+
+    fn settle_readers(&self, typed: &TypedProgram, readers: Vec<FieldReader>) -> OpenReadOutcome {
         let open = self.open_readers(typed);
         let changes_a_field = ChangingReaders::any_among(typed, &readers);
         if changes_a_field && let Some(refused) = self.refused_changes(typed, &readers) {

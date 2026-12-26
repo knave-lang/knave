@@ -1,3 +1,4 @@
+mod argument_borrow;
 mod argument_change;
 mod argument_passing;
 mod callee_passing;
@@ -32,6 +33,7 @@ mod view_argument_borrows;
 mod written_mut_blame;
 mod written_receiver;
 
+pub use argument_borrow::ArgumentBorrow;
 pub use argument_change::ArgumentChange;
 pub(super) use argument_passing::ArgumentPassing;
 pub(super) use callee_passing::CalleePassing;

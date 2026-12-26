@@ -75,7 +75,8 @@ impl<'p> ReaderShape<'p> {
 
     pub(super) fn change_refusal(&self, reader: &FieldReader) -> Option<ChangeRefusal> {
         let value = &self.definition(reader)?.value;
-        let changed = FieldChanges::new(reader).places(value);
+        let changed =
+            FieldChanges::new(reader, &self.program.ownership.parameter_modes).places(value);
         if changed.is_empty() {
             None
         } else if changed.into_iter().any(Self::is_part_of_a_shared_owner) {

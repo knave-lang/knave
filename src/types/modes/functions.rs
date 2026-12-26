@@ -5,7 +5,8 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 pub use crate::types::ParamMode;
 use crate::types::{
-    CopyRules, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
+    CopyRules, ProgramDefinitions, Type, TypedBinder, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedProgram,
 };
 
 pub struct ParamSlot {
@@ -27,16 +28,16 @@ pub struct FunctionTable {
 
 impl FunctionTable {
     pub fn collect(program: &TypedProgram) -> Self {
-        let definitions = || {
-            program
-                .modules
-                .iter()
-                .flat_map(|module| &module.definitions)
-        };
-        let top_level = definitions().filter_map(|definition| {
+        let definitions: Vec<&TypedDefinition> = ProgramDefinitions::new(program).iter().collect();
+        Self::of(&definitions)
+    }
+
+    pub(in crate::types) fn of(definitions: &[&TypedDefinition]) -> Self {
+        let top_level = definitions.iter().filter_map(|definition| {
             Self::lambda(&definition.value).map(|lambda| (definition.binding, Self::info(lambda)))
         });
-        let local_closures = definitions()
+        let local_closures = definitions
+            .iter()
             .flat_map(|definition| definition.value.let_bindings())
             .filter_map(|(binder, value)| {
                 Self::lambda(value).map(|lambda| (binder.binding, Self::closure_info(lambda)))
@@ -63,12 +64,6 @@ impl FunctionTable {
 
     pub fn definition_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {
         self.definitions.keys().copied()
-    }
-
-    pub fn sorted_definition_bindings(&self) -> Vec<BindingId> {
-        let mut bindings: Vec<BindingId> = self.definition_bindings().collect();
-        bindings.sort_unstable();
-        bindings
     }
 
     pub fn definition(&self, binding: BindingId) -> Option<&FunctionInfo> {

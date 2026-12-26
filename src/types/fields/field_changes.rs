@@ -1,18 +1,28 @@
+use super::changed_arguments::ChangedArguments;
 use super::field_reader::FieldReader;
 use crate::core::{BindingId, ReferenceKind};
-use crate::types::changed_root::ChangedRoot;
-use crate::types::passing::PassedCall;
-use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
-use crate::types::unborrowed::Unborrowed;
+use crate::types::passing::{ParameterModes, PassedCall};
+use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct FieldChanges<'r> {
     reader: &'r FieldReader,
+    arguments: ChangedArguments<'r>,
 }
 
 impl<'r> FieldChanges<'r> {
-    pub(in crate::types) fn new(reader: &'r FieldReader) -> Self {
-        Self { reader }
+    pub(in crate::types) fn new(reader: &'r FieldReader, modes: &'r ParameterModes) -> Self {
+        Self {
+            reader,
+            arguments: ChangedArguments::new(modes),
+        }
+    }
+
+    pub(super) fn arguments_of<'e>(&self, call: PassedCall<'e>) -> Vec<(usize, &'e TypedExpr)> {
+        self.arguments.of(call)
+    }
+
+    pub(super) fn reads_owner(&self, place: &TypedExpr) -> bool {
+        self.reader.reads_from_owner(place)
     }
 
     pub(in crate::types) fn changed_roots(&self, expr: &TypedExpr) -> Vec<BindingId> {
@@ -27,44 +37,20 @@ impl<'r> FieldChanges<'r> {
     }
 
     fn add_places<'e>(&self, expr: &'e TypedExpr, places: &mut Vec<&'e TypedExpr>) {
-        let changed = Self::places_changed_by(expr).into_iter();
+        let changed = self.places_changed_by(expr).into_iter();
         places.extend(changed.filter(|place| self.reads_owner(place)));
         for child in expr.children() {
             self.add_places(child, places);
         }
     }
 
-    fn places_changed_by(expr: &TypedExpr) -> Vec<&TypedExpr> {
+    fn places_changed_by<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
         match &expr.kind {
             TypedExprKind::Borrow(ReferenceKind::Mutable, place) => vec![place],
             _ => (PassedCall::of(expr).into_iter())
-                .flat_map(Self::changed_arguments)
+                .flat_map(|call| self.arguments_of(call))
                 .map(|(_, place)| place)
                 .collect(),
-        }
-    }
-
-    pub(super) fn changed_arguments(call: PassedCall<'_>) -> Vec<(usize, &TypedExpr)> {
-        let PassedCall { callee, arguments } = call;
-        let parameters = callee.ty.parameters().unwrap_or_default();
-        let changes = |position: usize, argument: &TypedArgument| {
-            argument.borrow == Borrow::Mutable
-                || matches!(parameters.get(position), Some(Type::Mut(..)))
-        };
-        let place = |value| ChangedRoot::written_loan(value).unwrap_or(value);
-        (arguments.iter().enumerate())
-            .filter(|(position, argument)| changes(*position, argument))
-            .map(|(position, argument)| (position, place(&argument.value)))
-            .collect()
-    }
-
-    pub(in crate::types) fn reads_owner(&self, place: &TypedExpr) -> bool {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(value, label)) => {
-                let is_owner = Unborrowed::of(&value.ty) == &Type::Generic(self.reader.owner);
-                is_owner && label.name == self.reader.field || self.reads_owner(value)
-            }
-            _ => false,
         }
     }
 }

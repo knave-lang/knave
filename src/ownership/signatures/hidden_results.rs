@@ -5,6 +5,7 @@ use crate::types::{
     DefinitionTable, HiddenValues, Pipelines, Type, TypePosition, TypedDefinition, TypedProgram,
 };
 
+#[derive(Clone, Copy)]
 pub struct HiddenResults<'a> {
     program: &'a TypedProgram,
     definitions: &'a DefinitionTable<'a>,

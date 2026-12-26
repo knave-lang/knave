@@ -371,7 +371,7 @@ impl OwnershipChecker {
         let mut part_moves = PartMoveReports::default();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
-        let results = ClosureResults::new(program, &definitions);
+        let results = ClosureResults::new(program, &definitions).after_regions();
         let undivided = UndividedValues::new(program.declarations.types(), &destroyed);
         let definition_moves = DefinitionMoves::new(results, undivided);
         let mut inferred_copies = definition_moves.copies_of_replaced_readers();

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_takes_part_of_a_returned_pair_once.knv
+---
+2

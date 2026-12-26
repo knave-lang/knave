@@ -20,6 +20,12 @@ No part can move out of a value whose type has a destructor, so a closure that w
 
 A `match` on a field takes the whole field unless the field is Copy.
 
+A value that a program function returned and that holds an `impl Fn` is not Copy, even when the closure's own captures are.
+
+So a closure that takes such a value, or the part of it that holds the closure, is not Copy, and its second use is `L0501`.
+
+With `(defn counted (f) (pair f 1))` and `(local a (counted (fn () (len v))))`, a returned `(fn () ((first a)))` can be used once.
+
 A part whose type is a type parameter is Copy when the parameter is, by a written or an inferred bound, or when every call gives the function the same Copy type.
 
 A `match` takes each part that it tests against a literal or against one variant of several.

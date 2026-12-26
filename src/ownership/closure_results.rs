@@ -1,7 +1,8 @@
+use super::signatures::HiddenResults;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, GenericId, Pipelines, SchemeBindings, Type, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    DefinitionTable, GenericId, HiddenValues, Pipelines, SchemeBindings, Type, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -9,6 +10,7 @@ pub struct ClosureResults<'a> {
     definitions: &'a DefinitionTable<'a>,
     program: &'a TypedProgram,
     pipelines: Pipelines<'a>,
+    hidden: Option<HiddenResults<'a>>,
 }
 
 impl<'a> ClosureResults<'a> {
@@ -17,6 +19,14 @@ impl<'a> ClosureResults<'a> {
             definitions,
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            hidden: None,
+        }
+    }
+
+    pub fn after_regions(self) -> Self {
+        Self {
+            hidden: Some(HiddenResults::new(self.program, self.definitions)),
+            ..self
         }
     }
 
@@ -34,10 +44,20 @@ impl<'a> ClosureResults<'a> {
 
     pub fn is_made_by(&self, function: BindingId) -> bool {
         (self.definitions.definition(function)).is_some_and(|definition| {
-            self.is_written_in_knave(definition)
-                && Self::result_of(definition)
-                    .is_some_and(|result| matches!(result, Type::Function(..)))
+            self.returns_a_closure(definition) || self.hides_a_closure_in_its_result(definition)
         })
+    }
+
+    fn returns_a_closure(&self, definition: &TypedDefinition) -> bool {
+        self.is_written_in_knave(definition)
+            && Self::result_of(definition)
+                .is_some_and(|result| matches!(result, Type::Function(..)))
+    }
+
+    fn hides_a_closure_in_its_result(&self, definition: &TypedDefinition) -> bool {
+        self.hidden
+            .and_then(|results| results.closures_from(definition).hidden())
+            .is_some_and(HiddenValues::include_a_closure)
     }
 
     fn is_written_in_knave(&self, definition: &TypedDefinition) -> bool {

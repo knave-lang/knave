@@ -1,0 +1,10 @@
+;; A closure that takes a part holding a returned closure can leave its function when it is used once.
+(defn counted (f) (pair f 1))
+
+(defn make (v)
+  (local size (counted (fn () (len v))))
+  (local call (fn () ((first size))))
+  call)
+
+(defn main ()
+  (println ((make (vec 1 2)))))

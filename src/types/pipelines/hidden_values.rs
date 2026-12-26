@@ -6,6 +6,10 @@ pub enum HiddenValues {
 }
 
 impl HiddenValues {
+    pub fn include_a_closure(self) -> bool {
+        self != Self::Iterators
+    }
+
     pub fn joined(self, other: Self) -> Self {
         if self == other {
             self

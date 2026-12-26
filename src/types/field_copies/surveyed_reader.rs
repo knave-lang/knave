@@ -95,3 +95,27 @@ impl SurveyedReads {
         matches!(self, Self::OpenStruct)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::{SurveyedReader, SurveyedReads};
+    use crate::core::BindingId;
+    use crate::types::fields::FieldReader;
+    use crate::types::inferred_at::InferredAt;
+    use crate::types::ty::{GenericId, Type};
+
+    #[test]
+    fn a_written_reader_that_the_plan_already_copies_is_open() {
+        let written = FieldReader {
+            binding: BindingId::from_index(0),
+            owner: GenericId::new(0),
+            read: Type::unit(),
+            field: Rc::from("size"),
+            trait_binding: BindingId::from_index(1),
+            inferred_at: InferredAt::default(),
+        };
+        assert!(SurveyedReader::new(&written, &SurveyedReads::AlreadyCopied).is_open());
+    }
+}

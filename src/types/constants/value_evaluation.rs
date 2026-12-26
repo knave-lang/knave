@@ -38,8 +38,13 @@ impl<'e> ValueEvaluation<'e> {
 
     fn evaluate(&mut self, expr: &TypedExpr) -> ConstantInteger {
         if self.may_have_exited {
-            return ConstantInteger::Unknown;
+            ConstantInteger::Unknown
+        } else {
+            self.evaluate_reached(expr)
         }
+    }
+
+    fn evaluate_reached(&mut self, expr: &TypedExpr) -> ConstantInteger {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.evaluate_leaf(expr, leaf),
             TypedExprKind::Call(callee, arguments) => self.evaluate_call(expr, callee, arguments),

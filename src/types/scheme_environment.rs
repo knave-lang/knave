@@ -18,13 +18,17 @@ pub(super) struct SchemeEnvironment {
     pub(super) order: DefinitionOrder,
     pub(super) outcomes: DefinitionOutcomes,
     pub(super) implied_bounds: ImpliedBounds,
-    pub(super) unreached: Rc<UnreachedFunctions>,
+    unreached: Rc<UnreachedFunctions>,
 }
 
 impl SchemeEnvironment {
-    pub(super) fn new(pinned: FxHashMap<BindingId, Type>) -> Self {
+    pub(super) fn new(
+        pinned: FxHashMap<BindingId, Type>,
+        unreached: Rc<UnreachedFunctions>,
+    ) -> Self {
         Self {
             schemes: Schemes::new(pinned),
+            unreached,
             ..Self::default()
         }
     }

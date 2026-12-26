@@ -31,7 +31,7 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        CheckRuns::<Gate>::new(program)
+        CheckRuns::<Gate>::new(program, LearnedFacts::default())
             .typed()
             .and_then(MainResult::check)
             .and_then(EndlessInstantiationCheck::check)
@@ -40,9 +40,7 @@ impl ProgramChecker {
     fn check_with_every_function_reached<Gate: OwnershipGate>(
         program: &Program,
     ) -> Result<TypedProgram, Diagnostics> {
-        let mut runs = CheckRuns::<Gate>::new(program);
-        runs.learned.latest = LearnedFacts::with_every_function_reached();
-        runs.typed()
+        CheckRuns::<Gate>::new(program, LearnedFacts::with_every_function_reached()).typed()
     }
 
     pub fn form_results(
@@ -75,7 +73,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
 }
 
 impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
-    fn new(program: &'a Program) -> Self {
+    fn new(program: &'a Program, learned: LearnedFacts) -> Self {
         Self {
             program,
             graph: DefinitionGraph::of(program),
@@ -84,7 +82,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             postponed: PostponedErrors::default(),
             latest_errors: Diagnostics::default(),
             pinning: Pinning::default(),
-            learned: RunMemory::default(),
+            learned: RunMemory::starting_from(learned),
             inferred_expressions: 0,
             gate: PhantomData,
         }
@@ -301,7 +299,7 @@ mod tests {
     use super::{CheckRuns, CheckedProgram, ProgramChecker};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{InheritedRules, TypedSource};
+    use crate::types::{InheritedRules, LearnedFacts, TypedSource};
 
     struct RunsFixture {
         source: TypedSource,
@@ -472,7 +470,7 @@ mod tests {
         }
 
         fn runs(&self) -> CheckRuns<'_, EnforcedOwnership> {
-            CheckRuns::new(self.source.program())
+            CheckRuns::new(self.source.program(), LearnedFacts::default())
         }
 
         fn open_run(&self, runs: &mut CheckRuns<EnforcedOwnership>) -> CheckedProgram {

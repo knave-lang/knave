@@ -1,28 +1,26 @@
 mod argument_places;
 mod kept_argument;
+#[cfg(test)]
+mod kept_argument_fixture;
+mod kept_by_argument;
+mod kept_value_error;
 mod kept_value_report;
 mod kept_value_reports;
+mod local_borrow_across_runs;
+mod reached_storage;
 mod storage_place;
 
+pub use kept_by_argument::KeptByArgument;
 pub use kept_value_reports::KeptValueReports;
 
 use rustc_hash::FxHashMap;
 
-use crate::diagnostic::Diagnostic;
 use crate::types::{TypedExpr, TypedProgram};
 
-use super::lent_temporary::ReachedValue;
 use super::returned::LocalBorrowsInRun;
 use argument_places::ArgumentPlaces;
 use kept_value_report::KeptValueReport;
-use kept_value_reports::LocalBorrowReport;
-use storage_place::StoragePlace;
-
-pub(super) struct KeptByArgument<'p> {
-    pub(super) argument: &'p TypedExpr,
-    pub(super) reached: ReachedValue<'p>,
-    pub(super) diagnostic: Diagnostic,
-}
+use local_borrow_across_runs::LocalBorrowAcrossRuns;
 
 #[derive(Default)]
 pub(super) struct KeptValues<'p> {
@@ -45,9 +43,8 @@ impl<'p> KeptValues<'p> {
         let places = ArgumentPlaces::in_program(program);
         let reports = self.one_report_per_value(&local_borrows, &places);
         let local_borrows = (local_borrows.into_iter())
-            .map(|borrow| LocalBorrowReport {
-                place: places.storage(&borrow.dropped),
-                diagnostic: borrow.diagnostic,
+            .map(|borrow| {
+                LocalBorrowAcrossRuns::new(places.storage(&borrow.dropped), borrow.diagnostic)
             })
             .collect();
         KeptValueReports::new(reports, local_borrows)
@@ -61,7 +58,7 @@ impl<'p> KeptValues<'p> {
         let mut reports: Vec<KeptValueReport> = Vec::new();
         let mut positions: FxHashMap<*const TypedExpr, usize> = FxHashMap::default();
         for kept in self.found {
-            let value = std::ptr::from_ref(kept.reached.value());
+            let value = std::ptr::from_ref(kept.value());
             let report = kept.report(local_borrows, places);
             match positions.get(&value) {
                 Some(position) => reports[*position].join(report),
@@ -72,23 +69,5 @@ impl<'p> KeptValues<'p> {
             }
         }
         reports
-    }
-}
-
-impl KeptByArgument<'_> {
-    fn report(self, local_borrows: &LocalBorrowsInRun, places: &ArgumentPlaces) -> KeptValueReport {
-        let value = places.temporary(self.reached.value());
-        let views = (self.reached.views().iter()).map(|view| places.temporary(view));
-        let is_local_borrow = local_borrows.name_the_place(self.argument);
-        KeptValueReport {
-            storage: (self.reached.innermost_local()).map_or(value, StoragePlace::Local),
-            places: (self.reached.locals())
-                .map(StoragePlace::Local)
-                .chain(views)
-                .chain([value])
-                .collect(),
-            arguments: (places.innermost_around(self.argument).into_iter()).collect(),
-            diagnostic: (!is_local_borrow).then_some(self.diagnostic),
-        }
     }
 }

@@ -1,23 +1,18 @@
 use super::kept_value_report::KeptValueReport;
+use super::local_borrow_across_runs::LocalBorrowAcrossRuns;
 use super::storage_place::StoragePlace;
 use crate::diagnostic::{Diagnostic, Diagnostics, HelpReplacement};
-
-#[derive(Debug)]
-pub(super) struct LocalBorrowReport {
-    pub(super) place: StoragePlace,
-    pub(super) diagnostic: Diagnostic,
-}
 
 #[derive(Debug, Default)]
 pub struct KeptValueReports {
     reports: Vec<KeptValueReport>,
-    local_borrows: Vec<LocalBorrowReport>,
+    local_borrows: Vec<LocalBorrowAcrossRuns>,
 }
 
 impl KeptValueReports {
     pub(super) fn new(
         reports: Vec<KeptValueReport>,
-        local_borrows: Vec<LocalBorrowReport>,
+        local_borrows: Vec<LocalBorrowAcrossRuns>,
     ) -> Self {
         Self {
             reports,
@@ -30,7 +25,8 @@ impl KeptValueReports {
     }
 
     pub fn followed_by(mut self, later: Self) -> Self {
-        self.reports.retain(|report| report.diagnostic.is_some());
+        self.reports
+            .retain(|report| report.printed_error().is_some());
         self.reports.extend(later.reports);
         self.local_borrows = later.local_borrows;
         self
@@ -40,60 +36,56 @@ impl KeptValueReports {
         let mut joined = found.map(|diagnostic| self.with_replaced_helps(diagnostic));
         let shown = self.shown();
         joined.retain(|diagnostic| !shown.iter().any(|report| report.covers(diagnostic)));
-        let kept_values: Diagnostics = (shown.into_iter())
-            .filter_map(|report| report.diagnostic)
+        let kept_values: Diagnostics = (shown.iter())
+            .filter_map(KeptValueReport::printed_error)
+            .cloned()
             .collect();
         joined.extend(kept_values.distinct());
         joined
     }
 
     fn with_replaced_helps(&self, diagnostic: Diagnostic) -> Diagnostic {
-        let borrowed: Vec<StoragePlace> = (self.local_borrows.iter())
-            .filter(|borrow| borrow.prints_as(&diagnostic))
-            .flat_map(|borrow| self.storages_reached_through(borrow))
-            .collect();
+        let printed = (self.local_borrows.iter()).filter(|borrow| borrow.prints_as(&diagnostic));
+        let borrowed = self.storages_reached_through(printed);
         let replaced = (self.reports.iter())
-            .filter(|report| borrowed.contains(&report.storage))
-            .filter_map(|report| report.diagnostic.as_ref());
+            .filter(|report| report.is_stored_in_one_of(&borrowed))
+            .filter_map(KeptValueReport::printed_error);
         HelpReplacement::of_each_different(replaced.flat_map(Diagnostic::helps))
             .applied_to(diagnostic)
     }
 
     fn shown(self) -> Vec<KeptValueReport> {
-        let borrowed: Vec<StoragePlace> = (self.local_borrows.iter())
-            .flat_map(|borrow| self.storages_reached_through(borrow))
-            .collect();
+        let borrowed = self.storages_reached_through(self.local_borrows.iter());
         let mut shown: Vec<KeptValueReport> = Vec::new();
         for report in self.reports {
             let repeats = (shown.iter()).any(|earlier| report.shares_an_argument_with(earlier));
-            if !repeats && !borrowed.contains(&report.storage) {
+            if !repeats && !report.is_stored_in_one_of(&borrowed) {
                 shown.push(report);
             }
         }
         shown
     }
 
-    fn storages_reached_through(
+    fn storages_reached_through<'b>(
         &self,
-        borrow: &LocalBorrowReport,
-    ) -> impl Iterator<Item = StoragePlace> {
-        (self.reports.iter())
-            .filter(|report| report.places.contains(&borrow.place))
-            .map(|report| report.storage)
-    }
-}
-
-impl LocalBorrowReport {
-    fn prints_as(&self, diagnostic: &Diagnostic) -> bool {
-        self.diagnostic.title() == diagnostic.title()
-            && self.diagnostic.labels().eq(diagnostic.labels())
+        borrows: impl Iterator<Item = &'b LocalBorrowAcrossRuns>,
+    ) -> Vec<StoragePlace> {
+        borrows
+            .flat_map(|borrow| {
+                (self.reports.iter())
+                    .filter_map(|report| report.storage_reached_through(borrow.place()))
+            })
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::kept_argument::KeptArgument;
-    use super::{KeptValueReport, KeptValueReports, LocalBorrowReport, StoragePlace};
+    use super::super::kept_argument_fixture::KeptArgumentFixture;
+    use super::super::kept_value_error::KeptValueError;
+    use super::super::reached_storage::ReachedStorage;
+    use super::{KeptValueReport, KeptValueReports, LocalBorrowAcrossRuns, StoragePlace};
     use crate::core::BindingId;
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
     use crate::source::{SourceId, Span};
@@ -106,42 +98,51 @@ mod tests {
         }
 
         fn kept(title: &str, local: u32, argument: KeptArgument) -> KeptValueReports {
-            let report = KeptValueReport {
-                storage: Self::local(local),
-                places: vec![Self::local(local)],
-                arguments: vec![argument],
-                diagnostic: Some(
-                    Self::error(DiagnosticCode::KEPT_TEMPORARY_ARGUMENT, title, 0)
-                        .with_help(format!("help of {title}")),
-                ),
-            };
+            let storage = ReachedStorage::new(Self::local(local), [Self::local(local)]);
+            Self::one(storage, argument, Self::printed(title))
+        }
+
+        fn one(
+            storage: ReachedStorage,
+            argument: KeptArgument,
+            error: KeptValueError,
+        ) -> KeptValueReports {
+            let report = KeptValueReport::new(storage, Some(argument), error);
             KeptValueReports::new(vec![report], Vec::new())
         }
 
+        fn printed(title: &str) -> KeptValueError {
+            KeptValueError::Printed(
+                Self::error(DiagnosticCode::KEPT_TEMPORARY_ARGUMENT, title, 0)
+                    .with_help(format!("help of {title}")),
+            )
+        }
+
         fn kept_by(call: u8, title: &str) -> KeptValueReports {
-            Self::kept(title, call.into(), KeptArgument::of_call(call.into()))
+            Self::kept(
+                title,
+                call.into(),
+                KeptArgumentFixture::of_call(call.into()),
+            )
         }
 
         fn local_borrow_kept_by(call: u8) -> KeptValueReports {
-            let mut reports = Self::kept_by(call, "local borrow");
-            for report in &mut reports.reports {
-                report.diagnostic = None;
-            }
-            reports
+            let storage = Self::local(call.into());
+            Self::one(
+                ReachedStorage::new(storage, [storage]),
+                KeptArgumentFixture::of_call(call.into()),
+                KeptValueError::LeftToLocalBorrow,
+            )
         }
 
-        fn kept_through(view: u32, mut reports: KeptValueReports) -> KeptValueReports {
-            for report in &mut reports.reports {
-                report.places.push(Self::local(view));
-            }
-            reports
+        fn kept_through(view: u32, title: &str) -> KeptValueReports {
+            let storage = ReachedStorage::new(Self::local(0), [Self::local(0), Self::local(view)]);
+            let argument = KeptArgumentFixture::of_call(0);
+            Self::one(storage, argument, Self::printed(title))
         }
 
         fn borrow_of(local: u32) -> KeptValueReports {
-            let borrow = LocalBorrowReport {
-                place: Self::local(local),
-                diagnostic: Self::local_borrow(),
-            };
+            let borrow = LocalBorrowAcrossRuns::new(Self::local(local), Self::local_borrow());
             KeptValueReports::new(Vec::new(), vec![borrow])
         }
 
@@ -197,7 +198,7 @@ mod tests {
 
     #[test]
     fn a_later_report_of_the_same_argument_adds_no_report() {
-        let later = ReportsFixture::kept("moved label", 1, KeptArgument::of_call(0));
+        let later = ReportsFixture::kept("moved label", 1, KeptArgumentFixture::of_call(0));
         let kept = ReportsFixture::kept_by(0, "first").followed_by(later);
         assert_eq!(ReportsFixture::titles(kept), ["first"]);
     }
@@ -212,7 +213,7 @@ mod tests {
 
     #[test]
     fn the_other_value_of_an_argument_stays_when_a_local_borrow_drops_the_first() {
-        let other = ReportsFixture::kept("other", 1, KeptArgument::of_call(0));
+        let other = ReportsFixture::kept("other", 1, KeptArgumentFixture::of_call(0));
         let kept = ReportsFixture::kept_by(0, "returned")
             .followed_by(other)
             .followed_by(ReportsFixture::borrow_of(0));
@@ -236,8 +237,8 @@ mod tests {
 
     #[test]
     fn a_local_borrow_of_a_view_drops_each_report_of_the_viewed_value() {
-        let direct = ReportsFixture::kept("direct", 0, KeptArgument::of_call(1));
-        let kept = ReportsFixture::kept_through(7, ReportsFixture::kept_by(0, "viewed"))
+        let direct = ReportsFixture::kept("direct", 0, KeptArgumentFixture::of_call(1));
+        let kept = ReportsFixture::kept_through(7, "viewed")
             .followed_by(direct)
             .followed_by(ReportsFixture::borrow_of(7));
         assert!(ReportsFixture::titles(kept).is_empty());
@@ -245,8 +246,8 @@ mod tests {
 
     #[test]
     fn a_local_borrow_takes_each_different_help_of_the_reports_it_replaces_once() {
-        let again = ReportsFixture::kept("first", 0, KeptArgument::of_call(1));
-        let other = ReportsFixture::kept("second", 0, KeptArgument::of_call(2));
+        let again = ReportsFixture::kept("first", 0, KeptArgumentFixture::of_call(1));
+        let other = ReportsFixture::kept("second", 0, KeptArgumentFixture::of_call(2));
         let kept = ReportsFixture::kept_by(0, "first")
             .followed_by(again)
             .followed_by(other)
@@ -291,7 +292,7 @@ mod tests {
     #[test]
     fn a_type_error_inside_a_macro_call_stays_beside_an_argument_the_macro_writes() {
         let found = ReportsFixture::error(DiagnosticCode::MISMATCHED_TYPES, "inside", 3);
-        let kept = ReportsFixture::kept("kept", 0, KeptArgument::of_macro_call(0));
+        let kept = ReportsFixture::kept("kept", 0, KeptArgumentFixture::of_macro_call(0));
         let titles = ReportsFixture::titles_beside(kept, found.into());
         assert_eq!(titles, ["inside", "kept"]);
     }

@@ -165,11 +165,11 @@ impl<'p> KeptTemporaries<'p> {
             .filter_map(|(parameter, argument)| {
                 let lent = self.lent(call, parameter, &argument.value)?;
                 let diagnostic = self.diagnostic(call, parameter, &lent);
-                Some(KeptByArgument {
-                    argument: &argument.value,
-                    reached: lent.reached,
+                Some(KeptByArgument::new(
+                    &argument.value,
+                    lent.reached,
                     diagnostic,
-                })
+                ))
             })
             .collect()
     }

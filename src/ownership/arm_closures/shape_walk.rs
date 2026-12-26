@@ -4,22 +4,19 @@ use super::called_shapes::CalledShapes;
 use super::closure_identity::ClosureIdentity;
 use super::closure_literal::ClosureLiteral;
 use super::closure_shape::ClosureShape;
-use super::declared_shapes::DeclaredShapes;
 use super::emitted_captures::EmittedCaptures;
 use super::holder_shapes::HolderShapes;
 use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::slots::DeclaredSlots;
 use crate::types::{
     AssignmentPath, FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock,
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedMatch, TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct ShapeWalk<'p, 'd> {
-    slots: DeclaredSlots<'p>,
     parameters: &'d ParameterShapes<'p>,
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
@@ -37,11 +34,10 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         called: CalledShapes<'p, 'd>,
     ) -> Self {
         Self {
-            slots: DeclaredSlots::new(program),
             parameters,
             called,
             holders: HolderShapes::new(program),
-            locals: LocalShapes::default(),
+            locals: LocalShapes::new(program),
             captures: EmittedCaptures::new(program),
             entered: Vec::new(),
             lambda_results: LambdaResults::default(),
@@ -233,28 +229,13 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         let value = self.expr(&matched.value);
         let mut arms = ArmShapes::default();
         for arm in &matched.arms {
-            self.bind_pattern(&arm.pattern, &value);
+            self.locals.bind_pattern(&arm.pattern, &value);
             let shape = self.block(&arm.body);
             if let Some(tail) = arm.body.tail() {
                 arms.add(tail, shape);
             }
         }
         arms
-    }
-
-    fn bind_pattern(&mut self, pattern: &TypedPattern, value: &ClosureShape<'p>) {
-        let (parts, slots) = match &pattern.kind {
-            TypedPatternKind::Bind(binder) => return self.locals.bind_part(binder, value.clone()),
-            TypedPatternKind::Variant(variant, parts) => (parts, self.slots.of_variant(*variant)),
-            TypedPatternKind::Struct(owner, parts) => (parts, self.slots.of_struct(*owner)),
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => return,
-        };
-        let Some(declared) = slots.map(DeclaredShapes::new) else {
-            return;
-        };
-        for (position, part) in parts.iter().enumerate() {
-            self.bind_pattern(part, &declared.slot_of(value, position));
-        }
     }
 
     fn structure(&mut self, value: &'p TypedStructExpr) -> ClosureShape<'p> {

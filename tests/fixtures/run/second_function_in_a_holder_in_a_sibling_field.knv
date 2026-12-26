@@ -5,7 +5,7 @@
 (defstruct (shift a b)
   :early a
   :late (option a)
-  :label b)
+  :break b)
 
 (defn seven () 7)
 
@@ -15,6 +15,9 @@
   (match (->crew seven (vec eight))
     ((crew :lead lead :others others)
      (println (lead) (len others))))
-  (match (->shift seven (some eight) "a")
-    ((shift :early early :late late :label label)
-     (println (early) ((unwrap late)) label))))
+  (match (->shift seven (some eight)
+           (fn (hours) (+ hours 1)))
+    ((shift :early early :late late :break break)
+     (println (early)
+              ((unwrap late))
+              (break 2)))))

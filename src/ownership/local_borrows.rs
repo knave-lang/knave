@@ -1,3 +1,7 @@
+mod local_borrow;
+
+pub(super) use local_borrow::{BorrowHolder, DroppedBorrow, LocalBorrow};
+
 use super::dropped_value::DroppedValue;
 use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
@@ -8,32 +12,6 @@ use crate::types::{
     Borrow, FieldOrder, Lifetime, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
-
-pub(super) struct LocalBorrow<'e> {
-    pub span: Span,
-    pub dropped: DroppedValue,
-    pub holders: Vec<BorrowHolder<'e>>,
-}
-
-impl<'e> LocalBorrow<'e> {
-    fn new(span: Span, dropped: DroppedValue) -> Self {
-        Self {
-            span,
-            dropped,
-            holders: Vec::new(),
-        }
-    }
-
-    fn held_by(mut self, holder: BorrowHolder<'e>) -> Self {
-        self.holders.push(holder);
-        self
-    }
-}
-
-pub(super) enum BorrowHolder<'e> {
-    Field(BindingId, &'e FieldLabel),
-    Payload(BindingId, usize),
-}
 
 #[derive(Clone, Copy)]
 enum BorrowRoots<'e> {
@@ -85,6 +63,10 @@ impl<'e> LocalBorrows<'e> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
                 .lent_reference(*binding)
+                .map(|dropped| DroppedBorrow {
+                    dropped,
+                    borrowed: expr,
+                })
                 .map(|lent| LocalBorrow::new(expr.span, lent)),
             TypedExprKind::Borrow(_, inner) => self
                 .dropped_root(inner)
@@ -125,7 +107,7 @@ impl<'e> LocalBorrows<'e> {
     fn reached_borrow(
         &self,
         mut reached: impl Iterator<Item = &'e TypedArgument>,
-    ) -> Option<DroppedValue> {
+    ) -> Option<DroppedBorrow<'e>> {
         match self.roots {
             BorrowRoots::Dropped(..) => self.borrow_of_every(reached),
             BorrowRoots::Lent(_) => reached.find_map(|argument| self.borrowed_by(argument)),
@@ -135,14 +117,14 @@ impl<'e> LocalBorrows<'e> {
     fn borrow_of_every(
         &self,
         reached: impl Iterator<Item = &'e TypedArgument>,
-    ) -> Option<DroppedValue> {
-        let dropped: Vec<DroppedValue> = reached
+    ) -> Option<DroppedBorrow<'e>> {
+        let dropped: Vec<DroppedBorrow> = reached
             .map(|argument| self.borrowed_by(argument))
             .collect::<Option<_>>()?;
         dropped.into_iter().next()
     }
 
-    pub(super) fn borrowed_by(&self, argument: &'e TypedArgument) -> Option<DroppedValue> {
+    pub(super) fn borrowed_by(&self, argument: &'e TypedArgument) -> Option<DroppedBorrow<'e>> {
         match argument.borrow {
             Borrow::Shared | Borrow::Mutable if !argument.value.ty.holds_reference() => {
                 if self.yields_borrowed_parameter(&argument.value) {
@@ -150,7 +132,10 @@ impl<'e> LocalBorrows<'e> {
                 }
                 self.dropped_root(&argument.value)
             }
-            _ => self.returned(&argument.value).map(|found| found.dropped),
+            _ => self.returned(&argument.value).map(|found| DroppedBorrow {
+                dropped: found.dropped,
+                borrowed: found.borrowed,
+            }),
         }
     }
 
@@ -190,14 +175,15 @@ impl<'e> LocalBorrows<'e> {
         }
     }
 
-    fn dropped_root(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
+    fn dropped_root(&self, borrowed: &'e TypedExpr) -> Option<DroppedBorrow<'e>> {
         let BorrowRoots::Dropped(owned, constants) = self.roots else {
             return None;
         };
-        match borrowed.place_root() {
+        let dropped = match borrowed.place_root() {
             Some(root) => owned.of(root),
             None => Self::temporary(borrowed, constants),
-        }
+        }?;
+        Some(DroppedBorrow { dropped, borrowed })
     }
 
     fn yields_borrowed_parameter(&self, value: &TypedExpr) -> bool {

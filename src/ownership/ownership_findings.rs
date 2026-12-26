@@ -1,4 +1,4 @@
-use super::kept_value_reports::KeptValueReports;
+use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;

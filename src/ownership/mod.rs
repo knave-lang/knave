@@ -79,7 +79,7 @@ mod kept_call;
 mod kept_passes;
 mod kept_temporaries;
 mod kept_temporary_problems;
-mod kept_value_reports;
+mod kept_values;
 mod kind_sources;
 mod kinds;
 mod lambda_address;
@@ -221,7 +221,7 @@ mod written_updates;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::diagnostic::{DiagnosticCode, Diagnostics};
+use crate::diagnostic::Diagnostics;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, DefinitionTable, Destructors, InferredCopies, ParameterModes, Pipelines,
@@ -255,7 +255,7 @@ use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
-use returned::ReturnedBorrows;
+use returned::{ReportedLocalBorrows, ReturnedBorrows};
 use returned_closure_uses::ReturnedClosureUses;
 use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
@@ -275,7 +275,7 @@ pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
-pub use kept_value_reports::KeptValueReports;
+pub use kept_values::KeptValueReports;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
@@ -400,10 +400,10 @@ impl OwnershipChecker {
             diagnostics.extend(needs.into_iter().collect());
         }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        diagnostics.extend(loans.into_iter().collect());
+        let local_borrows = ReportedLocalBorrows::new(returned_borrows, loans.escaping_locals());
+        diagnostics.extend(loans.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
-        let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
             program,

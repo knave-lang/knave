@@ -2,7 +2,6 @@ use super::bound_locals::BoundLocals;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptUntil, KeptValue, WrittenParameterUse};
 use super::owned_parameters::OwnedParameters;
-use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
 use crate::core::BindingId;
 use crate::types::{TypedBinder, TypedExpr, TypedLambda};
@@ -64,15 +63,11 @@ impl<'o, 'p> ResultScope<'o, 'p> {
         }
     }
 
-    pub(super) fn owned_values(self) -> Option<OwnedValues<'p>> {
+    pub(super) fn returning(self) -> Option<(&'p TypedLambda, ParameterOwner)> {
         match self {
             Self::Statement => None,
-            Self::ReturnedByFunction(function, _) => {
-                Some(OwnedValues::new(function, ParameterOwner::Function))
-            }
-            Self::ReturnedByClosure(closure, _) => {
-                Some(OwnedValues::new(closure, ParameterOwner::Closure))
-            }
+            Self::ReturnedByFunction(function, _) => Some((function, ParameterOwner::Function)),
+            Self::ReturnedByClosure(closure, _) => Some((closure, ParameterOwner::Closure)),
         }
     }
 

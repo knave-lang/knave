@@ -1,4 +1,4 @@
-use super::kept_value_reports::KeptValueReports;
+use super::kept_values::KeptValueReports;
 use crate::diagnostic::Diagnostics;
 use crate::types::InferredCopies;
 

@@ -1,0 +1,8 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk ()
+  (let (kept (str "Leaf"))
+    (copier (as-str kept))))
+
+(defn main () (println ((mk))))

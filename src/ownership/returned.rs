@@ -1,7 +1,11 @@
+mod reported_local_borrows;
+
+pub use reported_local_borrows::ReportedLocalBorrows;
+
 use rustc_hash::FxHashSet;
 
 use super::lent_borrows::LentBorrows;
-use super::local_borrows::{BorrowHolder, LocalBorrows};
+use super::local_borrows::{BorrowHolder, LocalBorrow, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
@@ -85,9 +89,7 @@ impl<'p> ReturnedBorrows<'p> {
     }
 
     fn check(&self, lambda: &TypedLambda, owner: ParameterOwner) -> Option<Diagnostic> {
-        let tail = LocalBorrows::tail_of(&lambda.body)?;
-        let borrows = LocalBorrows::dropped_in(lambda, owner, self.constants);
-        let found = borrows.returned(tail)?;
+        let found = self.local_borrow(lambda, owner)?;
         let storage = found.holders.iter().find_map(|holder| self.storage(holder));
         Some(match storage {
             Some(storage) => {
@@ -95,6 +97,18 @@ impl<'p> ReturnedBorrows<'p> {
             }
             None => OwnershipProblems::local_borrow(found.span, &found.dropped),
         })
+    }
+
+    pub(super) fn local_borrow<'e>(
+        &self,
+        lambda: &'e TypedLambda,
+        owner: ParameterOwner,
+    ) -> Option<LocalBorrow<'e>>
+    where
+        'p: 'e,
+    {
+        let tail = LocalBorrows::tail_of(&lambda.body)?;
+        LocalBorrows::dropped_in(lambda, owner, self.constants).returned(tail)
     }
 
     fn storage(&self, holder: &BorrowHolder) -> Option<BorrowedStorage> {

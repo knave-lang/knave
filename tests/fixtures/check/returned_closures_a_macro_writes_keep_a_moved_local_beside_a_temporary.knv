@@ -1,0 +1,12 @@
+(defn sizer (items) (fn () (len items)))
+
+(defmacro either (c xs)
+  (template (let (ys (unquote xs))
+              (if (unquote c)
+                (sizer ys)
+                (sizer (vec 3))))))
+
+(defn mk (xs c) (either c xs))
+
+(defn main ()
+  (println ((mk (vec 1 2) true))))

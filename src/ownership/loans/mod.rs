@@ -44,6 +44,7 @@ mod loan_kind;
 mod loan_layers;
 mod loan_names;
 mod loan_place;
+mod loan_problems;
 mod loan_rules;
 #[cfg(test)]
 mod loan_source;

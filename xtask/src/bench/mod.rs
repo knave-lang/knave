@@ -11,8 +11,10 @@ mod comparison;
 mod compiler;
 mod compiler_variant;
 mod corpus;
+mod counted_run;
 mod counter_comparison;
 mod counter_run;
+mod entry_point_check;
 mod failure;
 #[cfg(test)]
 mod fixture;
@@ -26,10 +28,15 @@ mod history;
 mod measured_command;
 mod measured_run;
 mod measurement;
+mod measuring_compilers;
 mod method;
+mod method_description;
 mod missing_subject;
 mod output_file;
+mod placed_compilers;
 mod profile;
+mod profiled_run;
+mod recall_options;
 mod report_length;
 mod result_paths;
 mod results;
@@ -37,7 +44,6 @@ mod run_outcome;
 mod stage_excess;
 mod table;
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -52,16 +58,28 @@ use compared_results::ComparedResults;
 use compiler::{BuiltCompiler, CompilerBuild};
 use corpus::Corpus;
 use counter_run::CounterRun;
+use entry_point_check::EntryPointCheck;
 use growth_policy::GrowthPolicy;
 use header::ResultHeader;
-use history::BenchHistory;
-use measured_run::MeasuredRun;
 use method::MeasurementMethod;
-use output_file::OutputFile;
-use profile::EntryPointCheck;
+use placed_compilers::PlacedCompilers;
+use recall_options::RecallOptions;
 use report_length::ReportLength;
 use result_paths::ResultPaths;
-use results::{Counters, ProgramResult, ResultSet};
+use results::ResultSet;
+
+pub use counted_run::CountedRun;
+pub use gated_counters::GatedCounters;
+pub use measured_command::MeasuredCommand;
+pub use measured_run::MeasuredRun;
+pub use measurement::Measurement;
+pub use measuring_compilers::MeasuringCompilers;
+#[cfg(test)]
+pub use profiled_run::ProfiledRun;
+#[cfg(test)]
+pub use results::Counters;
+pub use run_outcome::RunOutcome;
+pub use table::{GroupedCount, MarkdownTable};
 
 #[derive(Subcommand)]
 pub enum BenchTask {
@@ -97,15 +115,6 @@ pub enum BenchTask {
         about = "Write a commit's saved results from its git note, if this workspace measures by the same method"
     )]
     Recall(RecallOptions),
-}
-
-#[derive(Args)]
-pub struct RecallOptions {
-    commit: String,
-    #[arg(long, help = "The notes ref that holds the history")]
-    notes_ref: String,
-    #[arg(long, help = "Write the recalled results to this file for `compare`")]
-    save: PathBuf,
 }
 
 #[derive(Args)]
@@ -150,21 +159,6 @@ impl BenchTask {
     }
 }
 
-impl RecallOptions {
-    fn recall(&self, root: &Path) -> Result<String, TaskFailure> {
-        let method_key = MeasurementMethod::new(Git::new(root)).key()?;
-        let results = BenchHistory::new(Git::new(root), &self.notes_ref)
-            .note_of(&self.commit)?
-            .recall(&method_key)?;
-        OutputFile::new(&self.save).write_with(|path| fs::write(path, results))?;
-        Ok(format!(
-            "recalled the results of `{}` into `{}`\n",
-            self.commit,
-            self.save.display()
-        ))
-    }
-}
-
 impl MeasureOptions {
     fn entry_point_check(&self) -> EntryPointCheck {
         match self.workspace {
@@ -190,9 +184,6 @@ struct MeasuredLanguage {
 
 impl<'a> FrontEndBenchmark<'a> {
     const PROFILES: &'static str = "target/bench";
-    const EXTENSION_CONSTANT: &'static str = "EXTENSION";
-    const NAME_CONSTANT: &'static str = "NAME";
-    const FIXED_COMPILER: &'static str = "target/bench/compiler/front-end";
     const TARGET_DIRECTORY: &'static str = "target";
 
     fn new(root: &'a Path, options: MeasureOptions) -> Self {
@@ -234,16 +225,25 @@ impl<'a> FrontEndBenchmark<'a> {
         let language = self.measured_language()?;
         let programs = self.corpus(&language.extension)?.programs()?;
         let runs = MeasuredRun::all_of(&programs);
-        let measured = self.callgrind()?.measure_all(&runs)?;
-        let counted = self.counter_run(language.name)?.count_all(&runs)?;
-        Ok(ResultSet::new(Self::attach_counters(measured, counted)))
+        let compilers =
+            MeasuringCompilers::new(self.callgrind()?, self.counter_run(language.name)?);
+        let results = compilers
+            .measure_all(&runs)?
+            .into_iter()
+            .zip(&runs)
+            .map(|(counted, run)| counted.into_result_of(run))
+            .collect();
+        Ok(ResultSet::new(results))
     }
 
     fn callgrind(&self) -> Result<Callgrind, TaskFailure> {
         let workspace = self.workspace()?;
         let target_directory = self.root.join(Self::TARGET_DIRECTORY);
         let build = CompilerBuild::new(&workspace, &target_directory).run()?;
-        let compiler = self.place_at_fixed_path(build)?;
+        let compiler = BuiltCompiler {
+            executable: PlacedCompilers::within(self.root).place_plain(&build.executable)?,
+            ..build
+        };
         Ok(Callgrind::new(
             compiler,
             self.options.entry_point_check(),
@@ -257,15 +257,8 @@ impl<'a> FrontEndBenchmark<'a> {
         let build = CompilerBuild::new(&workspace, &target_directory)
             .with_counters_over_plain_build(&(self.read_workspace)(&workspace)?)
             .run()?;
-        Ok(CounterRun::new(build.executable, language_name))
-    }
-
-    fn attach_counters(measured: Vec<ProgramResult>, counted: Vec<Counters>) -> Vec<ProgramResult> {
-        measured
-            .into_iter()
-            .zip(counted)
-            .map(|(result, counters)| ProgramResult { counters, ..result })
-            .collect()
+        let placed = PlacedCompilers::within(self.root).place_counting(&build.executable)?;
+        Ok(CounterRun::new(placed, language_name))
     }
 
     fn workspace(&self) -> Result<PathBuf, TaskFailure> {
@@ -278,8 +271,8 @@ impl<'a> FrontEndBenchmark<'a> {
     fn measured_language(&self) -> Result<MeasuredLanguage, TaskFailure> {
         let source = LanguageSource::find(&(self.read_workspace)(&self.workspace()?)?)?;
         Ok(MeasuredLanguage {
-            extension: source.constant(Self::EXTENSION_CONSTANT)?,
-            name: source.constant(Self::NAME_CONSTANT)?,
+            extension: source.extension()?,
+            name: source.name()?,
         })
     }
 
@@ -289,15 +282,6 @@ impl<'a> FrontEndBenchmark<'a> {
             None => self.workspace()?.join(Corpus::DIRECTORY),
         };
         Ok(Corpus::new(directory, extension.to_string()))
-    }
-
-    fn place_at_fixed_path(&self, compiler: BuiltCompiler) -> Result<BuiltCompiler, TaskFailure> {
-        let placed = self.root.join(Self::FIXED_COMPILER);
-        OutputFile::new(&placed).write_with(|path| fs::copy(&compiler.executable, path))?;
-        Ok(BuiltCompiler {
-            executable: placed,
-            ..compiler
-        })
     }
 
     fn absolute(path: &Path) -> Result<PathBuf, TaskFailure> {

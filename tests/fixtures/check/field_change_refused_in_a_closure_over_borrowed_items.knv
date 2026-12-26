@@ -1,0 +1,31 @@
+(defstruct cat
+  :age int
+  :items (vec int)
+  :name string)
+
+(defstruct dog
+  :age int
+  :items (vec int)
+  :name string)
+
+(type grow-by-its-items!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn grow-by-its-items! (x)
+  (for-each (:items x)
+    (fn (t) (set! (:age x) (+ (:age x) t)))))
+
+(defn main ()
+  (local tom
+    (->cat 1 (vec 3) (str "tom")))
+  (local rex
+    (->dog 2 (vec 4) (str "rex")))
+  (grow-by-its-items! tom)
+  (grow-by-its-items! rex)
+  (println (:age tom)
+           (:name tom)
+           (:age rex)
+           (:name rex))
+  (prn (:items tom) (:items rex)))

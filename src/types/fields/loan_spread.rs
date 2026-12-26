@@ -98,12 +98,22 @@ impl<'p> LoanSpread<'p> {
                 self.hold(root, lent);
             }
         }
-        for argument in call.arguments {
+        self.spread_to_closures(call.arguments);
+    }
+
+    fn spread_to_closures(&mut self, arguments: &[TypedArgument]) {
+        for (position, argument) in arguments.iter().enumerate() {
             if let TypedExprKind::Fn(lambda) = &argument.value.kind {
-                for binder in &lambda.params {
-                    self.hold_if_able(binder, lent);
-                }
+                let others = [&arguments[..position], &arguments[position + 1..]];
+                let lent = others.map(|others| self.lent().lent_by_arguments(others));
+                self.hold_each(&lambda.params, HeldLoans::strongest(lent));
             }
+        }
+    }
+
+    fn hold_each(&mut self, binders: &[TypedBinder], lent: Option<ReferenceKind>) {
+        for binder in binders {
+            self.hold_if_able(binder, lent);
         }
     }
 

@@ -314,7 +314,7 @@ impl Explanation {
     const DISPLAY_WORD_SEPARATOR: &str = " ";
 
     pub fn of_code(code: &str) -> Option<Self> {
-        DiagnosticCode::named_by(code).map(|(constant, code)| Self { code, constant })
+        DiagnosticCode::named_by_text(code).map(|(constant, code)| Self { code, constant })
     }
 
     pub fn pointer_to(code: &DiagnosticCode) -> Option<String> {
@@ -366,6 +366,17 @@ mod tests {
     fn every_written_explanation_names_a_code_of_the_table() {
         for (code, _) in Explanation::WRITTEN {
             assert!(Explanation::of_code(code).is_some(), "{code} is not a code");
+        }
+    }
+
+    #[test]
+    fn every_code_of_the_table_is_found() {
+        for explanation in Explanation::all() {
+            let code = explanation.code().as_str();
+            let found = Explanation::of_code(code).unwrap_or_else(|| {
+                panic!("{code} is out of order in `diagnostic_codes!`, which lists codes in ascending order")
+            });
+            assert_eq!(found.code(), explanation.code());
         }
     }
 

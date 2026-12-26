@@ -2,7 +2,6 @@ use super::access_facts::AccessFacts;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
-use super::layer_marks::LayerMarks;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -86,7 +85,6 @@ impl<'w> BodyFacts<'w> {
         let returned = self
             .regions
             .layers_of_holdings(&self.returned)
-            .filter(|(layer, _)| LayerMarks::from(*layer).place_the_loan())
             .map(|(_, loan)| loan)
             .collect();
         let holders = HoldersByLoan::of(&self.regions);

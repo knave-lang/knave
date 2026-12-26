@@ -4,7 +4,6 @@ use super::capture_sets::CaptureSets;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
 use super::layer_changes::LayerChanges;
-use super::layer_marks::LayerMarks;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
@@ -42,9 +41,7 @@ impl<'w> ValueRegions<'w> {
     pub fn held(&self) -> impl Iterator<Item = (BindingId, LoanId)> + '_ {
         self.loans
             .iter()
-            .flat_map(|(binding, layers)| layers.loans().map(move |held| (*binding, held)))
-            .filter(|(_, (layer, _))| LayerMarks::from(*layer).place_the_loan())
-            .map(|(binding, (_, loan))| (binding, loan))
+            .flat_map(|(binding, layers)| layers.loans().map(move |(_, loan)| (*binding, loan)))
     }
 
     pub fn sources(&self) -> &ValueSources {

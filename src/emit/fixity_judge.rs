@@ -29,8 +29,6 @@ pub(super) struct FixityJudge<'a> {
 }
 
 impl<'a> FixityJudge<'a> {
-    const RECEIVER: usize = 0;
-
     pub(super) fn new(
         callees: &'a GenericCallees<'a>,
         open_literals: &'a OpenLiterals,
@@ -105,11 +103,9 @@ impl<'a> FixityJudge<'a> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.field(owner, label, ledger)
             }
-            TypedExprKind::Recur(_) => Fixity::Unfixed,
             TypedExprKind::Struct(TypedStructExpr::Update(binding, base, fields)) => {
                 (self.judge(base, ledger)).min(self.constructed(*binding, fields, ledger))
             }
-            TypedExprKind::TraitObject(..) => Fixity::Evident,
             _ => PassedCall::of(value)
                 .map_or(Fixity::Unfixed, |call| self.call(value, &call, ledger)),
         }
@@ -216,7 +212,7 @@ impl<'a> FixityJudge<'a> {
         }
         let signature = CalleeSignature::new(self.callees, call.callee);
         let template = TemplateFixity::new(templates.reading_of(call.callee), signature);
-        if template.is_of_an_operation() && ledger.sources().hold_an_open_local(value) {
+        if ledger.sources().hold_an_open_local(value) {
             return template.given(vec![Fixity::Derived; call.arguments.len()]);
         }
         template.given(self.template_arguments(call.arguments, ledger))
@@ -228,11 +224,7 @@ impl<'a> FixityJudge<'a> {
             return self.template_arguments(call.arguments, ledger);
         }
         let values: Vec<&TypedExpr> = call.arguments.iter().map(|each| &each.value).collect();
-        let mut fixities = self.all(&values, ledger);
-        if CalleeSignature::new(self.callees, call.callee).has_a_receiver() {
-            fixities[Self::RECEIVER] = fixities[Self::RECEIVER].once_read();
-        }
-        fixities
+        self.all(&values, ledger)
     }
 
     fn template_arguments(

@@ -23,9 +23,6 @@ impl<'c> CalleeSignature<'c> {
             TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
                 read(self.callees.positions_of(*binding).as_deref())
             }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                read(GenericPositions::of_written_type(&template.type_expr).as_ref())
-            }
             _ => read(None),
         }
     }

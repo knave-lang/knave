@@ -39,10 +39,7 @@ impl TemplateReading {
             TemplateExpression::Binary(_, left, right) => {
                 Self::Operands.of_placeholders([left, right])
             }
-            TemplateExpression::Macro(path) if Self::is_format_macro(path) => Self::Operands,
-            TemplateExpression::Macro(_) if VectorItems::of_template(template).is_some() => {
-                Self::Components
-            }
+            TemplateExpression::Macro(path) => Self::of_macro(template, path),
             other if Self::is_built_from_placeholders(other) => Self::Components,
             _ => Self::Unknown,
         }
@@ -71,6 +68,16 @@ impl TemplateReading {
         let are_placeholders = (operands.iter()).all(|operand| operand.placeholder().is_some());
         if are_placeholders {
             self
+        } else {
+            Self::Unknown
+        }
+    }
+
+    fn of_macro(template: &str, path: &[&str]) -> Self {
+        if Self::is_format_macro(path) {
+            Self::Operands
+        } else if VectorItems::of_template(template).is_some() {
+            Self::Components
         } else {
             Self::Unknown
         }

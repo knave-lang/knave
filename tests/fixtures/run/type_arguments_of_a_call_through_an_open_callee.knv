@@ -54,6 +54,10 @@
 
 (defn run-act (g) (:size g))
 
+(type boxes (fn () (vec (box shape))))
+
+(defn boxes () (vec (boxed)))
+
 (defn main ()
   (let (g (fresh-act)
         n (port))
@@ -103,5 +107,11 @@
   (let (b (boxed)
         n (port))
     (println ((fn (s x) x) (peek b) n))
+    (println (- n))
+    (println (take n)))
+  (let (bs (boxes)
+        f (fn (s x) 1)
+        n (port))
+    (println (f (at bs 0) n))
     (println (- n))
     (println (take n))))

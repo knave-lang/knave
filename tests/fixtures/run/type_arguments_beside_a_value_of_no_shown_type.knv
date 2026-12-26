@@ -48,6 +48,19 @@
   (rust "panic!(\"never\")"
     (where (a) (fn () a))))
 
+(deftrait shape
+  (area (fn ((ref self)) float)))
+
+(defstruct square
+  :side float)
+
+(impl shape square (area (s) (:side s)))
+
+(type gone (where (a) (fn (int) a)))
+
+(defn gone (count)
+  (gone (do (println count) (+ count 1))))
+
 (defn main ()
   (let (z (blank)
         n (port))
@@ -107,4 +120,16 @@
   (let (n (port))
     (if (< 2 1)
       (println (- (same n (never))))
-      (println (take n)))))
+      (println (take n))))
+  (let (n (port)
+        m (port))
+    (println (join n m))
+    (println (- m))
+    (println (take n)))
+  (if (< 2 1)
+    (let (o (same (the (box shape)
+                       (box (new square (side 1.5))))
+                  (gone 1)))
+      (println (area o))
+      (println (same (gone 1) (infer 2))))
+    (println 1)))

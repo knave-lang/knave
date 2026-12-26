@@ -26,13 +26,6 @@
 (defn boxed ()
   (box (new square (side 1.5))))
 
-(type peek
-  (where ('l)
-    (fn ((ref 'l (box shape)))
-      (ref 'l (box shape)))))
-
-(defn peek (b) b)
-
 (type keep (where (a) (fn (a) a)))
 
 (defn keep (x) x)
@@ -53,6 +46,10 @@
   (fn ((ref (actor float))) float))
 
 (defn run-act (g) (:size g))
+
+(type boxes (fn () (vec (box shape))))
+
+(defn boxes () (vec (boxed)))
 
 (defn main ()
   (let (g (fresh-act)
@@ -94,14 +91,15 @@
     (println ((fn (x) x) n))
     (println (- n))
     (println (take n)))
-  (let (b (boxed)
+  (let (bs (boxes)
         f (fn (s x) x)
         n (port))
-    (println (f (peek b) n))
+    (println (f (at bs 0) n))
     (println (- n))
     (println (take n)))
-  (let (b (boxed)
+  (let (bs (boxes)
+        f (fn (s x) 1)
         n (port))
-    (println ((fn (s x) x) (peek b) n))
+    (println (f (at bs 0) n))
     (println (- n))
     (println (take n))))

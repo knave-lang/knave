@@ -102,7 +102,7 @@ The prelude macros expand to these forms, and the collection rules for `assoc-at
 
 `assoc-at` and `set-at!` write their steps inline: the first argument is the collection or place, the last is the item, and the arguments between them are the path, so `(set-at! grid 2 3 9)` stores `9` at row 2, column 3.
 
-A keyword is a field step, so `(set-at! garage :bays 0 :make "Nissan")` stores a field of an element. A map key is the last step, and a step after it is `L0479`.
+A keyword is a field step, so `(set-at! garage :bays 0 :make "Nissan")` stores a field of an element. [Moves and updates](moves-and-updates.md) states the order of the steps.
 
 Each argument is one form, so a key that is a call is written as itself, as in `(assoc-at m (key-of user) 2)` ([RFC 0087](../../rfcs/0087-assignment-form.md)).
 

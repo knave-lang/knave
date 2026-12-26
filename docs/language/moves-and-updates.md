@@ -124,9 +124,9 @@ Rust itself could move it, which [RFC 0059](../../rfcs/0059-consistent-syntax.md
 
 `(assoc-in value (step...) item)` walks a path of field keywords, indexes and map keys.
 
-Field and index steps come in any order, and a map key is the last step. The same rule holds for the targets of `set!`.
+Field and index steps come in any order in a path and in a target of `set!`.
 
-A step after a map key is `L0479`, because the key may be missing from the map and then the step has no value to change.
+A map key is the last step, and a step after it is `L0479`, because the key may be missing from the map and then the step has no value to change.
 
 A keyword step binds the changed field with `let` and updates the struct around it, so `(assoc-in line (:start :x) 3)` emits `{ let start = Point { x: 3, ..line.start }; Line { start, ..line } }`.
 
@@ -138,7 +138,11 @@ A chain of field reads rooted in a form that is not a name binds that form with 
 
 From the first index step or map key on, every step updates one place, because Rust cannot move an element out of a vector to update it. `(assoc-in garage (:bays 0 :make) "Nissan")` emits `{ let bays = { let mut value = garage.bays; value[0].make = "Nissan"; value }; Garage { bays, ..garage } }`.
 
-A field step after an index needs the struct that owns the field. If the element's type is open, the one struct with that field decides it, and a field that several structs declare is `L0407`. A `has` bound does not let a step change the field of a generic element.
+A field step after an index needs the struct that owns the field.
+
+If the element's type is open, the one struct with that field decides it, and a field that several structs declare is `L0407`.
+
+A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.
 

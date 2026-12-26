@@ -51,6 +51,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     graph: DefinitionGraph<'a>,
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
+    kept_values: PostponedErrors,
     postponed: PostponedErrors,
     part_moves: Diagnostics,
     pinning: Pinning,
@@ -78,6 +79,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             graph: DefinitionGraph::of(program),
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
+            kept_values: PostponedErrors::default(),
             postponed: PostponedErrors::default(),
             part_moves: Diagnostics::default(),
             pinning: Pinning::default(),
@@ -95,10 +97,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        if self.postponed.is_empty() && self.part_moves.is_empty() {
+        let nothing_reported =
+            self.kept_values.is_empty() && self.postponed.is_empty() && self.part_moves.is_empty();
+        if nothing_reported {
             return Ok(typed);
         }
-        let mut errors = self.postponed.joined_to(typed.warnings);
+        let mut errors = self
+            .kept_values
+            .joined_to(self.postponed.joined_to(typed.warnings));
         errors.extend(self.part_moves);
         Err(errors)
     }
@@ -204,6 +210,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
+                self.kept_values = std::mem::take(&mut self.kept_values)
+                    .extended_by(std::mem::take(&mut checked.ownership.kept_values));
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
                 self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
@@ -211,7 +219,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             }
             Err(mut diagnostics) => {
                 diagnostics.extend(self.program.warnings.clone());
-                Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
+                let with_postponed = std::mem::take(&mut self.postponed).joined_to(diagnostics);
+                Err(std::mem::take(&mut self.kept_values).joined_to(with_postponed))
             }
         }
     }
@@ -264,6 +273,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         match Gate::verdict(typed) {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
             Ok(verdict) => {
+                diagnostics.extend(verdict.kept_values);
                 diagnostics.extend(verdict.postponed);
                 diagnostics.extend(verdict.part_moves.into_decided());
             }

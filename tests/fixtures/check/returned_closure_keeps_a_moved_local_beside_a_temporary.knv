@@ -1,0 +1,8 @@
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (xs c)
+  (let (ys xs)
+    (if c (sizer ys) (sizer (vec 3)))))
+
+(defn main ()
+  (println ((mk (vec 1 2) true))))

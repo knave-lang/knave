@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_closure_parameter_of_inferred_text.knv
+---
+error[L0520]: the result of `shower` keeps a borrow of a closure's own parameter
+ --> check/returned_closure_keeps_a_closure_parameter_of_inferred_text.knv:5:34
+  |
+1 | (defn shower (value)
+  |               ----- the returned closure keeps this borrow of `value`
+...
+5 |   (let (show (fn (shown) (shower shown)))
+  |                                  ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation

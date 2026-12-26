@@ -258,6 +258,7 @@ pub struct OwnershipChecker;
 struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
+    kept_values: Diagnostics,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
@@ -266,6 +267,7 @@ struct OwnershipFindings {
 impl OwnershipFindings {
     fn enforced(mut self, program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
         if self.refusals.has_errors() {
+            self.refusals.extend(self.kept_values);
             self.refusals.extend(self.postponed);
             self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
@@ -274,6 +276,7 @@ impl OwnershipFindings {
         program.warnings.extend(self.warnings);
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
+            kept_values: self.kept_values,
             postponed: self.postponed,
             part_moves: self.part_moves,
         })
@@ -424,10 +427,7 @@ impl OwnershipChecker {
             definitions: &definitions,
             parts: &parts,
         };
-        KeptTemporaries::new(tables, &local_borrows)
-            .check()
-            .into_iter()
-            .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let kept_values = KeptTemporaries::new(tables, &local_borrows).check();
         DeferredTemporaries::new(program)
             .check()
             .into_iter()
@@ -435,6 +435,7 @@ impl OwnershipChecker {
         OwnershipFindings {
             inferred_copies,
             refusals: diagnostics,
+            kept_values: kept_values.into_iter().collect(),
             postponed: postponed.into_iter().collect(),
             part_moves,
             warnings: ChangingFunctionNames::check(program),

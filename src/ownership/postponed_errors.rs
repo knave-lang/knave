@@ -13,7 +13,11 @@ impl PostponedErrors {
     pub fn confirmed_by(mut self, found: Diagnostics) -> Self {
         let later = Self { reports: found };
         self.reports.retain(|report| later.knows(report));
-        let unknown = self.without_known(later.reports);
+        self.extended_by(later.reports)
+    }
+
+    pub fn extended_by(mut self, found: Diagnostics) -> Self {
+        let unknown = self.without_known(found);
         self.reports.extend(unknown);
         self
     }
@@ -89,6 +93,22 @@ mod tests {
         assert_eq!(
             ErrorsFixture::titles(&postponed.joined_to(nothing)),
             ["found"]
+        );
+    }
+
+    #[test]
+    fn an_extension_keeps_each_report_that_a_later_run_does_not_repeat() {
+        let fixture = ErrorsFixture::new();
+        let code = DiagnosticCode::KEPT_TEMPORARY_ARGUMENT;
+        let mut again = fixture.error(code.clone(), 0, "repeated");
+        again.extend(fixture.error(code.clone(), 1, "second"));
+        let kept = PostponedErrors::default()
+            .extended_by(fixture.error(code, 0, "first"))
+            .extended_by(again)
+            .extended_by(Diagnostics::default());
+        assert_eq!(
+            ErrorsFixture::titles(&kept.joined_to(Diagnostics::default())),
+            ["first", "second"]
         );
     }
 

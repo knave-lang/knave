@@ -6,6 +6,7 @@ pub(super) enum SlotType {
     Named(BindingId),
     TakesFunction(BindingId),
     Unnamed(usize),
+    LendingClosure(usize),
     Pointer,
     Captured,
     Returned(BindingId),

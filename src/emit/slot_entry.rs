@@ -7,6 +7,7 @@ pub(super) enum TypeReach {
     Open,
     AfterSibling,
     Let(BindingId),
+    Assigned,
     Written,
 }
 
@@ -15,6 +16,14 @@ impl TypeReach {
         match self {
             Self::AfterSibling => Self::AfterSibling,
             _ => Self::Open,
+        }
+    }
+
+    pub(super) fn into_a_rebinding(rebound: usize) -> Self {
+        if rebound == 1 {
+            Self::Written
+        } else {
+            Self::Assigned
         }
     }
 

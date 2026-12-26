@@ -88,17 +88,19 @@ impl<'s> SlotFlows<'s> {
         }
     }
 
-    pub(super) fn merged(&mut self, values: Vec<Type>, reach: TypeReach) -> Option<Type> {
+    pub(super) fn merged(
+        &mut self,
+        slot: FunctionSlot,
+        values: Vec<Type>,
+        reach: TypeReach,
+    ) -> Option<Type> {
         let mut values = values.into_iter();
         let first = values.next()?;
         let Type::Var(_) = first else {
             values.for_each(|value| self.equate(&first, &value));
             return Some(first);
         };
-        let merged = Type::Var(self.slots.add(FunctionSlot {
-            takes_any: true,
-            ..FunctionSlot::default()
-        }));
+        let merged = Type::Var(self.slots.add(slot));
         self.flow(&first, &merged, reach);
         values.for_each(|value| self.flow(&value, &merged, reach));
         Some(merged)

@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::empty_let::EmptyLet;
+use super::closure_origin::ClosureOrigin;
 use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
@@ -114,7 +114,7 @@ impl<'s> HeldTypes<'s> {
         parameters.iter().any(|parameter| {
             matches!(parameter, Type::Var(parameter) if matches!(
                 self.get(*parameter),
-                Some(SlotType::Named(_) | SlotType::Unnamed(_))
+                Some(SlotType::Named(_) | SlotType::Unnamed(_) | SlotType::LendingClosure(_))
             ))
         })
     }
@@ -130,8 +130,8 @@ impl<'s> HeldTypes<'s> {
         (slot.entries.first()).is_none_or(|entry| self.is_settled(entry))
     }
 
-    pub(super) fn needs_let_type(&self, empty: &EmptyLet) -> bool {
-        (empty.first_entry).is_some_and(|entry| !self.is_settled(&entry))
+    pub(super) fn is_a_lending_closure(&self, entry: &SlotEntry) -> bool {
+        matches!(self.entered(entry), Some(SlotType::LendingClosure(_)))
     }
 
     pub(super) fn is_settled(&self, entry: &SlotEntry) -> bool {
@@ -140,7 +140,9 @@ impl<'s> HeldTypes<'s> {
 
     fn entered(&self, entry: &SlotEntry) -> Option<SlotType> {
         let held = self.held_by(entry.source)?;
-        Some(if self.is_typed(entry.reach) {
+        let takes_the_type = !matches!(held, SlotType::LendingClosure(_))
+            || ClosureOrigin::new(self.slots).takes_a_signature_at(entry);
+        Some(if takes_the_type && self.is_typed(entry.reach) {
             SlotType::Pointer
         } else {
             held
@@ -157,7 +159,7 @@ impl<'s> HeldTypes<'s> {
     fn is_typed(&self, reach: TypeReach) -> bool {
         match reach {
             TypeReach::Let(local) => self.sites.has_let(local),
-            TypeReach::Written => true,
+            TypeReach::Assigned | TypeReach::Written => true,
             TypeReach::Open | TypeReach::AfterSibling => false,
         }
     }

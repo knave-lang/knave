@@ -113,9 +113,8 @@ impl<'s> SlotShapes<'s> {
             result: self.written(result, bound, SlotType::Captured),
         };
         Type::Var(self.slots.add(FunctionSlot {
-            takes_any: true,
             signature: Some(signature.into_type()),
-            ..FunctionSlot::default()
+            ..FunctionSlot::of_any_function()
         }))
     }
 

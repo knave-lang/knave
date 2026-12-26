@@ -47,6 +47,40 @@ impl<'s> FunctionSources<'s> {
         sites
     }
 
+    pub(super) fn sites_of_the_closure(&mut self, entry: &SlotEntry) -> WrittenSites {
+        let SlotSource::Slot(value) = entry.source else {
+            return WrittenSites::default();
+        };
+        let behind = self.closure_sites_behind(value);
+        if behind.is_empty() {
+            self.site_at(entry.reach, value)
+        } else {
+            behind
+        }
+    }
+
+    fn closure_sites_behind(&mut self, value: TypeVar) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        if self.visited.insert(self.slots.find(value)) {
+            for entry in &self.slots.get(value).entries {
+                sites.extend(self.sites_of_the_closure(entry));
+            }
+        }
+        sites
+    }
+
+    fn site_at(&self, reach: TypeReach, value: TypeVar) -> WrittenSites {
+        let mut sites = WrittenSites::default();
+        match reach {
+            TypeReach::Let(local) => sites.add_lets([local]),
+            TypeReach::Open | TypeReach::Assigned => {
+                sites.add_value(self.slots.get(value).written_at.clone());
+            }
+            TypeReach::AfterSibling | TypeReach::Written => {}
+        }
+        sites
+    }
+
     pub(super) fn locals_behind(&mut self, value: TypeVar) -> Vec<BindingId> {
         if !self.visited.insert(self.slots.find(value)) {
             return Vec::new();

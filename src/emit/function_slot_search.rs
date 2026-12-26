@@ -5,6 +5,7 @@ mod local_slots;
 mod part_slots;
 mod slot_search;
 
+use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
 use super::plan::EmitPlan;
 use super::slot_arena::SlotArena;
@@ -87,7 +88,7 @@ impl<'a> FunctionSlotSearch<'a> {
             .collect();
         self.bind_params(lambda, &parameters);
         self.write_types(&parameters);
-        self.start_loop(&values, &parameters);
+        self.start_loop(&values, &parameters, TypeReach::Written);
         self.looping(parameters, &lambda.body, reach)
     }
 
@@ -104,9 +105,9 @@ impl<'a> FunctionSlotSearch<'a> {
             .collect()
     }
 
-    fn start_loop(&mut self, values: &[Type], parameters: &[Type]) {
+    fn start_loop(&mut self, values: &[Type], parameters: &[Type], reach: TypeReach) {
         for (value, parameter) in values.iter().zip(parameters) {
-            self.flows().flow(value, parameter, TypeReach::Written);
+            self.flows().flow(value, parameter, reach);
         }
     }
 
@@ -114,7 +115,8 @@ impl<'a> FunctionSlotSearch<'a> {
         if let TypedExprKind::Recur(arguments) = &expr.kind {
             let values = self.values(arguments, TypeReach::of_a_rebinding(arguments.len()));
             let parameters = self.loops.last().cloned().unwrap_or_default();
-            self.start_loop(&values, &parameters);
+            let reach = TypeReach::into_a_rebinding(arguments.len());
+            self.start_loop(&values, &parameters, reach);
             return self.shapes().open(&expr.ty);
         }
         let shapes: Vec<Type> = (expr.children().into_iter())
@@ -169,7 +171,7 @@ impl<'a> FunctionSlotSearch<'a> {
         let tail = self.looping(parameters.clone(), &lambda.body, reach);
         let result = self.returned(&expr.ty, &tail, reach);
         self.unnamed += 1;
-        let held = CalleeSlots::held_by_closure(expr, self.unnamed);
+        let held = self.callees.held_by_closure(expr, self.unnamed);
         let holder = self
             .shapes()
             .function(held, Some(SlotSignature { parameters, result }));
@@ -215,7 +217,9 @@ impl<'a> FunctionSlotSearch<'a> {
                     .collect()
             }
         };
-        let merged = self.flows().merged(values, reach);
+        let merged = self
+            .flows()
+            .merged(FunctionSlot::of_any_function(), values, reach);
         merged.unwrap_or_else(|| self.shapes().open(&expr.ty))
     }
 

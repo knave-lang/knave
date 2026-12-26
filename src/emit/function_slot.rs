@@ -9,6 +9,7 @@ pub(super) struct FunctionSlot {
     pub(super) empty_lets: Vec<EmptyLet>,
     pub(super) written_at: Option<WrittenValue>,
     pub(super) takes_any: bool,
+    pub(super) is_list: bool,
     pub(super) signature: Option<Type>,
     pub(super) origin: Option<Vec<Type>>,
     pub(super) holder: Option<TypeVar>,
@@ -16,6 +17,20 @@ pub(super) struct FunctionSlot {
 }
 
 impl FunctionSlot {
+    pub(super) fn of_any_function() -> Self {
+        Self {
+            takes_any: true,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn of_elements() -> Self {
+        Self {
+            is_list: true,
+            ..Self::of_any_function()
+        }
+    }
+
     pub(super) fn enter(&mut self, entry: SlotEntry) {
         self.fill_empty_lets(Some(entry));
         self.entries.push(entry);

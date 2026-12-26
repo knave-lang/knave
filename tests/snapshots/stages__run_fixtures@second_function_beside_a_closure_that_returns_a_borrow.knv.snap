@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_beside_a_closure_that_returns_a_borrow.knv
+---
+2
+2
+2
+2
+branch
+arm
+arm
+loop
+1

@@ -1,6 +1,7 @@
 use super::callee_slots::CalleeSlots;
 use super::part_slots::PartSlots;
 use super::slot_search::SlotSearch;
+use crate::emit::function_slot::FunctionSlot;
 use crate::emit::slot_entry::TypeReach;
 use crate::emit::slot_signature::SlotSignature;
 use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind};
@@ -48,7 +49,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
             .map(|argument| self.search.expr(&argument.value, reach))
             .collect();
         let mut flows = self.search.flows();
-        if let Some(listed) = flows.merged(values, reach) {
+        if let Some(listed) = flows.merged(FunctionSlot::of_elements(), values, reach) {
             flows.flow(&listed, element, reach);
         }
     }

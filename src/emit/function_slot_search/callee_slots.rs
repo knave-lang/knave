@@ -8,7 +8,9 @@ use crate::emit::slot_signature::SlotSignature;
 use crate::emit::slot_type::SlotType;
 use crate::emit::stored_functions::StoredFunctions;
 use crate::ownership::Subtree;
-use crate::types::{DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{
+    DeclaredHolders, OpaqueTypes, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 #[derive(Clone, Copy)]
 pub(super) struct CalleeSlots<'a> {
@@ -71,12 +73,25 @@ impl<'a> CalleeSlots<'a> {
             .collect()
     }
 
-    pub(super) fn held_by_closure(closure: &TypedExpr, unnamed: usize) -> SlotType {
+    pub(super) fn held_by_closure(&self, closure: &TypedExpr, unnamed: usize) -> SlotType {
         if Subtree::first_capture(closure).is_some() {
             SlotType::Captured
+        } else if self.lends_a_parameter(&closure.ty) {
+            SlotType::LendingClosure(unnamed)
         } else {
             SlotType::Unnamed(unnamed)
         }
+    }
+
+    fn lends_a_parameter(&self, closure: &Type) -> bool {
+        let parameters = closure.parameters().unwrap_or_default();
+        (parameters.iter()).any(|parameter| self.program.type_holds_borrow(parameter))
+            && self.program.is_function_returning_borrow(closure)
+            && !self.names_an_opaque_type(closure)
+    }
+
+    fn names_an_opaque_type(&self, closure: &Type) -> bool {
+        OpaqueTypes::new(self.program.declarations.types().rust_types()).occur_in(closure)
     }
 
     pub(super) fn signature(

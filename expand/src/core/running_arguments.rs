@@ -57,6 +57,7 @@ mod tests {
             ("vec![{0}, {1}]", vec![0, 1]),
             ("std::format!(\"{{}}\", &{0})", vec![0]),
             ("my::vec![{0}]", vec![]),
+            ("std::debug_assert!({0})", vec![]),
             ("lazy!({0})", vec![]),
             ("a::b::vec![{0}]", vec![]),
             ("vec![{0}; {1}]", vec![]),

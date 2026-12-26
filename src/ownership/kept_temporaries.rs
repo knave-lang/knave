@@ -6,7 +6,7 @@ use super::kept_values::{KeptByArgument, KeptValueReports, KeptValues};
 use super::lent_temporary::{LentTemporary, LentValue};
 use super::program_tables::ProgramTables;
 use super::result_scope::ResultScope;
-use super::returned::ReportedLocalBorrows;
+use super::returned::LocalBorrowsInRun;
 use crate::diagnostic::Diagnostic;
 use crate::types::owners::BuiltParts;
 use crate::types::{
@@ -43,7 +43,7 @@ impl<'p> KeptTemporaries<'p> {
         }
     }
 
-    pub fn check_beside(mut self, local_borrows: ReportedLocalBorrows<'p>) -> KeptValueReports {
+    pub fn check_beside(mut self, local_borrows: LocalBorrowsInRun<'p>) -> KeptValueReports {
         for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.definition(&definition.value);
         }

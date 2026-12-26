@@ -254,7 +254,7 @@ use ownership_findings::OwnershipFindings;
 use owning_parameters::OwningParameters;
 use place_arguments::PlaceArguments;
 use program_tables::ProgramTables;
-use returned::{ReportedLocalBorrows, ReturnedBorrows};
+use returned::{LocalBorrowsInRun, ReturnedBorrows};
 use returned_closure_uses::ReturnedClosureUses;
 use returned_closures::ReturnedClosures;
 use rewrite::ModeRewrite;
@@ -386,9 +386,11 @@ impl OwnershipChecker {
             types: rewrite.function_params(),
             owners: &owners,
         };
+        let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
             let returned = returned_borrows.check_definition(definition);
-            diagnostics.extend(returned.into_iter().collect());
+            diagnostics.extend(returned.diagnostics());
+            local_borrows.extend(returned.into_local_borrows());
             let report = definition_moves.check(definition);
             inferred_copies.extend(report.inferred_copies);
             let moves = reconciliation.of(&definition.value, report.problems);
@@ -399,7 +401,7 @@ impl OwnershipChecker {
             diagnostics.extend(needs.into_iter().collect());
         }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        let local_borrows = ReportedLocalBorrows::of(&returned_borrows, &loans, &diagnostics);
+        local_borrows.extend_with_escapes(&loans);
         diagnostics.extend(loans.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
@@ -409,8 +411,7 @@ impl OwnershipChecker {
             definitions: &definitions,
             parts: &parts,
         };
-        let deferred = DeferredTemporaries::new(program).check();
-        diagnostics.extend(deferred.into_iter().collect());
+        diagnostics.extend((DeferredTemporaries::new(program).check().into_iter()).collect());
         OwnershipFindings::new(diagnostics.distinct(), inferred_copies, part_moves)
             .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
             .with_postponed(postponed.distinct())

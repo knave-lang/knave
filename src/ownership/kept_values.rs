@@ -12,7 +12,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::{TypedExpr, TypedProgram};
 
 use super::lent_temporary::ReachedValue;
-use super::returned::ReportedLocalBorrows;
+use super::returned::LocalBorrowsInRun;
 use argument_places::ArgumentPlaces;
 use kept_value_report::KeptValueReport;
 use kept_value_reports::LocalBorrowReport;
@@ -36,7 +36,7 @@ impl<'p> KeptValues<'p> {
 
     pub(super) fn reports_beside(
         self,
-        local_borrows: ReportedLocalBorrows<'p>,
+        local_borrows: LocalBorrowsInRun<'p>,
         program: &'p TypedProgram,
     ) -> KeptValueReports {
         if self.found.is_empty() && local_borrows.is_empty() {
@@ -55,7 +55,7 @@ impl<'p> KeptValues<'p> {
 
     fn one_report_per_value(
         self,
-        local_borrows: &ReportedLocalBorrows<'p>,
+        local_borrows: &LocalBorrowsInRun<'p>,
         places: &ArgumentPlaces,
     ) -> Vec<KeptValueReport> {
         let mut reports: Vec<KeptValueReport> = Vec::new();
@@ -76,11 +76,7 @@ impl<'p> KeptValues<'p> {
 }
 
 impl KeptByArgument<'_> {
-    fn report(
-        self,
-        local_borrows: &ReportedLocalBorrows,
-        places: &ArgumentPlaces,
-    ) -> KeptValueReport {
+    fn report(self, local_borrows: &LocalBorrowsInRun, places: &ArgumentPlaces) -> KeptValueReport {
         let holders = self.reached.holders();
         let value = places.temporary(self.reached.value());
         let views = (self.reached.views().iter()).map(|view| places.temporary(view));

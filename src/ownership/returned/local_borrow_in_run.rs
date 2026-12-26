@@ -7,7 +7,7 @@ pub enum DroppedStorage<'p> {
     Temporary(&'p TypedExpr),
 }
 
-pub struct ReportedLocalBorrow<'p> {
+pub struct LocalBorrowInRun<'p> {
     pub dropped: DroppedStorage<'p>,
     pub diagnostic: Diagnostic,
 }

@@ -32,6 +32,7 @@ impl<'a> PartLabels<'a> {
             name: Rc::clone(name),
             span: self.span,
             spelling: self.spelling(owner, name)?,
+            written_in: None,
         })
     }
 

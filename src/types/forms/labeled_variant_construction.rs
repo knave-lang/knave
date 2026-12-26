@@ -137,6 +137,7 @@ mod tests {
                 name: label.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Bare,
+                written_in: None,
             };
             (label, FormFixtures::leaf(Literal::Bool(true)))
         }

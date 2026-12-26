@@ -111,6 +111,7 @@ mod tests {
                 name: "label".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: None,
             };
             let read = TypedStructExpr::Field(Box::new(owner), label);
             Self::typed(

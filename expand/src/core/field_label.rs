@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{Keyword, MapOperation, PairPosition};
+use super::{Keyword, MapOperation, ModuleId, PairPosition};
 use crate::mangle::NameMangler;
 use crate::source::Span;
 
@@ -10,6 +10,7 @@ pub struct FieldLabel {
     pub name: Rc<str>,
     pub span: Span,
     pub spelling: FieldSpelling,
+    pub written_in: Option<ModuleId>,
 }
 
 impl FieldLabel {
@@ -50,6 +51,7 @@ mod tests {
                 name: name.into(),
                 span: Span::new(SourceId::new(0), 0..0),
                 spelling,
+                written_in: None,
             }
         }
     }

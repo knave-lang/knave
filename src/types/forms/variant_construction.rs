@@ -207,6 +207,7 @@ mod tests {
                 name: Self::FIELD.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: None,
             }
         }
 

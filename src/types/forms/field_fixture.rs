@@ -79,6 +79,7 @@ impl FieldFixture {
             name: Rc::from("x"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
+            written_in: None,
         }
     }
 

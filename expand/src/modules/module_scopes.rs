@@ -1,3 +1,4 @@
+use crate::reader::Symbol;
 use crate::scope::{Scope, ScopeSet};
 
 #[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -17,6 +18,10 @@ impl ModuleScopes {
 
     pub fn body(self) -> Scope {
         self.body
+    }
+
+    pub fn are_on(self, symbol: &Symbol) -> bool {
+        symbol.scopes().contains(self.body)
     }
 
     pub fn set(self) -> ScopeSet {

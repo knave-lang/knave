@@ -462,6 +462,7 @@ mod tests {
                 name: "field".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Bare,
+                written_in: None,
             }
         }
 

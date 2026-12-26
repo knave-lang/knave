@@ -176,6 +176,7 @@ mod tests {
                 name: field.into(),
                 span: self.span,
                 spelling: FieldSpelling::Bare,
+                written_in: None,
             };
             let kind =
                 TypedExprKind::Struct(TypedStructExpr::Field(Box::new(self.owner(owner)), label));
@@ -205,6 +206,7 @@ mod tests {
                     name: "0".into(),
                     span: self.span,
                     spelling: FieldSpelling::Pair(PairPosition::First),
+                    written_in: None,
                 };
                 let ty = match level {
                     0 => Self::boolean(),

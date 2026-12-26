@@ -152,6 +152,7 @@ impl WrittenTypeFixture {
             name: name.into(),
             span: Self::span(),
             spelling: FieldSpelling::Bare,
+            written_in: None,
         }
     }
 

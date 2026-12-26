@@ -66,6 +66,7 @@ impl StructFixture {
             name: Rc::from(name),
             span: FormFixtures::span_at(at),
             spelling: FieldSpelling::Keyword,
+            written_in: None,
         }
     }
 

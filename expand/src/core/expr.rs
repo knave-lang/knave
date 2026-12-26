@@ -496,6 +496,7 @@ mod tests {
             FieldLabel {
                 name: "name".into(),
                 spelling: FieldSpelling::Keyword,
+                written_in: None,
                 span: Span::new(SourceId::new(0), 0..0),
             }
         }

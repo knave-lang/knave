@@ -83,6 +83,7 @@ impl PositionalRead {
             name: Rc::from(self.position.index().to_string()),
             span: self.span,
             spelling: FieldSpelling::Pair(self.position),
+            written_in: None,
         }
     }
 }

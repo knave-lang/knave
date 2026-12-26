@@ -364,6 +364,7 @@ mod tests {
                 name: Rc::from("name"),
                 span: MacroCallSites::span(label),
                 spelling: FieldSpelling::Keyword,
+                written_in: None,
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);

@@ -233,6 +233,30 @@ mod tests {
     }
 
     #[test]
+    fn a_comma_between_the_generics_of_a_cast_keeps_a_closure_open() {
+        assert_eq!(
+            OwnersFixture::with_owner("map(|n| n as Pair<u8, u8> == {0}, 1)"),
+            "map(|n| {{ let owner; n as Pair<u8, u8> == {0} }}, 1)"
+        );
+    }
+
+    #[test]
+    fn a_comma_after_a_comparison_with_a_name_ends_a_closure() {
+        assert_eq!(
+            OwnersFixture::with_owner("map(|_| {!name} < {0}.len(), 1)"),
+            "map(|_| {{ let owner; {!name} < {0}.len() }}, 1)"
+        );
+    }
+
+    #[test]
+    fn a_struct_that_a_type_placeholder_names_is_no_closure_body() {
+        assert_eq!(
+            OwnersFixture::with_owner("map(|| {T} {{ size: {0} }})"),
+            "map(|| {{ let owner; {T} {{ size: {0} }} }})"
+        );
+    }
+
+    #[test]
     fn a_straight_line_template_gets_a_block() {
         assert_eq!(
             OwnersFixture::with_owner("{0}.len() + 1"),

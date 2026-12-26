@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/deferred_argument_beside_a_loop_head.knv
+---
+error[L0521]: the result of `last-over-an-open-range` borrows a temporary that does not live long enough
+  --> check/deferred_argument_beside_a_loop_head.knv:21:37
+   |
+21 |   (println (last-over-an-open-range (as-str (announced "k"))))
+   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^ `last-over-an-open-range` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `last-over-a-named-list` borrows a temporary that does not live long enough
+  --> check/deferred_argument_beside_a_loop_head.knv:22:36
+   |
+22 |   (println (last-over-a-named-list (as-str (announced "l"))))
+   |                                    ^^^^^^^^^^^^^^^^^^^^^^^^ `last-over-a-named-list` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `from-a-borrowed-closure` borrows a temporary that does not live long enough
+  --> check/deferred_argument_beside_a_loop_head.knv:23:37
+   |
+23 |   (println (from-a-borrowed-closure (as-str (announced "m")))))
+   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^ `from-a-borrowed-closure` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation

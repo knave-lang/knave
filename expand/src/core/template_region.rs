@@ -1,4 +1,5 @@
 use super::lexeme::Lexeme;
+use super::lexeme_trail::LexemeTrail;
 use super::template_point::TemplatePoint;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -16,6 +17,7 @@ pub(super) enum TemplateRegion {
     WhileLetPattern,
     WhileLetValue,
     BranchHead,
+    BranchLetPattern,
 }
 
 impl TemplateRegion {
@@ -54,6 +56,8 @@ impl TemplateRegion {
             (Self::ForPattern, Self::IN) => Self::ForIterator,
             (Self::WhileCondition { .. } | Self::WhileLetValue, Self::LET) => Self::WhileLetPattern,
             (Self::WhileLetPattern, Self::EQUALS) => Self::WhileLetValue,
+            (Self::BranchHead, Self::LET) => Self::BranchLetPattern,
+            (Self::BranchLetPattern, Self::EQUALS) => Self::BranchHead,
             _ => self,
         }
     }
@@ -65,11 +69,15 @@ impl TemplateRegion {
         )
     }
 
-    pub fn is_ended_by_a_block_after(self, previous: Option<Lexeme<'_>>) -> bool {
+    pub fn is_ended_by_a_block_after(self, trail: &LexemeTrail<'_>) -> bool {
         match self {
             Self::ClosureHead { .. } | Self::ClosureResultType | Self::LoopHead => true,
-            _ => self.reads_a_condition() && previous.is_some_and(Lexeme::ends_operand),
+            _ => self.reads_a_condition() && trail.ends_operand(),
         }
+    }
+
+    pub fn is_closure_expression(self) -> bool {
+        matches!(self, Self::ClosureExpression { .. })
     }
 
     pub fn reads_a_condition(self) -> bool {

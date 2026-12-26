@@ -1,0 +1,23 @@
+(def last-over-an-open-range
+  (rust "{{ let mut t = \"\"; for i in 0.. {{ if i > 2 {{ break; }} t = {0}; }} t }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def last-over-a-named-list
+  (rust "{{ let mut t = \"\"; let {!steps} = [1, 2]; for _ in {!steps} {{ t = {0}; }} t }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def from-a-borrowed-closure
+  (rust "(&|| {0})()"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text) (str text))
+
+(defn main ()
+  (println (last-over-an-open-range (as-str (announced "k"))))
+  (println (last-over-a-named-list (as-str (announced "l"))))
+  (println (from-a-borrowed-closure (as-str (announced "m")))))

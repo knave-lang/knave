@@ -114,6 +114,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
+  A `{` in the head of a loop opens the loop's body where Rust reads it so: after a whole operand, an open range such as `0..`, or a placeholder such as `{!name}`.
+
   Its help binds the value with `let` before the call, which builds the value once, before the template runs.
 
 ## Borrows of locals

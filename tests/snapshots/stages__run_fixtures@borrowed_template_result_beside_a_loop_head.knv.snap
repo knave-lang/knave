@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_beside_a_loop_head.knv
+---
+ii
+ii
+ii
+3
+k
+k
+k
+3
+ii
+ii
+2
+a
+a
+2
+ii
+ii
+2
+c
+c
+2
+e
+e
+2
+g
+g
+2
+i
+i
+2
+m
+true
+v
+v
+ww
+ww

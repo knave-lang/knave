@@ -1,0 +1,29 @@
+;; Each of these forms leaves what the closure borrows in its place.
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn same (f) f)
+
+(defn replaced-name ((b boat))
+  (local size
+    (same (fn () (len (:name b)))))
+  (println (size))
+  (println (:name (assoc b :name (str "heron")))))
+
+(defn matched-number ((b boat))
+  (local size
+    (same (fn () (len (:name b)))))
+  (println (size))
+  (println (match b ((boat :crew crew) crew))))
+
+(defn tested ((ready bool))
+  (local count
+    (same (fn () (if ready 1 2))))
+  (println (count))
+  (println (if ready 3 4)))
+
+(defn main ()
+  (replaced-name (->boat (str "gull") 1))
+  (matched-number (->boat (str "gull") 1))
+  (tested true))

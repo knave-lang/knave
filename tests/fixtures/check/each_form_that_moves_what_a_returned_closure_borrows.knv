@@ -1,0 +1,103 @@
+;; Each of these forms moves `s`, or what the closure borrows, before the closure drops.
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn same (f) f)
+
+(defn kept (x) x)
+
+(defn discarded ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  s 1)
+
+(defn bound ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local t s)
+  (println t))
+
+(defn matched ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (match s (t (println t))))
+
+(defn chosen ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local t (if (= n 0) s (str "x")))
+  (println t))
+
+(defn put-in-a-struct ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (:name (->boat s 1))))
+
+(defn put-in-a-vector ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (len (vec s))))
+
+(defn put-in-an-option ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (some? (some s))))
+
+(defn assigned ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local t (str "x"))
+  (println t)
+  (set! t s)
+  (println t))
+
+(defn replaced ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (len (assoc (vec (str "x")) 0 s))))
+
+(defn pushed ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local names (vec (str "x")))
+  (push! names s)
+  (println (len names)))
+
+(defn passed ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (kept s)))
+
+(defn passed-to-a-closure ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local keep (fn (x) (kept x)))
+  (println (keep s)))
+
+(defn captured ((s string) (n int))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (local keep (fn () (kept s)))
+  (println (keep)))
+
+(defn updated ((v (vec int)))
+  (local size (same (fn () (len v))))
+  (println (size))
+  (println (len (assoc v 0 9))))
+
+(defn main ()
+  (discarded (str "gull") 0)
+  (bound (str "gull") 0)
+  (matched (str "gull") 0)
+  (chosen (str "gull") 0)
+  (put-in-a-struct (str "gull") 0)
+  (put-in-a-vector (str "gull") 0)
+  (put-in-an-option (str "gull") 0)
+  (assigned (str "gull") 0)
+  (replaced (str "gull") 0)
+  (pushed (str "gull") 0)
+  (passed (str "gull") 0)
+  (passed-to-a-closure (str "gull") 0)
+  (captured (str "gull") 0)
+  (updated (vec 1 2)))

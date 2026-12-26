@@ -56,8 +56,7 @@ impl ReleasedParameters {
         let Type::Function(_, _, result) = function else {
             return false;
         };
-        parameters.iter().any(Type::is_reference)
-            && pipelines.may_hold_a_closure(result)
+        pipelines.may_hold_a_closure(result)
             && !pipelines.holds_an_iterator(result)
             && !pipelines.has_an_impl_parameter(parameters)
     }

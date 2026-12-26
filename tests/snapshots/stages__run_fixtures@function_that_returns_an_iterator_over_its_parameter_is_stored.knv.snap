@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/function_that_returns_an_iterator_over_its_parameter_is_stored.knv
 ---
-truetruetruetrue
+truetruetruetruetrue
 2
 1
 2

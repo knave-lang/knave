@@ -1,0 +1,10 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defn beside-an-action (badge (action (fn () int)))
+  (println (:size badge))
+  (fn () (action)))
+
+(defn main ()
+  (println (some? (some beside-an-action))))

@@ -1,4 +1,5 @@
 (defstruct shelf
+  :label string
   :size int)
 
 (defenum (crate a)
@@ -18,11 +19,17 @@
   (map (range 0 (:size shelf))
     (fn (number) (+ number 1))))
 
+(defn three-slots (shelf)
+  (println (:size shelf))
+  (map (range 0 3)
+    (fn (number) (+ number 1))))
+
 (defn in-a-variant ()
   (println (some? (some raised))
            (some? (some (some raised)))
            (some? (some raised-again))
-           (some? (some slots))))
+           (some? (some slots))
+           (some? (some three-slots))))
 
 (defn in-a-vec ()
   (println (len (vec (some raised) none))))
@@ -44,7 +51,7 @@
 
 (defn called ()
   (println (count (raised (vec 1 2)))
-           (count (slots (->shelf 3))))
+           (count (slots (->shelf (str "top") 3))))
   (let (numbers (vec 1 2 3))
     (println (count ((unwrap (some raised-in))
                      (ref numbers))))))

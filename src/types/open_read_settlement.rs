@@ -94,7 +94,9 @@ impl<'p> OpenReadSettlement<'p> {
 
     fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
         let readers = FieldReaders::of_reached(typed);
-        let open = self.open_readers(typed);
+        let open: Vec<FieldReader> = (readers.iter())
+            .filter_map(|reader| self.unsettled(reader.clone()))
+            .collect();
         if open.is_empty() && self.facts.copies().copies().is_empty() {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
@@ -138,13 +140,6 @@ impl<'p> OpenReadSettlement<'p> {
         } else {
             OpenReadOutcome::Unsettled(verdicts)
         }
-    }
-
-    fn open_readers(&self, typed: &TypedProgram) -> Vec<FieldReader> {
-        let readers = FieldReaders::of_reached(typed).into_iter();
-        readers
-            .filter_map(|reader| self.unsettled(reader))
-            .collect()
     }
 
     fn unsettled(&self, mut reader: FieldReader) -> Option<FieldReader> {

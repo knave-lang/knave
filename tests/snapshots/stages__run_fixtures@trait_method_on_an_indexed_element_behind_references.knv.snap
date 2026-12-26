@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_on_an_indexed_element_behind_references.knv
+---
+5
+6
+3
+5
+14
+8
+9

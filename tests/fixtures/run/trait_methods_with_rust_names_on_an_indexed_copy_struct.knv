@@ -1,0 +1,34 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy partial-eq eq partial-ord ord)
+
+(deftrait doubled
+  (into (fn ((ref self)) self))
+
+  (max (fn ((ref self) self) self)))
+
+(impl doubled crate
+  (into (c)
+    (->crate :weight (* 2 (:weight c))))
+
+  (max (c other)
+    (->crate :weight (+ (:weight c) (:weight other)))))
+
+(type first-doubled
+  (fn ((ref (vec crate))) crate))
+
+(defn first-doubled (items)
+  (into (at items 0)))
+
+(type first-topped
+  (fn ((ref (vec crate)) crate) crate))
+
+(defn first-topped (items other)
+  (max (at items 0) other))
+
+(defn main ()
+  (local xs (vec (->crate :weight 21)))
+  (local heavier (->crate :weight 30))
+  (println (:weight (first-doubled (ref xs))))
+  (println (:weight (first-topped (ref xs) heavier))))

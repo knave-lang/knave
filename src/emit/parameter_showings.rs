@@ -47,9 +47,9 @@ impl<'f, 'c> ParameterShowings<'f, 'c> {
         parameters: impl Iterator<Item = Parameter> + Clone,
         show: impl Fn(Parameter, &ParameterLifetimes, &LenderLifetimes) -> String,
     ) -> Vec<String> {
-        let already_issued = self.fresh.issued().len();
+        let already_issued = self.fresh.issued_count();
         let shown = self.show_once(parameters.clone(), &show);
-        if self.fresh.issued().len() == already_issued {
+        if self.fresh.issued_count() == already_issued {
             return shown;
         }
         self.fresh.make_upcoming_from(already_issued);

@@ -1228,7 +1228,8 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn unused_lifetime_avoiding(&self, lifetimes: &[BindingId], reserved: Option<&str>) -> String {
-        let mut used = ItemLifetimes::new(self.program).names_of(lifetimes);
+        let mut used: Vec<String> =
+            (ItemLifetimes::new(self.program).names_of(lifetimes)).collect();
         used.extend(reserved.map(str::to_string));
         FreshLifetimes::unused_name(&used)
     }
@@ -1296,7 +1297,8 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn lifetime_scope(&self, lifetimes: &[BindingId], elided: Option<&str>) -> LifetimeScope {
-        let names = ItemLifetimes::new(self.program).names_of(lifetimes);
+        let written = ItemLifetimes::new(self.program);
+        let names = written.names_of(lifetimes);
         LifetimeScope::new(lifetimes.iter().copied().zip(names).collect())
             .with_elided(elided.map(str::to_string))
     }

@@ -37,6 +37,10 @@ impl FreshLifetimes {
         self.upcoming.replace(upcoming);
     }
 
+    pub fn issued_count(&self) -> usize {
+        self.issued.borrow().len()
+    }
+
     pub fn issued(&self) -> Vec<String> {
         self.issued.borrow().clone()
     }

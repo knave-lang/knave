@@ -27,13 +27,12 @@ impl<'a> ItemLifetimes<'a> {
     }
 
     pub(super) fn unused_name(&self, lifetimes: &[BindingId]) -> String {
-        FreshLifetimes::unused_name(&self.names_of(lifetimes))
+        let used: Vec<String> = self.names_of(lifetimes).collect();
+        FreshLifetimes::unused_name(&used)
     }
 
-    pub(super) fn names_of(&self, lifetimes: &[BindingId]) -> Vec<String> {
-        (lifetimes.iter())
-            .map(|binding| self.name_of(*binding))
-            .collect()
+    pub(super) fn names_of(&self, lifetimes: &[BindingId]) -> impl Iterator<Item = String> {
+        lifetimes.iter().map(|binding| self.name_of(*binding))
     }
 
     pub(super) fn name_of(&self, lifetime: BindingId) -> String {

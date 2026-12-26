@@ -15,8 +15,11 @@ impl<'a> RustDefinedTypes<'a> {
         match ty {
             Type::Primitive(_) | Type::Function(..) => true,
             Type::Named(binding, _) => self.rust_types.get(*binding).is_some(),
-            Type::Ref(_, referent) | Type::Mut(_, referent) => self.include(referent),
-            Type::Var(_) | Type::Generic(_) | Type::TraitObject(_) => false,
+            Type::Ref(..)
+            | Type::Mut(..)
+            | Type::Var(_)
+            | Type::Generic(_)
+            | Type::TraitObject(_) => false,
         }
     }
 }
@@ -67,15 +70,6 @@ mod tests {
             Type::TraitObject(TypesFixture::TRAIT),
         ] {
             assert!(!TypesFixture::new().includes(&ty), "{ty:?}");
-        }
-    }
-
-    #[test]
-    fn a_reference_takes_the_answer_of_its_referent() {
-        let types = TypesFixture::new();
-        for reference in [Type::shared, Type::mutable] {
-            assert!(types.includes(&reference(Type::bool())));
-            assert!(!types.includes(&reference(TypesFixture::structure())));
         }
     }
 }

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_beside_a_negated_field.knv
+---
+80
+1

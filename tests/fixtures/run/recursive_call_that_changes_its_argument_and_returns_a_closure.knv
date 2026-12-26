@@ -1,0 +1,8 @@
+(defn settled! (n)
+  (set! n (- n 1))
+  (if (< n 1) (fn () 3) (settled! n)))
+
+(defn main ()
+  (let (steps 2)
+    (println ((settled! steps)))
+    (println steps)))

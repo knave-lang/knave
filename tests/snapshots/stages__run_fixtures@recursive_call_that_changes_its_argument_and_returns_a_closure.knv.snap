@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/recursive_call_that_changes_its_argument_and_returns_a_closure.knv
+---
+3
+0

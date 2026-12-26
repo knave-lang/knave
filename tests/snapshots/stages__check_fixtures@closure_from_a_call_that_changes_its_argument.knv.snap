@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_from_a_call_that_changes_its_argument.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/closure_from_a_call_that_changes_its_argument.knv:8:15
+  |
+8 |     (println ((if early (counted! steps) (fn () 4))))))
+  |               ^^^^^^^^^^----------------^---------^
+  |               |         |                |
+  |               |         |                this closure captures nothing
+  |               |         `counted!` returns this closure with a type of its own
+  |               one value cannot have the types of both functions
+  |
+  = note: a closure that a call returns has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

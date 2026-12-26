@@ -1,0 +1,8 @@
+(defn counted! (n)
+  (set! n (+ n 1))
+  (fn () 3))
+
+(defn main ()
+  (let (steps 1
+        early (> (len "ab") 1))
+    (println ((if early (counted! steps) (fn () 4))))))

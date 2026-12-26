@@ -7,20 +7,20 @@ use super::closure_visit::ClosureVisit;
 use super::walk_memory::WalkMemory;
 use super::yielded_closures::YieldedClosures;
 use crate::core::BindingId;
-use crate::types::{GenericId, Type, TypedProgram};
+use crate::types::{GenericId, Type};
 
 pub(super) struct OwnerSearch<'s, 'p> {
     moving: &'s [GenericId],
-    closures: YieldedClosures<'p>,
+    closures: YieldedClosures<'s, 'p>,
     memory: WalkMemory<'p>,
     asked: RefCell<Vec<ScopedClosure<'p>>>,
 }
 
 impl<'s, 'p> OwnerSearch<'s, 'p> {
-    pub(super) fn new(program: &'p TypedProgram, moving: &'s [GenericId]) -> Self {
+    pub(super) fn new(closures: YieldedClosures<'s, 'p>, moving: &'s [GenericId]) -> Self {
         Self {
             moving,
-            closures: YieldedClosures::new(program),
+            closures,
             memory: WalkMemory::default(),
             asked: RefCell::default(),
         }
@@ -76,10 +76,12 @@ impl<'s, 'p> OwnerSearch<'s, 'p> {
 #[cfg(test)]
 mod tests {
     use super::OwnerSearch;
+    use crate::ownership::held_closures::CallSignatures;
     use crate::ownership::kind_sources::KindSources;
     use crate::ownership::kinds::ClosureKinds;
     use crate::ownership::owner_walk::call_budget::CallBudget;
     use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
+    use crate::ownership::owner_walk::yielded_closures::YieldedClosures;
     use crate::types::{TypedProgram, TypedProgramFixture};
 
     struct GrowingChain {
@@ -172,7 +174,9 @@ mod tests {
         fn searched(&self, count: impl Fn(&OwnerSearch<'_, '_>) -> usize) -> (bool, usize) {
             let chained = self.program.definition("chained");
             let moving = [chained.scheme.params[0].id];
-            let search = OwnerSearch::new(self.program.program(), &moving);
+            let program = self.program.program();
+            let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
+            let search = OwnerSearch::new(YieldedClosures::new(program, &signatures), &moving);
             let last = self.program.last_let_value("chained");
             let is_found = search.reaches_value(&ScopedValue::whole(last, &CallScope::of(chained)));
             (is_found, count(&search))

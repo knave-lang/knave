@@ -12,21 +12,22 @@ use super::value_part::ValuePart;
 use super::value_sources::ValueSources;
 use super::walk_memory::WalkMemory;
 use crate::core::BindingId;
-use crate::types::{
-    ProgramDefinitions, ReturnedValues, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::ownership::held_closures::CallSignatures;
+use crate::types::{ProgramDefinitions, ReturnedValues, TypedExprKind, TypedLeaf, TypedProgram};
 
-pub(super) struct YieldedClosures<'p> {
+pub(super) struct YieldedClosures<'s, 'p> {
     program: &'p TypedProgram,
+    signatures: &'s CallSignatures<'p>,
     sources: ValueSources<'p>,
     calls: EnteredCalls<'p>,
     budget: CallBudget,
 }
 
-impl<'p> YieldedClosures<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+impl<'s, 'p> YieldedClosures<'s, 'p> {
+    pub(super) fn new(program: &'p TypedProgram, signatures: &'s CallSignatures<'p>) -> Self {
         Self {
             program,
+            signatures,
             sources: ValueSources::new(program),
             calls: EnteredCalls::default(),
             budget: CallBudget::default(),
@@ -123,24 +124,11 @@ impl<'p> YieldedClosures<'p> {
         visit: &mut ClosureVisit<'_, 'p>,
     ) -> ControlFlow<()> {
         let types = DeclaredPaths::new(self.program);
-        let passed = (self.signature_of(call.callee.value))
+        let signature = self.signatures.signature(call.callee.value);
+        let passed = (signature.as_deref())
             .and_then(|signature| PassedParts::through(signature, &types, &call.value.part));
         let parts = passed.map_or_else(Vec::new, |passed| passed.of_each_argument());
         self.visit_each(&call.argument_parts(parts), visit)
-    }
-
-    fn signature_of(&self, callee: &'p TypedExpr) -> Option<&'p Type> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                let function = ProgramDefinitions::new(self.program).find(*function)?;
-                Some(&function.scheme.body)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let inline = self.program.template_borrows.inline();
-                Some(&inline.carried_scheme(template)?.body)
-            }
-            _ => None,
-        }
     }
 
     fn entered_by(&self, call: &ScopedCall<'p>) -> Vec<Rc<CallScope<'p>>> {
@@ -236,6 +224,7 @@ impl<'p> YieldedClosures<'p> {
 #[cfg(test)]
 mod tests {
     use super::YieldedClosures;
+    use crate::ownership::held_closures::CallSignatures;
     use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
     use crate::ownership::owner_walk::value_part::ValuePart;
     use crate::types::{Type, TypedProgramFixture};
@@ -271,7 +260,9 @@ mod tests {
         }
 
         fn calls_and_closures(&self) -> (usize, usize) {
-            let closures = YieldedClosures::new(self.program.program());
+            let program = self.program.program();
+            let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
+            let closures = YieldedClosures::new(program, &signatures);
             let scope = CallScope::of(self.program.definition("chained"));
             let chained = ScopedValue::whole(self.program.last_let_value("chained"), &scope);
             let yielded = closures.every_closure(&chained).len();
@@ -306,7 +297,9 @@ mod tests {
         let Type::Named(duo, _) = held.value.ty else {
             panic!("the local holds a struct");
         };
-        let closures = YieldedClosures::new(program.program());
+        let typed = program.program();
+        let signatures = CallSignatures::of(&typed.modules, &typed.template_borrows);
+        let closures = YieldedClosures::new(typed, &signatures);
         let yielded = [0, 1].map(|position| {
             let part = ValuePart::held_by(duo, position);
             closures.every_closure(&held.with_part(part)).len()

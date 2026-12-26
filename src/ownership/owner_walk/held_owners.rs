@@ -2,12 +2,15 @@ use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedValue};
 use super::owner_search::OwnerSearch;
+use super::yielded_closures::YieldedClosures;
 use crate::core::BindingId;
+use crate::ownership::held_closures::CallSignatures;
 use crate::types::owners::MovingOwners;
 use crate::types::{GenericId, TypedDefinition, TypedExpr, TypedProgram};
 
 pub(super) struct HeldOwners<'p> {
     program: &'p TypedProgram,
+    signatures: CallSignatures<'p>,
     moving: Vec<GenericId>,
     scope: Rc<CallScope<'p>>,
 }
@@ -21,6 +24,7 @@ impl<'p> HeldOwners<'p> {
         let params = function.scheme.params.iter().map(|param| param.id);
         Self {
             program,
+            signatures: CallSignatures::of(&program.modules, &program.template_borrows),
             moving: params.filter(|param| owners.include(*param)).collect(),
             scope: CallScope::of(function),
         }
@@ -35,6 +39,9 @@ impl<'p> HeldOwners<'p> {
     }
 
     fn search(&self) -> OwnerSearch<'_, 'p> {
-        OwnerSearch::new(self.program, &self.moving)
+        OwnerSearch::new(
+            YieldedClosures::new(self.program, &self.signatures),
+            &self.moving,
+        )
     }
 }

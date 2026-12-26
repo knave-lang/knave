@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/constructor_call_with_a_function_in_a_def.knv
+---
+1
+2
+3true
+54
+true

@@ -1,0 +1,35 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (local a)
+  :item a
+  :size int)
+
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn early (hour) (< hour 12))
+
+(def chosen
+  (if (early 9)
+    (->shelf seven 1)
+    (->shelf eight 2)))
+
+(def bound
+  (let (action seven) (println "bound") action))
+
+(def pair (->duo (fn () 1) (fn () 2)))
+
+(defn main ()
+  (println (bound))
+  (let (_chosen (ref chosen)
+        _pair (ref pair))
+    (println 1))
+  (match (->local seven 1)
+    ((local :item item :size size) (println (item) size))))

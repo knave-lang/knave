@@ -1,0 +1,96 @@
+use std::cell::OnceCell;
+
+use rustc_hash::FxHashSet;
+
+use super::declared_callee::DeclaredCallee;
+use super::emitted_node::EmittedNode;
+use super::function_slot_search::FunctionSlotSearch;
+use super::plan::EmitPlan;
+use super::slot_types::SlotTypes;
+use super::written_sites::WrittenSites;
+use super::written_value::WrittenValue;
+use crate::types::{PassedCall, Type, TypedBinder, TypedExpr, TypedProgram};
+
+struct SearchedDefinition<'a> {
+    program: &'a TypedProgram,
+    plan: &'a EmitPlan<'a>,
+    value: &'a TypedExpr,
+}
+
+impl SearchedDefinition<'_> {
+    fn called_values<'v>(&self, call: &PassedCall<'v>) -> Vec<&'v TypedExpr> {
+        (call
+            .arguments
+            .iter()
+            .map(|argument| &argument.value)
+            .enumerate())
+        .filter(|(_, value)| matches!(value.ty, Type::Function(..)))
+        .filter(|(position, _)| self.only_calls(call.callee, *position))
+        .map(|(_, value)| value)
+        .collect()
+    }
+
+    fn only_calls(&self, callee: &TypedExpr, position: usize) -> bool {
+        DeclaredCallee::of(self.program, self.plan, callee)
+            .is_some_and(|declared| declared.only_calls(position))
+    }
+
+    fn written_sites(&self) -> WrittenSites {
+        let slots = FunctionSlotSearch::of(self.program, self.plan, self.value);
+        SlotTypes::written_for(&slots)
+    }
+}
+
+#[derive(Default)]
+pub(super) struct SharedFunctions<'a> {
+    definition: Option<SearchedDefinition<'a>>,
+    written: OnceCell<WrittenSites>,
+    only_called: FxHashSet<EmittedNode>,
+}
+
+impl<'a> SharedFunctions<'a> {
+    pub(super) fn of(
+        program: &'a TypedProgram,
+        plan: &'a EmitPlan<'a>,
+        value: &'a TypedExpr,
+    ) -> Self {
+        Self {
+            definition: Some(SearchedDefinition {
+                program,
+                plan,
+                value,
+            }),
+            written: OnceCell::new(),
+            only_called: FxHashSet::default(),
+        }
+    }
+
+    pub(super) fn pass(&mut self, call: &PassedCall) {
+        if let Some(definition) = &self.definition {
+            let values = definition.called_values(call);
+            (self.only_called).extend(values.into_iter().map(EmittedNode::of));
+        }
+    }
+
+    pub(super) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
+        let shares = binder.ty.holds_function() && self.written().has_let(binder.binding);
+        TypedBinder {
+            annotated: binder.annotated || shares,
+            ..binder
+        }
+    }
+
+    pub(super) fn needs_type(&self, value: &TypedExpr) -> bool {
+        matches!(value.ty, Type::Function(..))
+            && !self.only_called.contains(&EmittedNode::of(value))
+            && self.written().has_value(&WrittenValue::of(value))
+    }
+
+    fn written(&self) -> &WrittenSites {
+        (self.written).get_or_init(|| {
+            (self.definition.as_ref())
+                .map(SearchedDefinition::written_sites)
+                .unwrap_or_default()
+        })
+    }
+}

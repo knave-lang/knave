@@ -1,0 +1,88 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (crate a)
+  :item a
+  :size int)
+
+(defstruct (holder a)
+  :item a
+  :size int)
+
+(defstruct (twins a)
+  :left a
+  :right a)
+
+(defstruct (mixed a)
+  :item a
+  :spare (option a))
+
+(defstruct (duo a b)
+  :first a
+  :second b)
+
+(defstruct (outer a)
+  :inner a)
+
+(defstruct (chest a)
+  :item a)
+
+(defstruct (cart a)
+  :item a)
+
+(defstruct (basket a)
+  :item a)
+
+(defn three () (fn () 3))
+
+(defn four () (fn () 4))
+
+(defn maybe-three () (some (fn () 3)))
+
+(defn maybe-four () (some (fn () 4)))
+
+(defn boxed ((text (ref str)))
+  (println text)
+  (some (fn () 3)))
+
+(defn boxed-again ((text (ref str)))
+  (println (len text))
+  (some (fn () 4)))
+
+(defn main ()
+  (let (early (> (len "ab") 1))
+    (match (->shelf three 0)
+      ((shelf :item item :size _)
+       (println (((if early item four))))
+       (println (((if early four item))))
+       (println (((match (len "ab") (2 item) (_ four)))))
+       (println (((if early item (fn () (fn () 4))))))))
+    (match (->crate (some three) 0)
+      ((crate :item (some item) :size _)
+       (println (((if early item four)))))
+      (_ (println 0)))
+    (match (->holder maybe-three 0)
+      ((holder :item item :size _)
+       (println (some? ((if early item maybe-four))))))
+    (match (->twins three three)
+      ((twins :left left :right _)
+       (println (((if early left four))))))
+    (match (->mixed three none)
+      ((mixed :item item :spare _)
+       (println (((if early item four))))))
+    (match (->duo three 0)
+      ((duo :first first :second _)
+       (println (((if early first four))))))
+    (match (->outer (->chest three))
+      ((outer :inner (chest :item item))
+       (println (((if early item four))))))
+    (match (->cart (fn () (three)))
+      ((cart :item item)
+       (println (((if early item (fn () (fn () 4))))))))
+    (match (->cart (fn () (fn () 3)))
+      ((cart :item item)
+       (println (((if early item (fn () (fn () 4))))))))
+    (match (->basket boxed)
+      ((basket :item item)
+       (println (some? ((if early item boxed-again) "a")))))))

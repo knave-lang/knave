@@ -4,6 +4,7 @@ use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
 use super::body_names::BodyNames;
+use super::box_call::BoxCall;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -47,6 +48,7 @@ use super::tied_signature::TiedSignature;
 use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
+use super::type_cast::TypeCast;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
@@ -353,6 +355,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        let code = self.untyped(expr, context);
+        if self.expected_types.needs_type(expr) {
+            TypeCast::of(code, &self.types().show(&expr.ty, TypePosition::Value))
+        } else {
+            code
+        }
+    }
+
+    fn untyped(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),
@@ -1102,7 +1113,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn payload_argument(&mut self, argument: &TypedExpr, payload: &Type) -> Code {
         let value = self.expr(argument);
         if self.program.is_box(payload) && !self.program.is_box(&argument.ty) {
-            self.box_new(value)
+            BoxCall::of(value, self.types.rust_types())
         } else {
             value
         }
@@ -1114,39 +1125,9 @@ impl<'a> ExpressionEmitter<'a> {
             .rust_types()
             .box_binding()
             .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
         let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
-    }
-
-    fn box_new(&self, argument: Code) -> Code {
-        let binding = self
-            .types
-            .rust_types()
-            .box_binding()
-            .expect("an inferred box names the prelude's box type");
-        let rust_type = self
-            .types
-            .rust_types()
-            .get(binding)
-            .expect("the prelude's box type is a Rust type");
-        Code::joined(
-            vec![
-                Code::atom(format!("{}::new(", rust_type.leading_name())),
-                argument,
-                Code::atom(")"),
-            ],
-            Precedence::Atom,
-        )
+        let boxed = Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]);
+        TypeCast::of(value, &self.types().show(&boxed, TypePosition::Value))
     }
 
     fn structure(&mut self, structure: &TypedStructExpr, ty: &Type) -> Code {
@@ -1234,7 +1215,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &self.unnamed_closures.annotated(binder, value);
+        let binder = self.unnamed_closures.annotated(binder, value);
+        let binder = &self.expected_types.annotated(binder);
         if let Some(closure) = TiedClosure::of(self.program, binder, value) {
             let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
                 .of(&closure, self.definition_locals.borrowed_functions());
@@ -1398,6 +1380,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn call(&mut self, call: PassedCall, span: Span) -> Code {
+        self.expected_types.pass(&call);
         let PassedCall { callee, arguments } = call;
         let templates = self.called_templates();
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
@@ -1504,7 +1487,7 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(callee);
+        let callee = (self.untyped(callee, TypeContext::Known)).spanned(callee.span);
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {

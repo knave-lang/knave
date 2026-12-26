@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_constructor_call_with_a_function_in_a_def.knv
+---
+1
+22
+2
+22
+3

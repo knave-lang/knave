@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_returns_a_borrow_beside_an_empty_holder.knv
+---
+abc
+10
+abc
+gold
+3
+abc

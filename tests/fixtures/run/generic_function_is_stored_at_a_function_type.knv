@@ -1,0 +1,23 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defn seven () 7)
+
+(defn noted (value badge)
+  (println (:label badge))
+  value)
+
+(defn wrapped (value badge)
+  (println (:size badge))
+  (some value))
+
+(defn main ()
+  (println (noted 1 (->badge (str "gold") 1)))
+  (println (unwrap (wrapped "text" (->badge (str "gold") 2))))
+  (println (((unwrap (some noted))
+             seven
+             (->badge (str "tin") 3))))
+  (println ((unwrap ((unwrap (some wrapped))
+                     seven
+                     (->badge (str "tin") 4))))))

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_beside_a_defn_name.knv
+---
+8
+7
+278
+238
+7
+7
+81
+70
+71
+80
+false
+7
+8

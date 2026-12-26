@@ -1,0 +1,9 @@
+(defstruct (labeled a b)
+  :item a
+  :label b)
+
+(defn main ()
+  (let (held (->labeled (fn (n) (+ n 1)) "a"))
+    (set! (:item held) (fn (n) (* n 5)))
+    (match held
+      ((labeled :item item :label label) (println (item 4) label)))))

@@ -1,0 +1,76 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (crate a)
+  :item a
+  :size int)
+
+(defstruct (twins a)
+  :left a
+  :right a)
+
+(defstruct (mixed a)
+  :item a
+  :spare (option a))
+
+(defstruct (duo a b)
+  :first a
+  :second b)
+
+(defstruct (outer a)
+  :inner a)
+
+(defstruct (chest a)
+  :item a)
+
+(defn same ((text (ref str))) text)
+
+(def chosen
+  (match (->chest (fn ((text (ref str))) text))
+    ((chest :item item)
+     (if (= 1 2)
+       item
+       (fn ((text (ref str))) text)))))
+
+(defn main ()
+  (let (early (> (len "ab") 1))
+    (match (->shelf (fn ((text (ref str))) text) 0)
+      ((shelf :item item :size _)
+       (println ((if early
+                   item
+                   (fn ((text (ref str))) text))
+                 "if"))
+       (println ((match (len "ab") (2 item) (_ same))
+                 "match"))))
+    (match (->shelf (fn ((text (ref str))) text) 0)
+      ((shelf :item item :size _)
+       (println (len (vec (fn ((text (ref str))) text) item)))))
+    (match (->shelf (fn ((text (ref str))) text) 0)
+      ((shelf :item item :size _)
+       (loop (held item
+              turns 0)
+         (if (= turns 1)
+           (println (held "loop"))
+           (recur (fn ((text (ref str))) text)
+                  (+ turns 1))))))
+    (match (->crate (some (fn ((text (ref str))) text))
+                    0)
+      ((crate :item (some item) :size _)
+       (println ((if early same item) "holder")))
+      (_ (println 0)))
+    (match (->twins (fn ((text (ref str))) text)
+                    same)
+      ((twins :left left :right right)
+       (println ((if early left right) "twins"))))
+    (match (->mixed (fn ((text (ref str))) text)
+                    none)
+      ((mixed :item item :spare _)
+       (println ((if early item same) "mixed"))))
+    (match (->duo (fn ((text (ref str))) text) 0)
+      ((duo :first first :second _)
+       (println ((if early first same) "duo"))))
+    (match (->outer (->chest (fn ((text (ref str))) text)))
+      ((outer :inner (chest :item item))
+       (println ((if early item same) "inner"))))
+    (println (chosen "def"))))

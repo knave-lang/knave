@@ -1,0 +1,58 @@
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (vectors a)
+  :first (vec a)
+  :last (vec a))
+
+(defstruct (nested a)
+  :first (option (vec a))
+  :last (option (vec a)))
+
+(defstruct (trio a)
+  :first (option a)
+  :middle (option a)
+  :last (option a))
+
+(defstruct (inner a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (chosen a)
+  :first (option a)
+  :last (option a))
+
+(defn options-of-one ()
+  (->options (some (fn () (fn () 2)))
+             none))
+
+(defn vectors-of-one ()
+  (->vectors (vec (fn () (fn () 2)))
+             (vec)))
+
+(defn nested-one ()
+  (->nested (some (vec (fn () (fn () 2))))
+            none))
+
+(defn trio-of-one ()
+  (->trio (some (fn () (fn () 2)))
+          none none))
+
+(defn inner-option ()
+  (->inner (some (fn () (some (fn () 2))))
+           none))
+
+(defn chosen-by (filled)
+  (if filled
+    (->chosen (some (fn () (fn () 2))) none)
+    (->chosen none none)))
+
+(defn main ()
+  (println (some? (:first (options-of-one))))
+  (println (len (:first (vectors-of-one))))
+  (println (some? (:first (nested-one))))
+  (println (some? (:first (trio-of-one))))
+  (println (some? (:first (inner-option))))
+  (println (some? (:first (chosen-by true)))
+           (some? (:first (chosen-by false)))))

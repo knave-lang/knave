@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/generic_function_is_stored_at_a_function_type.knv
+---
+gold
+1
+2
+text
+tin
+7
+4
+7

@@ -1,0 +1,13 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defn label-of (badge) (:label badge))
+
+(defn label-again (badge)
+  (if (= (:size badge) 0)
+    (:label badge)
+    (:label badge)))
+
+(defn main ()
+  (println (len (vec (some label-of) (some label-again) none))))

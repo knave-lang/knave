@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_returns_a_closure_is_returned_in_a_holder.knv
+---
+true
+1
+true
+true
+true
+truefalse

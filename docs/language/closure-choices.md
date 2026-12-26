@@ -38,6 +38,20 @@ If the result type of a named function is a function type, the function that a c
 
 So with `(defn counter (items) (fn () (len items)))`, a call that passes a `(ref str)` beside one that passes a `string` is `L0523`.
 
+A constructor such as `->shelf` keeps the type parameter of its struct where a second function reaches the field, as [shared functions](shared-functions.md) says, so most functions that capture nothing can still become a `fn` pointer after they come out of the struct.
+
+So with `seven` and `eight` two named functions, the choice in `(match (->shelf seven 0) ((shelf :item item :size _) ((if flag item eight))))` compiles, while `(if flag item (fn () year))` is `L0523`.
+
+In these cases, Rust cannot join the function that comes out of the struct with a second one, so the choice is `L0523`:
+
+- the result of the function is a function or an iterator, or holds one, as in `(->shelf (fn () (fn () 3)) 0)`, because Rust does not let a program name the type of a closure
+- one of the two functions changes a parameter that has no written type, such as `(defn raise! (n) (set! n (+ n 1)))`, because it takes a mutable borrow
+- one of the two functions is read from a field with a written function type, because it is a `fn` pointer already
+
+A named function that changes a `string`, a `vec` or a struct can still join, because the compiler passes it inside a closure.
+
+A closure that returns a borrow of its parameter, such as `(fn ((text (ref str))) text)`, can join too.
+
 A call of a function inside its own body gives the type that the function returns, when the call is the last thing that the body does and passes on the same function parameters.
 
 Two functions that call each other return two types, so with `(defn even (n) (if (= n 0) (fn () n) (odd (- n 1))))`, where `odd` calls `even` in the same way, the choice in each function is `L0523`.

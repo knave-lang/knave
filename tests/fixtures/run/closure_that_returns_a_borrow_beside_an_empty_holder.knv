@@ -1,0 +1,73 @@
+(defstruct badge
+  :label string)
+
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (vectors a)
+  :first (vec a)
+  :last (vec a))
+
+(defstruct (bound a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (labels a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (slices a)
+  :first (option a)
+  :last (option a))
+
+(defstruct (returned a)
+  :first (option a)
+  :last (option a))
+
+(defn in-an-option ()
+  (match (->options (some (fn ((text (ref str))) text))
+                    none)
+    ((options :first first :last _)
+     (println ((unwrap first) "abc")))))
+
+(defn in-a-vec ()
+  (match (->vectors (vec (fn ((text (ref str))) text))
+                    (vec))
+    ((vectors :first first :last last)
+     (println (len first) (len last)))))
+
+(defn in-a-let ()
+  (let (held (->bound (some (fn ((text (ref str))) text))
+                      none))
+    (match held
+      ((bound :first first :last _)
+       (println ((unwrap first) "abc"))))))
+
+(defn of-a-field ()
+  (match (->labels (some (fn ((badge (ref badge)))
+                           (:label badge)))
+                   none)
+    ((labels :first first :last _)
+     (println ((unwrap first) (->badge (str "gold")))))))
+
+(defn of-a-slice ()
+  (match (->slices (some (fn ((numbers (ref (slice int))))
+                           numbers))
+                   none)
+    ((slices :first first :last _)
+     (println (len ((unwrap first) (vec 1 2 3)))))))
+
+(defn built ()
+  (->returned (some (fn ((text (ref str))) text))
+              none))
+
+(defn main ()
+  (in-an-option)
+  (in-a-vec)
+  (in-a-let)
+  (of-a-field)
+  (of-a-slice)
+  (match (built)
+    ((returned :first first :last _)
+     (println ((unwrap first) "abc")))))

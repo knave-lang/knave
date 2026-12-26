@@ -1,3 +1,7 @@
+mod storing_constructor;
+
+pub use storing_constructor::StoringConstructor;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;

@@ -1,0 +1,41 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (closed a)
+  :item a
+  :size int)
+
+(defstruct (maybe a)
+  :item a
+  :size int)
+
+(defstruct (inner a)
+  :item a
+  :size int)
+
+(defstruct (outer a)
+  :inner a
+  :depth int)
+
+(defn seven () 7)
+
+(def named (->shelf seven 1))
+
+(def closure (->closed (fn () 1) 2))
+
+(def optional (->maybe (some seven) 3))
+
+(def nested (->outer (->inner seven 4) 5))
+
+(def bound
+  (let (kept (some seven)) kept))
+
+(defn main ()
+  (println (:size named))
+  (println (:size closure))
+  (println (:size optional)
+           (some? (:item optional)))
+  (println (:depth nested)
+           (:size (:inner nested)))
+  (println (some? bound)))

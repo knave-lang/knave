@@ -1,0 +1,28 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (crate a)
+  :item a
+  :size int)
+
+(defstruct (closed a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (early (> (len "ab") 1))
+    (match (->shelf seven 0)
+      ((shelf :item item :size _)
+       (println ((if early item eight)))))
+    (match (->crate (some seven) 0)
+      ((crate :item (some item) :size _)
+       (println ((if early eight item))))
+      (_ (println 0)))
+    (match (->closed (fn () 5) 0)
+      ((closed :item item :size _)
+       (println ((if early item (fn () 6))))))))

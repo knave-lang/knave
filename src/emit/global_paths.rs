@@ -15,7 +15,7 @@ impl<'a> GlobalPaths<'a> {
 
     pub(super) fn value(&self, binding: BindingId) -> Code {
         let path = self.path(binding);
-        if self.is_static(binding) {
+        if Self::is_static(self.plan, binding) {
             Code::with(format!("*{path}"), Precedence::Prefix)
         } else {
             Code::atom(path)
@@ -23,15 +23,14 @@ impl<'a> GlobalPaths<'a> {
     }
 
     pub(super) fn static_place(&self, binding: BindingId) -> Option<Code> {
-        self.is_static(binding)
-            .then(|| Code::atom(self.path(binding)))
+        Self::is_static(self.plan, binding).then(|| Code::atom(self.path(binding)))
     }
 
     fn path(&self, binding: BindingId) -> String {
         self.plan.path_to(binding, self.module)
     }
 
-    fn is_static(&self, binding: BindingId) -> bool {
-        self.plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
+    pub(super) fn is_static(plan: &EmitPlan, binding: BindingId) -> bool {
+        plan.item(binding).map(|item| item.kind) == Some(ItemKind::Static)
     }
 }

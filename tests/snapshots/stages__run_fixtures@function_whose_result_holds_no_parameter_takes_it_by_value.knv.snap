@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_whose_result_holds_no_parameter_takes_it_by_value.knv
+---
+1
+2
+gold
+3
+tin
+4

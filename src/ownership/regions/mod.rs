@@ -1,5 +1,6 @@
 mod argument_lenders;
 mod body_flows;
+mod borrow_carriers;
 mod borrow_reach;
 mod borrowing_closure;
 mod borrowing_closure_search;
@@ -49,6 +50,8 @@ mod traced_uses;
 mod user_rust;
 mod value_parameters;
 
+pub(super) use borrow_carriers::BorrowCarriers;
 pub use lending_closures::LendingClosures;
 pub use region_analysis::RegionAnalysis;
+pub(super) use result_held_parameters::ResultHeldParameters;
 pub use user_rust::UserRust;

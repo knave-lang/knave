@@ -1,0 +1,113 @@
+(defstruct badge
+  :label string)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn same ((text (ref str))) text)
+
+(defn trimmed ((text (ref str)))
+  (trim text))
+
+(def chosen
+  (if (= (len "ab") 3) same trimmed))
+
+(defn listed (handlers)
+  (println (len handlers)))
+
+(defn beside-a-name ()
+  (listed (vec same (fn ((text (ref str))) text))))
+
+(defn first-of-two ()
+  (listed (vec (fn ((badge (ref badge)))
+                 (:label badge))
+               (fn ((badge (ref badge)))
+                 (:label badge)))))
+
+(defn after-a-pointer ()
+  (listed (vec chosen
+            (fn ((text (ref str))) text))))
+
+(defn in-a-let ()
+  (let (held (vec same (fn ((text (ref str))) text)))
+    (println (len held))))
+
+(defn in-a-branch (early)
+  (println ((if early
+              same
+              (fn ((text (ref str))) text))
+            "branch")))
+
+(defn in-an-arm (choice)
+  (println ((match choice
+              (1 same)
+              (_ (fn ((text (ref str))) text)))
+            "arm")))
+
+(defn in-a-loop ()
+  (loop (held same
+         turns 0)
+    (if (= turns 1)
+      (println (held "loop"))
+      (recur (fn ((text (ref str))) text)
+             (+ turns 1)))))
+
+(defn names-in-a-loop ()
+  (loop (held same
+         turns 0)
+    (if (= turns 1)
+      (println (held "loop"))
+      (recur trimmed (+ turns 1)))))
+
+(defn names-in-an-empty-vec ()
+  (let (held (vec))
+    (push! held same)
+    (push! held trimmed)
+    (println (len held))))
+
+(defn pointer-in-an-empty-vec ()
+  (let (held (vec))
+    (push! held chosen)
+    (push! held same)
+    (println (len held))))
+
+(defn show ((give (fn ((ref str)) (ref str))))
+  (println (give "show")))
+
+(defn measure ((give (fn ((ref str)) (ref str))))
+  (println (len (give "measure"))))
+
+(defn called-before-it-shares-a-place ()
+  (let (run show)
+    (run (fn ((text (ref str))) text))
+    (println (len (vec (some run) (some measure))))))
+
+(defn called-through-a-second-local ()
+  (let (run show
+        again run)
+    (again (fn ((text (ref str))) text))
+    (println (len (vec (some again) (some measure))))))
+
+(defn out-of-a-constructor (early)
+  (match (->shelf (fn ((text (ref str))) text) 0)
+    ((shelf :item item :size _)
+     (println ((if early
+                 item
+                 (fn ((text (ref str))) text))
+               "item")))))
+
+(defn main ()
+  (beside-a-name)
+  (first-of-two)
+  (after-a-pointer)
+  (in-a-let)
+  (in-a-branch true)
+  (in-an-arm 1)
+  (in-a-loop)
+  (names-in-a-loop)
+  (names-in-an-empty-vec)
+  (pointer-in-an-empty-vec)
+  (called-before-it-shares-a-place)
+  (called-through-a-second-local)
+  (out-of-a-constructor true))

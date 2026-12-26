@@ -1,0 +1,186 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/functions_that_return_closures_out_of_a_constructor.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:57:19
+   |
+57 |        (println (((if early item four))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    this is a plain function
+   |                   |         `make-shelf` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:58:19
+   |
+58 |        (println (((if early four item))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    `make-shelf` returns this closure with a type of its own
+   |                   |         this is a plain function
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:59:19
+   |
+59 |        (println (((match (len "ab") (2 item) (_ four)))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^----^^^^^----^^
+   |                   |                    |        |
+   |                   |                    |        this is a plain function
+   |                   |                    `make-shelf` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:60:19
+   |
+60 |        (println (((if early item (fn () (fn () 4))))))))
+   |                   ^^^^^^^^^^----^-----------------^
+   |                   |         |    |
+   |                   |         |    this closure captures nothing
+   |                   |         `make-shelf` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:63:19
+   |
+63 |        (println (((if early item four)))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    this is a plain function
+   |                   |         `make-crate` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:67:25
+   |
+67 |        (println (some? ((if early item maybe-four))))))
+   |                         ^^^^^^^^^^----^----------^
+   |                         |         |    |
+   |                         |         |    this is a plain function
+   |                         |         `make-holder` returns this closure with a type of its own
+   |                         one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:70:19
+   |
+70 |        (println (((if early left four))))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    this is a plain function
+   |                   |         `make-twins` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:73:19
+   |
+73 |        (println (((if early item four))))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    this is a plain function
+   |                   |         `make-mixed` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:76:19
+   |
+76 |        (println (((if early first four))))))
+   |                   ^^^^^^^^^^-----^----^
+   |                   |         |     |
+   |                   |         |     this is a plain function
+   |                   |         `make-duo` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:79:19
+   |
+79 |        (println (((if early item four))))))
+   |                   ^^^^^^^^^^----^----^
+   |                   |         |    |
+   |                   |         |    this is a plain function
+   |                   |         `make-outer` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:82:19
+   |
+82 |        (println (((if early item (fn () (fn () 4))))))))
+   |                   ^^^^^^^^^^----^-----------------^
+   |                   |         |    |
+   |                   |         |    this closure captures nothing
+   |                   |         `make-cart` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:85:19
+   |
+85 |        (println (((if early item (fn () (fn () 4))))))))
+   |                   ^^^^^^^^^^----^-----------------^
+   |                   |         |    |
+   |                   |         |    this closure captures nothing
+   |                   |         `make-cart` returns this closure with a type of its own
+   |                   one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_that_return_closures_out_of_a_constructor.knv:88:25
+   |
+88 |        (println (some? ((if early item boxed-again) "a")))))))
+   |                         ^^^^^^^^^^----^-----------^
+   |                         |         |    |
+   |                         |         |    this is a plain function
+   |                         |         `make-basket` returns this closure with a type of its own
+   |                         one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

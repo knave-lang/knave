@@ -1,0 +1,6 @@
+(defn grow! (size)
+  (set! size (+ size 1)))
+
+(defn main ()
+  (println (some? (some grow!))
+           (len (vec (some grow!) none))))

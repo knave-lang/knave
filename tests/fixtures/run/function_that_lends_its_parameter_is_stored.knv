@@ -1,0 +1,70 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defstruct view
+  :text (ref str))
+
+(defenum (crate a)
+  (packed a)
+  bare)
+
+(defn label-of (badge) (:label badge))
+
+(defn label-again (badge)
+  (if (= (:size badge) 0)
+    (:label badge)
+    (:label badge)))
+
+(defn maybe-label (badge)
+  (some (:label badge)))
+
+(defn view-of (badge)
+  (->view (as-str (:label badge))))
+
+(defn label-beside ((lent (ref badge)) owned)
+  (if (= (:size owned) 0)
+    (:label lent)
+    (:label lent)))
+
+(defn label-in ((badge (ref badge)))
+  (:label badge))
+
+(defn in-a-variant ()
+  (println (some? (some label-of))
+           (some? (some (some label-of)))
+           (some? (some maybe-label))
+           (some? (some view-of))
+           (some? (some label-beside))))
+
+(defn in-a-vec ()
+  (println (len (vec (some label-of) none))))
+
+(defn in-a-branch ()
+  (let (_reader (if (= 1 1) label-of label-again))
+    (println 1)))
+
+(defn in-an-enum ()
+  (match (crate/packed label-of)
+    ((crate/packed _) (println 2))
+    (crate/bare (println 0))))
+
+(defn from-a-closure ()
+  (let (_make (fn () label-of))
+    (println 3)))
+
+(defn in-a-block ()
+  (do label-of (println 4)))
+
+(defn called ()
+  (let (badge (->badge (str "gold") 1))
+    (println ((unwrap (some label-in)) (ref badge)))))
+
+(defn main ()
+  (in-a-variant)
+  (in-a-vec)
+  (in-a-branch)
+  (in-an-enum)
+  (from-a-closure)
+  (in-a-block)
+  (called))

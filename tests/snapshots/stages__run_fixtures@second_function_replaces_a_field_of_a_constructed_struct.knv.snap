@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_replaces_a_field_of_a_constructed_struct.knv
+---
+80

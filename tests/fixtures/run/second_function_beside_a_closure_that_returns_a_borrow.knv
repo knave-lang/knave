@@ -1,0 +1,59 @@
+(defstruct badge
+  :label string)
+
+(defn same ((text (ref str))) text)
+
+(defn two-closures-in-a-vec ()
+  (println (len (vec (fn ((text (ref str))) text)
+                  (fn ((text (ref str))) text)))))
+
+(defn closure-after-a-name-in-a-vec ()
+  (println (len (vec same (fn ((text (ref str))) text)))))
+
+(defn closure-before-a-name-in-a-vec ()
+  (println (len (vec (fn ((text (ref str))) text) same))))
+
+(defn closures-over-a-struct-in-a-vec ()
+  (println (len (vec (fn ((badge (ref badge)))
+                       (:label badge))
+                     (fn ((badge (ref badge)))
+                       (:label badge))))))
+
+(defn in-a-branch ()
+  (println ((if (= 1 1)
+              same
+              (fn ((text (ref str))) text))
+            "branch")))
+
+(defn in-an-arm (choice)
+  (println ((match choice
+              (1 same)
+              (_ (fn ((text (ref str))) text)))
+            "arm")))
+
+(defn in-a-loop ()
+  (loop (held same
+         turns 0)
+    (if (= turns 1)
+      (println (held "loop"))
+      (recur (fn ((text (ref str))) text)
+             (+ turns 1)))))
+
+(defn in-a-branch-that-an-empty-vec-takes (early)
+  (let (held (vec))
+    (push! held
+           (if early
+             same
+             (fn ((text (ref str))) text)))
+    (println (len held))))
+
+(defn main ()
+  (two-closures-in-a-vec)
+  (closure-after-a-name-in-a-vec)
+  (closure-before-a-name-in-a-vec)
+  (closures-over-a-struct-in-a-vec)
+  (in-a-branch)
+  (in-an-arm 1)
+  (in-an-arm 2)
+  (in-a-loop)
+  (in-a-branch-that-an-empty-vec-takes true))

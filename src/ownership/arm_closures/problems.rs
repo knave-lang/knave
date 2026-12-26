@@ -31,22 +31,28 @@ impl<'p> ArmClosureProblems<'p> {
             let description = self.description(function.identity());
             diagnostic.with_label(Label::new(function.span(), description))
         });
-        (Self::reason(conflict).into_iter())
-            .fold(labeled, Diagnostic::with_note)
+        labeled
+            .with_note(Self::reason(conflict))
             .with_help(format!(
                 "make the choice inside one closure, so that the {arms} give results instead of functions"
             ))
     }
 
-    fn reason(conflict: &ArmConflict<'_>) -> Option<&'static str> {
-        (conflict.functions().iter()).find_map(|function| Self::own_type(function.identity()))
+    fn reason(conflict: &ArmConflict<'_>) -> &'static str {
+        (conflict.functions().iter())
+            .find_map(|function| Self::own_type(function.identity()))
+            .unwrap_or("a function that comes out of a constructor call has another type than a function with a written `fn` type")
     }
 
     fn own_type(identity: &ClosureIdentity<'_>) -> Option<&'static str> {
         match identity {
             ClosureIdentity::PlainFunction
             | ClosureIdentity::NamedFunction(_)
+            | ClosureIdentity::StoredFunction
             | ClosureIdentity::FunctionPointer => None,
+            ClosureIdentity::ChangingFunction(_) => Some(
+                "a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value",
+            ),
             ClosureIdentity::BorrowedFunction => {
                 Some("a borrow of a function has another type than the function")
             }
@@ -69,9 +75,11 @@ impl<'p> ArmClosureProblems<'p> {
         match identity {
             ClosureIdentity::PlainFunction
             | ClosureIdentity::NamedFunction(_)
-            | ClosureIdentity::FunctionPointer => "this is a plain function".to_owned(),
-            ClosureIdentity::BorrowedFunction => {
-                "this function is borrowed from a parameter".to_owned()
+            | ClosureIdentity::FunctionPointer
+            | ClosureIdentity::StoredFunction
+            | ClosureIdentity::BorrowedFunction => Self::origin(identity).to_owned(),
+            ClosureIdentity::ChangingFunction(function) => {
+                format!("`{}` changes its argument", self.name(*function))
             }
             ClosureIdentity::Literal(literal) => self.literal(literal),
             ClosureIdentity::Parameter(parameter) => {
@@ -87,6 +95,14 @@ impl<'p> ArmClosureProblems<'p> {
                     self.name(returned.function())
                 )
             }
+        }
+    }
+
+    fn origin(identity: &ClosureIdentity<'_>) -> &'static str {
+        match identity {
+            ClosureIdentity::StoredFunction => "this function comes out of a constructor call",
+            ClosureIdentity::BorrowedFunction => "this function is borrowed from a parameter",
+            _ => "this is a plain function",
         }
     }
 

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_returns_a_closure_over_a_later_parameter_is_stored.knv
+---
+true

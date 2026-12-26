@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_beside_a_field_of_a_matched_struct.knv
+---
+8
+7

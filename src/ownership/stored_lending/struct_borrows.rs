@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::loans::StoredParts;
 use crate::types::{
-    Borrow, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
+    Borrow, CalledFunction, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
     TypedArgument, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
     TypedStructExpr,
 };
@@ -185,7 +185,7 @@ impl CalleeTies<'_> {
     fn tie_of(&self, callee: &TypedExpr, position: usize) -> Option<PositionTie> {
         match &self.template {
             Some(ties) => ties.tie_at(position),
-            None if (DefinitionTable::called_global(callee))
+            None if (CalledFunction::global(callee))
                 .is_some_and(|function| self.lenders.include(function, position)) =>
             {
                 Some(PositionTie::HeldBeneath)

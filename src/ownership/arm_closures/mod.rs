@@ -6,6 +6,7 @@ mod closure_comparison;
 mod closure_identity;
 mod closure_literal;
 mod closure_shape;
+mod constructor_call;
 mod declared_shapes;
 mod emitted_captures;
 mod emitted_templates;
@@ -20,6 +21,7 @@ mod returned_closure;
 mod shape_bindings;
 mod shape_pair;
 mod shape_walk;
+mod stored_functions;
 mod template_call;
 mod type_argument;
 

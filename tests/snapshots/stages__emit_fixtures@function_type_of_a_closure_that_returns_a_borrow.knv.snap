@@ -1,0 +1,390 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_type_of_a_closure_that_returns_a_borrow.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Badge {
+    label: String,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Shelf<A> {
+    item: A,
+    size: i64,
+}
+
+fn make_shelf<A>(item: A, size: i64) -> Shelf<A> {
+    Shelf { item, size }
+}
+
+fn same(text: &str) -> &str {
+    text
+}
+
+fn trimmed(text: &str) -> &str {
+    text.trim()
+}
+
+static CHOSEN: std::sync::LazyLock<fn(&str) -> &str> = std::sync::LazyLock::new(|| {
+    if crate::rt::length("ab".len()) == 3 {
+        same
+    } else {
+        trimmed
+    }
+});
+
+fn listed<A: crate::rt::Sequence>(handlers: &A) {
+    println!("{}", crate::rt::length(handlers.len()))
+}
+
+fn beside_a_name() {
+    listed(&vec![same, (|text: &str| text) as fn(&str) -> &str])
+}
+
+fn first_of_two() {
+    listed(&vec![
+        (|badge: &Badge| &badge.label) as fn(&Badge) -> &String,
+        |badge: &Badge| &badge.label,
+    ])
+}
+
+fn after_a_pointer() {
+    listed(&vec![*CHOSEN, |text: &str| text])
+}
+
+fn in_a_let() {
+    let held: Vec<fn(&str) -> &str> = vec![same, |text: &str| text];
+    println!("{}", crate::rt::length(held.len()))
+}
+
+fn in_a_branch(early: bool) {
+    println!(
+        "{}",
+        (if early {
+            same
+        } else {
+            (|text: &str| text) as fn(&str) -> &str
+        })("branch")
+    )
+}
+
+fn in_an_arm(choice: i64) {
+    println!(
+        "{}",
+        (match choice {
+            1 => same,
+            _ => (|text: &str| text) as fn(&str) -> &str,
+        })("arm")
+    )
+}
+
+fn in_a_loop() {
+    let mut held: fn(&str) -> &str = same;
+    let mut turns: i64 = 0;
+    loop {
+        if turns == 1 {
+            println!("{}", held("loop"));
+            break;
+        } else {
+            (held, turns) = ((|text: &str| text) as fn(&str) -> &str, turns + 1);
+            continue;
+        }
+    }
+}
+
+fn names_in_a_loop() {
+    let mut held: fn(&str) -> &str = same;
+    let mut turns: i64 = 0;
+    loop {
+        if turns == 1 {
+            println!("{}", held("loop"));
+            break;
+        } else {
+            (held, turns) = (trimmed, turns + 1);
+            continue;
+        }
+    }
+}
+
+fn names_in_an_empty_vec() {
+    let mut held: Vec<fn(&str) -> &str> = Vec::new();
+    held.push(same);
+    held.push(trimmed);
+    println!("{}", crate::rt::length(held.len()))
+}
+
+fn pointer_in_an_empty_vec() {
+    let mut held = Vec::new();
+    held.push(*CHOSEN);
+    held.push(same);
+    println!("{}", crate::rt::length(held.len()))
+}
+
+fn show<'a>(give: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", give("show"))
+}
+
+fn measure<'a>(give: impl FnOnce(&'a str) -> &'a str) {
+    println!("{}", crate::rt::length(give("measure").len()))
+}
+
+fn called_before_it_shares_a_place() {
+    let run: fn(fn(&str) -> &str) = show;
+    run(|text: &str| text);
+    println!(
+        "{}",
+        crate::rt::length(vec![Some(run), Some(measure)].len())
+    )
+}
+
+fn called_through_a_second_local() {
+    let run: fn(fn(&str) -> &str) = show;
+    let again = run;
+    again(|text: &str| text);
+    println!(
+        "{}",
+        crate::rt::length(vec![Some(again), Some(measure)].len())
+    )
+}
+
+fn out_of_a_constructor(early: bool) {
+    let Shelf { item, .. } = make_shelf((|text: &str| text) as fn(&str) -> &str, 0);
+    println!(
+        "{}",
+        (if early {
+            item
+        } else {
+            (|text: &str| text) as fn(&str) -> &str
+        })("item")
+    )
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    beside_a_name();
+    first_of_two();
+    after_a_pointer();
+    in_a_let();
+    in_a_branch(true);
+    in_an_arm(1);
+    in_a_loop();
+    names_in_a_loop();
+    names_in_an_empty_vec();
+    pointer_in_an_empty_vec();
+    called_before_it_shares_a_place();
+    called_through_a_second_local();
+    out_of_a_constructor(true)
+}
+
+mod rt {
+    pub trait Sequence {
+        fn len(&self) -> usize;
+    }
+
+    impl Sequence for String {
+        fn len(&self) -> usize {
+            self.as_str().len()
+        }
+    }
+
+    impl Sequence for str {
+        fn len(&self) -> usize {
+            str::len(self)
+        }
+    }
+
+    impl<T> Sequence for Vec<T> {
+        fn len(&self) -> usize {
+            Vec::len(self)
+        }
+    }
+
+    impl<T> Sequence for [T] {
+        fn len(&self) -> usize {
+            <[T]>::len(self)
+        }
+    }
+
+    impl<T: Sequence + ?Sized> Sequence for &T {
+        fn len(&self) -> usize {
+            T::len(self)
+        }
+    }
+
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_a_closure_that_returns_a_borrow.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#/5#%-''#$3#'0'$#./#(,'$#.1#),''#04#(&'##6:#)&'##(<#'$'$%$%#'$'&#(,#+B'$%$%#+$'&#(,#.,###(3#.&'$%$%#-$'&#=A#12'##+H$#1-'##L$M$#18###+M$#1*'$#,0#1;'%#,3#1@'%((%#1&'#)$'#0$'&#I$Q$#44'##7X$#4/'##(Y$#4&'$%$%#3$'&#(.#7''##59#73'##I$M$#7O$'##;b$#78'##0C%#7.'##/C%#7.'##(D%#7&'$%$%#6$'&#(.#:''$#=I$#;5'##,C%#:3'%$<(#=5'#$,(#<3'#&0)#:.'#&/)#:.'#&(*#:&'$($%#9$'&#(.#@''##5<#@3'##K$O$#AG$'##>O$#A0'##0P$#@.'##/P$#@.'##(Q$#@&'$%$%#?$'&#O$S$#D$6'##b$F%#D$R$'##U$F%#D$;'##J$G%#D$1'$#I$M$#E$6'##7T$#E$1'##(U$#E$('$&$%#C$$'(#05#H$4'$#04#I$2'%#>B#J$I$'##0W$#J$2'$',.#H$0'##/7#K$0'$(,(#H$/'#*()#H$&'$,$%#G$$'(#39#N$7'$#59#O$5'$#C$G$#P$L$'##5\$#P$5'$&,.#N$0'##/4#Q$0'$',(#N$/'#)()#N$&'$+$%#M$$'&#I$M$#T$2'$#=>#U$3'%#/4#V$/'##89#V$5###/9#V$,'$#?C$#W$4'##D$J$#W$9'##?K$#W$3'##0L$#W$*'&#O$S$#X$H$'##AH%#X$1'##J%O%#Y$4'##R%S%#Y$:$##J%S%#Y$1''/$%#S$$'&#I$M$#\$2'$#=>#]$3'%#/4#^$/'##89#^$5###/9#^$,'$#?C$#_$4'##D$J$#_$9'##?K$#_$3'##0L$#_$*'&#AH$#`$1'##J$O$#`$<'##R$S$#`$B$##J$S$#`$9''/$%#[$$'&#N$X$#C%1'$#(,#D%/'##26#D%4###(7#D%('$#(,#E%/'##29#E%4###(:#E%('$#I$M$#F%6'##7T$#F%1'##(U$#F%('$($%#b$$'&#7A#I%1'$#(,#J%/'##29#J%4###(:#J%('$#(,#K%/'##26#K%4###(7#K%('$#I$M$#L%6'##7T$#L%1'##(U$#L%('$($%#H%$'&#7;#O%0'##<B#O%5'##7C$#O%/'##(D$#O%&'$%$%#N%$'&#I$M$#R%5'##N$W$#R%:'##I$X$#R%4'##7_$#R%/'##(`$#R%&'$%$%#Q%$'&#H$L$#U%0'$#(+#V%)'##9=#V%D$'##,=#V%-'##(>#V%('&#H$K$#W%A'##C$L$#W%;'##S$Z$#W%L$'##N$[$#W%F$'##>\$#W%6'$$,(#W%1'#&()#W%('$*$%#T%$'&#H$L$#Z%0'$#47#[%2'$#(-#\%)'##;?#\%F$'##.?#\%/'##(@#\%('&#H$M$#]%A'##C$N$#]%;'##U$\$#]%N$'##P$]$#]%H$'##>^$#]%6'$$,(#]%1'#&()#]%('$+$%#Y%$'&#AK$#`%-'##Z$^$#`%M$'##L$S%#`%6'##U%V%#`%S$'##AW%#`%-'&#05#b%7'$#04#C&5'%#>B#D&L$'##0W$#D&5'$',.#b%3'##/5#E&3'$(,(#b%2'#*()#b%)'$-$%#_%$'(#(5#H&''##(7#H&&'$#(4#I&''##(6#I&&'$#(7#J&''##(9#J&&'$#(0#K&''##(2#K&&'$#(3#L&''##48#L&3'##(9#L&&'$#(1#M&''##23#M&1'##(4#M&&'$#(1#N&''##(3#N&&'$#(7#O&''##(9#O&&'$#(=#P&''##(?#P&&'$#(?#Q&''##(A#Q&&'$#(G$#R&''##(I$#R&&'$#(E$#S&''##(G$#S&&'$#(<#T&''##=A#T&<'##(B#T&&'$3$%#G&$"; }

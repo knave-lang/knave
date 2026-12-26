@@ -1,0 +1,27 @@
+(defstruct badge
+  :label string
+  :size int)
+
+(defn size-now (badge)
+  (let (size (:size badge)) (fn () size)))
+
+(defn size-later (badge) (size-now badge))
+
+(defn maybe-three (badge)
+  (println (:label badge))
+  (some (fn () 3)))
+
+(defn text-size (badge (text string))
+  (println (:label badge))
+  (fn () (len text)))
+
+(defn main ()
+  (println (((unwrap (some size-now))
+             (->badge (str "gold") 1))))
+  (println (((unwrap (some size-later))
+             (->badge (str "gold") 2))))
+  (println ((unwrap ((unwrap (some maybe-three))
+                     (->badge (str "gold") 3)))))
+  (println (((unwrap (some text-size))
+             (->badge (str "tin") 4)
+             (str "abcd")))))

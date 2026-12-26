@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/choice_of_a_closure_that_returns_a_borrow_out_of_a_constructor.knv
+---
+if
+match
+2
+loop
+holder
+twins
+mixed
+duo
+inner
+def

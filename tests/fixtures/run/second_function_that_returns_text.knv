@@ -1,0 +1,32 @@
+(defn first-name () "first")
+
+(defn second-name () "second")
+
+(defn maybe-first () (some "first"))
+
+(defn maybe-second () (some "second"))
+
+(defn in-a-let ()
+  (let (name first-name
+        maybe maybe-first)
+    (println (name) (unwrap (maybe)))
+    (set! name second-name)
+    (set! maybe maybe-second)
+    (println (name) (unwrap (maybe)))))
+
+(defn in-a-vec ()
+  (let (names (vec first-name))
+    (push! names second-name)
+    (println ((unwrap (pop! names)))))
+  (println (len (vec (some first-name) (some second-name) none))))
+
+(defn as-a-closure ()
+  (let (name (some (fn () "third")))
+    (println ((unwrap name)))
+    (set! name (some second-name))
+    (println ((unwrap name)))))
+
+(defn main ()
+  (in-a-let)
+  (in-a-vec)
+  (as-a-closure))

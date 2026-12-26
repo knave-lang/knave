@@ -1,0 +1,53 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () (eight))
+
+(defn in-a-branch ()
+  (println (len (vec nine (if (= 1 1) seven eight)))))
+
+(defn in-a-match ()
+  (println (len (vec nine
+                     (match (some 1)
+                       ((some 1) seven)
+                       (_ eight))))))
+
+(defn in-a-block ()
+  (println (len (vec nine (do (println 1) seven)))))
+
+(defn in-a-let ()
+  (println (len (vec nine (let (other seven) other)))))
+
+(defn in-an-argument ()
+  (println (len (vec nine
+                     (unwrap-or none
+                                (match (some 0)
+                                  ((some 1) nine)
+                                  (_ seven)))))))
+
+(defn in-a-third-element ()
+  (println (len (vec nine seven (if (= 1 1) seven eight)))))
+
+(defn bound-by-a-let ()
+  (let (actions (vec nine
+                     (match (some 1)
+                       ((some 1) seven)
+                       (_ eight))))
+    (println (len actions)
+             ((unwrap (pop! actions)))
+             ((unwrap (pop! actions))))))
+
+(defn after-a-branch-of-one-function ()
+  (println (len (vec (if (= 1 1) nine nine)
+                     (if (= 1 1) seven eight)))))
+
+(defn main ()
+  (in-a-branch)
+  (in-a-match)
+  (in-a-block)
+  (in-a-let)
+  (in-an-argument)
+  (in-a-third-element)
+  (bound-by-a-let)
+  (after-a-branch-of-one-function))

@@ -1,3 +1,4 @@
+use super::borrow_carriers::BorrowCarriers;
 use super::covered_definition::CoveredDefinition;
 use super::function_lending::FunctionLending;
 use super::lambda_flows::{FunctionFlows, LambdaFlows};
@@ -30,7 +31,7 @@ impl<'a> RegionRecord<'a> {
             program,
             flows,
             lending: FunctionLending::new(flows, definitions),
-            held: ResultHeldParameters::new(program, definitions),
+            held: ResultHeldParameters::new(BorrowCarriers::closures(program), definitions),
             left_out: LeftOutParameters::new(program),
             regions: Regions::default(),
         }

@@ -2,15 +2,15 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::borrow_carriers::BorrowCarriers;
 use crate::core::BindingId;
 use crate::types::{
-    BorrowingTypes, DefinitionTable, PassedCall, ReturnedValues, Type, TypedArgument, TypedBinder,
-    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedMatch, TypedProgram, TypedStructExpr,
+    DefinitionTable, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
 
-pub(super) struct ResultHeldParameters<'a> {
-    program: &'a TypedProgram,
+pub(in crate::ownership) struct ResultHeldParameters<'a> {
+    carriers: BorrowCarriers<'a>,
     definitions: &'a DefinitionTable<'a>,
     callees: RefCell<FxHashMap<BindingId, CalleeHeld>>,
 }
@@ -27,18 +27,21 @@ struct FunctionScope<'l> {
 }
 
 impl<'a> ResultHeldParameters<'a> {
-    pub(super) fn new(program: &'a TypedProgram, definitions: &'a DefinitionTable<'a>) -> Self {
+    pub(in crate::ownership) fn new(
+        carriers: BorrowCarriers<'a>,
+        definitions: &'a DefinitionTable<'a>,
+    ) -> Self {
         Self {
-            program,
+            carriers,
             definitions,
             callees: RefCell::default(),
         }
     }
 
-    pub(super) fn of(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
-        let returned = ReturnedValues::new(self.program);
+    pub(in crate::ownership) fn of(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        let returned = self.carriers.returned_values();
         let closures = returned.closures(lambda);
-        if closures.is_empty() && !lambda.returns_closure() {
+        if closures.is_empty() && !self.carriers.are_returned_by(lambda) {
             return FxHashSet::default();
         }
         let scope = FunctionScope::of(self, lambda);
@@ -46,7 +49,7 @@ impl<'a> ResultHeldParameters<'a> {
         for closure in closures {
             Self::collect_held(closure, &mut held);
         }
-        if lambda.returns_closure() {
+        if self.carriers.are_returned_by(lambda) {
             returned.visit_values(lambda, |value| {
                 held.extend(self.held_through(value, &scope));
             });
@@ -125,10 +128,6 @@ impl<'a> ResultHeldParameters<'a> {
             }
         }
         reached
-    }
-
-    fn may_hold_borrow(&self, ty: &Type) -> bool {
-        matches!(ty, Type::Function(..)) || BorrowingTypes::of(self.program).keeps_borrow(ty)
     }
 }
 
@@ -271,7 +270,7 @@ impl<'l> FunctionScope<'l> {
     fn collect_borrowed(&self, expr: &TypedExpr, names: &mut FxHashSet<BindingId>) {
         match &expr.kind {
             TypedExprKind::Borrow(_, place) => self.collect_place(place, names),
-            _ if !self.borrows.may_hold_borrow(&expr.ty) => {}
+            _ if !self.borrows.carriers.may_hold_borrow(&expr.ty) => {}
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 names.insert(*binding);
             }
@@ -301,7 +300,7 @@ impl<'l> FunctionScope<'l> {
 #[cfg(test)]
 mod tests {
     use super::super::checked_program::CheckedProgram;
-    use super::ResultHeldParameters;
+    use super::{BorrowCarriers, ResultHeldParameters};
     use crate::types::DefinitionTable;
 
     struct HeldFixture {
@@ -369,6 +368,7 @@ mod tests {
               (set! s (str \"xy\"))
               (local cs (some (chars (as-str s))))
               (fn () (match cs ((some c) (count c)) (none 0))))
+            (defn held (items) (some (sizer items)))
             (defn main ())";
 
         const DOUBLING_DEPTH: usize = 24;
@@ -402,7 +402,17 @@ mod tests {
             let lambda = self.checked.lambda(function);
             let program = self.checked.program();
             let definitions = DefinitionTable::of(program);
-            let held = ResultHeldParameters::new(program, &definitions).of(lambda);
+            let closures = BorrowCarriers::closures(program);
+            let held = ResultHeldParameters::new(closures, &definitions).of(lambda);
+            self.checked.parameter_names(lambda, &held)
+        }
+
+        fn names_held_through_holders(&self, function: &str) -> Vec<&str> {
+            let lambda = self.checked.lambda(function);
+            let program = self.checked.program();
+            let definitions = DefinitionTable::of(program);
+            let holders = BorrowCarriers::closures_and_their_holders(program);
+            let held = ResultHeldParameters::new(holders, &definitions).of(lambda);
             self.checked.parameter_names(lambda, &held)
         }
     }
@@ -415,6 +425,13 @@ mod tests {
     #[test]
     fn a_borrow_passed_to_a_returned_call_is_held() {
         assert_eq!(HeldFixture::new().held_names("wrap"), vec!["items"]);
+    }
+
+    #[test]
+    fn a_parameter_of_a_closure_in_a_holder_is_held_only_through_holders() {
+        let fixture = HeldFixture::new();
+        assert!(fixture.held_names("held").is_empty());
+        assert_eq!(fixture.names_held_through_holders("held"), vec!["items"]);
     }
 
     #[test]

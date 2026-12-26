@@ -1,0 +1,54 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (listed a)
+  :item a
+  :size int)
+
+(defstruct (closed a)
+  :item a
+  :size int)
+
+(defstruct (many a)
+  :item a
+  :size int)
+
+(defstruct (duo a)
+  :first a
+  :last a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (= 1 1)
+    (->shelf seven 1)
+    (->shelf eight 2)))
+
+(def all
+  (vec (->listed seven 1) (->listed eight 2)))
+
+(def chosen-closure
+  (if (= 1 2)
+    (->closed (fn () 1) 1)
+    (->closed (fn () 2) 2)))
+
+(def all-closures
+  (vec (->many (fn () 1) 1)
+       (->many (fn () 2) 2)))
+
+(def makers
+  (->duo (fn () (fn () 1))
+         (fn () (fn () 2))
+         3))
+
+(defn main ()
+  (println (:size chosen))
+  (println (len all) (:size (at all 1)))
+  (println (:size chosen-closure))
+  (println (len all-closures)
+           (:size (at all-closures 1)))
+  (println (:size makers)))

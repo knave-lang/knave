@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_takes_a_function_and_returns_a_closure_is_stored.knv
+---
+(derive badge clone partial-eq eq hash show)
+(type ->badge (fn (str int) badge))
+(type beside-an-action (fn ((ref badge) (fn () int)) (fn () int)))
+(type main (fn () unit))

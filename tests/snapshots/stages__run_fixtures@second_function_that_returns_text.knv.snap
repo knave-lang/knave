@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_that_returns_text.knv
+---
+firstfirst
+secondsecond
+second
+3
+third
+second

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loop_starts_with_a_function_from_a_let.knv
+---
+8

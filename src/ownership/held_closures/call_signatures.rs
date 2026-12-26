@@ -3,8 +3,8 @@ use std::borrow::Cow;
 use rustc_hash::FxHashMap;
 
 use super::held_closure_kinds::HeldClosureKinds;
-use super::inline_signature::InlineSignature;
 use crate::core::BindingId;
+use crate::ownership::signatures::InlineSignature;
 use crate::types::{
     ClosureKind, TemplateBorrows, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
     TypedModule,
@@ -45,10 +45,7 @@ impl<'a> CallSignatures<'a> {
                 self.declared.get(function).map(Cow::Borrowed)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                match self.templates.inline().carried_scheme(template) {
-                    Some(scheme) => Some(Cow::Borrowed(&scheme.body)),
-                    None => InlineSignature::of(template, &callee.ty).map(Cow::Owned),
-                }
+                InlineSignature::of(self.templates, template, &callee.ty)
             }
             _ => None,
         }

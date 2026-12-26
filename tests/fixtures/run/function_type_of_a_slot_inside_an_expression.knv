@@ -1,0 +1,155 @@
+(use kernel new)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(def single
+  (rust "std::iter::once({0})"
+    (where (a) (fn (a) (iterator a)))))
+
+(defn measure ((items (ref (vec int))))
+  (len items))
+
+(defn measure-again ((items (ref (vec int))))
+  (+ 1 (len items)))
+
+(def table
+  (len (vec (some seven) (some eight) none)))
+
+(def last-action
+  (let (action seven)
+    (set! action eight)
+    (action)))
+
+(defn after-another-form ()
+  (let (slot (do (println 1) (some nine)))
+    (set! slot (some seven))
+    (println ((unwrap slot)))))
+
+(defn in-a-form-before-the-last ()
+  (let (action (do
+                 (vec (some nine) (some seven))
+                 seven))
+    (set! action nine)
+    (println (action))))
+
+(defn in-a-key ()
+  (let (years (vec 1)
+        changed (assoc years
+                       (let (action seven)
+                         (set! action eight)
+                         (- (action) 8))
+                       5))
+    (println (len changed)))
+  (let (years (vec 1))
+    (set! (at years
+              (let (action seven)
+                (set! action eight)
+                (- (action) 8)))
+          5)
+    (println (len years))))
+
+(defn in-a-struct-form ()
+  (let (held (new shelf (item nine) (size 1)))
+    (set! (:item held) seven)
+    (println (:size held)))
+  (let (held (->shelf nine 1)
+        other (new shelf (item seven) (size 1)))
+    (set! held other)
+    (println (:size held))))
+
+(defn out-of-a-struct-pattern ()
+  (match (->shelf nine 1)
+    ((shelf :item found)
+     (let (action found)
+       (set! action seven)
+       (println (action))))))
+
+(defn out-of-a-try ()
+  (let (action (try (some nine)))
+    (set! action seven)
+    (println (action))
+    (some 1)))
+
+(defn of-closures ()
+  (println (len (vec (some (fn () 1))
+                     (some (fn () 2))
+                     none))))
+
+(defn of-templates ()
+  (let (slot (the (option (fn (int int) int))
+                  (some +)))
+    (set! slot (some +))
+    (println ((unwrap slot) 1 2))))
+
+(defn of-a-map ()
+  (let (slots (hash-map 1 (some nine) 2 (some eight)))
+    (println (len slots))))
+
+(defn of-an-iterator ()
+  (let (actions (single seven))
+    (set! actions (single eight))
+    (println (count actions))))
+
+(defn of-a-loop ()
+  (let (slot (loop (held (some nine)
+                    turns 0)
+               (if (= turns 2)
+                 held
+                 (recur (some seven) (+ turns 1)))))
+    (println (some? slot)))
+  (let (actions (vec (loop (turns 0)
+                       (if (< turns 2)
+                         (recur (+ turns 1))
+                         nine))))
+    (push! actions seven)
+    (println (len actions))))
+
+(defn beside-a-written-type ()
+  (let (action (the (fn () int) nine))
+    (set! action seven)
+    (println (action))))
+
+(defn of-functions-that-borrow ()
+  (println (len (vec none (some measure) (some measure-again)))))
+
+(defn of-a-method ()
+  (let (slot (ok-or (some nine) 0))
+    (set! slot (ok-or (some seven) 0))
+    (println (ok? slot))))
+
+(defn behind-a-borrow ()
+  (let (action nine
+        other seven
+        actions (vec (ref action)))
+    (push! actions (ref other))
+    (println (len actions)))
+  (let (actions (vec nine))
+    (let (lent (mut actions))
+      (push! lent seven))
+    (println (len actions))))
+
+(defn main ()
+  (println table last-action)
+  (after-another-form)
+  (in-a-form-before-the-last)
+  (in-a-key)
+  (in-a-struct-form)
+  (out-of-a-struct-pattern)
+  (println (unwrap (out-of-a-try)))
+  (of-closures)
+  (of-templates)
+  (of-a-map)
+  (of-an-iterator)
+  (of-a-loop)
+  (beside-a-written-type)
+  (of-functions-that-borrow)
+  (of-a-method)
+  (behind-a-borrow))

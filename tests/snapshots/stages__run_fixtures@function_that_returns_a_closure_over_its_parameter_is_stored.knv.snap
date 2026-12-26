@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_returns_a_closure_over_its_parameter_is_stored.knv
+---
+truetruetrue
+2
+1
+2
+3
+4
+5

@@ -14,7 +14,8 @@ use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
 use crate::types::{
-    Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
+    Bound, ClosureKind, GenericId, GenericParam, HeldViewBorrow, Lifetime, RustType, TraitTable,
+    Type, TypedProgram,
 };
 
 pub use super::type_position::TypePosition;
@@ -467,17 +468,16 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> String {
         let scope = self.function_parameter_scope(result, position, scope);
+        let parameters = &HeldViewBorrow::new(self.program.declarations.types()).lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
+        let shape = self.function_shape(parameters, result, &inner_scope);
         let keyword = match position {
             TypePosition::Signature | TypePosition::StaticResult => {
                 format!("impl {binder}{}", kind.keyword())
             }
             TypePosition::Value => format!("{binder}fn"),
         };
-        format!(
-            "{keyword}{}",
-            self.function_shape(parameters, result, &inner_scope)
-        )
+        format!("{keyword}{shape}")
     }
 
     pub fn borrowed_function(
@@ -490,12 +490,10 @@ impl<'a> RustTypes<'a> {
             return None;
         };
         let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
+        let parameters = &HeldViewBorrow::new(self.program.declarations.types()).lent(parameters);
         let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        Some(format!(
-            "{}{}",
-            FunctionBorrow::new(borrow).trait_object(&binder),
-            self.function_shape(parameters, result, &inner_scope)
-        ))
+        let shape = self.function_shape(parameters, result, &inner_scope);
+        Some(FunctionBorrow::new(borrow).trait_object(&binder) + &shape)
     }
 
     pub(super) fn closure_parameter_scope(
@@ -567,7 +565,9 @@ impl<'a> RustTypes<'a> {
         match position {
             TypePosition::Signature => scope.elided().map(str::to_string),
             TypePosition::StaticResult => needs_outer.then(|| Self::STATIC_LIFETIME.to_string()),
-            TypePosition::Value => scope.elided().filter(|_| needs_outer).map(str::to_string),
+            TypePosition::Value => {
+                needs_outer.then(|| scope.elided().unwrap_or(Self::STATIC_LIFETIME).to_string())
+            }
         }
     }
 

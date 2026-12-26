@@ -55,16 +55,12 @@ impl InstantiationReport {
             .collect()
     }
 
-    pub fn sited_uses_of(&self, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries_sharing(generic))
-            .flat_map(|entry| entry.sited_uses(generic))
-            .collect()
+    pub fn sited_uses_of(&self, generic: GenericId) -> impl Iterator<Item = SitedUse<&Type>> {
+        (self.entries_sharing(generic)).flat_map(move |entry| entry.sited_uses(generic))
     }
 
-    pub fn passed_types_of(&self, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries_sharing(generic))
-            .flat_map(|entry| entry.passed_types(generic))
-            .collect()
+    pub fn passed_types_of(&self, generic: GenericId) -> impl Iterator<Item = SitedUse<Type>> {
+        (self.entries_sharing(generic)).flat_map(move |entry| entry.passed_types(generic))
     }
 
     fn entries_sharing(&self, generic: GenericId) -> impl Iterator<Item = &FunctionUses> {

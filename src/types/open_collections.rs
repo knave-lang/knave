@@ -188,10 +188,8 @@ impl<'a> SequenceUses<'a> {
         if !self.visited.insert(generic) {
             return true;
         }
-        self.report
-            .sited_uses_of(generic)
-            .iter()
-            .all(|(_, used)| used.as_ref().is_some_and(|ty| self.is_sequence(ty)))
+        let report = self.report;
+        (report.sited_uses_of(generic)).all(|(_, used)| used.is_some_and(|ty| self.is_sequence(ty)))
     }
 
     fn is_sequence(&mut self, ty: &Type) -> bool {

@@ -5,7 +5,7 @@ use crate::core::BindingId;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::ty::{GenericId, Type};
 
-pub type SitedUse = (BindingId, Option<Type>);
+pub type SitedUse<Used> = (BindingId, Option<Used>);
 
 pub(in crate::types) struct FunctionUses {
     target: InstantiationTarget,
@@ -48,19 +48,23 @@ impl FunctionUses {
             .map(|(site, used)| (site.kind, used))
     }
 
-    pub(in crate::types) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
+    pub(in crate::types) fn sited_uses(
+        &self,
+        generic: GenericId,
+    ) -> impl Iterator<Item = SitedUse<&Type>> {
         self.sited(generic)
             .zip(&self.uses)
-            .map(|(site, used)| (site.enclosing, used.given_to(generic).cloned()))
-            .collect()
+            .map(move |(site, used)| (site.enclosing, used.given_to(generic)))
     }
 
-    pub(in crate::types) fn passed_types(&self, generic: GenericId) -> Vec<SitedUse> {
-        let passed = |site: &UseSite| {
+    pub(in crate::types) fn passed_types(
+        &self,
+        generic: GenericId,
+    ) -> impl Iterator<Item = SitedUse<Type>> {
+        self.sited(generic).map(move |site| {
             let types = self.target.types_given(&site.actual);
             (site.enclosing, types.given_to(generic).cloned())
-        };
-        self.sited(generic).map(passed).collect()
+        })
     }
 
     fn sited(&self, generic: GenericId) -> impl Iterator<Item = &UseSite> {
@@ -90,6 +94,6 @@ mod tests {
     fn a_type_parameter_of_another_function_has_no_uses() {
         let uses = FunctionUsesFixture::new().called_with(Type::Primitive(PrimitiveType::U8));
         let of_another_function = GenericId::new(1);
-        assert!(uses.sited_uses(of_another_function).is_empty());
+        assert!(uses.sited_uses(of_another_function).next().is_none());
     }
 }

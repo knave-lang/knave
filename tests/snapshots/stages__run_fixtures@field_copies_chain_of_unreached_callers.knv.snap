@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_chain_of_unreached_callers.knv
+---
+3

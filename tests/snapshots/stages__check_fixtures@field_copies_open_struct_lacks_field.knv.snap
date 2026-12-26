@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_open_struct_lacks_field.knv
+---
+error[L0408]: `(cup a)` has no field `:title`
+  --> check/field_copies_open_struct_lacks_field.knv:12:21
+   |
+10 | (defn get (x) (str (:title x)))
+   |                     ------ this read of `:title` infers a `has` bound
+11 |
+12 | (defn both (v) (get (->cup v)))
+   |                     ^^^^^^^^^ this has no field `:title`
+   |
+   = note: run `knave doc L0408` for an explanation

@@ -1,0 +1,12 @@
+(defn show-twice (x) (println x x))
+
+(defn triple (n) (* n 3))
+
+(defn unused-text () (show-twice "s"))
+
+(defn unused-float ()
+  (println (triple 2.5)))
+
+(defn main ()
+  (show-twice 1)
+  (println (triple (the u8 4))))

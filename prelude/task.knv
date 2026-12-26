@@ -777,7 +777,8 @@
          (ref str)
          (ref str)
          (ref str))
-      (vec (option string)))))
+      (vec (option string)))
+    (native task-command-line)))
 
 (def task-value
   (rust "match &({0})[{1}] {{ Some(text) => text.parse::<{target}>().unwrap_or_else(|_| {{ eprintln!(\"error: task `{{}}` cannot read `{{}}` as `{{}}`\", {2}, text, {3}); std::process::exit(2) }}), None => {{ eprintln!(\"error: task `{{}}` needs `{{}}`\\nusage: {{}}\", {2}, {3}, {4}); std::process::exit(2) }} }}"
@@ -787,7 +788,8 @@
            (ref str)
            (ref str)
            (ref str))
-        target))))
+        target))
+    (native task-value)))
 
 (def task-value-or
   (rust "match &({0})[{1}] {{ Some(text) => text.parse::<{target}>().unwrap_or_else(|_| {{ eprintln!(\"error: task `{{}}` cannot read `{{}}` as `{{}}`\", {2}, text, {3}); std::process::exit(2) }}), None => {4} }}"
@@ -797,7 +799,8 @@
            (ref str)
            (ref str)
            target)
-        target))))
+        target))
+    (native task-value-or)))
 
 (deftrait task-outcome
   (rust "std::process::Termination")
@@ -808,18 +811,21 @@
 (def task-outcome
   (rust "{0}"
     (where ((outcome task-outcome))
-      (fn (outcome) outcome))))
+      (fn (outcome) outcome))
+    (native identity)))
 
 (def unit-success
   (rust "{0}"
     (where ((error))
       (fn ((result unit error))
-        (result unit error)))))
+        (result unit error)))
+    (native identity)))
 
 (def task-switch
   (rust "({0})[{1}].is_some()"
     (fn ((ref (vec (option string))) usize)
-      bool)))
+      bool)
+    (native task-switch)))
 
 (def task-names
   (macro (form)

@@ -154,12 +154,14 @@
   (rust "{&0}.to_string()"
     (where ((a printable))
       (fn ((ref a)) string))
+    (native display-string)
     (display "{&0}.to_string()")
     (debug "format!(\"{{:?}}\", {&0})")))
 
 (def print-printed-form
   (rust "println!(\"{{}}\", crate::rt::Shown({0}))"
-    (where ((a show)) (fn ((ref a)) unit))))
+    (where ((a show)) (fn ((ref a)) unit))
+    (native print-printed-form)))
 
 (def prn
   (macro (form)
@@ -187,7 +189,8 @@
 
 (def pr-str
   (rust "crate::rt::Shown({0}).to_string()"
-    (where ((a show)) (fn ((ref a)) string))))
+    (where ((a show)) (fn ((ref a)) string))
+    (native pr-str)))
 
 (deftype parse-bool-error
   (rust "std::str::ParseBoolError")
@@ -230,11 +233,13 @@
 
 (def chars
   (rust "{&0}.chars()"
-    (fn ((ref str)) (iterator char))))
+    (fn ((ref str)) (iterator char))
+    (native chars)))
 
 (def lines
   (rust "{&0}.lines()"
-    (fn ((ref str)) (iterator (ref str)))))
+    (fn ((ref str)) (iterator (ref str)))
+    (native lines)))
 
 (deftrait pattern
   (rust "crate::rt::Separator")
@@ -249,6 +254,7 @@
   (rust "crate::rt::Separator::split({1}, {0})"
     (where ((p pattern))
       (fn ((ref str) p) (iterator (ref str))))
+    (native split)
     ((ref str) "{0}.split({1})")
     ((ref (ref str)) "{0}.split({1})")
     ((ref string) "{0}.split({1})")
@@ -266,7 +272,8 @@
 (def join
   (rust "{&0}.join({1})"
     (where ((items joinable))
-      (fn ((ref items) (ref str)) string))))
+      (fn ((ref items) (ref str)) string))
+    (native join)))
 
 (deftrait prefixed
   (rust "crate::rt::StartsWith")
@@ -276,21 +283,25 @@
 (def starts-with?
   (rust "{&0}.starts_with({1})"
     (where ((text prefixed))
-      (fn ((ref text) (ref str)) bool))))
+      (fn ((ref text) (ref str)) bool))
+    (native starts-with?)))
 
 (def trim
   (rust "{&0}.trim()"
-    (fn ((ref str)) (ref str))))
+    (fn ((ref str)) (ref str))
+    (native trim)))
 
 (def as-str
   (rust "{&0}.as_str()"
-    (fn ((ref string)) (ref str))))
+    (fn ((ref string)) (ref str))
+    (native as-str)))
 
 (def parse
   (rust "{&0}.parse::<{target}>()"
     (where ((target from-str))
       (fn ((ref str))
-        (result target (parse-error target))))))
+        (result target (parse-error target))))
+    (native parse)))
 
 (def arguments-text
   (fn (wrappers index)
@@ -478,17 +489,18 @@
             (list (list (quote literal) (string-strip-suffix text "\n"))))))
 
 (def print-call
-  (fn (function pieces)
+  (fn (function native pieces)
     (local formatted (format-pieces pieces 0 escape-format))
     (prepend (list (quote rust)
                    (format-template function
                                     (nth formatted 0)
                                     (nth formatted 4))
-                   (format-type (quote unit) (nth formatted 2)))
+                   (format-type (quote unit) (nth formatted 2))
+                   (list (quote native) native))
              (nth formatted 1))))
 
 (def line-call
-  (fn (function pieces)
+  (fn (function native pieces)
     (local formatted (format-pieces pieces 0 escape-format))
     (local variables (nth formatted 2))
     (prepend (list (quote rust)
@@ -497,7 +509,8 @@
                      (format-template function
                                       (nth formatted 0)
                                       (nth formatted 4)))
-                   (format-type (quote unit) variables))
+                   (format-type (quote unit) variables)
+                   (list (quote native) native))
              (nth formatted 1))))
 
 (def string-form
@@ -529,11 +542,13 @@
                      (format-template "format!"
                                       (nth formatted 0)
                                       (nth formatted 4))
-                     (format-type (quote string) variables))
+                     (format-type (quote string) variables)
+                     (quote (native format)))
                (nth formatted 1))
       (list (list (quote rust)
                   (string "\"" (nth formatted 0) "\".to_string()")
-                  (format-type (quote string) variables))))))
+                  (format-type (quote string) variables)
+                  (quote (native string-literal)))))))
 
 (def str
   (macro (form)
@@ -566,8 +581,10 @@
   => total: 3 ..."
   (local pieces (flatten-parts parts))
   (if (ends-with-newline? pieces)
-    (line-call "println!" (without-trailing-newline pieces))
-    (print-call "print!" pieces)))
+    (line-call "println!"
+               (quote print-line)
+               (without-trailing-newline pieces))
+    (print-call "print!" (quote print) pieces)))
 
 (defmacro println (parts ...)
   "Prints its parts and a newline to standard output.
@@ -581,7 +598,9 @@
 
   (println (pr-str \"pear\"))
   => \"pear\" ..."
-  (line-call "println!" (flatten-parts parts)))
+  (line-call "println!"
+             (quote print-line)
+             (flatten-parts parts)))
 
 (defmacro eprint (parts ...)
   "Prints its parts to standard error, with no newline of its own.
@@ -596,8 +615,10 @@
   ```"
   (local pieces (flatten-parts parts))
   (if (ends-with-newline? pieces)
-    (line-call "eprintln!" (without-trailing-newline pieces))
-    (print-call "eprint!" pieces)))
+    (line-call "eprintln!"
+               (quote print-error-line)
+               (without-trailing-newline pieces))
+    (print-call "eprint!" (quote print-error) pieces)))
 
 (defmacro eprintln (parts ...)
   "Prints its parts and a newline to standard error.
@@ -610,7 +631,9 @@
   (eprintln \"total: \" 3)
   => total: 3
   ```"
-  (line-call "eprintln!" (flatten-parts parts)))
+  (line-call "eprintln!"
+             (quote print-error-line)
+             (flatten-parts parts)))
 
 (defmacro doc (term)
   "Prints the page of a term to standard output and returns unit.
@@ -721,7 +744,8 @@
     (local rendered (display-template (flatten-parts parts)))
     (prepend (list (quote rust)
                    (nth rendered 0)
-                   (nth rendered 1))
+                   (nth rendered 1)
+                   (quote (native write-format)))
              (concat (list out) (nth rendered 2)))))
 
 (def kernel-form?
@@ -816,28 +840,38 @@
   => \"ab\""
   (list (quote rust)
         (string "'" (escape-char text) "'")
-        (quote char)))
+        (quote char)
+        (quote (native char))))
 
 (def lower-case
   (rust "{&0}.to_lowercase()"
-    (fn ((ref str)) string)))
+    (fn ((ref str)) string)
+    (native lower-case)))
 
 (def upper-case
   (rust "{&0}.to_uppercase()"
-    (fn ((ref str)) string)))
+    (fn ((ref str)) string)
+    (native upper-case)))
 
 (def alphanumeric?
-  (rust "{0}.is_alphanumeric()" (fn (char) bool)))
+  (rust "{0}.is_alphanumeric()"
+    (fn (char) bool)
+    (native alphanumeric?)))
 
 (def whitespace?
-  (rust "{0}.is_whitespace()" (fn (char) bool)))
+  (rust "{0}.is_whitespace()"
+    (fn (char) bool)
+    (native whitespace?)))
 
 (def digit?
-  (rust "{&0}.is_ascii_digit()" (fn (char) bool)))
+  (rust "{&0}.is_ascii_digit()"
+    (fn (char) bool)
+    (native digit?)))
 
 (def subs
   (rust "&{0}[{index 1}..{index 2}]"
-    (fn ((ref str) int int) (ref str))))
+    (fn ((ref str) int int) (ref str))
+    (native subs)))
 
 (def construction?
   (fn (body)
@@ -900,7 +934,8 @@
                            "\")"
                            (show-calls arguments)
                            ".close()")
-                   (display-type (show-variables values)))
+                   (display-type (show-variables values))
+                   (quote (native write-record)))
              (concat (list out) values))))
 
 (def show-symbol
@@ -909,7 +944,8 @@
                 (string "{0}.write_str(\""
                         (escape-string (symbol-name body))
                         "\")")
-                (display-type (list)))
+                (display-type (list))
+                (quote (native write-text)))
           out)))
 
 (def show-body

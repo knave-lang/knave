@@ -1,13 +1,14 @@
 use std::rc::Rc;
 
-use crate::core::{BoundField, FieldLabel, Keyword};
+use super::field_read_site::FieldReadSite;
+use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 use crate::types::problems::TypeProblems;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
 use crate::types::unifier::LiteralKind;
-use crate::types::written_refusal::WrittenRefusal;
+use crate::types::written_refusal::{UseRefusal, WrittenRefusal};
 
 pub(in crate::types) struct FieldOwnerProblems;
 
@@ -50,26 +51,32 @@ impl FieldOwnerProblems {
         .with_help(format!("pass a struct whose `{field}` reads as `{bound}`"))
     }
 
-    pub(in crate::types) fn unkept(refusal: WrittenRefusal, field: &str, span: Span) -> Diagnostic {
+    pub(in crate::types) fn unkept(
+        refusal: WrittenRefusal,
+        field: &str,
+        site: &FieldReadSite,
+    ) -> Diagnostic {
         let (title, help) = RefusalWording::written().of(refusal, field);
-        Diagnostic::error(
-            DiagnosticCode::UNKEPT_FIELD_BOUND,
-            title,
-            Label::new(span, "this read goes through the `has` bound"),
-        )
-        .with_help(help)
+        let unkept = |primary| {
+            Diagnostic::error(DiagnosticCode::UNKEPT_FIELD_BOUND, title, primary).with_help(help)
+        };
+        match refusal {
+            WrittenRefusal::Use(UseRefusal::MovesOwner(moved)) => {
+                let moves = unkept(Label::new(moved, "value moved here"));
+                match site.written_read_label() {
+                    Some(read) => moves.with_label(read),
+                    None => moves,
+                }
+            }
+            _ => unkept(site.label()),
+        }
     }
 
     pub(in crate::types) fn undeclared_written(
-        field: &BoundField,
+        field: &FieldLabel,
         similar: Option<Rc<str>>,
     ) -> Diagnostic {
-        let label = FieldLabel::from(field);
-        Self::absent(
-            &label,
-            Label::new(field.span, Self::BOUND_NAMES_IT),
-            similar,
-        )
+        Self::absent(field, Label::new(field.span, Self::BOUND_NAMES_IT), similar)
     }
 
     fn absent(field: &FieldLabel, primary: Label, similar: Option<Rc<str>>) -> Diagnostic {
@@ -81,13 +88,12 @@ impl FieldOwnerProblems {
         TypeProblems::with_similar_field(absent, field, similar)
     }
 
-    pub(in crate::types) fn unshared_written(field: &BoundField, owner: &str) -> Diagnostic {
+    pub(in crate::types) fn unshared_written(field: &FieldLabel, owner: &str) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::UNSHARED_FIELD_BOUND,
             format!(
-                "only `{owner}` has a field `{}{}`",
-                Keyword::MARKER,
-                field.name
+                "only `{owner}` has a field `{}`",
+                field.spelled(&field.name)
             ),
             Label::new(field.span, Self::BOUND_NAMES_IT),
         )

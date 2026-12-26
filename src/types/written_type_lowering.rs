@@ -16,7 +16,7 @@ use super::written_projection::WrittenProjection;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_records::WrittenTypeRecords;
 use crate::core::{
-    BindingArena, BindingId, BindingKind, BoundField, ClosureKind, ReferenceKind, TypeBinder,
+    BindingArena, BindingId, BindingKind, ClosureKind, FieldLabel, ReferenceKind, TypeBinder,
     TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -96,7 +96,7 @@ impl<'l> WrittenTypeLowering<'l> {
         Ok(Bound::with_argument(bound.binding, argument))
     }
 
-    fn unregistered_field(&self, field: &BoundField) -> Diagnostic {
+    fn unregistered_field(&self, field: &FieldLabel) -> Diagnostic {
         let structs = &self.declarations.types().structs;
         match structs.with_field(&field.name).as_slice() {
             [owner] => {

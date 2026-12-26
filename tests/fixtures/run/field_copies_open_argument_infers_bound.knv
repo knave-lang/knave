@@ -1,0 +1,19 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defstruct dog
+  :v int)
+
+(defn show-v (x) (str (:v x)))
+
+(defn outer (y w)
+  (str (:v y) (show-v (->box w))))
+
+(defn main ()
+  (println (infer outer))
+  (println (outer (->cat (str "c")) 1))
+  (println (outer (->dog 3) "s"))
+  (println (show-v (->dog 1))))

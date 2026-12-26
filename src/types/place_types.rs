@@ -108,7 +108,9 @@ impl<'a> PlaceTypes<'a> {
 #[cfg(test)]
 mod tests {
     use super::PlaceTypes;
-    use crate::core::{FieldLabel, FieldSpelling, Literal, PairPosition, PrimitiveType};
+    use crate::core::{
+        FieldLabel, FieldSpelling, Literal, PairPosition, PrimitiveType, WritingModule,
+    };
     use crate::source::{SourceId, Span};
     use crate::types::declarations::DeclaredTypes;
     use crate::types::declarations::TypeDeclarations;
@@ -176,6 +178,7 @@ mod tests {
                 name: field.into(),
                 span: self.span,
                 spelling: FieldSpelling::Bare,
+                written_in: WritingModule::default(),
             };
             let kind =
                 TypedExprKind::Struct(TypedStructExpr::Field(Box::new(self.owner(owner)), label));
@@ -205,6 +208,7 @@ mod tests {
                     name: "0".into(),
                     span: self.span,
                     spelling: FieldSpelling::Pair(PairPosition::First),
+                    written_in: WritingModule::default(),
                 };
                 let ty = match level {
                     0 => Self::boolean(),

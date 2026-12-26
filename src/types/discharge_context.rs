@@ -5,7 +5,7 @@ use super::obligations::{
     MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
 };
 use super::row_settlement::RowSettlement;
-use super::ty::{Bound, Type};
+use super::ty::{Bound, GenericId, Type};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -18,6 +18,7 @@ pub(super) trait DischargeContext {
     fn row_settlement(&self) -> RowSettlement<'_>;
     fn missing_trait_explanation(&self) -> MissingTraitExplanation<'_>;
     fn open_item_explanation(&self) -> OpenItemExplanation<'_>;
+    fn infer_bound(&mut self, generic: GenericId, bound: Bound);
     fn hold_open_read(&mut self, problems: FieldBoundProblems, read: String, origins: BoundOrigins);
     fn report(&mut self, diagnostic: Diagnostic);
 }

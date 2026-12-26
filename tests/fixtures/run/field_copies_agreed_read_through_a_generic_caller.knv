@@ -1,0 +1,14 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (tag t)
+  :k int
+  :v t)
+
+(defn show-v (x) (str (:v x)))
+
+(defn top (v) (show-v (->tag 1 v)))
+
+(defn main ()
+  (println (top (str "a")))
+  (println (show-v (->box (str "b")))))

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_trait_inherited_owner_compared.knv
+---
+false
+4
+true
+4

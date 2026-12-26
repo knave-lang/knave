@@ -19,51 +19,60 @@
 (def ok-or
   (rust "{0}.ok_or({1})"
     (where (a b)
-      (fn ((option a) b) (result a b)))))
+      (fn ((option a) b) (result a b)))
+    (native ok-or)))
 
 (def ok?
   (rust "{&0}.is_ok()"
     (where (a b)
-      (fn ((ref (result a b))) bool))))
+      (fn ((ref (result a b))) bool))
+    (native ok?)))
 
 (def err?
   (rust "{&0}.is_err()"
     (where (a b)
-      (fn ((ref (result a b))) bool))))
+      (fn ((ref (result a b))) bool))
+    (native err?)))
 
 (def unwrap-ok
   (rust "crate::rt::unwrap_ok({0})"
     (where (a (b show))
-      (fn ((result a b)) a))))
+      (fn ((result a b)) a))
+    (native unwrap-ok)))
 
 (def unwrap-err
   (rust "crate::rt::unwrap_err({0})"
     (where ((a show) b)
-      (fn ((result a b)) b))))
+      (fn ((result a b)) b))
+    (native unwrap-err)))
 
 (def expect-ok
   (rust "crate::rt::expect_ok({0}, {1})"
     (where (a (b show))
-      (fn ((result a b) (ref str)) a))))
+      (fn ((result a b) (ref str)) a))
+    (native expect-ok)))
 
 (def map-ok
   (rust "{0}.map({1})"
     (where (a b e)
       (fn ((result a e) (fn-once (a) b))
-        (result b e)))))
+        (result b e)))
+    (native map-ok)))
 
 (def map-err
   (rust "{0}.map_err({1})"
     (where (a b e)
       (fn ((result a e) (fn-once (e) b))
-        (result a b)))))
+        (result a b)))
+    (native map-err)))
 
 (def then-ok
   (rust "{0}.and_then({1})"
     (where (a b e)
       (fn ((result a e)
            (fn-once (a) (result b e)))
-        (result b e)))))
+        (result b e)))
+    (native then-ok)))
 
 (document (ok value)
   "Wraps a success value in a [result].

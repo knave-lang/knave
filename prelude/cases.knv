@@ -38,7 +38,8 @@
   (fn (enum-name slice-value)
     (template ((rust "{0}"
                  (fn ((ref (slice (unquote enum-name))))
-                   (ref (slice (unquote enum-name)))))
+                   (ref (slice (unquote enum-name))))
+                 (native identity))
                (unquote slice-value)))))
 
 (deftrait defenum-cases
@@ -48,7 +49,8 @@
 (def unlisted-cases
   (rust "&[] as &[{item}]"
     (where ('a (item defenum-cases))
-      (fn () (ref 'a (slice item))))))
+      (fn () (ref 'a (slice item))))
+    (native slice)))
 
 (def case-slice
   (fn (enum-name values)
@@ -56,13 +58,15 @@
       (slice-of enum-name (quote (empty-slice)))
       (template ((rust (unquote (slice-template (len values)))
                    (fn ((splice (map-list values (fn (_value) enum-name))))
-                     (ref (slice (unquote enum-name)))))
+                     (ref (slice (unquote enum-name))))
+                   (native slice))
                  (splice values))))))
 
 (def empty-slice
   (rust "&[] as &[{item}]"
     (where ('a item)
-      (fn () (ref 'a (slice item))))))
+      (fn () (ref 'a (slice item))))
+    (native slice)))
 
 (def slice-template
   (fn (count)

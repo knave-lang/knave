@@ -75,14 +75,12 @@ impl<'s, 'p> OwnerSearch<'s, 'p> {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use super::OwnerSearch;
-    use crate::core::BindingId;
+    use crate::ownership::kind_sources::KindSources;
+    use crate::ownership::kinds::ClosureKinds;
     use crate::ownership::owner_walk::call_budget::CallBudget;
     use crate::ownership::owner_walk::call_scope::{CallScope, ScopedValue};
-    use crate::source::Span;
-    use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgramFixture};
+    use crate::types::{TypedProgram, TypedProgramFixture};
 
     struct GrowingChain {
         program: TypedProgramFixture,
@@ -94,6 +92,7 @@ mod tests {
         const CLOSURES_OF_BRANCHES: usize = 2 * Self::LINKS + 1;
         const TAKING: &str = "(fn () (own b))";
         const FREE: &str = "(fn () 1)";
+        const TAKING_ANOTHER_VALUE: &str = "(fn () (own numbers))";
 
         fn of_functions(innermost: &str) -> Self {
             let links: String = (1..=Self::LINKS)
@@ -125,7 +124,7 @@ mod tests {
             let branches: String = (1..=Self::LINKS)
                 .map(|link| {
                     let next = link - 1;
-                    format!("(local g-{link} (if c (fn () (g-{next})) (fn () (g-{next}))))")
+                    format!("(local g-{link} (if c (fn () (own g-{next})) (fn () (own g-{next}))))")
                 })
                 .collect();
             Self::chosen("", &format!("(local g-0 {innermost}) {branches}"))
@@ -135,35 +134,17 @@ mod tests {
             let mut program = TypedProgramFixture::new(&format!(
                 "(defn own (x) (local y x) 1)
                 {functions}
-                (defn chained (b c) {locals} 1)
+                (defn chained (b c) (local numbers (vec 1)) {locals} 1)
                 (defn main ())"
             ));
-            let modules = program.program_mut().modules.iter_mut();
-            for definition in modules.flat_map(|module| &mut module.definitions) {
-                Self::move_captures(&mut definition.value);
-            }
+            Self::settle_captures(program.program_mut());
             Self { program }
         }
 
-        fn move_captures(expr: &mut TypedExpr) {
-            for child in expr.children_mut() {
-                Self::move_captures(child);
-            }
-            let used = Self::used_locals(expr);
-            if let TypedExprKind::Fn(lambda) = &mut expr.kind
-                && lambda.params.is_empty()
-            {
-                Rc::make_mut(lambda).facts.moved_captures = used;
-            }
-        }
-
-        fn used_locals(expr: &TypedExpr) -> Vec<(BindingId, Span)> {
-            match &expr.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(binding)) => vec![(*binding, expr.span)],
-                _ => (expr.children().into_iter())
-                    .flat_map(Self::used_locals)
-                    .collect(),
-            }
+        fn settle_captures(program: &mut TypedProgram) {
+            let mut modules = std::mem::take(&mut program.modules);
+            ClosureKinds::new(KindSources::of(program, &modules)).run(&mut modules);
+            program.modules = modules;
         }
 
         fn finds_an_owner_after(&self) -> (bool, usize) {
@@ -220,7 +201,7 @@ mod tests {
 
     #[test]
     fn a_chain_of_branches_asks_about_each_closure_once() {
-        let chain = GrowingChain::of_branches(GrowingChain::FREE);
+        let chain = GrowingChain::of_branches(GrowingChain::TAKING_ANOTHER_VALUE);
         assert_eq!(
             chain.finds_an_owner_after_closures(),
             (false, GrowingChain::CLOSURES_OF_BRANCHES)

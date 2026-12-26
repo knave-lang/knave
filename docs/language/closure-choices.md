@@ -4,7 +4,7 @@
 
 A choice is an `if` or a `match` whose branches or arms give functions, or values that hold functions.
 
-A choice compiles only when Rust gives both functions one type, which needs the same parameter types in the emitted Rust, a borrow or a value included.
+A choice that the emitted Rust holds compiles only when Rust gives both functions one type, which needs the same parameter types in the emitted Rust, a borrow or a value included.
 
 The check reports a choice as `L0523` only when it is certain that Rust cannot join the two functions, so another choice can still fail in rustc.
 
@@ -21,6 +21,8 @@ A named function, or a closure that captures nothing, can become a `fn` pointer 
 A closure captures no value for an argument that a `rust` template leaves out of the emitted Rust, so with `(def seven (rust "7" (where (a) (fn (a) int))))`, the closure `(fn () (seven year))` captures nothing.
 
 The same holds for an argument that a template writes only inside a comment or a string.
+
+The emitted Rust holds no choice for a choice inside such an argument, so `(seven (if flag (fn () year) (fn () (+ 1 year))))` compiles.
 
 A call of a trait method leaves out no argument, so with `(deftrait aged (age (fn ((ref self)) int)))`, the closure `(fn () (age year))` captures `year`.
 
@@ -165,8 +167,11 @@ The check stays silent for each of these, and where Rust cannot join the two fun
 - a call of a function inside its own body that is not the last thing that the body does, when the compiler emits a parameter of the function as a reference, as in `(defn acc (n x) (let (r (if (= n 0) (fn () n) (acc (- n 1) x))) (println (len x)) r))`, which is `E0792`
 - a call of a function inside its own body that passes on a different function, as in `(defn give (n (f (fn () int))) (if (= n 0) f (give (- n 1) (fn () n))))`
 - a call of the function that holds the choice beside a function that it does not return, as in `(defn down (n) (println ((if (> n 0) (down (- n 1)) (fn () 1)))) (fn () n))`
-- a closure whose only outer value goes to an argument that a `rust` template leaves out while it writes another argument twice or out of order, as in `(if flag (fn () (doubled (+ 1 2) year)) (fn () 6))` with `(def doubled (rust "{0} + {0}" (where (a) (fn (int a) int))))`
-- a closure whose only outer value goes to a `rust` template that has an attribute, that calls a macro other than `vec!` and the standard formatting macros, or that binds a name that the emitted Rust can give the value's local, such as `year` or `year_2`, as in `(if flag (fn () (known year)) (fn () 6))` with `(def known (rust "matches!({0}, _) as i64" (where (a) (fn (a) int))))`
+- a choice inside an argument, or a closure whose only outer value goes to an argument, that a `rust` template leaves out while it writes another argument twice or out of order, as in `(if flag (fn () (doubled (+ 1 2) year)) (fn () 6))` with `(def doubled (rust "{0} + {0}" (where (a) (fn (int a) int))))`
+- a choice inside an argument of a `rust` template that has a block, a closure, an attribute, or a macro other than `vec!` and the standard formatting macros, as in `(held (if flag (fn () year) (fn () 6)))` with `(def held (rust "{{ let f = {0}; f() }}" (fn ((fn () int)) int)))`
+- a closure whose only outer value goes to an argument of such a template, as in `(if flag (fn () (known year)) (fn () 6))` with `(def known (rust "matches!({0}, _) as i64" (where (a) (fn (a) int))))`
+- such a choice or closure where the template writes the argument as a part of a name or a type, because the check is certain only of an argument that stands as a value
+- a choice inside an argument of `hash-map` or `sorted-map`, or a closure whose only outer value goes to one, as in `(hash-map 1 (if flag (fn () year) (fn () 6)))`, because each expands to a template with a block
 - two iterators whose closures differ
 - a function that comes out of a `vec`, or out of a call of an inline `rust` template, as in `(match (pop! makers) ((some make) (if flag make g)) (none g))` with `makers` bound to `(vec f)`, and in `(if flag (first ((rust "({0}, 1)" (where (a) (fn (a) (pair a int)))) f)) g)` with `f` and `g` two closures that capture
 - a function that a call such as `push!` puts into a value

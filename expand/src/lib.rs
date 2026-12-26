@@ -6,7 +6,6 @@ pub mod interpret;
 pub mod language;
 pub mod mangle;
 pub mod modules;
-pub mod numbered_name;
 pub mod project;
 pub mod reader;
 pub mod rust_prelude;

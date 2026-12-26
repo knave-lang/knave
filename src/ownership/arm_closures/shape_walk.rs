@@ -4,16 +4,18 @@ use super::called_shapes::CalledShapes;
 use super::closure_identity::ClosureIdentity;
 use super::closure_literal::ClosureLiteral;
 use super::closure_shape::ClosureShape;
+use super::emitted_argument::{Emission, EmittedArgument};
 use super::emitted_captures::EmittedCaptures;
+use super::emitted_templates::EmittedTemplates;
 use super::holder_shapes::HolderShapes;
 use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    AssignmentPath, FieldOrder, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock,
-    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedMatch, TypedProgram, TypedStructExpr,
+    AssignmentPath, FieldOrder, PassedCall, Type, TypedArgument, TypedAssignment, TypedBinder,
+    TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct ShapeWalk<'p, 'd> {
@@ -21,6 +23,7 @@ pub struct ShapeWalk<'p, 'd> {
     called: CalledShapes<'p, 'd>,
     holders: HolderShapes<'p>,
     locals: LocalShapes<'p>,
+    templates: EmittedTemplates<'p>,
     captures: EmittedCaptures<'p>,
     entered: Vec<&'p [TypedBinder]>,
     lambda_results: LambdaResults<'p>,
@@ -38,6 +41,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             called,
             holders: HolderShapes::new(program),
             locals: LocalShapes::new(program),
+            templates: EmittedTemplates::new(program),
             captures: EmittedCaptures::new(program),
             entered: Vec::new(),
             lambda_results: LambdaResults::default(),
@@ -135,7 +139,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     }
 
     fn recur(&mut self, arguments: &'p [TypedArgument]) -> ClosureShape<'p> {
-        let passed = self.passed(arguments);
+        let passed: Vec<_> = (arguments.iter())
+            .map(|argument| self.expr(&argument.value))
+            .collect();
         let parameters = self.entered.last().copied().unwrap_or_default();
         for (parameter, shape) in parameters.iter().zip(&passed) {
             self.locals.assign(parameter.binding, shape);
@@ -143,9 +149,14 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         ClosureShape::Unknown
     }
 
-    fn passed(&mut self, arguments: &'p [TypedArgument]) -> Vec<ClosureShape<'p>> {
+    fn surely_emitted(&mut self, arguments: &[EmittedArgument<'p>]) -> Vec<ClosureShape<'p>> {
         (arguments.iter())
-            .map(|argument| self.expr(&argument.value))
+            .map(
+                |argument| match argument.emitted_at_least(Emission::Certain) {
+                    Some(value) => self.expr(value),
+                    None => ClosureShape::Unknown,
+                },
+            )
             .collect()
     }
 
@@ -186,8 +197,8 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         callee: &'p TypedExpr,
         arguments: &'p [TypedArgument],
     ) -> ClosureShape<'p> {
-        self.captures.record_call(callee, arguments);
-        let passed = self.passed(arguments);
+        let call_arguments = PassedCall { callee, arguments };
+        let passed = self.surely_emitted(&self.templates.arguments_of_call(call_arguments));
         if let TypedExprKind::Fn(entered) = &callee.kind {
             for (parameter, shape) in entered.params.iter().zip(passed) {
                 self.locals.bind(parameter, shape);
@@ -271,8 +282,9 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         payloads: &'p [TypedExpr],
         order: &FieldOrder,
     ) -> ClosureShape<'p> {
-        let held = (payloads.iter().enumerate())
-            .map(|(written, payload)| (order.field_of(written), self.expr(payload)))
+        let held = self.surely_emitted(&self.templates.payloads_of_variant(variant, payloads));
+        let held = (held.into_iter().enumerate())
+            .map(|(written, shape)| (order.field_of(written), shape))
             .collect();
         self.holders.variant(variant, held)
     }

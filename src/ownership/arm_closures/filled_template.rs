@@ -1,57 +1,26 @@
-use super::emitted_names::EmittedNames;
+use super::emitted_argument::Emission;
 use crate::core::{ParsedTemplate, PlaceholderOrder, TemplateCode};
-use crate::types::{SoughtLocals, TypedExpr};
 
-#[derive(Clone, Copy)]
-pub enum Emission {
-    Certain,
-    Possible,
+pub struct FilledTemplate<'t> {
+    code: TemplateCode<'t>,
+    order: PlaceholderOrder,
 }
 
-pub struct FilledTemplate<'t, 'e> {
-    names: &'t EmittedNames<'t>,
-    template: &'t ParsedTemplate,
-    arguments: &'t [&'e TypedExpr],
-}
-
-impl<'t, 'e> FilledTemplate<'t, 'e> {
-    pub fn new(
-        names: &'t EmittedNames<'t>,
-        template: &'t ParsedTemplate,
-        arguments: &'t [&'e TypedExpr],
-    ) -> Self {
+impl<'t> FilledTemplate<'t> {
+    pub fn new(template: &'t ParsedTemplate) -> Self {
         Self {
-            names,
-            template,
-            arguments,
+            code: TemplateCode::of(template),
+            order: PlaceholderOrder::of(template),
         }
     }
 
-    pub fn emitted_arguments(&self, emission: Emission) -> Vec<&'e TypedExpr> {
-        (self.arguments.iter().enumerate())
-            .filter(|(position, _)| self.emits(*position, emission))
-            .map(|(_, argument)| *argument)
-            .collect()
-    }
-
-    fn emits(&self, argument: usize, emission: Emission) -> bool {
-        match emission {
-            Emission::Certain => self.surely_emits(argument),
-            Emission::Possible => self.may_emit(argument),
+    pub fn emission_of(&self, argument: usize) -> Emission {
+        if self.code.surely_writes(argument) {
+            Emission::Certain
+        } else if self.order.holds(argument) || self.order.repeats_or_reorders_arguments() {
+            Emission::Possible
+        } else {
+            Emission::LeftOut
         }
-    }
-
-    fn surely_emits(&self, argument: usize) -> bool {
-        let code = TemplateCode::of(self.template);
-        code.evaluates(argument) && !self.may_rebind_a_local_of(self.arguments[argument], &code)
-    }
-
-    fn may_emit(&self, argument: usize) -> bool {
-        let order = PlaceholderOrder::of(self.template);
-        order.holds(argument) || order.repeats_or_reorders_arguments()
-    }
-
-    fn may_rebind_a_local_of(&self, argument: &TypedExpr, code: &TemplateCode) -> bool {
-        SoughtLocals::new(|local| self.names.may_be_rebound_by(code, local)).appear_in(argument)
     }
 }

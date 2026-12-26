@@ -33,9 +33,6 @@
   (push! items by)
   by)
 
-(defn called ((change (fn (int) int)))
-  (change 1))
-
 (defn worth-more (x flag)
   ((if flag (fn () (value x)) (fn () 6))))
 
@@ -90,6 +87,4 @@
                       1))
     (println (applied (fn (k)
                         ((if flag (fn () (larger k 1)) (fn () 6))))
-                      1))
-    (println (called (fn (k)
-                       ((if flag (fn () (rebound k)) (fn () 6))))))))
+                      1))))

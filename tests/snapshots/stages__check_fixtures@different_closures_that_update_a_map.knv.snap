@@ -33,7 +33,7 @@ error[L0523]: the arms give functions of different types
 14 | |                      (_ (fn () (hash-map month 2)))))))
    | |_________________________--------------------------_^ one value cannot have the types of both functions
    |                           |
-   |                           this closure captures `month`
+   |                           this closure has another type than the other function
    |
    = note: a closure that captures a value has a type of its own
    = help: make the choice inside one closure, so that the arms give results instead of functions

@@ -212,7 +212,7 @@ impl<'a> FixityJudge<'a> {
         }
         let signature = CalleeSignature::new(self.callees, call.callee);
         let template = TemplateFixity::new(templates.reading_of(call.callee), signature);
-        if ledger.sources().hold_an_open_local(value) {
+        if template.is_of_an_operation() && ledger.sources().hold_an_open_local(value) {
             return template.given(vec![Fixity::Derived; call.arguments.len()]);
         }
         template.given(self.template_arguments(call.arguments, ledger))

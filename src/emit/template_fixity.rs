@@ -13,6 +13,13 @@ impl<'c> TemplateFixity<'c> {
         Self { reading, signature }
     }
 
+    pub(super) fn is_of_an_operation(&self) -> bool {
+        matches!(
+            self.reading,
+            TemplateReading::Operands | TemplateReading::ResolvedOperand
+        )
+    }
+
     pub(super) fn given(&self, arguments: Vec<Fixity>) -> Fixity {
         match self.reading {
             TemplateReading::Unknown | TemplateReading::ResolvedReceiver(_) => Fixity::Unfixed,

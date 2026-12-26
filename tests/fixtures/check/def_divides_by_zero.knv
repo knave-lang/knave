@@ -1,0 +1,9 @@
+(def none-sold 0)
+
+(def share (/ 100 none-sold))
+
+(def left-over (rem 100 0))
+
+(defn main ()
+  (println share)
+  (println left-over))

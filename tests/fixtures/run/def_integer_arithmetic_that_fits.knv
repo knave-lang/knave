@@ -1,0 +1,40 @@
+(type past-an-int i128)
+
+(def past-an-int (+ 9223372036854775807 1))
+
+(type widest u128)
+
+(def widest (+ 170141183460469231731687303715884105727 1))
+
+(type widest-unsigned u128)
+
+(def widest-unsigned
+  (+ (* 170141183460469231731687303715884105727 2) 1))
+
+(type half-of-the-widest u128)
+
+(def half-of-the-widest (/ widest-unsigned 2))
+
+(def largest-byte (+ 200 55))
+
+(def unsigned-only (+ 9223372036854775807 1))
+
+(def quotient (if true 1 (/ 1 0)))
+
+(def near-the-top
+  (- (the int 9223372036854775807) (do 1)))
+
+(defn show-byte ((n u8)) (println n))
+
+(defn show-unsigned ((n u64))
+  (println n))
+
+(defn main ()
+  (println past-an-int)
+  (println near-the-top)
+  (println widest)
+  (println widest-unsigned)
+  (println half-of-the-widest)
+  (show-byte largest-byte)
+  (show-unsigned unsigned-only)
+  (println quotient))

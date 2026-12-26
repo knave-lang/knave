@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/def_divides_by_zero.knv
+---
+error[L0480]: the value of `share` divides by zero
+ --> check/def_divides_by_zero.knv:3:12
+  |
+3 | (def share (/ 100 none-sold))
+  |            ^^^^^^^^^^^^^^^^^ the divisor is zero here
+  |
+  = help: divide by a value other than zero
+  = note: run `knave doc L0480` for an explanation
+
+error[L0480]: the value of `left-over` divides by zero
+ --> check/def_divides_by_zero.knv:5:16
+  |
+5 | (def left-over (rem 100 0))
+  |                ^^^^^^^^^^^ the divisor is zero here
+  |
+  = help: divide by a value other than zero
+  = note: run `knave doc L0480` for an explanation

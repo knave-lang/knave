@@ -6,6 +6,7 @@ use super::checked_program::CheckedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
+use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
     InstantiationReport, RefusedRun, SingleInstantiations, TypedProgram, UndecidedGenerics,
@@ -62,6 +63,9 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
+        let (constants, problems) = ConstantEvaluation::of(typed);
+        typed.ownership.constants = constants;
+        typed.deferred_problems.extend(problems);
         let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }
@@ -81,13 +85,12 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed: &mut TypedProgram,
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
-        let unnameable = std::mem::take(&mut typed.unnameable_types);
+        let mut diagnostics = std::mem::take(&mut typed.deferred_problems);
         let refused = match Gate::verdict(typed, instantiations) {
-            Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
+            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
             Ok(verdict) => RefusedOwnership::from(Self::decided_errors(verdict)),
             Err(refused) => refused,
         };
-        let mut diagnostics = unnameable;
         diagnostics.extend(refused.diagnostics);
         diagnostics.extend(std::mem::take(&mut typed.warnings));
         Err(RefusedOwnership::new(diagnostics, refused.inferred_copies))

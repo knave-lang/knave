@@ -368,8 +368,8 @@ impl OwnershipChecker {
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
-        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
-        program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        program.ownership.lambdas.escaping = EscapingLambdas::in_program(program);
+        program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);

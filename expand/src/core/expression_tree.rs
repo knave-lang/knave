@@ -20,7 +20,7 @@ pub enum TemplateExpression<'t> {
     MethodCall(Box<Self>, Vec<Self>),
     Field(Box<Self>),
     Index(Box<Self>, Box<Self>),
-    Macro(Vec<&'t str>),
+    Macro(Vec<&'t str>, Vec<Self>),
     Block(Vec<Self>),
     Closure(Box<Self>),
     Group(Box<Self>),

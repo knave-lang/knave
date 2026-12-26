@@ -16,6 +16,7 @@ mod result_literal_default_problems;
 mod trait_claim_problems;
 mod trait_needed_by_body;
 mod unsized_argument_problems;
+mod value_cycle_problems;
 
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
@@ -34,3 +35,4 @@ pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;
 pub(super) use trait_claim_problems::TraitClaimProblems;
 pub(super) use trait_needed_by_body::TraitNeededByBody;
 pub(super) use unsized_argument_problems::UnsizedArgumentProblems;
+pub(super) use value_cycle_problems::ValueCycleProblems;

@@ -1,0 +1,4 @@
+(defn ratio ()
+  (ref (/ 7 (- -9223372036854775808))))
+
+(defn main () (println (ratio)))

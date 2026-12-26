@@ -34,7 +34,8 @@ impl<'p> TyingFunctions<'p> {
     fn any_local_closure_borrows_a_function(program: &TypedProgram) -> bool {
         program
             .ownership
-            .borrowing_lambdas
+            .lambdas
+            .borrowing
             .values()
             .any(|parameters| !parameters.is_empty())
     }
@@ -57,7 +58,7 @@ impl<'p> TyingFunctions<'p> {
     }
 
     fn closure_tie(&self, closure: BindingId, position: usize) -> Option<ClosureTie> {
-        let borrowed = self.program.ownership.borrowing_lambdas.get(&closure)?;
+        let borrowed = self.program.ownership.lambdas.borrowing.get(&closure)?;
         let parameter = (self.lets.value(closure)?.lambda_value()?.params)
             .get(position)
             .filter(|parameter| borrowed.contains(&parameter.binding))?;

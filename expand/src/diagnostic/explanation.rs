@@ -1,8 +1,10 @@
 use super::DiagnosticCode;
+use super::project_explanations::ProjectExplanations;
 use super::written_explanations::written_explanations;
 use crate::language::Language;
 
 written_explanations! {
+    Explanation:
     "L0101",
     "L0102",
     "L0103",
@@ -227,6 +229,8 @@ written_explanations! {
     "L0476",
     "L0477",
     "L0478",
+    "L0480",
+    "L0481",
     "L0501",
     "L0503",
     "L0505",
@@ -252,43 +256,6 @@ written_explanations! {
     "L0604",
     "L0605",
     "L0606",
-    "L0701",
-    "L0702",
-    "L0703",
-    "L0704",
-    "L0705",
-    "L0706",
-    "L0707",
-    "L0708",
-    "L0709",
-    "L0710",
-    "L0711",
-    "L0712",
-    "L0713",
-    "L0714",
-    "L0715",
-    "L0716",
-    "L0717",
-    "L0718",
-    "L0719",
-    "L0720",
-    "L0721",
-    "L0722",
-    "L0723",
-    "L0725",
-    "L0726",
-    "L0727",
-    "L0728",
-    "L0729",
-    "L0730",
-    "L0731",
-    "L0732",
-    "L0733",
-    "L0734",
-    "L0735",
-    "L0736",
-    "L0737",
-    "L0738",
     "L0803",
     "L0804",
     "L0805",
@@ -338,8 +305,11 @@ impl Explanation {
     }
 
     pub fn text(&self) -> Option<&'static str> {
-        (Self::WRITTEN.iter())
-            .find_map(|(code, text)| (*code == self.code.as_str()).then_some(*text))
+        Self::written().find_map(|(code, text)| (*code == self.code.as_str()).then_some(*text))
+    }
+
+    fn written() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+        Self::WRITTEN.iter().chain(ProjectExplanations::WRITTEN)
     }
 }
 
@@ -357,7 +327,7 @@ mod tests {
 
     #[test]
     fn every_written_explanation_names_a_code_of_the_table() {
-        for (code, _) in Explanation::WRITTEN {
+        for (code, _) in Explanation::written() {
             assert!(Explanation::of_code(code).is_some(), "{code} is not a code");
         }
     }

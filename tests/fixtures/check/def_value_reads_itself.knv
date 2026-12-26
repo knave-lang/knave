@@ -1,0 +1,30 @@
+(def total (+ total 1))
+
+(def alias alias)
+
+(def nested (vec nested))
+
+(def chosen (if true 1 chosen))
+
+(type looped int)
+
+(def looped
+  (loop (i 0)
+    (if (> i 3) looped (recur (+ i 1)))))
+
+(type called int)
+
+(def called ((fn () called)))
+
+(def called-through-the
+  ((the (fn () int)
+     (fn () called-through-the))))
+
+(def called-through-a-do
+  ((do (fn () called-through-a-do))))
+
+(defn main ()
+  (println total)
+  (println alias)
+  (println (len nested))
+  (println chosen))

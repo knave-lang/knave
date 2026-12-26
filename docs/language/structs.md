@@ -61,7 +61,7 @@ When that type is still unknown, the read finds the struct by the field's name: 
 
 When two or more structs share the field name, the read gives the value's type a field bound instead, so `(defn hello (x) (str "hello " (:name x)))` accepts every struct with a `:name`.
 
-Once the calls are known, the structs that reach the function are the structs of its calls, its function values and the generic callers that pass the value on.
+Once the calls are known, the structs that reach the function are the structs of its calls, its function values and the generic callers that pass the value on. A use inside a function that no call from `main` reaches does not count.
 
 A function that one struct reaches, at any type arguments, takes that struct as if no other struct declared the field, and emits no trait.
 
@@ -69,7 +69,9 @@ When two or more structs reach it and read the field as one type, the function i
 
 When they read the field as different types, or one has a type argument that its caller leaves generic, the function is checked and emitted once for each struct that reaches it, as [Functions copied for each struct](#functions-copied-for-each-struct) says.
 
-A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust. Its own calls never make the read of another function `L0407`.
+A function that no call reaches prints the bound with a type variable, as `(has :name b)`, and emits no Rust.
+
+A function that no call from `main` reaches decides nothing about another function: not its struct, its copies, its types or its bounds. It sees each function that it calls as that function was before its calls fixed its types. A program without `main` counts each function with no type parameter as reached.
 
 A signature may also name the struct, as `(type volume (fn ((ref cube)) int))` gives, or write the bound.
 

@@ -1,8 +1,15 @@
+mod known_unreached;
+mod open_scheme;
 #[allow(clippy::module_inception)]
 mod pinning;
 mod undecided_generics;
+mod unreached_bodies;
 mod unreached_functions;
+mod unreached_search;
 
+pub(in crate::types) use known_unreached::KnownUnreached;
+pub(in crate::types) use open_scheme::OpenScheme;
 pub use pinning::{InstantiationReport, Pinning};
 pub use undecided_generics::UndecidedGenerics;
+pub use unreached_bodies::UnreachedBodies;
 pub use unreached_functions::UnreachedFunctions;

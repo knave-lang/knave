@@ -7,13 +7,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
-use super::field_copies::{
-    CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReachedCalls, ReadGenerics,
-};
+use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
-use super::pinning::{InstantiationReport, UnreachedFunctions};
+use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
 use super::settlement::RoundFailure;
@@ -102,16 +100,14 @@ impl<'p> OpenReadSettlement<'p> {
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
         let pinned = PinnedOwners::new(&report, typed, self.graph).of(&open);
-        let unreached = UnreachedFunctions::new(&report, typed, self.graph);
-        let calls = ReachedCalls::new(&report, typed, unreached);
-        let definitions = CopyingReaders::new(&report, &calls, self.graph).of(&readers, |reader| {
+        let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
         let plan = CopyPlanner::new(&report, typed, definitions.copying())
             .plan()
             .joined(self.facts.copies());
         let copies = SurveyedCopies {
-            misfits: CopyFit::new(typed).misfits(&calls),
+            misfits: CopyFit::new(typed).misfits(),
             definitions: &definitions,
             plan: &plan,
         };

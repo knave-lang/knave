@@ -341,14 +341,13 @@ impl TypeChecker {
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.session().open_collections().unsettled();
-        let typed_modules = program
-            .modules
-            .iter()
+        let typed_modules = (program.modules.iter())
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .map(|module| copies.place_in(module))
             .collect();
         let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
-        match assembly.assemble(typed_modules, program, open) {
+        let round = assembly.assemble(typed_modules, program, open);
+        match round.recording(facts.learned().unreached(), graph) {
             CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
             failed => failed,
         }

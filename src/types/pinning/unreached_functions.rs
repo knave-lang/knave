@@ -1,59 +1,32 @@
-use std::cell::OnceCell;
+use rustc_hash::{FxHashMap, FxHashSet};
 
-use rustc_hash::FxHashSet;
-
-use super::InstantiationReport;
+use super::open_scheme::OpenScheme;
 use crate::core::BindingId;
-use crate::types::graph::DefinitionGraph;
-use crate::types::typed::TypedProgram;
 
-pub struct UnreachedFunctions<'r> {
-    report: &'r InstantiationReport,
-    program: &'r TypedProgram,
-    graph: &'r DefinitionGraph<'r>,
-    found: OnceCell<FxHashSet<BindingId>>,
+#[derive(Default)]
+pub struct UnreachedFunctions {
+    functions: FxHashSet<BindingId>,
+    callees: FxHashMap<BindingId, OpenScheme>,
 }
 
-impl<'r> UnreachedFunctions<'r> {
-    pub fn new(
-        report: &'r InstantiationReport,
-        program: &'r TypedProgram,
-        graph: &'r DefinitionGraph<'r>,
+impl UnreachedFunctions {
+    pub(super) fn new(
+        functions: FxHashSet<BindingId>,
+        callees: FxHashMap<BindingId, OpenScheme>,
     ) -> Self {
-        Self {
-            report,
-            program,
-            graph,
-            found: OnceCell::new(),
-        }
+        Self { functions, callees }
     }
 
-    pub fn include(&self, function: BindingId) -> bool {
-        let copies = self.program.ownership.field_copies.started();
-        let unreached = self.found.get_or_init(|| self.find());
-        unreached.contains(&copies.reader_of(function))
+    pub(in crate::types) fn include(&self, function: BindingId) -> bool {
+        self.functions.contains(&function)
     }
 
-    fn find(&self) -> FxHashSet<BindingId> {
-        let roots: Vec<BindingId> = (self.graph.order())
-            .filter(|definition| self.is_root(*definition))
-            .chain(self.graph.reach().written_bodies().iter())
-            .collect();
-        let reached = self.graph.dependencies().reachable_from(&roots);
-        (self.graph.order())
-            .filter(|definition| !reached.contains(definition))
-            .collect()
-    }
-
-    fn is_root(&self, definition: BindingId) -> bool {
-        match self.program.entry_function {
-            Some(entry) => definition == entry,
-            None => !self.is_generic(definition),
-        }
-    }
-
-    fn is_generic(&self, definition: BindingId) -> bool {
-        let uses = self.report.uses_of(definition);
-        uses.is_some_and(|uses| !uses.target().params().is_empty())
+    pub(in crate::types) fn scheme_seen_by(
+        &self,
+        caller: BindingId,
+        callee: BindingId,
+    ) -> Option<&OpenScheme> {
+        let is_unreached = self.include(caller);
+        self.callees.get(&callee).filter(|_| is_unreached)
     }
 }

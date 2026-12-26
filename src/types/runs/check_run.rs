@@ -76,6 +76,7 @@ impl<'r> CheckRun<'r> {
         checker.records.checking = facts.checking().with_another_round();
         checker.records.changed_structs = self.rules.changed_structs.clone();
         checker.schemes = SchemeEnvironment::new(self.rules.pins.clone());
+        checker.schemes.unreached = learned.unreached().functions();
         checker.collected.literals =
             (self.rules.inherited).literal_state(&self.rules.inferred_copies);
         checker.deferred.vector_bases = learned.vector_bases().clone();

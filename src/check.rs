@@ -1,4 +1,5 @@
 mod changed_copies;
+mod final_errors;
 mod ownership_run;
 
 use std::marker::PhantomData;
@@ -6,6 +7,7 @@ use std::marker::PhantomData;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use changed_copies::ChangedCopies;
+use final_errors::FinalErrors;
 use ownership_run::OwnershipRun;
 
 use crate::core::BindingId;
@@ -15,7 +17,7 @@ use crate::ownership::{OwnershipGate, OwnershipVerdict, PostponedErrors, Refused
 use crate::types::{
     CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
     FormResult, FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts,
-    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram, UnreachedFunctions,
+    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -51,7 +53,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
     postponed: PostponedErrors,
-    part_moves: Diagnostics,
+    latest_errors: Diagnostics,
     pinning: Pinning,
     learned: RunMemory,
     inferred_expressions: usize,
@@ -81,7 +83,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
             postponed: PostponedErrors::default(),
-            part_moves: Diagnostics::default(),
+            latest_errors: Diagnostics::default(),
             pinning: Pinning::default(),
             learned: RunMemory::default(),
             inferred_expressions: 0,
@@ -98,12 +100,23 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn without_postponed_errors(self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        if self.postponed.is_empty() && self.part_moves.is_empty() {
+        if self.postponed.is_empty() && self.latest_errors.is_empty() {
             return Ok(typed);
         }
-        let mut errors = self.postponed.joined_to(typed.warnings);
-        errors.extend(self.part_moves);
+        let found = self.postponed.joined_to(self.latest_errors);
+        let mut errors = FinalErrors::new(found, &typed)
+            .judged_by(|| Self::errors_with_every_function_reached(self.program));
+        if errors.is_empty() {
+            return Ok(typed);
+        }
+        errors.extend(typed.warnings);
         Err(errors)
+    }
+
+    fn errors_with_every_function_reached(program: &'a Program) -> Diagnostics {
+        let mut runs = Self::new(program);
+        runs.learned.latest = LearnedFacts::with_every_function_reached();
+        runs.typed().err().unwrap_or_default()
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {
@@ -156,7 +169,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.learned.copies = InheritedRules::of_copies_in(&first.program);
         self.blocked = ChangedCopies::of(&first.program);
         self.inferred_copies = first.ownership.inferred_copies.clone();
-        self.pinning.extend(self.reached_pins(first));
+        self.pinning.extend(Pinning::of(&first.instantiations));
     }
 
     fn is_settled(&self, first: &CheckedProgram) -> bool {
@@ -172,7 +185,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         loop {
             let open = self.open_run()?;
-            let next = self.new_pins(&open);
+            let next = self.new_pins(&open.instantiations);
             if next.is_empty() {
                 return Ok(Some(open));
             }
@@ -186,7 +199,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     ) -> Result<CheckedProgram, Diagnostics> {
         loop {
             let checked = self.attempt(inherited.clone())?;
-            let next = self.new_pins(&checked);
+            let next = self.new_pins(&checked.instantiations);
             if next.is_empty() {
                 return Ok(checked);
             }
@@ -194,14 +207,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn new_pins(&self, checked: &CheckedProgram) -> Pinning {
-        self.reached_pins(checked).unknown_to(&self.pinning)
-    }
-
-    fn reached_pins(&self, checked: &CheckedProgram) -> Pinning {
-        let report = &checked.instantiations;
-        let unreached = UnreachedFunctions::new(report, &checked.program, &self.graph);
-        Pinning::of(report, |function| !unreached.include(function))
+    fn new_pins(&self, report: &InstantiationReport) -> Pinning {
+        Pinning::of(report).unknown_to(&self.pinning)
     }
 
     fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
@@ -219,7 +226,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .extend(self.program.warnings.clone());
                 self.postponed = std::mem::take(&mut self.postponed)
                     .confirmed_by(std::mem::take(&mut checked.ownership.postponed));
-                self.part_moves = std::mem::take(&mut checked.ownership.part_moves).into_all();
+                self.latest_errors = checked.ownership.take_errors_of_the_latest_run();
                 Ok(checked)
             }
             Err(mut diagnostics) => {

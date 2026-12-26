@@ -436,7 +436,7 @@ pub use passing::{
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
-pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedFunctions};
+pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use pipelines::Pipelines;
 pub use position_tie::PositionTie;
 pub use program_definitions::ProgramDefinitions;

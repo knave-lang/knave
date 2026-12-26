@@ -2,7 +2,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copy_sites::{CopySites, UsedFunction};
 use super::copying_reader::CopyingReader;
-use super::reached_calls::ReachedCalls;
 use crate::core::BindingId;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::{TypedDefinition, TypedProgram};
@@ -24,15 +23,15 @@ impl<'p> CopyFit<'p> {
         }
     }
 
-    pub(in crate::types) fn misfits(&self, calls: &ReachedCalls) -> FxHashSet<BindingId> {
+    pub(in crate::types) fn misfits(&self) -> FxHashSet<BindingId> {
         if self.readers.is_empty() {
             return FxHashSet::default();
         }
+        let unreached = &self.program.ownership.reach.unreached;
         (ProgramDefinitions::new(self.program).iter())
             .filter(|caller| !self.readers.contains_key(&caller.binding))
-            .map(|caller| (caller.binding, self.misfits_in(caller)))
-            .filter(|(caller, misfits)| !misfits.is_empty() && calls.are_made_by(*caller))
-            .flat_map(|(_, misfits)| misfits)
+            .filter(|caller| !unreached.include(caller.binding))
+            .flat_map(|caller| self.misfits_in(caller))
             .collect()
     }
 

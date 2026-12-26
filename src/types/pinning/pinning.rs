@@ -94,7 +94,10 @@ impl<'t> UseCollection<'t> {
     }
 
     fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
-        for definition in ProgramDefinitions::new(self.typed).iter() {
+        let unreached = &self.typed.ownership.reach.unreached;
+        let reached = (ProgramDefinitions::new(self.typed).iter())
+            .filter(|definition| !unreached.include(definition.binding));
+        for definition in reached {
             let operands = self.typed.type_texts.operands_of(definition.binding);
             for checked in std::iter::once(&definition.value)
                 .chain(operands.iter().map(|operand| &operand.value))
@@ -164,10 +167,9 @@ pub struct Pinning {
 }
 
 impl Pinning {
-    pub fn of(report: &InstantiationReport, is_pinnable: impl Fn(BindingId) -> bool) -> Self {
+    pub fn of(report: &InstantiationReport) -> Self {
         let mut pinning = Self::default();
-        let entries = report.entries.iter();
-        for (binding, entry) in entries.filter(|(binding, _)| is_pinnable(**binding)) {
+        for (binding, entry) in &report.entries {
             if let Some(substitution) = report.one_type(*binding) {
                 pinning.pin(*binding, entry, &substitution);
             }
@@ -308,7 +310,7 @@ mod tests {
             let graph = DefinitionGraph::of(program);
             let typed = self.source.check(&graph);
             let report = InstantiationReport::of(program, &graph, &typed);
-            Pinning::of(&report, |_| true)
+            Pinning::of(&report)
                 .pins()
                 .keys()
                 .map(|binding| program.bindings.get(*binding).name().to_string())

@@ -5,6 +5,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::bounds::ImplBoundSeeds;
 use super::field_copies::CopyPlan;
+use super::graph::DefinitionGraph;
+use super::pinning::KnownUnreached;
 use super::runs::CheckWork;
 use super::settled_read::SettledRead;
 use super::settlement::RoundFailure;
@@ -20,6 +22,13 @@ pub(super) enum CheckRound {
 }
 
 impl CheckRound {
+    pub(super) fn recording(mut self, unreached: &KnownUnreached, graph: &DefinitionGraph) -> Self {
+        if let Self::Checked(typed) | Self::FailedWithProgram(_, typed) = &mut self {
+            unreached.record_in(typed, graph);
+        }
+        self
+    }
+
     pub(super) fn next(
         self,
     ) -> ControlFlow<Result<TypedProgram, Diagnostics>, (RoundGrowth, CheckWork)> {

@@ -4,15 +4,24 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
+use crate::types::pinning::KnownUnreached;
 use crate::types::settled_read::SettledRead;
 
 #[derive(Clone, Default)]
 pub struct LearnedFacts {
     vector_bases: FxHashSet<Span>,
     settled_reads: Rc<FxHashMap<Span, SettledRead>>,
+    unreached: KnownUnreached,
 }
 
 impl LearnedFacts {
+    pub fn with_every_function_reached() -> Self {
+        Self {
+            unreached: KnownUnreached::no_function(),
+            ..Self::default()
+        }
+    }
+
     pub fn or_from_nothing<Checked>(
         &self,
         run: impl Fn(&Self) -> Result<Checked, Diagnostics>,
@@ -21,9 +30,16 @@ impl LearnedFacts {
             if self.is_empty() {
                 Err(refused)
             } else {
-                run(&Self::default())
+                run(&self.of_the_program())
             }
         })
+    }
+
+    fn of_the_program(&self) -> Self {
+        Self {
+            unreached: self.unreached.clone(),
+            ..Self::default()
+        }
     }
 
     fn is_empty(&self) -> bool {
@@ -38,6 +54,10 @@ impl LearnedFacts {
         &self.settled_reads
     }
 
+    pub(in crate::types) fn unreached(&self) -> &KnownUnreached {
+        &self.unreached
+    }
+
     pub(in crate::types) fn add_vector_bases(&mut self, found: FxHashSet<Span>) {
         self.vector_bases.extend(found);
     }
@@ -50,6 +70,7 @@ impl LearnedFacts {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::rc::Rc;
 
     use super::LearnedFacts;
     use crate::core::BindingId;
@@ -93,5 +114,14 @@ mod tests {
         let owner = SettledRead::Owner(PinnedStruct::by_value(BindingId::from_index(0)));
         learned.settle_reads([(RefusedRuns::site(), owner)].into_iter().collect());
         assert_eq!(RefusedRuns::started_from(&learned), 2);
+    }
+
+    #[test]
+    fn a_run_from_nothing_still_knows_the_unreached_functions() {
+        let mut learned = LearnedFacts::with_every_function_reached();
+        learned.add_vector_bases([RefusedRuns::site()].into_iter().collect());
+        let known = learned.unreached().functions();
+        let restarted = learned.of_the_program().unreached().functions();
+        assert!(Rc::ptr_eq(&known, &restarted));
     }
 }

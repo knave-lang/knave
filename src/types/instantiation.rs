@@ -2,8 +2,9 @@ use rustc_hash::FxHashMap;
 
 use super::bounds::ImpliedBounds;
 use super::generic_registry::GenericRegistry;
+use super::pinning::OpenScheme;
 use super::ty::{GenericId, Scheme, Type};
-use super::unifier::Unifier;
+use super::unifier::{LiteralKind, Unifier};
 
 pub(super) struct Instantiation<'a> {
     generics: &'a GenericRegistry,
@@ -25,20 +26,30 @@ impl<'a> Instantiation<'a> {
     }
 
     pub(super) fn instantiate(&mut self, scheme: &Scheme) -> Type {
-        let fresh: Vec<Type> = scheme
-            .params
-            .iter()
-            .map(|param| self.fresh_instance(param.id))
+        let fresh: Vec<Type> = (scheme.params.iter())
+            .map(|param| self.fresh_instance(self.generics.literal(param.id)))
             .collect();
+        self.instance_of(scheme, &fresh, self.implied)
+    }
+
+    pub(super) fn instantiate_open(&mut self, open: &OpenScheme) -> Type {
+        let scheme = open.scheme();
+        let fresh: Vec<Type> = (scheme.params.iter())
+            .map(|param| self.fresh_instance(open.literal(param.id)))
+            .collect();
+        self.instance_of(scheme, &fresh, &ImpliedBounds::default())
+    }
+
+    fn instance_of(&mut self, scheme: &Scheme, fresh: &[Type], implied: &ImpliedBounds) -> Type {
         let replacements: FxHashMap<GenericId, Type> = scheme
             .params
             .iter()
-            .zip(&fresh)
+            .zip(fresh)
             .map(|(param, value)| (param.id, value.clone()))
             .collect();
-        for (param, value) in scheme.params.iter().zip(&fresh) {
+        for (param, value) in scheme.params.iter().zip(fresh) {
             if let Type::Var(var) = value {
-                let bounds = param.bounds.iter().chain(self.implied.of(param.id));
+                let bounds = param.bounds.iter().chain(implied.of(param.id));
                 for bound in bounds {
                     self.unifier
                         .add_bound(*var, bound.substituted(&replacements));
@@ -59,8 +70,8 @@ impl<'a> Instantiation<'a> {
         self.unifier.fresh()
     }
 
-    fn fresh_instance(&mut self, generic: GenericId) -> Type {
-        match self.generics.literal(generic) {
+    fn fresh_instance(&mut self, literal: Option<LiteralKind>) -> Type {
+        match literal {
             Some(literal) => self.unifier.fresh_literal(literal),
             None => self.unifier.fresh(),
         }

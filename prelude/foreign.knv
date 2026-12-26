@@ -2,14 +2,16 @@
 
 (use prelude/internal/foreign-name-problems clashing-foreign-name
                                             foreign-names-elsewhere
+                                            foreign-names-outside-modules
                                             malformed-foreign-names
                                             unknown-language)
 
 (use code add-module-note bool-not concat current-module
           definition-symbol drop empty? first keyword-name
           keyword? len list list? module-notes nth rest
-          same-binding? string-contains? string? symbol-name
-          symbol? type-definition-symbol value-eq)
+          same-binding? string-contains? string? symbol
+          symbol-name symbol? type-definition-symbol
+          value-eq)
 
 (module
   "States what other languages call the definitions of a module.
@@ -70,9 +72,16 @@
 
 (def require-own-term
   (fn (term)
-    (if (own-term? (module-notes (defining-module term) module-name-key))
+    (local defining (defining-module term))
+    (if (own-term? (module-notes defining module-name-key))
       (do)
-      (foreign-names-elsewhere term))))
+      (if (module-scoped? defining)
+        (foreign-names-elsewhere term)
+        (foreign-names-outside-modules term)))))
+
+(def module-scoped?
+  (fn (name)
+    (same-binding? (symbol name "if") (quote if))))
 
 (def own-term?
   (fn (module-names)

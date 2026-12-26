@@ -2,6 +2,7 @@
           keyword-field list rest string symbol-name)
 
 (export clashing-foreign-name foreign-names-elsewhere
+        foreign-names-outside-modules
         malformed-foreign-names unknown-language)
 
 (def shape-help
@@ -55,6 +56,12 @@
     (fail "`foreign-names` names a definition of another module"
       term "write it in the module that defines the term"
       (quote (:label "not defined in this module")))))
+
+(def foreign-names-outside-modules
+  (fn (term)
+    (fail "`foreign-names` needs a definition of this module"
+      term "write it in the module that defines the term"
+      (quote (:label "not a definition of a module")))))
 
 (def clashing-foreign-name
   (fn (name earlier)

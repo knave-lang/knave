@@ -8,6 +8,7 @@ mod program_meter;
 mod scaled_program;
 mod scaling_tests;
 mod subject_growth;
+mod values_by_size;
 mod verdict;
 
 use std::path::Path;

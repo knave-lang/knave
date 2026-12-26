@@ -77,15 +77,16 @@ impl<'a> ScalingVerdict<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scaling::values_by_size::ValuesBySize;
 
     struct VerdictFixture;
 
     impl VerdictFixture {
-        const LINEAR: [u64; 3] = [100, 200, 400];
-        const QUADRATIC: [u64; 3] = [100, 400, 1_600];
+        const LINEAR: ValuesBySize<u64> = [100, 200, 400];
+        const QUADRATIC: ValuesBySize<u64> = [100, 400, 1_600];
         const KNOWN: [KnownSlowdown; 1] = [KnownSlowdown::new("orders", "emit", "rm-0000")];
 
-        fn check(emit: [u64; 3], known: &[KnownSlowdown]) -> Result<String, String> {
+        fn check(emit: ValuesBySize<u64>, known: &[KnownSlowdown]) -> Result<String, String> {
             let growths = [
                 Self::growth("check", Self::LINEAR),
                 Self::growth("emit", emit),
@@ -95,7 +96,7 @@ mod tests {
                 .map_err(|failure| failure.to_string())
         }
 
-        fn growth(subject: &str, counts: [u64; 3]) -> SubjectGrowth {
+        fn growth(subject: &str, counts: ValuesBySize<u64>) -> SubjectGrowth {
             SubjectGrowth::new("orders", subject, Growth::new(counts))
         }
     }

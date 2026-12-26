@@ -2,12 +2,13 @@ use super::failure::ScalingFailure;
 use super::growth::Growth;
 use super::scaled_program::ScaledProgram;
 use super::subject_growth::SubjectGrowth;
+use super::values_by_size::ValuesBySize;
 use crate::bench::{CountedRun, GatedCounters, Measurement};
 use crate::failure::TaskFailure;
 
 pub struct ProgramGrowth<'a> {
     program: &'a ScaledProgram,
-    runs: &'a [CountedRun; 3],
+    runs: &'a ValuesBySize<CountedRun>,
 }
 
 impl<'a> ProgramGrowth<'a> {
@@ -16,7 +17,7 @@ impl<'a> ProgramGrowth<'a> {
     const COUNTERS: [&'static str; 2] =
         [GatedCounters::ALLOCATIONS, GatedCounters::ALLOCATED_BYTES];
 
-    pub fn new(program: &'a ScaledProgram, runs: &'a [CountedRun; 3]) -> Self {
+    pub fn new(program: &'a ScaledProgram, runs: &'a ValuesBySize<CountedRun>) -> Self {
         Self { program, runs }
     }
 
@@ -77,7 +78,7 @@ impl<'a> ProgramGrowth<'a> {
         })
     }
 
-    fn growth_of(&self, subject: &str, counts: [u64; 3]) -> SubjectGrowth {
+    fn growth_of(&self, subject: &str, counts: ValuesBySize<u64>) -> SubjectGrowth {
         SubjectGrowth::new(self.program.name(), subject, Growth::new(counts))
     }
 }
@@ -94,7 +95,7 @@ mod tests {
     impl RunsFixture {
         const TOTAL: u64 = 10_000;
 
-        fn subjects(check: [u64; 3]) -> Vec<String> {
+        fn subjects(check: ValuesBySize<u64>) -> Vec<String> {
             let runs = check.map(|instructions| Self::run(instructions, Self::counters()));
             ProgramGrowth::new(&ScaledProgram::CALL_CHAIN, &runs)
                 .subjects()

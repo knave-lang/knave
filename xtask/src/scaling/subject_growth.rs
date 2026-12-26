@@ -1,6 +1,7 @@
 use std::fmt;
 
 use super::growth::Growth;
+use super::values_by_size::ValuesBySize;
 use crate::bench::GroupedCount;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -35,7 +36,7 @@ impl SubjectGrowth {
             .collect()
     }
 
-    fn counts(&self) -> [String; 3] {
+    fn counts(&self) -> ValuesBySize<String> {
         self.growth
             .counts()
             .map(|count| GroupedCount::new(count).to_string())

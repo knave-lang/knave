@@ -1,16 +1,18 @@
+use super::values_by_size::ValuesBySize;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Growth {
-    counts: [u64; 3],
+    counts: ValuesBySize<u64>,
 }
 
 impl Growth {
     pub const MAXIMUM_GROWTH_EXPONENT: f64 = 1.2;
 
-    pub fn new(counts: [u64; 3]) -> Self {
+    pub fn new(counts: ValuesBySize<u64>) -> Self {
         Self { counts }
     }
 
-    pub fn counts(&self) -> [u64; 3] {
+    pub fn counts(&self) -> ValuesBySize<u64> {
         self.counts
     }
 

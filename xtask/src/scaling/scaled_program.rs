@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::module_file::ModuleFile;
 use super::program_files::ProgramFiles;
+use super::values_by_size::ValuesBySize;
 use crate::bench::RunOutcome;
 
 pub struct ScaledProgram {
@@ -12,7 +13,6 @@ pub struct ScaledProgram {
 }
 
 impl ScaledProgram {
-    pub const SIZES: usize = 3;
     pub const CALL_CHAIN: Self = Self {
         name: "call_chain",
         outcome: RunOutcome::Accepted,
@@ -68,7 +68,7 @@ impl ScaledProgram {
         self.outcome
     }
 
-    pub fn sizes(&self) -> [usize; Self::SIZES] {
+    pub fn sizes(&self) -> ValuesBySize<usize> {
         [1, 2, 4].map(|factor| factor * self.smallest_size)
     }
 

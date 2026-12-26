@@ -6,8 +6,9 @@ use super::program_growth::ProgramGrowth;
 use super::program_meter::ProgramMeter;
 use super::scaled_program::ScaledProgram;
 use super::subject_growth::SubjectGrowth;
+use super::values_by_size::ValuesBySize;
 use super::verdict::ScalingVerdict;
-use crate::bench::{MarkdownTable, MeasuredCommand, MeasuredRun};
+use crate::bench::{CountedRun, MarkdownTable, MeasuredCommand, MeasuredRun};
 use crate::failure::TaskFailure;
 
 pub struct ScalingTests<Meter> {
@@ -38,7 +39,7 @@ impl<Meter: ProgramMeter> ScalingTests<Meter> {
             .flat_map(|program| program.sizes().map(|size| self.written_run(program, size)))
             .collect::<Result<Vec<_>, _>>()?;
         let counted = self.meter.measure(&runs)?;
-        let (runs_of_programs, _) = counted.as_chunks::<{ ScaledProgram::SIZES }>();
+        let (runs_of_programs, _): (&[ValuesBySize<CountedRun>], _) = counted.as_chunks();
         let growths = programs
             .iter()
             .zip(runs_of_programs)
@@ -97,7 +98,7 @@ mod tests {
     use std::fs;
 
     use super::*;
-    use crate::bench::{CountedRun, Counters, GatedCounters, Measurement, ProfiledRun, RunOutcome};
+    use crate::bench::{Counters, GatedCounters, Measurement, ProfiledRun, RunOutcome};
 
     struct SourceWordMeter {
         rejected_program: &'static str,

@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
-use super::ty::Type;
-use super::typed::{
-    Borrow, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, WrappedFunction,
-};
+use super::WrappedFunction;
 use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
 use crate::source::Span;
+use crate::types::ty::Type;
+use crate::types::typed::{
+    Borrow, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf,
+};
 
 pub struct FunctionValueWrapper<'a> {
     bindings: &'a mut BindingArena,
@@ -26,6 +27,7 @@ impl<'a> FunctionValueWrapper<'a> {
         let span = value.span;
         let wraps = WrappedFunction {
             binding: function,
+            selected: value.function_value().and_then(|named| named.selected),
             ty: value.ty.clone(),
         };
         let mut params = Vec::new();

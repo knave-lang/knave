@@ -86,12 +86,12 @@ impl<'p> BorrowedFieldChanges<'p> {
             scheme,
             change,
         } = changed;
-        let (function, ty) = used.function_value()?;
-        if function != reader.binding {
+        let named = used.function_value()?;
+        if named.binding != reader.binding {
             return None;
         }
         let mut bound = FxHashMap::default();
-        SchemeMatch::bind(scheme, ty, &mut bound);
+        SchemeMatch::bind(scheme, named.ty, &mut bound);
         let owner = Unborrowed::of(bound.get(&reader.owner)?);
         let stored = LentPlaces::new(self.program).declared_field(owner, &reader.field)?;
         let display = TypeDisplay::new(&self.program.bindings, &self.program.generics);
@@ -99,7 +99,7 @@ impl<'p> BorrowedFieldChanges<'p> {
             reader.inferred_at.is_inferred() || stored.referent() == reader.read.referent();
         (meets_the_bound && matches!(stored, Type::Ref(..))).then(|| {
             BorrowedFieldProblems::new(&reader.field, *change).changed(&BorrowedFieldChange {
-                function: self.program.bindings.get(function).name().to_string(),
+                function: self.program.bindings.get(named.binding).name().to_string(),
                 owner: display.show(owner),
                 stored: display.show(&stored),
                 site,

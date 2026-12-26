@@ -68,7 +68,7 @@ impl<'d> ImplementedMethod<'d> {
 
     fn implementor_in(declaration: &TypedDefinition, instantiated: &Type) -> Option<Type> {
         let implementor = declaration.scheme.params.first()?;
-        (SchemeBindings::new(declaration).of_parameter(instantiated, implementor.id))
+        (SchemeBindings::new(&declaration.scheme).of_parameter(instantiated, implementor.id))
             .map(|implementor| implementor.without_written_lifetimes())
     }
 }

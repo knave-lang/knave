@@ -333,7 +333,7 @@ impl<'a> ModeRewrite<'a> {
     }
 
     fn borrow_arguments(&mut self, callee: &TypedExpr, arguments: &mut [TypedArgument]) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return;
         };
         let instantiated = Self::instantiated_params(callee);

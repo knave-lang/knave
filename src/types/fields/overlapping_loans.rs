@@ -200,7 +200,7 @@ impl LiveLoans<'_> {
     fn binds_no_argument(&self, callee: &TypedExpr) -> bool {
         match &callee.kind {
             TypedExprKind::Fn(_) => true,
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let traits = self.program.declarations.traits();
                 traits.methods().get(binding).is_some()
             }

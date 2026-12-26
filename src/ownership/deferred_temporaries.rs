@@ -110,7 +110,7 @@ impl<'p> DeferredTemporaries<'p> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<&'p str> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 Some(self.program.bindings.get(binding).name())
             }
             _ => None,

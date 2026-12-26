@@ -1,0 +1,10 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(impl shape int (area (n) n))
+
+(impl shape string (area (s) (len s)))
+
+(defn main ()
+  (prn (collect (map (iter (vec 1 2)) area)))
+  (prn (collect (map (iter (vec (str "one"))) area))))

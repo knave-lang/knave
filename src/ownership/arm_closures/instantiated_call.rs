@@ -18,7 +18,7 @@ impl<'c> InstantiatedCall<'c> {
     }
 
     pub fn type_arguments(&self, user_rust: UserRust<'_>) -> FxHashMap<GenericId, TypeArgument> {
-        (SchemeBindings::new(self.definition)
+        (SchemeBindings::new(&self.definition.scheme)
             .by_generic(&self.with_emitted_parameters())
             .into_iter())
         .map(|(generic, argument)| (generic, TypeArgument::of(&argument, user_rust)))

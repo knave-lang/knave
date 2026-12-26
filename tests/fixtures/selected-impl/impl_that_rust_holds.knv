@@ -1,0 +1,15 @@
+(defstruct secret
+  :word string)
+
+(impl show secret
+  (write-form (self out) (write-form "hidden" out)))
+
+(defstruct holder
+  :secret secret)
+
+(impl show holder
+  (write-form (self out)
+    (write-form (:secret self) out)))
+
+(defn main ()
+  (prn (->holder :secret (->secret :word (str "pear")))))

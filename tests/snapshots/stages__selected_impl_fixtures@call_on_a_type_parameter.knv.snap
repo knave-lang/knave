@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_on_a_type_parameter.knv
+---
+5:11 area: chosen by the type parameter self
+16:7 area: chosen by the type parameter a
+16:19 doubled: chosen by the type parameter a

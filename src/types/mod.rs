@@ -120,14 +120,11 @@ mod held_generics;
 mod held_types_walk;
 mod held_unknowns;
 mod held_view_borrow;
-mod impl_absorption;
-mod impl_item;
-mod impl_overlap;
-mod impl_position;
 mod implementation_check;
 mod implementation_collector;
 mod implementation_verdict;
 mod implementor_list;
+mod impls;
 mod index_checks;
 mod inferred_at;
 mod inferred_read;
@@ -166,6 +163,7 @@ mod missing_annotations;
 mod missing_read;
 pub mod modes;
 mod mut_borrows;
+mod named_functions;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
@@ -359,7 +357,6 @@ mod vector_parameters;
 mod view_coercion;
 mod walk;
 mod whole_write;
-mod wrapper;
 mod written_argument;
 mod written_bodies;
 mod written_borrows;
@@ -387,7 +384,9 @@ pub use called_function::CalledFunction;
 pub use changed_root::ChangedRoot;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
-pub use closures::{ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure};
+pub use closures::{
+    CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
+};
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
 pub use constant_answers::ConstantAnswers;
@@ -414,6 +413,7 @@ pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
+pub use impls::{ImplPosition, ImplSelection};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;
@@ -422,6 +422,7 @@ pub use literal_primitives::LiteralPrimitives;
 pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use mut_borrows::MutBorrows;
+pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
@@ -472,7 +473,7 @@ pub use typed::{
     AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
     TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
+    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;
@@ -487,5 +488,4 @@ pub use typed_trait_method::TypedTraitMethod;
 pub use unborrowed::Unborrowed;
 pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;
-pub use wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 pub use written_borrows::WrittenBorrows;

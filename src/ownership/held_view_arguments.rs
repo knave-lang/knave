@@ -45,7 +45,7 @@ impl<'a> HeldViewArguments<'a> {
 
     fn borrow_views(&self, views: &HeldViewBorrow<'_>, expr: &mut TypedExpr) {
         if let TypedExprKind::Call(callee, arguments) = &mut expr.kind
-            && let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind
+            && let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind
             && let Some(parameters) = self.rewritten_parameters.get(&function)
         {
             let positions = views.borrowed_positions(parameters, arguments, |passed| {

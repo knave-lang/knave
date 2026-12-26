@@ -7,7 +7,7 @@ pub use reported_local_borrows::ReportedLocalBorrows;
 use rustc_hash::FxHashSet;
 
 use super::lent_borrows::LentBorrows;
-use super::local_borrows::{BorrowHolder, LocalBorrows};
+use super::local_borrows::{BorrowHolder, DroppedBorrow, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
@@ -112,14 +112,13 @@ impl<'p> ReturnedBorrows<'p> {
         let tail = LocalBorrows::tail_of(&lambda.body)?;
         let found = LocalBorrows::dropped_in(lambda, owner, self.constants).returned(tail)?;
         let storage = found.holders.iter().find_map(|holder| self.storage(holder));
+        let DroppedBorrow { dropped, borrowed } = found.borrow;
         let diagnostic = match storage {
-            Some(storage) => {
-                OwnershipProblems::stored_local_borrow(found.span, &found.dropped, &storage)
-            }
-            None => OwnershipProblems::local_borrow(found.span, &found.dropped),
+            Some(storage) => OwnershipProblems::stored_local_borrow(found.span, &dropped, &storage),
+            None => OwnershipProblems::local_borrow(found.span, &dropped),
         };
         Some(ReportedLocalBorrow {
-            dropped: DroppedStorage::of(found.borrowed),
+            dropped: DroppedStorage::of(borrowed),
             diagnostic,
         })
     }

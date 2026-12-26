@@ -132,10 +132,7 @@ impl<'e> LocalBorrows<'e> {
                 }
                 self.dropped_root(&argument.value)
             }
-            _ => self.returned(&argument.value).map(|found| DroppedBorrow {
-                dropped: found.dropped,
-                borrowed: found.borrowed,
-            }),
+            _ => self.returned(&argument.value).map(|found| found.borrow),
         }
     }
 

@@ -5,23 +5,21 @@ use crate::types::TypedExpr;
 
 pub(in crate::ownership) struct LocalBorrow<'e> {
     pub span: Span,
-    pub dropped: DroppedValue,
+    pub borrow: DroppedBorrow<'e>,
     pub holders: Vec<BorrowHolder<'e>>,
-    pub borrowed: &'e TypedExpr,
 }
 
 pub(in crate::ownership) struct DroppedBorrow<'e> {
     pub dropped: DroppedValue,
-    pub(super) borrowed: &'e TypedExpr,
+    pub borrowed: &'e TypedExpr,
 }
 
 impl<'e> LocalBorrow<'e> {
-    pub(super) fn new(span: Span, found: DroppedBorrow<'e>) -> Self {
+    pub(super) fn new(span: Span, borrow: DroppedBorrow<'e>) -> Self {
         Self {
             span,
-            dropped: found.dropped,
+            borrow,
             holders: Vec::new(),
-            borrowed: found.borrowed,
         }
     }
 

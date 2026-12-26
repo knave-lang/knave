@@ -445,6 +445,13 @@ fn saved_prelude_emit_fixtures() {
 }
 
 #[test]
+fn interpret_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    assert_report_snapshots!("fixtures/interpret/*.knv", |path| Fixture::load(path)
+        .interpret_report());
+}
+
+#[test]
 fn saved_prelude_run_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
     let glob = FixtureGlob::from_environment();

@@ -1,0 +1,13 @@
+(use code list module-symbol symbol)
+
+(def bogus-operation
+  (macro (_)
+    (list (quote rust)
+          "bogus({0})"
+          (quote (fn (i64) i64))
+          (list (symbol (module-symbol (quote prelude/number)) "native")
+                (quote bogus)))))
+
+(defn main ()
+  (println "not printed")
+  (println ((bogus-operation) 1)))

@@ -1,0 +1,11 @@
+(deftrait named
+  (name-of (fn ((ref self)) string)))
+
+(defstruct car
+  :model string)
+
+(impl named car
+  (name-of (self) (str "car")))
+
+(defn main ()
+  (println (name-of (ref (->car (str "Leaf"))))))

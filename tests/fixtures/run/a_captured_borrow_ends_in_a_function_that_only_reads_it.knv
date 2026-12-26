@@ -33,6 +33,10 @@
 
 (defn give-back (f) f)
 
+(def run-borrowed
+  (rust "{0}()"
+    (where (b) (fn ((ref (fn () b))) b))))
+
 (defn read-by-a-function (c yes)
   (let (h (run-it ((fn ((g (ref guard)))
                      (fn () (println (held g)) 1))
@@ -150,6 +154,13 @@
     (println "given out by a replaced name, loop: " h " "
              (free? c))))
 
+(defn read-by-a-borrowed-closure (c yes)
+  (let (h (run-borrowed (ref ((fn ((g (ref guard)))
+                                (fn () (println (held g)) 1))
+                              (peek (lock-it c))))))
+    (println "read by a borrowed closure, let: " h " "
+             (free? c))))
+
 (defn main ()
   (read-by-a-function (new-cell) true)
   (read-by-a-prelude-function (new-cell) true)
@@ -164,4 +175,5 @@
   (given-out-by-nested-closures (new-cell) true)
   (left-out-of-a-pair (new-cell) true)
   (stored-in-an-inner-name (new-cell) true)
-  (given-out-by-a-replaced-name (new-cell) true))
+  (given-out-by-a-replaced-name (new-cell) true)
+  (read-by-a-borrowed-closure (new-cell) true))

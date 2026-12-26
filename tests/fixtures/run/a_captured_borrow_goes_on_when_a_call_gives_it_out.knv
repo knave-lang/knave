@@ -44,6 +44,10 @@
       (fn ((ref 'a guard))
         (fn ((mut (vec (ref 'a guard)))) int)))))
 
+(def run-borrowed
+  (rust "{0}()"
+    (where (b) (fn ((ref (fn () b))) b))))
+
 (defn returned-by-a-function (c yes)
   (let (h (run-it ((fn ((g (ref guard))) (fn () g))
                    (peek (lock-it c)))))
@@ -268,6 +272,14 @@
                " "
                (free? c)))))
 
+(defn returned-by-a-borrowed-closure (c yes)
+  (let (h (run-borrowed (ref ((fn ((g (ref guard))) (fn () g))
+                              (peek (lock-it c))))))
+    (println "returned by a borrowed closure, let: "
+             (held h)
+             " "
+             (free? c))))
+
 (defn main ()
   (returned-by-a-function (new-cell) true)
   (stored-by-a-function (new-cell) true)
@@ -290,4 +302,5 @@
   (returned-in-an-option (new-cell) true)
   (returned-in-an-option-again (new-cell) true)
   (returned-by-a-closure-from-a-template (new-cell) true)
-  (stored-by-a-closure-from-a-template (new-cell) true))
+  (stored-by-a-closure-from-a-template (new-cell) true)
+  (returned-by-a-borrowed-closure (new-cell) true))

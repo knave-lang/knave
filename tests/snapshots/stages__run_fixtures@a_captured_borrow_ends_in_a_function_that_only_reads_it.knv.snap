@@ -32,3 +32,5 @@ left out of a pair, local: 1 true
 stored in an inner name, match: 1 true
 0
 given out by a replaced name, loop: 1 true
+7
+read by a borrowed closure, let: 1 true

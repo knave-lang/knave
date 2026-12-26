@@ -1,0 +1,34 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn unwrapped (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (unwrap (some (fn (n) (own b))))))))
+
+(defn unwrapped-local (b)
+  (println (:age b))
+  (local made (some (fn (n) (own b))))
+  (len (collect (map (iter (vec 1 2)) (unwrap made)))))
+
+(defn popped (b)
+  (println (:age b))
+  (local made (vec (fn (n) (own b))))
+  (len (collect (map (iter (vec 1 2))
+                     (unwrap (pop! made))))))
+
+(defn main ()
+  (println (unwrapped (->boxed 5)))
+  (println (unwrapped (->crate "t" 1)))
+  (println (unwrapped-local (->boxed 5)))
+  (println (unwrapped-local (->crate "t" 1)))
+  (println (popped (->boxed 5)))
+  (println (popped (->crate "t" 1))))

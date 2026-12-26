@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_from_a_local.knv
+---
+error[L0501]: use of moved value `c`
+  --> check/field_owner_moved_from_a_local.knv:13:25
+   |
+ 8 |   (local y x)
+   |            - `age-of` owns `x` because of this use
+...
+13 |   (+ (age-of c) (age-of c)))
+   |              -          ^ value used here after it moved
+   |              |
+   |              value moved here
+   |
+help: clone the value if both places need it
+   |
+13 -   (+ (age-of c) (age-of c)))
+13 +   (+ (age-of (clone c)) (age-of c)))
+   |
+   = note: run `knave doc L0501` for an explanation

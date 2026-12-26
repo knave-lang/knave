@@ -68,4 +68,5 @@
 
 (def run-marker
   (rust "crate::rt::run_marker()"
-    (fn () (ref str))))
+    (fn () (ref str))
+    (native run-marker)))

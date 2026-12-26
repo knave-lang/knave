@@ -43,7 +43,8 @@
 
 (def clone
   (rust "{0}.clone()"
-    (where ((a clone)) (fn ((ref a)) a))))
+    (where ((a clone)) (fn ((ref a)) a))
+    (native clone)))
 
 (document (clone value)
   "Returns a copy of a value that owns its own data.

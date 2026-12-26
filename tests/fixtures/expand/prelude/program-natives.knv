@@ -1,0 +1,6 @@
+(export twice)
+
+(def twice
+  (rust "{0} * 2"
+    (fn (i64) i64)
+    (native twice)))

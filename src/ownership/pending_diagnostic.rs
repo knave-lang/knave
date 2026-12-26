@@ -12,6 +12,7 @@ pub enum PendingDiagnostic {
         owned: Diagnostic,
         bound: BindingId,
         moved: MovingRead,
+        used: BindingId,
     },
 }
 
@@ -20,6 +21,7 @@ impl From<Diagnostic> for PendingDiagnostic {
         Self::Final(MoveProblem {
             diagnostic,
             moved: None,
+            used: None,
             is_decided: true,
         })
     }
@@ -34,6 +36,7 @@ impl PendingDiagnostic {
                 owned,
                 bound,
                 moved,
+                used,
             } => MoveProblem {
                 diagnostic: if moved_names.contains(&bound) {
                     owned
@@ -41,6 +44,7 @@ impl PendingDiagnostic {
                     offered
                 },
                 moved: Some(moved),
+                used: Some(used),
                 is_decided: true,
             },
         }

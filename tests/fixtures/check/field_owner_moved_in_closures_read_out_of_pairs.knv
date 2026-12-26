@@ -1,0 +1,62 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn first-written (b)
+  (println (:age b))
+  (local g
+    (first (pair (fn () (own b)) 1)))
+  (println (g))
+  (g))
+
+(defn second-written (b)
+  (println (:age b))
+  (local g
+    (second (pair 1 (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn first-held (b)
+  (println (:age b))
+  (local held (pair (fn () (own b)) 1))
+  (local g (first held))
+  (println (g))
+  (g))
+
+(defn second-held (b)
+  (println (:age b))
+  (local held (pair 1 (fn () (own b))))
+  (local g (second held))
+  (println (g))
+  (g))
+
+(defn repeated-written (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (first (pair (fn (n) (own b)) 1))))))
+
+(defn repeated-held (b)
+  (println (:age b))
+  (local held (pair (fn (n) (own b)) 1))
+  (len (collect (map (iter (vec 1 2)) (first held)))))
+
+(defn main ()
+  (println (first-written (->boxed 5)))
+  (println (first-written (->crate 1.5 1)))
+  (println (second-written (->boxed 5)))
+  (println (second-written (->crate 1.5 1)))
+  (println (first-held (->boxed 5)))
+  (println (first-held (->crate 1.5 1)))
+  (println (second-held (->boxed 5)))
+  (println (second-held (->crate 1.5 1)))
+  (println (repeated-written (->boxed 5)))
+  (println (repeated-written (->crate 1.5 1)))
+  (println (repeated-held (->boxed 5)))
+  (println (repeated-held (->crate 1.5 1))))

@@ -1,0 +1,97 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct cat
+  :age int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn keeper (s) (fn () (own s)))
+
+(defn same (x) x)
+
+(defn keeps-another-struct (b)
+  (println (:age b))
+  (local g
+    (if (> (len (vec 1)) 5)
+      (keeper (->cat 1))
+      (keeper b)))
+  (println (g))
+  (g))
+
+(defn passes-another-closure (b)
+  (println (:age b))
+  (local g
+    (if (> (len (vec 1)) 5)
+      (same (fn () (str "none")))
+      (same (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn reads-both-parts (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (same (->duo (fn () (local kept age) (str "left"))
+                 (fn () (own b))))
+    ((duo f h)
+     (local g (fn () (println (f)) (h)))
+     (println (g))
+     (g))))
+
+(defn wrapped (x) (same (some x)))
+
+(defn calls-another-lambda (b)
+  (println (:age b))
+  (local none-made
+    (fn () (fn () (str "none"))))
+  (local owner-made
+    (fn () (fn () (own b))))
+  (local g
+    (if (> (len (vec 1)) 5)
+      (none-made)
+      (owner-made)))
+  (println (g))
+  (g))
+
+(defn passes-another-part (b)
+  (println (:age b))
+  (match (->duo (some (fn () (str "none")))
+                (some (fn () (own b))))
+    ((duo f h)
+     (match (if (> (len (vec 1)) 5)
+              (same f)
+              (same h))
+       ((some g) (println (g)) (g))
+       (none (str "none"))))))
+
+(defn passes-from-another-call (b)
+  (println (:age b))
+  (match (if (> (len (vec 1)) 5)
+           (wrapped (fn () (str "none")))
+           (wrapped (fn () (own b))))
+    ((some g) (println (g)) (g))
+    (none (str "none"))))
+
+(defn main ()
+  (println (keeps-another-struct (->boxed 5)))
+  (println (keeps-another-struct (->crate "t" 1)))
+  (println (passes-another-closure (->boxed 5)))
+  (println (passes-another-closure (->crate "t" 1)))
+  (println (reads-both-parts (->boxed 5)))
+  (println (reads-both-parts (->crate "t" 1)))
+  (println (calls-another-lambda (->boxed 5)))
+  (println (calls-another-lambda (->crate "t" 1)))
+  (println (passes-another-part (->boxed 5)))
+  (println (passes-another-part (->crate "t" 1)))
+  (println (passes-from-another-call (->boxed 5)))
+  (println (passes-from-another-call (->crate "t" 1))))

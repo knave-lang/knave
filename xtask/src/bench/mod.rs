@@ -30,6 +30,7 @@ mod measured_run;
 mod measurement;
 mod measuring_compilers;
 mod method;
+mod method_description;
 mod missing_subject;
 mod output_file;
 mod placed_compilers;

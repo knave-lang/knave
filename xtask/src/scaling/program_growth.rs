@@ -13,7 +13,6 @@ pub struct ProgramGrowth<'a> {
 
 impl<'a> ProgramGrowth<'a> {
     const SMALLEST_STAGE_PERCENT: u64 = 1;
-    const WHOLE_PERCENT: u64 = 100;
     const COUNTERS: [&'static str; 2] =
         [GatedCounters::ALLOCATIONS, GatedCounters::ALLOCATED_BYTES];
 
@@ -44,12 +43,14 @@ impl<'a> ProgramGrowth<'a> {
     }
 
     fn stages(&self) -> impl Iterator<Item = SubjectGrowth> {
-        let [_, _, largest] = self.runs;
+        let [_, _, largest_run] = self.runs;
+        let largest = largest_run.measurement();
         largest
-            .measurement()
             .rows()
             .filter(|(stage, _)| *stage != Measurement::TOTAL)
-            .filter(|(_, instructions)| self.is_large_enough(*instructions))
+            .filter(|(_, instructions)| {
+                largest.is_at_least_percent_of_total(*instructions, Self::SMALLEST_STAGE_PERCENT)
+            })
             .map(|(stage, _)| {
                 let counts = self.runs.each_ref().map(|run| {
                     let instructions = run.measurement().instructions_of(stage);
@@ -57,12 +58,6 @@ impl<'a> ProgramGrowth<'a> {
                 });
                 self.growth_of(stage, counts)
             })
-    }
-
-    fn is_large_enough(&self, instructions: u64) -> bool {
-        let [_, _, largest] = self.runs;
-        let smallest = largest.measurement().total() * Self::SMALLEST_STAGE_PERCENT;
-        instructions * Self::WHOLE_PERCENT >= smallest
     }
 
     fn counters(&self) -> impl Iterator<Item = Result<SubjectGrowth, TaskFailure>> {

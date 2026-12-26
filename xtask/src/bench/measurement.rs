@@ -40,6 +40,10 @@ impl Measurement {
         self.total
     }
 
+    pub fn is_at_least_percent_of_total(&self, instructions: u64, percent: u64) -> bool {
+        instructions * Change::WHOLE_PERCENT >= self.total * percent
+    }
+
     pub fn change_of(&self, stage: &str, after: &Measurement) -> Change {
         let count_of = |measurement: &Measurement| measurement.instructions_of(stage).unwrap_or(0);
         Change::new(count_of(self), count_of(after))
@@ -62,6 +66,13 @@ mod tests {
         let measurement = Measurement::new(stages, 100).unwrap();
         assert_eq!(measurement.instructions_of(Measurement::OTHER), Some(70));
         assert_eq!(measurement.instructions_of("read"), None);
+    }
+
+    #[test]
+    fn compares_a_count_with_a_percent_of_the_total() {
+        let measurement = Measurement::new(BTreeMap::new(), 250).unwrap();
+        assert!(!measurement.is_at_least_percent_of_total(4, 2));
+        assert!(measurement.is_at_least_percent_of_total(5, 2));
     }
 
     #[test]

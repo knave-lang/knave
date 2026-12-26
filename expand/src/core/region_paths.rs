@@ -35,6 +35,7 @@ impl RegionPaths {
                 arguments_left: 1..,
             }
             | RegionForm::Head(_) => last,
+            RegionForm::Leaving => EvaluatedPaths::NoneArrive,
             _ => self.entry,
         }
     }

@@ -1,5 +1,4 @@
 use super::callee::Callee;
-use super::evaluated_paths::EvaluatedPaths;
 use super::lexeme::Lexeme;
 use super::lexeme_context::LexemeContext;
 use super::region::Region;
@@ -26,24 +25,19 @@ impl<'s, 'l, 't> RegionOpening<'s, 'l, 't> {
         match Callee::before_an_opener(self.context.before()) {
             Callee::Macro(standard) => self.open_macro(standard, closer),
             _ if opener == Self::BLOCK_OPENER => self.open_block(),
-            Callee::FunctionThatLeaves => {
-                self.leave();
-                self.start(RegionForm::Group, closer);
-            }
+            Callee::FunctionThatLeaves => self.start(RegionForm::Leaving, closer),
             Callee::Other => self.start(RegionForm::Group, closer),
         }
     }
 
     fn open_macro(&mut self, standard: Option<StandardMacro>, closer: char) {
-        if standard.is_some_and(StandardMacro::leaves) {
-            self.leave();
-        }
-        let arguments_left = standard.map_or(0, StandardMacro::evaluated_arguments);
-        self.start(RegionForm::Macro { arguments_left }, closer);
-    }
-
-    fn leave(&mut self) {
-        *self.stack.paths() = EvaluatedPaths::NoneArrive;
+        let form = if standard.is_some_and(StandardMacro::leaves) {
+            RegionForm::Leaving
+        } else {
+            let arguments_left = standard.map_or(0, StandardMacro::evaluated_arguments);
+            RegionForm::Macro { arguments_left }
+        };
+        self.start(form, closer);
     }
 
     fn start(&mut self, form: RegionForm, closer: char) {

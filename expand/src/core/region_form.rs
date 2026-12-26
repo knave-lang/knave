@@ -16,6 +16,7 @@ pub(super) enum RegionForm {
     Macro { arguments_left: usize },
     Head(Head),
     Exit(Exit),
+    Leaving,
 }
 
 impl RegionForm {
@@ -55,7 +56,7 @@ impl RegionForm {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Exit {
     EndOf(usize),
-    NextRound,
+    Nowhere,
     OutsideTheText,
 }
 

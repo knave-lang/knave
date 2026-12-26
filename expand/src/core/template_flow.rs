@@ -4,17 +4,24 @@ use super::template_code::TemplateCode;
 
 pub struct TemplateFlow {
     paths: EvaluatedPaths,
+    skipped_before_a_later_argument: Vec<usize>,
 }
 
 impl TemplateFlow {
     pub fn of(template: &ParsedTemplate) -> Self {
+        let places = TemplateCode::of(template).places();
         Self {
-            paths: TemplateCode::of(template).places().paths,
+            paths: places.paths,
+            skipped_before_a_later_argument: places.skipped_before_a_later_argument,
         }
     }
 
     pub fn always_evaluates(&self, argument: usize) -> bool {
         self.paths.always_evaluate(argument)
+    }
+
+    pub fn always_precedes_later_arguments(&self, argument: usize) -> bool {
+        !(self.skipped_before_a_later_argument).contains(&argument)
     }
 
     pub fn always_leaves(&self) -> bool {
@@ -41,6 +48,16 @@ mod tests {
                     .filter(|argument| flow.always_evaluates(*argument))
                     .collect();
                 assert_eq!(found, *evaluated, "{text}");
+            }
+        }
+
+        fn assert_preceding(cases: &[(&str, &[usize])]) {
+            for (text, preceding) in cases {
+                let flow = Self::flow(text);
+                let found: Vec<usize> = (0..3)
+                    .filter(|argument| flow.always_precedes_later_arguments(*argument))
+                    .collect();
+                assert_eq!(found, *preceding, "{text}");
             }
         }
 
@@ -123,6 +140,50 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_may_be_skipped_before_a_later_one() {
+        FlowFixture::assert_preceding(&[
+            ("f({0}, {1}, {2})", &[0, 1, 2]),
+            ("if {0} {{ f({1}, {2}) }}", &[0, 1, 2]),
+            ("if {0} {{ {1} }} else {{ {2} }}", &[0, 2]),
+            ("if {0} {{ {1} }} else {{ return {2} }}", &[0, 2]),
+            (
+                "if {0} {{ {1} }} else {{ std::process::exit({2}) }}",
+                &[0, 2],
+            ),
+            (
+                "if {0} {{ panic!(\"{{}}\", {1}) }} else {{ panic!(\"{{}}\", {2}) }}",
+                &[0, 2],
+            ),
+            ("{{ if {0} {{ return; }} f({1}, {2}) }}", &[0, 1, 2]),
+            ("({0} && {1}, {2})", &[0, 2]),
+        ]);
+    }
+
+    #[test]
+    fn a_statement_ends_what_its_expressions_open() {
+        FlowFixture::assert_evaluated(&[
+            ("{{ {0} && {1}; {2} }}", &[0, 2]),
+            (
+                "{{ let call: fn(i64) -> i64 = pick; unsafe {{ call({0}) }} }}",
+                &[0],
+            ),
+        ]);
+    }
+
+    #[test]
+    fn a_value_with_braces_within_a_head_opens_no_body() {
+        FlowFixture::assert_evaluated(&[("if f(Holder {{ first: {0} }}, {1}) {{ {2} }}", &[0, 1])]);
+    }
+
+    #[test]
+    fn a_block_within_the_value_of_an_arm_does_not_end_the_arm() {
+        FlowFixture::assert_evaluated(&[(
+            "match {0} {{ first => f(first) + unsafe {{ {1} }} + {2} }}",
+            &[0, 1, 2],
+        )]);
+    }
+
+    #[test]
     fn a_match_of_one_arm_without_a_guard_evaluates_its_arm() {
         FlowFixture::assert_evaluated(&[
             ("match {0} {{ first => first + {1} }}", &[0, 1]),
@@ -143,6 +204,10 @@ mod tests {
             ("loop {{ break {0}; }}", &[0]),
             ("loop {{ if {0} {{ break 1; }} break {1}; }}", &[0]),
             ("loop {{ if {0} {{ continue; }} break {1}; }}", &[0, 1]),
+            (
+                "loop {{ if {0} {{ continue; }} else {{ {1}; }} break; }}",
+                &[0, 1],
+            ),
             ("{{ if {0} {{ break; }} {1} }}", &[0]),
             ("{{ loop {{ break; }} {0} }}", &[0]),
         ]);

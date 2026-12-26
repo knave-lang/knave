@@ -4,7 +4,22 @@ use super::template_code::TemplateCode;
 pub struct DeferredPlaceholders;
 
 impl DeferredPlaceholders {
+    const STARTS_OF_A_CLOSURE_OR_A_LOOP_BODY: [char; 2] = ['|', '{'];
+
     pub fn of(pieces: &[Piece]) -> Vec<usize> {
+        if pieces.iter().any(Self::may_defer) {
+            Self::found_in(pieces)
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn may_defer(piece: &Piece) -> bool {
+        matches!(piece, Piece::Literal(literal)
+            if literal.contains(Self::STARTS_OF_A_CLOSURE_OR_A_LOOP_BODY))
+    }
+
+    fn found_in(pieces: &[Piece]) -> Vec<usize> {
         let mut deferred = TemplateCode::of_pieces(pieces).places().deferred;
         deferred.sort_unstable();
         deferred.dedup();

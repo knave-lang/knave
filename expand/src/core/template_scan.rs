@@ -13,11 +13,13 @@ pub(super) struct TemplateScan<'l, 't> {
     after_expression_start: bool,
     closure_parameters: bool,
     deferred: Vec<usize>,
+    skipped_before_a_later_argument: Vec<usize>,
 }
 
 pub(super) struct TemplatePlaces {
     pub deferred: Vec<usize>,
     pub paths: EvaluatedPaths,
+    pub skipped_before_a_later_argument: Vec<usize>,
 }
 
 impl<'l, 't> TemplateScan<'l, 't> {
@@ -44,6 +46,7 @@ impl<'l, 't> TemplateScan<'l, 't> {
             after_expression_start: true,
             closure_parameters: false,
             deferred: Vec::new(),
+            skipped_before_a_later_argument: Vec::new(),
         }
     }
 
@@ -54,6 +57,7 @@ impl<'l, 't> TemplateScan<'l, 't> {
         TemplatePlaces {
             deferred: self.deferred,
             paths: self.stack.into_paths(),
+            skipped_before_a_later_argument: self.skipped_before_a_later_argument,
         }
     }
 
@@ -87,18 +91,22 @@ impl<'l, 't> TemplateScan<'l, 't> {
     }
 
     fn place(&mut self, argument: usize) {
-        self.stack.paths().evaluate(argument);
+        let paths = self.stack.paths();
+        let skipped = (0..argument).filter(|earlier| !paths.always_evaluate(*earlier));
+        self.skipped_before_a_later_argument.extend(skipped);
+        paths.evaluate(argument);
         let deferring = self.stack.innermost(|region| region.form.defers());
         self.deferred.extend(deferring.map(|_| argument));
     }
 
     fn read_word(&mut self, word: &str, context: LexemeContext<'l, 't>) {
         if word == Self::RETURN {
-            *self.stack.paths() = EvaluatedPaths::NoneArrive;
+            self.stack
+                .start(Region::of(RegionForm::Exit(Exit::Nowhere)));
         } else if word == Self::BREAK {
             self.start_exit(context, Exit::EndOf);
         } else if word == Self::CONTINUE {
-            self.start_exit(context, |_| Exit::NextRound);
+            self.start_exit(context, |_| Exit::Nowhere);
         } else if let Some(head) = Head::named(word) {
             self.start_head(head, context);
         }

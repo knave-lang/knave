@@ -40,7 +40,7 @@ impl<'t> RegionStack<'t> {
         let last = std::mem::take(&mut self.paths);
         match region.form {
             RegionForm::Exit(Exit::EndOf(target)) => self.end_early(target, last),
-            RegionForm::Exit(Exit::NextRound) => {}
+            RegionForm::Exit(Exit::Nowhere) => {}
             RegionForm::Exit(Exit::OutsideTheText) => {
                 let paths_out = std::mem::take(&mut self.paths_out_of_the_text);
                 self.paths_out_of_the_text = paths_out.joined_with(last);

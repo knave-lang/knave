@@ -8,6 +8,7 @@ use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
+use super::item_lifetimes::ItemLifetimes;
 use super::outer_reference::OuterReference;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
@@ -17,12 +18,7 @@ use crate::types::{
     Type, TypedProgram,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TypePosition {
-    Signature,
-    StaticResult,
-    Value,
-}
+pub use super::type_position::TypePosition;
 
 #[derive(Default, Clone)]
 pub struct LifetimeScope {
@@ -31,7 +27,7 @@ pub struct LifetimeScope {
     elided_written: FxHashSet<BindingId>,
     opaque_lifetimes: Option<Rc<FreshLifetimes>>,
     names_function_lifetime: bool,
-    reserved: Option<String>,
+    reserved: Vec<String>,
     outer_reference: Option<OuterReference>,
 }
 
@@ -43,7 +39,7 @@ impl LifetimeScope {
             elided_written: FxHashSet::default(),
             opaque_lifetimes: None,
             names_function_lifetime: false,
-            reserved: None,
+            reserved: Vec::new(),
             outer_reference: None,
         }
     }
@@ -82,8 +78,8 @@ impl LifetimeScope {
         self
     }
 
-    pub fn reserving(mut self, declared: Option<&str>) -> Self {
-        self.reserved = declared.map(str::to_string);
+    pub fn reserving(mut self, declared: impl IntoIterator<Item = String>) -> Self {
+        self.reserved.extend(declared);
         self
     }
 
@@ -125,14 +121,15 @@ impl LifetimeScope {
             .cloned()
             .collect();
         if let Some(fresh) = &self.opaque_lifetimes {
-            names.extend(fresh.issued());
+            names.extend(fresh.taken());
         }
         names
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum SelfNames {
+    #[default]
     Keyword,
     Redeclared,
 }
@@ -144,6 +141,7 @@ pub struct RustTypes<'a> {
     types: EmittedTypes<'a>,
     module: ModuleId,
     self_names: SelfNames,
+    lifetimes_in_scope: Option<Rc<FreshLifetimes>>,
 }
 
 impl<'a> RustTypes<'a> {
@@ -166,12 +164,19 @@ impl<'a> RustTypes<'a> {
             types,
             module,
             self_names: SelfNames::Keyword,
+            lifetimes_in_scope: None,
         }
+    }
+
+    pub fn avoiding_lifetimes(mut self, lifetimes_in_scope: Option<Rc<FreshLifetimes>>) -> Self {
+        self.lifetimes_in_scope = lifetimes_in_scope;
+        self
     }
 
     pub(super) fn naming_self(&self, self_names: SelfNames) -> Self {
         Self {
             self_names,
+            lifetimes_in_scope: self.lifetimes_in_scope.clone(),
             ..*self
         }
     }
@@ -248,7 +253,7 @@ impl<'a> RustTypes<'a> {
         format!(
             "&{}{mutability}{}",
             self.outer_lifetime(lifetime, position, scope),
-            self.show_in(inner, Self::inner(position), &scope.entering_reference())
+            self.show_in(inner, position.inner(), &scope.entering_reference())
         )
     }
 
@@ -311,7 +316,7 @@ impl<'a> RustTypes<'a> {
             None => {
                 let mut arguments: Vec<String> = arguments
                     .iter()
-                    .map(|argument| self.show_in(argument, Self::inner(position), scope))
+                    .map(|argument| self.show_in(argument, position.inner(), scope))
                     .collect();
                 let lifetime_arguments = self.lifetime_parameter_count(binding);
                 for _ in 0..lifetime_arguments {
@@ -344,7 +349,7 @@ impl<'a> RustTypes<'a> {
             .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
         format!(
             "<{} as {trait_path}>::{}",
-            self.show_in(owner, Self::inner(position), scope),
+            self.show_in(owner, position.inner(), scope),
             associated.rust_name
         )
     }
@@ -379,7 +384,7 @@ impl<'a> RustTypes<'a> {
             .map(|piece| match piece {
                 Piece::Literal(text) => text.to_string(),
                 Piece::Placeholder { index, .. } => {
-                    self.show_in(&arguments[*index], Self::inner(position), &argument_scope)
+                    self.show_in(&arguments[*index], position.inner(), &argument_scope)
                 }
                 Piece::TypePlaceholder { .. }
                 | Piece::TypeNamePlaceholder { .. }
@@ -510,7 +515,7 @@ impl<'a> RustTypes<'a> {
         position: TypePosition,
         scope: &LifetimeScope,
     ) -> (LifetimeScope, String) {
-        let (inner_scope, binder) = Self::function_scope(
+        let (inner_scope, binder) = self.function_scope(
             self.inherited_lifetime(parameters, result, position, scope),
             scope,
             self.program
@@ -567,21 +572,27 @@ impl<'a> RustTypes<'a> {
     }
 
     fn function_scope(
+        &self,
         inherited: Option<String>,
         scope: &LifetimeScope,
         needs_binder: bool,
     ) -> (LifetimeScope, Option<String>) {
         let binder = if inherited.is_none() && needs_binder {
-            Some(Self::fresh_binder(scope))
+            Some(self.fresh_binder(scope))
         } else {
             None
         };
         let shared = inherited.or_else(|| binder.clone());
-        (LifetimeScope::default().with_elided(shared), binder)
+        let inner = LifetimeScope::default()
+            .with_elided(shared)
+            .reserving(scope.taken_names());
+        (inner, binder)
     }
 
-    fn fresh_binder(scope: &LifetimeScope) -> String {
-        FreshLifetimes::unused_name(&scope.taken_names())
+    fn fresh_binder(&self, scope: &LifetimeScope) -> String {
+        let mut taken = scope.taken_names();
+        taken.extend((self.lifetimes_in_scope.iter()).flat_map(|lifetimes| lifetimes.taken()));
+        FreshLifetimes::unused_name(&taken)
     }
 
     fn lifetime(
@@ -609,7 +620,7 @@ impl<'a> RustTypes<'a> {
             Lifetime::Written(binding) => Some(
                 scope
                     .name_of(binding)
-                    .unwrap_or_else(|| Self::binding_lifetime(self.program, binding)),
+                    .unwrap_or_else(|| ItemLifetimes::new(self.program).name_of(binding)),
             ),
         }
     }
@@ -621,17 +632,6 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> Option<String> {
         self.lifetime_name(reference.reference_lifetime()?, position, scope)
-    }
-
-    pub fn binding_lifetime(program: &TypedProgram, binding: BindingId) -> String {
-        NameMangler::lifetime(program.bindings.get(binding).name())
-    }
-
-    fn inner(position: TypePosition) -> TypePosition {
-        match position {
-            TypePosition::StaticResult => TypePosition::StaticResult,
-            TypePosition::Signature | TypePosition::Value => TypePosition::Value,
-        }
     }
 
     pub fn struct_path(&self, binding: BindingId) -> String {

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use knave_expand::mangle::NameMangler;
 
 use super::argument_role::ArgumentRole;
+use super::body_names::BodyNames;
 use super::box_call::BoxCall;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
@@ -48,7 +49,7 @@ use super::tied_signature_builder::TiedSignatureBuilder;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::type_cast::TypeCast;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
@@ -100,8 +101,7 @@ pub struct ExpressionEmitter<'a> {
     unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
-    enclosing_lifetime: Option<String>,
-    self_names: SelfNames,
+    names: BodyNames,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -134,8 +134,7 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
     fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
         let name = self.bind_name(binder);
         let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
-        let self_names = std::mem::replace(&mut self.self_names, SelfNames::Redeclared);
-        let enclosing_lifetime = self.enclosing_lifetime.take();
+        let names = std::mem::replace(&mut self.names, BodyNames::of_nested_function());
         self.locals.enter();
         let parameters = (lambda.params.iter())
             .map(|param| self.bind_untyped_parameter(param))
@@ -143,8 +142,7 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
         let body = self.function_body(&lambda.body);
         self.locals.leave();
         self.tail_loop = tail_loop;
-        self.self_names = self_names;
-        self.enclosing_lifetime = enclosing_lifetime;
+        self.names = names;
         NestedFunction {
             name,
             parameters,
@@ -180,8 +178,7 @@ impl<'a> ExpressionEmitter<'a> {
             unnamed_closures: UnnamedClosures::new(program, plan),
             stored_functions: StoredFunctions::new(program),
             expected_types: ExpectedTypes::default(),
-            enclosing_lifetime: None,
-            self_names: SelfNames::Keyword,
+            names: BodyNames::default(),
             tail_loop: None,
             loop_exit: LoopExit::Return,
             emission: EmissionWork::default(),
@@ -207,22 +204,23 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_enclosing_lifetime(mut self, lifetime: Option<String>) -> Self {
-        self.enclosing_lifetime = lifetime;
+    pub fn with_names(mut self, names: BodyNames) -> Self {
+        self.names = names;
         self
     }
 
     pub fn types(&self) -> RustTypes<'a> {
-        RustTypes::new(self.program, self.plan, self.types, self.module)
-            .naming_self(self.self_names)
+        let types = RustTypes::new(self.program, self.plan, self.types, self.module);
+        self.names.apply_to(&types)
     }
 
-    pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
-        self.bind_parameter_in(param, position, &LifetimeScope::default())
+    fn bind_value_parameter(&mut self, param: &TypedBinder) -> String {
+        let ty = self.parameter_type(param, TypePosition::Value, &LifetimeScope::default());
+        self.bind_shown_parameter(param, &ty)
     }
 
-    pub fn bind_parameter_in(
-        &mut self,
+    pub fn parameter_type(
+        &self,
         param: &TypedBinder,
         position: TypePosition,
         lifetimes: &LifetimeScope,
@@ -232,9 +230,12 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             position
         };
-        let ty = self.types().show_in(&param.ty, position, lifetimes);
+        self.types().show_in(&param.ty, position, lifetimes)
+    }
+
+    pub fn bind_shown_parameter(&mut self, param: &TypedBinder, ty: &str) -> String {
         let binding = self.bind_untyped_parameter(param);
-        match ty.as_str() {
+        match ty {
             RustTypes::INFERRED => binding,
             _ => format!("{binding}: {ty}"),
         }
@@ -245,7 +246,7 @@ impl<'a> ExpressionEmitter<'a> {
         param: &TypedBinder,
         result_parameters: &ResultParameters,
     ) -> String {
-        let enclosing = self.enclosing_lifetime.as_deref();
+        let enclosing = self.names.shared_lifetime();
         let borrowed = (self
             .definition_locals
             .borrowed_functions()
@@ -256,13 +257,14 @@ impl<'a> ExpressionEmitter<'a> {
         }
         if result_parameters.contains(param.binding) {
             let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
-            return self.bind_parameter_in(param, position, &scope);
+            let ty = self.parameter_type(param, position, &scope);
+            return self.bind_shown_parameter(param, &ty);
         }
-        self.bind_parameter(param, TypePosition::Value)
+        self.bind_value_parameter(param)
     }
 
     fn bind_untyped_parameter(&mut self, param: &TypedBinder) -> String {
-        let mutable = self.is_reassigned(param) || self.changes_in_place(param);
+        let mutable = self.is_reassigned(param) || self.definition_locals.changes_in_place(param);
         format!("{}{}", Self::mutability(mutable), self.bind_name(param))
     }
 
@@ -277,16 +279,6 @@ impl<'a> ExpressionEmitter<'a> {
         self.tail_loop
             .as_ref()
             .is_some_and(|tail_loop| tail_loop.reassigns(param.binding))
-    }
-
-    fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.definition_locals.is_mutable(param.binding)
-            && !param.ty.is_reference()
-            && self
-                .definition_locals
-                .borrowed_functions()
-                .parameter_borrow(param.binding)
-                .is_none()
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -1849,11 +1841,9 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             }
             UpdateFunction::Inlined(lambda, scope) => {
-                let inlined = self.inlined_lambda(
-                    lambda,
-                    |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, scope.is_some()),
-                );
+                let inlined = self.inlined_lambda(lambda, Self::bind_value_parameter, |emitter| {
+                    emitter.closure_body(lambda, scope.is_some())
+                });
                 let removed_binding = inlined
                     .parameters
                     .into_iter()
@@ -2033,11 +2023,11 @@ impl<'a> ExpressionEmitter<'a> {
     fn closure(&mut self, lambda: &TypedLambda, ty: &Type) -> Code {
         let Some(wrapper) = DestructuredWrapper::of(lambda) else {
             return self.closure_binding(lambda, ty, |emitter, param| {
-                emitter.bind_parameter(param, TypePosition::Value)
+                emitter.bind_value_parameter(param)
             });
         };
         self.closure_binding(wrapper.lambda(), ty, |emitter, param| {
-            let binder = emitter.bind_parameter(param, TypePosition::Value);
+            let binder = emitter.bind_value_parameter(param);
             format!("{}{binder}", wrapper.pattern_prefix(param))
         })
     }
@@ -2123,7 +2113,7 @@ impl<'a> ExpressionEmitter<'a> {
                     emitter.locals.reuse(param.binding, local);
                     return Vec::new();
                 }
-                let binding = emitter.bind_parameter(param, TypePosition::Value);
+                let binding = emitter.bind_value_parameter(param);
                 let value = emitter.annotated_binding_value(argument);
                 let mut statement = vec![
                     Fragment::Newline,

@@ -53,6 +53,7 @@ mod item_lifetimes;
 mod item_order;
 mod item_visibilities;
 mod items;
+mod kept_block;
 mod lender_lifetimes;
 mod lent_locals;
 mod lent_temporaries;

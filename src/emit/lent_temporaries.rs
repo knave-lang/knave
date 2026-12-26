@@ -6,6 +6,7 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
+use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
@@ -16,11 +17,9 @@ use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
-use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedProgram,
+    PassedCall, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -114,60 +113,6 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
             return None;
         };
         Some(LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value))
-    }
-}
-
-struct KeptBlock {
-    lent: FxHashSet<BindingId>,
-    declarations: Vec<LiftedTemporary>,
-    items: Vec<TypedBodyItem>,
-}
-
-impl KeptBlock {
-    fn new(lent: FxHashSet<BindingId>) -> Self {
-        Self {
-            lent,
-            declarations: Vec::new(),
-            items: Vec::new(),
-        }
-    }
-
-    fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
-        match (item, local) {
-            (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
-            _ => self.items.push(item.clone()),
-        }
-    }
-
-    fn keep_local(&mut self, binder: &TypedBinder, local: LiftedValue<'_, TypedExpr>) {
-        let (temporaries, value) = local.into_parts();
-        for temporary in temporaries {
-            let (declaration, assignment) = temporary.declared_apart();
-            self.declarations.push(declaration);
-            self.items.extend(assignment.map(TypedBodyItem::Expr));
-        }
-        if self.lent.contains(&binder.binding) {
-            self.declare(binder, value);
-        } else {
-            self.items.push(TypedBodyItem::Let(binder.clone(), value));
-        }
-    }
-
-    fn declare(&mut self, binder: &TypedBinder, value: TypedExpr) {
-        let written = binder.with_written_type(&value);
-        let (declaration, assignment) = LiftedTemporary::declared_local(written, value);
-        self.declarations.push(declaration);
-        self.items.push(TypedBodyItem::Expr(assignment));
-    }
-
-    fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
-        let items = self.items;
-        let kept = TypedExpr {
-            kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
-            ty: block.ty.clone(),
-            span: block.span,
-        };
-        (self.declarations, kept)
     }
 }
 
